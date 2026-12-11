@@ -138,3 +138,44 @@ func TestACommandChosenByAVariableAloneIsReportedWithoutAnOption(t *testing.T) {
 
 	// Teardown: nothing to undo.
 }
+
+// LookPath reads no environment and names no option: a command not found
+// is to be installed.
+func TestLookPathAsksToInstallTheCommand(t *testing.T) {
+	// Setup
+	name := "csdf-no-such-command"
+
+	// Execute
+	_, err := gluelaunch.LookPath(name)
+
+	// Assert
+	if err == nil || !strings.HasSuffix(err.Error(), "; install it") {
+		t.Errorf("err = %v, want it to end %q", err, "; install it")
+	}
+
+	// Teardown: nothing to undo.
+}
+
+func TestFoundIsThePathGiven(t *testing.T) {
+	// Execute
+	got, err := gluelaunch.Found("/some/glue")()
+
+	// Assert
+	if got != "/some/glue" || err != nil {
+		t.Errorf("Found() = %q, %v; want /some/glue", got, err)
+	}
+
+	// Teardown: nothing to undo.
+}
+
+func TestOnPathLooksTheNameUpOnThePath(t *testing.T) {
+	// Execute
+	_, err := gluelaunch.OnPath("csdf-no-such-command")()
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "csdf-no-such-command") {
+		t.Errorf("err = %v, want csdf-no-such-command not found", err)
+	}
+
+	// Teardown: nothing to undo.
+}

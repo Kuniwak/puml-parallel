@@ -571,19 +571,18 @@ Japanese, as P14 allows:
 ```
 $在庫' = $在庫 - $数量
 $在庫 が $数量 以上ある
-${locations[from].在庫'} = ${locations[from].在庫} - $数量
 ```
 
-A hole is written in one of two ways:
+A hole is written as follows:
 
 - `$x` or `$x'`: a name, optionally primed. It ends where the name ends;
   whatever follows, `[`, `.` or anything else, belongs to the atom's
   language. Where the next character could continue a name, as a Japanese
   particle does, a space separates them.
-- `${term}`: any term, closed by its brace, for indexing and fields. Tools
-  print this form when substitution puts a term in a hole; authors may write
-  it too. From the major release of docs/NO_BUILTIN_SYNTAX.md it is the
-  construct `index`, and a substitution the construct `let`.
+- `${term}`, which held any term for indexing and fields, is refused from
+  the major release of docs/NO_BUILTIN_SYNTAX.md: an entry is the
+  construct `index`, a field `field`, and a substitution the construct
+  `let`, which csdflint -rewrite writes from it.
 
 `\$` is a literal dollar sign, for languages that use one. The tools print a
 space after a `$x` hole only when the next character could continue its

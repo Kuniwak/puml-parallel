@@ -1,7 +1,7 @@
 package explore
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -11,7 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
-func TestRunStopsAtAValuationAnInputFunctionMayNotReturn(t *testing.T) {
+func TestNextStopsAtAValuationAnInputFunctionMayNotReturn(t *testing.T) {
 	ints := func(vs ...int64) *[]*value.Value {
 		out := make([]*value.Value, len(vs))
 		for i, v := range vs {
@@ -37,11 +37,11 @@ func TestRunStopsAtAValuationAnInputFunctionMayNotReturn(t *testing.T) {
 			side := &fakeSide{inputs: func(string, []*value.Value) [][]*value.Value { return tc.returned }}
 
 			// Execute
-			_, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates})
+			_, err := Next(m, checks, side, "a", []json.RawMessage{json.RawMessage("0")}, 0)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
-				t.Errorf("Run: got %v, want %q", err, tc.want)
+				t.Errorf("Next: got %v, want %q", err, tc.want)
 			}
 		})
 	}

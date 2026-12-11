@@ -12,56 +12,25 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
-func TestGoWalksADiagramBindingByAnExistsMarker(t *testing.T) {
-	gluetest.RequireGo(t)
-	// Setup: HIDDEN.json in the Go glue, written with its markers, as
-	// csdfpromote -format json writes a bound of ∃ through csdfglue-go.
-	path, td := markedHiddenDiagram(t)
-
-	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), buildEnv(t), "", "go", path, td+"defs", td+"checks.json")
-
-	// Assert
-	if status != 1 {
-		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
-	}
-	if out := spy.Stdout.String(); !strings.HasPrefix(out, "states: 4\n") {
-		t.Errorf("stdout: %s", out)
-	}
-}
-
-func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
-	gluetest.RequireGo(t)
-	ex := "../../../examples/csdfirbmc/printer_retry_go/"
-	status, spy := cli.RunSpied(t.Context(), command(), buildEnv(t), "",
-		"go", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
-	if status != 1 {
-		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
-	}
-	if out := spy.Stdout.String(); !strings.HasPrefix(out, "states: 2830\n") {
-		t.Errorf("stdout: %s", out)
-	}
-}
-
-func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
-	gluetest.RequireGo(t)
-	ex := "../../../examples/csdfirbmc/printer_retry_go/"
-	status, spy := cli.RunSpied(t.Context(), command(), buildEnv(t), "",
-		"go", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
-	if status != 1 {
-		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
-	}
-	if out := spy.Stdout.String(); !strings.HasPrefix(out, "states: 2830\n") {
-		t.Errorf("stdout: %s", out)
-	}
-}
-
 func TestGoRefusesADiagramOfAnotherLanguageBeforeItBuilds(t *testing.T) {
 	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "",
-		"go", "../../../examples/csdfirbmc/printer_formal.json", ex+"defs", ex+"checks.json")
+		"go", "next", "../../../examples/csdfirbmc/printer_formal.json", ex+"defs", ex+"checks.json")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language python 2") {
 		t.Errorf("status = %d, stderr %q; want 2 and the language", status, spy.Stderr.String())
+	}
+}
+
+func TestGoRefusesTheWalkBeforeItBuilds(t *testing.T) {
+	// Setup: a go command that would fail the test if it were run.
+	env := map[string]string{"CSDFBMC_CACHE": t.TempDir(), "CSDFBMC_GO": "/no/such/go"}
+
+	// Execute
+	status, spy := cli.RunSpied(t.Context(), command(), env, "", "go", "a.json", "defs", "checks.json", "--json")
+
+	// Assert
+	if stderr := spy.Stderr.String(); status != 2 || !strings.Contains(stderr, "csdfiremit") || strings.Contains(stderr, "/no/such/go") {
+		t.Errorf("status = %d, stderr %q; want 2 and csdfiremit, no build", status, stderr)
 	}
 }
 
@@ -78,13 +47,6 @@ func TestGoNextAnswersWhatTheClausesAdmitAtAValuePrompt(t *testing.T) {
 	}
 }
 
-func TestGoNeedsTheDiagramTheDefinitionsAndTheChecksModule(t *testing.T) {
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "go", "a.json", "defs")
-	if status != 2 || !strings.Contains(spy.Stderr.String(), "<checks.json>") {
-		t.Errorf("status = %d, stderr %q; want 2 and the usage", status, spy.Stderr.String())
-	}
-}
-
 func TestGoNextNeedsTheDiagramTheDefinitionsAndTheChecksModule(t *testing.T) {
 	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "go", "next", "a.json", "defs")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "<checks.json>") {
@@ -98,8 +60,8 @@ func TestGoBuildsWithTheGoCommandNamedByTheOptionOrCSDFBMC_GO(t *testing.T) {
 		env  map[string]string
 		args []string
 	}{
-		{"-go", map[string]string{}, []string{"go", "-go", "/no/such/go", "a.json", "defs", "module"}},
-		{"$CSDFBMC_GO", map[string]string{"CSDFBMC_GO": "/no/such/go"}, []string{"go", "a.json", "defs", "module"}},
+		{"-go", map[string]string{}, []string{"go", "-go", "/no/such/go", "next", "a.json", "defs", "module"}},
+		{"$CSDFBMC_GO", map[string]string{"CSDFBMC_GO": "/no/such/go"}, []string{"go", "next", "a.json", "defs", "module"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -127,7 +89,7 @@ func TestGoRefusesAnInputFunctionOfTwoNumbersOfInputsBeforeBuilding(t *testing.T
 	}
 
 	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "go", path, "defs", "module")
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "go", "next", path, "defs", "module")
 
 	// Assert
 	want := "d.puml:8: the input function Jobs is given 2 inputs, and 1 at d.puml:7; a Go function takes one number of arguments"
@@ -143,7 +105,7 @@ func TestGoBuildsInTheEnvironmentOfTheTool(t *testing.T) {
 	env := map[string]string{"CSDFBMC_CACHE": t.TempDir(), "MARK": "of the tool"}
 
 	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), env, "", "go", "-go", goCmd, path, td+"defs", td+"checks.json")
+	status, spy := cli.RunSpied(t.Context(), command(), env, "", "go", "-go", goCmd, "next", path, td+"defs", td+"checks.json")
 
 	// Assert
 	mark, err := recorded()

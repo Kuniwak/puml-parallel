@@ -18,15 +18,15 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
-// symmetry is symmetry reduction, as csdfbmc.symmetry takes it: a state
-// is stored by one representative of its renamings of the IDs of the
-// types the checks module declares SYMMETRIC (docs/CLAUSE_DESIGN.md, Q2
-// and O10). The declaration is refused when anything could tell two IDs
-// apart: a type not closed under renaming them, a literal naming one, an
-// atom the side says tells them apart, a function of the environment
-// reading one that renaming does not commute with, or the checks module
-// as the side reads it. A state holding an ID where nothing foresaw one
-// is refused as the walk meets it.
+// symmetry is the declaration of SYMMETRIC of a diagram, as
+// csdfbmc.symmetry reads it: what renaming a state by one representative
+// of its renamings of the IDs of the types declared reads
+// (docs/CLAUSE_DESIGN.md, Q2 and O10), which csdfirsym annotates, and
+// what judging it finds could tell two IDs apart (JudgeSymmetry): a type
+// not closed under renaming them, a literal naming one, an atom the side
+// says tells them apart, a function of the environment reading one that
+// renaming does not commute with, or the checks module as the side reads
+// it.
 type symmetry struct {
 	m      *Model
 	groups [][]string      // the IDs of each symmetric type, sorted, each group once
@@ -40,24 +40,6 @@ type symmetry struct {
 	idTypes map[string]bool
 	// environment reads the body of a function of the environment.
 	environment EnvironmentTellsApart
-	// renaming renames a state once the declaration is judged.
-	renaming *symred.Renaming
-}
-
-// newSymmetry is the symmetry reduction of the walk of m over ts, checks
-// and side, the functions the environment leaves given env, asking
-// answers what only the glue's language answers: the declaration
-// (declaredSymmetry) refused at the first thing judge finds.
-func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts typeSet) (*symmetry, error) {
-	sy, err := declaredSymmetry(m, checks)
-	if err != nil {
-		return nil, err
-	}
-	refuse := func(f symred.Finding) error { return symred.Errorf("%s", f.Why) }
-	if err := sy.judge(checks, side, answers, ts, refuse); err != nil {
-		return nil, err
-	}
-	return sy, nil
 }
 
 // declaredSymmetry is the symmetry reduction of m as checks declares it,
@@ -109,8 +91,6 @@ func declaredSymmetry(m *Model, checks glue.Checks) (*symmetry, error) {
 		}
 	}
 	sy.ids, sy.fields, sy.maps = sy.holding(checks)
-	a := sy.annotation()
-	sy.renaming = symred.New(sy.idset, a.Names, a.Fields, a.Maps, sy.m.vars)
 	return sy, nil
 }
 

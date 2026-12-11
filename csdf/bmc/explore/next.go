@@ -27,7 +27,7 @@ type Param struct {
 // Initial is the values of the start state the start post admits, in the
 // order the walk takes them.
 func Initial(m *Model, checks glue.Checks, side Side) ([]Candidate, error) {
-	w, err := newUnbounded(m, checks, side, Options{})
+	w, err := newWalk(m, checks, side)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Initial: %w", err)
 	}
@@ -60,7 +60,7 @@ func Next(m *Model, checks glue.Checks, side Side, sid string, values []json.Raw
 	if err != nil {
 		return nil, fmt.Errorf("explore.Next: %w", err)
 	}
-	w, err := newUnbounded(m, checks, side, Options{})
+	w, err := newWalk(m, checks, side)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Next: %w", err)
 	}

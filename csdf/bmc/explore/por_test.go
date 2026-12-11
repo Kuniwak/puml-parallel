@@ -41,7 +41,7 @@ func TestIndependentAtIsTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 
 			// Execute
 			got := map[string]map[string]string{}
-			for x, keys := range po.independentAt("open") {
+			for x, keys := range po.independent["open"] {
 				got[x] = movedBy(m, keys)
 			}
 

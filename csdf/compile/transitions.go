@@ -95,8 +95,7 @@ type transitionsWriter struct {
 	usesDefs     bool
 	usesBuiltins bool
 	usesCore     bool
-	pre          *[]entry // where a condition being written puts the entries it reads; nil outside one
-	entries      int      // the entries read so far, which name them
+	named        int // the reads so far, which name them
 }
 
 // writeTransitions is the diagram d written as code (emitted.Diagram),
@@ -182,6 +181,8 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	fmt.Fprintf(&w.b, "\t\tEdges: []emitted.Edge{\n%s\t\t},\n\t\tEnds: %s,\n\t\tRemoved: %s,\n", literals.String(), model.GoNames(ends), model.GoRemoved(removed))
 	if len(d.Families) > 0 {
 		fmt.Fprintf(&w.b, "\t\tSeen: %s,\n", model.GoSeen(walked.Seen()))
+		fmt.Fprintf(&w.b, "\t\tObserved: %s,\n", goObserved(walked.Observed()))
+		w.usesBuiltins = true
 	}
 	if independent != nil {
 		fmt.Fprintf(&w.b, "\t\tIndependent: %s,\n", model.GoIndependence(independent))
@@ -258,6 +259,7 @@ type assignment struct {
 	targets []int
 	value   string
 	at      int
+	pre     []read
 }
 
 // lines is Go source written a line at a time, each at its depth.
@@ -275,15 +277,7 @@ func (l *lines) line(format string, args ...any) {
 // test writes c as a test: fail when it does not hold, after returning an
 // error of its call.
 func (l *lines) test(c condition, fail string) {
-	for _, e := range c.pre {
-		l.line("%s, ok, err := builtins.Lookup(%s, %s)", e.name, e.m, e.k)
-		l.line("if err != nil {")
-		l.line("\treturn nil, err")
-		l.line("}")
-		l.line("if !ok {")
-		l.line("\t%s", fail)
-		l.line("}")
-	}
+	l.reads(c.pre, fail)
 	if !c.errs {
 		l.line("if !(%s) {", c.expr)
 		l.line("\t%s", fail)
@@ -295,6 +289,20 @@ func (l *lines) test(c condition, fail string) {
 	l.line("} else if !ok {")
 	l.line("\t%s", fail)
 	l.line("}")
+}
+
+// reads writes each of pre read into its name: fail when it is missing,
+// after returning an error of its call.
+func (l *lines) reads(pre []read, fail string) {
+	for _, r := range pre {
+		l.line("%s, ok, err := %s", r.name, r.call)
+		l.line("if err != nil {")
+		l.line("\treturn nil, err")
+		l.line("}")
+		l.line("if !ok {")
+		l.line("\t%s", fail)
+		l.line("}")
+	}
 }
 
 // step writes the Step of e, at at, as the Go function name, its source
@@ -315,22 +323,24 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		guard = append(guard, cond)
 	}
 	given := map[int]string{}
-	frames, rest, err := w.frames(clause.Flat(e.Post), sc, dst, at)
+	frames, slots, rest, err := w.frames(clause.Flat(e.Post), sc, dst, at)
 	if err != nil {
 		return nil, err
 	}
 	for i, f := range frames {
 		given[f.at] = fmt.Sprintf("frame%d", i)
 	}
+	var pre []read
 	var assignments []assignment
 	var joins []map[string]string
 	var filters []condition
 	for _, c := range rest {
-		a, ok, err := w.assignment(c, sc, dst, given, at)
+		a, ok, err := w.assignment(c, sc, dst, slots, given, at)
 		if err != nil {
 			return nil, err
 		}
 		if ok {
+			pre = append(pre, a.pre...)
 			if a.call == "" {
 				given[a.at] = a.value
 			}
@@ -367,6 +377,32 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		}
 		chosen = append(chosen, typed...)
 	}
+	for i, sl := range slots {
+		id := len(dst) + i
+		if _, ok := given[id]; ok {
+			continue
+		}
+		given[id] = fmt.Sprintf("choice[%d]", len(chosen))
+		chosen = append(chosen, model.Typed{Name: fmt.Sprintf("%s[…].%s", sl.x, sl.name), Type: sl.typ})
+	}
+	var early, late []int
+	for i, f := range frames {
+		for j, r := range f.records {
+			if r == nil {
+				continue
+			}
+			var es []string
+			for _, id := range r.slots {
+				es = append(es, fmt.Sprintf("value.Entry{Key: value.String(%q), Val: %s}", slots[id-len(dst)].name, given[id]))
+			}
+			f.entries[j] = fmt.Sprintf("value.Rec(%q, value.Map(%s))", r.state, strings.Join(es, ", "))
+		}
+		if f.holdsFields() {
+			late = append(late, i)
+		} else {
+			early = append(early, i)
+		}
+	}
 	l := &lines{b: b}
 	b.WriteString("\n")
 	l.line("func %s(c emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {", name)
@@ -376,12 +412,9 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		l.test(cond, "return nil, nil")
 	}
 	l.line("c.Held()")
-	for i, f := range frames {
-		w.usesBuiltins = true
-		l.line("frame%d, err := builtins.Frame(%s, %s, %s)", i, f.base, goValues(f.keys), goValues(f.entries))
-		l.line("if err != nil {")
-		l.line("\treturn nil, err")
-		l.line("}")
+	l.reads(pre, "return nil, nil")
+	for _, i := range early {
+		w.frame(l, i, frames[i])
 	}
 	l.line("var out [][]*value.Value")
 	loops := 0
@@ -413,6 +446,9 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		l.line("for range chosen {")
 	}
 	l.depth++
+	for _, i := range late {
+		w.frame(l, i, frames[i])
+	}
 	l.line("after := []*value.Value{%s}", strings.Join(after, ", "))
 	l.line("c.Checked()")
 	for _, cond := range filters {
@@ -427,6 +463,15 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	l.depth--
 	l.line("}")
 	return chosen, nil
+}
+
+// frame writes the frame i, f, as frameI (builtins.Frame).
+func (w *transitionsWriter) frame(l *lines, i int, f frame) {
+	w.usesBuiltins = true
+	l.line("frame%d, err := builtins.Frame(%s, %s, %s)", i, f.base, goValues(f.keys), goValues(f.entries))
+	l.line("if err != nil {")
+	l.line("\treturn nil, err")
+	l.line("}")
 }
 
 // scopeOf is the scope of a step from a source holding vars, of an event
@@ -462,6 +507,18 @@ func (w *transitionsWriter) given(b *strings.Builder, name string, at place, var
 			received = append(received, f.Name)
 		}
 	}
+	var given []string
+	for _, in := range inputs {
+		_, outs, err := in.InputsAndFields()
+		if err != nil {
+			return "", at.errorf("%v", err)
+		}
+		for _, t := range outs {
+			if f, ok := t.(clause.Free); ok {
+				given = append(given, f.Name)
+			}
+		}
+	}
 	var parts []string
 	for k, in := range inputs {
 		ins, outs, err := in.InputsAndFields()
@@ -477,19 +534,59 @@ func (w *transitionsWriter) given(b *strings.Builder, name string, at place, var
 			}
 			places = append(places, strconv.Itoa(j))
 		}
-		terms, err := w.terms(ins, sc, at)
+		var pre []read
+		terms, err := w.terms(ins, sc, &pre, at)
 		if err != nil {
 			return "", err
+		}
+		var before []condition
+		if len(pre) > 0 {
+			if before, err = w.asked(e.Guard, given, sc, at); err != nil {
+				return "", err
+			}
 		}
 		fn, err := w.inputFunction(in.Function)
 		if err != nil {
 			return "", err
 		}
 		valuations := fmt.Sprintf("%sInputs%d", name, k)
-		fmt.Fprintf(b, "\nfunc %s(c emitted.Calls, vars, fields []*value.Value) ([][]*value.Value, error) {\n\treturn c.Valuations(%s, %s)\n}\n", valuations, fn, goValues(terms))
+		l := &lines{b: b}
+		b.WriteString("\n")
+		l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([][]*value.Value, error) {", valuations)
+		l.depth++
+		for _, cond := range before {
+			l.test(cond, "return nil, nil")
+		}
+		l.reads(pre, "return nil, emitted.ErrMissing")
+		l.line("return c.Valuations(%s, %s)", fn, goValues(terms))
+		l.depth--
+		l.line("}")
 		parts = append(parts, fmt.Sprintf("{Fields: []int{%s}, Valuations: %s}", strings.Join(places, ", "), valuations))
 	}
 	return "[]emitted.Given{" + strings.Join(parts, ", ") + "}", nil
+}
+
+// asked are the conjuncts of guard an input function reading what may be
+// missing is asked after: each but @inputs reading none of the fields
+// given, those input functions give. A missing read in the inputs of an
+// input function violates its precondition, the result unspecified; the
+// walk asks in an order of its own.
+func (w *transitionsWriter) asked(guard clause.And, given []string, sc stepScope, at place) ([]condition, error) {
+	var out []condition
+	for _, c := range clause.Flat(guard) {
+		if b, ok := c.(clause.Builtin); ok && b.Op == clause.OpInputs {
+			continue
+		}
+		if slices.ContainsFunc(clause.FreeVars(c), func(f clause.Free) bool { return !f.Primed && slices.Contains(given, f.Name) }) {
+			continue
+		}
+		cond, err := w.condition(c, sc, false, at)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, cond)
+	}
+	return out, nil
 }
 
 // inputFunction is the qualified name of the function of the definitions
@@ -512,13 +609,38 @@ type frame struct {
 	base    string
 	keys    []string
 	entries []string
+	records []*record
+}
+
+// record is an instance a frame puts at a state holding variables: the
+// state and, per variable in order, its slot, its place, after the
+// variables of the target, among the values a step gives.
+type record struct {
+	state string
+	slots []int
+}
+
+// slot is a field of an instance after the step a frame opens: the map
+// x, the key as written, the field's name and its type.
+type slot struct {
+	x    string
+	key  clause.Term
+	name string
+	typ  string
+}
+
+// holdsFields says whether f puts an instance at a state holding
+// variables, whose values the step gives: it is joined once they are.
+func (f frame) holdsFields() bool {
+	return slices.ContainsFunc(f.records, func(r *record) bool { return r != nil })
 }
 
 // frames are the maps of the target, dst, the conjuncts cs give by
-// @frame, each key it opens put at a state holding no variable by @at or
-// removed by @notin, and the conjuncts left; a map of a family given
+// @frame, each key it opens put at a state by @at or removed by @notin;
+// the fields of the instances put at a state holding variables, which
+// the step gives (slot); and the conjuncts left. A map of a family given
 // otherwise, an atom's, is refused.
-func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []string, at place) ([]frame, []clause.Formula, error) {
+func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []string, at place) ([]frame, []slot, []clause.Formula, error) {
 	type opened struct {
 		x    string
 		keys []clause.Term
@@ -526,6 +648,7 @@ func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []stri
 		fr   frame
 	}
 	var found []*opened
+	var slots []slot
 	var rest []clause.Formula
 	byMap := map[string]*opened{}
 	for _, c := range cs {
@@ -539,17 +662,17 @@ func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []stri
 			continue
 		}
 		if _, dup := byMap[x.Name]; dup {
-			return nil, nil, at.refuse(fmt.Sprintf("two @frame of %s'", x.Name), "")
+			return nil, nil, nil, at.refuse(fmt.Sprintf("two @frame of %s'", x.Name), "")
 		}
-		base, err := w.term(b.Args[1], sc, at)
+		base, err := w.term(b.Args[1], sc, nil, at)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
-		keys, err := w.terms(b.Args[2:], sc, at)
+		keys, err := w.terms(b.Args[2:], sc, nil, at)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
-		o := &opened{x: x.Name, keys: b.Args[2:], set: make([]bool, len(keys)), fr: frame{at: k, base: base, keys: keys, entries: make([]string, len(keys))}}
+		o := &opened{x: x.Name, keys: b.Args[2:], set: make([]bool, len(keys)), fr: frame{at: k, base: base, keys: keys, entries: make([]string, len(keys)), records: make([]*record, len(keys))}}
 		byMap[x.Name] = o
 		found = append(found, o)
 	}
@@ -571,17 +694,30 @@ func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []stri
 					o := byMap[x.Name]
 					j := keyOf(o, ix.Key)
 					if j < 0 || o.set[j] {
-						return nil, nil, at.refuse(fmt.Sprintf("an instance of %s' put at a state other than once at each key its @frame opens", x.Name), "")
+						return nil, nil, nil, at.refuse(fmt.Sprintf("an instance of %s' put at a state other than once at each key its @frame opens", x.Name), "")
 					}
 					if len(b.States) != 1 {
-						return nil, nil, at.refuse("an instance put at one of several states", "")
+						return nil, nil, nil, at.refuse("an instance put at one of several states", "")
 					}
 					st := b.States[0]
-					if err := w.stateless(x.Name, st, at); err != nil {
-						return nil, nil, err
+					fam, err := w.instanceState(x.Name, st, at)
+					if err != nil {
+						return nil, nil, nil, err
 					}
 					o.set[j] = true
 					o.fr.entries[j] = fmt.Sprintf("value.Rec(%q, value.Map())", st)
+					if vars := fam.Vars[st]; len(vars) > 0 {
+						r := &record{state: st}
+						for _, v := range vars {
+							t, ok := fam.Types[v]
+							if !ok {
+								return nil, nil, nil, at.errorf("the variable %s of an instance of %s has no type", v, x.Name)
+							}
+							r.slots = append(r.slots, len(dst)+len(slots))
+							slots = append(slots, slot{x: x.Name, key: ix.Key, name: v, typ: t.String()})
+						}
+						o.fr.records[j] = r
+					}
 					continue
 				}
 			}
@@ -602,11 +738,11 @@ func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []stri
 	var out []frame
 	for _, o := range found {
 		if slices.Contains(o.set, false) {
-			return nil, nil, at.refuse(fmt.Sprintf("an entry of %s' its @frame opens, neither put at a state by @at nor removed by @notin", o.x), "")
+			return nil, nil, nil, at.refuse(fmt.Sprintf("an entry of %s' its @frame opens, neither put at a state by @at nor removed by @notin", o.x), "")
 		}
 		out = append(out, o.fr)
 	}
-	return out, rest, nil
+	return out, slots, rest, nil
 }
 
 // InstanceStateError is a post, at Where drawn at Drawn, putting an
@@ -629,22 +765,19 @@ func (e *InstanceStateError) Error() string {
 	return fmt.Sprintf("%s: the post puts %s'[…] at %s, which is no state an instance of %s may be at", at, e.Map, e.State, e.Map)
 }
 
-// stateless refuses a state st no instance of the family of the map x is
-// at, the start state, which is absence, and one holding variables, of
-// which no shape is written yet.
-func (w *transitionsWriter) stateless(x, st string, at place) error {
+// instanceState is the family of the map x an instance is put at st of,
+// refusing a state st no instance of it is at and the start state, which
+// is absence.
+func (w *transitionsWriter) instanceState(x, st string, at place) (core.FamilyStates, error) {
 	i := slices.IndexFunc(w.d.Families, func(f core.FamilyStates) bool { return f.Map == x })
 	if i < 0 {
-		return &InstanceStateError{Where: at.where, Drawn: at.drawn, Map: x, State: st, NoFamily: true}
+		return core.FamilyStates{}, &InstanceStateError{Where: at.where, Drawn: at.drawn, Map: x, State: st, NoFamily: true}
 	}
 	f := w.d.Families[i]
 	if !slices.Contains(f.States, st) || st == f.Init {
-		return &InstanceStateError{Where: at.where, Drawn: at.drawn, Map: x, State: st}
+		return core.FamilyStates{}, &InstanceStateError{Where: at.where, Drawn: at.drawn, Map: x, State: st}
 	}
-	if len(f.Vars[st]) > 0 {
-		return at.refuse("an instance put at a state holding variables", "")
-	}
-	return nil
+	return f, nil
 }
 
 // condition is a conjunct as Go: expr, a bool, or, errs, a (bool, error)
@@ -652,29 +785,29 @@ func (w *transitionsWriter) stateless(x, st string, at place) error {
 type condition struct {
 	expr string
 	errs bool
-	pre  []entry
+	pre  []read
 }
 
-// entry is an entry of a map a condition reads, m[k], read before it
-// into name: a condition reading an entry its map has not fails.
-type entry struct{ name, m, k string }
+// read is what a condition reads that may be missing, an entry of a map,
+// m[k], read before it into name by call, a Go call giving the value,
+// whether it is there and an error: a condition reading what is missing
+// fails.
+type read struct{ name, call string }
 
 // condition is the conjunct c of a guard, or, post, of a post, as a test
 // of the values sc names: an atom of the definitions called, a function
 // of the environment decided, a post's atom asked whether the values
 // after the step are among its tuples, and @eq and @ne compared.
 func (w *transitionsWriter) condition(c clause.Formula, sc stepScope, post bool, at place) (condition, error) {
-	var pre []entry
-	w.pre = &pre
-	defer func() { w.pre = nil }()
-	cond, err := w.conditionOf(c, sc, post, at)
+	var pre []read
+	cond, err := w.conditionOf(c, sc, post, &pre, at)
 	cond.pre = pre
 	return cond, err
 }
 
-// conditionOf is condition but for the entries it reads, which it puts in
-// w.pre.
-func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post bool, at place) (condition, error) {
+// conditionOf is condition but for what it reads that may be missing,
+// which it puts in rs.
+func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post bool, rs *[]read, at place) (condition, error) {
 	switch c := c.(type) {
 	case clause.Atom:
 		wire, args, err := clause.Wire(c)
@@ -693,7 +826,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if primed {
 				return condition{}, at.refuse("a function of the environment of a value after the step", "")
 			}
-			terms, err := w.terms(args, sc, at)
+			terms, err := w.terms(args, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -701,7 +834,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 		}
 		key := inprocess.Key(wire)
 		if !primed {
-			terms, err := w.terms(args, sc, at)
+			terms, err := w.terms(args, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -718,7 +851,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if !post && slices.ContainsFunc(c.Args, readsPrimed) {
 				return condition{}, at.refuse("a guard reading a value after the step", "")
 			}
-			terms, err := w.terms(c.Args, sc, at)
+			terms, err := w.terms(c.Args, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -732,11 +865,11 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if err != nil {
 				return condition{}, at.errorf("%v", err)
 			}
-			inTerms, err := w.terms(ins, sc, at)
+			inTerms, err := w.terms(ins, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
-			outTerms, err := w.terms(outs, sc, at)
+			outTerms, err := w.terms(outs, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -750,7 +883,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if !post && slices.ContainsFunc(c.Args, readsPrimed) {
 				return condition{}, at.refuse("a guard reading a value after the step", "")
 			}
-			terms, err := w.terms(c.Args, sc, at)
+			terms, err := w.terms(c.Args, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -770,15 +903,14 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 // gives none so: a post's atom of the definitions giving each value
 // after the step it reads, or an @eq of a variable after the step and a
 // term of the values before it.
-func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []string, given map[int]string, at place) (assignment, bool, error) {
-	free := func(t clause.Term) (int, bool) {
-		f, ok := t.(clause.Free)
-		k := slices.Index(dst, f.Name)
-		if !ok || !f.Primed || k < 0 {
-			return 0, false
+func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []string, slots []slot, given map[int]string, at place) (assignment, bool, error) {
+	free := func(t clause.Term) (int, bool, error) {
+		k, ok, err := w.target(t, dst, slots, at)
+		if !ok || err != nil {
+			return 0, false, err
 		}
 		_, done := given[k]
-		return k, !done
+		return k, !done, nil
 	}
 	switch c := c.(type) {
 	case clause.Atom:
@@ -796,17 +928,20 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		before, primed := splitPrimed(wire, args)
 		var targets []int
 		for _, t := range primed {
-			f, ok := t.(clause.Free)
-			k := slices.Index(dst, f.Name)
-			if !ok || !f.Primed || k < 0 {
-				return assignment{}, false, at.refuse("a post's atom of a value after the step other than a variable of the target", "")
+			k, ok, err := w.target(t, dst, slots, at)
+			if err != nil {
+				return assignment{}, false, err
 			}
-			if slices.ContainsFunc(w.d.Families, func(fam core.FamilyStates) bool { return fam.Map == f.Name }) {
+			if !ok {
+				return assignment{}, false, at.refuse("a post's atom of a value after the step other than a variable of the target or a field of an instance its @frame opens", "")
+			}
+			if k < len(dst) && slices.ContainsFunc(w.d.Families, func(fam core.FamilyStates) bool { return fam.Map == dst[k] }) {
 				return assignment{}, false, at.refuse("a post's atom giving the map of a family", "")
 			}
 			targets = append(targets, k)
 		}
-		ins, err := w.terms(before, sc, at)
+		var pre []read
+		ins, err := w.terms(before, sc, &pre, at)
 		if err != nil {
 			return assignment{}, false, err
 		}
@@ -814,10 +949,14 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		if err != nil {
 			return assignment{}, false, err
 		}
-		return assignment{call: fmt.Sprintf("%s(%s)", post, w.seen(ins)), targets: targets}, true, nil
+		return assignment{call: fmt.Sprintf("%s(%s)", post, w.seen(ins)), targets: targets, pre: pre}, true, nil
 	case clause.Builtin:
 		if c.Op == clause.OpEmpty && len(c.Args) == 1 {
-			if k, ok := free(c.Args[0]); ok {
+			k, ok, err := free(c.Args[0])
+			if err != nil {
+				return assignment{}, false, err
+			}
+			if ok {
 				return assignment{value: "value.Map()", at: k}, true, nil
 			}
 		}
@@ -826,18 +965,58 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		}
 		for i, t := range c.Args {
 			other := c.Args[1-i]
-			k, ok := free(t)
-			if !ok || readsPrimed(other) {
-				continue
-			}
-			v, err := w.term(other, sc, at)
+			k, ok, err := free(t)
 			if err != nil {
 				return assignment{}, false, err
 			}
-			return assignment{value: v, at: k}, true, nil
+			if !ok || readsPrimed(other) {
+				continue
+			}
+			var pre []read
+			v, err := w.term(other, sc, &pre, at)
+			if err != nil {
+				return assignment{}, false, err
+			}
+			return assignment{value: v, at: k, pre: pre}, true, nil
 		}
 	}
 	return assignment{}, false, nil
+}
+
+// target is the place of what t names after the step among the values a
+// step gives: a variable of the target, dst, or a field of an instance a
+// frame opens, one of slots, after the variables; ok false when it names
+// neither. A field the state the instance is put at does not hold is an
+// error, as of the walk.
+func (w *transitionsWriter) target(t clause.Term, dst []string, slots []slot, at place) (int, bool, error) {
+	switch t := t.(type) {
+	case clause.Free:
+		k := slices.Index(dst, t.Name)
+		return k, t.Primed && k >= 0, nil
+	case clause.Field:
+		ix, ok := t.Of.(clause.Index)
+		if !ok {
+			return 0, false, nil
+		}
+		x, ok := ix.Map.(clause.Free)
+		if !ok || !x.Primed {
+			return 0, false, nil
+		}
+		var held []string
+		for i, sl := range slots {
+			if sl.x != x.Name || !reflect.DeepEqual(sl.key, ix.Key) {
+				continue
+			}
+			if sl.name == t.Name {
+				return len(dst) + i, true, nil
+			}
+			held = append(held, sl.name)
+		}
+		if held != nil {
+			return 0, false, at.errorf("the post gives %s'[…].%s, but the instance it puts at a state holds only %s", x.Name, t.Name, strings.Join(held, ", "))
+		}
+	}
+	return 0, false, nil
 }
 
 // readsPrimed says whether t reads a value after the step.
@@ -870,11 +1049,11 @@ func (w *transitionsWriter) function(fns map[string]string, key string) (string,
 }
 
 // terms are ts as Go (term).
-func (w *transitionsWriter) terms(ts []clause.Term, sc stepScope, at place) ([]string, error) {
+func (w *transitionsWriter) terms(ts []clause.Term, sc stepScope, rs *[]read, at place) ([]string, error) {
 	out := make([]string, len(ts))
 	for i, t := range ts {
 		var err error
-		if out[i], err = w.term(t, sc, at); err != nil {
+		if out[i], err = w.term(t, sc, rs, at); err != nil {
 			return nil, err
 		}
 	}
@@ -883,7 +1062,10 @@ func (w *transitionsWriter) terms(ts []clause.Term, sc stepScope, at place) ([]s
 
 // term is t as Go of the values sc names: a name, before the step or
 // after it, or a literal written as the Go calls that build it.
-func (w *transitionsWriter) term(t clause.Term, sc stepScope, at place) (string, error) {
+// What it reads that may be missing, an entry m[k] or a field t.f, it
+// puts in rs, read before the code t is written in; one is refused where
+// rs is nil.
+func (w *transitionsWriter) term(t clause.Term, sc stepScope, rs *[]read, at place) (string, error) {
 	switch t := t.(type) {
 	case clause.Free:
 		names, name, what := sc.before, t.Name, "neither a variable of the source nor a field of the event"
@@ -904,24 +1086,34 @@ func (w *transitionsWriter) term(t clause.Term, sc stepScope, at place) (string,
 	case clause.Bound:
 		return "", at.refuse("a variable an ∃ binds", "")
 	case clause.Index:
-		if w.pre == nil {
-			return "", at.refuse("the entry of a map, m[k], other than in a test", "")
+		if rs == nil {
+			return "", at.refuse("the entry of a map, m[k], read other than by a test, a value of a post or the inputs of an input function", "")
 		}
-		m, err := w.term(t.Map, sc, at)
+		m, err := w.term(t.Map, sc, rs, at)
 		if err != nil {
 			return "", err
 		}
-		k, err := w.term(t.Key, sc, at)
+		k, err := w.term(t.Key, sc, rs, at)
 		if err != nil {
 			return "", err
 		}
-		name := fmt.Sprintf("entry%d", w.entries)
-		w.entries++
+		name := fmt.Sprintf("entry%d", w.named)
+		w.named++
 		w.usesBuiltins = true
-		*w.pre = append(*w.pre, entry{name: name, m: m, k: k})
+		*rs = append(*rs, read{name: name, call: fmt.Sprintf("builtins.Lookup(%s, %s)", m, k)})
 		return name, nil
 	case clause.Field:
-		return "", at.refuse("the field of a record, t.f", "")
+		if rs == nil {
+			return "", at.refuse("the field of a record, t.f, read other than by a test, a value of a post or the inputs of an input function", "")
+		}
+		r, err := w.term(t.Of, sc, rs, at)
+		if err != nil {
+			return "", err
+		}
+		name := fmt.Sprintf("field%d", w.named)
+		w.named++
+		*rs = append(*rs, read{name: name, call: fmt.Sprintf("c.Field(%s, %q)", r, t.Name)})
+		return name, nil
 	case clause.App:
 		return "", at.refuse("a function of the environment applied, f(t)", "")
 	}
@@ -949,6 +1141,19 @@ func (w *transitionsWriter) seen(exprs []string) string {
 		return goValues(exprs)
 	}
 	return "c.Seen(" + goValues(exprs) + ")"
+}
+
+// goObserved is the Go literal of observed, by local state.
+func goObserved(observed map[string]builtins.Observed) string {
+	var parts []string
+	for _, st := range slices.Sorted(maps.Keys(observed)) {
+		var states []string
+		for _, s := range slices.Sorted(maps.Keys(observed[st])) {
+			states = append(states, fmt.Sprintf("%q: %s", s, model.GoNames(observed[st][s])))
+		}
+		parts = append(parts, fmt.Sprintf("%q: {%s}", st, strings.Join(states, ", ")))
+	}
+	return "map[string]builtins.Observed{" + strings.Join(parts, ", ") + "}"
 }
 
 // goValues is the Go slice of the values exprs.

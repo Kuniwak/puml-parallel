@@ -10,12 +10,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/pipetest"
 )
 
+// root is the repository root.
+const root = "../../.."
+
 // composition is a worked example of examples/csdfirbmc a composing tool makes:
 // the diagram JSON its pipeline prints, given the composing tools' glue
-// arguments glue, and the example whose checks module walks it.
+// arguments glue.
 type composition struct {
 	json func(t *testing.T, glue []string) string
-	ex   example
 }
 
 // promoted is the expansion of the global diagram at path.
@@ -42,12 +44,12 @@ func composed(hidden string) func(*testing.T, []string) string {
 }
 
 var compositions = map[string]composition{
-	"user_vending_machine":        {json: composed(""), ex: examples["user_vending_machine"]},
-	"user_vending_machine hidden": {json: composed("choose"), ex: examples["user_vending_machine"]},
-	"attempts":                    {json: promoted(root + "/examples/csdfirbmc/attempts/ATTEMPTS.puml"), ex: examples["attempts"]},
-	"members":                     {json: promoted(root + "/csdf/bmc/explore/testdata/promote/MEMBERS.puml"), ex: examples["members"]},
-	"modes":                       {json: promoted(root + "/csdf/bmc/explore/testdata/promote/MODES.puml"), ex: examples["modes"]},
-	"receipts":                    {json: promoted(root + "/examples/csdfirbmc/promote/RECEIPTS.puml"), ex: examples["receipts"]},
+	"user_vending_machine":        {json: composed("")},
+	"user_vending_machine hidden": {json: composed("choose")},
+	"attempts":                    {json: promoted(root + "/examples/csdfirbmc/attempts/ATTEMPTS.puml")},
+	"members":                     {json: promoted(root + "/csdf/bmc/explore/testdata/promote/MEMBERS.puml")},
+	"modes":                       {json: promoted(root + "/csdf/bmc/explore/testdata/promote/MODES.puml")},
+	"receipts":                    {json: promoted(root + "/examples/csdfirbmc/promote/RECEIPTS.puml")},
 }
 
 // holdsConstructs says whether a clause of the diagram JSON data holds a
