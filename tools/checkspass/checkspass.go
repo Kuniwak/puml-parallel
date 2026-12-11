@@ -140,7 +140,7 @@ func NewGluelessMainFunc(pass GluelessPass) cli.MainFunc[*Options] {
 	return newMainFunc(func(_ *Options, in Input, _ *cli.ProcInout) ([]byte, error) { return pass(in) })
 }
 
-// run is a command's run of its Input.
+// runOf is a command's run of its Input.
 type runOf func(opts *Options, in Input, inout *cli.ProcInout) ([]byte, error)
 
 func newMainFunc(pass runOf) cli.MainFunc[*Options] {
