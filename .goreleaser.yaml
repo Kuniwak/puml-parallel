@@ -370,6 +370,21 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
+  - id: csdftraceconv
+    main: ./tools/csdftraceconv/main.go
+    binary: csdftraceconv
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
   - id: csdftranstable
     main: ./tools/csdftranstable/main.go
     binary: csdftranstable
@@ -719,6 +734,7 @@ archives:
       - csdffailurechk
       - csdftracesamp
       - csdfrefusals
+      - csdftraceconv
       - csdftranstable
       - csdfirbmcshrink
       - csdfircover

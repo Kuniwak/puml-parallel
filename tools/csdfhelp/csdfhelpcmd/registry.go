@@ -33,6 +33,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfsort/csdfsortcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfswitch/csdfswitchcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdftraceconv/csdftraceconvcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracesamp/csdftracesampcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
@@ -171,6 +172,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdfrefusals",
 			Summary: "Writes the maximal refusals of a Composable State Diagram after each trace, or the minimal non-refusals, as failure TSVs for csdffailurechk.",
 			Run:     tools.NewCommandFunc(csdfrefusalscmd.NewParseOptionsFunc(), csdfrefusalscmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdftraceconv",
+			Summary: "Writes a trace TSV, of version 1 or 2, as the trace JSON the tools read.",
+			Run:     tools.NewCommandFunc(csdftraceconvcmd.NewParseOptionsFunc(), csdftraceconvcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdftranstable",
