@@ -1,4 +1,5 @@
 @startuml カウンター
+' CSDF-LANGUAGE python 2
 ' diagrams/2_counter.puml の節を Python で書いたもの（formal twin）。
 state "カウント中" as s
 s : カウント数 ; Nat

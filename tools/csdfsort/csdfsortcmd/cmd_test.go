@@ -240,6 +240,7 @@ func TestNewMainFuncPrintsAGlobalDiagramAsWritten(t *testing.T) {
 		t.Fatalf("want 0, got %d", exitStatus)
 	}
 	want := `@startuml RECEIPTS
+' CSDF-LANGUAGE ja 2
 state "稼働中" as running {
   running : receipts ; ReceiptId ⇸ Receipt
   running : cycles ; Date ⇸ Cycle

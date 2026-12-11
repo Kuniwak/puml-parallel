@@ -1,4 +1,5 @@
 @startuml Client retrying 3 times at most
+' CSDF-LANGUAGE python 2
 ' diagrams/5_retry_bounded.puml with its clauses in Python (its formal
 ' twin).
 state "Idle" as idle

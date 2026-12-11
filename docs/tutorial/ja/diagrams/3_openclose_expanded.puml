@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE ja 2
 ' examples/csdfpromote/OPENCLOSE.expanded.puml の節を日本語で書いたもの。
 state "稼働中" as running {
   running : users ; UserId ⇸ User
@@ -10,9 +11,9 @@ state "稼働中" as running {
   }
 }
 [*] --> running : $users' は空
-running --> running : CLOSE?利用者ID ; $users で $利用者ID のドアは開 ; $users' は $利用者ID のほか $users のまま ∧ $users' で $利用者ID のドアは閉
-running --> running : JOIN?利用者ID ; $利用者ID は $users にいない ; $users' は $利用者ID のほか $users のまま ∧ $users' で $利用者ID のドアは閉
-running --> running : OPEN?利用者ID ; $users で $利用者ID のドアは閉 ; $users' は $利用者ID のほか $users のまま ∧ $users' で $利用者ID のドアは開
+running --> running : CLOSE?利用者ID ; $users で $利用者ID のドアは開 ; [|$users' は $利用者ID のほか $users のまま|] かつ [|$users' で $利用者ID のドアは閉|]
+running --> running : JOIN?利用者ID ; $利用者ID は $users にいない ; [|$users' は $利用者ID のほか $users のまま|] かつ [|$users' で $利用者ID のドアは閉|]
+running --> running : OPEN?利用者ID ; $users で $利用者ID のドアは閉 ; [|$users' は $利用者ID のほか $users のまま|] かつ [|$users' で $利用者ID のドアは開|]
 note as channels
   channel CLOSE : UserId
   channel JOIN : UserId

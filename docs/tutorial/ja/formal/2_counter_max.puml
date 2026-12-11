@@ -1,4 +1,5 @@
 @startuml 最大値のあるカウンター
+' CSDF-LANGUAGE python 2
 ' diagrams/2_counter_max.puml の節を Python で書いたもの（formal twin）。
 '
 state "カウント中" as s

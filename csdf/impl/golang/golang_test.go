@@ -313,7 +313,7 @@ func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
 // and every guard atom written as it. The guards of its edges in the
 // formal twins:
 //
-//	test.puml:L5, python: $count < 2
+//	test.puml:L6, python: $count < 2
 func guardTap(count Nat) bool {
 	panic("unimplemented: $count is below 2")
 }`

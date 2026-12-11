@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // shared is the path of a file in the test data csdftracechk shares with
@@ -78,7 +78,7 @@ func TestNewMainFunc(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			spy := cli.SpyProcInout()
+			spy := gluetest.Spy(glueEnv)
 
 			// Act
 			exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(testCase.Args, spy.New(t.Context()))

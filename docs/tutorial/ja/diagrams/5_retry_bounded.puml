@@ -1,4 +1,5 @@
 @startuml 再送を 3 回までにしたクライアント
+' CSDF-LANGUAGE ja 2
 ' 5_retry_forever.puml の再送を 3 回までに限ったもの。残り回数が減り続ける
 ' ので、tau だけがいつまでも続くことはない。
 state "待機中" as idle

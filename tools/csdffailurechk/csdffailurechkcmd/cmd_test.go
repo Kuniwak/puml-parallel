@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -91,7 +91,7 @@ func TestNewMainFunc(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			spy := cli.SpyProcInout()
+			spy := gluetest.Spy(glueEnv)
 
 			// Act
 			exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(testCase.Args, spy.New(t.Context()))
@@ -131,7 +131,7 @@ func TestNewParseOptionsFuncMode(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			spy := cli.SpyProcInout()
+			spy := gluetest.Spy(glueEnv)
 
 			// Act
 			opts, err := NewParseOptionsFunc()(append(tc.Flags, shared("a.puml"), shared("refused.json")), spy.New(t.Context()))
@@ -154,7 +154,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 	for name, args := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			spy := cli.SpyProcInout()
+			spy := gluetest.Spy(glueEnv)
 
 			// Act
 			opts, err := NewParseOptionsFunc()(args, spy.New(t.Context()))

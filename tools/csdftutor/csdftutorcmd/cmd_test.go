@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial/tutorialtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 )
 
@@ -38,7 +39,7 @@ func fakeEngine(*Options) engineload.Source { return enginetest.Engine() }
 func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 	// Setup
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": vmSource})
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	var gotDir, gotSource string
 	render := func(_ []string, dir string, source io.Reader) ([]byte, error) {
 		raw, err := io.ReadAll(source)
@@ -89,14 +90,14 @@ const twinScenario = `{
 }`
 
 const (
-	vmFormal = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' == 1\n' CSDF-POST-MODE predicate\n@enduml\n"
-	vmProse  = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' は 1\n' CSDF-POST-MODE predicate\n@enduml\n"
+	vmFormal = "@startuml\n' CSDF-LANGUAGE python 2\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' == 1\n' CSDF-POST-MODE predicate\n@enduml\n"
+	vmProse  = "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' は 1\n' CSDF-POST-MODE predicate\n@enduml\n"
 )
 
 func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClauses(t *testing.T) {
 	// Setup
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": twinScenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse})
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	var gotSource string
 	render := func(_ []string, _ string, source io.Reader) ([]byte, error) {
 		raw, err := io.ReadAll(source)
@@ -134,7 +135,7 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	// Setup
 	scenario := strings.Replace(twinScenario, `"prose": "vm_ja.puml"}`, `"prose": "vm_ja.puml", "checks": "checks.py"}`, 1)
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja", Pyodide: "https://pyodide/"}
 
@@ -156,12 +157,11 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 	// Setup: the checker of the page reads the diagram through the Python
 	// glue, which reads no markers of the Go glue.
 	scenario := strings.Replace(twinScenario, `"prose": "vm_ja.puml"}`, `"prose": "vm_ja.puml", "checks": "checks.py"}`, 1)
-	formal := strings.Replace(vmFormal, "@startuml\n", "@startuml\n' CSDF-LANGUAGE go 2\n", 1)
+	formal := strings.Replace(vmFormal, "' CSDF-LANGUAGE python 2\n", "' CSDF-LANGUAGE go 2\n", 1)
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": formal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
-	spy := cli.SpyProcInout()
-	spy.Env = glueEnv
+	spy := gluetest.Spy(glueEnv)
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New(t.Context()))
