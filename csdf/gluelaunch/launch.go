@@ -9,17 +9,17 @@ import (
 )
 
 // Interpreter is the python3 to run: named (a -python option), then
-// $CSDFBMC_PYTHON, then python3, looked up as Command looks them up. env
+// $CSDF_PYTHON, then python3, looked up as Command looks them up. env
 // reads the environment.
 func Interpreter(named string, env func(string) string) (string, error) {
-	return Command(Choice{Named: named, Option: "-python", Variable: "CSDFBMC_PYTHON", Default: "python3"}, env)
+	return Command(Choice{Named: named, Option: "-python", Variable: "CSDF_PYTHON", Default: "python3"}, env)
 }
 
 // GoCommand is the go command that builds the Go glue: named (a -go
-// option), then $CSDFBMC_GO, then go, looked up as Command looks them up.
+// option), then $CSDF_GO, then go, looked up as Command looks them up.
 // env reads the environment.
 func GoCommand(named string, env func(string) string) (string, error) {
-	return Command(Choice{Named: named, Option: "-go", Variable: "CSDFBMC_GO", Default: "go"}, env)
+	return Command(Choice{Named: named, Option: "-go", Variable: "CSDF_GO", Default: "go"}, env)
 }
 
 // Choice is how a user chooses a command a tool runs: Named by the
@@ -77,7 +77,7 @@ func CacheRoot(env func(string) string, variable string) (string, error) {
 // GoCache is where the Go glue is kept built (compile.Builder.Cache), by
 // csdfbmc go and csdfreplweb alike: csdfbmc-go under CacheRoot.
 func GoCache(env func(string) string) (string, error) {
-	root, err := CacheRoot(env, "CSDFBMC_CACHE")
+	root, err := CacheRoot(env, "CSDF_CACHE")
 	if err != nil {
 		return "", err
 	}

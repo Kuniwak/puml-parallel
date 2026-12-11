@@ -58,7 +58,7 @@ func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
 
 func TestGoRefusesADiagramOfAnotherLanguageBeforeItBuilds(t *testing.T) {
 	ex := "../../../examples/csdfirbmc/printer_retry_go/"
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "",
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDF_CACHE": t.TempDir()}, "",
 		"go", "../../../examples/csdfirbmc/printer_formal.json", ex+"defs", ex+"checks.json")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language python 2") {
 		t.Errorf("status = %d, stderr %q; want 2 and the language", status, spy.Stderr.String())
@@ -79,32 +79,32 @@ func TestGoNextAnswersWhatTheClausesAdmitAtAValuePrompt(t *testing.T) {
 }
 
 func TestGoNeedsTheDiagramTheDefinitionsAndTheChecksModule(t *testing.T) {
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "go", "a.json", "defs")
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDF_CACHE": t.TempDir()}, "", "go", "a.json", "defs")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "<checks.json>") {
 		t.Errorf("status = %d, stderr %q; want 2 and the usage", status, spy.Stderr.String())
 	}
 }
 
 func TestGoNextNeedsTheDiagramTheDefinitionsAndTheChecksModule(t *testing.T) {
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "go", "next", "a.json", "defs")
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDF_CACHE": t.TempDir()}, "", "go", "next", "a.json", "defs")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "<checks.json>") {
 		t.Errorf("status = %d, stderr %q; want 2 and the usage", status, spy.Stderr.String())
 	}
 }
 
-func TestGoBuildsWithTheGoCommandNamedByTheOptionOrCSDFBMC_GO(t *testing.T) {
+func TestGoBuildsWithTheGoCommandNamedByTheOptionOrCSDF_GO(t *testing.T) {
 	cases := []struct {
 		name string
 		env  map[string]string
 		args []string
 	}{
 		{"-go", map[string]string{}, []string{"go", "-go", "/no/such/go", "a.json", "defs", "module"}},
-		{"$CSDFBMC_GO", map[string]string{"CSDFBMC_GO": "/no/such/go"}, []string{"go", "a.json", "defs", "module"}},
+		{"$CSDF_GO", map[string]string{"CSDF_GO": "/no/such/go"}, []string{"go", "a.json", "defs", "module"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			c.env["CSDFBMC_CACHE"] = t.TempDir()
+			c.env["CSDF_CACHE"] = t.TempDir()
 
 			// Execute
 			status, spy := cli.RunSpied(t.Context(), command(), c.env, "", c.args...)
@@ -127,7 +127,7 @@ func TestGoRefusesAnInputFunctionOfTwoNumbersOfInputsBeforeBuilding(t *testing.T
 	}
 
 	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "go", path, "defs", "module")
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDF_CACHE": t.TempDir()}, "", "go", path, "defs", "module")
 
 	// Assert
 	want := "d.puml:8: the input function Jobs is given 2 inputs, and 1 at d.puml:7; a Go function takes one number of arguments"
@@ -140,7 +140,7 @@ func TestGoBuildsInTheEnvironmentOfTheTool(t *testing.T) {
 	// Setup: a go command that records $MARK and fails.
 	goCmd, recorded := gluetest.EnvRecordingGo(t, "MARK")
 	path, td := markedHiddenDiagram(t)
-	env := map[string]string{"CSDFBMC_CACHE": t.TempDir(), "MARK": "of the tool"}
+	env := map[string]string{"CSDF_CACHE": t.TempDir(), "MARK": "of the tool"}
 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), command(), env, "", "go", "-go", goCmd, path, td+"defs", td+"checks.json")
@@ -156,7 +156,7 @@ func TestGoBuildsInTheEnvironmentOfTheTool(t *testing.T) {
 // command needs, the cache of the executables a directory of the test's.
 func buildEnv(t *testing.T) map[string]string {
 	env := cli.EnvMapOf(os.Environ())
-	env["CSDFBMC_CACHE"] = t.TempDir()
+	env["CSDF_CACHE"] = t.TempDir()
 	return env
 }
 

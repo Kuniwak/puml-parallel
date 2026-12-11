@@ -32,7 +32,7 @@ func TestVersionAndHelpAreTheLaunchersOwn(t *testing.T) {
 func TestEverythingAfterTheLaunchersOptionsGoesToTheChecker(t *testing.T) {
 	// Setup
 	pythontest.Require(t)
-	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+	env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), command(), env, "",
@@ -62,7 +62,7 @@ func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing
 	}
 
 	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "",
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDF_CACHE": t.TempDir()}, "",
 		diagram, "../../../examples/csdfirbmc/printer_formal_defs.py", "--evaluator-module", "csdfbmc.python_glue")
 
 	// Assert
@@ -74,7 +74,7 @@ func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing
 func TestTheCheckersUsageErrorIsItsExitStatus(t *testing.T) {
 	// Setup
 	pythontest.Require(t)
-	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+	env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), command(), env, "", "no-such-diagram.json", "no-such-checks.py")
@@ -86,7 +86,7 @@ func TestTheCheckersUsageErrorIsItsExitStatus(t *testing.T) {
 }
 
 func TestAMissingInterpreterIsReported(t *testing.T) {
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "-python", "/no/such/python3", "a.json", "b.py")
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDF_CACHE": t.TempDir()}, "", "-python", "/no/such/python3", "a.json", "b.py")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
 		t.Errorf("status = %d, stderr %q; want 2 naming the interpreter", status, spy.Stderr.String())
 	}
@@ -95,7 +95,7 @@ func TestAMissingInterpreterIsReported(t *testing.T) {
 func TestNextRunsTheValuePromptModule(t *testing.T) {
 	// Setup
 	pythontest.Require(t)
-	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+	env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), command(), env, "",
@@ -114,7 +114,7 @@ func TestNextRunsTheValuePromptModule(t *testing.T) {
 func TestShapesRunsTheShapesModule(t *testing.T) {
 	// Setup
 	pythontest.Require(t)
-	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+	env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), command(), env, "",
@@ -132,7 +132,7 @@ func TestShapesRunsTheShapesModule(t *testing.T) {
 func TestShapesTakesTheTypesOfAChecksModule(t *testing.T) {
 	// Setup
 	pythontest.Require(t)
-	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+	env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), command(), env, "",
@@ -152,7 +152,7 @@ func TestAnInputFunctionReadingTheViewsOfInstancesIsAnsweredThroughCsdfglueGo(t 
 	pythontest.Require(t)
 	goGlue := gluetest.Built(t, "csdfglue-go")
 	dir := "../../../csdf/bmc/conformance/testdata/candidates"
-	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+	env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), command(), env, "",

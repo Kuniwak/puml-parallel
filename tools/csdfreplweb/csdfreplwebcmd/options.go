@@ -97,7 +97,7 @@ Go glue (docs/GO_GLUE.md): csdfreplweb compiles the atoms of the diagram,
 the definitions (package defs) and the checks data (a file) or the checks
 module (a directory, package module) to WebAssembly, as csdfirbmc go
 compiles them, with the go command -go gives
-(default: $CSDFBMC_GO, else go on the PATH), keeping it where -go-cache
+(default: $CSDF_GO, else go on the PATH), keeping it where -go-cache
 says, else where csdfirbmc go keeps its executables, and the page carries
 it; a compile error of an atom names the line of the diagram file. It loads nothing when it
 opens. The page runs the engine and the
@@ -163,8 +163,8 @@ Examples:
 		var goGlue GoGlueOptions
 		flags.StringVar(&goGlue.Defs, "go-defs", "", "with -go-module, the directory of the definitions of the Go glue (package defs), as csdfirbmc go takes <defs-dir>: the page suggests values with the Go glue compiled to WebAssembly")
 		flags.StringVar(&goGlue.Module, "go-module", "", "with -go-defs, the checks data of the Go glue (a file) or its checks module (a directory, package module), as csdfirbmc go takes (<checks.json> | <module-dir>)")
-		flags.StringVar(&goGlue.Cache, "go-cache", "", "with -go-defs and -go-module, where the Go glue is kept built (default: csdfirbmc-go under $CSDFBMC_CACHE, else the user cache directory, as csdfirbmc go keeps it)")
-		flags.StringVar(&goGlue.Go, "go", "", "with -go-defs and -go-module, the go command that builds the Go glue (default: $CSDFBMC_GO, else go on the PATH)")
+		flags.StringVar(&goGlue.Cache, "go-cache", "", "with -go-defs and -go-module, where the Go glue is kept built (default: csdfirbmc-go under $CSDF_CACHE, else the user cache directory, as csdfirbmc go keeps it)")
+		flags.StringVar(&goGlue.Go, "go", "", "with -go-defs and -go-module, the go command that builds the Go glue (default: $CSDF_GO, else go on the PATH)")
 		pyodide := flags.String("pyodide", web.DefaultPyodide, "with -checks, URL of the directory holding pyodide.js, which the page loads to run csdfirbmc")
 
 		if err := flags.Parse(args); err != nil {

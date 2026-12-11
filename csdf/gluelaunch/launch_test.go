@@ -21,7 +21,7 @@ func envOf(vars map[string]string) func(string) string {
 	return func(k string) string { return vars[k] }
 }
 
-func TestGoCommandIsTheNamedOneThenCSDFBMC_GOThenTheGoOnThePATH(t *testing.T) {
+func TestGoCommandIsTheNamedOneThenCSDF_GOThenTheGoOnThePATH(t *testing.T) {
 	named, fromEnv, onPath := fakeGo(t), fakeGo(t), fakeGo(t)
 	missing := filepath.Join(t.TempDir(), "nothing")
 	cases := []struct {
@@ -30,7 +30,7 @@ func TestGoCommandIsTheNamedOneThenCSDFBMC_GOThenTheGoOnThePATH(t *testing.T) {
 		found                  bool
 	}{
 		{name: "named", named: named, env: fromEnv, path: filepath.Dir(onPath), want: named, found: true},
-		{name: "$CSDFBMC_GO", env: fromEnv, path: filepath.Dir(onPath), want: fromEnv, found: true},
+		{name: "$CSDF_GO", env: fromEnv, path: filepath.Dir(onPath), want: fromEnv, found: true},
 		{name: "the PATH", path: filepath.Dir(onPath), want: onPath, found: true},
 		{name: "named, not found", named: missing, path: filepath.Dir(onPath), want: missing},
 		{name: "on the PATH, not found", path: t.TempDir(), want: "go"},
@@ -39,7 +39,7 @@ func TestGoCommandIsTheNamedOneThenCSDFBMC_GOThenTheGoOnThePATH(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
 			t.Setenv("PATH", c.path)
-			env := envOf(map[string]string{"CSDFBMC_GO": c.env})
+			env := envOf(map[string]string{"CSDF_GO": c.env})
 
 			// Execute
 			got, err := gluelaunch.GoCommand(c.named, env)
@@ -67,7 +67,7 @@ func TestInterpreterIsLookedUpAsTheGoCommandIs(t *testing.T) {
 		found                  bool
 	}{
 		{name: "named by its name on the PATH", named: "python3.12", path: filepath.Dir(onPath), want: onPath, found: true},
-		{name: "$CSDFBMC_PYTHON by its name on the PATH", env: "python3.12", path: filepath.Dir(onPath), want: onPath, found: true},
+		{name: "$CSDF_PYTHON by its name on the PATH", env: "python3.12", path: filepath.Dir(onPath), want: onPath, found: true},
 		{name: "named, not found", named: "python9", path: filepath.Dir(onPath), want: "python9"},
 		{name: "on the PATH, not found", path: t.TempDir(), want: "python3"},
 	}
@@ -75,7 +75,7 @@ func TestInterpreterIsLookedUpAsTheGoCommandIs(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
 			t.Setenv("PATH", c.path)
-			env := envOf(map[string]string{"CSDFBMC_PYTHON": c.env})
+			env := envOf(map[string]string{"CSDF_PYTHON": c.env})
 
 			// Execute
 			got, err := gluelaunch.Interpreter(c.named, env)
@@ -97,7 +97,7 @@ func TestInterpreterIsLookedUpAsTheGoCommandIs(t *testing.T) {
 
 func TestGoCacheIsCsdfbmcGoUnderTheCacheRoot(t *testing.T) {
 	// Setup
-	env := func(k string) string { return map[string]string{"CSDFBMC_CACHE": "/c"}[k] }
+	env := func(k string) string { return map[string]string{"CSDF_CACHE": "/c"}[k] }
 
 	// Execute
 	got, err := gluelaunch.GoCache(env)

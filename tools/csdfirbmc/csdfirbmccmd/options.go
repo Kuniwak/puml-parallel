@@ -32,7 +32,7 @@ launcher reads its own options first and hands every argument after them to
 the checker as it is.
 
 Launcher options:
-  -python CMD   the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)
+  -python CMD   the interpreter to run, a path or a name on the PATH (default: $CSDF_PYTHON, else python3)
   -v, -version  show version
   -h            show this help
   -debug        debug mode
@@ -131,7 +131,7 @@ run by time.
 The exit status is the checker's: 0 when nothing was found, 1 when a
 deadlock, tau cycle, broken invariant or avoiding cycle was, 2 when the
 inputs could not be read. The sources are unpacked once per version under
-$CSDFBMC_CACHE, or the user cache directory.
+$CSDF_CACHE, or the user cache directory.
 
 Examples:
   $ csdfpromote -format json examples/csdfirbmc/printer_formal.puml > printer.json

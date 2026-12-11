@@ -18,7 +18,7 @@ import (
 // GoGlueFiles are the Go glue as csdfirbmc go takes it: the directories
 // of the definitions (Defs, package defs) and of the checks module
 // (Module, package module), the go command that builds them (Go, or ""
-// for $CSDFBMC_GO, else go on the PATH), and where they are kept built
+// for $CSDF_GO, else go on the PATH), and where they are kept built
 // (Cache).
 type GoGlueFiles struct {
 	Defs, Module, Go, Cache string

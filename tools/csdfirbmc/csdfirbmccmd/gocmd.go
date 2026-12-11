@@ -30,10 +30,10 @@ built, and runs it on the diagram with the checker options it takes:
 With next, it answers what csdfirbmc next answers, taking
 (--initial | --state JSON --edge N).
 
-  -go CMD       the go command that builds it (default: $CSDFBMC_GO, else
+  -go CMD       the go command that builds it (default: $CSDF_GO, else
                 go on the PATH)
   -cache DIR    where the executables are kept (default: csdfirbmc-go under
-                $CSDFBMC_CACHE, else the user cache directory)
+                $CSDF_CACHE, else the user cache directory)
 `
 
 // goOptions are the arguments of csdfirbmc go.

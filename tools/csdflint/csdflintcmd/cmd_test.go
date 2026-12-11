@@ -259,7 +259,7 @@ func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
 	pythontest.Require(t)
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+	spy.Env = map[string]string{"CSDF_CACHE": t.TempDir()}
 
 	// Execute
 	exitStatus := cmdFunc([]string{"-evaluator", gluetest.Evaluator(glueEnv, "python"), filepath.Join("testdata", "atoms.puml")}, spy.New(t.Context()))

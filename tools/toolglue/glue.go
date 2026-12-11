@@ -39,7 +39,7 @@ func StartGlue(o GlueOptions, inout *cli.ProcInout) (*glue.Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}
-	root, err := gluelaunch.CacheRoot(inout.Env, "CSDFBMC_CACHE")
+	root, err := gluelaunch.CacheRoot(inout.Env, "CSDF_CACHE")
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}
