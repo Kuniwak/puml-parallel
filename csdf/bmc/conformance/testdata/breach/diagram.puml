@@ -1,0 +1,18 @@
+@startuml BREACH
+' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE next-state-func
+' The counter of the case next_state, its next-state function returning a
+' record keyed m in place of n from n = 1: a precondition breach, which
+' stops the check after the trace inc.
+state "counting" as counting
+counting : n ; Count
+state "counted" as counted
+counted : n ; Count
+
+[*] --> counting : Tup(Dict(Str("n"), Int(0)))
+
+' CSDF-LINT-DISABLE self-transition-repeatable A counter counts until it is done.
+counting --> counting : inc ; Below($n) ; Next($n)
+counting --> counted : done ; csdfbuiltin.Eq($n, csdfbuiltin.Int(2))
+counted --> [*]
+@enduml

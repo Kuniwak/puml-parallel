@@ -131,6 +131,7 @@ func nativeBuilt(t *testing.T, goCmd string, c testCase, diagram []byte) string 
 // of #515 removes the walk).
 var refusedByWalk = map[string]string{
 	"next_state": "the walk does not evaluate a next-state function",
+	"breach":     "the walk does not evaluate a next-state function",
 }
 
 func TestTheWalkRefusesWhatItDoesNotEvaluate(t *testing.T) {
@@ -303,11 +304,15 @@ func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
 // awaits, "" for none.
 var refusedShapes = map[string]struct{ shape, awaits string }{}
 
-// refusedByDriver are the cases whose option the driver refuses of an
-// emitted model, which does not give what it asks yet (docs/COMPILED_MODEL.md,
-// Implementation order, step 1.5b of #515), each with what the refusal
-// says.
-var refusedByDriver = map[string]string{}
+// refusedByDriver are the cases the driver of an emitted model stops at
+// with exit 2, each with what it says: an option it refuses, the model not
+// giving what it asks yet (docs/COMPILED_MODEL.md, Implementation order,
+// step 1.5b of #515), or a precondition of a next-state function broken
+// (docs/COMPILED_MODEL.md, Preconditions), whose report.json is {}, no
+// report being expected.
+var refusedByDriver = map[string]string{
+	"breach": "the edge 0, from counting, breaks the precondition keys of its next-state function at the key n, after the trace inc",
+}
 
 // statsShaped is the JSON report with its stats only as their shape: each
 // edge by its name and index, its counts dropped. A model reports the work
