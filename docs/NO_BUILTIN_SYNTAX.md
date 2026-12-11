@@ -15,7 +15,7 @@ partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 2,
-csdf/gomarkers) and its marker package (csdf/csdfbuiltin), and
+csdf/glue/golang/markers) and its marker package (csdf/csdfbuiltin), and
 csdfirbmc go next and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
@@ -27,7 +27,7 @@ Python, Go and proof glues' render and lift; and csdflivelockfree and
 csdfrefinement lifting them through the glue -prover names. Not yet:
 
 - the web page's engine reading the Go glue's markers by its table, the
-  package csdf/gomarkers, in-process (docs/GLUE_COMMANDS.md, step 8),
+  package csdf/glue/golang/markers, in-process (docs/GLUE_COMMANDS.md, step 8),
   where every tool asks csdfglue-go;
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfirbmc and the emitted models reading the constructs that have no

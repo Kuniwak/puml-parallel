@@ -14,8 +14,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -31,7 +31,7 @@ func caseDiagram(t *testing.T, name string) (*core.Diagram, GeneratedAtoms) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := gomarkers.Diagram(bytes.NewReader(raw))
+	d, err := markers.Diagram(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,4 @@
-package gomarkers_test
+package markers_test
 
 import (
 	"strings"
@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
@@ -22,7 +22,7 @@ func TestSpellRecordedWritesBackByTheLanguageRecorded(t *testing.T) {
 		recorded *core.Language
 		want     string
 	}{
-		"go, by the Go glue's table": {recorded: &core.Language{Name: "go", Version: gomarkers.Markers}, want: "$n < 2\ncsdfbuiltin.Eq($m', $m)"},
+		"go, by the Go glue's table": {recorded: &core.Language{Name: "go", Version: markers.Markers}, want: "$n < 2\ncsdfbuiltin.Eq($m', $m)"},
 		"another language, by other": {recorded: &core.Language{Name: "python", Version: "2"}, want: "OTHER"},
 		"no language, as it is":      {recorded: nil, want: "$n < 2\n@eq(m', m)"},
 	}
@@ -35,7 +35,7 @@ func TestSpellRecordedWritesBackByTheLanguageRecorded(t *testing.T) {
 			}
 
 			// Execute
-			got, err := gomarkers.SpellRecorded(otherSpell)(f, core.RolePost, tt.recorded)
+			got, err := markers.SpellRecorded(otherSpell)(f, core.RolePost, tt.recorded)
 
 			// Assert
 			if err != nil {

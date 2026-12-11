@@ -1,6 +1,6 @@
-// Package gomarkerstest gives tests diagrams spelled by the Go glue's
+// Package markerstest gives tests diagrams spelled by the Go glue's
 // markers.
-package gomarkerstest
+package markerstest
 
 import (
 	"bytes"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -26,7 +26,7 @@ func Marked(t testing.TB, data []byte) []byte {
 	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
 		out := clause.And{}
 		for _, c := range f.Conjuncts {
-			written, err := rendering.WriteClause(gomarkers.Glue{}, clause.And{Conjuncts: []clause.Formula{c}}, role)
+			written, err := rendering.WriteClause(markers.Glue{}, clause.And{Conjuncts: []clause.Formula{c}}, role)
 			if err != nil {
 				return clause.And{}, false, err
 			}
@@ -36,7 +36,7 @@ func Marked(t testing.TB, data []byte) []byte {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	l := gomarkers.Glue{}.Language()
+	l := markers.Glue{}.Language()
 	doc.Language = &l
 	out, err := json.Marshal(doc)
 	if err != nil {

@@ -11,7 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -238,7 +238,7 @@ func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := composition.Expansion{Read: d}.PUML(rendering.ComposingWith(gomarkers.Glue{}))
+	text, err := composition.Expansion{Read: d}.PUML(rendering.ComposingWith(markers.Glue{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
 	}
 
 	// Execute
-	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(gomarkers.Glue{}), core.AllPostModes)
+	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(markers.Glue{}), core.AllPostModes)
 
 	// Assert
 	if err != nil {
@@ -407,7 +407,7 @@ func TestWrittenExpansionKeepsTheHintsOfEachEdge(t *testing.T) {
 	}
 
 	// Execute
-	text, err := composition.Expansion{Read: d}.PUML(rendering.ComposingWith(gomarkers.Glue{}))
+	text, err := composition.Expansion{Read: d}.PUML(rendering.ComposingWith(markers.Glue{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -422,7 +422,7 @@ func TestWrittenExpansionKeepsTheHintsOfEachEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(gomarkers.Glue{}), core.AllPostModes)
+	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(markers.Glue{}), core.AllPostModes)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, text)
 	}

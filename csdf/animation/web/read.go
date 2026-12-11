@@ -13,14 +13,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 )
 
 // Lift reads the markers of a diagram as the page explores it, in the
 // browser, which holds only the Go glue's table: a diagram recording
 // another language is refused.
-var Lift = gomarkers.LiftRecorded(func(_ clause.And, _ core.Role, l *core.Language) (core.Lifted, error) {
+var Lift = markers.LiftRecorded(func(_ clause.And, _ core.Role, l *core.Language) (core.Lifted, error) {
 	return core.Lifted{}, fmt.Errorf("the diagram records the language %s %s, but the page explores it in the browser, which reads only the Go glue's markers", l.Name, l.Version)
 })
 

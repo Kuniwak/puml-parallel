@@ -12,7 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 )
 
@@ -31,7 +31,7 @@ func TestReadDiagramLiftsTheGoGluesMarkers(t *testing.T) {
 
 func TestReadPageCarriesTheClausesLiftedByTheLiftGiven(t *testing.T) {
 	// Setup
-	lift := gomarkers.LiftRecorded(core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	lift := markers.LiftRecorded(core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("no glue")
 	}))
 

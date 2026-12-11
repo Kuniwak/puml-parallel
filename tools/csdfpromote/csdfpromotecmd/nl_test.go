@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
@@ -72,7 +72,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			// Setup
 			pythontest.Require(t)
 			evaluator := gluetest.Evaluator(glueEnv, language)
-			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, glueEnv, []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-format", "json", "-base", promoteDir}, promoted(t, glueEnv, []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
+			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, glueEnv, []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-format", "json", "-base", promoteDir}, promoted(t, glueEnv, []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), opencloseOnlyConstructsPath}, ""))), markers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}

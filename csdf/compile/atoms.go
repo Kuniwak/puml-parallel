@@ -15,7 +15,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/goboundaries"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/boundaries"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/messages"
 )
 
@@ -244,11 +244,11 @@ func (w *lineWriter) back() { w.printf("//line %s:%d\n", w.file, w.lines+2) }
 
 // leaves writes csdfLeavesI, of the parameters sig of the guard c, the
 // i-th atom: its value and the value of each leaf of its truth structure
-// as the Go glue answers it (goboundaries.Of), in order, at its source
+// as the Go glue answers it (boundaries.Of), in order, at its source
 // line. It evaluates the tree as Go does the atom, || and && short-circuit,
 // so that a leaf the atom would not evaluate is left nil, not evaluated.
 func (w *lineWriter) leaves(i int, sig string, c compiled) {
-	tree := *goboundaries.Of(c.atom.Wire, "guard")
+	tree := *boundaries.Of(c.atom.Wire, "guard")
 	next := 0
 	body := fmt.Sprintf("return %s, out", leafExpr(tree, &next))
 	w.printf("\nfunc csdfLeaves%d(%s) (bool, []*bool) {\n", i, sig)
@@ -264,8 +264,8 @@ func (w *lineWriter) leaves(i int, sig string, c compiled) {
 }
 
 // leafExpr is the Go expression of t, each leaf recording its value at
-// its place in the order of goboundaries.Leaves, from *next on.
-func leafExpr(t goboundaries.Tree, next *int) string {
+// its place in the order of boundaries.Leaves, from *next on.
+func leafExpr(t boundaries.Tree, next *int) string {
 	if t.Leaf != nil {
 		k := *next
 		*next++
@@ -305,8 +305,8 @@ type GeneratedAtoms struct {
 	// Leaves are the functions of the leaves of the guards, by the key of
 	// their atom, each func(args []*value.Value) (bool, []*bool, error):
 	// the atom's value and the value of each leaf of its truth structure
-	// as the Go glue answers it (goboundaries.Of), in the order of
-	// goboundaries.Leaves, nil of a leaf the atom does not evaluate, as ||
+	// as the Go glue answers it (boundaries.Of), in the order of
+	// boundaries.Leaves, nil of a leaf the atom does not evaluate, as ||
 	// and && short-circuit.
 	Leaves map[string]string
 }

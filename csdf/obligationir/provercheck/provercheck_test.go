@@ -38,7 +38,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
@@ -173,9 +173,9 @@ func refinementObligation(t *testing.T, name string, mode obligationir.IRRefinem
 
 func load(t *testing.T, path string) *core.Diagram {
 	t.Helper()
-	d, err := step2test.Load(path, gomarkers.LiftRecorded(coreio.NoLift))
+	d, err := step2test.Load(path, markers.LiftRecorded(coreio.NoLift))
 	if err != nil {
-		t.Fatalf("step2test.Load(%q, gomarkers.LiftRecorded(coreio.NoLift)) error = %v", path, err)
+		t.Fatalf("step2test.Load(%q, markers.LiftRecorded(coreio.NoLift)) error = %v", path, err)
 	}
 	return d
 }

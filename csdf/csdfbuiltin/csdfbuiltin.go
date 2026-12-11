@@ -1,6 +1,6 @@
 // Package csdfbuiltin is the marker package of the Go glue
 // (docs/NO_BUILTIN_SYNTAX.md, Markers): the functions the markers call
-// (csdf/gomarkers), so that an atom holding a marker is Go the glue
+// (csdf/glue/golang/markers), so that an atom holding a marker is Go the glue
 // compiles. An atom reads this package as csdfbuiltin.
 //
 // The tools evaluate every lifted construct themselves; these functions

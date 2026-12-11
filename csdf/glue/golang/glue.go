@@ -1,6 +1,6 @@
 // Package golang is csdfglue-go (docs/GLUE_COMMANDS.md): the Go glue
 // speaking the evaluator protocol (csdfbmc/protocol.py). It renders and
-// lifts the constructs as the markers of csdf/gomarkers in its own
+// lifts the constructs as the markers of csdf/glue/golang/markers in its own
 // process, answers lint by parsing the atom (compile.Lint), and answers
 // the requests of evaluation by an Evaluator, the atoms and the input
 // functions it was asked of compiled with its DEFS and the checks data
@@ -23,9 +23,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/boundaries"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/goboundaries"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
@@ -174,16 +174,16 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if r.Protocol != Protocol {
 			return nil, fmt.Errorf("the glue speaks protocol %d, not %d", Protocol, r.Protocol)
 		}
-		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": g.provides,
-			"markers": gomarkers.Markers, "reads": gomarkers.Reads, "supports": supports})
+		return json.Marshal(map[string]any{"language": markers.Language, "protocol": Protocol, "provides": g.provides,
+			"markers": markers.Markers, "reads": markers.Reads, "supports": supports})
 	case protocol.OpRender:
-		atom, err := gomarkers.Glue{}.Render(r.Form, r.Role, r.Primed)
+		atom, err := markers.Glue{}.Render(r.Form, r.Role, r.Primed)
 		if err != nil {
 			return nil, err
 		}
 		return json.Marshal(map[string]any{"atom": atom})
 	case protocol.OpLift:
-		lifted, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
+		lifted, ok, err := markers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
 		if err != nil {
 			return nil, err
 		}
@@ -205,7 +205,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		}
 		return lintAnswer(compile.LintFunction(r.Atom))
 	case protocol.OpBoundaries:
-		return json.Marshal(map[string]any{"tree": goboundaries.Of(r.Atom, string(r.Role))})
+		return json.Marshal(map[string]any{"tree": boundaries.Of(r.Atom, string(r.Role))})
 	case protocol.OpChecks:
 		return g.checksOf(r.Data)
 	case protocol.OpEmit:
