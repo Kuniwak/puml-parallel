@@ -14,8 +14,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"io"
 	"slices"
 
@@ -27,6 +25,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 
 // Convention is the name of the file of the Go glue's convention
@@ -116,9 +116,10 @@ func (g *Glue) Close() error {
 // request is a request of the protocol, as far as the glue reads it
 // before answering it or passing it on.
 type request struct {
-	Op       string            `json:"op"`
+	Op       glue.Op           `json:"op"`
 	Protocol int               `json:"protocol"`
 	Atom     clause.AtomWire   `json:"atom"`
+	Post     clause.AtomWire   `json:"post"`
 	Role     core.Role         `json:"role"`
 	Primed   []bool            `json:"primed"`
 	Form     forms.Form        `json:"form"`
@@ -144,10 +145,10 @@ type request struct {
 }
 
 // supports are the optional requests the glue answers.
-var supports = []string{"lift", "lint", "lint_function", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants", "symmetric", "module_symmetric"}
+var supports = []glue.Op{glue.OpLift, glue.OpLint, glue.OpLintFunction, glue.OpBoundaries, glue.OpInputs, glue.OpTransform, glue.OpChecks, glue.OpDecide, glue.OpApply, glue.OpGhosts, glue.OpInvariants, glue.OpSymmetric, glue.OpModuleSymmetric}
 
 // aboutChecks are the requests about the checks, answered after checks.
-var aboutChecks = []string{"decide", "apply", "ghosts", "invariants"}
+var aboutChecks = []glue.Op{glue.OpDecide, glue.OpApply, glue.OpGhosts, glue.OpInvariants}
 
 // Answer is the glue's answer to the request line, {"error": MESSAGE}
 // when it cannot answer.
@@ -168,19 +169,19 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		return nil, err
 	}
 	switch r.Op {
-	case "hello":
+	case glue.OpHello:
 		if r.Protocol != Protocol {
 			return nil, fmt.Errorf("the glue speaks protocol %d, not %d", Protocol, r.Protocol)
 		}
 		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": g.provides,
 			"markers": gomarkers.Markers, "reads": gomarkers.Reads, "supports": supports})
-	case "render":
+	case glue.OpRender:
 		atom, err := gomarkers.Glue{}.Render(r.Form, r.Role, r.Primed)
 		if err != nil {
 			return nil, err
 		}
 		return json.Marshal(map[string]any{"atom": atom})
-	case "lift":
+	case glue.OpLift:
 		lifted, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
 		if err != nil {
 			return nil, err
@@ -189,12 +190,12 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return []byte(`{"lifted":null}`), nil
 		}
 		return json.Marshal(map[string]any{"lifted": lifted.Form, "conjuncts": lifted.Conjuncts})
-	case "lint":
+	case glue.OpLint:
 		if r.Role != core.RoleGuard && r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
 		}
 		return lintAnswer(compile.Lint(r.Atom, r.Role == core.RoleGuard))
-	case "lint_function":
+	case glue.OpLintFunction:
 		if r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint_function asks of an atom in the role 'post', not '%s'", r.Role)
 		}
@@ -202,21 +203,25 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return nil, errors.New("lint_function asks of an atom carrying primed")
 		}
 		return lintAnswer(compile.LintFunction(r.Atom))
-	case "boundaries":
+	case glue.OpBoundaries:
 		return json.Marshal(map[string]any{"tree": boundaries(r.Atom, string(r.Role))})
-	case "checks":
+	case glue.OpChecks:
 		return g.checksOf(r.Data)
-	case "emit":
+	case glue.OpEmit:
 		return g.emitted(r.Diagram, r.Checks)
-	case "symmetric":
+	case glue.OpSymmetric:
 		return g.atomSymmetric(r)
-	case "module_symmetric":
+	case glue.OpModuleSymmetric:
 		return g.moduleSymmetric(r)
-	case "guard", "post":
+	case glue.OpGuard, glue.OpPost, glue.OpTransform:
+		atom := compile.Atom{Wire: r.Atom}
+		if r.Op == glue.OpTransform {
+			atom = compile.Atom{Wire: r.Post, Transform: true}
+		}
 		return g.ask(line, len(r.Values), func() bool {
-			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return inprocess.Key(a.Wire) == inprocess.Key(r.Atom) })
-		}, func() { g.atoms = append(g.atoms, compile.Atom{Wire: r.Atom}) })
-	case "inputs":
+			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return a.Key() == atom.Key() })
+		}, func() { g.atoms = append(g.atoms, atom) })
+	case glue.OpInputs:
 		inputs := 0
 		if len(r.Values) > 0 {
 			var first []json.RawMessage
@@ -410,10 +415,7 @@ func symmetricAnswer(why string, err error) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if why == "" {
-		return []byte(`{"symmetric":true}`), nil
-	}
-	return json.Marshal(map[string]any{"symmetric": false, "why": why})
+	return verdictAnswer("symmetric", why)
 }
 
 // refuseEmit is the answer to emit of a glue that does not provide it.
@@ -442,14 +444,18 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 }
 
 // lintAnswer is the answer of lint or lint_function whose reason why the
-// atom is refused is why, empty when it is not (pyprotocol.LintAnswer).
-func lintAnswer(why string) ([]byte, error) {
+// atom is refused is why, empty when it is not.
+func lintAnswer(why string) ([]byte, error) { return verdictAnswer("ok", why) }
+
+// verdictAnswer is pyprotocol.VerdictAnswer over field of why, empty for
+// yes, as compact JSON.
+func verdictAnswer(field, why string) ([]byte, error) {
 	var reason *string
 	if why != "" {
 		reason = &why
 	}
 	var out bytes.Buffer
-	if err := json.Compact(&out, []byte(pyvalue.Dumps(pyprotocol.LintAnswer(reason)))); err != nil {
+	if err := json.Compact(&out, []byte(pyvalue.Dumps(pyprotocol.VerdictAnswer(field, reason)))); err != nil {
 		return nil, err
 	}
 	return out.Bytes(), nil

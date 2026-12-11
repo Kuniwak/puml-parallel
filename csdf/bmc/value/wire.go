@@ -411,3 +411,20 @@ func UnwiredListsOfLists(wsss [][][]Wire) [][][]*Value {
 	}
 	return out
 }
+
+// WireRecordLists are the records of each list of rss, each value as the
+// protocol carries it.
+func WireRecordLists(rss [][]map[string]*Value) [][]map[string]Wire {
+	out := make([][]map[string]Wire, len(rss))
+	for i, rs := range rss {
+		out[i] = make([]map[string]Wire, len(rs))
+		for j, r := range rs {
+			w := make(map[string]Wire, len(r))
+			for k, v := range r {
+				w[k] = Wire{v}
+			}
+			out[i][j] = w
+		}
+	}
+	return out
+}

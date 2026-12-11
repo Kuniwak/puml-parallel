@@ -163,7 +163,7 @@ Each part comes from a requirement:
 | `Removed` | the report of `csdfircone`'s pass (Emitted models, removed) |
 | `Independent` | `--por`, of `csdfirpor`'s pass (Emitted models, independent) |
 | `Identity` | resuming a dump only against its model |
-| `Symmetric` | `--symmetry`, of `csdfirsym`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirsym`. The declaration is judged by the pass, which refuses it; the model carries only the annotation (Emitted models, symmetric) |
+| `Symmetric` | `--symmetry`, of `csdfirsym`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirsym`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
 | `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
 
 What a display shows of an edge, its label and its clauses, is not a

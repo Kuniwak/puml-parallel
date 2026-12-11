@@ -363,7 +363,11 @@ sitting in a guard, and nothing else would notice.
 In the closed meaning, after ρ and hiding, a promoted `tau` has no instance ID
 — an internal event with an argument is an observable one — and the instance is
 implicitly existentially quantified. Syncing `tau` is an error. A promoted `tau`
-is a self-loop of the global state, so
+is a self-loop of the global state. Planned (docs/NEXT_STATE_FUNCTIONS.md,
+Hidden events keep their origin): the instance is kept as the edge's origin,
+`' CSDF-HIDDEN m tau?k`, k bound by the step rather than existentially
+quantified; the edge is still τ, never synchronised and never observed. Being a
+self-loop, the edge means that
 `csdflivelockfree` will not call the result structurally livelock-free and will
 emit a predicate obligation instead. That is the right answer, not a defect: the
 obligation to discharge is that the number of instances in `〈S〉` goes down.
@@ -506,7 +510,7 @@ Errors:
 | A local `S₀` that holds state variables                                  | `S₀` means that the instance does not exist.                                    |
 | A local end edge                                                         | Completion is a state with no transition out of it.                             |
 | A local `S₀` self-loop                                                   | It is an event of an instance that is not there.                                |
-| A local creation edge on `tau`                                           | Its instance is only existentially quantified, so instances would appear freely. |
+| A local creation edge on `tau`                                           | Its instance is only existentially quantified, so instances would appear freely (planned, S5b: accepted, its key chosen internally among the keys not in the map). |
 | One state ID declared by two local diagrams                              | `!include` drops them into one namespace.                                       |
 | A `sync` of `tau`                                                        | An internal event two families take together is an observable one.              |
 | A `sync` naming one map twice                                            | One edge moves one key of one map.                                              |

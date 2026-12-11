@@ -7,9 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // lampsChecks are the checks data of testdata/lamps.json, its lamps of
@@ -31,8 +29,6 @@ func TestCsdfirsym(t *testing.T) {
 	}{
 		"the symmetry annotated": {checks: lampsChecks(true),
 			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["l","lamps"],"fields":[],"maps":["lamps"]}}`},
-		"a diagram asking nothing never starts the glue": {args: []string{"-evaluator", "go=/nonexistent/csdfglue-go"}, checks: lampsChecks(true),
-			wantStdout: `"csdfirsym":{"symmetry":`},
 		"a declaration refused, saying why": {checks: lampsChecks(false), wantStatus: 2,
 			wantStderr: "--symmetry needs the checks module to declare SYMMETRIC"},
 	}
@@ -68,48 +64,37 @@ func TestCsdfirsym(t *testing.T) {
 }
 
 // holdersChecks are the checks data of testdata/holders, its holders of
-// the type L symmetric, naming the invariant function holds, none for "".
+// the type L symmetric, naming the invariant function holds.
 func holdersChecks(holds string) string {
-	data := `{"csdf-checks": 1, "types": {"L": {"values": ["l0", "l1", "l2"]}}, "symmetric": ["L"]`
-	if holds != "" {
-		data += `, "invariants": [{"name": "i", "holds": "` + holds + `"}]`
-	}
-	return data + "}"
+	return `{"csdf-checks": 1, "types": {"L": {"values": ["l0", "l1", "l2"]}}, "symmetric": ["L"], "invariants": [{"name": "i", "holds": "` + holds + `"}]}`
 }
 
-func TestCsdfirsymAsksCsdfglueGoOfAtomsAndFunctionsReadingIDs(t *testing.T) {
-	// Setup: csdfglue-go built, its go command and caches those of the test.
-	goGlue := gluetest.Built(t, "csdfglue-go")
-	dir := filepath.Join("testdata", "holders")
-	raw, err := os.ReadFile(filepath.Join(dir, "holders.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	env := gluetest.GoCommandEnv(t.TempDir())
+func TestCsdfirsymAsksNoGlue(t *testing.T) {
 	tests := map[string]struct {
-		holds      string
+		args       []string
 		wantStatus int
 		wantStdout string
 		wantStderr string
 	}{
-		"atoms comparing the IDs only, annotated": {
+		"a function the data names telling the holders apart, which csdflint judges, annotated": {
 			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"],"fields":[],"maps":[]}}`},
-		"a function the data names comparing the IDs only, annotated": {holds: "Held",
-			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"],"fields":[],"maps":[]}}`},
-		"a function the data names naming an ID, refused saying why": {holds: "First", wantStatus: 2,
-			wantStderr: "First tells the IDs apart: the constant 'l0' names one symmetric ID"},
+		"-evaluator refused": {args: []string{"-evaluator", "go=csdfglue-go"}, wantStatus: 1, wantStderr: "flag provided but not defined: -evaluator"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Setup
-			checks := filepath.Join(t.TempDir(), "checks.json")
-			if err := os.WriteFile(checks, []byte(holdersChecks(tc.holds)), 0o600); err != nil {
+			// Setup: no glue on the PATH.
+			raw, err := os.ReadFile(filepath.Join("testdata", "holders", "holders.json"))
+			if err != nil {
 				t.Fatal(err)
 			}
+			checks := filepath.Join(t.TempDir(), "checks.json")
+			if err := os.WriteFile(checks, []byte(holdersChecks("First")), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			args := append(append([]string{}, tc.args...), checks)
 
 			// Execute
-			status, spy := cli.RunSpied(t.Context(), tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), env, string(raw),
-				"-evaluator", "go="+glue.ShellQuote(goGlue)+" "+glue.ShellQuote(filepath.Join(dir, "defs.go")), checks)
+			status, spy := cli.RunSpied(t.Context(), tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), map[string]string{"PATH": ""}, string(raw), args...)
 
 			// Assert
 			stdout, stderr := spy.Stdout.String(), spy.Stderr.String()

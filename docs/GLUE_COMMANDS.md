@@ -797,7 +797,9 @@ of every model and never asks whether a model has one:
 - **symmetric**: the representative of the renamings of a state, by the
   symmetry the pass `csdfirsym` annotates the diagram with, which a
   driver's `--symmetry` stores a state by; none of a diagram it did not
-  annotate.
+  annotate. The annotation is the declaration of `SYMMETRIC` as written,
+  unjudged: a wrong one makes `--symmetry` unsound, and `csdflint
+  -checks` judges it (step 7).
 
 A driver refuses with exit 2, never exploring, an option it does not
 take: one it does not support yet, one it does not plan to take, or the
@@ -1131,23 +1133,35 @@ increments each a failing test first and one commit:
    (`model.Labels.Counting`, which `explore.Adapted` answers); a model counting nothing
    is refused with `--stats: the model counts nothing of what its edges
    take`. `--symmetry` stores a state by the representative of its
-   renamings the model gives (`model.Labels.Symmetric`). The declaration
-   of `SYMMETRIC` is judged once, ahead of the walk, by the pass
-   `csdfirsym` over the diagram's JSON, which takes the glue by
-   `-evaluator` through checkspass as `csdfircone` and `csdfirpor` do,
-   the glue started at the first question (`gluelaunch.Lazy`), and asks
-   it what only the language tells (`symmetric` of an atom that may read
-   an ID; `module_symmetric` of the checks code when the data names a
-   function, nothing when it names none, `explore.NoCodeTellsApart`;
-   `apply` and `decide` of a function of the environment, tried of every
-   value of its arguments). A diagram asking nothing starts no glue.
-   csdfglue-go answers both as the in-process walk judges them (the
-   atom with the DEFS, the checks code as the source written of the
-   data, reaching the functions it names in the DEFS; docs/GO_GLUE.md,
-   SYMMETRIC); a declaration refused is reported by the pass, with exit 2 and why,
-   and never reaches the model. The pass annotates the diagram with what
-   renaming a state reads (`"annotations": {"csdfirsym": {"symmetry":
-   {"groups", "names", "fields", "maps"}}}`), the emitted model carries
+   renamings the model gives (`model.Labels.Symmetric`). A declaration
+   of `SYMMETRIC` is the user's assertion (#515): the pass `csdfirsym`
+   over the diagram's JSON does not judge it, takes no `-evaluator` and
+   starts no glue (checkspass, without the glue), and annotates the
+   diagram with what renaming a state reads, all of it from the declared
+   types (`"annotations": {"csdfirsym": {"symmetry": {"groups", "names",
+   "fields", "maps"}}}`); it refuses, with exit 2 and why, only a
+   declaration that says no groups (a type TYPES does not declare, an
+   on_demand_record, values not all strings, types overlapping). A wrong
+   declaration, one under which anything tells two IDs apart, makes
+   `--symmetry` unsound: it may miss a deadlock or a broken invariant.
+   Whether it holds is judged by the lint, `csdflint -checks CHECKS`,
+   which is to be run before relying on `--symmetry`: it asks the glue of
+   the diagram's language, started at the first question with the checks
+   data (`gluelaunch.Lazy`), what only the language tells (`symmetric` of
+   an atom that may read an ID; `module_symmetric` of the checks code when
+   the data names a function, nothing when it names none,
+   `explore.NoCodeTellsApart`; `apply` and `decide` of a function of the
+   environment, tried of every value of its arguments), and finds a
+   literal naming an ID and a type not closed under renaming the IDs
+   itself (`explore.JudgeSymmetry`, the judging the in-process walk
+   refuses by). What tells IDs apart is an ERROR
+   (`symmetric-tells-ids-apart`); what it cannot judge, such as a function
+   of the environment of an argument of no type to try it of, a glue not
+   answering `symmetric`, or a diagram the walk does not read, a WARN
+   (`symmetric-unjudged`). csdfglue-go answers both requests as the
+   in-process walk judges them (the atom with the DEFS, the checks code as
+   the source written of the data, reaching the functions it names in the
+   DEFS; docs/GO_GLUE.md, SYMMETRIC). The emitted model carries
    that annotation alone, and its `Symmetric` renames by it
    (csdf/bmc/symmetry, the same code as the walk's). A model of a diagram
    not annotated is refused with `--symmetry: the model's diagram is not

@@ -18,6 +18,7 @@ type Model struct {
 	states      []string // its states, in the diagram's order
 	init        string
 	initPost    []formula
+	initLine    int                 // the line the start edge was drawn at, 0 for none
 	vars        map[string][]string // state -> its variables, in declaration order
 	types       map[string]string   // state variable -> the name of its type
 	edges       []edge
@@ -241,6 +242,7 @@ func modelOf(d *core.Diagram) (*Model, error) {
 	for v, t := range d.Types {
 		m.types[v] = t.String()
 	}
+	m.initLine = core.First(d.InitDrawn).Line
 	if m.initPost, err = m.clause(d.InitPost); err != nil {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}
