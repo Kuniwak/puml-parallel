@@ -14,10 +14,10 @@ import (
 
 // SyntaxTreeKind and SyntaxTreeVersion name the JSON of a SyntaxTree,
 // apart from core.DiagramDoc's. Version 5 added the name_pos and end_line
-// of a state_var.
+// of a state_var; version 6 the reads node of a CSDF-HINT-READS line.
 const (
 	SyntaxTreeKind    = "csdf-syntax-tree"
-	SyntaxTreeVersion = 5
+	SyntaxTreeVersion = 6
 )
 
 // Pos is a position in the source: its 1-based line, and its 1-based column

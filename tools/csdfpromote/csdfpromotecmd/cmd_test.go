@@ -325,7 +325,7 @@ end note
 			wantStderr:      "no base directory",
 		},
 		"a syntax tree (JSON) is refused, wanting the diagram": {
-			stdin:           `{"kind":"csdf-syntax-tree","version":5,"body":[]}`,
+			stdin:           `{"kind":"csdf-syntax-tree","version":6,"body":[]}`,
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "want the diagram (PlantUML or PNG), not JSON",
