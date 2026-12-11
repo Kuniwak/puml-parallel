@@ -227,17 +227,17 @@ are not checked (`atom-language-unchecked`).
 
 csdfbmc.python_glue is csdfglue-python, running the Python sources the
 binary carries. csdfglue-isabelle runs the Isabelle glue, written in
-Isabelle/ML (csdf/bmc/isabelleglue), which the binary carries too and runs
+Isabelle/ML (csdf/glue/isabelle), which the binary carries too and runs
 on the heap of HOL, by `$CSDF_ISABELLE`, else `isabelle` on the PATH. It
 asks that isabelle its release (`isabelle getenv -b ISABELLE_IDENTIFIER`)
-and runs only on one of isabelleglue.Releases, by the tool the row names
+and runs only on one of isabelle.Releases, by the tool the row names
 (`ML_process` on Isabelle2025-2); another release is refused with exit 2
 before hello, naming it. The CI tests the glue on every row. It reads an atom with Isabelle's own inner syntax
 (Syntax.tokenize, Syntax.parse_term). It renders as csdfglue-isabelle-noprover
 renders, byte for byte, and lifts every FORM back to itself, as
 it does; an atom it refuses, it refuses too, though in words of its own.
 csdfglue-lean runs the Lean glue, a program of Lean 4
-(csdf/bmc/leanglue) answering every request as csdfglue-lean-noprover
+(csdf/glue/lean) answering every request as csdfglue-lean-noprover
 answers it, byte for byte, but for `lint`, which it alone answers and
 lists in hello, and `lift`: it cuts an atom into tokens with Lean's own
 lexer (Lean.Parser.tokenFn), in Init alone whatever DEFS holds, and lifts every
@@ -246,7 +246,7 @@ it refuses too, in words of its own, but for a spelling Lean reads
 otherwise, such as a string's escapes, which it reads as Lean does. A command of DEFS that does not parse makes `lint`
 answer an error naming DEFS. The binary cannot carry it, so `go install`
 and a release give only the command that runs it: build it with `lake
-build` in csdf/bmc/leanglue of a checkout, on the toolchain its
+build` in csdf/glue/lean of a checkout, on the toolchain its
 `lean-toolchain` pins, and put `.lake/build/bin/leanglue` on the PATH as
 `leanglue`. csdfglue-ja and
 csdfglue-en are written in Go (csdf/glue/nl) and need no Python; they
@@ -257,7 +257,7 @@ same convention, and is given to the tools as the bundled ones are:
 `csdfglue-isabelle-noprover [DEFS]` and `csdfglue-lean-noprover [DEFS]` are
 the proof glues that need no prover, one command for each prover as
 csdfglue-ja and csdfglue-en are for their languages, both written in Go
-(csdf/bmc/proverglue): each answers defs and define as the glue of its
+(csdf/glue/noprover): each answers defs and define as the glue of its
 prover does, and renders and lifts the markers by their spelling alone,
 reading nothing with the prover; they are the reference those glues are
 tested against, writing their conformance answers. Their names are not
