@@ -47,7 +47,7 @@ type GuardStep struct {
 // EdgeGuard is the values of the guard of the edge of index Edge among the
 // diagram's edges: per conjunct of the guard in order, the value of each
 // of its leaves in the order of guardtree.LeafPaths, nil for a leaf not
-// evaluated (model.Labelled.Guard).
+// evaluated (model.Leaves).
 type EdgeGuard struct {
 	Edge   int
 	Values [][]*bool

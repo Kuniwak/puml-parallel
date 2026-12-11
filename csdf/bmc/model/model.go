@@ -250,16 +250,11 @@ type Typed struct {
 
 // Labelled is a pair of the transitioner, the index of its edge and the
 // values of the fields of its event, in the order of the edge's Fields;
-// none for ✓. Guard is the values of the leaves of the guard of the edge
-// as the step took it: per conjunct in order, the value of each of its
-// leaves in the order of guardtree.LeafPaths, nil of a leaf the guard
-// does not evaluate, as || and && short-circuit. A pair is a step taken,
-// so a leaf true here is true of an edge taken (#552); none for ✓.
+// none for ✓.
 type Labelled struct {
 	Transition
 	Edge   int
 	Values []*value.Value
-	Guard  [][]*bool
 }
 
 // Edge is what a driver reads of an edge of the IR: its channel and the

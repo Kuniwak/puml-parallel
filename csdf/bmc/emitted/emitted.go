@@ -40,7 +40,7 @@ type Step func(c Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([
 // open, in declaration order, with their types, which the chooser gives;
 // the input functions of its guard, which give the inputter those of its
 // received fields they give; its Step; its Guard, the values of whose
-// leaves a step taken carries (model.Labelled); and Label, what a driver
+// leaves the model gives (model.Leaves); and Label, what a driver
 // reads of it (model.Labels). A field it sends is the variable of its
 // source of the field's name.
 type Edge struct {
@@ -449,20 +449,13 @@ func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src mode
 		if len(afters) == 0 {
 			continue
 		}
-		if e.Guard == nil {
-			return nil, fmt.Errorf("the edge %d, %s --> %s, gives no values of the leaves of its guard", i, e.Src, e.Dst)
-		}
-		guard, err := e.Guard(calls, s.Values, fields)
-		if err != nil {
-			return nil, fmt.Errorf("the leaves of the guard of the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
-		}
 		ghosts, err := m.ghostsAfter(e, s, fields)
 		if err != nil {
 			return nil, fmt.Errorf("the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
 		}
 		event := model.Event(e.Channel, e.Fields, fields)
 		for _, a := range distinct(afters) {
-			out = append(out, model.Labelled{Transition: model.Transition{Event: event, Next: model.State{Control: e.Dst, Values: a, Ghosts: ghosts}}, Edge: i, Values: fields, Guard: guard})
+			out = append(out, model.Labelled{Transition: model.Transition{Event: event, Next: model.State{Control: e.Dst, Values: a, Ghosts: ghosts}}, Edge: i, Values: fields})
 		}
 	}
 	return out, nil
