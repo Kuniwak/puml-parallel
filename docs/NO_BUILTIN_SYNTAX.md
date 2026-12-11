@@ -249,7 +249,9 @@ reads in more than one way is an error, and the tool stops with exit 2.
 
 `let` is a syntactic abbreviation and adds no meaning:
 `let(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
-simultaneously; every other free hole of F stays free. A hole there is the hole's index together with its prime
+simultaneously; every other free hole of F stays free. F is a FORM, or
+the atom of a `CSDF-INPUTS` line, an input function, which promotion
+substitutes into as into a post (Implementation order, item 14). A hole there is the hole's index together with its prime
 flag, so `$n` and `$n'` are two holes, each bound to a TERM of its own:
 promotion binds both in one `let`, `$n` to the local variable's value
 before the step and `$n'` to its value after it. A `let` binds each hole
@@ -1184,15 +1186,20 @@ the behaviour it prepares:
     - `csdflint -rewrite` writes an atom holding a `${term}` hole as the
       glue's `let` of the atom, the hole named by the last name of its
       TERM's access, the field's, else the map's (`${attempts[j.src].prio}`
-      is `$prio`), a name that another hole of the atom has, or one of
-      its other holes takes, followed by `_2`, `_3`, … until it is free
+      is `$prio`), its prime flag that of the root of the TERM, as for
+      every `let` (`${attempts'[j.src].prio}` is `$prio'`); a name that
+      another hole of the atom has, with either prime flag, or one of its
+      other holes takes, followed by `_2`, `_3`, … until it is free
       (decided by the maintainer, 2026-12-11);
     - csdfpromote writes the input function of a `CSDF-INPUTS` line whose
-      holes it substitutes, as for `m[k].n`, as the glue's `let` of the
-      local function, `' CSDF-INPUTS start = csdfbuiltin.Let(Jobs($n), $n,
-      m[k].n); 1`, which the tools lift through the glue as they lift a
-      post, adding no syntax of their own to the directive (decided by the
-      maintainer, 2026-12-11).
+      holes it substitutes, each local variable `$n` by the entry of the
+      instance the received field names, as the glue's `let` of the local
+      function, its TERMs spelled by `index` and `field`, as in
+      `' CSDF-INPUTS start = csdfbuiltin.Let(Jobs($n), $n,
+      csdfbuiltin.Field(csdfbuiltin.Index($m, $k), "n")); 1` for the map
+      `$m` and the received field `$k`, which the tools lift through the
+      glue as they lift a post, adding no syntax of their own to the
+      directive (decided by the maintainer, 2026-12-11).
 15. A glue required (Migration step 5), one tool per increment, each a
     failing test that the tool started without a glue exits 2: each tool
     of item 8, then csdfirbmc and the provers' front ends; the split of a
