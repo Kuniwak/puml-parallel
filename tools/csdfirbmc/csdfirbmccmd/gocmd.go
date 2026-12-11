@@ -2,7 +2,6 @@ package csdfirbmccmd
 
 import (
 	"bytes"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -12,6 +11,7 @@ import (
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gocheck"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -27,9 +27,8 @@ parameters, or the checks module, a directory (package module), into one
 executable, or finds it already built, and answers with it what
 csdfirbmc next answers, taking (--initial | --state JSON --edge N).
 
-The walk of a diagram is removed: walk the model csdfiremit emits,
-csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json,
-then go build in DIR (docs/GLUE_COMMANDS.md, Migration).
+The walk of a diagram is removed: walk the model csdfiremit emits
+(docs/GLUE_COMMANDS.md, Migration).
 
   -go CMD       the go command that builds it (default: $CSDFBMC_GO, else
                 go on the PATH)
@@ -64,7 +63,7 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 	args = fs.Args()
 	if len(args) == 0 || args[0] != "next" {
 		fmt.Fprint(stderr, goUsage)
-		return nil, errWalkRemoved
+		return nil, gocheck.ErrWalkRemoved
 	}
 	args = args[1:]
 	if len(args) < 3 {
@@ -74,10 +73,6 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 	o.diagram, o.defs, o.module, o.rest = args[0], args[1], args[2], args[3:]
 	return o, nil
 }
-
-// errWalkRemoved is csdfirbmc go given other than next: its walk is
-// removed (#515, step 1.8).
-var errWalkRemoved = errors.New("csdfirbmc go walks no diagram any more; it answers next only. Walk the model csdfiremit emits: csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json, then go build in DIR")
 
 // runGo is csdfirbmc go next on args: it builds the executable and runs it
 // with next, the diagram and the rest, its exit status passed through.

@@ -5,6 +5,7 @@
 package gocheck
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -12,8 +13,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 )
 
-// walkRemoved is what Main says of any arguments other than next's.
-const walkRemoved = "csdfirbmc go walks no diagram any more; it answers next only. Walk the model csdfiremit emits: csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json, then go build in DIR"
+// ErrWalkRemoved is csdfirbmc go given other than next: its walk is
+// removed (#515, step 1.8), and the model csdfiremit emits walks a diagram.
+var ErrWalkRemoved = errors.New("csdfirbmc go walks no diagram any more; it answers next only. Walk the model csdfiremit emits: csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json, then go build in DIR")
 
 // Main is csdfirbmc next on args after their first, next, with the side
 // atoms and module answer by, its output written to stdout and stderr
@@ -22,6 +24,6 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 	if len(args) > 0 && args[0] == "next" {
 		return mainNext(args[1:], stdout, stderr, atoms, module.Checks, os.ReadFile)
 	}
-	fmt.Fprintf(stderr, "csdfirbmc: %s\n", walkRemoved)
+	fmt.Fprintf(stderr, "csdfirbmc: %v\n", ErrWalkRemoved)
 	return 2
 }
