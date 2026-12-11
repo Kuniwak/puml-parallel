@@ -12,7 +12,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 )
 
 // DataVersion is the version of the schema of the checks data ReadData
@@ -84,28 +83,12 @@ func ReadData(source io.Reader) (*Data, error) {
 		return nil, fmt.Errorf("reading the checks data: %w", err)
 	}
 	raw = bytes.TrimPrefix(raw, utf8BOM)
-	if err := jsonstrict.RefuseDuplicateKeys(raw); err != nil {
-		return nil, fmt.Errorf("the checks data is JSON: %w", err)
+	doc, err := jsonstrict.Object(raw, "the checks data", dataKeys)
+	if err != nil {
+		return nil, err
 	}
-	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		var typeErr *json.UnmarshalTypeError
-		if errors.As(err, &typeErr) {
-			return nil, fmt.Errorf("the checks data is a JSON object, not %s", bytes.TrimSpace(raw))
-		}
-		return nil, fmt.Errorf("the checks data is JSON: %w", err)
-	}
-	for _, k := range sortedKeys(doc) {
-		if !slices.Contains(dataKeys, k) {
-			return nil, fmt.Errorf("the checks data has the unknown key %q; it has %s", k, quoted.List(dataKeys))
-		}
-	}
-	if !IsData(raw) {
-		return nil, errors.New(`the checks data says its version by "csdf-checks"`)
-	}
-	version := doc["csdf-checks"]
-	if string(bytes.TrimSpace(version)) != fmt.Sprint(DataVersion) {
-		return nil, fmt.Errorf("the checks data is of csdf-checks %s, and this tool reads %d", bytes.TrimSpace(version), DataVersion)
+	if err := jsonstrict.Version(doc, "the checks data", "csdf-checks", DataVersion); err != nil {
+		return nil, err
 	}
 	d := &Data{Raw: json.RawMessage(bytes.TrimSpace(raw))}
 	if d.Types, err = readTypes(doc["types"]); err != nil {
