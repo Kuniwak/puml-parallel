@@ -137,7 +137,7 @@ func EvaluatorArgs(env map[string]string, language string, args ...string) []str
 }
 
 // EnvIfGlue is env, the environment BuildGlues gave, when glue, a test
-// case running a glue of it, else none.
+// case running a glue BuildGlues built, else none.
 func EnvIfGlue(glue bool, env map[string]string) map[string]string {
 	if glue {
 		return env

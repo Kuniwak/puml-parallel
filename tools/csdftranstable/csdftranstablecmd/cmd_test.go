@@ -118,11 +118,11 @@ state "Z" as z
 				t.Log(spy.Stderr.String())
 				t.Errorf("want 0, got %d", exitStatus)
 			}
-			if diff := cmp.Diff(testCase.WantStdout, spy.Stdout.String()); diff != "" {
-				t.Error(diff)
+			if got := spy.Stdout.String(); got != testCase.WantStdout {
+				t.Error(cmp.Diff(testCase.WantStdout, got))
 			}
-			if diff := cmp.Diff(testCase.WantStderr, spy.Stderr.String()); diff != "" {
-				t.Error(diff)
+			if got := spy.Stderr.String(); got != testCase.WantStderr {
+				t.Error(cmp.Diff(testCase.WantStderr, got))
 			}
 		})
 	}
