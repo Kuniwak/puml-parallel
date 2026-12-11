@@ -108,7 +108,8 @@ glue's markers, every
 \@ escape as @, every conjunction written with ∧ as the glue's and, and
 every post conjoined with an any_value of each variable of its edge's
 target it does not name after the step, with the line ' CSDF-LANGUAGE of the
-glue added after @startuml. A diagram recording a marker version the glue
+glue added after @startuml when the diagram holds a guard or a post, a
+marker written or not. A diagram recording a marker version the glue
 still reads has its markers written in the version the glue renders. The
 rest of the file is printed as written, so a rewrite of a rewrite is itself.
 It exits 2 when the glue does not provide rendering, the diagram records

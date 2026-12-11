@@ -48,9 +48,9 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m)
 @enduml
 `,
 		},
-		"no @ construct is the file as it is (lower boundary value)": {
+		"no @ construct is the file as it is, the language recorded (lower boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE python 2\nstate \"A\" as a\n[*] --> a : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -279,11 +279,11 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 		},
 		"an escape alone, which needs no glue's marker (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x\n' CSDF-POST-MODE predicate\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @x\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\n[*] --> a : @x\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"an escape before a tool word and a parenthesis, which stays text (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@eq(x)\n' CSDF-POST-MODE predicate\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @eq\\(x)\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\n[*] --> a : @eq\\(x)\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -425,7 +425,7 @@ func TestRewriteRecordsThePostModeTheOptionGives(t *testing.T) {
 	}{
 		"a diagram recording none, given the option's (representative value)": {
 			source:  "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n@enduml\n",
-			wantOut: "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n' CSDF-POST-MODE next-state-func\n@enduml\n",
+			wantOut: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\n[*] --> a : Start()\n' CSDF-POST-MODE next-state-func\n@enduml\n",
 		},
 		"a diagram recording another, refused (boundary value)": {
 			source:   "@startuml\nstate \"A\" as a\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n",
