@@ -63,7 +63,7 @@ type Edge struct {
 // the guard in order, the value of each of its leaves in the order of
 // guardtree.LeafPaths, nil of a leaf the guard does not evaluate: a
 // conjunct after a false one, a leaf || or && short-circuits past.
-type Guard func(c Calls, vars, fields []*value.Value) ([][]*bool, error)
+type Guard func(c Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error)
 
 // Given is an input function of the guard of an edge (CSDF-INPUTS):
 // Fields, the places among the edge's received fields of those it gives,
@@ -597,7 +597,7 @@ func (m *emittedModel) Counting() (model.Model, model.Counted) {
 // and the fields of the event: each received of the values given, each
 // sent of the variable of its name.
 func (m *emittedModel) Leaves() model.Leaves {
-	return func(_ context.Context, s model.State, i int, received []*value.Value) ([][]*bool, error) {
+	return func(_ context.Context, s model.State, i int, received []*value.Value) ([]guardtree.Conjunct, error) {
 		if i < 0 || i >= len(m.d.Edges) {
 			return nil, fmt.Errorf("emitted.Leaves: no edge %d", i)
 		}

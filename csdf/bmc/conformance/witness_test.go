@@ -97,7 +97,7 @@ func TestTheGuardDriverGivesALeafABuiltModelShortCircuitsPastAsNotEvaluated(t *t
 	if err != nil {
 		t.Fatalf("the probe: %v: %s", err, stderr.String())
 	}
-	if want := `[{"edge":0,"leaves":[[true,null]]}]` + "\n"; string(out) != want {
+	if want := `[{"edge":0,"leaves":[{"Status":2,"Leaves":[true,null]}]}]` + "\n"; string(out) != want {
 		t.Errorf("the leaves = %s, want %s", out, want)
 	}
 }
@@ -114,11 +114,12 @@ import (
 	"csdfgo/csdfmodel"
 
 	"` + pumlparallel.ModulePath + `/csdf/bmc/guard"
+	"` + pumlparallel.ModulePath + `/csdf/guardtree"
 )
 
 type leaves struct {
 	Edge   int       ` + "`json:\"edge\"`" + `
-	Leaves [][]*bool ` + "`json:\"leaves\"`" + `
+	Leaves []guardtree.Conjunct ` + "`json:\"leaves\"`" + `
 }
 
 func main() {

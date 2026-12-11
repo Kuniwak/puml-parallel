@@ -1220,9 +1220,9 @@ func (w *transitionsWriter) guardConditions(sc stepScope, at place, e core.Edge)
 // guard in order, the values of its leaves, an atom of the definitions'
 // by its leaves (GeneratedAtoms.Leaves), any other conjunct one leaf. It
 // evaluates the conjuncts as the step does, stopping at the first false
-// or at a conjunct reading what is missing, which fails
-// (guardtree.Failed), so that the conjuncts after it are left nil, not
-// evaluated. It gives the Go expression of the
+// or at a conjunct reading what is missing, which is Failed
+// (guardtree.ConjunctStatus), so that the conjuncts after it are left
+// NotEvaluated. It gives the Go expression of the
 // truth structures of the conjuncts, whose leaves those are (goTrees).
 func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) (string, error) {
 	conds, err := w.guardConditions(scopeOf(vars, fields, nil), at, e)
@@ -1231,32 +1231,30 @@ func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, var
 	}
 	l := &lines{b: b}
 	b.WriteString("\n")
-	l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {", name)
+	l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error) {", name)
 	l.depth++
-	l.line("out := make([][]*bool, %d)", len(conds))
-	if len(conds) > 0 {
-		w.usesTrees = true
-	}
+	l.line("out := make([]guardtree.Conjunct, %d)", len(conds))
+	w.usesTrees = true
 	for i, cond := range conds {
-		l.reads(cond.pre, fmt.Sprintf("out[%d] = guardtree.Failed()\n\treturn out, nil", i))
+		l.reads(cond.pre, fmt.Sprintf("out[%d] = guardtree.Conjunct{Status: guardtree.Failed}\n\treturn out, nil", i))
 		switch {
 		case cond.leaves != "":
 			l.line("held%d, leaves%d, err := %s", i, i, cond.leaves)
 			l.line("if err != nil {")
 			l.line("\treturn nil, err")
 			l.line("}")
-			l.line("out[%d] = leaves%d", i, i)
+			l.line("out[%d] = guardtree.EvaluatedOf(leaves%d...)", i, i)
 			l.line("if !held%d {", i)
 		case cond.errs:
 			l.line("leaf%d, err := %s", i, cond.expr)
 			l.line("if err != nil {")
 			l.line("\treturn nil, err")
 			l.line("}")
-			l.line("out[%d] = []*bool{&leaf%d}", i, i)
+			l.line("out[%d] = guardtree.EvaluatedOf(&leaf%d)", i, i)
 			l.line("if !leaf%d {", i)
 		default:
 			l.line("leaf%d := %s", i, cond.expr)
-			l.line("out[%d] = []*bool{&leaf%d}", i, i)
+			l.line("out[%d] = guardtree.EvaluatedOf(&leaf%d)", i, i)
 			l.line("if !leaf%d {", i)
 		}
 		l.line("\treturn out, nil")

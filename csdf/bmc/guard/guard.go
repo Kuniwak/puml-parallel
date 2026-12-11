@@ -12,6 +12,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
 // ErrNoLeaves is the error of a model that gives no leaves of its guards
@@ -25,7 +26,7 @@ var ErrNoLeaves = errors.New("the model gives no values of the leaves of its gua
 type Leaves struct {
 	Edge     int
 	Received []*value.Value
-	Values   [][]*bool
+	Values   []guardtree.Conjunct
 }
 
 // Taken are the leaves of the guard of the edge the pair l takes out of

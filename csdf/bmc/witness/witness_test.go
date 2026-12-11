@@ -187,7 +187,7 @@ func traceJSON(events ...string) string {
 // b's second conjunct, after its false first, not evaluated.
 func guarded() *modeltest.Graph {
 	leaf := []guardtree.Tree{guardtree.Leaf()}
-	values := map[int][][]*bool{0: {{new(true)}}, 1: {{new(false)}, nil}, 2: {{new(true), nil}}}
+	values := map[int][]guardtree.Conjunct{0: {guardtree.EvaluatedOf(new(true))}, 1: {guardtree.EvaluatedOf(new(false)), {}}, 2: {guardtree.EvaluatedOf(new(true), nil)}}
 	return &modeltest.Graph{
 		Starts: []string{"s0"},
 		Labels: []model.Edge{
@@ -200,7 +200,7 @@ func guarded() *modeltest.Graph {
 			"s1": {{Edge: 2, Next: "s2"}},
 			"s2": {modeltest.End},
 		},
-		Guards: func(_ context.Context, _ model.State, edge int, _ []*value.Value) ([][]*bool, error) {
+		Guards: func(_ context.Context, _ model.State, edge int, _ []*value.Value) ([]guardtree.Conjunct, error) {
 			return values[edge], nil
 		},
 	}
@@ -256,8 +256,8 @@ func TestSearchGivesAWitnessOfAGuardItemAfterτTheEventThatFollows(t *testing.T)
 		Starts: []string{"s0"},
 		Labels: []model.Edge{{Src: "s0", Channel: "tau", Guard: leaf}, {Src: "s1", Channel: "a", Guard: leaf}, {Src: "s1", Channel: "b", Guard: leaf}},
 		Pairs:  map[string][]modeltest.Pair{"s0": {{Edge: 0, Next: "s1"}}, "s1": {{Edge: 1, Next: "s2"}}, "s2": {modeltest.End}},
-		Guards: func(_ context.Context, _ model.State, edge int, _ []*value.Value) ([][]*bool, error) {
-			return [][]*bool{{new(edge != 2)}}, nil
+		Guards: func(_ context.Context, _ model.State, edge int, _ []*value.Value) ([]guardtree.Conjunct, error) {
+			return []guardtree.Conjunct{guardtree.EvaluatedOf(new(edge != 2))}, nil
 		},
 	}
 

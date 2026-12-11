@@ -44,36 +44,48 @@ func init() { *yes = true }
 func TestDecideSaysWhichLeavesDetermineTheGuardUnderMaskingMCDC(t *testing.T) {
 	testCases := map[string]struct {
 		Trees     []guardtree.Tree
-		Values    [][]*bool
+		Conjuncts []guardtree.Conjunct
 		Want      bool
 		WantDeter [][]bool
 	}{
-		"a single leaf":                        {Trees: []guardtree.Tree{guardtree.Leaf()}, Values: [][]*bool{{yes}}, Want: true, WantDeter: [][]bool{{true}}},
-		"and masks a leaf by a false sibling":  {Trees: []guardtree.Tree{guardtree.And(guardtree.Leaf(), guardtree.Leaf())}, Values: [][]*bool{{yes, no}}, Want: false, WantDeter: [][]bool{{false, true}}},
-		"or masks a leaf by a true sibling":    {Trees: []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())}, Values: [][]*bool{{yes, no}}, Want: true, WantDeter: [][]bool{{true, false}}},
-		"or of two true leaves masks both":     {Trees: []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())}, Values: [][]*bool{{yes, yes}}, Want: true, WantDeter: [][]bool{{false, false}}},
-		"not passes the determination through": {Trees: []guardtree.Tree{guardtree.Not(guardtree.Leaf())}, Values: [][]*bool{{yes}}, Want: false, WantDeter: [][]bool{{true}}},
+		"a single leaf":                        {Trees: []guardtree.Tree{guardtree.Leaf()}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes)}, Want: true, WantDeter: [][]bool{{true}}},
+		"and masks a leaf by a false sibling":  {Trees: []guardtree.Tree{guardtree.And(guardtree.Leaf(), guardtree.Leaf())}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes, no)}, Want: false, WantDeter: [][]bool{{false, true}}},
+		"or masks a leaf by a true sibling":    {Trees: []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes, no)}, Want: true, WantDeter: [][]bool{{true, false}}},
+		"or of two true leaves masks both":     {Trees: []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes, yes)}, Want: true, WantDeter: [][]bool{{false, false}}},
+		"not passes the determination through": {Trees: []guardtree.Tree{guardtree.Not(guardtree.Leaf())}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes)}, Want: false, WantDeter: [][]bool{{true}}},
 		"a false conjunct masks the others": {
 			Trees:     []guardtree.Tree{guardtree.Leaf(), guardtree.Or(guardtree.Leaf(), guardtree.Not(guardtree.Leaf()))},
-			Values:    [][]*bool{{no}, {yes, yes}},
+			Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(no), guardtree.EvaluatedOf(yes, yes)},
 			Want:      false,
 			WantDeter: [][]bool{{true}, {false, false}},
 		},
 		"a null leaf after a true one of or determines nothing, nor masks it": {
 			Trees:     []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())},
-			Values:    [][]*bool{{yes, null}},
+			Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes, null)},
 			Want:      true,
 			WantDeter: [][]bool{{true, false}},
 		},
 		"a null conjunct after a false one determines nothing": {
 			Trees:     []guardtree.Tree{guardtree.Leaf(), guardtree.Not(guardtree.Leaf())},
-			Values:    [][]*bool{{no}, {null}},
+			Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(no), guardtree.EvaluatedOf(null)},
 			Want:      false,
 			WantDeter: [][]bool{{true}, {false}},
 		},
+		"a conjunct not evaluated after a false one determines nothing": {
+			Trees:     []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf()},
+			Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(no), {Status: guardtree.NotEvaluated}},
+			Want:      false,
+			WantDeter: [][]bool{{true}, {false}},
+		},
+		"a failed conjunct after a true one is false, no leaf determining it": {
+			Trees:     []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf(), guardtree.Leaf()},
+			Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes), {Status: guardtree.Failed}, {Status: guardtree.NotEvaluated}},
+			Want:      false,
+			WantDeter: [][]bool{{false}, {false}, {false}},
+		},
 		"a repeated structure": {
 			Trees:     []guardtree.Tree{guardtree.And(guardtree.Or(guardtree.Leaf(), guardtree.Leaf()), guardtree.Or(guardtree.Leaf(), guardtree.Leaf()))},
-			Values:    [][]*bool{{yes, no, no, no}},
+			Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes, no, no, no)},
 			Want:      false,
 			WantDeter: [][]bool{{false, false, true, true}},
 		},
@@ -81,7 +93,7 @@ func TestDecideSaysWhichLeavesDetermineTheGuardUnderMaskingMCDC(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, deter, err := guardtree.Decide(tc.Trees, tc.Values)
+			got, deter, err := guardtree.Decide(tc.Trees, tc.Conjuncts)
 
 			// Assert
 			if err != nil {
@@ -99,21 +111,21 @@ func TestDecideSaysWhichLeavesDetermineTheGuardUnderMaskingMCDC(t *testing.T) {
 
 func TestDecideRefusesValuesOrTreesThatDoNotFit(t *testing.T) {
 	testCases := map[string]struct {
-		Trees   []guardtree.Tree
-		Values  [][]*bool
-		WantErr string
+		Trees     []guardtree.Tree
+		Conjuncts []guardtree.Conjunct
+		WantErr   string
 	}{
-		"values for fewer conjuncts":             {Trees: []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf()}, Values: [][]*bool{{yes}}, WantErr: "values for 1 conjuncts, not 2"},
-		"too few values for a conjunct":          {Trees: []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())}, Values: [][]*bool{{yes}}, WantErr: "conjunct 0 has 2 leaves, but 1 values"},
-		"a tree of no kind":                      {Trees: []guardtree.Tree{{}}, Values: [][]*bool{{}}, WantErr: "a tree is one of or, and, not and leaf"},
-		"a tree of two kinds":                    {Trees: []guardtree.Tree{{Leaf: true, Or: []guardtree.Tree{guardtree.Leaf()}}}, Values: [][]*bool{{yes}}, WantErr: "a tree is one of or, and, not and leaf"},
-		"a null leaf no operand decides without": {Trees: []guardtree.Tree{guardtree.And(guardtree.Leaf(), guardtree.Leaf())}, Values: [][]*bool{{yes, null}}, WantErr: "leaves not evaluated leave the guard of no value"},
-		"an empty and":                           {Trees: []guardtree.Tree{guardtree.Not(guardtree.Tree{And: []guardtree.Tree{}})}, Values: [][]*bool{{}}, WantErr: "a tree is one of or, and, not and leaf"},
+		"values for fewer conjuncts":             {Trees: []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf()}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes)}, WantErr: "1 conjuncts evaluated, but the guard has 2"},
+		"too few values for a conjunct":          {Trees: []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes)}, WantErr: "conjunct 0 has 2 leaves, but 1 values"},
+		"a tree of no kind":                      {Trees: []guardtree.Tree{{}}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf()}, WantErr: "a tree is one of or, and, not and leaf"},
+		"a tree of two kinds":                    {Trees: []guardtree.Tree{{Leaf: true, Or: []guardtree.Tree{guardtree.Leaf()}}}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes)}, WantErr: "a tree is one of or, and, not and leaf"},
+		"a null leaf no operand decides without": {Trees: []guardtree.Tree{guardtree.And(guardtree.Leaf(), guardtree.Leaf())}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes, null)}, WantErr: "leaves not evaluated leave the guard of no value"},
+		"an empty and":                           {Trees: []guardtree.Tree{guardtree.Not(guardtree.Tree{And: []guardtree.Tree{}})}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf()}, WantErr: "a tree is one of or, and, not and leaf"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, _, err := guardtree.Decide(tc.Trees, tc.Values)
+			_, _, err := guardtree.Decide(tc.Trees, tc.Conjuncts)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
@@ -138,54 +150,35 @@ func TestItemsAreEachLeafOfEachConjunctTrueThenFalse(t *testing.T) {
 	}
 }
 
-func TestDeterminedTakesANilConjunctAsNotEvaluated(t *testing.T) {
-	// Execute
-	got, err := guardtree.Determined([]guardtree.Tree{guardtree.Leaf(), guardtree.Leaf()}, [][]*bool{{new(false)}, nil})
-
-	// Verify
-	if err != nil {
-		t.Fatal(err)
+func TestDeterminedAreTheItemsTheLeavesDeterminingTheGuardCover(t *testing.T) {
+	testCases := map[string]struct {
+		Trees     []guardtree.Tree
+		Conjuncts []guardtree.Conjunct
+		Want      []guardtree.Item
+	}{
+		"a conjunct not evaluated after a false one": {
+			Trees:     []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf()},
+			Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(no), {Status: guardtree.NotEvaluated}},
+			Want:      []guardtree.Item{{Conjunct: 0, Leaf: "leaf", Value: false}},
+		},
+		"a failed conjunct after a true one": {
+			Trees:     []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf(), guardtree.Leaf()},
+			Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes), {Status: guardtree.Failed}, {Status: guardtree.NotEvaluated}},
+			Want:      nil,
+		},
 	}
-	if diff := cmp.Diff([]guardtree.Item{{Conjunct: 0, Leaf: "leaf", Value: false}}, got); diff != "" {
-		t.Errorf("Determined (-want +got):\n%s", diff)
-	}
-}
-
-func TestDeterminedRefusesValuesNotOnePerConjunctOrNotOnePerLeaf(t *testing.T) {
-	trees := []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf()}
-	for name, values := range map[string][][]*bool{
-		"a conjunct missing":  {{new(false)}},
-		"a conjunct too many": {{new(false)}, nil, nil},
-		"a leaf too many":     {{new(false), nil}, nil},
-	} {
+	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := guardtree.Determined(trees, values); err == nil {
-				t.Error("err = nil, want an error")
+			// Execute
+			got, err := guardtree.Determined(tc.Trees, tc.Conjuncts)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Errorf("Determined (-want +got):\n%s", diff)
 			}
 		})
-	}
-}
-
-func TestAFailedConjunctAfterTrueOnesMakesTheGuardFalseItsLeavesAndTheirsDeterminingNothing(t *testing.T) {
-	// Setup
-	trees := []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf(), guardtree.Leaf()}
-	values := [][]*bool{{new(true)}, guardtree.Failed(), nil}
-
-	// Execute
-	held, deter, err := guardtree.Decide(trees, [][]*bool{{new(true)}, guardtree.Failed(), {nil}})
-	items, err2 := guardtree.Determined(trees, values)
-
-	// Verify
-	if err != nil || err2 != nil {
-		t.Fatal(err, err2)
-	}
-	if held {
-		t.Error("held = true, want false")
-	}
-	if diff := cmp.Diff([][]bool{{false}, {false}, {false}}, deter); diff != "" {
-		t.Errorf("Decide (-want +got):\n%s", diff)
-	}
-	if len(items) != 0 {
-		t.Errorf("Determined = %v, want none", items)
 	}
 }

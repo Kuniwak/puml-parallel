@@ -141,17 +141,17 @@ type Labels interface {
 	Leaves() Leaves
 }
 
-// Leaves are the values of the leaves of the guard of the edge of index
-// edge out of s, of an event receiving received, a value per received
-// field in order (Inputs): one per conjunct of the guard in order (Edge.
-// Guard), nil of a conjunct not evaluated, as after a false one,
-// guardtree.Failed of one failing with no value of its leaves, as one
-// reading what is missing fails the guard, else the
-// value of each of its leaves in the order of guardtree.LeafPaths, nil of
-// a leaf the guard does not evaluate, as || and && short-circuit; its
-// readers refuse any other shape (guardtree.Determined). An edge not out
-// of s is an error.
-type Leaves func(ctx context.Context, s State, edge int, received []*value.Value) ([][]*bool, error)
+// Leaves are the evaluations of the conjuncts of the guard of the edge of
+// index edge out of s, of an event receiving received, a value per
+// received field in order (Inputs): one per conjunct of the guard in
+// order (Edge.Guard), of a status (guardtree.ConjunctStatus):
+// NotEvaluated, as after a false one; Failed, as one reading what is
+// missing fails the guard false, of no value of its leaves; Evaluated,
+// of the value of each of its leaves in the order of
+// guardtree.LeafPaths, nil of a leaf the guard does not evaluate, as ||
+// and && short-circuit. Its readers refuse any other shape
+// (guardtree.Decide). An edge not out of s is an error.
+type Leaves func(ctx context.Context, s State, edge int, received []*value.Value) ([]guardtree.Conjunct, error)
 
 // Representative is the one state a model stores each renaming of s by
 // (Labels.Symmetric).
