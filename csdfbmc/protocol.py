@@ -116,14 +116,17 @@ nothing observed.
   and an analysis of what the properties read (csdfbmc.checks.property_reads)
   refuses it. "environment" says how ENVIRONMENT gives each function it
   declares: a truth value or a function of its arguments.
-- {"op": "checks", "data": CHECKS-DATA} -> {"ghosts": [{"name": NAME,
-  "updates": {EVENT: READS, ...}}, ...], "invariants": [{"name": NAME,
-  "reads": READS}, ...], "environment": {FUNCTION: "function", ...}}: the
-  checks data (csdfbmc.checks_data) to a glue whose DEFS give its code
-  (docs/GLUE_COMMANDS.md, Checks data and checks code), before any request
-  of evaluation; the glue refuses a function its DEFS do not define, and
-  then answers the five below with its DEFS, type_values reading the
-  data's types. A run whose checks data names no function sends none.
+- {"op": "checks", "data": CHECKS-DATA} -> {"types": {TYPE: DOMAIN, ...},
+  "ghosts": [{"name": NAME, "initial": VALUE, "updates": {EVENT: READS,
+  ...}}, ...], "invariants": [{"name": NAME, "reads": READS}, ...],
+  "environment": {FUNCTION: "function", ...}}: the checks data
+  (csdfbmc.checks_data) to a glue whose DEFS give its code, the types and
+  the ghosts' initial values among it (docs/GLUE_COMMANDS.md, Checks data
+  and checks code), before any request of evaluation. A DOMAIN here is of
+  the grammar of csdfbmc.checks_data (domain_of), the values of the type's
+  function. The glue refuses a function its DEFS do not define, and then
+  answers the five below with its DEFS, type_values reading the types its
+  DEFS give.
 - {"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
   {"results": [true | false, ...]}: per list of values of its
   arguments, as a glue sees them, the value ENVIRONMENT gives the function;
@@ -316,7 +319,9 @@ def _checks(answer: dict, value: Callable) -> dict:
 def _answer(request: dict, answer: dict, value: Callable) -> dict:
     """answer to request with its values mapped by value: the results of a
     post and of ghosts are lists of values, those of apply values, and an
-    answer to checks holds values in its types and ghosts."""
+    answer to checks holds values in its types and ghosts, of the checks
+    data in its ghosts alone: its types are DOMAINs, in the encoding
+    already (csdfbmc.checks_data.domain_of)."""
     op = request.get("op")
     if "error" in answer:
         return answer
@@ -326,6 +331,8 @@ def _answer(request: dict, answer: dict, value: Callable) -> dict:
         return dict(answer, results=[[value(v) for v in vs] for vs in answer["results"]])
     if op == "apply" and "results" in answer:
         return dict(answer, results=[value(v) for v in answer["results"]])
+    if op == "checks" and "data" in request and "ghosts" in answer:
+        return dict(answer, ghosts=[dict(g, initial=value(g["initial"])) if "initial" in g else g for g in answer["ghosts"]])
     if op == "checks" and "types" in answer:
         return _checks(answer, value)
     if op == "lift" and answer.get("lifted") is not None:
@@ -813,14 +820,16 @@ class Client:
 
     def checks(self, data: dict) -> dict:
         """What the glue answers of the checks data, whose code its DEFS
-        give: what each update of a ghost and each invariant reads, and the
-        functions of the environment it gives."""
+        give: the types and the ghosts' initial values, what each update of
+        a ghost and each invariant reads, and the functions of the
+        environment it gives."""
         request = {"op": "checks", "data": data}
         if "checks" not in self.supports:
             raise EvaluatorError(f"the {self.language} glue does not answer checks, which the code of the checks data needs")
         answer = self._request(request)
         if not _checks_answer(answer):
-            raise self._malformed(request, answer, "checks answers ghosts, each {\"name\": NAME, \"updates\": {EVENT: READS}}, invariants, "
+            raise self._malformed(request, answer, "checks answers types, {TYPE: DOMAIN}, ghosts, each {\"name\": NAME, \"initial\": VALUE, "
+                                  "\"updates\": {EVENT: READS}}, invariants, "
                                   "each {\"name\": NAME, \"reads\": READS}, and environment, {FUNCTION: \"function\"}, "
                                   "READS a list of names or null")
         return answer
@@ -906,9 +915,9 @@ def _reads(reads) -> bool:
 def _checks_answer(answer: dict) -> bool:
     """Whether answer is of the shape of an answer to checks carrying the
     checks data."""
-    ghosts, invariants, environment = answer.get("ghosts"), answer.get("invariants"), answer.get("environment")
-    return (isinstance(ghosts, list) and isinstance(invariants, list) and isinstance(environment, dict)
-            and all(isinstance(g, dict) and g.keys() == {"name", "updates"} and isinstance(g["name"], str)
+    types, ghosts, invariants, environment = answer.get("types"), answer.get("ghosts"), answer.get("invariants"), answer.get("environment")
+    return (isinstance(types, dict) and isinstance(ghosts, list) and isinstance(invariants, list) and isinstance(environment, dict)
+            and all(isinstance(g, dict) and g.keys() == {"name", "initial", "updates"} and isinstance(g["name"], str)
                     and isinstance(g["updates"], dict) and all(_reads(r) for r in g["updates"].values()) for g in ghosts)
             and all(isinstance(i, dict) and i.keys() == {"name", "reads"} and isinstance(i["name"], str) and _reads(i["reads"])
                     for i in invariants)

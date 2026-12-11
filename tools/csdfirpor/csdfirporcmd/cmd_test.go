@@ -17,7 +17,7 @@ func TestCsdfirporAnnotatesTheIndependenceOfTheInstances(t *testing.T) {
 		t.Fatal(err)
 	}
 	checks := filepath.Join(t.TempDir(), "checks.json")
-	if err := os.WriteFile(checks, []byte(`{"csdf-checks": 1, "types": {}}`), 0o600); err != nil {
+	if err := os.WriteFile(checks, []byte(`{"csdf-checks": 2, "types": {}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

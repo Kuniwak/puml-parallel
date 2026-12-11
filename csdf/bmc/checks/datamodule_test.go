@@ -16,13 +16,15 @@ func someFunctions() Functions {
 		"is_small": {Params: []string{"total"}, Truth: func(args ...*value.Value) bool { return value.Equal(args[0], value.Int(0)) }},
 		"fits":     {Params: []string{"x"}, Truth: func(args ...*value.Value) bool { return true }},
 		"f":        {Params: []string{"x"}, Value: func(args ...*value.Value) *value.Value { return args[0] }},
+		"Ids":      {Domain: func() Domain { return Listed(value.String("a")) }},
+		"Zero":     {Value: func(...*value.Value) *value.Value { return value.Int(0) }},
 	}
 }
 
 func someData(t *testing.T) *Data {
 	t.Helper()
-	d, err := ReadData(strings.NewReader(`{"csdf-checks": 1, "types": {"ID": {"values": ["a"]}}, "symmetric": ["ID"],
-	  "ghosts": [{"name": "total", "initial": 0, "updates": {"add": "added"}}],
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {"ID": "Ids"}, "symmetric": ["ID"],
+	  "ghosts": [{"name": "total", "initial": "Zero", "updates": {"add": "added"}}],
 	  "invariants": [{"name": "small", "holds": "is_small"}],
 	  "environment": {"$_0 is open": true, "$_0 fits": {"decide": "fits"}, "f($_0)": {"apply": "f"}}}`))
 
@@ -48,6 +50,7 @@ func TestModuleCallsTheFunctionsTheDataNamesWithTheNamesTheyRead(t *testing.T) {
 		{"a decision of a truth value", func(m Module) (any, error) { return m.Decide("$_0 is open", nil) }, &yes},
 		{"the symmetric types", func(m Module) (any, error) { return m.Symmetric, nil }, []string{"ID"}},
 		{"an initial value", func(m Module) (any, error) { return m.Ghosts[0].Initial, nil }, value.Int(0)},
+		{"the types", func(m Module) (any, error) { return m.Types, nil }, map[string]Domain{"ID": Listed(value.String("a"))}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -79,6 +82,11 @@ func TestModuleRefusesAFunctionTheFunctionsDoNotGiveAsNamed(t *testing.T) {
 		{"an invariant of a value", func(fs Functions) { fs["is_small"] = Function{Params: []string{"n"}, Value: fs["f"].Value} }, "is_small"},
 		{"a decision of a value", func(fs Functions) { fs["fits"] = fs["f"] }, "fits"},
 		{"an application of a truth", func(fs Functions) { fs["f"] = fs["fits"] }, "f"},
+		{"a type not defined", func(fs Functions) { delete(fs, "Ids") }, "Ids"},
+		{"a type of a value", func(fs Functions) { fs["Ids"] = fs["Zero"] }, "Ids"},
+		{"a type of a parameter", func(fs Functions) { fs["Ids"] = Function{Params: []string{"n"}, Domain: fs["Ids"].Domain} }, "Ids"},
+		{"an initial value not defined", func(fs Functions) { delete(fs, "Zero") }, "Zero"},
+		{"an initial value of a parameter", func(fs Functions) { fs["Zero"] = fs["f"] }, "Zero"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -100,7 +108,7 @@ func TestModuleRefusesAFunctionTheFunctionsDoNotGiveAsNamed(t *testing.T) {
 
 func TestModuleOfGivesTheModuleOfTheDataRead(t *testing.T) {
 	// Setup
-	raw := []byte(`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "is_small"}]}`)
+	raw := []byte(`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "small", "holds": "is_small"}]}`)
 	fs := someFunctions()
 
 	// Execute
@@ -123,8 +131,8 @@ func TestModuleOfRefusesWhatReadDataOrModuleRefuses(t *testing.T) {
 	cases := []struct {
 		name, data, want string
 	}{
-		{"data malformed", `{"csdf-checks": 2, "types": {}}`, "csdf-checks 2"},
-		{"a function not given", `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "none"}]}`, "none"},
+		{"data malformed", `{"csdf-checks": 1, "types": {}}`, "csdf-checks 1"},
+		{"a function not given", `{"csdf-checks": 2, "types": {}, "invariants": [{"name": "small", "holds": "none"}]}`, "none"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

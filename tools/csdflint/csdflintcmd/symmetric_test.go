@@ -15,7 +15,7 @@ import (
 // the type L symmetric, naming the invariant function holds, none for "".
 func holdersChecks(t *testing.T, holds string) string {
 	t.Helper()
-	data := `{"csdf-checks": 1, "types": {"L": {"values": ["l0", "l1", "l2"]}}, "symmetric": ["L"]`
+	data := `{"csdf-checks": 2, "types": {"L": "Holders"}, "symmetric": ["L"]`
 	if holds != "" {
 		data += `, "invariants": [{"name": "i", "holds": "` + holds + `"}]`
 	}

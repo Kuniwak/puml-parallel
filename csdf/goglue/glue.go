@@ -288,8 +288,10 @@ func (g *Glue) checksData() []byte {
 func (g *Glue) stop() { _ = g.Close() }
 
 // checksOf is the answer to checks carrying the checks data raw: the
-// summary (checks.Module.Summary) of the module the DEFS give it. The
-// evaluator is started again of the data.
+// summary (checks.Module.Summary) of the module the DEFS give it, its
+// types and initial values among it, which only the DEFS compiled give:
+// the evaluator is started again of the data and asked it. A FUNCTION
+// the DEFS do not define as named is refused before anything compiles.
 func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 	if raw == nil {
 		return nil, errors.New("checks carries no checks data; the Go glue reads no checks module")
@@ -304,13 +306,16 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 			return nil, err
 		}
 	}
-	m, err := d.Module(fs)
-	if err != nil {
+	if _, err := d.Module(fs); err != nil {
 		return nil, err
 	}
 	g.checks = slices.Clone(raw)
 	g.stop()
-	return json.Marshal(m.Summary())
+	request, err := json.Marshal(map[string]glue.Op{"op": glue.OpChecks})
+	if err != nil {
+		return nil, err
+	}
+	return g.ask(request, -1, func() bool { return true }, nil)
 }
 
 // atomSymmetric is the answer to symmetric r: how its atom tells apart

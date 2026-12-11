@@ -277,3 +277,41 @@ func TestRewriteRecordsTheModeGivenInADiagramRecordingNone(t *testing.T) {
 		})
 	}
 }
+
+func TestRewriteWritesAnAtomHoldingAnAccessHoleAsALetNamingTheHoleByTheAccessesLastName(t *testing.T) {
+	tests := map[string]struct{ post, want string }{
+		"a field of an entry (representative value)": {
+			post: "g($n, ${m[k].prio})",
+			want: "csdfbuiltin.Let(g($n, $prio), $prio, csdfbuiltin.Field(csdfbuiltin.Index($m, $k), \"prio\"))",
+		},
+		"an entry, named by its map renamed apart from it (boundary value)": {
+			post: "g(${m[k]})",
+			want: "csdfbuiltin.Let(g($m2), $m2, csdfbuiltin.Index($m, $k))",
+		},
+		"an access after the step, its hole primed (representative value)": {
+			post: "g(${m'[k].prio})",
+			want: "csdfbuiltin.Let(g($prio'), $prio', csdfbuiltin.Field(csdfbuiltin.Index($m', $k), \"prio\"))",
+		},
+		"a name another hole has, renamed apart (boundary value)": {
+			post: "g($prio, ${m[k].prio})",
+			want: "csdfbuiltin.Let(g($prio, $prio2), $prio2, csdfbuiltin.Field(csdfbuiltin.Index($m, $k), \"prio\"))",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			source := "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : m ; K ⇸ T\na : k ; K\na : n ; Nat\na : prio ; Nat\n[*] --> a : " + tt.post + "\n' CSDF-POST-MODE predicate\n@enduml\n"
+
+			// Execute
+			got, err := rewrite.Rewrite(strings.NewReader(source), gomarkers.Glue{}, []string{"0", "1", "2"}, core.PostModePredicate)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(got, "[*] --> a : "+tt.want+" && ") {
+				t.Errorf("Rewrite() = %q, want the post written %q", got, tt.want)
+			}
+		})
+	}
+}

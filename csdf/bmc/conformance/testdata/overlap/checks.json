@@ -1,7 +1,7 @@
 {
-  "csdf-checks": 1,
+  "csdf-checks": 2,
   "types": {
-    "Count": {"values": [0, 1, 2]}
+    "Count": "CountValues"
   },
   "invariants": [
     {"name": "k = 10n", "holds": "Tenfold"}

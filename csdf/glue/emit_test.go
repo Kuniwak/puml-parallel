@@ -33,7 +33,7 @@ func TestEmitAsksTheGlueForTheFilesOfTheModel(t *testing.T) {
 			defer c.Close()
 
 			// Execute
-			got, err := c.Emit([]byte(`{"states": []}`), []byte(`{"csdf-checks": 1, "types": {}}`))
+			got, err := c.Emit([]byte(`{"states": []}`), []byte(`{"csdf-checks": 2, "types": {}}`))
 
 			// Verify
 			if tc.wantErr != "" {

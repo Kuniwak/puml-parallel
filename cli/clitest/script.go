@@ -17,3 +17,16 @@ func Script(t testing.TB, name, body string) string {
 	}
 	return path
 }
+
+// ChecksGlue is the directory of a fake csdfglue-LANGUAGE of language,
+// answering hello, checks by answer, and any other request by an error.
+func ChecksGlue(t testing.TB, language, answer string) string {
+	t.Helper()
+	return filepath.Dir(Script(t, "csdfglue-"+language, `while IFS= read -r line; do
+  case "$line" in
+    *'"hello"'*) echo '{"language":"`+language+`","protocol":3,"supports":["checks"]}';;
+    *'"checks"'*) echo '`+answer+`';;
+    *) echo '{"error":"no such request"}';;
+  esac
+done`))
+}
