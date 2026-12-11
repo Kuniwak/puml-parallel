@@ -37,6 +37,7 @@ csdf/bmc/isabelleglue	Isabelle/ML proof glue run on a supported Isabelle release
 csdf/bmc/isabelleglue/isabellegluetest	isabelle and the Isabelle glue's command, real or fake, for tests
 csdf/bmc/leanglue	Lean 4 proof glue built by lake, run by csdfglue-lean
 csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
+csdf/bmc/lift	lifting of a diagram and its checks data to csdfbmcir, the checks fitted and the diagram shrunk
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
 csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
@@ -172,6 +173,8 @@ tools/csdfimpl	main of csdfimpl, wiring its command package to the process
 tools/csdfimpl/csdfimplcmd	command csdfimpl: generates a Go program from a diagram
 tools/csdfirbmc	main of csdfirbmc, wiring its command package to the process
 tools/csdfirbmc/csdfirbmccmd	command csdfirbmc: runs the bounded model checker on a diagram
+tools/csdfirbmclift	main of csdfirbmclift, wiring its command package to the process
+tools/csdfirbmclift/csdfirbmcliftcmd	command csdfirbmclift: lifts a diagram and its checks data to csdfbmcir
 tools/csdfirbmcshrink	main of csdfirbmcshrink, wiring its command package to the process
 tools/csdfirbmcshrink/csdfirbmcshrinkcmd	command csdfirbmcshrink: shrinks a diagram for BMC by the reductions the checks data decides
 tools/csdfircover	main of csdfircover, wiring its command package to the process

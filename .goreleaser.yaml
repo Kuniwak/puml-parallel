@@ -400,6 +400,21 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
+  - id: csdfirbmclift
+    main: ./tools/csdfirbmclift/main.go
+    binary: csdfirbmclift
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
   - id: csdfirbmcshrink
     main: ./tools/csdfirbmcshrink/main.go
     binary: csdfirbmcshrink
@@ -736,6 +751,7 @@ archives:
       - csdfrefusals
       - csdftraceconv
       - csdftranstable
+      - csdfirbmclift
       - csdfirbmcshrink
       - csdfircover
       - csdfcoverselect
