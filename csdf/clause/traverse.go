@@ -363,3 +363,41 @@ func AccessName(t Term) (string, bool) {
 	}
 	return "", false
 }
+
+// Binding is a hole a let binds, and the term it stands for.
+type Binding struct {
+	Hole Free
+	Term Term
+}
+
+// InputsLet is b, an inputs, with each of the terms it gives its function
+// that is an access a hole named by the access's last name (AccessName)
+// apart from the names b reads, primed as the root of the access is, and
+// the bindings of those holes, nil when no given term is an access:
+// promotion's substitution into a local input function, written as a let
+// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 14).
+func InputsLet(b Builtin) (Builtin, []Binding) {
+	avoid := map[string]bool{}
+	for _, v := range FreeVars(And{Conjuncts: []Formula{b}}) {
+		avoid[v.Name] = true
+	}
+	var bindings []Binding
+	args := slices.Clone(b.Args)
+	for i, t := range args[:b.Inputs] {
+		name, ok := AccessName(t)
+		if !ok {
+			continue
+		}
+		root, _ := Root(t).(Free)
+		name = Fresh(avoid, name)
+		avoid[name] = true
+		hole := Free{Name: name, Primed: root.Primed}
+		bindings = append(bindings, Binding{Hole: hole, Term: t})
+		args[i] = hole
+	}
+	if bindings == nil {
+		return b, nil
+	}
+	b.Args = args
+	return b, bindings
+}
