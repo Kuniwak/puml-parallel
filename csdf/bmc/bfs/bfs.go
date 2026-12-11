@@ -101,6 +101,17 @@ func (f *Frontier) Len() int { return len(f.states) }
 // State is the state numbered id.
 func (f *Frontier) State(id int) model.State { return f.states[id] }
 
+// AskError is what asking of the state numbered ID failed with, Err: of
+// several states asked at once, the first in the order met is first.
+type AskError struct {
+	ID  int
+	Err error
+}
+
+func (e *AskError) Error() string { return e.Err.Error() }
+
+func (e *AskError) Unwrap() error { return e.Err }
+
 // run asks ask of each state of f in the order met, jobs states at once
 // from as many goroutines, and gives each answer to visit, in that order,
 // which may add states to f; it ends when every state met is visited.
@@ -111,7 +122,11 @@ func run[T any](f *Frontier, jobs int, ask func(model.State) (T, error), visit f
 		errs := make([]error, end-id)
 		var wg sync.WaitGroup
 		for i, s := range f.states[id:end] {
-			wg.Go(func() { answers[i], errs[i] = ask(s) })
+			wg.Go(func() {
+				if answers[i], errs[i] = ask(s); errs[i] != nil {
+					errs[i] = &AskError{ID: id + i, Err: errs[i]}
+				}
+			})
 		}
 		wg.Wait()
 		if err := errors.Join(errs...); err != nil {

@@ -6,6 +6,10 @@ package check
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"strings"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
@@ -28,18 +32,51 @@ type Options struct {
 // (visitor.visit) and its folder (folder.fold).
 func Explore(ctx context.Context, m model.Model, o Options) (*report.Result, error) {
 	initial, err := m.Initial(ctx)
+	if broken, ok := errors.AsType[*model.PreconditionError](err); ok {
+		return nil, &BreachError{Err: broken}
+	}
 	if err != nil {
 		return nil, err
 	}
 	f := &folder{}
 	r, err := bfs.Traverse(initial, o.MaxStates, o.Jobs, o.Key, func(s model.State) ([]model.Labelled, error) { return m.LabelledTransitions(ctx, s, model.Own(m)) }, model.Labelled.Follow, o.Reduce, visitor{ctx, m}.visit, f.fold)
 	if err != nil {
-		return nil, err
+		return nil, breachOf(err, r)
 	}
 	f.result.Truncated = r.Truncated
 	f.result.States = r.Len()
 	f.result.Removed = m.Removed()
 	return &f.result, nil
+}
+
+// BreachError is a precondition of a next-state function a step broke,
+// Err, which stops the check (docs/COMPILED_MODEL.md, Preconditions),
+// with Trace, the events of a shortest trace reaching the state before
+// the step; none of a start state, or of the start edge's post.
+type BreachError struct {
+	Trace []string
+	Err   *model.PreconditionError
+}
+
+func (e *BreachError) Error() string {
+	if len(e.Trace) == 0 {
+		return e.Err.Error()
+	}
+	return fmt.Sprintf("%v, after the trace %s", e.Err, strings.Join(e.Trace, ", "))
+}
+
+func (e *BreachError) Unwrap() error { return e.Err }
+
+// breachOf is err as Explore returns it: a precondition broken asking
+// of a state r numbers a BreachError with the trace reaching the state,
+// any other error as it is.
+func breachOf(err error, r *bfs.Record[model.Labelled]) error {
+	broken, isBreach := errors.AsType[*model.PreconditionError](err)
+	asked, isAsk := errors.AsType[*bfs.AskError](err)
+	if !isBreach || !isAsk {
+		return err
+	}
+	return &BreachError{Trace: finding(asked.ID, r).Trace, Err: broken}
 }
 
 // found is what the bounded model checker finds at a state: the

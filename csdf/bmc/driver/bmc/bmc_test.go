@@ -1,7 +1,11 @@
 package bmc_test
 
 import (
+	"context"
+	"fmt"
+
 	"errors"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/check"
 	"slices"
 	"testing"
 
@@ -119,5 +123,62 @@ func TestRunWithSymmetryStoresAStateByItsRepresentative(t *testing.T) {
 	}
 	if got.States != 2 {
 		t.Errorf("Run().States = %d, want 2: s0, and s1 telling s2 apart from it no more", got.States)
+	}
+}
+
+// breaching is a chain whose state At breaks a precondition of the edge
+// out of it.
+type breaching struct {
+	*modeltest.Graph
+	At string
+}
+
+func (b breaching) LabelledTransitions(ctx context.Context, s model.State, src model.Sources) ([]model.Labelled, error) {
+	if s.Control == b.At {
+		return nil, &model.PreconditionError{Edge: 2, Hint: model.HintKeys, Key: "n", State: s}
+	}
+	return b.Graph.LabelledTransitions(ctx, s, src)
+}
+
+func TestRunStopsAtAPreconditionBrokenWithTheTraceToTheStateBeforeIt(t *testing.T) {
+	for _, jobs := range []int{1, 4} {
+		t.Run(fmt.Sprintf("jobs %d", jobs), func(t *testing.T) {
+			// Setup
+			m := breaching{Graph: modeltest.Chain(5), At: "s2"}
+
+			// Execute
+			_, err := bmc.Run(t.Context(), m, bmc.Options{MaxStates: 100, Jobs: jobs})
+
+			// Verify
+			var breach *check.BreachError
+			if !errors.As(err, &breach) {
+				t.Fatalf("Run() error = %v, want a BreachError", err)
+			}
+			if !slices.Equal(breach.Trace, []string{"e0", "e1"}) || breach.Err.State.Control != "s2" {
+				t.Errorf("breach = %v of %v, want the trace e0, e1 to s2", breach.Trace, breach.Err)
+			}
+		})
+	}
+}
+
+// breachingAtStart is a chain whose start edge's post breaks a
+// precondition.
+type breachingAtStart struct{ *modeltest.Graph }
+
+func (breachingAtStart) Initial(context.Context) ([]model.State, error) {
+	return nil, &model.PreconditionError{Start: true, Hint: model.HintKeys, Key: "n"}
+}
+
+func TestRunStopsAtAPreconditionTheStartEdgeBreaksWithNoTrace(t *testing.T) {
+	// Execute
+	_, err := bmc.Run(t.Context(), breachingAtStart{modeltest.Chain(2)}, bmc.Options{MaxStates: 100, Jobs: 1})
+
+	// Verify
+	var breach *check.BreachError
+	if !errors.As(err, &breach) {
+		t.Fatalf("Run() error = %v, want a BreachError", err)
+	}
+	if len(breach.Trace) != 0 || !breach.Err.Start {
+		t.Errorf("breach = %v of %v, want no trace, of the start edge", breach.Trace, breach.Err)
 	}
 }
