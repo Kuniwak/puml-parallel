@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
@@ -119,6 +120,39 @@ type Diagram struct {
 	Seen        map[string]value.Seen
 	Independent core.Independence
 	Symmetry    *core.Symmetry
+}
+
+// Records are the values after a step the next-state function fn gives of
+// before: per record it returns, in order, the value at each of keys, in
+// order. A record whose keys are not exactly keys breaks a precondition
+// (docs/COMPILED_MODEL.md, Preconditions): a *model.PreconditionError of
+// model.HintKeys naming the first key lacking, or else the first, in
+// order, held besides, its edge and state told by the model.
+func Records(fn func(before []*value.Value) ([]map[string]*value.Value, error), before []*value.Value, keys []string) ([][]*value.Value, error) {
+	records, err := fn(before)
+	if err != nil {
+		return nil, err
+	}
+	out := make([][]*value.Value, len(records))
+	for i, r := range records {
+		tuple := make([]*value.Value, len(keys))
+		for j, k := range keys {
+			v, ok := r[k]
+			if !ok {
+				return nil, &model.PreconditionError{Hint: model.HintKeys, Key: k}
+			}
+			tuple[j] = v
+		}
+		if len(r) != len(keys) {
+			for _, k := range slices.Sorted(maps.Keys(r)) {
+				if !slices.Contains(keys, k) {
+					return nil, &model.PreconditionError{Hint: model.HintKeys, Key: k}
+				}
+			}
+		}
+		out[i] = tuple
+	}
+	return out, nil
 }
 
 // Calls are what the code of a step calls beyond the definitions: the
@@ -414,6 +448,9 @@ func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src mode
 		fields := m.fields(i, s.Values, tuple)
 		count.offer(e)
 		afters, err := e.Step(calls, s.Values, fields, chosen)
+		if broken, ok := errors.AsType[*model.PreconditionError](err); ok {
+			broken.Edge, broken.State = i, s
+		}
 		if err != nil {
 			return nil, fmt.Errorf("the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
 		}

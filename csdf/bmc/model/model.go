@@ -287,3 +287,28 @@ func Event(channel string, fields []Field, values []*value.Value) string {
 	}
 	return channel + "(" + strings.Join(parts, ", ") + ")"
 }
+
+// HintKeys is the Hint of a PreconditionError of a record returned whose
+// keys are not exactly the out keys of its next-state function.
+const HintKeys = "keys"
+
+// PreconditionError is a precondition of a next-state function broken
+// (docs/COMPILED_MODEL.md, Preconditions): Edge, the index of the edge
+// whose step broke it; Hint, the hint broken, or HintKeys when a record's
+// keys differ; Key, the key concerned, "" when none; and State, the state
+// before the step. A breach stops the check: it is neither a result
+// dropped nor a transition not taken.
+type PreconditionError struct {
+	Edge  int
+	Hint  string
+	Key   string
+	State State
+}
+
+func (e *PreconditionError) Error() string {
+	msg := fmt.Sprintf("the edge %d, from %s, breaks the precondition %s of its next-state function", e.Edge, e.State.Control, e.Hint)
+	if e.Key != "" {
+		msg += " at the key " + e.Key
+	}
+	return msg
+}

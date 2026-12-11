@@ -526,3 +526,79 @@ func TestADefinitionSeesAnInstanceAsItsFamilyShowsIt(t *testing.T) {
 		t.Errorf("Seen = %v, want %v", got, want)
 	}
 }
+
+func TestRecordsAreTheValuesAtTheKeysOfEachRecordANextStateFunctionReturns(t *testing.T) {
+	// Setup: a next-state function of n returning n + 1 and n + 2 at the
+	// key n, and the limit at the key limit.
+	next := func(before []*value.Value) ([]map[string]*value.Value, error) {
+		n := before[0].BigInt().Int64()
+		return []map[string]*value.Value{
+			{"n": value.Int(n + 1), "limit": value.Int(9)},
+			{"limit": value.Int(9), "n": value.Int(n + 2)},
+		}, nil
+	}
+
+	// Execute
+	got, err := emitted.Records(next, []*value.Value{value.Int(0)}, []string{"n", "limit"})
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][]*value.Value{{value.Int(1), value.Int(9)}, {value.Int(2), value.Int(9)}}
+	if diff := cmp.Diff(want, got, eq); diff != "" {
+		t.Errorf("Records (-want +got):\n%s", diff)
+	}
+}
+
+func TestRecordsRefuseARecordWhoseKeysAreNotExactlyTheKeysAsAPreconditionBroken(t *testing.T) {
+	for name, c := range map[string]struct {
+		record map[string]*value.Value
+		key    string
+	}{
+		"a key lacking":           {map[string]*value.Value{"n": value.Int(1)}, "limit"},
+		"another key held":        {map[string]*value.Value{"n": value.Int(1), "limit": value.Int(9), "m": value.Int(0)}, "m"},
+		"no key (boundary value)": {map[string]*value.Value{}, "n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			next := func([]*value.Value) ([]map[string]*value.Value, error) {
+				return []map[string]*value.Value{c.record}, nil
+			}
+
+			// Execute
+			_, err := emitted.Records(next, nil, []string{"n", "limit"})
+
+			// Verify
+			var broken *model.PreconditionError
+			if !errors.As(err, &broken) {
+				t.Fatalf("Records error = %v, want a PreconditionError", err)
+			}
+			if broken.Hint != model.HintKeys || broken.Key != c.key {
+				t.Errorf("the precondition broken = %q of %q, want %q of %q", broken.Hint, broken.Key, model.HintKeys, c.key)
+			}
+		})
+	}
+}
+
+func TestAPreconditionBrokenByAStepNamesItsEdgeAndTheStateBeforeIt(t *testing.T) {
+	// Setup: the counter whose edge 1, stop, breaks a precondition.
+	d := counter()
+	d.Edges[1].Step = func(emitted.Calls, []*value.Value, []*value.Value, [][]*value.Value) ([][]*value.Value, error) {
+		return nil, &model.PreconditionError{Hint: model.HintKeys, Key: "n"}
+	}
+	m := newModel(t, d, module())
+	s := state("counting", 1, 0)
+
+	// Execute
+	_, err := m.LabelledTransitions(t.Context(), s, model.Own(m))
+
+	// Verify
+	var broken *model.PreconditionError
+	if !errors.As(err, &broken) {
+		t.Fatalf("LabelledTransitions error = %v, want a PreconditionError", err)
+	}
+	if diff := cmp.Diff(model.PreconditionError{Edge: 1, Hint: model.HintKeys, Key: "n", State: s}, *broken, eq); diff != "" {
+		t.Errorf("the precondition broken (-want +got):\n%s", diff)
+	}
+}
