@@ -1092,17 +1092,17 @@ Implementation order
    which the walk shares; a post's `@frame` with each key it opens put at
    a state holding no variable or removed is `builtins.Frame`, the walk's
    general join of frames a duplicate until step 1.8 of #515 removes
-   the walk of csdfirbmc go; an entry `m[k]` is read by a test, a value
-   of a post and the inputs of an input function, as the walk reads it:
-   one missing fails a test, gives a post no successor and is an error
+   the walk of csdfirbmc go; an entry `m[k]` and a field `t.f` are read
+   by a test, a value of a post and the inputs of an input function, as
+   the walk reads them (`builtins.Field`, which the walk shares, of
+   `emitted.Diagram.Observed`): one missing fails a test, gives a post no successor and is an error
    of the inputs (`emitted.ErrMissing`), which are asked once the
    conjuncts reading no field the input functions give held, the walk's
    rule of when it asks a duplicate until step 1.8; and
    the definitions see an instance as the walk shows it
    (`value.Visible`, `Calls.Seen`). The independence a pass annotated is
    written in the diagram (`emitted.Diagram.Independent`), which `--por`
-   reads. An instance put at a state holding variables, and the field
-   `t.f`, stay refused.
+   reads. An instance put at a state holding variables stays refused.
    `Counting` counts the work an emitted model does at each edge, in
    csdf/bmc/edgestats, which the walk shares: each tuple of the fields
    tried and offered to the guard, none pruned, the conjuncts of the

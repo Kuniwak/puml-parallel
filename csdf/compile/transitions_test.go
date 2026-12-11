@@ -200,9 +200,9 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 			ShapeError{Where: "the edge 0", Drawn: box, Shape: "an instance put at a state holding variables"}},
 		"a post's atom giving the map of a family": {"", func(d *core.Diagram) { d.Families = []core.FamilyStates{{Map: "n"}} },
 			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "a post's atom giving the map of a family"}},
-		"the field of a record": {"", func(d *core.Diagram) {
-			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Field{Of: n, Name: "f"}, n}})
-		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the field of a record, t.f"}},
+		"the field of a record read by a @frame": {"", func(d *core.Diagram) {
+			d.Edges[1].Post = and(clause.Builtin{Op: clause.OpFrame, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Field{Of: n, Name: "f"}, n}})
+		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the field of a record, t.f, read other than by a test, a value of a post or the inputs of an input function"}},
 		"a sent field of no variable": {"", func(d *core.Diagram) { d.Edges[1].Event.Fields = []core.Field{{Name: "x", Send: true}} },
 			ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the sent field x, which names no variable of counting"}},
 	}

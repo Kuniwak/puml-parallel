@@ -764,15 +764,17 @@ of atoms, `@eq` and `@empty` giving variables after the step, of
 promotion's `@frame` with each key it opens put by `@at` at a state
 holding no variable or removed by `@notin`, the rest left to the
 chooser, and of further conjuncts testing the values after it; and the
-end edges. An entry is read by a test, a value of a post and the inputs
-of an input function alike, as the walk reads it: one missing fails a
-test and gives a post no successor; the inputs reading one missing are
-an error (`emitted.ErrMissing`), once the conjuncts of the guard reading
+end edges. An entry `m[k]` and a field `t.f` are read by a test, a
+value of a post and the inputs of an input function alike, as the walk
+reads them (`builtins.Field`, a field another state of an instance's
+family observes missing): one missing fails a test and gives a post no
+successor; the inputs reading one missing are an error
+(`emitted.ErrMissing`), once the conjuncts of the guard reading
 no field an input function gives held, as the walk asks the function
 only then. The definitions see an instance as the walk shows it
 (`value.Visible`). Every other shape, `@apply`, `∃`, `any_value`, an
-instance put at a state holding variables, an entry read elsewhere, as
-by `@frame`, and the terms `t.f` and `f(t)`, is refused by a
+instance put at a state holding variables, an entry or a field read
+elsewhere, as by `@frame`, and the term `f(t)`, is refused by a
 `compile.ShapeError` naming it rather than interpreted; `@apply`, which
 the IR of #531 gives (`post_mode`), is written by S4 of #512, the walk
 not evaluating it

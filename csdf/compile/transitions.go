@@ -181,6 +181,8 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	fmt.Fprintf(&w.b, "\t\tEdges: []emitted.Edge{\n%s\t\t},\n\t\tEnds: %s,\n\t\tRemoved: %s,\n", literals.String(), model.GoNames(ends), model.GoRemoved(removed))
 	if len(d.Families) > 0 {
 		fmt.Fprintf(&w.b, "\t\tSeen: %s,\n", model.GoSeen(walked.Seen()))
+		fmt.Fprintf(&w.b, "\t\tObserved: %s,\n", goObserved(walked.Observed()))
+		w.usesBuiltins = true
 	}
 	if independent != nil {
 		fmt.Fprintf(&w.b, "\t\tIndependent: %s,\n", model.GoIndependence(independent))
@@ -950,8 +952,9 @@ func (w *transitionsWriter) terms(ts []clause.Term, sc stepScope, rs *[]read, at
 
 // term is t as Go of the values sc names: a name, before the step or
 // after it, or a literal written as the Go calls that build it.
-// What it reads that may be missing, an entry m[k], it puts in rs, read
-// before the code t is written in; one is refused where rs is nil.
+// What it reads that may be missing, an entry m[k] or a field t.f, it
+// puts in rs, read before the code t is written in; one is refused where
+// rs is nil.
 func (w *transitionsWriter) term(t clause.Term, sc stepScope, rs *[]read, at place) (string, error) {
 	switch t := t.(type) {
 	case clause.Free:
@@ -990,7 +993,17 @@ func (w *transitionsWriter) term(t clause.Term, sc stepScope, rs *[]read, at pla
 		*rs = append(*rs, read{name: name, call: fmt.Sprintf("builtins.Lookup(%s, %s)", m, k)})
 		return name, nil
 	case clause.Field:
-		return "", at.refuse("the field of a record, t.f", "")
+		if rs == nil {
+			return "", at.refuse("the field of a record, t.f, read other than by a test, a value of a post or the inputs of an input function", "")
+		}
+		r, err := w.term(t.Of, sc, rs, at)
+		if err != nil {
+			return "", err
+		}
+		name := fmt.Sprintf("field%d", w.named)
+		w.named++
+		*rs = append(*rs, read{name: name, call: fmt.Sprintf("c.Field(%s, %q)", r, t.Name)})
+		return name, nil
 	case clause.App:
 		return "", at.refuse("a function of the environment applied, f(t)", "")
 	}
@@ -1018,6 +1031,19 @@ func (w *transitionsWriter) seen(exprs []string) string {
 		return goValues(exprs)
 	}
 	return "c.Seen(" + goValues(exprs) + ")"
+}
+
+// goObserved is the Go literal of observed, by local state.
+func goObserved(observed map[string]builtins.Observed) string {
+	var parts []string
+	for _, st := range slices.Sorted(maps.Keys(observed)) {
+		var states []string
+		for _, s := range slices.Sorted(maps.Keys(observed[st])) {
+			states = append(states, fmt.Sprintf("%q: %s", s, model.GoNames(observed[st][s])))
+		}
+		parts = append(parts, fmt.Sprintf("%q: {%s}", st, strings.Join(states, ", ")))
+	}
+	return "map[string]builtins.Observed{" + strings.Join(parts, ", ") + "}"
 }
 
 // goValues is the Go slice of the values exprs.

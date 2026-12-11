@@ -102,7 +102,9 @@ func (c Calls) Valuations(fn func(ins []*value.Value) ([][]*value.Value, error),
 // index; the control states with an end edge; the variables each pass
 // over it removed (model.Labels); and what a clause sees of an instance
 // at each local state of its families of promotion, nil of none
-// (value.Seen); and the maps whose instances move independently, as a
+// (value.Seen), and, by each such state, what each state of its family
+// observes (builtins.Observed), nil of none; and the maps whose instances
+// move independently, as a
 // pass annotated it (core.Independence), nil of none; and what renaming a
 // state reads, as the pass csdfirsym annotated it (core.Symmetry), nil of
 // none.
@@ -117,17 +119,19 @@ type Diagram struct {
 	Ends        []string
 	Removed     map[string][]string
 	Seen        map[string]value.Seen
+	Observed    map[string]builtins.Observed
 	Independent core.Independence
 	Symmetry    *core.Symmetry
 }
 
 // Calls are what the code of a step calls beyond the definitions: the
 // functions of the environment the checks module declares, and what a
-// clause sees of an instance (Seen).
+// clause sees of an instance (Seen) and reads of its fields (Field).
 type Calls struct {
-	module checks.Module
-	seen   map[string]value.Seen
-	count  Count
+	module   checks.Module
+	seen     map[string]value.Seen
+	observed map[string]builtins.Observed
+	count    Count
 }
 
 // Conjunct tells a conjunct of the guard evaluated (Count).
@@ -152,6 +156,17 @@ func (c Calls) Seen(vs []*value.Value) []*value.Value {
 		out[i] = value.Visible(v, c.seen)
 	}
 	return out
+}
+
+// Field is the field name of r as the walk reads it (builtins.Field), of
+// what the family of r's state observes, missing (ok false) when another
+// state of its family observes it.
+func (c Calls) Field(r *value.Value, name string) (*value.Value, bool, error) {
+	var family builtins.Observed
+	if r.Kind() == value.KindRec {
+		family = c.observed[r.State()]
+	}
+	return builtins.Field(r, name, family)
 }
 
 // ErrMissing is a read by the inputs of an input function of what is
@@ -202,7 +217,7 @@ func (e *SentFieldError) Error() string {
 // edge sends naming no variable of its source is a diagram emit did not
 // write, refused by a SentFieldError.
 func New(d Diagram, module checks.Module, id string) (model.Model, error) {
-	m := &emittedModel{d: d, calls: Calls{module: module, seen: d.Seen, count: noStep{}}, tally: noTally, id: id, out: map[string][]int{}, ends: map[string]bool{}, updated: map[string]bool{}}
+	m := &emittedModel{d: d, calls: Calls{module: module, seen: d.Seen, observed: d.Observed, count: noStep{}}, tally: noTally, id: id, out: map[string][]int{}, ends: map[string]bool{}, updated: map[string]bool{}}
 	for i, e := range d.Edges {
 		m.out[e.Src] = append(m.out[e.Src], i)
 		sent := make([]int, len(e.Fields))

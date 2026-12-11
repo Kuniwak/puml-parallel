@@ -108,3 +108,13 @@ func seenByState(families map[string]*family) map[string]value.Seen {
 // families of m, which an emitted model is written with (csdf/compile):
 // transitional until step 1.6 of #515 removes the walk.
 func (m *Model) Seen() map[string]value.Seen { return m.seen }
+
+// Observed is, by each local state of the families, what each state of
+// its family observes (builtins.Observed), which a field is read of.
+func (m *Model) Observed() map[string]builtins.Observed {
+	out := map[string]builtins.Observed{}
+	for s, f := range m.familyAt {
+		out[s] = f.observed
+	}
+	return out
+}
