@@ -50,7 +50,8 @@ func printed(f Formula, keyed bool) (string, error) {
 	return pr.and(n, 0)
 }
 
-// NeedsStep2 says whether f holds a builtin or an ∃, which only the
+// NeedsStep2 says whether f holds a builtin, an ∃ or a hole Print writes
+// as ${…}, which only the
 // grammar of step 2 of docs/NO_BUILTIN_SYNTAX.md writes: Parse reads Print(f)
 // back when it does not. An any_value is written by no grammar, but by a
 // glue, so neither answer is true of a formula holding one: that is an error
@@ -67,7 +68,25 @@ func NeedsStep2(f Formula) (bool, error) {
 			needs = needs || n
 		}
 		return needs, nil
-	case Atom, Apply:
+	case Atom:
+		for i, p := range f.Parts {
+			h, ok := p.(Hole)
+			if !ok {
+				continue
+			}
+			v, isVar := h.Term.(Free)
+			next := rune(0)
+			if i+1 < len(f.Parts) {
+				if t, ok := f.Parts[i+1].(Text); ok {
+					next = firstRune(string(t))
+				}
+			}
+			if WrittenAsTermHole(v.Name, v.Primed, isVar, next) {
+				return true, nil
+			}
+		}
+		return false, nil
+	case Apply:
 		return false, nil
 	case Builtin, Exists:
 		return true, nil
@@ -247,6 +266,14 @@ func (pr *printer) atom(a Atom, after rune) (string, error) {
 	return strings.Join(pieces, ""), nil
 }
 
+// WrittenAsTermHole says whether Print writes a hole as ${…}, not $name:
+// when it holds no variable (isVar false), a name that does not start as a
+// hole's name does, or an unprimed name before a ', which $name would
+// read as its prime; next is the rune written after the hole, 0 for none.
+func WrittenAsTermHole(name string, primed, isVar bool, next rune) bool {
+	return !isVar || !startsHoleName(firstRune(name)) || (next == '\'' && !primed)
+}
+
 // hole writes $name when Parse would read it back as the same hole, and
 // ${term} otherwise; next is what is printed after it. Either form takes in
 // one space after it before a character that could continue a name or
@@ -263,10 +290,7 @@ func (pr *printer) hole(t Term, next string) (string, error) {
 		space = " "
 	}
 	name, primed, ok := pr.nameOf(t)
-	switch {
-	case !ok || !startsHoleName(firstRune(name)):
-	case n0 == '\'' && !primed:
-	default:
+	if !WrittenAsTermHole(name, primed, ok, n0) {
 		return "$" + s + space, nil
 	}
 	return "${" + s + "}" + space, nil

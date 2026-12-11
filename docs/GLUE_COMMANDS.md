@@ -690,9 +690,8 @@ position:
   `define`.
 
 No form tells a call of a function of DEFS apart from a call of a builtin
-or any other expression of the language: `pair(${t.a}, ${t.b})` in
-`csdfbuiltin.Eq($id, pair(${t.a}, ${t.b}))` is one term whatever `pair`
-is.
+or any other expression of the language: `pair($a, $b)` in
+`$id == pair($a, $b)` is one expression whatever `pair` is.
 
 A glue of rendering only, such as csdfglue-ja and csdfglue-en, neither
 lifts nor evaluates; it keeps refusing to render a term of another
