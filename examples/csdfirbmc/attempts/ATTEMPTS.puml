@@ -15,7 +15,7 @@ state "稼働中" as running {
 [*] --> running
 
 note bottom of runningAttempts
-  constrain RESUBMIT?試行ID?再投入ジョブ ; csdfbuiltin.at(${attempts[再投入ジョブ.置換元]}, "attStuck") ∧ $再投入ジョブ.優先度 > ${attempts[再投入ジョブ.置換元].優先度}
+  constrain RESUBMIT?試行ID?再投入ジョブ ; csdfbuiltin.at(csdfbuiltin.index($attempts, csdfbuiltin.field($再投入ジョブ, "置換元")), "attStuck") and csdfbuiltin.let($再投入ジョブ.優先度 > $優先度, $優先度, csdfbuiltin.field(csdfbuiltin.index($attempts, csdfbuiltin.field($再投入ジョブ, "置換元")), "優先度"))
 end note
 
 note as fair

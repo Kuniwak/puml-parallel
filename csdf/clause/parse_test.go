@@ -31,26 +31,6 @@ func TestParseReadsAnAtomWithNameHoles(t *testing.T) {
 			text: `\$x`,
 			want: and(atom(Text("$x"))),
 		},
-		"a term hole indexes and selects a field": {
-			text: "${locations[from].在庫} > 0",
-			want: and(atom(hole(Field{Of: Index{Map: pre("locations"), Key: pre("from")}, Name: "在庫"}), Text(" > 0"))),
-		},
-		"a trailing prime primes the variable a path starts from": {
-			text: "${locations[from].在庫'}",
-			want: and(atom(hole(Field{Of: Index{Map: post("locations"), Key: pre("from")}, Name: "在庫"}))),
-		},
-		"a prime after the root name": {
-			text: "${locations'[from]}",
-			want: and(atom(hole(Index{Map: post("locations"), Key: pre("from")}))),
-		},
-		"a term hole holds an environment function": {
-			text: "${f(x, y')}",
-			want: and(atom(hole(App{Fn: "f", Args: []Term{pre("x"), post("y")}}))),
-		},
-		"a term hole holds a literal": {
-			text: "${[1, 2]} は空でない",
-			want: and(atom(hole(Lit{Text: "[1,2]"}), Text("は空でない"))),
-		},
 		"conjuncts are separated by ∧": {
 			text: "$x > 0 ∧ $y > 0",
 			want: and(atom(hole(pre("x")), Text(" > 0")), atom(hole(pre("y")), Text(" > 0"))),
@@ -83,6 +63,48 @@ func TestParseReadsAnAtomWithNameHoles(t *testing.T) {
 			}
 			if diff := cmp.Diff(tt.want, got, cmp.AllowUnexported()); diff != "" {
 				t.Errorf("Parse(%q) mismatch (-want +got):\n%s", tt.text, diff)
+			}
+		})
+	}
+}
+
+func TestParseStep2ReadsATermHole(t *testing.T) {
+	tests := map[string]struct {
+		text string
+		want And
+	}{
+		"a term hole indexes and selects a field": {
+			text: "${locations[from].在庫} > 0",
+			want: and(atom(hole(Field{Of: Index{Map: pre("locations"), Key: pre("from")}, Name: "在庫"}), Text(" > 0"))),
+		},
+		"a trailing prime primes the variable a path starts from": {
+			text: "${locations[from].在庫'}",
+			want: and(atom(hole(Field{Of: Index{Map: post("locations"), Key: pre("from")}, Name: "在庫"}))),
+		},
+		"a prime after the root name": {
+			text: "${locations'[from]}",
+			want: and(atom(hole(Index{Map: post("locations"), Key: pre("from")}))),
+		},
+		"a term hole holds an environment function": {
+			text: "${f(x, y')}",
+			want: and(atom(hole(App{Fn: "f", Args: []Term{pre("x"), post("y")}}))),
+		},
+		"a term hole holds a literal": {
+			text: "${[1, 2]} は空でない",
+			want: and(atom(hole(Lit{Text: "[1,2]"}), Text("は空でない"))),
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := ParseStep2(tt.text)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("ParseStep2(%q) error = %v", tt.text, err)
+			}
+			if diff := cmp.Diff(tt.want, got, cmp.AllowUnexported()); diff != "" {
+				t.Errorf("ParseStep2(%q) mismatch (-want +got):\n%s", tt.text, diff)
 			}
 		})
 	}
@@ -272,6 +294,24 @@ func TestParseRefusesAToolWordFollowedByAParenthesisAtTheHeadOfAConjunct(t *test
 
 			// Assert
 			assertErrorContains(t, err, "csdflint -rewrite")
+		})
+	}
+}
+
+func TestParseRefusesATermHoleNamingTheRewrite(t *testing.T) {
+	tests := map[string]string{
+		"an access":                 "${m[k].f} > 0",
+		"a name":                    "${n} > 0",
+		"after a conjunct":          "$x > 0 ∧ ${m[k]} > 0",
+		"inside a builtin's marker": "csdfbuiltin.Eq(${m[k]}, $x)",
+	}
+	for name, text := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := Parse(text)
+
+			// Assert
+			assertErrorContains(t, err, "csdflint -rewrite writes it as the glue's index, field or let, an environment function as the language's call")
 		})
 	}
 }

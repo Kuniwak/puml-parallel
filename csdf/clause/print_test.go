@@ -259,6 +259,10 @@ func TestNeedsStep2SaysWhetherOnlyTheGrammarOfStep2WritesTheFormula(t *testing.T
 		"an ∃":                                  {f: and(Exists{Type: "T", Body: and(atom(Text("a")))}), want: true},
 		"an atom beside an ∃":                   {f: and(atom(Text("a")), Exists{Type: "T", Body: and(atom(Text("b")))}), want: true},
 		"a builtin in a nested ∧":               {f: and(and(eq(pre("x"), pre("y")))), want: true},
+		"an atom with an access hole":           {f: and(atom(hole(Index{Map: pre("m"), Key: pre("k")}))), want: true},
+		"an atom with a call hole":              {f: and(atom(hole(App{Fn: "f"}))), want: true},
+		"an unprimed hole before a prime":       {f: and(atom(hole(pre("x")), Text("'s"))), want: true},
+		"a primed hole before a prime":          {f: and(atom(hole(post("x")), Text("'s"))), want: false},
 		"an any value, which no grammar writes": {f: and(AnyValue{Var: post("x"), Type: "N"}), wantErr: ErrGlueSpelled},
 	}
 	for name, tt := range tests {
@@ -272,6 +276,32 @@ func TestNeedsStep2SaysWhetherOnlyTheGrammarOfStep2WritesTheFormula(t *testing.T
 			}
 			if got != tt.want {
 				t.Errorf("NeedsStep2(%#v) = %v, want %v", tt.f, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestWrittenAsTermHoleSaysWhenPrintWritesDollarBrace(t *testing.T) {
+	tests := map[string]struct {
+		name          string
+		primed, isVar bool
+		next          rune
+		want          bool
+	}{
+		"a variable":                      {name: "x", isVar: true, want: false},
+		"no variable":                     {isVar: false, want: true},
+		"a name not starting as a hole's": {name: "1x", isVar: true, want: true},
+		"an unprimed name before a prime": {name: "x", isVar: true, next: '\'', want: true},
+		"a primed name before a prime":    {name: "x", primed: true, isVar: true, next: '\'', want: false},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := WrittenAsTermHole(tt.name, tt.primed, tt.isVar, tt.next)
+
+			// Assert
+			if got != tt.want {
+				t.Errorf("WrittenAsTermHole() = %v, want %v", got, tt.want)
 			}
 		})
 	}
