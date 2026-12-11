@@ -45,7 +45,7 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 		return nil, err
 	}
 	g := s.glueOf(d.Language)
-	asking := func(op string) error {
+	asking := func(op glue.Op) error {
 		client, err := g.Client()
 		if err != nil {
 			return &explore.UnansweredError{Why: fmt.Sprintf("no glue answers it: %v", err)}
@@ -56,13 +56,13 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 		return nil
 	}
 	tellsApart := func(atom clause.AtomWire, params, maps []int, h glue.Holding[int], groups [][]string) (string, error) {
-		if err := asking("symmetric"); err != nil {
+		if err := asking(glue.OpSymmetric); err != nil {
 			return "", err
 		}
 		return g.Symmetric(atom, params, maps, h, groups)
 	}
 	module := func(names, maps []string, h glue.Holding[string], groups [][]string) (string, error) {
-		if err := asking("module_symmetric"); err != nil {
+		if err := asking(glue.OpModuleSymmetric); err != nil {
 			return "", err
 		}
 		return g.ModuleSymmetric(names, maps, h, groups)
@@ -80,7 +80,7 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 // glue starts.
 type startedSide struct {
 	*Lazy
-	asking func(op string) error
+	asking func(op glue.Op) error
 }
 
 func (s startedSide) Decide(function string, values [][]*value.Value) ([]*bool, error) {
