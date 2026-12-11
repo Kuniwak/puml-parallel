@@ -206,13 +206,17 @@ func Items(trees []Tree) []Item {
 }
 
 // Determined are the items of the guard, the conjunction of trees, that
-// its leaves cover: each leaf determining it, with its value; its leaves valued by values as Decide takes them, but for a
-// conjunct not evaluated, nil or missing after a false one, taken as a
-// leaf not evaluated per leaf.
+// its leaves cover: each leaf determining it, with its value. values are
+// as a model's Leaves gives them: one per conjunct, nil of a conjunct not
+// evaluated, as after a false one, else one per leaf as Decide takes
+// them; anything else is an error.
 func Determined(trees []Tree, values [][]*bool) ([]Item, error) {
+	if len(values) != len(trees) {
+		return nil, fmt.Errorf("guardtree.Determined: %d conjuncts valued, but the guard has %d", len(values), len(trees))
+	}
 	padded := make([][]*bool, len(trees))
 	for c, t := range trees {
-		if c < len(values) && values[c] != nil {
+		if values[c] != nil {
 			padded[c] = values[c]
 			continue
 		}

@@ -137,3 +137,31 @@ func TestItemsAreEachLeafOfEachConjunctTrueThenFalse(t *testing.T) {
 		t.Errorf("Items (-want +got):\n%s", diff)
 	}
 }
+
+func TestDeterminedTakesANilConjunctAsNotEvaluated(t *testing.T) {
+	// Execute
+	got, err := guardtree.Determined([]guardtree.Tree{guardtree.Leaf(), guardtree.Leaf()}, [][]*bool{{new(false)}, nil})
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]guardtree.Item{{Conjunct: 0, Leaf: "leaf", Value: false}}, got); diff != "" {
+		t.Errorf("Determined (-want +got):\n%s", diff)
+	}
+}
+
+func TestDeterminedRefusesValuesNotOnePerConjunctOrNotOnePerLeaf(t *testing.T) {
+	trees := []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf()}
+	for name, values := range map[string][][]*bool{
+		"a conjunct missing":  {{new(false)}},
+		"a conjunct too many": {{new(false)}, nil, nil},
+		"a leaf too many":     {{new(false), nil}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := guardtree.Determined(trees, values); err == nil {
+				t.Error("err = nil, want an error")
+			}
+		})
+	}
+}
