@@ -47,7 +47,7 @@ The socket path defaults to $%s, then $XDG_RUNTIME_DIR/%s, then <tmp>/%s.
 Examples:
   $ csdfrepld
   $ csdfrepld -sock /tmp/csdfrepld.sock
-  $ csdfrepld -checks checks.py -evaluator-module csdfbmc.python_glue
+  $ csdfrepld -checks checks.py -evaluator python=csdfglue-python
 
 With -checks and a glue, value prompts suggest the values the clauses admit,
 as csdfirbmc reads them, statevar -pick enters one, and values csdfirbmc does
@@ -79,10 +79,7 @@ the post (@eq, @ne, ...) is false of are refused; atoms are not evaluated.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		glue, checker, err := toolglue.ValidateGlueCheckerOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
-		}
+		glue, checker := toolglue.GlueCheckerOf(glueRaw)
 
 		return &Options{Common: commonOpts, Sock: sock,
 			Glue:    glue,

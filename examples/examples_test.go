@@ -151,7 +151,7 @@ func TestExamples(t *testing.T) {
 				}
 				spy := cli.SpyProcInout()
 				spy.Stdin = cli.StubStdin(strings.NewReader(""))
-				spy.Env = goGlueEnv
+				spy.Env = glueEnv
 
 				// Execute
 				exit := run(cmd.Args, spy.New(t.Context()))

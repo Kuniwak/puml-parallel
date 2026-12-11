@@ -9,5 +9,5 @@ import (
 )
 
 func TestNewMainFuncLiftsTheMarkersOfTheDiagram(t *testing.T) {
-	lifttest.Check(t, tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc()), goGlueEnv, func(path string) []string { return []string{path} })
+	lifttest.Check(t, tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc()), glueEnv, func(path string) []string { return []string{path} })
 }

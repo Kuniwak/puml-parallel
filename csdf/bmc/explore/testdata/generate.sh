@@ -1,7 +1,7 @@
 #!/bin/sh
 # Writes the diagram JSON of each diagram the tests walk, named by its path
 # from the root of the repository, as
-# csdfpromote -evaluator-module csdfbmc.python_glue -format json prints it,
+# csdfpromote -evaluator python=csdfglue-python -format json prints it,
 # in the diagram's directory, with
 # its markers lifted as csdfirbmc reads them (csdfbmc.lifting), so recording
 # no language. Run from
@@ -11,7 +11,7 @@ here=$(pwd)
 root=$here/../../..
 bin=$(mktemp -d)
 trap 'rm -rf "$bin"' EXIT
-(cd "$root" && go build -o "$bin/" ./tools/csdfpromote)
+(cd "$root" && go build -o "$bin/" ./tools/csdfpromote ./tools/csdfglue-python)
 lift='
 import json, sys
 from csdfbmc.lifting import lifted
@@ -46,6 +46,6 @@ for path in \
 	csdf/bmc/explore/testdata/candidates/CANDIDATES \
 	examples/csdfpromote/OPENCLOSE; do
 	name=$(basename "$path")
-	(cd "$root/$(dirname "$path")" && PYTHONPATH="$root" "$bin/csdfpromote" -evaluator-module csdfbmc.python_glue -format json "$name.puml" 2>/dev/null) |
+	(cd "$root/$(dirname "$path")" && PATH="$bin:$PATH" "$bin/csdfpromote" -evaluator python=csdfglue-python -format json "$name.puml" 2>/dev/null) |
 		PYTHONPATH="$root" python3 -c "$lift" > "testdata/$name.json"
 done

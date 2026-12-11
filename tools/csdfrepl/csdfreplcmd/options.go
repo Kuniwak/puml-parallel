@@ -63,7 +63,7 @@ output lists them: deadlocks, tau cycles, broken invariants, avoiding cycles,
 empty posts, unconstrained posts), and the prompt opens at the state the
 finding is at, with the path in the history.
 
-With -checks and a glue (-evaluator or -evaluator-module), every value prompt
+With -checks and a glue (-evaluator), every value prompt
 also shows the values the clauses admit for the pending transition, as
 csdfirbmc reads them through the glue, numbered, and "#N" enters the N-th;
 csdfirbmc must be on the PATH or beside this binary. A function the checks
@@ -76,10 +76,10 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdfrepl examples/csdfparallel/vending_machine.puml
-  $ csdfirbmc diagram.json checks.py --evaluator-module csdfbmc.python_glue --json > findings.json
+  $ csdfirbmc diagram.json checks.py --evaluator python=csdfglue-python --json > findings.json
   $ csdfrepl -replay findings.json -finding 0 diagram.puml
   $ csdfrepl -checks examples/csdfirbmc/printer_formal_defs.py \
-      -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" examples/csdfirbmc/printer_formal.puml
+      -evaluator 'python=csdfglue-python examples/csdfirbmc/printer_formal_defs.py' examples/csdfirbmc/printer_formal.puml
 `)
 		}
 
@@ -105,10 +105,7 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		glue, checker, err := toolglue.ValidateGlueCheckerOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdfreplcmd.NewParseOptionsFunc: %w", err)
-		}
+		glue, checker := toolglue.GlueCheckerOf(glueRaw)
 		if flags.NArg() != 1 {
 			return nil, fmt.Errorf("csdfreplcmd.NewParseOptionsFunc: exactly one CSDF file is required")
 		}

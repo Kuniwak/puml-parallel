@@ -10,7 +10,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
-// GlueRawOptions are the glue options as the flags hold them.
+// GlueRawOptions are the glue options as the flags hold them: every glue
+// is named by -evaluator, the Go glue csdfglue-go and the Python glue
+// csdfglue-python as any other (docs/GLUE_COMMANDS.md, step 9).
 type GlueRawOptions struct {
 	Glues gluelaunch.GivenGlues
 }
@@ -21,18 +23,6 @@ func DeclareGlueOptions(flags *flag.FlagSet, raw *GlueRawOptions) {
 	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, of the evaluator protocol providing rendering, which reads and writes the constructs of a diagram recording LANG as its markers; repeatable, once for each language (default: csdfglue-LANG on the PATH)", func(word string) error {
 		return raw.Glues.Evaluators.Give(word)
 	})
-	flags.StringVar(&raw.Glues.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
-	flags.StringVar(&raw.Glues.Python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
-}
-
-// ValidateGlueOptions are the glue raw names: an interpreter only for a
-// module.
-func ValidateGlueOptions(raw *GlueRawOptions) (gluelaunch.GivenGlues, error) {
-	switch {
-	case raw.Glues.Python != "" && raw.Glues.EvaluatorModule == "":
-		return gluelaunch.GivenGlues{}, errors.New("-python names the interpreter of -evaluator-module, which is not given")
-	}
-	return raw.Glues, nil
 }
 
 // WithComposing runs compose with how a tool composes through the glue g

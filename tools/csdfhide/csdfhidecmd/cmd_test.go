@@ -19,7 +19,7 @@ func TestNewMainFuncHide(t *testing.T) {
 	}{
 		{
 			name: "an event without fields becomes tau",
-			args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-channels", "sync", "../../../csdf/coreio/testdata/in.puml"},
+			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-channels", "sync", "../../../csdf/coreio/testdata/in.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "s0" as s0
@@ -34,7 +34,7 @@ s1 --> s2 : tau
 		},
 		{
 			name: "a field the guard and post read is bound by ∃ in both",
-			args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-channels", "put", "testdata/put.puml"},
+			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-channels", "put", "testdata/put.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "a" as a
@@ -64,7 +64,7 @@ a --> a : tau ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfb
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = goGlueEnv
+			spy.Env = glueEnv
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -85,7 +85,7 @@ func TestNewMainFuncGivenAGlueWritesTheExistsOfHidingAsAMarker(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 
 	// Execute
 	exitStatus := cmdFunc([]string{"-channels", "put", "testdata/put_go.puml"}, spy.New(t.Context()))
@@ -131,11 +131,11 @@ func TestNewMainFuncRefusesAnExistsAroundAnAtomOfAnotherLanguage(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 	spy.Stdin = strings.NewReader("@startuml\nstate \"a\" as a\na : x ; Small\n[*] --> a : $x' == 0\na --> a : put?k ; ; $x' becomes $k\nnote as channels\n  channel put : Small\nend note\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-channels", "put", "-"}, spy.New(t.Context()))
+	exitStatus := cmdFunc([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-channels", "put", "-"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "give the glue of the language of its atoms") {

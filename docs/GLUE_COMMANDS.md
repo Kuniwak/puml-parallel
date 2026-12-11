@@ -16,7 +16,9 @@ in one of several ways, and some ways are of one language only:
 
 - `-evaluator CMD`, the command line of any glue of the evaluator protocol;
 - `-evaluator-module MODULE` with `-python`, a glue written in Python, run
-  from the sources the tool carries, or loaded in-process by csdfirbmc;
+  from the sources the tool carries, or loaded in-process by csdfirbmc
+  (removed from the composing tools and the tools lifting a diagram, step
+  9; csdfreplweb's and csdfirbmc's remain);
 - `-evaluator-go`, the Go glue's marker table in-process
   (csdf/gomarkers), and the in-process lift of every diagram recording
   `CSDF-LANGUAGE go` with no option at all;
@@ -1235,7 +1237,8 @@ increments each a failing test first and one commit:
    glue chosen by language, the default glues (Default glues),
    csdflint's own declarations among them;
    `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go` (done),
-   `-evaluator-module`, `-prover-module`, `-python`, csdfreplweb's
+   `-evaluator-module` and `-python` (done but csdfreplweb's and
+   csdfirbmc's), `-prover-module`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
    in-process lift of `go` (done: the tools lift a diagram recording
    `go` through csdfglue-go; the web page's engine, step 8, still
