@@ -249,18 +249,7 @@ func writeEdge(b *strings.Builder, e core.Edge) error {
 // (docs/NEXT_STATE_FUNCTIONS.md, Its internal form). Two applies holding
 // hints in one post, which a composition gives, are not written yet.
 func writeHints(b *strings.Builder, post clause.And) error {
-	var hinted []clause.Apply
-	for _, c := range clause.Flat(post) {
-		applies := clause.Applies(clause.AndOf(c))
-		if t, ok := c.(clause.Promote); ok {
-			applies = clause.Applies(t.Body)
-		}
-		for _, a := range applies {
-			if len(a.Unchanged) > 0 || len(a.Copies) > 0 || len(a.Reads) > 0 {
-				hinted = append(hinted, a)
-			}
-		}
-	}
+	hinted := clause.HintedApplies(post)
 	switch len(hinted) {
 	case 0:
 		return nil

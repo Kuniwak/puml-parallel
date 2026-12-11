@@ -100,6 +100,29 @@ func Applies(c And) []Apply {
 	return out
 }
 
+// HintedApplies are the applies of post holding hints, at its top or in
+// the body of a next-state term, in order: those whose hints are the
+// directive lines of post's edge (docs/NEXT_STATE_FUNCTIONS.md, Its
+// internal form).
+func HintedApplies(post And) []Apply {
+	var out []Apply
+	for _, c := range Flat(post) {
+		applies := Applies(AndOf(c))
+		if t, ok := c.(Promote); ok {
+			applies = Applies(t.Body)
+		}
+		for _, a := range applies {
+			if a.Hinted() {
+				out = append(out, a)
+			}
+		}
+	}
+	return out
+}
+
+// Hinted says whether a holds a hint.
+func (a Apply) Hinted() bool { return len(a.Unchanged) > 0 || len(a.Copies) > 0 || len(a.Reads) > 0 }
+
 // Flat are the conjuncts of c, those of a nested And in their place.
 func Flat(c And) []Formula {
 	var out []Formula
