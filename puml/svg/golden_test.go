@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -38,8 +38,7 @@ var goldens = []struct {
 // decorated is the diagram at path decorated in lang by csdfdecorate.
 func decorated(t *testing.T, path, lang string) []byte {
 	t.Helper()
-	spy := cli.SpyProcInout()
-	spy.Env = glueEnv
+	spy := gluetest.Spy(glueEnv)
 	status := tools.NewCommandFunc(csdfdecoratecmd.NewParseOptionsFunc(), csdfdecoratecmd.NewMainFunc())([]string{"-lang", lang, path}, spy.New(t.Context()))
 	if status != 0 {
 		t.Fatalf("csdfdecorate %s: %s", path, spy.Stderr.String())

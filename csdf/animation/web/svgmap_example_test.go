@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -60,7 +61,12 @@ func TestMapSVGMapsEveryEdgeOfThePlantUMLDrawings(t *testing.T) {
 	} {
 		t.Run(c.svg, func(t *testing.T) {
 			// Setup
-			_, _, d := readThroughGlues(t, c.diagram)
+			var d *core.Diagram
+			gluetest.WithLift(t, glueEnv, func(lift coreio.Lift) error {
+				var err error
+				_, _, d, err = ReadDiagramLifted(c.diagram, lift)
+				return err
+			})
 			svg, err := os.ReadFile(c.svg)
 			if err != nil {
 				t.Fatal(err)

@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // TestSamplesAreWhatCsdftracechkFindsThem pins the contract between the two
@@ -39,9 +40,8 @@ func TestSamplesAreWhatCsdftracechkFindsThem(t *testing.T) {
 				if exit != 0 {
 					t.Fatalf("csdftracesamp: want exit 0, got %d (stderr: %s)", exit, samp.Stderr.String())
 				}
-				chk := cli.SpyProcInout()
+				chk := gluetest.Spy(glueEnv)
 				chk.Stdin = strings.NewReader(samp.Stdout.String())
-				chk.Env = glueEnv
 
 				// Execute
 				got := tools.NewCommandFunc(csdftracechkcmd.NewParseOptionsFunc(), csdftracechkcmd.NewMainFunc())(append(append(mode.Chk, "-traces", "-"), diagram), chk.New(t.Context()))
