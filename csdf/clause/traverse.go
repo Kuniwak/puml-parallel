@@ -523,3 +523,47 @@ func mergedText(ps []Part) []Part {
 	}
 	return out
 }
+
+// AppliedInConstruct is the first builtin of f, nested in an ∃ or not,
+// one of whose arguments applies a function of the environment, and the
+// name of that function: a construct holds no call, which only an atom of
+// the glue's language writes (docs/NO_BUILTIN_SYNTAX.md, Implementation
+// order, item 14). ok is false when no builtin of f applies one.
+func AppliedInConstruct(f And) (b Builtin, fn string, ok bool) {
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Builtin:
+			for _, a := range c.Args {
+				if fn, ok := appliedIn(a); ok {
+					return c, fn, true
+				}
+			}
+		case Exists:
+			if b, fn, ok := AppliedInConstruct(c.Body); ok {
+				return b, fn, true
+			}
+		case And:
+			if b, fn, ok := AppliedInConstruct(c); ok {
+				return b, fn, true
+			}
+		}
+	}
+	return Builtin{}, "", false
+}
+
+// appliedIn is the name of the first function t applies, ok false when t
+// applies none.
+func appliedIn(t Term) (string, bool) {
+	switch t := t.(type) {
+	case App:
+		return t.Fn, true
+	case Index:
+		if fn, ok := appliedIn(t.Map); ok {
+			return fn, true
+		}
+		return appliedIn(t.Key)
+	case Field:
+		return appliedIn(t.Of)
+	}
+	return "", false
+}

@@ -89,6 +89,10 @@ func TestRewriteRefusesWhatTheGlueCannotRewrite(t *testing.T) {
 			source: "@startuml\nstate \"R\" as r {\n  r : c ; Nat\n  state \"jobs\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "names no map",
 		},
+		"a builtin applying a function of the environment to an argument, to be written by hand": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : @eq(n', 0)\na --> a : e ; ; @eq(n', next(n))\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "line 5: the eq applies the function next in an argument, which no construct holds: write it by hand as an atom of the glue's language calling next",
+		},
 		"an edge with no post whose label goes on past its line": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e /' a\n comment '/\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "goes on past its line",
