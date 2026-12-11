@@ -1189,7 +1189,8 @@ the behaviour it prepares:
       is `$prio`), its prime flag that of the root of the TERM, as for
       every `let` (`${attempts'[j.src].prio}` is `$prio'`); a name that
       another hole of the atom has, with either prime flag, or one of its
-      other holes takes, followed by `_2`, `_3`, … until it is free
+      other holes takes, renamed apart as every hint is, followed by the
+      least number from 2 that makes it free (`$prio2`; clause.Fresh)
       (decided by the maintainer, 2026-12-11);
     - csdfpromote writes the input function of a `CSDF-INPUTS` line whose
       holes it substitutes, each local variable `$n` by the entry of the
