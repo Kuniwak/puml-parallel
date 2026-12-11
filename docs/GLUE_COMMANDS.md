@@ -739,7 +739,8 @@ transitioner is given (docs/COMPILED_MODEL.md, The model), so a field a
 guard's equality determines is drawn of the inputter as any other and
 the guard decides.
 
-Open question: when gocheck and `inprocess.Walk` are deleted.
+gocheck and `inprocess.Walk`, the walk of csdfirbmc go, are removed
+by step 1.8 of #515.
 
 The model is the labelled transition system of the diagram, given as
 three parts:

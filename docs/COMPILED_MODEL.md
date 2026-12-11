@@ -1091,8 +1091,8 @@ Implementation order
    promotion: the builtins of maps are decided by csdf/bmc/builtins,
    which the walk shares; a post's `@frame` with each key it opens put at
    a state holding no variable or removed is `builtins.Frame`, the walk's
-   general join of frames a duplicate while the walk of csdfirbmc go
-   stays; and
+   general join of frames a duplicate until step 1.8 of #515 removes
+   the walk of csdfirbmc go; and
    the definitions see an instance as the walk shows it
    (`value.Visible`, `Calls.Seen`). The independence a pass annotated is
    written in the diagram (`emitted.Diagram.Independent`), which `--por`
@@ -1104,8 +1104,8 @@ Implementation order
    guard evaluated, the guard held, each valuation after the step
    checked, and what ranged over its type. Each model reports the work it
    does: the walk's planner solves fields a guard fixes and prunes
-   values the emitted model draws and tests, so their stats may differ,
-   and the conformance suite compares
+   values the emitted model draws and tests, so their stats may differ
+   until step 1.8 of #515 removes the walk, and the conformance suite compares
    only the shape of the stats, each edge by its name and index, not the
    counts.
    A post's atom gives the values after the step it names, joined on
@@ -1113,7 +1113,7 @@ Implementation order
    agree, as the walk joins its options; a tuple of other than one value
    for each is refused by the `spec.ValueError` of `inprocess.Allowed`,
    which the atom's compiled post calls. Which conjuncts give values is
-   decided twice while the walk of csdfirbmc go stays, by the writer
+   decided twice until step 1.8 of #515 removes the walk of csdfirbmc go, by the writer
    of the transitions (`compile.writeTransitions`) and by the walk
    (`explore.determines`), a duplicate the conformance case
    `overlap` pins. A received
