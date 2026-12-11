@@ -55,25 +55,12 @@ func fileExists(path string) bool {
 // rule of csdflint evaluates an atom; only atom-not-in-language consults a
 // glue, asking it without values whether it reads each atom (csdf/lint).
 // One recording no language has no glue to ask, and the lean
-// representation is linted through the Lean glue (leanGlue).
+// representation is linted through the Lean glue (lintGlue).
 func glueArgs(language, defs string) []string {
 	if language != "python" || defs == "" {
 		return gluetest.EvaluatorArgs(glueEnv, language)
 	}
 	return gluetest.EvaluatorArgs(glueEnv, language, defs)
-}
-
-// leanGlue are the csdflint arguments linting the lean representation of
-// the diagram at path through the Lean glue, given the module leanDefs
-// names beside it. Without the glue built t is skipped, or fails as
-// leantest.Glue says (csdf/glue/lean).
-func leanGlue(t *testing.T, path string) []string {
-	t.Helper()
-	glue := leantest.Glue(t)
-	if defs := leanDefs(path); fileExists(defs) {
-		return []string{"-evaluator", "lean=" + glue + " " + defs}
-	}
-	return []string{"-evaluator", "lean=" + glue}
 }
 
 // leanDefs is the path of the DEFS of the diagram at path for the Lean
@@ -163,19 +150,29 @@ func exampleProblems(t *testing.T, path string) []string {
 					problems = append(problems, fmt.Sprintf("csdfswitch -representation %s: want 0, got %d: %s", name, exit, stderr))
 					return
 				}
-				glue := glueArgs(recordedLanguage(out), defs)
-				if name == "lean" {
-					glue = leanGlue(t, path)
-				}
-				for _, p := range lintProblems(t, glue, out) {
+				for _, p := range lintProblems(t, lintGlue(t, recordedLanguage(out), path, defs), out) {
 					problems = append(problems, "representation "+name+": "+p)
 				}
 			})
 		}
 		return problems
 	default:
-		return lintProblems(t, glueArgs(recordedLanguage(src), defs), src)
+		return lintProblems(t, lintGlue(t, recordedLanguage(src), path, defs), src)
 	}
+}
+
+// lintGlue are the csdflint arguments naming the glue of language for the
+// diagram at path: the Lean glue for lean, built by lake, given the module
+// leanDefs names beside it (leantest.EvaluatorArgs), else glueArgs.
+func lintGlue(t *testing.T, language, path, defs string) []string {
+	t.Helper()
+	if language != "lean" {
+		return glueArgs(language, defs)
+	}
+	if leanDefsPath := leanDefs(path); fileExists(leanDefsPath) {
+		return leantest.EvaluatorArgs(t, leanDefsPath)
+	}
+	return leantest.EvaluatorArgs(t)
 }
 
 // notYetLintable are the diagrams csdflint cannot yet lint clean, each

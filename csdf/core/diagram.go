@@ -861,6 +861,17 @@ func (d *Diagram) atsIn(c clause.And) error {
 	return nil
 }
 
+// HoldsAClause is whether d holds a guard or a post: one that holds none
+// gives a glue nothing to read, so it need record no language.
+func (d *Diagram) HoldsAClause() bool {
+	for _, c := range d.clauses() {
+		if len(c.Conjuncts) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // clauses are every guard and post of d.
 func (d *Diagram) clauses() []clause.And {
 	fs := []clause.And{d.InitPost}

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/lean/leantest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layoutcheck"
@@ -60,18 +61,23 @@ func TestEveryDiagramIsDrawnWithoutAFault(t *testing.T) {
 func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 	tests := map[string]struct {
 		path, lang   string
+		lean         bool
 		wantVariants []string
 	}{
 		"a diagram recording python, once":             {path: "examples/csdfirbmc/vending_stock_formal.puml", lang: "en", wantVariants: []string{"decorated, en"}},
-		"a diagram declaring representations, in each": {path: "examples/csdfswitch/vending_machine.puml", lang: "ja", wantVariants: []string{"decorated, ja, en", "decorated, ja, ja", "decorated, ja, go", "decorated, ja, lean"}},
+		"a diagram declaring representations, in each": {path: "examples/csdfswitch/vending_machine.puml", lang: "ja", lean: true, wantVariants: []string{"decorated, ja, en", "decorated, ja, ja", "decorated, ja, go", "decorated, ja, lean"}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			pythontest.Require(t)
+			path := glueEnv["PATH"]
+			if tt.lean {
+				path += string(os.PathListSeparator) + leantest.OnPath(t)
+			}
 			getenv := func(name string) string {
 				if name == "PATH" {
-					return glueEnv["PATH"]
+					return path
 				}
 				return os.Getenv(name)
 			}
