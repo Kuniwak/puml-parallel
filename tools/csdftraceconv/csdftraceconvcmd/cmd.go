@@ -13,10 +13,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
-// versionRow is the first row of a trace TSV of version 2, which one of
-// version 1 lacks.
-const versionRow = tracetsv.Kind + "\t" + tracetsv.Version + "\n"
-
 func NewMainFunc() cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
@@ -27,11 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		tsv := opts.Input.Bytes
-		if !bytes.HasPrefix(tsv, []byte(tracetsv.Kind+"\t")) {
-			tsv = append([]byte(versionRow), tsv...)
-		}
-		t, err := tracetsv.Read(bytes.NewReader(tsv))
+		t, err := tracetsv.Read(bytes.NewReader(opts.Input.Bytes))
 		if err != nil {
 			return fmt.Errorf("csdftraceconvcmd.NewMainFunc: %s: %w", opts.Input.Name, err)
 		}

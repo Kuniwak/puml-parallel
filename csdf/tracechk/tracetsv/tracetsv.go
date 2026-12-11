@@ -25,7 +25,7 @@ const (
 	guardHeader  = "guard"
 )
 
-// Read reads a trace TSV of version 2: a TSV whose first row is kind and version, and
+// Read reads a trace TSV of version 2: a TSV whose first row is Kind and Version, and
 // whose header, the next row, is the column "event" and, in any order,
 // the columns "refuse" and "guard", if any. It is read as CSV with a tab
 // delimiter, as ReadSingleColumnTSV reads a TSV, blank lines skipped. Each
@@ -36,7 +36,8 @@ const (
 // guard cell gives the steps up to its row's event (readGuard), empty for
 // none; a row of no event has none. ✓
 // (lts.Tick) is termination: it may be refused, and may be an event only
-// as the last; [*] is refused for it. The trace it returns has no name.
+// as the last; [*] is refused for it. A trace TSV of version 1 lacks the
+// first row and starts with its header. The trace it returns has no name.
 func Read(r io.Reader) (tracechk.Trace, error) {
 	cr := csv.NewReader(r)
 	cr.Comma = '\t'
@@ -47,10 +48,15 @@ func Read(r io.Reader) (tracechk.Trace, error) {
 	if err != nil {
 		return tracechk.Trace{}, err
 	}
-	if err := versionOf(records); err != nil {
-		return tracechk.Trace{}, err
+	// A trace TSV of version 2 starts with the row of Kind and Version; one
+	// of version 1 has none and starts with its header.
+	first := 2
+	if len(records) > 0 && records[0][0] == Kind {
+		if err := versionOf(records); err != nil {
+			return tracechk.Trace{}, err
+		}
+		records, first = records[1:], 3
 	}
-	records = records[1:]
 	if len(records) == 0 {
 		return tracechk.Trace{}, headerError("nothing")
 	}
@@ -64,7 +70,7 @@ func Read(r io.Reader) (tracechk.Trace, error) {
 		t.Guards = [][]tracechk.GuardStep{}
 	}
 	for i, record := range records[1:] {
-		row := i + 3
+		row := i + first
 		if len(record) != len(records[0]) {
 			return tracechk.Trace{}, fmt.Errorf("row %d: %d fields under a header of %d", row, len(record), len(records[0]))
 		}
