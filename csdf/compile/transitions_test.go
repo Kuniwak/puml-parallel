@@ -138,17 +138,21 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
 		}},
-		"the leaves of each conjunct of each guard, an atom's by its leaves, another's one": {diagram: "ending", usesDefs: true, want: []string{
-			"func guard0(c emitted.Calls, vars, fields []*value.Value) ([][]bool, error) {",
-			"leaves0, err := defs.CsdfLeaves0([]*value.Value{vars[0]})",
-			"out = append(out, leaves0)",
-			"func guard1(c emitted.Calls, vars, fields []*value.Value) ([][]bool, error) {",
-			"out = append(out, []bool{value.Equal(vars[0], value.Int(2))})",
+		"the leaves of each conjunct of each guard, an atom's by its leaves, another's one, up to the first false": {diagram: "ending", usesDefs: true, want: []string{
+			"func guard0(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {",
+			"out := make([][]*bool, 1)",
+			"held0, leaves0, err := defs.CsdfLeaves0([]*value.Value{vars[0]})",
+			"out[0] = leaves0",
+			"if !held0 {",
+			"func guard1(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {",
+			"leaf0 := value.Equal(vars[0], value.Int(2))",
+			"out[0] = []*bool{&leaf0}",
+			"if !leaf0 {",
 			"Step: edge0, Guard: guard0,",
 		}},
 		"a function of the environment one leaf": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`leaf0, err := c.Decide("Allowed($_0)", fields[0])`,
-			"out = append(out, []bool{leaf0})",
+			"out[0] = []*bool{&leaf0}",
 		}},
 	}
 	for name, tc := range tests {

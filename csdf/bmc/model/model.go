@@ -109,7 +109,7 @@ type Core interface {
 type Guarded struct {
 	Edge   int
 	Values []*value.Value
-	Guard  [][]bool
+	Guard  [][]*bool
 }
 
 // Checked is the parts of a model of its checks data: its invariants,

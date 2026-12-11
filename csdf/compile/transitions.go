@@ -1211,7 +1211,10 @@ func (w *transitionsWriter) guardConditions(sc stepScope, at place, e core.Edge)
 // guard writes the Guard of e (emitted.Guard), at at, as the Go function
 // name, its source holding vars and its event fields: per conjunct of its
 // guard in order, the values of its leaves, an atom of the definitions'
-// by its leaves (GeneratedAtoms.Leaves), any other conjunct one leaf.
+// by its leaves (GeneratedAtoms.Leaves), any other conjunct one leaf. It
+// evaluates the conjuncts as the step does, stopping at the first false,
+// so that the conjuncts after it, and a conjunct reading what is
+// missing, are left nil, not evaluated.
 func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) error {
 	conds, err := w.guardConditions(scopeOf(vars, fields, nil), at, e)
 	if err != nil {
@@ -1219,27 +1222,33 @@ func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, var
 	}
 	l := &lines{b: b}
 	b.WriteString("\n")
-	l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([][]bool, error) {", name)
+	l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {", name)
 	l.depth++
-	l.line("var out [][]bool")
+	l.line("out := make([][]*bool, %d)", len(conds))
 	for i, cond := range conds {
-		l.reads(cond.pre, "return nil, emitted.ErrMissing")
+		l.reads(cond.pre, "return out, nil")
 		switch {
 		case cond.leaves != "":
-			l.line("leaves%d, err := %s", i, cond.leaves)
+			l.line("held%d, leaves%d, err := %s", i, i, cond.leaves)
 			l.line("if err != nil {")
 			l.line("\treturn nil, err")
 			l.line("}")
-			l.line("out = append(out, leaves%d)", i)
+			l.line("out[%d] = leaves%d", i, i)
+			l.line("if !held%d {", i)
 		case cond.errs:
 			l.line("leaf%d, err := %s", i, cond.expr)
 			l.line("if err != nil {")
 			l.line("\treturn nil, err")
 			l.line("}")
-			l.line("out = append(out, []bool{leaf%d})", i)
+			l.line("out[%d] = []*bool{&leaf%d}", i, i)
+			l.line("if !leaf%d {", i)
 		default:
-			l.line("out = append(out, []bool{%s})", cond.expr)
+			l.line("leaf%d := %s", i, cond.expr)
+			l.line("out[%d] = []*bool{&leaf%d}", i, i)
+			l.line("if !leaf%d {", i)
 		}
+		l.line("\treturn out, nil")
+		l.line("}")
 	}
 	l.line("return out, nil")
 	l.depth--

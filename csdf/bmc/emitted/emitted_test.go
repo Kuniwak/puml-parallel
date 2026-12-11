@@ -53,8 +53,8 @@ func counter() emitted.Diagram {
 					}
 					return [][]*value.Value{{fields[0]}}, nil
 				},
-				Guard: func(_ emitted.Calls, vars, fields []*value.Value) ([][]bool, error) {
-					return [][]bool{{!value.Equal(fields[0], vars[0])}}, nil
+				Guard: func(_ emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {
+					return [][]*bool{{new(!value.Equal(fields[0], vars[0]))}}, nil
 				}, Label: model.Edge{Channel: "set", Fields: []model.Field{{Name: "v"}}, SelfLoop: true}},
 			{Src: "counting", Dst: "counted", Channel: "stop", Chosen: count,
 				Step: func(_ emitted.Calls, vars, _ []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {
@@ -63,8 +63,8 @@ func counter() emitted.Diagram {
 					}
 					return chosen, nil
 				},
-				Guard: func(_ emitted.Calls, vars, _ []*value.Value) ([][]bool, error) {
-					return [][]bool{{value.Equal(vars[0], value.Int(1))}}, nil
+				Guard: func(_ emitted.Calls, vars, _ []*value.Value) ([][]*bool, error) {
+					return [][]*bool{{new(value.Equal(vars[0], value.Int(1)))}}, nil
 				}, Label: model.Edge{Channel: "stop"}},
 			{Src: "waiting", Dst: "done", Channel: "jump", Fields: []model.Field{{Name: "v"}}, Received: []model.Typed{{Name: "v", Type: "Count"}},
 				Step: func(_ emitted.Calls, _, fields []*value.Value, _ [][]*value.Value) ([][]*value.Value, error) {
@@ -73,8 +73,8 @@ func counter() emitted.Diagram {
 					}
 					return [][]*value.Value{{}}, nil
 				},
-				Guard: func(_ emitted.Calls, _, fields []*value.Value) ([][]bool, error) {
-					return [][]bool{{value.Equal(fields[0], value.Int(2))}}, nil
+				Guard: func(_ emitted.Calls, _, fields []*value.Value) ([][]*bool, error) {
+					return [][]*bool{{new(value.Equal(fields[0], value.Int(2)))}}, nil
 				}, Label: model.Edge{Channel: "jump", Fields: []model.Field{{Name: "v"}}}},
 		},
 		Ends:    []string{"counted", "done"},
@@ -175,9 +175,9 @@ func TestGuardsAreTheLeavesOfTheGuardOfEachEdgeOutOfAStateOfEachTupleTheSourcesG
 		want []model.Guarded
 	}{
 		"each edge, each tuple of its inputs, taken or not": {state("counting", 0, 0), []model.Guarded{
-			{Edge: 0, Values: []*value.Value{value.Int(0)}, Guard: [][]bool{{false}}},
-			{Edge: 0, Values: []*value.Value{value.Int(1)}, Guard: [][]bool{{true}}},
-			{Edge: 1, Values: []*value.Value{}, Guard: [][]bool{{false}}},
+			{Edge: 0, Values: []*value.Value{value.Int(0)}, Guard: [][]*bool{{new(false)}}},
+			{Edge: 0, Values: []*value.Value{value.Int(1)}, Guard: [][]*bool{{new(true)}}},
+			{Edge: 1, Values: []*value.Value{}, Guard: [][]*bool{{new(false)}}},
 		}},
 		"a state of no edge out, none": {state("counted", 1, 0), nil},
 		"after ✓, none":                {model.Terminated, nil},

@@ -57,8 +57,9 @@ type Edge struct {
 // Guard is the values of the leaves of the guard of an edge out of a state
 // of the values vars, of an event of the values fields: per conjunct of
 // the guard in order, the value of each of its leaves in the order of
-// guardtree.LeafPaths.
-type Guard func(c Calls, vars, fields []*value.Value) ([][]bool, error)
+// guardtree.LeafPaths, nil of a leaf the guard does not evaluate: a
+// conjunct after a false one, a leaf || or && short-circuits past.
+type Guard func(c Calls, vars, fields []*value.Value) ([][]*bool, error)
 
 // Given is an input function of the guard of an edge (CSDF-INPUTS):
 // Fields, the places among the edge's received fields of those it gives,
