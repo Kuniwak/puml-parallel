@@ -57,3 +57,37 @@ func TestReadReadsTheDiagramAndTheChecks(t *testing.T) {
 		t.Errorf("Checks.Invariants = %+v, want the invariant i", ir.Checks.Invariants)
 	}
 }
+
+func TestMarshalWritesWhatReadReads(t *testing.T) {
+	// Setup
+	diagram, err := os.ReadFile(lampsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks := []byte(`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "f"}]}`)
+
+	// Execute
+	raw, err := Marshal(diagram, checks)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	ir, err := Read(strings.NewReader(string(raw)))
+	if err != nil {
+		t.Fatalf("Read(Marshal(...)): %v", err)
+	}
+	if len(ir.Checks.Invariants) != 1 || len(ir.Diagram.States) == 0 {
+		t.Errorf("Read(Marshal(...)) = %+v, want the lamps and the invariant i", ir)
+	}
+}
+
+func TestMarshalRefusesPartsNotJSON(t *testing.T) {
+	// Execute
+	_, err := Marshal([]byte(`{`), []byte(`{}`))
+
+	// Assert
+	if err == nil {
+		t.Error("Marshal of a diagram not JSON succeeded, want an error")
+	}
+}
