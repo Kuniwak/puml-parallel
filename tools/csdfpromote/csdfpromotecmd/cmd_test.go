@@ -212,12 +212,12 @@ func TestNewMainFunc(t *testing.T) {
 			args: []string{"-evaluator-module", "csdfbmc.python_glue"},
 			file: "testdata/INPUTS.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.at(csdfbuiltin.index($cs, $k), "idle") and csdfbuiltin.let($job == $n + 1 and $job <= 3, $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) and csdfbuiltin.inputs("Jobs", (${cs[k].n},), ($job,)) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.at(csdfbuiltin.index($cs, $k), "idle") and csdfbuiltin.let($job == $n + 1 and $job <= 3, $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) and csdfbuiltin.let(csdfbuiltin.inputs("Jobs", ($n,), ($job,)), $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) ;`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in the Go glue's spelling": {
 			file: "testdata/INPUTS_GO.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($job == $n + 1 && $job <= 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) && csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($job == $n + 1 && $job <= 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) && csdfbuiltin.Let(csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job)), $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ;`},
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
 			args:       []string{"-evaluator-module", "csdfbmc.python_glue"},

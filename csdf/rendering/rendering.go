@@ -987,9 +987,38 @@ func letOf(a clause.Atom) (clause.Atom, []binding) {
 	return clause.Atom{Parts: parts}, bindings
 }
 
+// inputsLetOf is b, an inputs, with each of its inputs that is an access a
+// hole named by the access's last name (clause.AccessName) apart from the
+// names b reads, primed as the root of the access is, and the bindings of
+// those holes, nil when no input of b is an access: promotion's
+// substitution into a local input function, written as a let
+// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 14).
+func inputsLetOf(b clause.Builtin) (clause.Builtin, []binding) {
+	avoid := map[string]bool{}
+	for _, v := range clause.FreeVars(clause.And{Conjuncts: []clause.Formula{b}}) {
+		avoid[v.Name] = true
+	}
+	var bindings []binding
+	args := slices.Clone(b.Args)
+	for i, t := range args[:b.Inputs] {
+		name, ok := clause.AccessName(t)
+		if !ok {
+			continue
+		}
+		hole := clause.Free{Name: fresh(avoid, name).Name, Primed: isPrimed(t)}
+		bindings = append(bindings, binding{hole: hole, term: t})
+		args[i] = hole
+	}
+	if bindings == nil {
+		return b, nil
+	}
+	b.Args = args
+	return b, bindings
+}
+
 // let is the form of a let of the atom body, its holes bound as bindings
 // say, its terms the arguments terms gathers.
-func (m *marker) let(body clause.Atom, bindings []binding, terms *[]clause.Term) (forms.Form, error) {
+func (m *marker) let(body clause.Formula, bindings []binding, terms *[]clause.Term) (forms.Form, error) {
 	b, err := m.form(body, terms)
 	if err != nil {
 		return nil, err
@@ -1126,6 +1155,9 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error
 		return forms.Form{"any_value": map[string]any{anyValueFields[0]: indexOf(terms, c.Var), anyValueFields[1]: c.Type}}, nil
 	case clause.Builtin:
 		if c.Op == clause.OpInputs {
+			if body, bindings := inputsLetOf(c); bindings != nil {
+				return m.let(body, bindings, terms)
+			}
 			idx := make([]any, len(c.Args))
 			for i, t := range c.Args {
 				idx[i] = indexOf(terms, t)

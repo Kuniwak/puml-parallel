@@ -329,7 +329,7 @@ func HintedAccesses(f And) And {
 			parts := make([]Part, len(c.Parts))
 			for j, p := range c.Parts {
 				if h, ok := p.(Hole); ok && h.Hint == "" {
-					if name, ok := accessName(h.Term); ok {
+					if name, ok := AccessName(h.Term); ok {
 						reads := map[string]bool{}
 						for _, v := range FreeVars(Atom{Parts: []Part{h}}) {
 							reads[v.Name] = true
@@ -351,9 +351,9 @@ func HintedAccesses(f And) And {
 	return And{Conjuncts: cs}
 }
 
-// accessName is the last name of the access t: its field's, else its
+// AccessName is the last name of the access t: its field's, else its
 // root's; ok false when t is no access or its root no free variable.
-func accessName(t Term) (string, bool) {
+func AccessName(t Term) (string, bool) {
 	switch t := t.(type) {
 	case Field:
 		return t.Name, true
