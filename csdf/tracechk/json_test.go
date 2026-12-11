@@ -161,3 +161,19 @@ func TestReadJSONRefuses(t *testing.T) {
 		})
 	}
 }
+
+func TestReadTraceReadsATraceJSONNamedByName(t *testing.T) {
+	// Setup
+	r := strings.NewReader(`{"version": 3, "steps": [{"event": "a"}]}`)
+
+	// Execute
+	got, err := tracechk.ReadTrace("t.json", r)
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(tracechk.Trace{Name: "t.json", Events: []string{"a"}}, got); diff != "" {
+		t.Error(diff)
+	}
+}

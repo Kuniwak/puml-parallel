@@ -4,6 +4,7 @@
 package tracechk
 
 import (
+	"bytes"
 	"encoding/csv"
 	"fmt"
 	"io"
@@ -48,15 +49,28 @@ func (e *ReadError) Error() string { return fmt.Sprintf("%s: %s", e.Name, userer
 func (e *ReadError) Unwrap() error { return e.Err }
 func (e *ReadError) UserFacing()   {}
 
-// ReadTrace reads the trace TSV in r as the trace named name. A failure is a
-// *ReadError carrying the name.
+// ReadTrace reads the trace in r, a trace JSON (ReadJSON) or, until the
+// trace TSVs are converted, a trace TSV (ReadTSV), as the trace named name.
+// A failure is a *ReadError carrying the name.
 func ReadTrace(name string, r io.Reader) (Trace, error) {
-	t, err := ReadTSV(r)
+	t, err := readEither(r)
 	if err != nil {
 		return Trace{}, &ReadError{Name: name, Err: err}
 	}
 	t.Name = name
 	return t, nil
+}
+
+// readEither reads r as ReadJSON when it starts with "{", else as ReadTSV.
+func readEither(r io.Reader) (Trace, error) {
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return Trace{}, err
+	}
+	if strings.HasPrefix(strings.TrimSpace(string(data)), "{") {
+		return ReadJSON(bytes.NewReader(data))
+	}
+	return ReadTSV(bytes.NewReader(data))
 }
 
 // ReadTSV reads a trace: a TSV whose first row is Kind and Version, and
@@ -273,42 +287,6 @@ func readEdge(text string) (EdgeGuard, error) {
 		e.Values = append(e.Values, leaves)
 	}
 	return e, nil
-}
-
-// writeGuard is steps as readGuard reads them.
-func writeGuard(steps []GuardStep) string {
-	words := make([]string, len(steps))
-	for i, step := range steps {
-		parts := []string{endTaken}
-		if step.Taken != nil {
-			parts[0] = writeEdge(*step.Taken)
-		}
-		for _, e := range step.Untaken {
-			parts = append(parts, writeEdge(e))
-		}
-		words[i] = strings.Join(parts, ";")
-	}
-	return strings.Join(words, " ")
-}
-
-// writeEdge is e as readEdge reads it.
-func writeEdge(e EdgeGuard) string {
-	if len(e.Values) == 0 {
-		return fmt.Sprintf("%d=%s", e.Edge, noConjunct)
-	}
-	conjs := make([]string, len(e.Values))
-	for j, leaves := range e.Values {
-		var b strings.Builder
-		for _, v := range leaves {
-			if v {
-				b.WriteRune(leafTrue)
-			} else {
-				b.WriteRune(leafFalse)
-			}
-		}
-		conjs[j] = b.String()
-	}
-	return fmt.Sprintf("%d=%s", e.Edge, strings.Join(conjs, ","))
 }
 
 // headerError says what a header row is wanted, and what was got instead.

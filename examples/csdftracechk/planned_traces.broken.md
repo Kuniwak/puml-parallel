@@ -1,4 +1,4 @@
-# spec_nontraces/t000001.tsv: ABSENT
+# spec_nontraces/t000001.json: ABSENT
 
 After the empty prefix (0 of 1 events) the diagram may be in idle.
 None of them has an edge for `serveCoffee`, so no run of the diagram performs the trace
@@ -7,7 +7,7 @@ guard only removes runs, so it is none whatever the clauses.
 
 - visible events enabled at these states: `coin`
 
-# spec_nontraces/t000002.tsv: ABSENT
+# spec_nontraces/t000002.json: ABSENT
 
 After the empty prefix (0 of 1 events) the diagram may be in idle.
 None of them has an edge for `serveTea`, so no run of the diagram performs the trace
@@ -16,7 +16,7 @@ guard only removes runs, so it is none whatever the clauses.
 
 - visible events enabled at these states: `coin`
 
-# spec_nontraces/t000003.tsv: PRESENT
+# spec_nontraces/t000003.json: PRESENT
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
@@ -49,7 +49,7 @@ Obligation: true
 The trace with its refusals is expected to be absent from the diagram, and
 every obligation above holds whatever the clauses: it is present.
 
-# spec_nontraces/t000004.tsv: ABSENT
+# spec_nontraces/t000004.json: ABSENT
 
 After `coin` (1 of 3 events) the diagram may be in paid.
 None of them has an edge for `serveCoffee`, so no run of the diagram performs the trace
@@ -58,7 +58,7 @@ guard only removes runs, so it is none whatever the clauses.
 
 - visible events enabled at these states: `coin`, `serveTea`
 
-# spec_nontraces/t000005.tsv: ABSENT
+# spec_nontraces/t000005.json: ABSENT
 
 After `coin` (1 of 3 events) the diagram may be in paid.
 None of them has an edge for `serveCoffee`, so no run of the diagram performs the trace
@@ -67,7 +67,7 @@ guard only removes runs, so it is none whatever the clauses.
 
 - visible events enabled at these states: `coin`, `serveTea`
 
-# spec_nontraces/t000006.tsv: ABSENT
+# spec_nontraces/t000006.json: ABSENT
 
 After `coin`, `serveTea` (2 of 3 events) the diagram may be in idle.
 None of them has an edge for `serveCoffee`, so no run of the diagram performs the trace
@@ -76,7 +76,7 @@ guard only removes runs, so it is none whatever the clauses.
 
 - visible events enabled at these states: `coin`
 
-# spec_nontraces/t000007.tsv: ABSENT
+# spec_nontraces/t000007.json: ABSENT
 
 After `coin`, `serveTea` (2 of 3 events) the diagram may be in idle.
 None of them has an edge for `serveTea`, so no run of the diagram performs the trace

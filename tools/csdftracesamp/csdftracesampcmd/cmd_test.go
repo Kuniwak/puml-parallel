@@ -45,19 +45,19 @@ func TestNewMainFuncWritesASampleATraceTSV(t *testing.T) {
 	}{
 		"every trace up to the depth, the empty one first": {
 			Args: []string{"-depth", "2", puml},
-			Want: []sample{{"t000001.tsv", []string{}}, {"t000002.tsv", []string{"insert?coin"}}, {"t000003.tsv", []string{"insert?coin", "reset"}}},
+			Want: []sample{{"t000001.json", []string{}}, {"t000002.json", []string{"insert?coin"}}, {"t000003.json", []string{"insert?coin", "reset"}}},
 		},
 		"at most -count samples": {
 			Args: []string{"-depth", "2", "-count", "2", puml},
-			Want: []sample{{"t000001.tsv", []string{}}, {"t000002.tsv", []string{"insert?coin"}}},
+			Want: []sample{{"t000001.json", []string{}}, {"t000002.json", []string{"insert?coin"}}},
 		},
 		"a random walk's trace once however often it is walked": {
 			Args: []string{"-strategy", "random", "-depth", "3", "-count", "5", "-seed", "1", puml},
-			Want: []sample{{"t000001.tsv", []string{"insert?coin", "reset", "insert?coin"}}},
+			Want: []sample{{"t000001.json", []string{"insert?coin", "reset", "insert?coin"}}},
 		},
 		"the minimal non-traces after the samples": {
 			Args: []string{"-depth", "2", "-complement", "-alphabet", "reset", puml},
-			Want: []sample{{"t000001.tsv", []string{"reset"}}, {"t000002.tsv", []string{"insert?coin", "reset", "reset"}}},
+			Want: []sample{{"t000001.json", []string{"reset"}}, {"t000002.json", []string{"insert?coin", "reset", "reset"}}},
 		},
 	}
 	for name, tc := range testCases {

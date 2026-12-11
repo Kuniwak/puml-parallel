@@ -7,56 +7,6 @@ import (
 	"strings"
 )
 
-// WriteTrace writes t as ReadTSV reads it: the row of Kind and Version,
-// then the column "event", "refuse" when t states a refusal and "guard"
-// when it gives guards, one per event, a refusal after an event on its row and every
-// other one on a row of no event, written as CSV with a tab delimiter.
-func WriteTrace(w io.Writer, t Trace) error {
-	if t.Guards != nil && len(t.Guards) != len(t.Events) {
-		return fmt.Errorf("tracechk.WriteTrace: %d guards for %d events: give one per event", len(t.Guards), len(t.Events))
-	}
-	cw := csv.NewWriter(w)
-	cw.Comma = '\t'
-	refusals := map[int][]string{}
-	for _, r := range t.Refusals {
-		refusals[r.After] = append(refusals[r.After], strings.Join(r.Events, " "))
-	}
-	refuse, guard := len(t.Refusals) > 0, t.Guards != nil
-	row := func(event, refused, guards string) []string {
-		r := []string{event}
-		if refuse {
-			r = append(r, refused)
-		}
-		if guard {
-			r = append(r, guards)
-		}
-		return r
-	}
-	records := [][]string{{Kind, Version}, row(TSVHeader, RefuseHeader, GuardHeader)}
-	for _, r := range refusals[0] {
-		records = append(records, row("", r, ""))
-	}
-	for i, e := range t.Events {
-		rs := refusals[i+1]
-		first := ""
-		if len(rs) > 0 {
-			first, rs = rs[0], rs[1:]
-		}
-		guards := ""
-		if guard {
-			guards = writeGuard(t.Guards[i])
-		}
-		records = append(records, row(e, first, guards))
-		for _, r := range rs {
-			records = append(records, row("", r, ""))
-		}
-	}
-	if err := cw.WriteAll(records); err != nil {
-		return fmt.Errorf("tracechk.WriteTrace: %w", err)
-	}
-	return nil
-}
-
 // WriteTraceListTSV writes paths as ReadTraceListTSV reads them: the
 // column "path", a path per row, written as CSV with a tab delimiter.
 func WriteTraceListTSV(w io.Writer, paths []string) error {

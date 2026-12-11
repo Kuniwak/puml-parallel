@@ -45,22 +45,22 @@ func TestNewMainFuncWritesAFailureTSVPerRefusal(t *testing.T) {
 		"a maximal refusal a file": {
 			Args: []string{choice, empty},
 			Want: []failure{
-				{"t000001.tsv", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "✓"}}}},
-				{"t000002.tsv", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"b", "✓"}}}},
+				{"t000001.json", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "✓"}}}},
+				{"t000002.json", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"b", "✓"}}}},
 			},
 		},
 		"the files of the traces in order, named on": {
 			Args: []string{choice, empty, a},
 			Want: []failure{
-				{"t000001.tsv", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "✓"}}}},
-				{"t000002.tsv", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"b", "✓"}}}},
-				{"t000003.tsv", []string{"a"}, []tracechk.Refusal{{After: 1, Events: []string{"a", "b", "✓"}}}},
+				{"t000001.json", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "✓"}}}},
+				{"t000002.json", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"b", "✓"}}}},
+				{"t000003.json", []string{"a"}, []tracechk.Refusal{{After: 1, Events: []string{"a", "b", "✓"}}}},
 			},
 		},
 		"the minimal non-refusals": {
 			Args: []string{"-complement", choice, empty},
 			Want: []failure{
-				{"t000001.tsv", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "b"}}}},
+				{"t000001.json", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "b"}}}},
 			},
 		},
 	}
@@ -151,8 +151,8 @@ func TestNewMainFuncWritesAtMostCountFilesATrace(t *testing.T) {
 		t.Fatalf("want exit 0, got %d (stderr: %s)", exit, spy.Stderr.String())
 	}
 	want := []failure{
-		{"t000001.tsv", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "✓"}}}},
-		{"t000002.tsv", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "✓"}}}},
+		{"t000001.json", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "✓"}}}},
+		{"t000002.json", []string{}, []tracechk.Refusal{{After: 0, Events: []string{"a", "✓"}}}},
 	}
 	if diff := cmp.Diff(want, written(t, spy.Stdout.String())); diff != "" {
 		t.Error(diff)
