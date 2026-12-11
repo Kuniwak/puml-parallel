@@ -12,7 +12,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 )
 
 // DataVersion is the version of the schema of the checks data ReadData
@@ -58,9 +57,6 @@ type DataGiven struct {
 	Decide, Apply string
 }
 
-// utf8BOM is the byte order mark an editor may write before UTF-8 text.
-var utf8BOM = []byte("\xef\xbb\xbf")
-
 var dataKeys = []string{"csdf-checks", "types", "symmetric", "ghosts", "invariants", "environment"}
 
 // IsData reports whether raw, a JSON object, is checks data: whether it
@@ -68,7 +64,7 @@ var dataKeys = []string{"csdf-checks", "types", "symmetric", "ghosts", "invarian
 // checks code), as no diagram does.
 func IsData(raw []byte) bool {
 	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(bytes.TrimPrefix(raw, utf8BOM), &doc); err != nil {
+	if err := json.Unmarshal(jsonstrict.TrimBOM(raw), &doc); err != nil {
 		return false
 	}
 	_, ok := doc["csdf-checks"]
@@ -83,29 +79,13 @@ func ReadData(source io.Reader) (*Data, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the checks data: %w", err)
 	}
-	raw = bytes.TrimPrefix(raw, utf8BOM)
-	if err := jsonstrict.RefuseDuplicateKeys(raw); err != nil {
-		return nil, fmt.Errorf("the checks data is JSON: %w", err)
+	raw = jsonstrict.TrimBOM(raw)
+	doc, err := jsonstrict.Object(raw, "the checks data", dataKeys)
+	if err != nil {
+		return nil, err
 	}
-	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		var typeErr *json.UnmarshalTypeError
-		if errors.As(err, &typeErr) {
-			return nil, fmt.Errorf("the checks data is a JSON object, not %s", bytes.TrimSpace(raw))
-		}
-		return nil, fmt.Errorf("the checks data is JSON: %w", err)
-	}
-	for _, k := range sortedKeys(doc) {
-		if !slices.Contains(dataKeys, k) {
-			return nil, fmt.Errorf("the checks data has the unknown key %q; it has %s", k, quoted.List(dataKeys))
-		}
-	}
-	if !IsData(raw) {
-		return nil, errors.New(`the checks data says its version by "csdf-checks"`)
-	}
-	version := doc["csdf-checks"]
-	if string(bytes.TrimSpace(version)) != fmt.Sprint(DataVersion) {
-		return nil, fmt.Errorf("the checks data is of csdf-checks %s, and this tool reads %d", bytes.TrimSpace(version), DataVersion)
+	if err := jsonstrict.Version(doc, "the checks data", "csdf-checks", DataVersion); err != nil {
+		return nil, err
 	}
 	d := &Data{Raw: json.RawMessage(bytes.TrimSpace(raw))}
 	if d.Types, err = readTypes(doc["types"]); err != nil {

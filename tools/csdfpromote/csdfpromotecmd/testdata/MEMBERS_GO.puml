@@ -1,0 +1,15 @@
+@startuml MEMBERS_GO
+' A local recording go whose atoms are Japanese, which the Go glue cannot conjoin with its constructs.
+!define PROMOTED
+
+state "稼働中" as running {
+  running : members ; MemberId ⇸ Member
+
+  state "members : (会員ID : MemberId) ⇸ Member" as runningMembers <<promote>> {
+    !include local/MEMBER_GO.puml
+  }
+}
+
+[*] --> running
+' CSDF-POST-MODE predicate
+@enduml

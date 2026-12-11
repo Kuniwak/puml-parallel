@@ -16,6 +16,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 	"github.com/google/go-cmp/cmp"
 )
@@ -509,7 +510,7 @@ end note
 
 func TestRunExploresTheExpansionOfAPromotion(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	spy.Stdin = cli.StubStdin(strings.NewReader(`[{}]` + "\n"))
 
 	// Execute

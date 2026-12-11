@@ -18,6 +18,7 @@ csdf/animation/web/scriptload/scripttest	test double for the scripts a page test
 csdf/animation/web/tutorial	writer of a tutorial web page from its scenario
 csdf/animation/web/tutorial/tutorialtest	writer of a tutorial scenario's files for a test
 csdf/bmc/bfs	bounded breadth-first traversal of a model shared by the drivers
+csdf/bmc/bmcir	reads csdfbmcir, a diagram's csdfir with its checks data
 csdf/bmc/check	bounded model checker over any model.Model, folding a BFS into csdfirbmc's result
 csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, environment, symmetry)
 csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go command lines
@@ -62,6 +63,7 @@ csdf/decorate	writer of a diagram's edge labels as Creole for people
 csdf/eventlist	writer of the list of channels or events of diagrams
 csdf/forms	the FORM of the rendering protocol as Go reads it: its type, its one key, its equality as JSON
 csdf/forms/formstest	forms compared in a test, failing it on a form that is no JSON
+csdf/framedhash	writes lists of parts to a hash, each after its length
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker

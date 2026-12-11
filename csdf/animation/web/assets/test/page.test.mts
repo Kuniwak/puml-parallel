@@ -2,7 +2,7 @@
 // pin what the page shows and does through its elements alone.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pageOf, open, closeAll, waitFor, fakeChecker, drawn, one, all, type PageWindow } from "./harness.mts";
+import { pageOf, pageConfig, open, closeAll, waitFor, fakeChecker, drawn, one, all, type PageWindow } from "./harness.mts";
 
 test.afterEach(closeAll);
 
@@ -505,11 +505,11 @@ test("a transport in the page, running the worker script the page carries, answe
   const page = await Page.open(...VENDING);
   const w = page.window;
   const text = (id: string) => w.document.getElementById(id)!.textContent!;
-  const config = JSON.parse(text("csdfrepl-config"));
+  const config = pageConfig(pageOf(...VENDING));
 
   // Execute
   const transport = await w.CSDFREPL.workerTransport(w.CSDFREPL.startInThread, { source: text("csdfrepl-worker"), engine: text("csdfrepl-engine") });
-  const created = (await transport.send({ command: "session_new", path: config.path, content: config.diagram })) as EngineResponse<unknown>;
+  const created = (await transport.send({ command: "session_new", path: config.path, content: config.diagram, lifted: config.lifted })) as EngineResponse<unknown>;
 
   // Assert
   assert.equal(created.ok, true, created.ok ? "" : created.error);
