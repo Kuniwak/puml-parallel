@@ -167,8 +167,9 @@ func applyOf(post clause.And, out []clause.Output, at Ends, hints csdf.Hints, st
 
 // WithHints is a with hints, bound to the edge at, put in it: a holds
 // its post and its keys. Refused, naming the line: an unchanged variable
-// or either variable of a copy that is not a state variable of both ends
-// of the edge or that the post does not read as a hole; a key of reads
+// or a copy target that is not a state variable of both ends of the edge,
+// a copy source that is not one of its source, either read by the post as
+// no hole; a key of reads
 // that a does not bind, or a hole of reads that the post does not read
 // (docs/NEXT_STATE_FUNCTIONS.md, unchanged and copies).
 func WithHints(a clause.Apply, at Ends, hints csdf.Hints) (clause.Apply, error) {
@@ -178,9 +179,17 @@ func WithHints(a clause.Apply, at Ends, hints csdf.Hints) (clause.Apply, error) 
 			holes[v.Name] = true
 		}
 	}
-	stateVar := func(line int, marker string, v csdf.Var) (clause.Term, error) {
+	// stateVar is v, read as a hole, a state variable of the source and,
+	// when after, of the target too.
+	stateVar := func(line int, marker string, v csdf.Var, after bool) (clause.Term, error) {
 		name := string(v)
-		if !slices.Contains(at.Src, name) || !slices.Contains(at.Dst, name) {
+		if !slices.Contains(at.Src, name) {
+			if !after {
+				return nil, fmt.Errorf("the %s line at line %d names %s, which is not a state variable of the source of the edge", marker, line, name)
+			}
+			return nil, fmt.Errorf("the %s line at line %d names %s, which is not a state variable of both the source and the target of the edge", marker, line, name)
+		}
+		if after && !slices.Contains(at.Dst, name) {
 			return nil, fmt.Errorf("the %s line at line %d names %s, which is not a state variable of both the source and the target of the edge", marker, line, name)
 		}
 		if !holes[name] {
@@ -189,18 +198,18 @@ func WithHints(a clause.Apply, at Ends, hints csdf.Hints) (clause.Apply, error) 
 		return clause.Free{Name: name}, nil
 	}
 	for _, v := range hints.Unchanged {
-		t, err := stateVar(hints.UnchangedLine, cst.UnchangedMarker, v)
+		t, err := stateVar(hints.UnchangedLine, cst.UnchangedMarker, v, true)
 		if err != nil {
 			return clause.Apply{}, err
 		}
 		a.Unchanged = append(a.Unchanged, t)
 	}
 	for _, c := range hints.Copies {
-		to, err := stateVar(hints.CopiesLine, cst.CopiesMarker, c.To)
+		to, err := stateVar(hints.CopiesLine, cst.CopiesMarker, c.To, true)
 		if err != nil {
 			return clause.Apply{}, err
 		}
-		from, err := stateVar(hints.CopiesLine, cst.CopiesMarker, c.From)
+		from, err := stateVar(hints.CopiesLine, cst.CopiesMarker, c.From, false)
 		if err != nil {
 			return clause.Apply{}, err
 		}

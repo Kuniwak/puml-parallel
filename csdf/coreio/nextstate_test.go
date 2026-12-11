@@ -139,9 +139,9 @@ func hintedSource(lines string) string {
 
 func TestLowerRefusesHintsTheEdgeBreaks(t *testing.T) {
 	cases := map[string]struct{ source, want string }{
-		"no state variable of the target": {
+		"a copy source of no state variable": {
 			source: hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last ← ghost\n"),
-			want:   "the CSDF-HINT-COPIES line at line 12 names ghost, which is not a state variable of both the source and the target of the edge",
+			want:   "the CSDF-HINT-COPIES line at line 12 names ghost, which is not a state variable of the source of the edge",
 		},
 		"a hole the post does not read": {
 			source: strings.Replace(hintedSource("' CSDF-HINT-UNCHANGED total\n"), "Finish($total, $last, $count)", "Finish($last, $count)", 1),
@@ -222,9 +222,9 @@ func TestLowerMovesTheHintsOfAnEdgeIntoItsApply(t *testing.T) {
 
 func TestWithHints(t *testing.T) {
 	// Setup
-	post := clause.Atom{Parts: []clause.Part{clause.Text("F("), clause.Hole{Term: free("x", false)}, clause.Text(")")}}
+	post := clause.Atom{Parts: []clause.Part{clause.Text("F("), clause.Hole{Term: free("x", false)}, clause.Hole{Term: free("y", false)}, clause.Hole{Term: free("z", false)}, clause.Text(")")}}
 	a := clause.Apply{Post: post, Out: []clause.Output{{Var: free("x", true), Key: "x"}}}
-	at := coreio.Ends{Edge: "s --> s : c", Src: []string{"x", "y"}, Dst: []string{"x"}}
+	at := coreio.Ends{Edge: "s --> s : c", Src: []string{"x", "y"}, Dst: []string{"x", "z"}}
 	cases := map[string]struct {
 		hints   csdf.Hints
 		want    clause.Apply
@@ -235,8 +235,16 @@ func TestWithHints(t *testing.T) {
 			hints: csdf.Hints{Unchanged: []csdf.Var{"x"}, UnchangedLine: 1, Reads: []csdf.Read{{Key: "x", Holes: []csdf.Var{"x"}}}, ReadsLine: 2},
 			want:  clause.Apply{Post: post, Out: a.Out, Unchanged: []clause.Term{free("x", false)}, Reads: []clause.Read{{Key: "x", Holes: []clause.Term{free("x", false)}}}},
 		},
-		"a variable of the source alone": {
-			hints:   csdf.Hints{Copies: []csdf.Copy{{To: "x", From: "y"}}, CopiesLine: 3},
+		"a copy source of the source alone": {
+			hints: csdf.Hints{Copies: []csdf.Copy{{To: "x", From: "y"}}, CopiesLine: 3},
+			want:  clause.Apply{Post: post, Out: a.Out, Copies: []clause.Copy{{To: free("x", false), From: free("y", false)}}},
+		},
+		"a copy source of the target alone": {
+			hints:   csdf.Hints{Copies: []csdf.Copy{{To: "x", From: "z"}}, CopiesLine: 3},
+			wantErr: "the CSDF-HINT-COPIES line at line 3 names z, which is not a state variable of the source of the edge",
+		},
+		"a copy target of the source alone": {
+			hints:   csdf.Hints{Copies: []csdf.Copy{{To: "y", From: "x"}}, CopiesLine: 3},
 			wantErr: "the CSDF-HINT-COPIES line at line 3 names y, which is not a state variable of both the source and the target of the edge",
 		},
 		"a key not bound": {
