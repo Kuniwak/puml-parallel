@@ -34,13 +34,14 @@ var End = Pair{Edge: -1}
 // states, its edges by index and the pairs out of each control state.
 // Its types are Types, the names each edge leaves to choice Chosen,
 // which it reads no source of. It has no invariant, no sample and
-// nothing removed.
+// nothing removed. Its leaves are Guards, none when nil.
 type Graph struct {
 	Starts []string
 	Labels []model.Edge
 	Pairs  map[string][]Pair
 	Types  map[string][]*value.Value
 	Chosen [][]model.Typed
+	Guards model.Leaves
 }
 
 func (g *Graph) Schema() model.Schema { return model.Schema{Chosen: g.Chosen} }
@@ -95,8 +96,8 @@ func (g *Graph) Symmetric() (model.Representative, error) { return nil, nil }
 // Counting counts nothing.
 func (g *Graph) Counting() (model.Model, model.Counted) { return g, nil }
 
-// Leaves are none: a graph has no guards.
-func (g *Graph) Leaves() model.Leaves { return nil }
+// Leaves are the graph's Guards.
+func (g *Graph) Leaves() model.Leaves { return g.Guards }
 
 // Identity is the graph's, none.
 func (g *Graph) Identity() string { return "" }
