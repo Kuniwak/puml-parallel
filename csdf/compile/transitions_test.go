@@ -202,8 +202,6 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 	}{
 		"posts read as next-state functions": {"", func(d *core.Diagram) { d.PostMode = core.PostModeNextStateFunc },
 			ShapeError{Where: "the diagram", Shape: "a post read as a next-state function (CSDF-POST-MODE next-state-func)", Awaits: awaitsApply}},
-		"@apply": {"", func(d *core.Diagram) { d.Edges[0].Post = and(clause.Apply{}) },
-			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@apply, a next-state function", Awaits: awaitsApply}},
 		"∃": {"", func(d *core.Diagram) { d.InitPost = and(clause.Exists{Type: "Count", Body: and()}) },
 			ShapeError{Where: "the start edge", Drawn: drawn(12), Shape: "∃"}},
 		"@hide": {"", func(d *core.Diagram) { d.Edges[1].Guard = and(clause.Builtin{Op: "hide"}) },

@@ -1141,8 +1141,6 @@ func shapeOf(c clause.Formula, at place) error {
 		return at.refuse("∃", "")
 	case clause.AnyValue:
 		return at.refuse("any_value", "")
-	case clause.Apply:
-		return at.refuse("@apply, a next-state function", awaitsApply)
 	}
 	return at.refuse(fmt.Sprintf("the conjunct %T", c), "")
 }

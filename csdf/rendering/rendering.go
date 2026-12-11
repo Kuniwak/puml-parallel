@@ -1064,10 +1064,6 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error
 			f = parts[0]
 		}
 		return forms.Form{"exists": map[string]any{"type": c.Type, "bound": indexOf(terms, v), "body": f}}, nil
-	case clause.Apply:
-		// An apply has no marker: what parsing gives is never one, so the
-		// glue is sent the plain atom of its post (docs/NO_BUILTIN_SYNTAX.md).
-		return m.form(c.Post, terms)
 	case clause.Promote:
 		return m.promote(c, terms)
 	case clause.AnyValue:
