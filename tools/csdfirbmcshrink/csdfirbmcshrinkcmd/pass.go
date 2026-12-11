@@ -1,10 +1,4 @@
-// Package checkspass is a pass over CSDF-IR guided by checks data, as a
-// command: it reads a diagram's JSON on its standard input, CHECKS as its
-// argument, and writes what its pass makes of them, asking the glue of the
-// diagram's language, started at the first question (gluelaunch.Lazy):
-// what the updates of the ghosts and the invariants of CHECKS read
-// (csdfirbmcshrink -cone, csdfirbmcshrink -por), or the values of its types (csdfirbmcshrink -symmetry).
-package checkspass
+package csdfirbmcshrinkcmd
 
 import (
 	"bytes"
@@ -25,8 +19,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
-// Options are a pass command's.
-type Options struct {
+// passOptions are a pass command's.
+type passOptions struct {
 	Common *tools.CommonOptions
 	// Glues are the glues given by -evaluator LANG=CMD, telling what the
 	// functions the checks data names read.
@@ -36,25 +30,25 @@ type Options struct {
 }
 
 // CommonOptions returns the parsed common options.
-func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+func (o *passOptions) CommonOptions() *tools.CommonOptions { return o.Common }
 
-// Input is what a pass reads: the diagram's JSON Raw, read once, and the
+// passInput is what a pass reads: the diagram's JSON Raw, read once, and the
 // Diagram it is, read leniently; and the checks Data, read of ChecksRaw.
-type Input struct {
+type passInput struct {
 	Raw       []byte
 	Diagram   *core.Diagram
 	Data      *checks.Data
 	ChecksRaw []byte
 }
 
-// Pass is what a command makes of its Input, asking g, the glue of the
+// passFunc is what a command makes of its passInput, asking g, the glue of the
 // diagram's language, started when the pass first asks it.
-type Pass func(in Input, g *gluelaunch.Lazy) ([]byte, error)
+type passFunc func(in passInput, g *gluelaunch.Lazy) ([]byte, error)
 
-// OfReads is the Pass of pass, a function of the diagram's JSON and of
+// ofReads is the passFunc of pass, a function of the diagram's JSON and of
 // what the checks data's properties read (gluelaunch.Lazy.Reads).
-func OfReads(pass func(raw io.Reader, reads glue.Checks) ([]byte, error)) Pass {
-	return func(in Input, g *gluelaunch.Lazy) ([]byte, error) {
+func ofReads(pass func(raw io.Reader, reads glue.Checks) ([]byte, error)) passFunc {
+	return func(in passInput, g *gluelaunch.Lazy) ([]byte, error) {
 		reads, err := g.Reads()
 		if err != nil {
 			return nil, err
@@ -63,27 +57,19 @@ func OfReads(pass func(raw io.Reader, reads glue.Checks) ([]byte, error)) Pass {
 	}
 }
 
-// Usage is a pass command's usage: Head before its options and Examples
+// passUsage is a pass command's usage: Head before its options and Examples
 // after them, each a format of the command's name (%[1]s).
-type Usage struct {
+type passUsage struct {
 	Head, Examples string
 }
 
-// NewParseOptionsFunc parses the options of the command name, whose usage
-// is usage, -evaluator among them.
-func NewParseOptionsFunc(name string, usage Usage) cli.ParseOptionsFunc[*Options] {
-	return func(args []string, inout *cli.ProcInout) (*Options, error) {
-		return ParseOptions(name, usage, args, inout, func(*flag.FlagSet) {})
-	}
-}
-
-// ParseOptions parses args as the options of the command name, whose
+// parsePassOptions parses args as the options of the command name, whose
 // usage is usage, -evaluator among them and the flags declare declares
 // on the command's flag set besides.
-func ParseOptions(name string, usage Usage, args []string, inout *cli.ProcInout, declare func(*flag.FlagSet)) (*Options, error) {
+func parsePassOptions(name string, usage passUsage, args []string, inout *cli.ProcInout, declare func(*flag.FlagSet)) (*passOptions, error) {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(inout.Stderr)
-	o := &Options{}
+	o := &passOptions{}
 	flags.Usage = func() {
 		w := flags.Output()
 		fmt.Fprintf(w, usage.Head, name)
@@ -98,13 +84,13 @@ func ParseOptions(name string, usage Usage, args []string, inout *cli.ProcInout,
 	declare(flags)
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			return &Options{Common: tools.CommonOptionsHelp}, nil
+			return &passOptions{Common: tools.CommonOptionsHelp}, nil
 		}
-		return nil, fmt.Errorf("checkspass.ParseOptions: parse failed: %w", err)
+		return nil, fmt.Errorf("checkspass.parsePassOptions: parse failed: %w", err)
 	}
 	common, err := tools.ValidateCommonOptions(&raw)
 	if err != nil {
-		return nil, fmt.Errorf("checkspass.ParseOptions: validate common options failed: %w", err)
+		return nil, fmt.Errorf("checkspass.parsePassOptions: validate common options failed: %w", err)
 	}
 	o.Common = common
 	if common.Help || common.Version {
@@ -117,9 +103,9 @@ func ParseOptions(name string, usage Usage, args []string, inout *cli.ProcInout,
 	return o, nil
 }
 
-// NewMainFunc writes what pass makes of the diagram.
-func NewMainFunc(pass Pass) cli.MainFunc[*Options] {
-	return func(opts *Options, inout *cli.ProcInout) error {
+// newPassMainFunc writes what pass makes of the diagram.
+func newPassMainFunc(pass passFunc) cli.MainFunc[*passOptions] {
+	return func(opts *passOptions, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
 		}
@@ -134,7 +120,7 @@ func NewMainFunc(pass Pass) cli.MainFunc[*Options] {
 	}
 }
 
-func run(pass Pass, opts *Options, inout *cli.ProcInout) (err error) {
+func run(pass passFunc, opts *passOptions, inout *cli.ProcInout) (err error) {
 	raw, err := io.ReadAll(inout.Stdin)
 	if err != nil {
 		return err
@@ -158,7 +144,7 @@ func run(pass Pass, opts *Options, inout *cli.ProcInout) (err error) {
 	}
 	g := gluelaunch.NewLazy(opts.Glues, d.Language, data, parsed.NamesProperties(), inout.Env, inout.Stderr)
 	defer func() { err = errors.Join(err, g.Close()) }()
-	out, err := pass(Input{Raw: raw, Diagram: d, Data: parsed, ChecksRaw: data}, g)
+	out, err := pass(passInput{Raw: raw, Diagram: d, Data: parsed, ChecksRaw: data}, g)
 	if err != nil {
 		return err
 	}

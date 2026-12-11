@@ -18,7 +18,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/tools/checkspass"
 )
 
 // Name is the command's name.
@@ -30,11 +29,11 @@ const Summary = "Shrinks a diagram's JSON for bounded model checking by the cone
 // Options are the command's: those of a checks pass, and the reductions
 // chosen, at least one.
 type Options struct {
-	*checkspass.Options
+	*passOptions
 	Cone, POR, Symmetry bool
 }
 
-var usage = checkspass.Usage{Head: `Usage: %[1]s [options] CHECKS < DIAGRAM.json > SHRUNK.json
+var usage = passUsage{Head: `Usage: %[1]s [options] CHECKS < DIAGRAM.json > SHRUNK.json
 
 Reads a diagram, as csdfpromote -format json prints it, on the standard
 input, and writes it to the standard output shrunk for bounded model
@@ -87,7 +86,7 @@ Options:
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		o := &Options{}
-		pass, err := checkspass.ParseOptions(Name, usage, args, inout, func(flags *flag.FlagSet) {
+		pass, err := parsePassOptions(Name, usage, args, inout, func(flags *flag.FlagSet) {
 			flags.BoolVar(&o.Cone, "cone", false, "remove the state variables outside the cone of influence of CHECKS")
 			flags.BoolVar(&o.POR, "por", false, "annotate the maps whose instances move independently, for --por")
 			flags.BoolVar(&o.Symmetry, "symmetry", false, "annotate what --symmetry renames, as CHECKS declares SYMMETRIC")
@@ -95,7 +94,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		if err != nil {
 			return nil, err
 		}
-		o.Options = pass
+		o.passOptions = pass
 		return o, nil
 	}
 }
@@ -103,7 +102,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 // NewMainFunc writes the shrunk diagram.
 func NewMainFunc() cli.MainFunc[*Options] {
 	return func(o *Options, inout *cli.ProcInout) error {
-		return checkspass.NewMainFunc(shrink(o))(o.Options, inout)
+		return newPassMainFunc(shrink(o))(o.passOptions, inout)
 	}
 }
 
@@ -112,17 +111,17 @@ var errNoReduction = errors.New("give -cone, -por or -symmetry: the reductions t
 
 // shrink is the pass of the reductions o chooses, in order: the cone
 // first, so the others see the diagram without what it removes.
-func shrink(o *Options) checkspass.Pass {
-	return func(in checkspass.Input, g *gluelaunch.Lazy) ([]byte, error) {
+func shrink(o *Options) passFunc {
+	return func(in passInput, g *gluelaunch.Lazy) ([]byte, error) {
 		if !o.Cone && !o.POR && !o.Symmetry {
 			return nil, errNoReduction
 		}
 		steps := []struct {
 			chosen bool
-			pass   checkspass.Pass
+			pass   passFunc
 		}{
-			{o.Cone, checkspass.OfReads(explore.Coned)},
-			{o.POR, checkspass.OfReads(explore.Independence)},
+			{o.Cone, ofReads(explore.Coned)},
+			{o.POR, ofReads(explore.Independence)},
 			{o.Symmetry, symmetric},
 		}
 		for _, s := range steps {
@@ -143,7 +142,7 @@ func shrink(o *Options) checkspass.Pass {
 
 // withRaw is in with the diagram raw, which a reduction wrote, in place
 // of its own.
-func withRaw(in checkspass.Input, raw []byte) (checkspass.Input, error) {
+func withRaw(in passInput, raw []byte) (passInput, error) {
 	var doc core.DiagramDoc
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return in, err
@@ -158,7 +157,7 @@ func withRaw(in checkspass.Input, raw []byte) (checkspass.Input, error) {
 
 // symmetric is the diagram of in annotated with its symmetry, the values
 // of its types those g's DEFS give.
-func symmetric(in checkspass.Input, g *gluelaunch.Lazy) ([]byte, error) {
+func symmetric(in passInput, g *gluelaunch.Lazy) ([]byte, error) {
 	types, err := in.Data.TypesGiven(g.Types)
 	if err != nil {
 		return nil, err
