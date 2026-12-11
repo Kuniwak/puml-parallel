@@ -49,12 +49,6 @@ var (
 	pythonClauses = []string{"csdfbuiltin.eq($n', 0)", "csdfbuiltin.ne($n, 2)", "csdfbuiltin.eq($n', $n)"}
 )
 
-// pythonGlue are the arguments naming the Python glue built into env's
-// PATH (gluetest.BuildGlues).
-func pythonGlue(env map[string]string) []string {
-	return []string{"-evaluator", gluetest.Evaluator(env, "python")}
-}
-
 // Run is what run prints and exits with given args.
 type Run struct {
 	Exit           int

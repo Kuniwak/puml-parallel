@@ -158,12 +158,12 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 	}
 }
 
-// pythonGlue is the reference glue as a command line csdflint runs from this
-// directory.
+// pythonGlue is the path of csdfglue-python, built (gluetest.GluePath),
+// skipping t without python3.
 func pythonGlue(t *testing.T) string {
 	t.Helper()
 	pythontest.Require(t)
-	return "sh -c 'cd ../../.. && exec python3 -E -s -B -m csdfbmc.python_glue'"
+	return gluetest.GluePath(glueEnv, "python")
 }
 
 func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
