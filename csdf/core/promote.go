@@ -852,26 +852,15 @@ func carried(m move) ([]Field, clause.And, error) {
 			bound[fl.Name] = true
 		}
 	}
-	given := map[string]bool{} // by the next-state function
-	for _, a := range clause.Applies(m.e.Post) {
-		for _, o := range a.Out {
-			if v, ok := o.Var.(clause.Free); ok && !v.Primed {
-				bound[v.Name], given[v.Name] = true, true
-			}
-		}
-	}
 	var fields []Field
 	var pins []clause.Formula
 	for _, fl := range m.e.Event.Fields {
-		// A field the next-state function gives stays sent: the term gives
-		// it, and the reader binds it so (docs/NEXT_STATE_FUNCTIONS.md,
-		// Promotion).
-		fields = append(fields, Field{Name: fl.Name, Send: fl.Send && given[fl.Name]})
+		fields = append(fields, Field{Name: fl.Name})
 		switch {
 		case fl.Send && !vars[fl.Name] && !bound[fl.Name]:
 			// As in the local diagram's own expansion: a send names a value
 			// the step has bound.
-			return nil, clause.And{}, fmt.Errorf("%s sends %s, which is bound neither by its instance, nor by the event, nor by its next-state function", m.e.Event.Channel, fl.Name)
+			return nil, clause.And{}, fmt.Errorf("%s sends %s, which is bound neither by its instance nor by the event", m.e.Event.Channel, fl.Name)
 		case fl.Send && vars[fl.Name]:
 			instance := clause.Index{Map: clause.Free{Name: m.f.Map}, Key: clause.Free{Name: m.id}}
 			pins = append(pins, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: fl.Name}, clause.Field{Of: instance, Name: fl.Name}}})

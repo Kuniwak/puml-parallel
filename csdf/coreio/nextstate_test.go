@@ -23,8 +23,9 @@ func free(name string, primed bool) clause.Term { return clause.Free{Name: name,
 
 // TestLowerElaboratesANextStateFunctionToAnApply reads the post of each
 // edge as an apply: the atom as written, each key of a returned record
-// bound to a variable of the target in the order it declares them, then to
-// a sent field naming no state variable; an omitted post stays omitted,
+// bound to a variable of the target in the order it declares them, and no
+// key for a sent field, whose value the post does not give; an omitted post
+// stays omitted,
 // the identity (core.Diagram.Identity).
 func TestLowerElaboratesANextStateFunctionToAnApply(t *testing.T) {
 	const source = `@startuml
@@ -64,7 +65,7 @@ end note
 		apply(atom(clause.Text("Begin("), hole("n"), clause.Text(", "), hole("j"), clause.Text(")")),
 			clause.Output{Var: free("n", true), Key: "n"}, clause.Output{Var: free("job", true), Key: "job"}),
 		apply(atom(clause.Text("Report("), hole("n"), clause.Text(")")),
-			clause.Output{Var: free("n", true), Key: "n"}, clause.Output{Var: free("job", true), Key: "job"}, clause.Output{Var: free("r", false), Key: "r"}),
+			clause.Output{Var: free("n", true), Key: "n"}, clause.Output{Var: free("job", true), Key: "job"}),
 		{},
 	}
 	for i, w := range want {
@@ -151,12 +152,12 @@ func TestLowerRefusesHintsTheEdgeBreaks(t *testing.T) {
 			source: strings.Replace(hintedSource("' CSDF-HINT-COPIES last ← total\n"), "Finish($total, $last, $count)", "Finish($last, $count)", 1),
 			want:   "the CSDF-HINT-COPIES line at line 11 names total, which the post does not read as $total",
 		},
-		"a key of no record": {
+		"a key naming no state variable": {
 			source: hintedSource("' CSDF-HINT-READS ghost: $total\n"),
-			want:   "the CSDF-HINT-READS line at line 11 names the key ghost, which is no key of the edge's records",
+			want:   "the CSDF-HINT-READS line at line 11 names ghost, which is not a state variable of the target of the edge",
 		},
 		"a hole of no post": {
-			source: hintedSource("' CSDF-HINT-READS r: $ghost\n"),
+			source: hintedSource("' CSDF-HINT-READS total: $ghost\n"),
 			want:   "the CSDF-HINT-READS line at line 11 names $ghost, which is no hole of the post",
 		},
 		"a hint on an edge with no post": {
@@ -188,12 +189,12 @@ func TestLowerMovesTheHintsOfAnEdgeIntoItsApply(t *testing.T) {
 		want   clause.Apply
 	}{
 		"an edge": {
-			source: hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS r: $count, total:\n"),
+			source: hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS last: $count, total:\n"),
 			post:   func(d *core.Diagram) clause.And { return d.Edges[0].Post },
 			want: clause.Apply{
 				Unchanged: []clause.Term{free("total", false)},
 				Copies:    []clause.Copy{{To: free("last", false), From: free("count", false)}},
-				Reads:     []clause.Read{{Key: "r", Holes: []clause.Term{free("count", false)}}, {Key: "total"}},
+				Reads:     []clause.Read{{Key: "last", Holes: []clause.Term{free("count", false)}}, {Key: "total"}},
 			},
 		},
 		"the start edge": {
@@ -249,7 +250,7 @@ func TestWithHints(t *testing.T) {
 		},
 		"a key not bound": {
 			hints:   csdf.Hints{Reads: []csdf.Read{{Key: "y"}}, ReadsLine: 4},
-			wantErr: "the CSDF-HINT-READS line at line 4 names the key y, which is no key of the edge's records",
+			wantErr: "the CSDF-HINT-READS line at line 4 names y, which is not a state variable of the target of the edge",
 		},
 	}
 	for name, c := range cases {

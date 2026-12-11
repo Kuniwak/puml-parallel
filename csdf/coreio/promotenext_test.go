@@ -123,9 +123,9 @@ func TestExpandTreePromotesEachNextStateFunctionIntoOneTerm(t *testing.T) {
 		"a deletion, into a remove": {
 			global: stocks, local: stock, channel: "CLOSE",
 			want: term(clause.OpRemove, "free", "")},
-		"a step giving a sent field, the field as it is": {
-			global: stocks, local: strings.Replace(stock, "free --> none", "free --> free : REPORT!r ; ; Report($n)\nnote as channels\n  channel REPORT : N\nend note\nfree --> none", 1), channel: "REPORT",
-			want: term(clause.OpPromote, "free", "free", clause.Apply{Post: atomOf("Report(", n, ")"), Out: append(outN, clause.Output{Var: clause.Free{Name: "r"}, Key: "r"})})},
+		"a step sending a variable of its instance": {
+			global: stocks, local: strings.Replace(stock, "free --> none", "free --> free : REPORT!n ; ; Report($n)\nnote as channels\n  channel REPORT : N\nend note\nfree --> none", 1), channel: "REPORT",
+			want: term(clause.OpPromote, "free", "free", clause.Apply{Post: atomOf("Report(", n, ")"), Out: outN})},
 		"the controller's function, into its own variables": {
 			global: withController(" : Zero()", "running --> running : TICK ; ; Tick($c)\n"), local: stock, channel: "TICK",
 			want: one(clause.Apply{Post: atomOf("Tick(", c, ")"), Out: []clause.Output{{Var: clause.Free{Name: "c", Primed: true}, Key: "c"}}})},
@@ -203,7 +203,7 @@ free : n ; N
 none --> free : OPEN ; ; Open()
 free --> free : ARRIVE ; ; Arrive($n)
 free --> free : DEPART ; $n > 0
-free --> free : REPORT!r ; ; Report($n)
+free --> free : REPORT!n ; ; Report($n)
 note as channels
   channel REPORT : N
 end note
@@ -278,9 +278,9 @@ func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
 		want    clause.And
 		wantErr string
 	}{
-		"a promote, its body an apply binding the target's variables then the sent fields": {
+		"a promote, its body an apply binding the target's variables alone": {
 			term: term(clause.OpPromote, "cs", atomOf("Report(", n, ")")),
-			want: one(clause.Promote{Op: clause.OpPromote, Body: one(clause.Apply{Post: atomOf("Report(", n, ")"), Out: []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}, {Var: clause.Free{Name: "r"}, Key: "r"}}}), Map: clause.Free{Name: "cs"}, Key: clause.Free{Name: "k"}, Source: "idle", Target: "idle", Locals: []string{"n"}}),
+			want: one(clause.Promote{Op: clause.OpPromote, Body: one(clause.Apply{Post: atomOf("Report(", n, ")"), Out: []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}}}), Map: clause.Free{Name: "cs"}, Key: clause.Free{Name: "k"}, Source: "idle", Target: "idle", Locals: []string{"n"}}),
 		},
 		"a promote of no body, the identity": {
 			term: term(clause.OpPromote, "cs"),

@@ -482,7 +482,7 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 
 func TestReadOfWriteKeepsTheHintsOfAnEdge(t *testing.T) {
 	// Setup
-	d, err := readNextStateFuncs(strings.Replace(hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS r: $count $last, total:\n"),
+	d, err := readNextStateFuncs(strings.Replace(hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS last: $count $last, total:\n"),
 		"[*] --> idle : Start()\n", "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n", 1))
 	if err != nil {
 		t.Fatal(err)
@@ -499,7 +499,7 @@ func TestReadOfWriteKeepsTheHintsOfAnEdge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read(%q): %v", text, err)
 	}
-	const lines = "' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last ← count\n' CSDF-HINT-READS r: $count $last, total:\nbusy --> idle : finish!r ; ; Finish($total, $last, $count)\n"
+	const lines = "' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last ← count\n' CSDF-HINT-READS last: $count $last, total:\nbusy --> idle : finish!r ; ; Finish($total, $last, $count)\n"
 	if !strings.Contains(text, lines) || !strings.Contains(text, "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n") {
 		t.Errorf("Write = %q, want the hint lines before their edges", text)
 	}

@@ -62,7 +62,7 @@ func elaboratePosts(init string, initLine int, initPost *clause.And, edges []cor
 		return fmt.Errorf("the hints of %d edges given for %d edges", len(hinted.Edges), len(edges))
 	}
 	start := Ends{Edge: fmt.Sprintf("line %d: the start edge to %s", initLine, init), Dst: own(init)}
-	post, err := applyOf(*initPost, outputs(own(init), nil, nil), start, hinted.Init, true)
+	post, err := applyOf(*initPost, outputs(own(init)), start, hinted.Init, true)
 	if err != nil {
 		return err
 	}
@@ -72,7 +72,7 @@ func elaboratePosts(init string, initLine int, initPost *clause.And, edges []cor
 			post, err = ElaborateTerm(families, t, e, hinted.Edges[i])
 		} else {
 			at := Ends{Edge: fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name()), Src: vars[e.Src], Dst: own(e.Dst)}
-			post, err = applyOf(e.Post, outputs(own(e.Dst), vars[e.Src], e.Event.Fields), at, hinted.Edges[i], false)
+			post, err = applyOf(e.Post, outputs(own(e.Dst)), at, hinted.Edges[i], false)
 		}
 		if err != nil {
 			return err
@@ -107,7 +107,7 @@ func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, 
 	}
 	t.Locals = f.Locals(t.Source, t.Target)
 	at := Ends{Edge: edge, Src: f.Vars[t.Source], Dst: f.Vars[t.Target]}
-	body, err := applyOf(t.Body, outputs(f.Vars[t.Target], f.Vars[t.Source], e.Event.Fields), at, hints, false)
+	body, err := applyOf(t.Body, outputs(f.Vars[t.Target]), at, hints, false)
 	if err != nil {
 		return clause.And{}, err
 	}
@@ -115,17 +115,13 @@ func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, 
 	return clause.And{Conjuncts: []clause.Formula{t}}, nil
 }
 
-// outputs binds a key per variable of dst, after the step, then per sent
-// field of fields naming no variable of src or dst.
-func outputs(dst, src []string, fields []core.Field) []clause.Output {
+// outputs binds a key per variable of dst, after the step. A sent field is
+// no key: its value comes from the event's parameters or the guard
+// (docs/NEXT_STATE_FUNCTIONS.md).
+func outputs(dst []string) []clause.Output {
 	var out []clause.Output
 	for _, v := range dst {
 		out = append(out, clause.Output{Var: clause.Free{Name: v, Primed: true}, Key: v})
-	}
-	for _, f := range fields {
-		if f.Send && !slices.Contains(dst, f.Name) && !slices.Contains(src, f.Name) {
-			out = append(out, clause.Output{Var: clause.Free{Name: f.Name}, Key: f.Name})
-		}
 	}
 	return out
 }
@@ -230,7 +226,7 @@ func WithHints(a clause.Apply, at Ends, hints csdf.Hints) (clause.Apply, error) 
 	}
 	for _, r := range hints.Reads {
 		if !slices.ContainsFunc(a.Out, func(o clause.Output) bool { return o.Key == r.Key }) {
-			return clause.Apply{}, fmt.Errorf("the %s line at line %d names the key %s, which is no key of the edge's records", cst.ReadsMarker, hints.ReadsLine, r.Key)
+			return clause.Apply{}, fmt.Errorf("the %s line at line %d names %s, which is not a state variable of the target of the edge", cst.ReadsMarker, hints.ReadsLine, r.Key)
 		}
 		read := clause.Read{Key: r.Key}
 		for _, h := range r.Holes {
