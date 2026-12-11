@@ -971,12 +971,8 @@ func JudgeSymmetry(d *core.Diagram, checks glue.Checks, side Side, answers Symme
 	return found, nil
 }
 
-// SymmetryAnnotation is the name of the annotation SymmetryAnnotated
-// writes (core.Diagram.Annotations): {"symmetry": core.Symmetry}.
-const SymmetryAnnotation = "csdfirsym"
-
 // SymmetryAnnotated is the diagram's JSON raw, as csdfpromote -format json
-// prints it, d as read of it, annotated by SymmetryAnnotation with what
+// prints it, d as read of it, annotated by Annotation with what
 // renaming a state reads of the declaration of SYMMETRIC of checks
 // (declaredSymmetry): the pass csdfirbmcshrink -symmetry. The declaration is the user's
 // assertion, judged by csdflint (JudgeSymmetry), not here; one that says
@@ -991,7 +987,7 @@ func SymmetryAnnotated(raw []byte, d *core.Diagram, checks glue.Checks) ([]byte,
 	if err != nil {
 		return nil, err
 	}
-	return core.Annotate(bytes.NewReader(raw), SymmetryAnnotation, map[string]any{"symmetry": sy.annotation()})
+	return core.Annotate(bytes.NewReader(raw), Annotation, map[string]any{"symmetry": sy.annotation()})
 }
 
 // annotation is what renaming a state reads of sy.

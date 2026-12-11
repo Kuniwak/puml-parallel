@@ -13,16 +13,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
-// ConeAnnotation is the name of the annotation Coned writes
-// (core.Diagram.Annotations): {"removed": [the variables it removed]}.
-const ConeAnnotation = "csdfircone"
-
 // Coned is the diagram's JSON raw, as csdfpromote -format json prints it,
 // without the state variables outside the cone of influence of checks
 // (LeftOut), the pass csdfirbmcshrink -cone: each is removed from the states holding
 // it, with the conjuncts of the posts giving it a value, an equality of
 // it after the step to a term, a frame or an update of it, and the
-// annotation ConeAnnotation lists them, in order. Every other part of
+// annotation Annotation lists them, in order. Every other part of
 // raw, a key this release does not read among them, is written as it is
 // read. An equality gives one value, so the steps a post allows are those
 // it allowed; any other conjunct giving a removed variable could allow
@@ -96,7 +92,7 @@ func coned(raw []byte, checks glue.Checks) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return core.Annotate(bytes.NewReader(out), ConeAnnotation, map[string]any{"removed": append([]string{}, removed...)})
+	return core.Annotate(bytes.NewReader(out), Annotation, map[string]any{"removed": append([]string{}, removed...)})
 }
 
 // removeVars removes the variables of gone from the vars of each state of

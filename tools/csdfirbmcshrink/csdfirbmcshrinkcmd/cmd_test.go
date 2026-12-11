@@ -31,8 +31,8 @@ func TestCsdfirbmcshrink(t *testing.T) {
 	}{
 		"the cone, keeping what it does not read": {
 			diagram: "../../../csdf/bmc/explore/testdata/cone/cone.json", args: []string{"-cone"}, checks: noProperty,
-			want:    []string{`"csdfircone":{"removed":["k"]}`},
-			notWant: []string{`"name":"k"`, `"csdfirpor"`},
+			want:    []string{`"csdfirbmcshrink":{"removed":["k"]}`},
+			notWant: []string{`"name":"k"`, `"independent"`},
 		},
 		"the cone of properties without their glue": {
 			diagram: "../../../csdf/bmc/explore/testdata/cone/cone.json", args: []string{"-cone", "-evaluator", "go=/nonexistent/csdfglue-go"},
@@ -41,16 +41,16 @@ func TestCsdfirbmcshrink(t *testing.T) {
 		},
 		"the independence of the instances": {
 			diagram: "../../../csdf/bmc/explore/testdata/TICKETS.json", args: []string{"-por"}, checks: noProperty,
-			want:    []string{`"csdfirpor":{"independent":{"open":{"tickets":{"0":"id","1":"id","3":"id"}}}}`},
-			notWant: []string{`"csdfircone"`},
+			want:    []string{`"csdfirbmcshrink":{"independent":{"open":{"tickets":{"0":"id","1":"id","3":"id"}}}}`},
+			notWant: []string{`"removed"`},
 		},
 		"the symmetry": {
 			diagram: "testdata/lamps.json", args: []string{"-symmetry"}, checks: symmetricLamps,
-			want: []string{`"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["l","lamps"],"fields":[],"maps":["lamps"]}}`},
+			want: []string{`"csdfirbmcshrink":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["l","lamps"],"fields":[],"maps":["lamps"]}}`},
 		},
 		"every reduction at once, the cone first": {
 			diagram: "testdata/lamps.json", args: []string{"-cone", "-por", "-symmetry"}, checks: symmetricLamps,
-			want: []string{`"csdfircone":{"removed":`, `"csdfirpor":{"independent":`, `"csdfirsym":{"symmetry":`},
+			want: []string{`"csdfirbmcshrink":{"independent":`, `"removed":`, `"symmetry":`},
 		},
 		"no reduction": {
 			diagram: "../../../csdf/bmc/explore/testdata/TICKETS.json", checks: noProperty, wantStatus: 2,

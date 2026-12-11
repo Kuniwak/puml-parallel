@@ -9,16 +9,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
-// PORAnnotation is the name of the annotation Independence writes
-// (core.Diagram.Annotations): {"independent": {CONTROL STATE: {MAP:
-// {EDGE INDEX: KEY FIELD}}}}, the maps whose instances move independently
-// in each control state, each with the edges that move an instance of it,
-// by their index among the diagram's edges, and the received field whose
-// instance each moves; a control state with none is left out.
-const PORAnnotation = "csdfirpor"
-
 // Independence is the diagram's JSON raw, as csdfpromote -format json
-// prints it, annotated by PORAnnotation with the independence of the
+// prints it, annotated by Annotation with the independence of the
 // partial-order reduction of the checks data checks (partialOrder), the
 // pass csdfirbmcshrink -por: what a driver's --por reads ahead of the walk, leaving
 // to the driver the grouping of a state's transitions by instance, the
@@ -55,5 +47,5 @@ func independence(raw []byte, checks glue.Checks) ([]byte, error) {
 			table[g] = maps
 		}
 	}
-	return core.Annotate(bytes.NewReader(raw), PORAnnotation, map[string]any{"independent": table})
+	return core.Annotate(bytes.NewReader(raw), Annotation, map[string]any{"independent": table})
 }

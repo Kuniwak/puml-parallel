@@ -760,7 +760,7 @@ pass (`Diagram.Annotations`) is one line, its value compact JSON on that
 line, a pass at most once:
 
 ```
-' CSDF-ANNOTATION csdfirpor {"independent":{…}}
+' CSDF-ANNOTATION csdfirbmcshrink {"independent":{…}}
 ```
 
 ```

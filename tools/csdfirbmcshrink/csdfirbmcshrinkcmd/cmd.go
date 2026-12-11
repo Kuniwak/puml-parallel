@@ -48,20 +48,20 @@ checks data CHECKS reads:
             states holding it, with the conjuncts of the posts giving it
             one value (an equality to a term, a frame, an update), and
             the diagram is annotated with them ("annotations":
-            {"csdfircone": {"removed": [...]}}), which a driver's report
+            {"csdfirbmcshrink": {"removed": [...]}}), which a driver's report
             names, so that its reader tells a variable not in the model
             from one absent. The states and the traces a walk finds are
             those of csdfirbmc --cone.
 -por        annotates, for a driver's --por, the maps whose instances
             move independently in each control state ("annotations":
-            {"csdfirpor": {"independent": {STATE: {MAP: {EDGE:
+            {"csdfirbmcshrink": {"independent": {STATE: {MAP: {EDGE:
             FIELD}}}}}). A map is independent in a control state when
             every edge out of it is a self-loop and none is tau, every
             edge writing the map moves the instance at its received field
             alone and updates no ghost, and no other edge, no invariant
             and no ghost update reads the map.
 -symmetry   annotates, for a driver's --symmetry, what it renames a state
-            by, as CHECKS declares SYMMETRIC ("annotations": {"csdfirsym":
+            by, as CHECKS declares SYMMETRIC ("annotations": {"csdfirbmcshrink":
             {"symmetry": {"groups": [[ID, ...], ...], "names": [...],
             "fields": [...], "maps": [...]}}}). The declaration is the
             user's assertion, which is not judged here: run csdflint

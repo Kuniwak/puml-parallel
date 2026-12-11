@@ -2422,12 +2422,12 @@ with `--cone`, since what it reads cannot be told.
 JSON: it reads the diagram on its standard input and writes it without the
 variables outside the cone of influence, with the conjuncts of the posts
 giving each one value (an equality to a term, a frame, an update), and
-annotates it with them (`"annotations": {"csdfircone": {"removed": [...]}}`).
+annotates it with them (`"annotations": {"csdfirbmcshrink": {"removed": [...]}}`).
 Every other part of the diagram, a key it does not read among them, is
 written as it is read. What the invariants and the ghost updates of the
 checks data read is told by their glue, given by `-evaluator`. A walk of the
 coned diagram finds the states and the traces `--cone` finds, and reports
-the removed variables (`removed by csdfircone, not in the model: …`,
+the removed variables (`removed by csdfirbmcshrink, not in the model: …`,
 `removed` in `--json`), so a reader tells a variable not in the model from
 one absent. The Go driver of an emitted model takes no `--cone`: run
 `csdfirbmcshrink -cone` before emitting the model.
@@ -2467,7 +2467,7 @@ replaces, which ties the attempts together.
 the diagram's JSON: it reads the diagram on its standard input and writes
 it annotated with, in each control state, the maps whose instances move
 independently, each with the edges that move one, by their index, and the
-received field naming the instance (`"annotations": {"csdfirpor":
+received field naming the instance (`"annotations": {"csdfirbmcshrink":
 {"independent": {STATE: {MAP: {EDGE: FIELD}}}}}`). Every other part of the
 diagram is written as it is read; what the invariants and the ghost updates
 of the checks data read is told by their glue, given by `-evaluator`, as
@@ -2487,7 +2487,7 @@ A declaration of `SYMMETRIC` is your assertion. `csdfirbmcshrink -symmetry`, a p
 the diagram's JSON, does not judge it: it asks the glue only the values
 of the types, which your DEFS give, and writes the diagram annotated with what renaming a state reads, from the declared
 types: the IDs of each symmetric type, and the variables, the fields of
-an instance and the maps that may hold one (`"annotations": {"csdfirsym":
+an instance and the maps that may hold one (`"annotations": {"csdfirbmcshrink":
 {"symmetry": {"groups": [[ID, ...]], "names": [...], "fields": [...],
 "maps": [...]}}}`). It refuses, printing why and exiting 2, only a
 declaration that says no groups. The Go driver of an emitted model takes

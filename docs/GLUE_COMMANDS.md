@@ -1193,7 +1193,7 @@ increments each a failing test first and one commit:
    over the diagram's JSON does not judge it, asks the glue only the
    values of the types, which the DEFS give (checks), and annotates the
    diagram with what renaming a state reads, all of it from the declared
-   types (`"annotations": {"csdfirsym": {"symmetry": {"groups", "names",
+   types (`"annotations": {"csdfirbmcshrink": {"symmetry": {"groups", "names",
    "fields", "maps"}}}`); it refuses, with exit 2 and why, only a
    declaration that says no groups (a type TYPES does not declare, an
    on_demand_record, values not all strings, types overlapping). A wrong
