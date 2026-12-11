@@ -86,11 +86,11 @@ func parsePassOptions(name string, usage passUsage, args []string, inout *cli.Pr
 		if errors.Is(err, flag.ErrHelp) {
 			return &passOptions{Common: tools.CommonOptionsHelp}, nil
 		}
-		return nil, fmt.Errorf("checkspass.parsePassOptions: parse failed: %w", err)
+		return nil, fmt.Errorf("csdfirbmcshrinkcmd.parsePassOptions: parse failed: %w", err)
 	}
 	common, err := tools.ValidateCommonOptions(&raw)
 	if err != nil {
-		return nil, fmt.Errorf("checkspass.parsePassOptions: validate common options failed: %w", err)
+		return nil, fmt.Errorf("csdfirbmcshrinkcmd.parsePassOptions: validate common options failed: %w", err)
 	}
 	o.Common = common
 	if common.Help || common.Version {
