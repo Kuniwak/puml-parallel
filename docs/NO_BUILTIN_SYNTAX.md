@@ -1202,11 +1202,11 @@ the behaviour it prepares:
       `$m` and the received field `$k`, which the tools lift through the
       glue as they lift a post, adding no syntax of their own to the
       directive (decided by the maintainer, 2026-12-11). Until `inputs`
-      loses its marker (step S7), promotion writes the function as the
-      `inputs` marker in the guard, and wraps that marker in the `let`
-      alike: `csdfbuiltin.Let(csdfbuiltin.Inputs("Jobs",
-      csdfbuiltin.Names($n), csdfbuiltin.Names($job)), $n,
-      csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n"))`.
+      loses its marker (step S7), the tools read a `CSDF-INPUTS` line as
+      the `inputs` marker conjoined to the guard of each edge on its
+      channel, and promotion wraps that marker in the `let` alike, each
+      input the marker lists that is an access becoming a hole the `let`
+      binds.
 15. A glue required (Migration step 5), one tool per increment, each a
     failing test that the tool started without a glue exits 2: each tool
     of item 8, then csdfirbmc and the provers' front ends; the split of a
