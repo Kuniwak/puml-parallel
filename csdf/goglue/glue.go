@@ -311,7 +311,11 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 	}
 	g.checks = slices.Clone(raw)
 	g.stop()
-	return g.ask([]byte(`{"op":"checks"}`), -1, func() bool { return true }, nil)
+	request, err := json.Marshal(map[string]glue.Op{"op": glue.OpChecks})
+	if err != nil {
+		return nil, err
+	}
+	return g.ask(request, -1, func() bool { return true }, nil)
 }
 
 // atomSymmetric is the answer to symmetric r: how its atom tells apart
