@@ -3,6 +3,7 @@ package explore
 import (
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
@@ -19,6 +20,7 @@ type family struct {
 	vars     map[string][]string
 	types    map[string]string
 	observes *core.Observation
+	observed builtins.Observed // the fields observedAt each state
 }
 
 func familyOf(f core.FamilyStates) *family {
@@ -26,7 +28,16 @@ func familyOf(f core.FamilyStates) *family {
 	for v, t := range f.Types {
 		types[v] = t.String()
 	}
-	return &family{init: f.Init, keyType: f.KeyType.String(), states: f.States, vars: f.Vars, types: types, observes: f.Observes}
+	fam := &family{init: f.Init, keyType: f.KeyType.String(), states: f.States, vars: f.Vars, types: types, observes: f.Observes, observed: builtins.Observed{}}
+	for _, s := range f.States {
+		fam.observed[s] = []string{}
+		for _, v := range f.Vars[s] {
+			if fam.observedAt(s, v) {
+				fam.observed[s] = append(fam.observed[s], v)
+			}
+		}
+	}
+	return fam
 }
 
 // observation is what a clause may read of an instance: observes, or,
@@ -97,3 +108,13 @@ func seenByState(families map[string]*family) map[string]value.Seen {
 // families of m, which an emitted model is written with (csdf/compile):
 // transitional until step 1.6 of #515 removes the walk.
 func (m *Model) Seen() map[string]value.Seen { return m.seen }
+
+// Observed is, by each local state of the families, what each state of
+// its family observes (builtins.Observed), which a field is read of.
+func (m *Model) Observed() map[string]builtins.Observed {
+	out := map[string]builtins.Observed{}
+	for s, f := range m.familyAt {
+		out[s] = f.observed
+	}
+	return out
+}

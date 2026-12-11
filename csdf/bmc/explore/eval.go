@@ -128,27 +128,23 @@ func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
 	return nil, termErrorf("unknown term %#v", t)
 }
 
-// field is the field name of the record or instance r. A field an
-// instance does not observe at its state, which another state of its
-// family observes, reads as an entry a map has not (errMissing); one no
-// state of its family observes is an error.
+// field is the field name of the record or instance r (builtins.Field):
+// a field an instance does not observe at its state, which another state
+// of its family observes, reads as an entry a map has not (errMissing);
+// any other it cannot read is an error.
 func (ev *evaluator) field(r *value.Value, name string) (*value.Value, error) {
-	fields := r
+	var observed builtins.Observed
 	if r.Kind() == value.KindRec {
-		fields = r.Fields()
-		if fam, ok := ev.familyAt[r.State()]; ok && !fam.observedAt(r.State(), name) {
-			if slices.ContainsFunc(fam.states, func(s string) bool { return fam.observedAt(s, name) }) {
-				return nil, errMissing
-			}
-			return nil, termErrorf("%v has no field %s: no state of its family observes it", r, name)
+		if fam, ok := ev.familyAt[r.State()]; ok {
+			observed = fam.observed
 		}
 	}
-	if fields.Kind() != value.KindMap {
-		return nil, termErrorf("%v has no field %s", r, name)
+	v, ok, err := builtins.Field(r, name, observed)
+	if err != nil {
+		return nil, termErrorf("%v", err)
 	}
-	v, ok := fields.GetString(name)
 	if !ok {
-		return nil, termErrorf("%v has no field %s", r, name)
+		return nil, errMissing
 	}
 	return v, nil
 }

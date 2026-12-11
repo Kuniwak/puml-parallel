@@ -746,12 +746,12 @@ not an optimisation of one.
 The Go `emit` writes the transitions as code, edge shape by edge shape:
 the package `csdfmodel` holds each edge's guard and post, and the start
 post, as a Go function of the values of a step, calling the atoms and
-the definitions directly and asking the environment of the functions
-the checks data declares, and csdf/bmc/emitted assembles the parts of
-the model of them and of the checks module. The checks data and the
-values of each type are code too: the checks module's `Module` builds
-its domains, ghosts, invariants and environment of Go literals and calls
-of the definitions, and `TypeValues` returns tuples built by Go calls,
+the definitions directly and asking the environment of the functions the
+checks data declares, and csdf/bmc/emitted assembles the parts of the
+model of them and of the checks module. The checks data and the values
+of each type are code too: the checks module's `Module` builds its
+domains, ghosts, invariants and environment of Go literals and calls of
+the definitions, and `TypeValues` returns tuples built by Go calls,
 neither decoding JSON nor holding a variable of the package
 (docs/GO_GLUE.md, Checks data as code). The shapes written are an edge
 of received fields, each of the values the inputter gives, those an
@@ -761,16 +761,24 @@ name; a guard of atoms, of functions of the environment, of `@inputs`,
 testing the fields against the valuations again, of `@eq` and `@ne` and
 of the builtins of maps over names, literals and entries `m[k]`; a post
 of atoms, `@eq` and `@empty` giving variables after the step, of
-promotion's `@frame` with each key it opens put by `@at` at a state
-holding no variable or removed by `@notin`, the rest left to the
-chooser, and of further conjuncts testing the values after it; and the
-end edges. The definitions see an instance as the walk shows it
-(`value.Visible`). Every other shape, `@apply`, `∃`, `any_value`, an
-instance put at a state holding variables, an entry read other than in
-a test and the terms `t.f` and `f(t)`, is refused by a `compile.ShapeError`
-naming it rather than interpreted; `@apply`, which the IR of #531 gives
-(`post_mode`), is written by S4 of #512, the walk not evaluating it
-either. The adapter that presented the walk as a model
+promotion's `@frame` with each key it opens put by `@at` at a state, the
+instance the record of the fields its state holds, each given by `@eq`
+or a post's atom of `m'[k].f` or left to the chooser, or removed by
+`@notin`, the rest left to the chooser, and of further conjuncts testing
+the values after it; and the end edges. An entry `m[k]` and a field
+`t.f` are read by a test, a value of a post and the inputs of an input
+function alike, as the walk reads them (`builtins.Field`, a field
+another state of an instance's family observes missing): one missing
+fails a test and gives a post no successor; one missing in the inputs
+of an input function violates its precondition, the result unspecified
+(an emitted model answers `emitted.ErrMissing` once the conjuncts of the
+guard reading no field an input function gives held). The definitions
+see an instance as the walk shows it (`value.Visible`). Every other
+shape, `@apply`, `∃`, `any_value`, an entry or a field read elsewhere,
+as by `@frame`, and the term `f(t)`, is refused by a
+`compile.ShapeError` naming it rather than interpreted; `@apply`, which
+the IR of #531 gives (`post_mode`), is written by S4 of #512, the walk
+not evaluating it either. The adapter that presented the walk as a model
 (`explore.AdaptOpen` over `inprocess.Model`) is removed (#515, step
 1.6): every model a driver reads is emitted.
 
