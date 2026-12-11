@@ -73,40 +73,48 @@ type Usage struct {
 // is usage, -evaluator among them.
 func NewParseOptionsFunc(name string, usage Usage) cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
-		flags := flag.NewFlagSet(name, flag.ContinueOnError)
-		flags.SetOutput(inout.Stderr)
-		o := &Options{}
-		flags.Usage = func() {
-			w := flags.Output()
-			fmt.Fprintf(w, usage.Head, name)
-			flags.PrintDefaults()
-			fmt.Fprintf(w, "\n"+usage.Examples, name)
+		return ParseOptions(name, usage, args, inout, func(*flag.FlagSet) {})
+	}
+}
+
+// ParseOptions parses args as the options of the command name, whose
+// usage is usage, -evaluator among them and the flags declare declares
+// on the command's flag set besides.
+func ParseOptions(name string, usage Usage, args []string, inout *cli.ProcInout, declare func(*flag.FlagSet)) (*Options, error) {
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+	flags.SetOutput(inout.Stderr)
+	o := &Options{}
+	flags.Usage = func() {
+		w := flags.Output()
+		fmt.Fprintf(w, usage.Head, name)
+		flags.PrintDefaults()
+		fmt.Fprintf(w, "\n"+usage.Examples, name)
+	}
+	var raw tools.CommonRawOptions
+	tools.DeclareCommonOptions(flags, &raw)
+	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, telling what the functions the checks data names read (default: csdfglue-LANG on the PATH)", func(word string) error {
+		return o.Glues.Evaluators.Give(word)
+	})
+	declare(flags)
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return &Options{Common: tools.CommonOptionsHelp}, nil
 		}
-		var raw tools.CommonRawOptions
-		tools.DeclareCommonOptions(flags, &raw)
-		flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, telling what the functions the checks data names read (default: csdfglue-LANG on the PATH)", func(word string) error {
-			return o.Glues.Evaluators.Give(word)
-		})
-		if err := flags.Parse(args); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return &Options{Common: tools.CommonOptionsHelp}, nil
-			}
-			return nil, fmt.Errorf("checkspass.NewParseOptionsFunc: parse failed: %w", err)
-		}
-		common, err := tools.ValidateCommonOptions(&raw)
-		if err != nil {
-			return nil, fmt.Errorf("checkspass.NewParseOptionsFunc: validate common options failed: %w", err)
-		}
-		o.Common = common
-		if common.Help || common.Version {
-			return o, nil
-		}
-		if flags.NArg() != 1 {
-			return nil, fmt.Errorf("give CHECKS, the diagram on the standard input, not %d argument(s)", flags.NArg())
-		}
-		o.Checks = flags.Arg(0)
+		return nil, fmt.Errorf("checkspass.ParseOptions: parse failed: %w", err)
+	}
+	common, err := tools.ValidateCommonOptions(&raw)
+	if err != nil {
+		return nil, fmt.Errorf("checkspass.ParseOptions: validate common options failed: %w", err)
+	}
+	o.Common = common
+	if common.Help || common.Version {
 		return o, nil
 	}
+	if flags.NArg() != 1 {
+		return nil, fmt.Errorf("give CHECKS, the diagram on the standard input, not %d argument(s)", flags.NArg())
+	}
+	o.Checks = flags.Arg(0)
+	return o, nil
 }
 
 // NewMainFunc writes what pass makes of the diagram.
