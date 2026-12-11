@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
@@ -23,14 +24,15 @@ func TestMain(m *testing.M) {
 
 // readThroughGlues reads the diagram file as ReadDiagramLifted does, its
 // clauses lifted through the glue of the language it records, on the PATH
-// of glueEnv, as csdfreplweb lifts them when it builds a page.
-func readThroughGlues(t *testing.T, file string) (string, map[string]string, *core.Diagram) {
+// of glueEnv (gluelaunch.WithSpelling), as csdfreplweb lifts them when it
+// builds a page.
+func readThroughGlues(t *testing.T, file string) (source string, includes map[string]string, d *core.Diagram) {
 	t.Helper()
-	lift, _, end := gluelaunch.Spelling(gluelaunch.GivenGlues{}, cli.NewEnvFunc(glueEnv), io.Discard)
-	source, includes, d, err := ReadDiagramLifted(file, lift)
-	if err := end(); err != nil {
-		t.Fatal(err)
-	}
+	err := gluelaunch.WithSpelling(gluelaunch.GivenGlues{}, cli.NewEnvFunc(glueEnv), io.Discard, func(lift coreio.Lift, _ core.Spell) error {
+		var err error
+		source, includes, d, err = ReadDiagramLifted(file, lift)
+		return err
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -50,6 +50,14 @@ function writePage(file: string, svg: string, args: string[]): string {
   ], { cwd: ROOT, env: TOOL_ENV, encoding: "utf8", maxBuffer: 64 << 20 });
 }
 
+// pageConfig is what the page html says of its diagram, the JSON of its
+// element csdfrepl-config, which the page reads to start its session.
+export function pageConfig(html: string): PageConfig {
+  const config = new JSDOM(html).window.document.getElementById("csdfrepl-config");
+  if (!config) throw new Error("the page holds no csdfrepl-config");
+  return JSON.parse(config.textContent!) as PageConfig;
+}
+
 // tutorialOf is the page csdftutor writes of the scenario file
 // (relative to the root of the work tree), drawn by the command render,
 // given the options args.
