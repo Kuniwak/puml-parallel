@@ -137,7 +137,6 @@ func hintedSource(lines string) string {
 		lines + "busy --> idle : finish!r ; ; Finish($total, $last, $count)\nidle --> busy : go\nnote as channels\n  channel finish : N\n  channel go\nend note\n@enduml\n"
 }
 
-
 func TestLowerRefusesHintsTheEdgeBreaks(t *testing.T) {
 	cases := map[string]struct{ source, want string }{
 		"no state variable of the target": {
