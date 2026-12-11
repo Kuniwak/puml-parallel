@@ -32,10 +32,10 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 		Stdin string
 	}{
 		"a tree file (paths resolved against the directory of the tree file)": {
-			Args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "../../../csdf/coreio/testdata/in_out_tree.json"},
+			Args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "../../../csdf/coreio/testdata/in_out_tree.json"},
 		},
 		"a tree on standard input (paths resolved against -base)": {
-			Args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-base", "../../../csdf/coreio/testdata", "-"},
+			Args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-base", "../../../csdf/coreio/testdata", "-"},
 			Stdin: `{
 				"op": "HIDE",
 				"proc": {
@@ -56,7 +56,7 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = goGlueEnv
+			spy.Env = glueEnv
 			spy.Stdin = strings.NewReader(testCase.Stdin)
 
 			// Execute
@@ -142,7 +142,7 @@ func TestNewMainFuncWritesTheCompositionThroughTheGlue(t *testing.T) {
 			WantIn: []string{"' CSDF-LANGUAGE go 2\n", `csdfbuiltin.Exists("Small", ?k, ?k < 2 && csdfbuiltin.Eq($x', ?k))`},
 		},
 		"the tree of the examples (representative value)": {
-			Args:   []string{"-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/csdfparallel/user_vending_machine_tree.json"},
+			Args:   []string{"-evaluator", gluetest.Evaluator(glueEnv, "en"), "../../../examples/csdfparallel/user_vending_machine_tree.json"},
 			WantIn: []string{`state "(userChoosing, vmWaitingChoosing)"`},
 		},
 	}
@@ -151,7 +151,7 @@ func TestNewMainFuncWritesTheCompositionThroughTheGlue(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = goGlueEnv
+			spy.Env = glueEnv
 			spy.Stdin = strings.NewReader(tc.Stdin)
 
 			// Execute

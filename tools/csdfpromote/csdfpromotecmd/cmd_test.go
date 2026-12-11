@@ -175,12 +175,12 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote($cs, $k, "idle", "idle")`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create($cs, $k, "ready")`},
 		},
 		"a local edge omitting its post is promoted into a term of no body, in the Python glue's spelling": {
-			args:       []string{"-evaluator-module", "csdfbmc.python_glue"},
+			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "python")},
 			file:       "testdata/NEXT_KEEP.puml",
 			wantStdout: []string{`csdfbuiltin.promote($cs, $k, "idle", "idle")`, `csdfbuiltin.create($cs, $k, "ready")`},
 		},
 		"a local edge omitting its post is promoted into a term of no body, in the English glue's phrase": {
-			args:       []string{"-evaluator-module", "csdfbmc.nl_glue en"},
+			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "en")},
 			file:       "testdata/NEXT_KEEP.puml",
 			wantStdout: []string{`moves from <|idle|> to <|idle|>|}`, `is created in $cs at <|ready|>|}`},
 		},
@@ -213,7 +213,7 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdout: []string{`"version":7`, `"ends":[{"src":"s0","drawn":[{"file":"../../../csdf/testdata/valid/skip.puml","line":6}]}]`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
-			args: []string{"-evaluator-module", "csdfbmc.python_glue"},
+			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "python")},
 			file: "testdata/INPUTS.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
 				`running --> running : start?k?job ; csdfbuiltin.at(csdfbuiltin.index($cs, $k), "idle") and csdfbuiltin.let($job == $n + 1 and $job <= 3, $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) and csdfbuiltin.let(csdfbuiltin.inputs("Jobs", ($n,), ($job,)), $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) ;`},
@@ -224,7 +224,7 @@ func TestNewMainFunc(t *testing.T) {
 				`running --> running : start?k?job ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($job == $n + 1 && $job <= 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) && csdfbuiltin.Let(csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job)), $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ;`},
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
-			args:       []string{"-evaluator-module", "csdfbmc.python_glue"},
+			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "python")},
 			file:       "testdata/GLOBAL.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.notin($k, $cs) and csdfbuiltin.inputs("Keys", ($cs,), ($k,)) ;`},
 		},
@@ -235,7 +235,7 @@ func TestNewMainFunc(t *testing.T) {
 			wantStderr:      "start?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
 		},
 		"a bound hole read after the step inside its exists is refused with exit 2": {
-			args:            []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv)},
+			args:            []string{"-evaluator", gluetest.Evaluator(glueEnv, "go")},
 			stdin:           "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k'))\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantExit:        2,
 			wantStdoutEmpty: true,
@@ -555,7 +555,7 @@ idle : n ; Count
 			wantStdout: []string{`"language":{"name":"go","version":"2"}`},
 		},
 		"an author-written exists marker binds its name, given the glue": {
-			args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-format", "json"},
+			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-format", "json"},
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
@@ -568,18 +568,18 @@ idle : n ; Count
 			wantStdout: []string{`"language":{"name":"go","version":"2"}`, `"kind":"exists","type":"Count"`},
 		},
 		"the constructs of a promotion are markers, given the glue": {
-			args:         []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv)},
+			args:         []string{"-evaluator", gluetest.Evaluator(glueEnv, "go")},
 			file:         "../../../examples/csdfpromote/OPENCLOSE.puml",
 			wantStdout:   []string{"' CSDF-LANGUAGE go 2\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
 			wantNoStdout: []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
 		},
 		"-template glosses the constructs the markers spell, given the glue": {
-			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-template", "../../../examples/csdfpromote/templates/ja.tmpl"},
+			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "ja"), "-template", "../../../examples/csdfpromote/templates/ja.tmpl"},
 			file:       "../../../examples/csdfpromote/MEMBERS.puml",
 			wantStdout: []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `{|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|}`},
 		},
 		"a warning is printed at its level": {
-			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja"},
+			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "ja")},
 			file:       "../../../csdf/testdata/promote/MODES.puml",
 			wantStderr: "info: reviews: frozen in degraded",
 		},
@@ -629,7 +629,7 @@ idle : n ; Count
 
 // glueOfRecorded is the options naming the glue of the language the
 // CSDF at path records, and the environment it runs in: csdfglue-go for
-// go, in goGlueEnv, else the module of the
+// go, in glueEnv, else the module of the
 // language's reference glue, in none, skipping the test without python3.
 func glueOfRecorded(t *testing.T, path string) ([]string, map[string]string) {
 	t.Helper()
@@ -641,20 +641,19 @@ func glueOfRecorded(t *testing.T, path string) ([]string, map[string]string) {
 	if m == nil {
 		t.Fatalf("%s records no language", path)
 	}
-	modules := map[string]string{"python": "csdfbmc.python_glue", "ja": "csdfbmc.nl_glue ja", "en": "csdfbmc.nl_glue en"}
 	language := string(m[1])
-	if language == "go" {
-		return []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv)}, goGlueEnv
-	}
-	module, ok := modules[language]
-	if !ok {
+	args := gluetest.EvaluatorArgs(glueEnv, language)
+	if args == nil {
 		t.Fatalf("%s records the language %s, which no reference glue reads", path, language)
 	}
+	if language == "go" {
+		return args, glueEnv
+	}
 	pythontest.Require(t)
-	return []string{"-evaluator-module", module}, nil
+	return args, nil
 }
 
-// withAGlue is args naming the Go glue, in goGlueEnv,
+// withAGlue is args naming the Go glue, in glueEnv,
 // unless they name a glue, in none.
 func withAGlue(t *testing.T, args []string) ([]string, map[string]string) {
 	t.Helper()
@@ -663,7 +662,7 @@ func withAGlue(t *testing.T, args []string) ([]string, map[string]string) {
 			return args, nil
 		}
 	}
-	return append([]string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv)}, args...), goGlueEnv
+	return append([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go")}, args...), glueEnv
 }
 
 // A clause the glue cannot write as one atom of its language, conjoining
@@ -672,10 +671,10 @@ func withAGlue(t *testing.T, args []string) ([]string, map[string]string) {
 func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), membersPath}, spy.New(t.Context()))
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), membersPath}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {

@@ -51,7 +51,7 @@ func TestMainPrintsTheProgram(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = gluetest.EnvIfGoGlue(c.goGlue, goGlueEnv)
+			spy.Env = gluetest.EnvIfGoGlue(c.goGlue, glueEnv)
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -94,7 +94,7 @@ func TestMainRefuses(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = gluetest.EnvIfGoGlue(c.goGlue, goGlueEnv)
+			spy.Env = gluetest.EnvIfGoGlue(c.goGlue, glueEnv)
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))

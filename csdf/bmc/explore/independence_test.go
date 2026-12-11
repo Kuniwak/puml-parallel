@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
@@ -41,33 +40,5 @@ func TestIndependenceAnnotatesTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 				t.Errorf("annotation (-want +got):\n%s", diff)
 			}
 		})
-	}
-}
-
-func TestTheModelOfAnAnnotatedDiagramGivesItsIndependence(t *testing.T) {
-	// Setup
-	raw, err := os.ReadFile(filepath.Join("testdata", "TICKETS.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	annotated, err := Independence(bytes.NewReader(raw), glue.Checks{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, err := Load(bytes.NewReader(annotated))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	mo, err := AdaptOpen(m, glue.Checks{}, CachedSides(&fakeSide{}), "", NoSymmetry)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Verify
-	want := core.Independence{"open": {"tickets": {0: "id", 1: "id", 3: "id"}}}
-	if diff := cmp.Diff(want, mo.Independent()); diff != "" {
-		t.Errorf("Independent (-want +got):\n%s", diff)
 	}
 }

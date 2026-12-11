@@ -5,20 +5,22 @@ import unittest
 
 from csdfbmc import checks_data
 from csdfbmc.tests import fixture
-from csdfbmc.values import FrozenMap, OnDemandRecord, Sample, beyond_samples
+from csdfbmc.values import FrozenMap, OnDemandRecord, Sample, beyond_samples, on_demand_record, sample
 
 
 def data(**rest):
-    return {"csdf-checks": 1, "types": {}, **rest}
+    return {"csdf-checks": 2, "types": {}, **rest}
 
 
 def record_of(**fields):
     return {"record": [{"name": n, "domain": d} for n, d in fields.items()]}
 
 
-def checks_of(given: dict):
-    """The checks of the checks data given, naming no function."""
-    return checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+def checks_of(given: dict, **functions):
+    """The checks of the checks data given, each function it names what
+    functions gives of that name."""
+    code = (lambda f, where: functions[f]) if functions else checks_data.NO_FUNCTIONS
+    return checks_data.checks_of(checks_data.read(given), code, [])
 
 
 def counted_checks(test, given: dict, defs: str):
@@ -39,18 +41,15 @@ class RefusalTest(unittest.TestCase):
     """The checks data the reader refuses, each with what its message names."""
 
     CASES = {
-        "another version": ({"csdf-checks": 2, "types": {}}, "csdf-checks 2.*reads 1"),
-        "a version true": ({"csdf-checks": True, "types": {}}, "csdf-checks True.*reads 1"),
-        "a version 1.0": ({"csdf-checks": 1.0, "types": {}}, "csdf-checks 1.0.*reads 1"),
-        "a size true": (data(types={"M": {"partial_map": {"keys": {"values": ["k"]}, "values": {"values": [1]}, "size": True}}}),
-                        "size is a natural number"),
-        "a ghost without updates": (data(ghosts=[{"name": "g", "initial": 0}]), "a ghost is"),
-        "no types": ({"csdf-checks": 1}, "'types'"),
+        "another version": ({"csdf-checks": 1, "types": {}}, "csdf-checks 1.*reads 2"),
+        "a version true": ({"csdf-checks": True, "types": {}}, "csdf-checks True.*reads 2"),
+        "a version 2.0": ({"csdf-checks": 2.0, "types": {}}, "csdf-checks 2.0.*reads 2"),
+        "a ghost without updates": (data(ghosts=[{"name": "g", "initial": "zero"}]), "a ghost is"),
+        "a ghost's initial value as a value": (data(ghosts=[{"name": "g", "initial": 0, "updates": {}}]), "initial value of the ghost 'g'.*FUNCTION|DEFS"),
+        "no types": ({"csdf-checks": 2}, "'types'"),
         "an unknown key": (data(TYPES={}), "'TYPES'"),
-        "a domain of another shape": (data(types={"N": [0, 1]}), "the type 'N'.*DOMAIN"),
-        "the type any": (data(types={"any": {"values": [1]}}), "'any'"),
-        "a reference to no type": (data(types={"R": {"type": "ID"}}), "'ID'.*no type"),
-        "a cycle of references": (data(types={"A": {"type": "B"}, "B": record_of(a={"type": "A"})}), "cycle.*'A' -> 'B' -> 'A'"),
+        "a type given its values": (data(types={"N": {"values": [0, 1]}}), "the type 'N'.*DEFS"),
+        "the type any": (data(types={"any": "Any"}), "'any'"),
         "symmetric naming a type by other than a string": (data(symmetric=[1]), "symmetric"),
         "an environment of another value": (data(environment={"$_0 is open": 1}), "'\\$_0 is open'"),
         "a function given null": (data(environment={"$_0 is fine": None}),
@@ -68,8 +67,9 @@ class RefusalTest(unittest.TestCase):
                     read()
 
 
-class DomainTest(unittest.TestCase):
-    """The values each DOMAIN gives."""
+class DomainsTest(unittest.TestCase):
+    """The values each DOMAIN of a glue's answer gives, and the DOMAIN
+    domain_of writes of the values of a type."""
 
     CASES = {
         "values as the protocol writes them": ({"values": [0, {"tuple": [1, "a"]}]}, [0, (1, "a")]),
@@ -84,56 +84,95 @@ class DomainTest(unittest.TestCase):
     def test_a_domain_gives_its_values(self):
         for name, (domain, want) in self.CASES.items():
             with self.subTest(name):
-                # Setup
-                given = data(types={"T": domain})
-
                 # Execute
-                checks = checks_of(given)
+                values = checks_data.domains({"T": domain})["T"]
 
                 # Assert
-                values = checks.carrier("T")
-                self.assertEqual(want, values)
+                self.assertEqual(want, list(values))
                 self.assertEqual([list(v) for v in want if isinstance(v, FrozenMap)], [list(v) for v in values if isinstance(v, FrozenMap)])
+
+    def test_domain_of_the_values_is_read_back_as_them(self):
+        for name, (domain, _) in self.CASES.items():
+            with self.subTest(name):
+                # Setup
+                values = checks_data.domains({"T": domain})["T"]
+
+                # Execute
+                written = checks_data.domain_of(values)
+
+                # Assert
+                self.assertEqual(domain, written)
 
     def test_a_sample_keeps_the_values_beyond_it(self):
         # Setup
-        given = data(types={"ID": {"sample": {"values": ["a1", "a2"], "beyond": {"values": ["a3"]}}}})
+        written = checks_data.domain_of(sample(["a1", "a2"], ["a3"]))
 
         # Execute
-        checks = checks_of(given)
+        types = checks_data.domains({"ID": written})
 
         # Assert
-        self.assertIsInstance(checks.types["ID"], Sample)
-        self.assertEqual(["a1", "a2", "a3"], list(beyond_samples(checks.types)["ID"]))
+        self.assertIsInstance(types["ID"], Sample)
+        self.assertEqual(["a1", "a2", "a3"], list(beyond_samples(types)["ID"]))
 
     def test_an_on_demand_record_lists_none(self):
         # Setup
-        given = data(types={"R": {"on_demand_record": [{"name": "x", "domain": {"values": [1, 2]}}]}})
+        written = checks_data.domain_of(on_demand_record(x=[1, 2]))
 
         # Execute
-        checks = checks_of(given)
+        types = checks_data.domains({"R": written})
 
         # Assert
-        self.assertIsInstance(checks.types["R"], OnDemandRecord)
+        self.assertIsInstance(types["R"], OnDemandRecord)
 
     def test_a_reference_to_a_type_is_the_same_domain(self):
         # Setup
-        given = data(types={"R": record_of(id={"type": "ID"}), "ID": {"sample": {"values": ["a"], "beyond": {"values": ["b"]}}}})
+        given = {"R": record_of(id={"type": "ID"}), "ID": {"sample": {"values": ["a"], "beyond": {"values": ["b"]}}}}
 
         # Execute
-        checks = checks_of(given)
+        types = checks_data.domains(given)
 
         # Assert
-        self.assertIs(checks.types["ID"], checks.types["R"].parts["id"])
+        self.assertIs(types["ID"], types["R"].parts["id"])
+
+    REFUSED = {
+        "a size true": ({"M": {"partial_map": {"keys": {"values": ["k"]}, "values": {"values": [1]}, "size": True}}},
+                        "size is a natural number"),
+        "a domain of another shape": ({"N": [0, 1]}, "the type 'N'.*DOMAIN"),
+        "the type any": ({"any": {"values": [1]}}, "'any'"),
+        "a reference to no type": ({"R": {"type": "ID"}}, "'ID'.*no type"),
+        "a cycle of references": ({"A": {"type": "B"}, "B": record_of(a={"type": "A"})}, "cycle.*'A' -> 'B' -> 'A'"),
+    }
+
+    def test_a_malformed_domain_is_refused(self):
+        for name, (given, message) in self.REFUSED.items():
+            with self.subTest(name):
+                # Execute, Assert
+                with self.assertRaisesRegex(ValueError, message):
+                    checks_data.domains(given)
+
+    def test_what_is_no_values_of_a_type_has_no_domain(self):
+        # Execute, Assert
+        with self.assertRaisesRegex(ValueError, "no values of a type"):
+            checks_data.domain_of("ab")
 
 
 class TablesTest(unittest.TestCase):
-    def test_the_symmetric_types_are_read(self):
+    def test_the_types_are_the_values_their_functions_give(self):
         # Setup
-        given = data(types={"ID": {"values": ["a"]}}, symmetric=["ID"])
+        given = data(types={"ID": "Ids"})
 
         # Execute
-        checks = checks_of(given)
+        checks = checks_of(given, Ids=("a", "b"))
+
+        # Assert
+        self.assertEqual({"ID": ("a", "b")}, checks.types)
+
+    def test_the_symmetric_types_are_read(self):
+        # Setup
+        given = data(types={"ID": "Ids"}, symmetric=["ID"])
+
+        # Execute
+        checks = checks_of(given, Ids=("a",))
 
         # Assert
         self.assertEqual(("ID",), checks.symmetric)
@@ -150,10 +189,10 @@ class TablesTest(unittest.TestCase):
 
     def test_a_ghost_of_no_updates_keeps_its_initial_value(self):
         # Setup
-        given = data(ghosts=[{"name": "total", "initial": {"tuple": [0]}, "updates": {}}])
+        given = data(ghosts=[{"name": "total", "initial": "zero", "updates": {}}])
 
         # Execute
-        checks = checks_of(given)
+        checks = checks_of(given, zero=(0,))
 
         # Assert
         self.assertEqual({"total": ((0,), {})}, checks.ghosts)
@@ -162,9 +201,10 @@ class TablesTest(unittest.TestCase):
 class CodeTest(unittest.TestCase):
     def test_the_functions_data_names_are_listed_in_order(self):
         tests = {
-            "none": (data(ghosts=[{"name": "g", "initial": 0, "updates": {}}], environment={"f": True}), []),
-            "each kind": (data(ghosts=[{"name": "g", "initial": 0, "updates": {"e": "step"}}], invariants=[{"name": "i", "holds": "small"}],
-                               environment={"f": {"decide": "fine"}, "h": {"apply": "half"}}), ["step", "small", "fine", "half"]),
+            "none": (data(environment={"f": True}), []),
+            "each kind": (data(types={"N": "Ns"}, ghosts=[{"name": "g", "initial": "zero", "updates": {"e": "step"}}],
+                               invariants=[{"name": "i", "holds": "small"}],
+                               environment={"f": {"decide": "fine"}, "h": {"apply": "half"}}), ["Ns", "zero", "step", "small", "fine", "half"]),
         }
         for name, (given, want) in tests.items():
             with self.subTest(name):
@@ -208,8 +248,8 @@ class LoadTest(unittest.TestCase):
 
     def test_a_file_is_read_as_json(self):
         tests = {
-            "plain": json.dumps(data(types={"N": {"values": [1]}})).encode(),
-            "after a byte order mark": b"\xef\xbb\xbf" + json.dumps(data(types={"N": {"values": [1]}})).encode(),
+            "plain": json.dumps(data(types={"N": "Ns"})).encode(),
+            "after a byte order mark": b"\xef\xbb\xbf" + json.dumps(data(types={"N": "Ns"})).encode(),
         }
         for name, raw in tests.items():
             with self.subTest(name):
@@ -220,14 +260,14 @@ class LoadTest(unittest.TestCase):
                 loaded = checks_data.load(self.path)
 
                 # Assert
-                self.assertEqual(data(types={"N": {"values": [1]}}), loaded.doc)
+                self.assertEqual(data(types={"N": "Ns"}), loaded.doc)
 
     def test_a_file_that_is_not_json_as_go_reads_it_is_refused(self):
         tests = {
             "a python module": (b"TYPES = {}", "checks.json"),
-            "NaN": (b'{"csdf-checks": 1, "types": {"N": {"values": [NaN]}}}', "NaN"),
-            "Infinity": (b'{"csdf-checks": 1, "types": {"N": {"values": [-Infinity]}}}', "Infinity"),
-            "a key twice": (b'{"csdf-checks": 1, "types": {}, "types": {}}', "'types' twice"),
+            "NaN": (b'{"csdf-checks": 2, "types": {}, "environment": {"f": NaN}}', "NaN"),
+            "Infinity": (b'{"csdf-checks": 2, "types": {}, "environment": {"f": -Infinity}}', "Infinity"),
+            "a key twice": (b'{"csdf-checks": 2, "types": {}, "types": {}}', "'types' twice"),
         }
         for name, (raw, message) in tests.items():
             with self.subTest(name):
@@ -244,8 +284,9 @@ class ThroughTest(unittest.TestCase):
     request."""
 
     def setUp(self):
-        given = data(ghosts=[{"name": "total", "initial": 0, "updates": {"e": "step"}}], invariants=[{"name": "small", "holds": "small"}])
-        self.checks, self.ops = counted_checks(self, given, "def step(total, n):\n    return total + n\n\ndef small(total):\n    return total < 3\n")
+        given = data(ghosts=[{"name": "total", "initial": "zero", "updates": {"e": "step"}}], invariants=[{"name": "small", "holds": "small"}])
+        self.checks, self.ops = counted_checks(self, given, "def zero():\n    return 0\n\ndef step(total, n):\n    return total + n\n\n"
+                                                            "def small(total):\n    return total < 3\n")
 
     def test_the_ghosts_after_many_steps_are_asked_in_one_request(self):
         # Setup
@@ -273,9 +314,10 @@ class BatchedWalkTest(unittest.TestCase):
     steps of from a state, and once per expansion that visits new states."""
 
     def setUp(self):
-        given = data(types={"量": {"values": [1, 2, 3]}}, ghosts=[{"name": "total", "initial": 0, "updates": {"搬入": "add"}}],
+        given = data(types={"量": "amounts"}, ghosts=[{"name": "total", "initial": "zero", "updates": {"搬入": "add"}}],
                      invariants=[{"name": "low", "holds": "low"}])
-        self.checks, self.ops = counted_checks(self, given, "def add(total, 量):\n    return total + 量\n\ndef low(在庫):\n    return 在庫 < 100\n")
+        self.checks, self.ops = counted_checks(self, given, "def amounts():\n    return (1, 2, 3)\n\ndef zero():\n    return 0\n\n"
+                                                            "def add(total, 量):\n    return total + 量\n\ndef low(在庫):\n    return 在庫 < 100\n")
 
     def test_the_ghosts_of_the_steps_of_an_edge_are_asked_in_one_request(self):
         # Setup
@@ -304,23 +346,3 @@ class BatchedWalkTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class TypesGivenTest(unittest.TestCase):
-    """The checks data of a checks module's types alone, by which the
-    checker gives a glue the types its type_values reads."""
-
-    def test_the_types_given_are_listed_as_type_values_lists_them(self):
-        # Setup
-        from csdfbmc.values import on_demand_record, sample, type_values_of
-        types = {"Prio": sample([0, 1], [2]), "Lane": ["a"], "Job": on_demand_record(n=[0])}
-
-        # Execute
-        data = checks_data.types_given(types)
-        read = checks_data.checks_of(checks_data.read(data), checks_data.NO_FUNCTIONS, []).types
-
-        # Assert
-        self.assertEqual((0, 1), type_values_of(read, "Prio"))
-        self.assertEqual(("a",), type_values_of(read, "Lane"))
-        with self.assertRaises(TypeError):
-            type_values_of(read, "Job")

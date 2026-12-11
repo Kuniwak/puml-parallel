@@ -51,14 +51,14 @@ func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 		want   int
 	}{
 		"without a glue (representative value)":   {args: []string{"-channels", "a"}, want: 2},
-		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator", gluetest.GoGlueEvaluator(goGlueEnv)}, goGlue: true, want: 0},
+		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator", gluetest.Evaluator(glueEnv, "go")}, goGlue: true, want: 0},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\na --> a : a\n' CSDF-POST-MODE predicate\n@enduml\n")
-			spy.Env = gluetest.EnvIfGoGlue(tt.goGlue, goGlueEnv)
+			spy.Env = gluetest.EnvIfGoGlue(tt.goGlue, glueEnv)
 
 			// Execute
 			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New(t.Context()))

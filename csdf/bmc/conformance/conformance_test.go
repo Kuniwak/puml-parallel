@@ -14,12 +14,10 @@ import (
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gocheck"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
 	"github.com/google/go-cmp/cmp"
 )
@@ -57,21 +55,6 @@ func cases(t *testing.T) []testCase {
 		out = append(out, c)
 	}
 	return out
-}
-
-// modelOfConstructs is the model of the case c, of constructs alone, in
-// process.
-func modelOfConstructs(t *testing.T, c testCase) model.Model {
-	t.Helper()
-	module, err := checks.ModuleOf(bytes.NewReader(c.checks), checks.Functions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, err := inprocess.Model(bytes.NewReader(c.diagram), inprocess.Atoms{}, inprocess.Module{Checks: module}, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return m
 }
 
 // caseOf is the case of the directory testdata/name.
@@ -171,21 +154,55 @@ func ofConstructs(t *testing.T) map[string]struct {
 		out[c.name] = struct {
 			testCase
 			module inprocess.Module
-		}{c, inProcess(t, d)}
+		}{c, inProcess(t, d, valuesOf(t, c))}
 	}
 	return out
 }
 
-// inProcess is the checks module of d, naming no function, in this
-// process: its tables, and its file as the compiler writes it, which
-// symmetry reduction reads (inprocess.Module).
-func inProcess(t *testing.T, d *checks.Data) inprocess.Module {
+// valuesOf are the functions of c's DEFS giving values, its types and
+// ghosts' initial values, as csdfglue-go answers checks of c's checks
+// data: what a model of constructs alone asks of the DEFS.
+func valuesOf(t *testing.T, c testCase) checks.Functions {
 	t.Helper()
-	module, err := d.Module(checks.Functions{})
+	defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	written, err := d.WriteModule(checks.Functions{}, func(name string, args []string) string {
+	d, err := checks.ReadData(bytes.NewReader(c.checks))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := compile.Builder{Go: goCommand(t), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Cache: t.TempDir(), Target: compile.Evaluator}
+	g := goglue.New(defs, goglue.Process(t.Context(), b, os.Stderr))
+	defer g.Close()
+	request, err := json.Marshal(map[string]json.RawMessage{"op": json.RawMessage(`"checks"`), "data": c.checks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answer struct {
+		glue.DataChecks
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal(g.Answer(request), &answer); err != nil || answer.Error != "" {
+		t.Fatalf("checks: %v %s", err, answer.Error)
+	}
+	fs, err := d.Values(answer.DataChecks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fs
+}
+
+// inProcess is the checks module of d, its values given by fs, in this
+// process: its tables, and its file as the compiler writes it, which
+// symmetry reduction reads (inprocess.Module).
+func inProcess(t *testing.T, d *checks.Data, fs checks.Functions) inprocess.Module {
+	t.Helper()
+	module, err := d.Module(fs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	written, err := d.WriteModule(fs, func(name string, args []string) string {
 		return "defs." + name + "(" + strings.Join(args, ", ") + ")"
 	})
 	if err != nil {
@@ -194,23 +211,10 @@ func inProcess(t *testing.T, d *checks.Data) inprocess.Module {
 	return inprocess.Module{Checks: module, Sources: []inprocess.Source{{Path: "module/checks_data.go", Text: "package module\n\n" + written.Source}}}
 }
 
-// driven is the Go driver's exit status, report and error over the model
-// of c's diagram with module, in this process, given c's arguments after
-// extra.
-func driven(t *testing.T, c testCase, module inprocess.Module, extra ...string) (int, string, string) {
-	t.Helper()
-	m, err := inprocess.Model(bytes.NewReader(c.diagram), inprocess.Atoms{}, module, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var stdout, stderr bytes.Buffer
-	status := godriver.Main(t.Context(), slices.Concat(extra, c.args), &stdout, &stderr, m)
-	return status, stdout.String(), stderr.String()
-}
-
 // runs are the runs of a model each case is checked by: plain, and with
 // jobs, the parts the visitor calls then asked from several goroutines at
-// once, which go test -race checks.
+// once, which the emitted model, built with the race detector when the
+// tests run under go test -race (emittingBuilder), checks.
 var runs = []struct {
 	name  string
 	extra []string
@@ -219,67 +223,10 @@ var runs = []struct {
 	{"with --jobs 4", []string{"--jobs", "4"}},
 }
 
-func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
-	for name, c := range ofConstructs(t) {
-		t.Run(name, func(t *testing.T) {
-
-			for _, run := range runs {
-				// Execute
-				status, got, stderr := driven(t, c.testCase, c.module, run.extra...)
-
-				// Verify
-				if status == 2 {
-					t.Fatalf("%s: status 2: %s", run.name, stderr)
-				}
-				if diff := cmp.Diff(c.report, got); diff != "" {
-					t.Errorf("the Go driver %s (-expected +got):\n%s", run.name, diff)
-				}
-			}
-		})
-	}
-}
-
-func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
-	for name, c := range ofConstructs(t) {
-		t.Run(name, func(t *testing.T) {
-
-			// Setup: csdfirbmc go's walk, explore.Run, in this process.
-			var walked, stderr bytes.Buffer
-			args := append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)
-			if status := gocheck.Main(args, &walked, &stderr, inprocess.Atoms{}, c.module); status == 2 {
-				t.Fatalf("csdfirbmc go: status 2: %s", stderr.String())
-			}
-
-			// Execute
-			status, got, driverErr := driven(t, c.testCase, c.module)
-
-			// Verify
-			if status == 2 {
-				t.Fatalf("status 2: %s", driverErr)
-			}
-			if diff := cmp.Diff(walked.String(), got); diff != "" {
-				t.Errorf("the Go driver (-csdfirbmc go +driver):\n%s", diff)
-			}
-		})
-	}
-}
-
-// refusedShapes are the cases of a shape the transitions written as code
-// do not take yet (docs/COMPILED_MODEL.md, Implementation order, step 1.5
-// of #515), each with the shape emit refuses it by and the step it
-// awaits, "" for none.
-var refusedShapes = map[string]struct{ shape, awaits string }{}
-
-// refusedByDriver are the cases whose option the driver refuses of an
-// emitted model, which does not give what it asks yet (docs/COMPILED_MODEL.md,
-// Implementation order, step 1.5b of #515), each with what the refusal
-// says.
-var refusedByDriver = map[string]string{}
-
 // statsShaped is the JSON report with its stats only as their shape: each
 // edge by its name and index, its counts dropped. A model reports the work
-// it does, which an emitted model and the walk do differently until step
-// 1.6 of #515 removes the walk (docs/COMPILED_MODEL.md, step 1.5b).
+// it does, which an emitted model and the walk of csdfirbmc go, whose
+// reports are expected, do differently.
 func statsShaped(t *testing.T, report string) map[string]any {
 	t.Helper()
 	var r map[string]any
@@ -300,62 +247,58 @@ func statsShaped(t *testing.T, report string) map[string]any {
 	return r
 }
 
+// defsOf are the files of c's DEFS in Go.
+func defsOf(t *testing.T, c testCase) []string {
+	t.Helper()
+	defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return defs
+}
+
+// emittingBuilder is the builder of the models csdfglue-go emits, of the
+// go command goCmd, building them with the race detector when the tests
+// run with it.
+func emittingBuilder(goCmd string) compile.Builder {
+	return compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Race: raceDetected}
+}
+
+// emittedBuilt is the directory and the executable of the model
+// csdfglue-go emits of c, built by b.
+func emittedBuilt(t *testing.T, b compile.Builder, c testCase) (string, string) {
+	t.Helper()
+	request, err := json.Marshal(map[string]json.RawMessage{"op": json.RawMessage(`"emit"`), "diagram": c.diagram, "checks": c.checks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answer struct {
+		Files map[string]string `json:"files"`
+		Error string            `json:"error"`
+	}
+	if err := json.Unmarshal(goglue.NewEmitting(defsOf(t, c), nil, func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(t.Context(), in) }).Answer(request), &answer); err != nil || answer.Error != "" {
+		t.Fatalf("emit: %v %s", err, answer.Error)
+	}
+	files := map[string][]byte{}
+	for p, text := range answer.Files {
+		files[p] = []byte(text)
+	}
+	dir := t.TempDir()
+	exe, err := b.BuildEmitted(t.Context(), dir, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir, exe
+}
+
 func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			// Setup
-			b := compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
-			defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			request, err := json.Marshal(map[string]json.RawMessage{"op": json.RawMessage(`"emit"`), "diagram": c.diagram, "checks": c.checks})
-			if err != nil {
-				t.Fatal(err)
-			}
-			var answer struct {
-				Files map[string]string `json:"files"`
-				Error string            `json:"error"`
-			}
-			if refused, ok := refusedShapes[c.name]; ok {
-				// Execute
-				_, err := b.Emit(t.Context(), compile.EmitInputs{Diagram: c.diagram, Defs: defs, Checks: c.checks})
-
-				// Verify
-				var shape *compile.ShapeError
-				if !errors.As(err, &shape) || shape.Shape != refused.shape || shape.Awaits != refused.awaits {
-					t.Errorf("Emit error = %v, want a ShapeError of %q awaiting %q", err, refused.shape, refused.awaits)
-				}
-				return
-			}
-			if err := json.Unmarshal(goglue.NewEmitting(defs, nil, func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(t.Context(), in) }).Answer(request), &answer); err != nil || answer.Error != "" {
-				t.Fatalf("emit: %v %s", err, answer.Error)
-			}
-			files := map[string][]byte{}
-			for p, text := range answer.Files {
-				files[p] = []byte(text)
-			}
-			dir := t.TempDir()
-			exe, err := b.BuildEmitted(t.Context(), dir, files)
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			if refusal, ok := refusedByDriver[c.name]; ok {
-				// Execute
-				cmd := exec.Command(exe, c.args...)
-				cmd.Dir = dir
-				out, err := cmd.CombinedOutput()
-
-				// Verify
-				var exit *exec.ExitError
-				if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(out), refusal) {
-					t.Errorf("the emitted model: %v %s, want status 2 saying %q", err, out, refusal)
-				}
-				return
-			}
+			b := emittingBuilder(goCmd)
+			dir, exe := emittedBuilt(t, b, c)
 			for _, run := range runs {
 				t.Run(run.name, func(t *testing.T) {
 					// Execute
@@ -387,7 +330,7 @@ func TestEveryDeclarationOfSymmetricOfACaseHolds(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			declared, err := d.Glue()
+			declared, err := c.module.Checks.Glue()
 			if err != nil {
 				t.Fatal(err)
 			}

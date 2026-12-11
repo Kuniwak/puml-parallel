@@ -147,16 +147,22 @@ const EmittedExecutable = "check"
 // model, as Emit gives them, written under dir and built there as a user
 // builds them, in the build environment (BuildEnv) with Emitted's
 // variables whatever b's Target: with no module proxy, so the module
-// needs nothing it does not carry.
+// needs nothing it does not carry; with the race detector when b.Race.
 func (b Builder) BuildEmitted(ctx context.Context, dir string, files map[string][]byte) (string, error) {
 	if err := outdir.WriteFiles(dir, files); err != nil {
 		return "", fmt.Errorf("compile.BuildEmitted: %w", err)
 	}
 	emitted := b
 	emitted.Target = Emitted
-	cmd := exec.CommandContext(ctx, b.Go, "build", "-trimpath", "-o", EmittedExecutable, ".")
+	args := []string{"build", "-trimpath"}
+	env := emitted.environ()
+	if b.Race {
+		args = append(args, "-race")
+		env = append(env, "CGO_ENABLED=1")
+	}
+	cmd := exec.CommandContext(ctx, b.Go, append(args, "-o", EmittedExecutable, ".")...)
 	cmd.Dir = dir
-	cmd.Env = emitted.environ()
+	cmd.Env = env
 	if out, err := cmd.CombinedOutput(); err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {

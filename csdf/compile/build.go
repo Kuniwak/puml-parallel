@@ -19,7 +19,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
@@ -29,7 +28,8 @@ import (
 // sources by their paths in the module ModulePath, and Environ the
 // environment the build environment (BuildEnv) is set over, and Target
 // what it builds, Native or WebAssembly; Glue, the name and version of
-// the glue, which the identity of a model it emits names.
+// the glue, which the identity of a model it emits names; Race, whether
+// BuildEmitted builds with the race detector (go build -race, with cgo).
 type Builder struct {
 	Go         string
 	Cache      string
@@ -38,6 +38,7 @@ type Builder struct {
 	Environ    []string
 	Target     Target
 	Glue       string
+	Race       bool
 }
 
 // Target is what a Builder builds: File, its name in its directory of the
@@ -112,7 +113,7 @@ func (b Builder) Build(ctx context.Context, in Inputs) (string, error) {
 	if b.Target.File == "" {
 		return "", errors.New("compile.Build: no target; give Native or WebAssembly")
 	}
-	files, err := b.generated(ctx, in)
+	files, err := b.generated(in)
 	if err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
@@ -243,12 +244,12 @@ func (b Builder) sources() ([]genFile, error) {
 // checks module, each from the line of its own file, or the checks module
 // written of the checks data (checksDataModule), the atoms but those its
 // environment declares (EnvironmentOf), and main.go.
-func (b Builder) generated(ctx context.Context, in Inputs) ([]genFile, error) {
+func (b Builder) generated(in Inputs) ([]genFile, error) {
 	defs, err := packageFiles(in.Defs, b.Target.layout.defs, b.importable)
 	if err != nil {
 		return nil, err
 	}
-	module, err := b.moduleOf(ctx, b.Target.layout, in.Module, defs)
+	module, err := b.moduleOf(b.Target.layout, in.Module, defs)
 	if err != nil {
 		return nil, err
 	}
@@ -264,9 +265,9 @@ func (b Builder) generated(ctx context.Context, in Inputs) ([]genFile, error) {
 	return files, err
 }
 
-// assembled are the files of gen/ but go.mod: defs, module, the types of
-// module (typesFiles), the atoms but those its environment declares,
-// with inputs, and main.go of target; and the atoms as written.
+// assembled are the files of gen/ but go.mod: defs, TypeValues of module,
+// module, the atoms but those its environment declares, with inputs, and
+// main.go of target; and the atoms as written.
 func (b Builder) assembled(target Target, defs []sourceFile, module checksModule, atoms []Atom, inputs []Input) ([]genFile, GeneratedAtoms, error) {
 	atoms = slices.DeleteFunc(slices.Clone(atoms), func(a Atom) bool { return slices.Contains(module.environment, a.Function) })
 	generated, err := GenerateAtoms(atoms, inputs)
@@ -274,26 +275,27 @@ func (b Builder) assembled(target Target, defs []sourceFile, module checksModule
 		return nil, GeneratedAtoms{}, err
 	}
 	l := target.layout
-	out := slices.Concat(generatedFrom(defs), []genFile{{l.defs.file(AtomsFile), generated.Source}}, typesFiles(b.ModulePath, l, module.types), module.files,
+	out := slices.Concat(generatedFrom(defs), []genFile{{l.defs.file(AtomsFile), generated.Source}, {l.defs.file(TypeValuesFile), module.typeValues}}, module.files,
 		[]genFile{{l.checks.file(SourcesFile), []byte(sourcesSource(b.ModulePath, l.checks, module.sources, defs))}})
 	return append(out, genFile{"main.go", []byte(fmt.Sprintf(target.Main, b.ModulePath, l.defs.importPath, l.checks.importPath))}), generated, nil
 }
 
 // checksModule is the package module of gen/: its files, the keys of its
-// environment, its sources, which symmetry reduction reads, its types,
-// and, of checks data, what the walk reads of it (described), which the
-// labels of an emitted model's edges are made of.
+// environment, its sources, which symmetry reduction reads, TypeValuesFile
+// of the definitions it goes with, and, of checks data, what the walk
+// reads of it (described), which the labels of an emitted model's edges
+// are made of.
 type checksModule struct {
 	files       []genFile
 	environment []string
 	sources     []sourceFile
-	types       map[string]checks.TypeList
+	typeValues  []byte
 	described   glue.Checks
 }
 
 // moduleOf is the checks module at at: the package module of a directory,
 // or the one written of the checks data of a file.
-func (b Builder) moduleOf(ctx context.Context, l layout, at string, defs []sourceFile) (checksModule, error) {
+func (b Builder) moduleOf(l layout, at string, defs []sourceFile) (checksModule, error) {
 	info, err := os.Stat(at)
 	if err != nil {
 		return checksModule{}, err
@@ -317,11 +319,7 @@ func (b Builder) moduleOf(ctx context.Context, l layout, at string, defs []sourc
 	if err != nil {
 		return checksModule{}, err
 	}
-	types, err := b.dumpedTypes(ctx, defs, files)
-	if err != nil {
-		return checksModule{}, err
-	}
-	return checksModule{files: generatedFrom(files), environment: environment, sources: files, types: types}, nil
+	return checksModule{files: generatedFrom(files), environment: environment, sources: files, typeValues: moduleTypeValuesSource(b.ModulePath, l.defs)}, nil
 }
 
 // SourcesFile is the name of the file of the checks module's package that

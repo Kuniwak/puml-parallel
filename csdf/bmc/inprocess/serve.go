@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -34,15 +35,18 @@ type Served interface {
 // Serve answers the requests of evaluation of the evaluator protocol by
 // side, one JSON request per line of in and one JSON answer per line of
 // out, in order, until in ends: guard, post, transform, inputs, decide,
-// apply, ghosts and invariants. It answers {"results": ...}, or {"error": MESSAGE} when
-// side cannot answer or the request is none of these; the error it gives
-// is of reading in or writing out.
-func Serve(in io.Reader, out io.Writer, side Served) error {
+// apply, ghosts and invariants, answered {"results": ...}, and checks,
+// answered summary, what the checks module the evaluator was built of
+// gives (the answer to checks carrying the checks data,
+// docs/GLUE_COMMANDS.md). It answers {"error": MESSAGE} when side cannot
+// answer or the request is none of these; the error it gives is of reading
+// in or writing out.
+func Serve(in io.Reader, out io.Writer, side Served, summary checks.Summary) error {
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 0, 64*1024), 1<<30)
 	w := bufio.NewWriter(out)
 	for scanner.Scan() {
-		answer, err := answerOf(scanner.Bytes(), side)
+		answer, err := answerOf(scanner.Bytes(), side, summary)
 		if err != nil {
 			answer = map[string]any{"error": err.Error()}
 		}
@@ -61,8 +65,8 @@ func Serve(in io.Reader, out io.Writer, side Served) error {
 	return nil
 }
 
-// answerOf is side's answer to the request line.
-func answerOf(line []byte, side Served) (any, error) {
+// answerOf is side's answer to the request line, summary of checks.
+func answerOf(line []byte, side Served, summary checks.Summary) (any, error) {
 	var r request
 	if err := json.Unmarshal(line, &r); err != nil {
 		return nil, err
@@ -70,6 +74,8 @@ func answerOf(line []byte, side Served) (any, error) {
 	var results any
 	var err error
 	switch r.Op {
+	case glue.OpChecks:
+		return summary, nil
 	case glue.OpGuard, glue.OpPost, glue.OpTransform, glue.OpInputs, glue.OpDecide, glue.OpApply:
 		results, err = askValues(side, r, value.UnwiredLists(r.Values))
 	case glue.OpGhosts, glue.OpInvariants:

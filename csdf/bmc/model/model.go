@@ -221,8 +221,7 @@ func Transitions(ctx context.Context, m Core, s State) ([]Transition, error) {
 // order; the names of its ghosts, in the order of the checks data, which a
 // report prints; and Chosen, by edge index, the names a step of the edge
 // leaves to choice with their types, in the order a Chooser gives their
-// values (nil for an edge choosing nothing). A model of the walk
-// (explore.Adapted) gives the ghosts alone.
+// values (nil for an edge choosing nothing).
 type Schema struct {
 	States   []string
 	Vars     map[string][]Typed

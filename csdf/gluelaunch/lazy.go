@@ -1,6 +1,7 @@
 package gluelaunch
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 
@@ -27,7 +28,7 @@ type Lazy struct {
 	stderr     io.Writer
 
 	c     *glue.Client
-	code  glue.Checks
+	code  glue.DataChecks
 	close func() error
 	err   error
 }
@@ -81,7 +82,21 @@ func (g *Lazy) Reads() (glue.Checks, error) {
 	if _, err := g.Client(); err != nil {
 		return glue.Checks{}, fmt.Errorf("the checks data names updates of ghosts or invariants, whose reads only their glue tells: %w", err)
 	}
-	return g.code, nil
+	return glue.Checks{Ghosts: g.code.Ghosts, Invariants: g.code.Invariants}, nil
+}
+
+// Types are the values of the types of the checks data, an object of a
+// type -> its DOMAIN, as the glue's DEFS give them (docs/GLUE_COMMANDS.md,
+// Types in DEFS; checks.Data.TypesGiven reads them). A glue that does not
+// answer checks with types is refused.
+func (g *Lazy) Types() (json.RawMessage, error) {
+	if _, err := g.Client(); err != nil {
+		return nil, fmt.Errorf("the checks data names the functions of its types, whose values only their glue gives: %w", err)
+	}
+	if g.code.Types == nil {
+		return nil, fmt.Errorf("the checks data names the functions of its types, and the %s glue does not answer checks, which gives them", g.c.Language())
+	}
+	return g.code.Types, nil
 }
 
 // Symmetric is the glue's answer to symmetric (glue.Client.Symmetric).

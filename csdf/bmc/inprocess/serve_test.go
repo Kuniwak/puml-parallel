@@ -6,9 +6,16 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
-func TestServeAnswersEachRequestOfEvaluationByTheSide(t *testing.T) {
+// aSummary is the answer to checks of a module of one type.
+var aSummary = checks.Summary{Types: map[string]checks.Domain{"N": checks.Listed(value.Int(0))}, Environment: map[string]string{},
+	Ghosts: []checks.SummaryGhost{}, Invariants: []checks.SummaryInvariant{}}
+
+func TestServeAnswersEachRequestOfEvaluationByTheSideAndChecksByTheSummary(t *testing.T) {
 	tests := map[string]struct {
 		request string
 		want    string
@@ -23,6 +30,7 @@ func TestServeAnswersEachRequestOfEvaluationByTheSide(t *testing.T) {
 		"invariants": {`{"op": "invariants", "envs": [{"g": 0}, {"g": 1}]}`, `{"results":[[],["small"]]}`},
 		"an atom not compiled": {`{"op": "guard", "atom": {"text": ["x"], "holes": [], "primed": []}, "values": [[]]}`,
 			`{"error":"the guard atom \"x\" is none of the atoms compiled"}`},
+		"checks":          {`{"op": "checks"}`, `{"types":{"N":{"values":[0]}},"environment":{},"ghosts":[],"invariants":[]}`},
 		"another request": {`{"op": "render"}`, `{"error":"the request render is none of evaluation"}`},
 	}
 	for name, tc := range tests {
@@ -31,7 +39,7 @@ func TestServeAnswersEachRequestOfEvaluationByTheSide(t *testing.T) {
 			var out bytes.Buffer
 
 			// Execute
-			err := Serve(strings.NewReader(tc.request+"\n"), &out, aSide())
+			err := Serve(strings.NewReader(tc.request+"\n"), &out, aSide(), aSummary)
 
 			// Assert
 			if err != nil {
@@ -50,7 +58,7 @@ func TestServeAnswersEveryLineInOrderUntilTheInputEnds(t *testing.T) {
 	var out bytes.Buffer
 
 	// Execute
-	err := Serve(strings.NewReader(in), &out, aSide())
+	err := Serve(strings.NewReader(in), &out, aSide(), aSummary)
 
 	// Assert
 	if err != nil {
