@@ -42,6 +42,43 @@ func TestWithLiftEndsTheToolWithExit2SayingWhereADiagramNoGlueReadsIsRefused(t *
 	}
 }
 
+func TestWithLiftRefusesAClauseOfADiagramRecordingNoLanguageWithExit2(t *testing.T) {
+	tests := map[string]struct {
+		clause   string
+		wantExit bool
+	}{
+		"a clause, refused":        {clause: "$n' is 0", wantExit: true},
+		"no clause, read as it is": {clause: ""},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := clause.Parse(tc.clause)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			err = toolglue.WithLift(gluelaunch.GivenGlues{}, cli.SpyProcInout().New(t.Context()), func(lift coreio.Lift) error {
+				_, err := lift(f, core.RolePost, nil)
+				return err
+			})
+
+			// Assert
+			var exit *tools.ExitStatusError
+			if got := errors.As(err, &exit) && exit.Status == 2; got != tc.wantExit {
+				t.Fatalf("want exit 2 %v, got %v", tc.wantExit, err)
+			}
+			if !tc.wantExit {
+				return
+			}
+			if want := "the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)"; exit.Message != want {
+				t.Errorf("want %q, got %q", want, exit.Message)
+			}
+		})
+	}
+}
+
 func TestDeclareLiftOptionsTakesAGlueOfEachLanguageByARepeatedEvaluator(t *testing.T) {
 	// Setup
 	flags := flag.NewFlagSet("t", flag.ContinueOnError)

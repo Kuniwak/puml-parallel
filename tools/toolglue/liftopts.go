@@ -8,10 +8,11 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
@@ -28,7 +29,7 @@ as csdfglue-go, without which such a diagram is refused with exit 2.
 // glues a tool reading constructs lifts the markers of a diagram recording
 // a language through, each by the language its hello reports.
 func DeclareLiftOptions(flags *flag.FlagSet, g *gluelaunch.GivenGlues) {
-	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, of the evaluator protocol providing rendering, which lifts the markers of a diagram recording LANG; repeatable, once for each language (default: csdfglue-LANG on the PATH)", func(word string) error {
+	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, of the evaluator protocol providing rendering, which lifts the markers of a diagram recording LANG; repeatable, once for each language (default: csdfglue-LANG on the PATH); a diagram holding a guard or a post records its language, one recording none is refused with exit 2", func(word string) error {
 		return g.Evaluators.Give(word)
 	})
 }
@@ -59,8 +60,23 @@ func WithSpelling(g gluelaunch.GivenGlues, inout *cli.ProcInout, f func(coreio.L
 // RenderingExit gives it, as WithSpelling does, a glue that fails ending it
 // with exit 2.
 func Spelling(g gluelaunch.GivenGlues, inout *cli.ProcInout) (lift coreio.Lift, spell core.Spell, end func() error) {
-	return gluelaunch.Spelling(g, inout.Env, inout.Stderr)
+	lift, spell, end = gluelaunch.Spelling(g, inout.Env, inout.Stderr)
+	return requiringLanguage(lift), spell, end
 }
+
+// requiringLanguage is lift refusing a clause of a diagram recording no
+// language (RequireLanguage), as a *rendering.Error.
+func requiringLanguage(lift coreio.Lift) coreio.Lift {
+	return func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
+		if recorded == nil && len(f.Conjuncts) > 0 {
+			return core.Lifted{}, &rendering.Error{Err: errNoLanguage}
+		}
+		return lift(f, role, recorded)
+	}
+}
+
+// errNoLanguage refuses a clause of a diagram recording no language.
+var errNoLanguage = errors.New("the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)")
 
 // ReadBytesLifted is the diagram in, its bytes read from the file it names,
 // as coreio.ReadBytes reads it, its markers lifted as WithLift lifts them
@@ -112,14 +128,3 @@ func DeclareProseGlueOptions(flags *flag.FlagSet, g ProseGlues) {
 	})
 }
 
-// RequireLanguage refuses with exit 2 the diagram d read from file when it
-// holds a clause but records no language: from the major release every
-// diagram a glue reads records its glue's (docs/NO_BUILTIN_SYNTAX.md, The
-// language of a CSDF), and csdflint -rewrite records it. A diagram of
-// events alone gives a glue nothing to read.
-func RequireLanguage(file string, d *core.Diagram) error {
-	if d.Language != nil || !d.HoldsAClause() {
-		return nil
-	}
-	return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: the diagram records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", file)}
-}

@@ -1249,8 +1249,11 @@ the behaviour it prepares:
     read by every tool: it gives a glue nothing to read (decided
     2026-12-11). Done: csdflint -rewrite records the glue's language in a
     diagram holding a clause, a marker written or not; the examples
-    record theirs; csdflint refuses a diagram holding a clause but
-    recording no language.
+    record theirs; every tool lifting a diagram through the lift options
+    (tools/toolglue) refuses, with exit 2, a clause of a diagram recording
+    no language: csdflint, csdfdecorate, csdfimpl, csdflivelockfree,
+    csdfrefinement, csdfrepl, csdfrepld, csdfreplweb, csdftranstable,
+    csdftutor and the trace checkers.
     The messages that still quote the `@` syntax are rewritten then:
     csdf/bmc/explore (plan.go, types.go, solve.go) and csdfbmc/formula.py
     suggesting `@eq`, `@at` and `@notin`; csdf/core (observe.go,
