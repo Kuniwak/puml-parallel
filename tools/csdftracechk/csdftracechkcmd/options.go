@@ -20,16 +20,19 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdftracechk [options] <diagram.puml|diagram.png|-> [trace.tsv ...]
+			fmt.Fprintf(w, `Usage: csdftracechk [options] <diagram.puml|diagram.png|-> [trace.json ...]
 
 Checks whether each trace is a trace of the Composable State Diagram, and
-writes a Markdown report to standard output. A trace is a trace TSV of version 2:
-its first row "csdf-trace" and "2", then the header, the column "event"; every other row is one visible event. The TSV is read
-as CSV with a tab delimiter, so a field may be quoted to hold a tab or a
-newline, and blank lines are skipped. The internal event "tau" cannot
-appear. A TSV may have a column "refuse" too, as csdffailurechk reads it,
-but a TSV that states a refusal in it is refused: refusals make failures,
-which are csdffailurechk's to check.
+writes a Markdown report to standard output. A trace is a trace JSON, one
+per file: {"version": 3, "steps": [...]}, each step {"event": E} of a
+visible event E in order, and {"end": true}, ✓, last if the trace ends. A
+step may carry "guard", the values of the guards of the steps of a run up
+to it, which is read and not used. An unknown field is refused, and so is
+a trace TSV of an earlier release, which csdftraceconv writes as a trace
+JSON. The internal event "tau" cannot appear. A trace may state
+"refusals" too, as csdffailurechk reads them, but one that states a
+refusal is refused: refusals make failures, which are csdffailurechk's to
+check.
 
 An end edge q --> [*] is an edge from q on termination, written ✓ in a
 trace, after which nothing happens: q, which has no other edge out,
@@ -106,12 +109,12 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
-  $ csdftracechk examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
-  $ csdftracechk -expect absent examples/csdfparallel/vending_machine.puml outside.tsv
-  $ csdftracechk -require no-internal-refusal examples/csdfparallel/vending_machine.puml trace.tsv
-  $ csdfparallel -sync 'insert?coin' a.puml b.puml | csdftracechk - trace.tsv
-  $ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
+  $ csdftracechk examples/csdfparallel/vending_machine.puml trace.json
+  $ csdftracechk examples/csdfparallel/vending_machine.puml trace1.json trace2.json
+  $ csdftracechk -expect absent examples/csdfparallel/vending_machine.puml outside.json
+  $ csdftracechk -require no-internal-refusal examples/csdfparallel/vending_machine.puml trace.json
+  $ csdfparallel -sync 'insert?coin' a.puml b.puml | csdftracechk - trace.json
+  $ (echo path; find traces -name '*.json') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
 
 See examples/csdftracechk/ for a specification, implementations of it, the
 checks run on them and what they print.

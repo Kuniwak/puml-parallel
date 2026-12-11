@@ -165,12 +165,12 @@ func Registry() []toolsdoc.Entry {
 		},
 		{
 			Name:    "csdftracesamp",
-			Summary: "Writes samples of the traces of a Composable State Diagram, or of the minimal non-traces after them, as trace TSVs for csdftracechk.",
+			Summary: "Writes samples of the traces of a Composable State Diagram, or of the minimal non-traces after them, as trace JSONs for csdftracechk.",
 			Run:     tools.NewCommandFunc(csdftracesampcmd.NewParseOptionsFunc(), csdftracesampcmd.NewMainFunc(csdftracesampcmd.DrawSeed)),
 		},
 		{
 			Name:    "csdfrefusals",
-			Summary: "Writes the maximal refusals of a Composable State Diagram after each trace, or the minimal non-refusals, as failure TSVs for csdffailurechk.",
+			Summary: "Writes the maximal refusals of a Composable State Diagram after each trace, or the minimal non-refusals, as trace JSONs stating them for csdffailurechk.",
 			Run:     tools.NewCommandFunc(csdfrefusalscmd.NewParseOptionsFunc(), csdfrefusalscmd.NewMainFunc()),
 		},
 		{

@@ -42,8 +42,10 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			},
 		},
 		"an element with a space, which a trace JSON lists as it is": {
-			Args:  []string{"-o", "out", "-alphabet", "c?big coin", choice, empty},
-			Check: func(t *testing.T, opts *Options) { cmpOpt(t, tracesamp.Given([]tracesamp.Entry{{Text: "c?big coin"}}), opts.Alphabet) },
+			Args: []string{"-o", "out", "-alphabet", "c?big coin", choice, empty},
+			Check: func(t *testing.T, opts *Options) {
+				cmpOpt(t, tracesamp.Given([]tracesamp.Entry{{Text: "c?big coin"}}), opts.Alphabet)
+			},
 		},
 		"the traces listed by -traces": {
 			Stdin: "path\n" + empty + "\n" + empty + "\n",
@@ -86,7 +88,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		"no -o":             {Args: []string{choice, empty}, Says: "want -o DIR"},
 		"a negative -count": {Args: []string{"-o", "out", "-count", "-1", choice, empty}, Says: "want 0 or more"},
 		"no diagram":        {Args: []string{"-o", "out"}, Says: "want a diagram"},
-		"no trace":          {Args: []string{"-o", "out", choice}, Says: "want at least one trace TSV"},
+		"no trace":          {Args: []string{"-o", "out", choice}, Says: "want at least one trace JSON"},
 		"-match":            {Args: []string{"-o", "out", "-match", "exact", choice, empty}, Says: "not defined: -match"},
 		"the alphabet and the diagram both from standard input": {
 			Args: []string{"-o", "out", "-alphabet-tsv", "-", "-", empty},

@@ -62,12 +62,12 @@ of states the diagram may be in after it, so traces are distinct sequences
 however nondeterministic the diagram is.
 
 Each sample is written into DIR, created if missing and required to be
-empty, as a trace TSV t000001.tsv, t000002.tsv, ... in the order it is
-found: the row "csdf-trace" "2", the header "event", then one event per row. An event stands for the
+empty, as a trace JSON t000001.json, t000002.json, ... in the order it is
+found, a step per event. An event stands for the
 edges of its shape, its channel with a field of each direction in order, and
 is spelled after the first such edge, its fields named as csdfevents -fields
-names them (insert?coin). The empty trace is a sample too, a TSV of the
-header alone. Standard output is a TSV with the header "path" listing the
+names them (insert?coin). The empty trace is a sample too, a trace of no
+step. Standard output is a TSV with the header "path" listing the
 files, which csdftracechk -traces reads. Writing stops quietly, exit status
 0, when standard output is closed, as by head.
 
@@ -144,7 +144,7 @@ checks run on them and what they print.
 		}
 
 		var out string
-		flags.StringVar(&out, "o", "", "the directory the trace TSVs are written into, created if missing and required to be empty (required)")
+		flags.StringVar(&out, "o", "", "the directory the trace JSONs are written into, created if missing and required to be empty (required)")
 		var strategy string
 		flags.StringVar(&strategy, "strategy", string(tracesamp.StrategyBFS), "which traces are visited, in which order: bfs|dfs|random")
 		var depth int

@@ -13,14 +13,14 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// failure is a failure TSV written: its name, its events and its refusals.
+// failure is a trace JSON stating refusals written: its name, its events and its refusals.
 type failure struct {
 	Name     string
 	Events   []string
 	Refusals []tracechk.Refusal
 }
 
-// written are the failure TSVs the trace list stdout lists, read back.
+// written are the trace JSONs the trace list stdout lists, read back.
 func written(t *testing.T, stdout string) []failure {
 	t.Helper()
 	traces, err := tracechk.ReadTraceFiles(strings.NewReader(stdout))
@@ -34,7 +34,7 @@ func written(t *testing.T, stdout string) []failure {
 	return got
 }
 
-func TestNewMainFuncWritesAFailureTSVPerRefusal(t *testing.T) {
+func TestNewMainFuncWritesATraceJSONPerRefusal(t *testing.T) {
 	choice := filepath.Join("testdata", "choice.puml")
 	empty := filepath.Join("testdata", "empty.json")
 	a := filepath.Join("testdata", "a.json")

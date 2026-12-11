@@ -20,7 +20,7 @@ type Options struct {
 	// Glue names the glues lifting the markers of a diagram's language.
 	Glue    gluelaunch.GivenGlues
 	Diagram toolinput.FileInput
-	// Traces are the trace TSVs as read; they are parsed by the main function.
+	// Traces are the trace JSONs as read; they are parsed by the main function.
 	Traces []toolinput.FileInput
 	Out    string
 	// Kind is which sets are written: the maximal refusals, or under
@@ -49,7 +49,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfrefusals -o f examples/csdfparallel/vending_machine.puml trace.tsv
+  $ csdfrefusals -o f examples/csdfparallel/vending_machine.puml trace.json
   $ csdftracesamp -o t impl.puml | csdfrefusals -o f -traces - impl.puml | csdffailurechk -traces - spec.puml
   $ csdftracesamp -o t spec.puml | csdfrefusals -complement -o m -traces - spec.puml | csdffailurechk -expect absent -traces - impl.puml
 
@@ -59,13 +59,13 @@ checks run on them and what they print.
 		}
 
 		var out string
-		flags.StringVar(&out, "o", "", "the directory the failure TSVs are written into, created if missing and required to be empty (required)")
+		flags.StringVar(&out, "o", "", "the directory the trace JSONs are written into, created if missing and required to be empty (required)")
 		var complement bool
 		flags.BoolVar(&complement, "complement", false, "write the minimal non-refusals after each trace instead of its maximal refusals")
 		var alphabet toolinput.AlphabetRaw
 		toolinput.DeclareAlphabetOptions(flags, &alphabet, " refusals range over")
 		var count int
-		flags.IntVar(&count, "count", 0, "the most failure TSVs written per trace, 0 for no bound")
+		flags.IntVar(&count, "count", 0, "the most trace JSONs written per trace, 0 for no bound")
 		var traceList string
 		toolinput.DeclareTraceListOption(flags, &traceList)
 

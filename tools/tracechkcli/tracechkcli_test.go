@@ -194,7 +194,7 @@ func TestNewMainFunc(t *testing.T) {
 		"no trace and no -traces is refused": {
 			Args:       []string{diagram},
 			WantExit:   1,
-			WantStderr: []string{"want at least one trace TSV"},
+			WantStderr: []string{"want at least one trace JSON"},
 		},
 		"an accepted trace exits 0 with the obligations": {
 			Args:     []string{diagram, ok},
@@ -225,7 +225,7 @@ func TestNewMainFunc(t *testing.T) {
 		"a trace the tool does not take is refused with the reason and the advice": {
 			Args:       []string{diagram, ok, refused},
 			WantExit:   1,
-			WantStderr: []string{refused, "refuse column", "the advice"},
+			WantStderr: []string{refused, `states refusals in its "refusals"`, "the advice"},
 		},
 		"a trace stripped of its parameters is rejected": {
 			Args:     []string{diagram, stripped},

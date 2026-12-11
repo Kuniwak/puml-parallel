@@ -37,7 +37,7 @@ func TestNewMainFunc(t *testing.T) {
 			WantExit:   1,
 			WantStderr: []string{shared("refused.json"), "csdffailurechk"},
 		},
-		"a refuse column with no refusal in it is taken": {
+		"a trace converted from a TSV of an empty refuse column, of no refusal, is taken": {
 			Args:     []string{diagram, filepath.Join("testdata", "emptyrefuse.json")},
 			WantExit: 0,
 		},

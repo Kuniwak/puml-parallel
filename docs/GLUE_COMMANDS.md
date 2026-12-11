@@ -1086,9 +1086,10 @@ of a built model rather than a glue's protocol.
 
 ### Migration
 
-Every option removed is a break of backward compatibility, in the major
-release. csdflint `-rewrite` rewrites no command line, so the README,
-the tutorial and the examples give each removed spelling its replacement:
+Every option or format removed is a break of backward compatibility, in
+the major release. csdflint `-rewrite` rewrites no command line, so the
+README, the tutorial and the examples give each removed spelling its
+replacement:
 
 | Removed | Written instead |
 |---|---|
@@ -1102,6 +1103,7 @@ the tutorial and the examples give each removed spelling its replacement:
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO` of a glue | the `python3` and `go` on the PATH |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'go=csdfglue-go DEFS.go...'` |
 | csdfreplweb `-pyodide URL` | `-model-worker DIR`, the model's worker built as the user chooses, Pyodide loaded from URL among the ways |
+| a trace TSV, of version 2 (its first row `csdf-trace` `2`) or 1, read by csdftracechk, csdffailurechk, csdfrefusals and `csdfircover traces` and written by csdftracesamp, csdfrefusals and the witnesses (`t000001.tsv`, `start.tsv`) | a trace JSON of version 3, one trace per file (README, Trace checking), named `.json`; `csdftraceconv TRACE.tsv > TRACE.json` writes one from a TSV, which every reader refuses pointing to it. A trace list (`-traces`) and an event list (`-alphabet-tsv`) stay TSVs |
 
 `-python` of csdflivelockfree and csdfrefinement, which ran both of their
 glues, goes with the rest.

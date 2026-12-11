@@ -57,7 +57,7 @@ The samples are written by `csdftracesamp` and `csdfrefusals`, each into a direc
 | [`impl_traces/`](./impl_traces), [`broken_traces/`](./broken_traces), [`stuck_traces/`](./stuck_traces) | Every trace of at most 3 events, breadth first (`-strategy bfs`, the default). |
 | [`spec_traces/`](./spec_traces) | Every trace of the specification of at most 2 events. |
 | [`spec_nontraces/`](./spec_nontraces) | `-complement`: each trace of the specification of at most 2 events followed by an element of `events.tsv` it cannot perform, such as `coin, coin`. |
-| [`impl_failures/`](./impl_failures), [`stuck_failures/`](./stuck_failures) | The maximal refusals after each trace, such as `coin` refusing `coin serveCoffee serveTea` in `stuck_failures/t000002.tsv`. |
+| [`impl_failures/`](./impl_failures), [`stuck_failures/`](./stuck_failures) | The maximal refusals after each trace, such as `coin` refusing `coin serveCoffee serveTea` in `stuck_failures/t000002.json`. |
 | [`spec_nonfailures/`](./spec_nonfailures) | `-complement`: the minimal sets the specification cannot refuse after each trace, such as `serveCoffee serveTea` after `coin`. |
 | [`spec_statesets/`](./spec_statesets) | `-distinct stateset`: one trace per set of states the specification may be in, only the empty trace and `coin`; every later trace returns to a state set already visited. |
 
@@ -68,13 +68,13 @@ The four pipelines of [checking stable-failures refinement by hand](../../README
 | Row and direction | Command | Output | Verdict |
 |---|---|---|---|
 | traces, exploratory | `csdftracechk -traces impl_traces.tsv spec.puml` | [`exploratory_traces.impl.md`](./exploratory_traces.impl.md) | Every trace accepted. |
-| | `csdftracechk -traces broken_traces.tsv spec.puml` | [`exploratory_traces.broken.md`](./exploratory_traces.broken.md) | Exit 1: `broken_traces/t000003.tsv` (`coin, coin`) is REJECTED. |
+| | `csdftracechk -traces broken_traces.tsv spec.puml` | [`exploratory_traces.broken.md`](./exploratory_traces.broken.md) | Exit 1: `broken_traces/t000003.json` (`coin, coin`) is REJECTED. |
 | traces, planned | `csdftracechk -expect absent -traces spec_nontraces.tsv impl.puml` | [`planned_traces.impl.md`](./planned_traces.impl.md) | Every non-trace ABSENT. |
-| | `csdftracechk -expect absent -traces spec_nontraces.tsv broken.puml` | [`planned_traces.broken.md`](./planned_traces.broken.md) | Exit 1: `spec_nontraces/t000003.tsv` (`coin, coin`) is PRESENT. |
+| | `csdftracechk -expect absent -traces spec_nontraces.tsv broken.puml` | [`planned_traces.broken.md`](./planned_traces.broken.md) | Exit 1: `spec_nontraces/t000003.json` (`coin, coin`) is PRESENT. |
 | failures, exploratory | `csdffailurechk -traces impl_failures.tsv spec.puml` | [`exploratory_failures.impl.md`](./exploratory_failures.impl.md) | Every failure accepted. |
-| | `csdffailurechk -traces stuck_failures.tsv spec.puml` | [`exploratory_failures.stuck.md`](./exploratory_failures.stuck.md) | Exit 1: `stuck_failures/t000002.tsv` is REJECTED; the specification cannot refuse both drinks after `coin`. |
+| | `csdffailurechk -traces stuck_failures.tsv spec.puml` | [`exploratory_failures.stuck.md`](./exploratory_failures.stuck.md) | Exit 1: `stuck_failures/t000002.json` is REJECTED; the specification cannot refuse both drinks after `coin`. |
 | failures, planned | `csdffailurechk -expect absent -traces spec_nonfailures.tsv impl.puml` | [`planned_failures.impl.md`](./planned_failures.impl.md) | Every non-failure ABSENT. |
-| | `csdffailurechk -expect absent -traces spec_nonfailures.tsv stuck.puml` | [`planned_failures.stuck.md`](./planned_failures.stuck.md) | Exit 1: `spec_nonfailures/t000002.tsv` (`coin` refusing `serveCoffee serveTea`) is PRESENT. |
+| | `csdffailurechk -expect absent -traces spec_nonfailures.tsv stuck.puml` | [`planned_failures.stuck.md`](./planned_failures.stuck.md) | Exit 1: `spec_nonfailures/t000002.json` (`coin` refusing `serveCoffee serveTea`) is PRESENT. |
 
 `stuck.puml` passes both traces checks: only the failures row finds that it does not refine the specification.
 

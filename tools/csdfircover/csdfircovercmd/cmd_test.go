@@ -116,7 +116,7 @@ warning: testdata/refused.json: some runs of the trace cover refusal "B refuses 
 		"traces wants a trace": {
 			args:       []string{"traces", "testdata/forked.json"},
 			wantExit:   1,
-			wantStderr: "Error: want at least one trace TSV\n",
+			wantStderr: "Error: want at least one trace JSON\n",
 		},
 		"a diagram that is not JSON is refused": {
 			args:       []string{"universe", "testdata/bad.json"},

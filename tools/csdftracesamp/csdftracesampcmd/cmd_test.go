@@ -17,13 +17,13 @@ import (
 // fixedSeed is the seed drawn when -seed is absent.
 func fixedSeed() int64 { return 42 }
 
-// sample is a trace TSV written: its name and its events.
+// sample is a trace JSON written: its name and its events.
 type sample struct {
 	Name   string
 	Events []string
 }
 
-// written are the trace TSVs the trace list stdout lists, read back.
+// written are the trace JSONs the trace list stdout lists, read back.
 func written(t *testing.T, stdout string) []sample {
 	t.Helper()
 	traces, err := tracechk.ReadTraceFiles(strings.NewReader(stdout))
@@ -37,7 +37,7 @@ func written(t *testing.T, stdout string) []sample {
 	return got
 }
 
-func TestNewMainFuncWritesASampleATraceTSV(t *testing.T) {
+func TestNewMainFuncWritesASampleATraceJSON(t *testing.T) {
 	puml := filepath.Join("testdata", "a.puml")
 	testCases := map[string]struct {
 		Args []string

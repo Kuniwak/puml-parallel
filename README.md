@@ -261,7 +261,7 @@ showPurchasable?products
 ```
 
 With `-fields`, `-format tsv` writes a header `event` and one entry per row,
-the event column of a trace TSV. `-format tsv` without `-fields` is an error.
+the event list `-alphabet-tsv` reads. `-format tsv` without `-fields` is an error.
 
 ```console
 $ csdfevents -fields -format tsv -only-common examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
@@ -1111,35 +1111,57 @@ predicate.
 [examples/csdftracechk/](./examples/csdftracechk/) shows each check below run on a small specification and its implementations, with what it prints.
 
 `csdftracechk` checks whether an event sequence is a trace of a diagram. The
-sequence is a trace TSV, version 2: its first row is `csdf-trace` and `2`,
-separated by a tab, then a header of the column `event`; every other row is one
-visible event, and `tau` cannot appear. The TSV is read as CSV with a tab
-delimiter, so a field may be quoted to hold a tab or a newline, and blank
-lines are skipped. A reader refuses any other first row: a trace TSV of
-version 1, which has no such row, is written again with it first. Every
-tool that reads or writes a trace TSV (`csdftracechk`, `csdffailurechk`,
+sequence is a trace JSON, one trace per file:
+
+```json
+{
+  "version": 3,
+  "steps": [
+    {"event":"insert?coin"},
+    {"event":"showPurchasable?purchasableProducts"},
+    {"end":true}
+  ]
+}
+```
+
+`version` is 3; a reader refuses any other. `steps` are the visible events
+in order, each `{"event": E}`, `E` the event as [looked
+up](#looking-up-events), and `tau` cannot appear; a trace that terminates
+ends with `{"end": true}`, its `✓` ([termination](#termination)). An unknown
+field is refused. A trace may also state refusals, `"refusals": [{"after":
+K, "events": [...]}, ...]`, as [`csdffailurechk`](#failure-checking) reads
+them, but one that states a refusal is refused here: refusals make
+failures, which `csdffailurechk` checks.
+
+A step may carry `guard`, which the witnesses of the bounded model checker
+are to write: the values of the guards at each step of the run up to its
+event. `tau` lists the `tau` steps before it, each the edge taken,
+`taken`, and the edges out of the same state not taken, `untaken`; then
+come the edge the event's own step takes, `taken`, which an end step does
+not have, an end edge having no guard, and those it does not, `untaken`.
+An edge is `{"edge": I, "conjuncts": [[...], ...]}`, I its index in the
+diagram's list of edges and per conjunct of its guard in order a `true` or
+`false` per leaf of the conjunct's truth structure, in the order
+`csdfircover universe` names them; `[]` for a guard of no conjunct. An edge
+not taken whose event receives fields is listed once per distinct values of
+its guard over the inputs it may receive. A step
+
+```json
+{"event":"a","guard":{"tau":[{"taken":{"edge":0,"conjuncts":[[true,false],[true]]},"untaken":[{"edge":2,"conjuncts":[[false]]}]}],"taken":{"edge":1,"conjuncts":[]}}}
+```
+
+says that the run took the `tau` edge 0, whose guard's first conjunct had
+its first leaf true and its second false and whose second conjunct was
+true, where the edge 2 was not taken, its guard false; then `a` by the edge
+1, of no guard. `csdftracechk`, `csdffailurechk` and `csdfircover traces`
+read `guard` and do not use it.
+
+Every tool that reads or writes a trace (`csdftracechk`, `csdffailurechk`,
 `csdfircover traces`, `csdftracesamp`, `csdfrefusals` and the witnesses of
-the bounded model checker) reads and writes version 2. A trace TSV may
-also have a column `guard`, which the witnesses of the bounded model checker
-write: per event, the values of the guards at each step of the run up to
-it, the `tau` steps before it and then its own, separated by single spaces.
-A step is the edge taken, then the edges out of the same state not taken,
-separated by `;`: an edge `I=C`, I its index in the diagram's list of
-edges and C its guard's conjuncts in order, separated by `,`, each a `T` or
-an `F` per leaf of the conjunct's truth structure in the order `csdfircover
-universe` names them, or `-` for a guard of no conjunct; an end edge taken,
-which has no guard, is `✓`. An edge not taken whose event receives fields
-is written once per distinct values of its guard over the inputs it may
-receive. An empty cell gives no values, and a row of no
-event has none. A cell `0=TF,T;2=F 1=-` on the row of `a` says that the run
-took the `tau` edge 0, whose guard's first conjunct had its first leaf true
-and its second false and whose second conjunct was true, where the edge 2
-was not taken, its guard false; then `a` by the edge 1, of no guard.
-`csdftracechk`, `csdffailurechk` and `csdfircover traces` read the column
-and do not use it. A TSV may have a column `refuse` too, as
-[`csdffailurechk`](#failure-checking) reads it, but one that states a
-refusal in it is refused: refusals make failures, which `csdffailurechk`
-checks. Any number of such files may be given after the diagram, and the
+the bounded model checker) reads and writes this JSON. A trace TSV, which
+earlier releases read, is refused with a pointer to
+[`csdftraceconv`](#converting-a-trace-tsv), which writes it as a trace
+JSON. Any number of such files may be given after the diagram, and the
 diagram may be `-` for standard input. When there are too many traces for the
 command line, list their paths in a TSV whose header is the single column `path`
 and pass it with `-traces`; the listed traces are added to those given as
@@ -1153,12 +1175,12 @@ take an empty list alike: the former writes no file and lists none, the
 latter prints nothing.
 
 ```console
-$ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
-$ csdftracechk examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
-$ csdftracechk -expect absent examples/csdfparallel/vending_machine.puml outside.tsv
-$ csdftracechk -require no-internal-refusal examples/csdfparallel/vending_machine.puml trace.tsv
-$ csdfparallel -sync 'insert' a.puml b.puml | csdftracechk - trace.tsv
-$ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
+$ csdftracechk examples/csdfparallel/vending_machine.puml trace.json
+$ csdftracechk examples/csdfparallel/vending_machine.puml trace1.json trace2.json
+$ csdftracechk -expect absent examples/csdfparallel/vending_machine.puml outside.json
+$ csdftracechk -require no-internal-refusal examples/csdfparallel/vending_machine.puml trace.json
+$ csdfparallel -sync 'insert' a.puml b.puml | csdftracechk - trace.json
+$ (echo path; find traces -name '*.json') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
 ```
 
 A sequence is a trace of the diagram when some run performs it. The check
@@ -1234,7 +1256,7 @@ Otherwise it says `REFUSAL POSSIBLE when every guard is true`, and the exit
 status stays 0. A nondeterministic diagram thus has traces this option
 fails. For a diagram that does not diverge, the requirement, in obligation and
 verdict, is `csdftracechk` on `π` together with `csdffailurechk -expect
-absent` on each failure `(s_i, {a_(i+1)})` given in a TSV of its own. The
+absent` on each failure `(s_i, {a_(i+1)})` given in a file of its own. The
 option cannot be combined with `-expect absent`.
 
 ### Looking up events
@@ -1251,7 +1273,9 @@ A log in another notation is normalised to this one beforehand. A trace whose
 fields were stripped (`insert`, `choose`) gets them back from `csdfevents
 -fields`, joined on the channel, its rows kept in order by `rowid`. Only a
 channel with a single event shape is restored; an event of a channel with
-several shapes is left as written, so `csdftracechk` rejects it.
+several shapes is left as written, so `csdftracechk` rejects it. The
+column `event` the join writes is a trace TSV of version 1, which
+[`csdftraceconv`](#converting-a-trace-tsv) writes as a trace JSON.
 
 ```console
 $ csdfevents -fields -format tsv examples/csdfparallel/vending_machine.puml > events.tsv
@@ -1262,7 +1286,8 @@ $ qhs -t -H -T -O 'select max(event) as event,
 $ qhs -t -H -T -O 'select coalesce(s.event, t.event) as event
     from stripped.tsv t left join shapes.tsv s on s.channel = t.event
     order by t.rowid' > trace.tsv
-$ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
+$ csdftraceconv trace.tsv > trace.json
+$ csdftracechk examples/csdfparallel/vending_machine.puml trace.json
 ```
 
 A trace event matching several edges is nondeterminism: one branch going on
@@ -1274,49 +1299,69 @@ An end edge `q --> [*]` is an edge from `q` on termination, written `✓` in a
 trace, after which nothing happens. It has no guard, and `q` has no other
 edge out (see `docs/CLAUSE_DESIGN.md`), so `q` refuses every
 visible event and accepts `✓`, and every other stable state refuses `✓`.
-`✓` may only be the last event of a trace, and `[*]` is no event: a TSV
-with either elsewhere is refused. A trace ending in `✓` is one of the
+`✓`, the step `{"end": true}`, may only be the last of a trace, and `[*]`
+is no event: a trace with either elsewhere is refused, and so is an event
+`"✓"`. A trace ending in `✓` is one of the
 diagram when some run takes an end edge last; a report writes that step as
 the end edge drawn, `q --> [*]`, and names no state after it. Every tool
 reading trace events reads `✓` this way.
+
+### Converting a trace TSV
+
+Earlier releases read a trace as a TSV: version 2 starts with the row
+`csdf-trace` `2`, version 1 with its header, the column `event`, then
+`refuse` and `guard`, if any. `csdftraceconv` writes such a TSV as the
+trace JSON every tool reads now, to standard output: its events as they
+are, `✓` as the end step, each refusal with the number of events before
+it, and each guard cell as the `guard` of its step.
+
+```console
+$ csdftraceconv trace.tsv > trace.json
+$ for f in traces/*.tsv; do csdftraceconv "$f" > "${f%.tsv}.json"; done
+```
 
 ## Failure checking
 
 See [examples/csdftracechk/](./examples/csdftracechk/) for the checks below run and their outputs.
 
 `csdffailurechk` checks whether stable failures are failures of a diagram. It
-reads the TSV `csdftracechk` reads with the column `refuse` beside `event`, in
-either order. Every row is one visible event, then the events, separated by
-single spaces, the diagram refuses after the trace up to and including that
-event. A row whose event is empty states a refusal without a new event, so
-its `refuse` may not be empty; that is how a refusal before the first event is
-written. A refused event is written without spaces, so an event whose value
-holds a space cannot be listed in `refuse`, and `tau` cannot appear in either
-column. A refusal may hold `✓` ([termination](#termination)). A TSV is a set of failures sharing the prefixes of its trace: each row
-with a refusal states one failure `(s_i, X_i)`, `s_i` the events up to it and
-`X_i` its refusal, and each is checked on its own. The diagram may make each
-along a run of its own; this is not the refusal-testing reading in which one
-run makes them all. A TSV with no refusal is refused, since a failure needs
-one; a trace alone is `csdftracechk`'s. Events are [looked up](#looking-up-events), and `-traces` and `-expect` are those of
-`csdftracechk`.
+reads the trace JSON `csdftracechk` reads with its `refusals`: each is
+`{"after": K, "events": [...]}`, the events the diagram refuses after the
+first K events of the trace, from 0 to their number; K = 0 is a refusal
+before the first event. Its events are written as the trace's are, spaces
+and all, and `tau` cannot appear in either. A refusal may hold `✓`
+([termination](#termination)). A trace JSON is a set of failures sharing
+the prefixes of its trace: each refusal states one failure `(s_K, X)`,
+`s_K` the first K events and `X` its events, and each is checked on its
+own. The diagram may make each along a run of its own; this is not the
+refusal-testing reading in which one run makes them all. A trace with no
+refusal is refused, since a failure needs one; a trace alone is
+`csdftracechk`'s. Events are [looked up](#looking-up-events), and `-traces`
+and `-expect` are those of `csdftracechk`.
 
 ```console
-$ csdffailurechk examples/csdfparallel/vending_machine.puml failures.tsv
-$ csdffailurechk -expect absent impl.puml outside.tsv
+$ csdffailurechk examples/csdfparallel/vending_machine.puml failures.json
+$ csdffailurechk -expect absent impl.puml outside.json
 ```
 
-```tsv
-csdf-trace	2
-event	refuse
-	2
-1	2
+```json
+{
+  "version": 3,
+  "refusals": [
+    {"after":0,"events":["2"]},
+    {"after":1,"events":["2"]}
+  ],
+  "steps": [
+    {"event":"1"}
+  ]
+}
 ```
 
 The trace is checked as `csdftracechk` checks it. A refusal is checked at the
 states the diagram may be in after its prefix (`tau` steps after the last
 event included). A state refuses its events iff every blocker out of it is
 disabled: every `tau` edge, which would make it unstable, and every edge for
-one of its events. The TSV above states two failures of `A --> B : 1`,
+one of its events. The trace above states two failures of `A --> B : 1`,
 `A --> C : 1`, `C --> D : 2`: `A` refuses `2`, and so does `B`. Each refusal
 is listed with every path to a state with no blocker that has neither a guard
 nor a post, the blockers out of the state reached, and the obligation that
@@ -1335,16 +1380,16 @@ a blocker with neither a guard nor a post, which is taken as enabled, is the
 refusal reported as rejected, and the tool exits 1: a false guard only
 removes states, so the diagram cannot make it whatever its clauses.
 
-Under `-expect absent` a TSV is expected not to be among the failures: its
+Under `-expect absent` a trace JSON is expected not to be among the failures: its
 trace is no trace of the diagram, or some of its failures is no failure of
-it. A rejected TSV is reported as `ABSENT`. One whose obligations simplify
+it. A rejected one is reported as `ABSENT`. One whose obligations simplify
 to true, as when no clause lies along some run and some path to each
 refusal, is present whatever the clauses; it is reported as `PRESENT`, and
 the tool exits 1. Any other is reported as `PRESENT when every guard is
 true`, or as `REFUSAL NOT SHOWN`, with the condition under which it is absent
 after all, `Absent iff:` the obligation of its runs or of some refusal fails;
 the exit status stays 0. To expect each failure absent on its own, give each
-in a TSV of its own.
+in a file of its own.
 
 ### Checking stable-failures refinement by hand
 
@@ -1356,14 +1401,14 @@ specification and every failure of the implementation is a failure of the
 specification. `csdfrefinement` states that as one proof obligation;
 `csdftracechk` and `csdffailurechk` check it one sample at a time.
 Exploratory checking takes samples observed of the implementation, such as a
-log turned into a TSV, and checks that the specification has them. Planned
+log turned into trace JSONs, and checks that the specification has them. Planned
 checking takes samples outside the specification and checks that the
 implementation does not have them:
 
 |          | exploratory                                                                                                                                                     | planned                                                                                                                                                                                                      |
 |----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| traces   | `csdftracechk spec.puml impl-traces/*.tsv`<br>`csdftracesamp -o t impl.puml \| csdftracechk -traces - spec.puml`                                                | `csdftracechk -expect absent impl.puml outside-traces/*.tsv`<br>`csdftracesamp -complement -o n spec.puml \| csdftracechk -expect absent -traces - impl.puml`                                                |
-| failures | `csdffailurechk spec.puml impl-failures/*.tsv`<br>`csdftracesamp -o t impl.puml \| csdfrefusals -o f -traces - impl.puml \| csdffailurechk -traces - spec.puml` | `csdffailurechk -expect absent impl.puml outside-failures/*.tsv`<br>`csdftracesamp -o t spec.puml \| csdfrefusals -complement -o m -traces - spec.puml \| csdffailurechk -expect absent -traces - impl.puml` |
+| traces   | `csdftracechk spec.puml impl-traces/*.json`<br>`csdftracesamp -o t impl.puml \| csdftracechk -traces - spec.puml`                                                | `csdftracechk -expect absent impl.puml outside-traces/*.json`<br>`csdftracesamp -complement -o n spec.puml \| csdftracechk -expect absent -traces - impl.puml`                                                |
+| failures | `csdffailurechk spec.puml impl-failures/*.json`<br>`csdftracesamp -o t impl.puml \| csdfrefusals -o f -traces - impl.puml \| csdffailurechk -traces - spec.puml` | `csdffailurechk -expect absent impl.puml outside-failures/*.json`<br>`csdftracesamp -o t spec.puml \| csdfrefusals -complement -o m -traces - spec.puml \| csdffailurechk -expect absent -traces - impl.puml` |
 
 [Trace sampling](#trace-sampling) draws the samples of the traces row: of a
 diagram, or with `-complement` the non-traces after them.
@@ -1397,11 +1442,11 @@ $ csdftracesamp -o DIR [options] [diagram.puml|diagram.png|-]
 ```
 
 Each sample is written into `DIR`, created if missing and required to be
-empty, as a trace TSV `t000001.tsv`, `t000002.tsv`, … in the order it is
-found: the row `csdf-trace` `2`, the header `event`, then one event per row. An event stands for the
+empty, as a trace JSON `t000001.json`, `t000002.json`, … in the order it is
+found, a step per event. An event stands for the
 edges of its shape, its channel with a field of each direction in order, and
 is spelled after the first such edge, its fields named as `csdfevents
--fields` names them (`insert?coin`). The empty trace is a sample too, a TSV of the header alone.
+-fields` names them (`insert?coin`). The empty trace is a sample too, a trace of no step.
 Standard output is a TSV with the header `path` listing the files, which
 `csdftracechk -traces` reads. Writing stops quietly, with exit status 0, when
 standard output is closed, as by `head`. The diagram may be `-` or absent for
@@ -1410,16 +1455,19 @@ standard input.
 ```console
 $ csdftracesamp -o t -distinct stateset examples/csdfparallel/vending_machine.puml
 path
-t/t000001.tsv
-t/t000002.tsv
-t/t000003.tsv
-t/t000004.tsv
-$ cat t/t000004.tsv
-csdf-trace	2
-event
-insert?coin
-showPurchasable?purchasableProducts
-choose?product
+t/t000001.json
+t/t000002.json
+t/t000003.json
+t/t000004.json
+$ cat t/t000004.json
+{
+  "version": 3,
+  "steps": [
+    {"event":"insert?coin"},
+    {"event":"showPurchasable?purchasableProducts"},
+    {"event":"choose?product"}
+  ]
+}
 ```
 
 - `-strategy`: which traces are visited and in which order. `bfs` (the
@@ -1484,18 +1532,18 @@ $ csdftracesamp -o r -strategy random -count 20 -seed 1 examples/csdfparallel/ve
 
 The failure samples of [examples/csdftracechk/](./examples/csdftracechk/) were written by the commands below.
 
-`csdfrefusals` writes the refusals of a diagram after each trace, as failure
-TSVs for `csdffailurechk`. The diagram is read as `csdffailurechk` reads it,
+`csdfrefusals` writes the refusals of a diagram after each trace, as trace
+JSONs stating them for `csdffailurechk`. The diagram is read as `csdffailurechk` reads it,
 with every guard true: `tau` steps are silent, a state is stable when it has
 no `tau` edge, and a trace event or an element of the alphabet is performed by
 the edges whose event it is ([looked up](#looking-up-events)). No obligation is stated here; whether the
 diagram makes a refusal in fact is `csdffailurechk`'s business.
 
 ```console
-$ csdfrefusals -o DIR [options] <diagram.puml|diagram.png|-> [trace.tsv ...]
+$ csdfrefusals -o DIR [options] <diagram.puml|diagram.png|-> [trace.json ...]
 ```
 
-A trace is a trace TSV with no refusal, given as an argument or listed by
+A trace is a trace JSON with no refusal, given as an argument or listed by
 `-traces` as `csdftracechk -traces` takes it. One stating refusals, or that no
 run performs even with every guard true, is refused with exit status 1, naming
 the file, before anything is written. After a trace `s` the diagram may be in
@@ -1513,9 +1561,8 @@ alphabet it has no edge for. For each trace, in order:
   files written per trace (0, the default, for no bound), and standard error
   says when it cut a trace short.
 
-A file states the trace and, on its last event's row (a row of no event for
-the empty trace), the set in the column `refuse`, its elements separated by
-single spaces, in the order of the alphabet. The sets of a trace are sorted by
+A file states the trace and, after all its events, the set as its one
+refusal, its elements in the order of the alphabet. The sets of a trace are sorted by
 the positions of their elements in the alphabet. Standard error says why a
 trace has no file: the empty set, which cannot be written, is its only set
 (every state of `Q` accepts the whole alphabet, or under `-complement` `Q` is
@@ -1526,21 +1573,26 @@ empty, and `csdffailurechk -traces` checks nothing.
 The alphabet is the diagram's events, an event per shape named as `csdfevents
 -fields` names them, then `✓`, which only a state with an end edge accepts
 ([termination](#termination)), unless `-alphabet 'a;b'` or `-alphabet-tsv
-FILE` gives it, as `csdftracesamp` takes them. An element holding a space
-cannot be listed in a `refuse` cell and is refused.
+FILE` gives it, as `csdftracesamp` takes them.
 
 Files go into `DIR`, created if missing and required to be empty, as
-`t000001.tsv`, `t000002.tsv`, … across the traces; standard output is a TSV
+`t000001.json`, `t000002.json`, … across the traces; standard output is a TSV
 with the header `path` listing them, which `csdffailurechk -traces` reads.
 
 ```console
-$ csdfrefusals -o f examples/csdfparallel/vending_machine.puml t/t000002.tsv
+$ csdfrefusals -o f examples/csdfparallel/vending_machine.puml t/t000002.json
 path
-f/t000001.tsv
-$ cat f/t000001.tsv
-csdf-trace	2
-event	refuse
-insert?coin	choose?product drop?product insert?coin showAvailable!availableProducts2 ✓
+f/t000001.json
+$ cat f/t000001.json
+{
+  "version": 3,
+  "refusals": [
+    {"after":1,"events":["choose?product","drop?product","insert?coin","showAvailable!availableProducts2","✓"]}
+  ],
+  "steps": [
+    {"event":"insert?coin"}
+  ]
+}
 ```
 
 The files feed the failures row of
@@ -1729,7 +1781,7 @@ column, and their IDs are written to standard error. A state an edge names but
 the diagram never declares has no name and no state variables to tabulate, so
 it is an error. An event spelled
 `state`, `name` or `✓` would be read as the column of that name, so in TSV it
-is an error, and so is one spelled `[*]`, as in trace TSVs. For a promotion, tabulate the local diagrams: the expansion is one state
+is an error, and so is one spelled `[*]`, as in traces. For a promotion, tabulate the local diagrams: the expansion is one state
 with a self-loop per local edge.
 
 ## Selecting test cases
@@ -1834,9 +1886,9 @@ order of exploration, alike with any `--jobs`. A witness of a `tau` edge
 goes on to the visible event or `✓` that first follows it after `tau`
 steps alone, since `csdfircover traces` counts no step after a trace's
 last event. It writes
-them under DIR, new or empty, as trace TSVs (version 2) of the column `event`:
-`start.tsv`, the empty trace, `edge-I.tsv` for the edge of index I of the
-IR and `end-S.tsv` for the end at the state S, and prints their paths as a
+them under DIR, new or empty, as trace JSONs:
+`start.json`, the empty trace, `edge-I.json` for the edge of index I of the
+IR and `end-S.json` for the end at the state S, and prints their paths as a
 TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
 An event is written as `csdftracechk` reads it, `channel?v!w`, with the
 value of each field; a value an event cannot hold, holding `?` or `!`, is

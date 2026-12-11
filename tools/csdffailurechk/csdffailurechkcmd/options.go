@@ -19,26 +19,19 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdffailurechk [options] <diagram.puml|diagram.png|-> [failures.tsv ...]
+			fmt.Fprintf(w, `Usage: csdffailurechk [options] <diagram.puml|diagram.png|-> [failures.json ...]
 
 Checks whether stable failures are failures of the Composable State Diagram,
-and writes a Markdown report to standard output. A TSV states a trace and
-failures sharing its prefixes, a trace TSV of version 2: its first row
-"csdf-trace" and "2", then its header, the column "event" and, in
-either order, the column "refuse"; every other row is one visible event,
-then the events, separated by single spaces, the diagram refuses after the
-trace up to and including that event. Each row with a refusal states one
-failure (s_i, X_i), s_i the events up to it and X_i its refusal, and each
-is checked on its own: the diagram may make each along a run of its own,
-which is not the refusal-testing reading in which one run makes them all.
-A row whose event is empty states a refusal without a new event, so its
-refuse may not be empty; that is how a refusal before the first event is
-written. A refused event is written without spaces, so an event whose value
-holds a space cannot be listed in refuse. A TSV with no refusal is refused,
-since a failure needs one: a trace alone is csdftracechk's to check. The TSV
-is read as CSV with a tab delimiter, so a field may be quoted to hold a tab
-or a newline, and blank lines are skipped. The internal event "tau" cannot
-appear in either column.
+and writes a Markdown report to standard output. A trace JSON, as
+csdftracechk reads it, states a trace and failures sharing its prefixes in
+its "refusals": each {"after": K, "events": [...]}, the events the diagram
+refuses after the first K events of the trace, K from 0 to their number.
+Each refusal states one failure (s_K, X), s_K the first K events and X its
+events, and each is checked on its own: the diagram may make each along a
+run of its own, which is not the refusal-testing reading in which one run
+makes them all. A trace with no refusal is refused, since a failure needs
+one: a trace alone is csdftracechk's to check. The internal event "tau"
+cannot appear in either.
 
 An end edge q --> [*] is an edge from q on termination, written ✓ in a
 trace, after which nothing happens: q, which has no other edge out,
@@ -98,8 +91,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdffailurechk examples/csdfparallel/vending_machine.puml failures.tsv
-  $ csdffailurechk -expect absent impl.puml outside.tsv
+  $ csdffailurechk examples/csdfparallel/vending_machine.puml failures.json
+  $ csdffailurechk -expect absent impl.puml outside.json
   $ (echo path; find failures -name '*.tsv') | csdffailurechk -traces - examples/csdfparallel/vending_machine.puml
 
 See examples/csdftracechk/ for a specification, implementations of it, the
