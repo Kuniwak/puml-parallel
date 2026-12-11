@@ -300,6 +300,43 @@ func statsShaped(t *testing.T, report string) map[string]any {
 	return r
 }
 
+// defsOf are the files of c's DEFS in Go.
+func defsOf(t *testing.T, c testCase) []string {
+	t.Helper()
+	defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return defs
+}
+
+// emittedBuilt is the directory and the executable of the model
+// csdfglue-go emits of c, built by b.
+func emittedBuilt(t *testing.T, b compile.Builder, c testCase) (string, string) {
+	t.Helper()
+	request, err := json.Marshal(map[string]json.RawMessage{"op": json.RawMessage(`"emit"`), "diagram": c.diagram, "checks": c.checks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answer struct {
+		Files map[string]string `json:"files"`
+		Error string            `json:"error"`
+	}
+	if err := json.Unmarshal(goglue.NewEmitting(defsOf(t, c), nil, func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(t.Context(), in) }).Answer(request), &answer); err != nil || answer.Error != "" {
+		t.Fatalf("emit: %v %s", err, answer.Error)
+	}
+	files := map[string][]byte{}
+	for p, text := range answer.Files {
+		files[p] = []byte(text)
+	}
+	dir := t.TempDir()
+	exe, err := b.BuildEmitted(t.Context(), dir, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir, exe
+}
+
 func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
@@ -307,21 +344,9 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 			t.Parallel()
 			// Setup
 			b := compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
-			defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			request, err := json.Marshal(map[string]json.RawMessage{"op": json.RawMessage(`"emit"`), "diagram": c.diagram, "checks": c.checks})
-			if err != nil {
-				t.Fatal(err)
-			}
-			var answer struct {
-				Files map[string]string `json:"files"`
-				Error string            `json:"error"`
-			}
 			if refused, ok := refusedShapes[c.name]; ok {
 				// Execute
-				_, err := b.Emit(t.Context(), compile.EmitInputs{Diagram: c.diagram, Defs: defs, Checks: c.checks})
+				_, err := b.Emit(t.Context(), compile.EmitInputs{Diagram: c.diagram, Defs: defsOf(t, c), Checks: c.checks})
 
 				// Verify
 				var shape *compile.ShapeError
@@ -330,18 +355,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 				}
 				return
 			}
-			if err := json.Unmarshal(goglue.NewEmitting(defs, nil, func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(t.Context(), in) }).Answer(request), &answer); err != nil || answer.Error != "" {
-				t.Fatalf("emit: %v %s", err, answer.Error)
-			}
-			files := map[string][]byte{}
-			for p, text := range answer.Files {
-				files[p] = []byte(text)
-			}
-			dir := t.TempDir()
-			exe, err := b.BuildEmitted(t.Context(), dir, files)
-			if err != nil {
-				t.Fatal(err)
-			}
+			dir, exe := emittedBuilt(t, b, c)
 
 			if refusal, ok := refusedByDriver[c.name]; ok {
 				// Execute
