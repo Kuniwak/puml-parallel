@@ -24,10 +24,17 @@ const Summary = "Runs the proof glue of Lean, answering defs and define with its
 // given.
 type Options = tools.DefsOptions
 
-// NewCommandFunc composes csdfglue-lean's command function,
-// for its main package, csdfhelp's registry and the tests.
+// NewCommandFunc composes csdfglue-lean's command function, for its main
+// package and csdfhelp's registry: the Lean glue is the leanglue on the
+// PATH.
 func NewCommandFunc() cli.CommandFunc {
-	return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	return NewCommandFuncFinding(gluelaunch.OnPath(leanglue.Command))
+}
+
+// NewCommandFuncFinding is the command function finding the Lean glue by
+// find.
+func NewCommandFuncFinding(find gluelaunch.Find) cli.CommandFunc {
+	return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc(find))
 }
 
 // NewParseOptionsFunc parses the command's options.
@@ -63,12 +70,11 @@ that cannot be read, is refused with exit 2 before hello is answered.
 
 The glue is a program of Lean 4, not of this binary: build it with
 `+"`lake build`"+` in csdf/bmc/leanglue of a checkout of this repository, which
-writes .lake/build/bin/leanglue, and name it with $%s, a path or a
-name on the PATH, else leanglue on the PATH. It parses atoms under the Init
+writes .lake/build/bin/leanglue, and put it on the PATH as %s. It parses atoms under the Init
 of the toolchain it was built with, or of $LEAN_SYSROOT.
 
 Options:
-`, Name, leanglue.Choice.Variable)
+`, Name, leanglue.Command)
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
@@ -83,10 +89,10 @@ Examples:
 	}
 }
 
-// NewMainFunc runs the Lean glue on the standard streams, its exit status
-// the glue's; a glue that cannot be found or started exits 2, as one
-// failing before hello does.
-func NewMainFunc() cli.MainFunc[*Options] {
+// NewMainFunc runs the Lean glue find finds on the standard streams, its
+// exit status the glue's; a glue that cannot be found or started exits 2,
+// as one failing before hello does.
+func NewMainFunc(find gluelaunch.Find) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -98,7 +104,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if tools.Convention(leanglue.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		glue, err := gluelaunch.Command(leanglue.Choice, inout.Env)
+		glue, err := find()
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v; build the Lean glue with lake build in csdf/bmc/leanglue (%s -h)", Name, err, Name)}
 		}

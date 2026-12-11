@@ -13,16 +13,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
-// ConeAnnotation is the name of the annotation Coned writes
-// (core.Diagram.Annotations): {"removed": [the variables it removed]}.
-const ConeAnnotation = "csdfircone"
-
 // Coned is the diagram's JSON raw, as csdfpromote -format json prints it,
 // without the state variables outside the cone of influence of checks
-// (LeftOut), the pass csdfircone: each is removed from the states holding
+// (LeftOut), the pass csdfirbmcshrink -cone: each is removed from the states holding
 // it, with the conjuncts of the posts giving it a value, an equality of
 // it after the step to a term, a frame or an update of it, and the
-// annotation ConeAnnotation lists them, in order. Every other part of
+// annotation Annotation lists them, in order. Every other part of
 // raw, a key this release does not read among them, is written as it is
 // read. An equality gives one value, so the steps a post allows are those
 // it allowed; any other conjunct giving a removed variable could allow
@@ -40,11 +36,7 @@ func Coned(source io.Reader, checks glue.Checks) ([]byte, error) {
 }
 
 func coned(raw []byte, checks glue.Checks) ([]byte, error) {
-	var doc core.DiagramDoc
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		return nil, err
-	}
-	d, err := doc.Diagram()
+	d, err := core.ReadDiagramLenient(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +88,7 @@ func coned(raw []byte, checks glue.Checks) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return core.Annotate(bytes.NewReader(out), ConeAnnotation, map[string]any{"removed": append([]string{}, removed...)})
+	return core.Annotate(bytes.NewReader(out), Annotation, map[string]any{"removed": append([]string{}, removed...)})
 }
 
 // removeVars removes the variables of gone from the vars of each state of
@@ -197,4 +189,12 @@ func givenOne(c clause.Formula) (string, bool) {
 		}
 	}
 	return f.Name, true
+}
+
+func setOf(names []string) map[string]bool {
+	out := make(map[string]bool, len(names))
+	for _, n := range names {
+		out[n] = true
+	}
+	return out
 }

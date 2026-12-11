@@ -12,7 +12,7 @@ const DefaultMaxStates = 100_000
 // invariant, the states with no way out that a value beyond a sample
 // gives one, and the steps whose guard held but whose post admitted no
 // successor; the variables the cone of influence left out, in order;
-// and, with explore.Options.Stats, what each edge took, the most valuations
+// and, with --stats, what each edge took, the most valuations
 // checked first, then in the diagram's order.
 type Result struct {
 	States       int

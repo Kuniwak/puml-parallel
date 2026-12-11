@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
@@ -86,18 +85,5 @@ func TestEachReductionRefusesAPropertyReadingAnyNameWithUnknownReadsError(t *tes
 				}
 			})
 		}
-	}
-}
-
-func TestABindingLeavesOutTheVariablesLeftOut(t *testing.T) {
-	// Setup
-	w := &walk{checks: glue.Checks{Ghosts: []glue.Ghost{{Name: "g"}}}}
-
-	// Execute
-	got := w.binding(map[string]*value.Value{"memo": value.LeftOut, "n": value.Int(1)}, []*value.Value{value.Int(0)})
-
-	// Assert
-	if d := cmp.Diff(glue.Binding{"g": value.Int(0), "n": value.Int(1)}, got, cmp.Comparer(value.Equal)); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
 	}
 }

@@ -73,7 +73,7 @@ func (g *Lazy) Close() error {
 
 // Reads are what the updates of the ghosts and the invariants of the
 // checks data read, as the glue says: what a pass over CSDF-IR keeps for
-// the properties (csdfircone, csdfirpor). Checks data of no ghost and no
+// the properties (csdfirbmcshrink -cone, csdfirbmcshrink -por). Checks data of no ghost and no
 // invariant asks no glue and reads nothing.
 func (g *Lazy) Reads() (glue.Checks, error) {
 	if !g.properties {

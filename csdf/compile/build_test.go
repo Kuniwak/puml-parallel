@@ -88,14 +88,14 @@ func exampleExecutable(t testing.TB) string {
 	return shared.exe
 }
 
-func TestBuildCompilesAnExecutableThatWalksTheDiagram(t *testing.T) {
+func TestBuildCompilesAnExecutableThatAnswersNext(t *testing.T) {
 	// Execute
 	exe := exampleExecutable(t)
 
 	// Assert
-	out, _ := exec.Command(exe, exampleDiagram).Output()
-	if !strings.HasPrefix(string(out), "states: 2830\n") {
-		t.Errorf("the executable printed %q", out)
+	out, err := exec.Command(exe, "next", exampleDiagram, "--initial").Output()
+	if err != nil || string(out) != `{"candidates": [{"params": {}, "values": [4, 0, 0]}]}`+"\n" {
+		t.Errorf("the executable printed %q, %v", out, err)
 	}
 }
 
@@ -147,10 +147,7 @@ func TestBuildLeavesAnAtomENVIRONMENTDeclaresToTheEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, _ := exec.Command(exe, diagram).Output()
-	if !strings.HasPrefix(string(out), "states: 2830\n") {
-		t.Errorf("the executable printed %q", out)
-	}
+	nextAgrees(t, exe, diagram)
 }
 
 func TestBuildCompilesWebAssemblyWhenAskedApartFromTheExecutable(t *testing.T) {

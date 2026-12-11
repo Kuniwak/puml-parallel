@@ -33,8 +33,8 @@ type Options struct {
 
 // ErrNotRenaming is Run refusing Symmetry of a model that renames nothing
 // (model.Labels.Symmetric): of an emitted model, one whose diagram the
-// pass csdfirsym did not annotate.
-var ErrNotRenaming = errors.New("--symmetry: the model's diagram is not annotated with its symmetry; annotate it first with csdfirsym CHECKS < DIAGRAM.json")
+// pass csdfirbmcshrink -symmetry did not annotate.
+var ErrNotRenaming = errors.New("--symmetry: the model's diagram is not annotated with its symmetry; annotate it first with csdfirbmcshrink -symmetry CHECKS < DIAGRAM.json")
 
 // ErrNotCounting is Run refusing Stats of a model that counts nothing
 // (model.Labels.Counting).
@@ -55,7 +55,7 @@ func (o Options) Reductions() []string {
 
 // ErrNotAnnotated is Run refusing POR of a model whose diagram no pass
 // annotated with its independence.
-var ErrNotAnnotated = errors.New("--por: the model's diagram is not annotated with the independence of its instances; annotate it first with csdfirpor CHECKS < DIAGRAM.json")
+var ErrNotAnnotated = errors.New("--por: the model's diagram is not annotated with the independence of its instances; annotate it first with csdfirbmcshrink -por CHECKS < DIAGRAM.json")
 
 // Run explores the model m breadth first within o.MaxStates states,
 // o.Jobs at once (check.Explore), asking its parts with ctx. It refuses

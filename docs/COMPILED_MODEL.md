@@ -10,7 +10,9 @@ Context
 -------
 
 docs/GLUE_COMMANDS.md, Emitted models, decides that a glue's `emit`
-compiles the diagram's transitions, its input functions (`CSDF-INPUTS`)
+compiles the diagram's transitions, its input functions (`CSDF-INPUTS`
+today, found by name from the channel after S7′ of
+docs/NEXT_STATE_FUNCTIONS.md)
 and the checks data into a native package of its language, which nothing
 of the diagram or of the checks data is read by at run time, with no
 table of types global to the process. The model it gives, csdf/bmc/model
@@ -160,10 +162,10 @@ Each part comes from a requirement:
 | `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_COMMANDS.md, step 7) |
 | `Witness` | telling a sample's bound from a deadlock (Emitted models, beyond the sample) |
 | `Edges` | the witness search and `--stats`, by index; the source line of a finding |
-| `Removed` | the report of `csdfircone`'s pass (Emitted models, removed) |
-| `Independent` | `--por`, of `csdfirpor`'s pass (Emitted models, independent) |
+| `Removed` | the report of `csdfirbmcshrink -cone`'s pass (Emitted models, removed) |
+| `Independent` | `--por`, of `csdfirbmcshrink -por`'s pass (Emitted models, independent) |
 | `Identity` | resuming a dump only against its model |
-| `Symmetric` | `--symmetry`, of `csdfirsym`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirsym`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
+| `Symmetric` | `--symmetry`, of `csdfirbmcshrink -symmetry`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirbmcshrink -symmetry`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
 | `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
 
 What a display shows of an edge, its label and its clauses, is not a
@@ -251,26 +253,27 @@ it, `τ` and `✓` among them; a labelled transition is
 
 **The IR read.** `emit` reads the diagram's IR with `post_mode`, a
 required field, and chooses the mode of each post by it alone, never by
-the shape of a clause. In next-state-function mode an edge's post is
-
-```
-{"kind": "apply", "post": ATOM, "out": [{"var": TERM, "key": KEY}, ...], "unchanged": [...], "copies": [...], "reads": [...]}
-```
-
-(docs/NEXT_STATE_FUNCTIONS.md): the function's atom, the variable of the
-target each out key gives, and the hints. An omitted post is
+the shape of a clause. In next-state-function mode an edge's post is,
+until S0′ of docs/NEXT_STATE_FUNCTIONS.md, the internal `apply` (its
+atom, `out` keys and hints); from S0′ it is the edge's atom itself,
+called as a transition function, and the hints are data of the edge
+(#651). An omitted post is
 the identity on the target's variables (`core.Diagram.Identity`), which
-`emit` writes as code and for which no stub is generated. Composed
-terms around `@apply` (`@join`, `@hide`, `@promote`, `@create`,
-`@remove`) arrive with S2 and S6 of docs/NEXT_STATE_FUNCTIONS.md; until
-then, writing the transitions as code refuses an edge holding one, by
-its shape, as it refuses every edge of a shape not yet written
-(docs/GLUE_COMMANDS.md, Implementation order, step 6).
+`emit` writes as code and for which no stub is generated. The composed
+terms (`join`, `promote`, `create`, `remove`), functions of the glue's
+language over posts returning lists of states, arrive with S2′ and S6′
+of docs/NEXT_STATE_FUNCTIONS.md; until then, writing the transitions as
+code refuses an edge holding one, by its shape, as it refuses every edge
+of a shape not yet written (docs/GLUE_COMMANDS.md, Implementation order,
+step 6).
 
 **Preconditions.** The hints of a next-state function,
 `CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES` and `CSDF-HINT-READS`, are
-checked on every call, and so is each record returned holding exactly
-the out keys k1 … kn. A breach stops the check: it is not a result
+checked on every call, and so, until S3′, is each record returned
+holding exactly the out keys k1 … kn; from S3′ a post returns states of
+a type generated from the diagram, and a missing or extra variable is a
+static type error where the glue's types state it
+(docs/NEXT_STATE_FUNCTIONS.md, Next-state functions, Its types). A breach stops the check: it is not a result
 dropped, nor a transition not taken. `LabelledTransitions` returns it as
 the typed error
 
@@ -514,8 +517,10 @@ shape of its edge's `post_mode`:
 
 - in next-state-function mode it returns the set of records after the
   step, `[]map[string]*value.Value` (Python: `list[dict]`), each record
-  keyed by the out keys of its `@apply`, which are the record's strings,
-  not necessarily names of variables;
+  keyed by the out keys of its `apply`, until S3′ of
+  docs/NEXT_STATE_FUNCTIONS.md, from which it returns a slice of the
+  state type generated for the edge's target, the Go glue's
+  `type S0 struct { … }` (#651);
 - in predicate mode it is a predicate of the values before and after the
   step, its parameters the atom's holes with the primed ones after
   (`n_` for `n'`), and returns `bool`.
@@ -963,9 +968,6 @@ docs/GLUE_COMMANDS.md:
 - :727-728, and docs/GO_GLUE.md:765-767: `--checkpoint`,
   `--checkpoint-every` and `--resume` leave the options the Go drivers do
   not plan to take.
-- :807-840, Web forms: `web` and `createGlue` answering the protocol are
-  replaced by `build` of the target `wasm`, or the user's build, given to
-  csdfreplweb by `-model-worker DIR`.
 - :842-855: csdfbridge-http relays the model protocol.
 - Migration, "neither does `-evaluator go=csdfglue-go`": holds of every
   request but `emit` and `build` through csdfiremit, which name
@@ -978,9 +980,6 @@ docs/GLUE_COMMANDS.md:
 - :975-976 and :984-985, Consequences: evaluation no longer crosses a
   process boundary for a model; a model just in time is meant for the
   animation and small bounds.
-- :988-989, Consequences, "A web page works with a glue only if that
-  glue provides `web`": the page runs the worker of the built model,
-  which `-model-worker DIR` names.
 
 docs/GLUE_CAPABILITIES.md:
 
@@ -1001,9 +1000,10 @@ docs/GLUE_CAPABILITIES.md:
 
 docs/GO_GLUE.md:
 
-- :603-669, the executable `csdfirbmc-go` and its `next`: removed by the
-  major release (`csdfirbmc go`, Migration); `next` is replaced by the
-  animation driver.
+- :603-669, the executable `csdfirbmc-go` and its `next`: its walk is
+  removed already (#515, step 1.8); `next` is removed by the major
+  release (`csdfirbmc go`, Migration) and replaced by the animation
+  driver.
 - :671-698, WebAssembly by `gocheck.Host`: removed by the major release
   with `-go-defs`; replaced by `cmd/wasm`.
 - :769, "`csdfiremit -evaluator 'csdfglue-go DEFS.go' -o DIR DIAGRAM
@@ -1075,47 +1075,54 @@ Implementation order
    gives the schema the control states, the variables and the channels
    with their types. A diagram of a shape not yet written is refused by
    `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
-   promotion and the independence of instances `csdfirpor` annotates
+   promotion and the independence of instances `csdfirbmcshrink -por` annotates
    (both until step 1.5b), `∃`, `any_value`, the
    builtins of maps and the terms of maps, records and functions of the
    environment; an emitted model counted nothing of what its edges take
    until step 1.5b, so the driver's `--stats` refused it
    (`bmc.ErrNotCounting`);
-   `@apply`, which the IR of #531 gives (`post_mode`), is written by S4
-   of #512, the walk not evaluating it either.
+   a next-state-func post, which the IR of #531 gives (`post_mode`), is
+   written by S4′ of #512, the walk not evaluating it either.
    Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
-   an input function gives of its valuations (`emitted.Given`), the
-   rest of their types, and the guard tests them against the valuations
-   again (`Calls.Gives`, sharing `builtins.InputsHold` with the walk),
-   as a source other than the model's own gives any value. It writes
+   an input function gives of its valuations (`emitted.Given`), the rest
+   of their types, and the guard tests them against the valuations again
+   (`Calls.Gives`, sharing `builtins.InputsHold` with the walk), as a
+   source other than the model's own gives any value. It writes
    promotion: the builtins of maps are decided by csdf/bmc/builtins,
-   which the walk shares; a post's `@frame` with each key it opens put at
-   a state holding no variable or removed is `builtins.Frame`, the walk's
-   general join of frames a duplicate until step 1.8 of #515 removes
-   the walk of csdfirbmc go; and
-   the definitions see an instance as the walk shows it
-   (`value.Visible`, `Calls.Seen`). The independence a pass annotated is
-   written in the diagram (`emitted.Diagram.Independent`), which `--por`
-   reads. An instance put at a state holding variables, and the field
-   `t.f`, stay refused.
+   which the walk shares; a post's `@frame` with each key it opens put
+   at a state or removed is `builtins.Frame`, the walk's general join of
+   frames a duplicate that `csdfirbmc go next` keeps until the animation
+   driver replaces it, the walk of csdfirbmc go removed already (#515, step
+   1.8); an instance put at a state holding variables is the
+   record of its fields, each given by `@eq` or a post's atom of
+   `m'[k].f` or left to the chooser, the walk's assembly of it
+   (`framedChoices`) a duplicate `csdfirbmc go next` keeps likewise; an entry `m[k]` and a
+   field `t.f` are read by a test, a value of a post and the inputs of
+   an input function, as the walk reads them (`builtins.Field`, which
+   the walk shares, of `emitted.Diagram.Observed`): one missing fails a
+   test and gives a post no successor; one missing in the inputs of an
+   input function violates its precondition, the result unspecified (an
+   emitted model answers `emitted.ErrMissing` once the conjuncts reading
+   no field the input functions give held); and the definitions see an
+   instance as the walk shows it (`value.Visible`, `Calls.Seen`). The
+   independence a pass annotated is written in the diagram
+   (`emitted.Diagram.Independent`), which `--por` reads.
    `Counting` counts the work an emitted model does at each edge, in
    csdf/bmc/edgestats, which the walk shares: each tuple of the fields
    tried and offered to the guard, none pruned, the conjuncts of the
    guard evaluated, the guard held, each valuation after the step
-   checked, and what ranged over its type. Each model reports the work it
-   does: the walk's planner solves fields a guard fixes and prunes
-   values the emitted model draws and tests, so their stats may differ
-   until step 1.8 of #515 removes the walk, and the conformance suite compares
-   only the shape of the stats, each edge by its name and index, not the
-   counts.
+   checked, and what ranged over its type. The conformance suite takes
+   its expected reports, the stats among them, from the emitted models,
+   the walk of csdfirbmc go, whose planner solved fields a guard fixes
+   and pruned values, removed already (#515, step 1.8).
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value
    for each is refused by the `spec.ValueError` of `inprocess.Allowed`,
    which the atom's compiled post calls. Which conjuncts give values is
-   decided twice until step 1.8 of #515 removes the walk of csdfirbmc go, by the writer
+   decided twice while `csdfirbmc go next` stays, by the writer
    of the transitions (`compile.writeTransitions`) and by the walk
-   (`explore.determines`), a duplicate the conformance case
+   (`explore.determines`, which next uses), a duplicate the conformance case
    `overlap` pins. A received
    field a guard fixes, as `@eq($v, 5)`, is drawn of the inputter over its
    sample and the guard then filters it, where the walk's planner solved

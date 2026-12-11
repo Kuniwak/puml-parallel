@@ -3,7 +3,6 @@ package conformance
 import (
 	"bytes"
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -68,32 +67,55 @@ func readsOf(t *testing.T, c testCase) glue.Checks {
 	return reads
 }
 
-func TestTheConedDiagramReportsWhatCsdfirbmcGoConeReports(t *testing.T) {
+func TestTheEmittedModelOfTheConedDiagramFindsWhatThatOfTheDiagramFinds(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			// Setup
-			coned, err := explore.Coned(bytes.NewReader(c.diagram), readsOf(t, c))
+			reads := readsOf(t, c)
+			coned, err := explore.Coned(bytes.NewReader(c.diagram), reads)
 			if err != nil {
 				t.Fatal(err)
 			}
-			conedFile := filepath.Join(t.TempDir(), "coned.json")
-			if err := os.WriteFile(conedFile, coned, 0o600); err != nil {
+			m, err := explore.Load(bytes.NewReader(c.diagram))
+			if err != nil {
 				t.Fatal(err)
 			}
-			original := filepath.Join(c.dir, "diagram.json")
-			want, leftOut, _ := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, c.diagram), append([]string{original, "--json", "--cone"}, c.args...)...))
+			leftOut, err := explore.LeftOut(m, reads)
+			if err != nil {
+				t.Fatal(err)
+			}
+			b := emittingBuilder(goCmd)
+			want, _, _ := withoutValues(t, c.report)
+			conedCase := c
+			conedCase.diagram = coned
+			dir, exe := emittedBuilt(t, b, conedCase)
 
 			// Execute
-			got, _, removed := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, coned), append([]string{conedFile, "--json"}, c.args...)...))
+			got, _, removed := withoutValues(t, ran(t, dir, exe, c.args...))
+			// The cone merges states told apart only by what it removes.
+			wantStates, okWant := want["states"].(float64)
+			gotStates, okGot := got["states"].(float64)
+			if !okWant || !okGot {
+				t.Fatalf("a report has no number of states: the diagram %v, coned %v", want["states"], got["states"])
+			}
+			delete(want, "states")
+			delete(got, "states")
 
 			// Verify
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("the coned diagram (-csdfirbmc go --cone +coned):\n%s", diff)
+			if gotStates > wantStates || (len(leftOut) == 0 && gotStates != wantStates) {
+				t.Errorf("the coned diagram has %v states, the diagram %v, leaving out %v", gotStates, wantStates, leftOut)
 			}
-			if diff := cmp.Diff(map[string]any{explore.ConeAnnotation: leftOut}, removed); diff != "" {
-				t.Errorf("removed (-left_out +removed):\n%s", diff)
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("the coned diagram (-the diagram +coned):\n%s", diff)
+			}
+			names := make([]any, len(leftOut))
+			for i, n := range leftOut {
+				names[i] = n
+			}
+			if diff := cmp.Diff(map[string]any{explore.Annotation: names}, removed); diff != "" {
+				t.Errorf("removed (-left out +removed):\n%s", diff)
 			}
 		})
 	}

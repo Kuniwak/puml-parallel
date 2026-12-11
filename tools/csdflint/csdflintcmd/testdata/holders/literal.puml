@@ -11,7 +11,7 @@ note as channels
 end note
 
 [*] --> idle
-idle --> holding : take?l ; ; $h' is ${"l0"}
+idle --> holding : take?l ; ; $h' is "l0"
 holding --> holding : pass?l ; l is not h ; h' = l
 ' CSDF-POST-MODE predicate
 @enduml
