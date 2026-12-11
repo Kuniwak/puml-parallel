@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue"
@@ -52,4 +53,24 @@ func find() (found, path string, err error) {
 	}
 	found, err = filepath.Abs(found)
 	return found, path, err
+}
+
+// EvaluatorArgs are the arguments -evaluator lean=GLUE ARGS... naming the
+// Lean glue Glue tests, given args, such as its DEFS. Without it t is
+// skipped, or fails as Glue says.
+func EvaluatorArgs(t testing.TB, args ...string) []string {
+	t.Helper()
+	return []string{"-evaluator", strings.Join(append([]string{"lean=" + Glue(t)}, args...), " ")}
+}
+
+// OnPath is a directory holding the Lean glue Glue tests as csdfglue-lean,
+// the default glue of a diagram recording lean, for a test to put on the
+// PATH. Without it t is skipped, or fails as Glue says.
+func OnPath(t testing.TB) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.Symlink(Glue(t), filepath.Join(dir, "csdfglue-lean")); err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }

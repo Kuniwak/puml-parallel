@@ -3,6 +3,7 @@ package csdflintcmd_test
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -185,8 +186,8 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 		"6 6 atom-not-in-language ERROR",
 		"7 7 atom-not-in-language ERROR",
 	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("findings mismatch (-want +got):\n%s\n%s", diff, spy.Stdout.String())
+	if !slices.Equal(want, got) {
+		t.Errorf("findings mismatch (-want +got):\n%s\n%s", cmp.Diff(want, got), spy.Stdout.String())
 	}
 	for _, said := range []string{"LIMIT is neither a builtin nor a definition", "a post atom of this glue is"} {
 		if !strings.Contains(spy.Stdout.String(), said) {
