@@ -1,103 +1,29 @@
-// Package gocheck is csdfirbmc's CLI over a walk whose side is compiled in
-// (docs/GO_GLUE.md, The executable): it reads csdfirbmc's arguments, walks
-// with csdf/bmc/explore and reports what it found as csdfirbmc does, in
-// text or in JSON (csdf/bmc/report).
+// Package gocheck is csdfirbmc go's executable, whose side is compiled in
+// (docs/GO_GLUE.md, The executable): it answers csdfirbmc next. The walk it
+// once ran is removed (#515, step 1.8): a diagram is walked by the model
+// csdfiremit emits.
 package gocheck
 
 import (
-	"bytes"
-	"flag"
+	"errors"
 	"fmt"
 	"io"
 	"os"
-	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
-// options are the arguments of csdfirbmc the executable takes.
-type options struct {
-	diagram   string
-	maxStates int
-	json, all bool
-	cone, por bool
-	symmetry  bool
-	stats     bool
-}
+// ErrWalkRemoved is csdfirbmc go given other than next: its walk is
+// removed (#515, step 1.8), and the model csdfiremit emits walks a diagram.
+var ErrWalkRemoved = errors.New("csdfirbmc go walks no diagram any more; it answers next only. Walk the model csdfiremit emits: csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json, then go build in DIR")
 
-func parse(args []string, stderr io.Writer) (*options, error) {
-	o := &options{}
-	fs := flag.NewFlagSet("csdfirbmc", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: csdfirbmc-go <diagram.json> [--max-states N] [--all] [--json] [--cone] [--por] [--symmetry] [--stats]")
-	}
-	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
-	fs.BoolVar(&o.json, "json", false, "print the result as JSON")
-	fs.BoolVar(&o.all, "all", false, "list every finding instead of one per shape with a count")
-	fs.BoolVar(&o.cone, "cone", false, "leave out the variables outside the cone of influence: fewer states, the same findings")
-	fs.BoolVar(&o.por, "por", false, "take the transitions of an instance that moves independently alone: fewer states, the same findings")
-	fs.BoolVar(&o.symmetry, "symmetry", false, "store a state by one renaming of the IDs of the types the checks module's SYMMETRIC lists: fewer states, the same findings")
-	fs.BoolVar(&o.stats, "stats", false, "print what each edge took: the values tried, pruned and checked")
-	positional, err := cliflag.ParseInterspersed(fs, args)
-	if err != nil {
-		return nil, err
-	}
-	switch len(positional) {
-	case 0:
-		return nil, fmt.Errorf("give the diagram, as csdfpromote -format json prints it")
-	case 1:
-		o.diagram = positional[0]
-	default:
-		return nil, fmt.Errorf("one diagram is walked, not also %s", strings.Join(positional[1:], " "))
-	}
-	return o, nil
-}
-
-// Main is csdfirbmc on args with the side atoms and module answer by, its
-// output written to stdout and stderr; the exit status: 0 when the walk
-// found nothing, 1 when it found a deadlock or a broken invariant, 2 when
-// it could not walk. With the first argument next, it is csdfirbmc next on
-// the rest (mainNext).
+// Main is csdfirbmc next on args after their first, next, with the side
+// atoms and module answer by, its output written to stdout and stderr
+// (mainNext); any other arguments are refused with the exit status 2.
 func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module inprocess.Module) int {
 	if len(args) > 0 && args[0] == "next" {
 		return mainNext(args[1:], stdout, stderr, atoms, module.Checks, os.ReadFile)
 	}
-	o, err := parse(args, stderr)
-	if err != nil {
-		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
-		return 2
-	}
-	data, err := os.ReadFile(o.diagram)
-	if err != nil {
-		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
-		return 2
-	}
-	opts := explore.Options{MaxStates: o.maxStates, Cone: o.cone, POR: o.por, Stats: o.stats}
-	if o.symmetry {
-		p, err := module.Parse()
-		if err != nil {
-			fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
-			return 2
-		}
-		opts.Symmetry = p.Symmetry()
-	}
-	r, err := inprocess.Walk(bytes.NewReader(data), atoms, module, opts)
-	if err != nil {
-		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
-		return 2
-	}
-	rep := report.Report{Ghosts: module.Checks.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: opts.Reductions()}
-	if o.json {
-		report.WriteJSON(stdout, r, rep)
-	} else {
-		report.WriteText(stdout, r, rep)
-	}
-	if r.Found() {
-		return 1
-	}
-	return 0
+	fmt.Fprintf(stderr, "csdfirbmc: %v\n", ErrWalkRemoved)
+	return 2
 }

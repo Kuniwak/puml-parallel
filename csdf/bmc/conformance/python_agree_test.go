@@ -196,24 +196,41 @@ var symmetryArgs = map[string][]string{
 	"cone por symmetry": {"--cone", "--por", "--symmetry"},
 }
 
+// unreduced is the walk of an example no reduction is asked of.
+var unreduced = map[string][]string{"unreduced": nil}
+
 // examples are the examples written in Go, each a case directory, with
-// its twin in Python and the reductions: each promotes a family whose
-// instances hold variables, which the emitted model puts at a state and
-// reads the fields of.
+// its twin in Python, the bound both walk to and the reductions. members,
+// spare and promoted promote a family whose instances hold variables,
+// which the emitted model puts at a state and reads the fields of.
 var examples = map[string]struct {
 	dir        string
 	python     inPython
+	bound      []string
 	reductions map[string][]string
 }{
+	"printer_retry": {"testdata/printer_retry",
+		inPython{"examples/csdfirbmc/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py", "examples/csdfirbmc/printer_retry_formal_checks.py"}, nil, reductionArgs},
+	"lanes": {"testdata/lanes",
+		inPython{"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py", "csdf/bmc/explore/testdata/lanes/lanes_checks.py"}, nil, unreduced},
+	"prios": {"testdata/prios",
+		inPython{"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.json", "csdf/bmc/explore/testdata/prios/prios_defs.py"}, nil, unreduced},
+	"candidates": {"testdata/candidates",
+		inPython{"csdf/bmc/explore/testdata/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", "csdf/bmc/explore/testdata/candidates/checks.py"}, nil, unreduced},
+	// Its ghosts grow without end: the bound cuts the walk where both
+	// must agree on the order too.
+	"vending_machine": {"agreement/vending_machine",
+		inPython{"csdf/bmc/explore/testdata/vending_stock_formal.json", "examples/csdfirbmc/vending_stock_formal_defs.py", "examples/csdfirbmc/vending_stock_formal_defs.py"},
+		[]string{"--max-states", "3000"}, unreduced},
 	"members": {"agreement/members",
-		inPython{"csdf/bmc/explore/testdata/MEMBERS.json", "csdf/bmc/explore/testdata/promote/members_checks.py", "csdf/bmc/explore/testdata/promote/members_checks.py"}, symmetryArgs},
+		inPython{"csdf/bmc/explore/testdata/MEMBERS.json", "csdf/bmc/explore/testdata/promote/members_checks.py", "csdf/bmc/explore/testdata/promote/members_checks.py"}, nil, symmetryArgs},
 	// Its atom takes the min of a count a definition computes of an ID,
 	// and its function of the environment reads the whole map of
 	// instances.
 	"spare": {"agreement/spare",
-		inPython{"csdf/compile/testdata/spare/diagram_python.json", "csdf/compile/testdata/spare/checks.py", "csdf/compile/testdata/spare/defs.py"}, symmetryArgs},
+		inPython{"csdf/bmc/conformance/agreement/spare/diagram_python.json", "csdf/bmc/conformance/agreement/spare/checks.py", "csdf/bmc/conformance/agreement/spare/defs.py"}, nil, symmetryArgs},
 	"promoted": {"agreement/promoted",
-		inPython{"csdf/bmc/explore/testdata/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", "csdf/bmc/explore/testdata/inputs/checks.py"}, reductionArgs},
+		inPython{"csdf/bmc/explore/testdata/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", "csdf/bmc/explore/testdata/inputs/checks.py"}, nil, reductionArgs},
 }
 
 func TestTheEmittedModelsFindWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
@@ -223,6 +240,7 @@ func TestTheEmittedModelsFindWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T)
 			t.Run(example+" "+name, func(t *testing.T) {
 				t.Parallel()
 				// Setup
+				flags := slices.Concat(ex.bound, flags)
 				c, args := passed(t, caseIn(t, ex.dir), flags)
 				dir, exe := emittedBuilt(t, emittingBuilder(goCmd), c)
 				coned := slices.Contains(flags, "--cone")

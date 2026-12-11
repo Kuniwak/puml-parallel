@@ -1,8 +1,0 @@
-@startuml
-state "none" as none
-state "made" as made
-[*] --> none
-none --> made : make
-made --> none : use
-' CSDF-POST-MODE predicate
-@enduml

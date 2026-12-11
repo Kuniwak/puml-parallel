@@ -26,8 +26,8 @@ in one of several ways, and some ways are of one language only:
   csdfbmc.prover_glue, and went with it, csdfglue-isabelle-noprover and
   csdfglue-lean-noprover taking its place);
 - `csdfirbmc go`, which compiles the atoms of a diagram with Go definitions
-  and a Go checks module into an executable walking in-process
-  (docs/GO_GLUE.md);
+  and a Go checks module into an executable answering `next` in-process
+  (docs/GO_GLUE.md); its walk is removed already (#515, step 1.8);
 - csdfreplweb's `-go-defs`, `-go-module` and `-go-cache`, the Go glue built
   to WebAssembly, and its Python glue run in Pyodide.
 
@@ -808,8 +808,12 @@ transitioner is given (docs/COMPILED_MODEL.md, The model), so a field a
 guard's equality determines is drawn of the inputter as any other and
 the guard decides.
 
-gocheck and `inprocess.Walk`, the walk of csdfirbmc go, are removed
-by step 1.8 of #515.
+The walk of csdfirbmc go (gocheck's walk and `inprocess.Walk`) is removed
+(#515, step 1.8): `csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused, and a
+diagram in Go is walked by its emitted model (Migration). `csdfirbmc go
+next` and the WebAssembly of `gocheck.Host` stay until the animation
+driver replaces them. The conformance suite takes its expected reports
+from the emitted models alone.
 
 The model is the labelled transition system of the diagram, given as
 three parts:
@@ -1006,7 +1010,7 @@ Two Go drivers are provided: the breadth-first bounded model checker
 (csdf/bmc/godriver) and the witness search. A random walk, taking
 `--random-walk`, `--walks`, `--max-depth`, `--seed` and `--weight-tsv`,
 is a driver of its own, added only on a shown need; csdfirbmc keeps it,
-`csdfirbmc go` has none, and the breadth-first driver refuses those
+`csdfirbmc go` walks no more, and the breadth-first driver refuses those
 options with exit 2, naming each as the option of another driver.
 
 Rationale. Consistency: every driver reads one model, its parts the
@@ -1122,7 +1126,7 @@ the tutorial and the examples give each removed spelling its replacement:
 | `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator ja=csdfglue-ja` |
 | `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator LANG=CMD`, its glue's language LANG |
 | `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -o DIR`, or `csdfglue-isabelle-noprover CsdfDefs.thy` without Isabelle, the definitions moved into a theory importing `Csdf_Value` |
-| `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
+| `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` (removed by #515, step 1.8) | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO` of a glue | the `python3` and `go` on the PATH |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'go=csdfglue-go DEFS.go...'` |

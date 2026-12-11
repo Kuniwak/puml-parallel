@@ -95,37 +95,6 @@ func ran(t *testing.T, dir, exe string, args ...string) string {
 	return string(out)
 }
 
-// nativeBuilt is the executable csdfirbmc go builds of diagram, with c's DEFS and checks data.
-func nativeBuilt(t *testing.T, goCmd string, c testCase, diagram []byte) string {
-	t.Helper()
-	b := compile.Builder{Go: goCmd, Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
-		Environ: os.Environ(), Target: compile.Native}
-	exe, err := b.Build(t.Context(), compile.Inputs{Diagram: diagram, Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return exe
-}
-
-func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
-	goCmd := goCommand(t)
-	for _, c := range cases(t) {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			// Setup
-			exe := nativeBuilt(t, goCmd, c, c.diagram)
-
-			// Execute
-			got := ran(t, ".", exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...)
-
-			// Verify
-			if diff := cmp.Diff(c.report, got); diff != "" {
-				t.Errorf("csdfirbmc go (-expected +got):\n%s", diff)
-			}
-		})
-	}
-}
-
 // ofConstructs are the cases whose diagram is of constructs and of atoms
 // the checks data's environment declares, which need no DEFS, each with
 // the checks module of its checks data; the others are compiled with
@@ -223,30 +192,6 @@ var runs = []struct {
 	{"with --jobs 4", []string{"--jobs", "4"}},
 }
 
-// statsShaped is the JSON report with its stats only as their shape: each
-// edge by its name and index, its counts dropped. A model reports the work
-// it does, which an emitted model and the walk of csdfirbmc go, whose
-// reports are expected, do differently.
-func statsShaped(t *testing.T, report string) map[string]any {
-	t.Helper()
-	var r map[string]any
-	if err := json.Unmarshal([]byte(report), &r); err != nil {
-		t.Fatalf("%v: %s", err, report)
-	}
-	stats, ok := r["stats"].([]any)
-	if !ok {
-		return r
-	}
-	var shaped []map[string]any
-	for _, s := range stats {
-		e := s.(map[string]any)
-		shaped = append(shaped, map[string]any{"edge": e["edge"], "index": e["index"]})
-	}
-	slices.SortFunc(shaped, func(a, b map[string]any) int { return int(a["index"].(float64) - b["index"].(float64)) })
-	r["stats"] = shaped
-	return r
-}
-
 // defsOf are the files of c's DEFS in Go.
 func defsOf(t *testing.T, c testCase) []string {
 	t.Helper()
@@ -305,7 +250,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 					got := ran(t, dir, exe, append(slices.Clone(run.extra), c.args...)...)
 
 					// Verify
-					if diff := cmp.Diff(statsShaped(t, c.report), statsShaped(t, got)); diff != "" {
+					if diff := cmp.Diff(c.report, got); diff != "" {
 						t.Errorf("the emitted model (-expected +got):\n%s", diff)
 					}
 				})

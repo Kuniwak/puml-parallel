@@ -1,7 +1,6 @@
 package compile
 
 import (
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -18,11 +17,7 @@ func TestBuildTakesTheChecksModuleOfADirectoryAsTheChecksData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, _ := exec.Command(exe, exampleDiagram, "--all").Output()
-	want, _ := exec.Command(exampleExecutable(t), exampleDiagram, "--all").Output()
-	if !strings.HasPrefix(string(out), "states: 2830\n") || string(out) != string(want) {
-		t.Errorf("the executable of the checks module printed\n%s\nand that of the checks data\n%s", out, want)
-	}
+	nextAgrees(t, exe, exampleDiagram)
 }
 
 func TestBuildRefusesChecksDataNamingNoFunctionOfTheDefinitions(t *testing.T) {

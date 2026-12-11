@@ -1,7 +1,6 @@
 package explore
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/edgestats"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
@@ -54,23 +53,3 @@ func (noObserver) held(int)                                 {}
 func (noObserver) checked()                                 {}
 func (noObserver) ranged(string)                            {}
 func (noObserver) stats(*Model) ([]report.EdgeStats, error) { return nil, nil }
-
-// counter is the observer counting what the walk takes (edgestats.Counter).
-type counter struct{ *edgestats.Counter }
-
-func newCounter() *counter { return &counter{edgestats.New()} }
-
-func (c *counter) enter(i int)                 { c.Enter(i) }
-func (c *counter) leave()                      { c.Leave() }
-func (c *counter) tried(n int)                 { c.Tried(n) }
-func (c *counter) offered()                    { c.Offered() }
-func (c *counter) conjunct()                   { c.Conjunct() }
-func (c *counter) counts() bool                { return true }
-func (c *counter) pruned(kind string, got int) { c.Pruned(kind, got) }
-func (c *counter) checked()                    { c.Checked() }
-func (c *counter) ranged(what string)          { c.Ranged(what) }
-func (c *counter) held(successors int)         { c.Held(successors) }
-
-func (c *counter) stats(m *Model) ([]report.EdgeStats, error) {
-	return c.Stats(func(i int) string { return m.edges[i].describe() })
-}
