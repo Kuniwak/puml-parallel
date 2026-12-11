@@ -1194,9 +1194,10 @@ increments each a failing test first and one commit:
    function, nothing when it names none, `explore.NoCodeTellsApart`;
    `apply` and `decide` of a function of the environment, tried of every
    value of its arguments). A diagram asking nothing starts no glue.
-   csdfglue-go answers neither `symmetric` nor `module_symmetric` yet,
-   so with it the pass refuses a diagram that asks one (next step);
-   a declaration refused is reported by the pass, with exit 2 and why,
+   csdfglue-go answers both as the in-process walk judges them (the
+   atom with the DEFS, the checks code as the source written of the
+   data, reaching the functions it names in the DEFS; docs/GO_GLUE.md,
+   SYMMETRIC); a declaration refused is reported by the pass, with exit 2 and why,
    and never reaches the model. The pass annotates the diagram with what
    renaming a state reads (`"annotations": {"csdfirsym": {"symmetry":
    {"groups", "names", "fields", "maps"}}}`), the emitted model carries
@@ -1221,7 +1222,9 @@ increments each a failing test first and one commit:
    `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go` (done),
    `-evaluator-module`, `-prover-module`, `-python`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
-   in-process lift of `go` removed; `csdfirbmc go` removed. Gate: the
+   in-process lift of `go` (done: the tools lift a diagram recording
+   `go` through csdfglue-go; the web page's engine, step 8, still
+   reads csdf/gomarkers) removed; `csdfirbmc go` removed. Gate: the
    in-process paths are not removed until step 7 is done. Each glue's
    `--convention` (Definitions) changes no tool and may land before.
 10. csdfbridge-http, the bridge.

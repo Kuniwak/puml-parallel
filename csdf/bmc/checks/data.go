@@ -126,6 +126,27 @@ func ReadData(source io.Reader) (*Data, error) {
 	return d, nil
 }
 
+// TypesGiven are the values of d's types, read (ReadDomains) from what
+// given answers, asked only when d has a type: d of no type has none.
+func (d *Data) TypesGiven(given func() (json.RawMessage, error)) (map[string]Domain, error) {
+	if len(d.Types) == 0 {
+		return map[string]Domain{}, nil
+	}
+	raw, err := given()
+	if err != nil {
+		return nil, err
+	}
+	types, err := ReadDomains(raw)
+	if err != nil {
+		return nil, fmt.Errorf("the glue answered checks with types: %w", err)
+	}
+	return types, nil
+}
+
+// NamesProperties says whether d names updates of ghosts or invariants,
+// the properties whose reads only the glue of their code tells.
+func (d *Data) NamesProperties() bool { return len(d.Ghosts) > 0 || len(d.Invariants) > 0 }
+
 // Functions are the FUNCTIONs d names, each once, in the order of its
 // types (sorted), its ghosts (each one's initial value, then its events
 // sorted), its invariants and its environment (sorted).

@@ -7,7 +7,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
@@ -34,7 +33,7 @@ func lazyOn(t *testing.T, data, path string) *gluelaunch.Lazy {
 		}
 		return ""
 	}
-	return gluelaunch.NewLazy(gluelaunch.GivenGlues{}, &core.Language{Name: "go"}, []byte(data), parsed, env, io.Discard)
+	return gluelaunch.NewLazy(gluelaunch.GivenGlues{}, &core.Language{Name: "go"}, []byte(data), parsed.NamesProperties(), env, io.Discard)
 }
 
 // typesGlue is the directory of a csdfglue-go answering checks with the
@@ -56,22 +55,8 @@ func TestTypesAreThoseTheGlueGives(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]checks.Domain{"L": checks.Listed(value.String("l0"), value.String("l1"), value.String("l2"))}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(checks.Domain{}), cmp.Comparer(value.Equal)); diff != "" {
-		t.Errorf("(-want +got):\n%s", diff)
-	}
-}
-
-func TestTypesOfChecksDataOfNoTypeAskNoGlue(t *testing.T) {
-	// Setup
-	g := lazy(t, `{"csdf-checks": 2, "types": {}}`)
-
-	// Execute
-	got, err := g.Types()
-
-	// Assert
-	if err != nil || len(got) != 0 || g.Started() {
-		t.Errorf("Types = %v, %v, started %v; want none, no glue started", got, err, g.Started())
+	if want := `{"L":{"values":["l0","l1","l2"]}}`; string(got) != want {
+		t.Errorf("Types = %s, want %s", got, want)
 	}
 }
 

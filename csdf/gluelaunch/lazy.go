@@ -1,10 +1,10 @@
 package gluelaunch
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -21,9 +21,11 @@ type Lazy struct {
 	given    GivenGlues
 	recorded *core.Language
 	data     []byte
-	parsed   *checks.Data
-	env      func(string) string
-	stderr   io.Writer
+	// properties says whether the checks data names updates of ghosts or
+	// invariants, whose reads only the glue tells.
+	properties bool
+	env        func(string) string
+	stderr     io.Writer
 
 	c     *glue.Client
 	code  glue.DataChecks
@@ -32,9 +34,10 @@ type Lazy struct {
 }
 
 // NewLazy is the glue of the language recorded, nil for none, among
-// given, of the checks data data, parsed, not started.
-func NewLazy(given GivenGlues, recorded *core.Language, data []byte, parsed *checks.Data, env func(string) string, stderr io.Writer) *Lazy {
-	return &Lazy{given: given, recorded: recorded, data: data, parsed: parsed, env: env, stderr: stderr}
+// given, of the checks data data, not started; properties says whether the
+// data names updates of ghosts or invariants.
+func NewLazy(given GivenGlues, recorded *core.Language, data []byte, properties bool, env func(string) string, stderr io.Writer) *Lazy {
+	return &Lazy{given: given, recorded: recorded, data: data, properties: properties, env: env, stderr: stderr}
 }
 
 // Client is the glue, started at the first call.
@@ -48,7 +51,7 @@ func (g *Lazy) Client() (*glue.Client, error) {
 		return nil, err
 	}
 	g.c, g.close = c, closeGlue
-	if c.Supports("checks") {
+	if c.Supports(glue.OpChecks) {
 		if g.code, err = c.ChecksCode(g.data); err != nil {
 			g.err = err
 			return nil, err
@@ -73,7 +76,7 @@ func (g *Lazy) Close() error {
 // the properties (csdfircone, csdfirpor). Checks data of no ghost and no
 // invariant asks no glue and reads nothing.
 func (g *Lazy) Reads() (glue.Checks, error) {
-	if len(g.parsed.Ghosts) == 0 && len(g.parsed.Invariants) == 0 {
+	if !g.properties {
 		return glue.Checks{}, nil
 	}
 	if _, err := g.Client(); err != nil {
@@ -82,24 +85,18 @@ func (g *Lazy) Reads() (glue.Checks, error) {
 	return glue.Checks{Ghosts: g.code.Ghosts, Invariants: g.code.Invariants}, nil
 }
 
-// Types are the values of the types of the checks data, as the glue's
-// DEFS give them (docs/GLUE_COMMANDS.md, Types in DEFS). Checks data of no
-// type asks no glue and has none.
-func (g *Lazy) Types() (map[string]checks.Domain, error) {
-	if len(g.parsed.Types) == 0 {
-		return map[string]checks.Domain{}, nil
-	}
+// Types are the values of the types of the checks data, an object of a
+// type -> its DOMAIN, as the glue's DEFS give them (docs/GLUE_COMMANDS.md,
+// Types in DEFS; checks.Data.TypesGiven reads them). A glue that does not
+// answer checks with types is refused.
+func (g *Lazy) Types() (json.RawMessage, error) {
 	if _, err := g.Client(); err != nil {
 		return nil, fmt.Errorf("the checks data names the functions of its types, whose values only their glue gives: %w", err)
 	}
 	if g.code.Types == nil {
 		return nil, fmt.Errorf("the checks data names the functions of its types, and the %s glue does not answer checks, which gives them", g.c.Language())
 	}
-	types, err := checks.ReadDomains(g.code.Types)
-	if err != nil {
-		return nil, fmt.Errorf("the glue answered checks with types: %w", err)
-	}
-	return types, nil
+	return g.code.Types, nil
 }
 
 // Symmetric is the glue's answer to symmetric (glue.Client.Symmetric).
@@ -121,6 +118,7 @@ func (g *Lazy) ModuleSymmetric(names, maps []string, h glue.Holding[string], gro
 	return c.ModuleSymmetric(names, maps, h, groups)
 }
 
+// Guard is the glue's answer to guard (glue.Client.Guard).
 func (g *Lazy) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -129,6 +127,7 @@ func (g *Lazy) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, err
 	return c.Guard(atom, values)
 }
 
+// Post is the glue's answer to post (glue.Client.Post).
 func (g *Lazy) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -137,6 +136,7 @@ func (g *Lazy) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value
 	return c.Post(atom, values)
 }
 
+// Decide is the glue's answer to decide (glue.Client.Decide).
 func (g *Lazy) Decide(function string, values [][]*value.Value) ([]*bool, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -145,6 +145,7 @@ func (g *Lazy) Decide(function string, values [][]*value.Value) ([]*bool, error)
 	return c.Decide(function, values)
 }
 
+// Apply is the glue's answer to apply (glue.Client.Apply).
 func (g *Lazy) Apply(function string, values [][]*value.Value) ([]*value.Value, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -153,6 +154,7 @@ func (g *Lazy) Apply(function string, values [][]*value.Value) ([]*value.Value, 
 	return c.Apply(function, values)
 }
 
+// Ghosts is the glue's answer to ghosts (glue.Client.Ghosts).
 func (g *Lazy) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -161,6 +163,7 @@ func (g *Lazy) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, erro
 	return c.Ghosts(event, envs)
 }
 
+// Invariants is the glue's answer to invariants (glue.Client.Invariants).
 func (g *Lazy) Invariants(envs []glue.Binding) ([][]string, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -169,6 +172,7 @@ func (g *Lazy) Invariants(envs []glue.Binding) ([][]string, error) {
 	return c.Invariants(envs)
 }
 
+// Inputs is the glue's answer to inputs (glue.Client.Inputs).
 func (g *Lazy) Inputs(function string, values [][]*value.Value) ([][][]*value.Value, error) {
 	c, err := g.Client()
 	if err != nil {

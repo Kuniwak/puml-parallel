@@ -166,7 +166,7 @@ func (g *Glue) lintRequest(r *pyvalue.Object, why func(atom, role any) (*string,
 	if err != nil {
 		return nil, err
 	}
-	return pyprotocol.LintAnswer(reason), nil
+	return pyprotocol.VerdictAnswer("ok", reason), nil
 }
 
 func (g *Glue) unknown(r *pyvalue.Object) (*pyvalue.Object, error) {

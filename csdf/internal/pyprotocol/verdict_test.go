@@ -7,7 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 
-func TestLintAnswerIsOKOrRefusedWithTheReasonWhy(t *testing.T) {
+func TestVerdictAnswerIsYesOrNoWithTheReasonWhy(t *testing.T) {
 	why := "it calls a function"
 	tests := map[string]struct {
 		why  *string
@@ -19,7 +19,7 @@ func TestLintAnswerIsOKOrRefusedWithTheReasonWhy(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := pyprotocol.LintAnswer(tt.why)
+			got := pyprotocol.VerdictAnswer("ok", tt.why)
 
 			// Assert
 			if g := pyvalue.Dumps(got); g != tt.want {

@@ -66,7 +66,7 @@ func ReadDiagramAs(file, name string, lift coreio.Lift) (string, map[string]stri
 func ReadPage(file string, lift coreio.Lift, spell core.Spell) (Page, *core.Diagram, error) {
 	recording, recorded := proto.RecordingLift(lift)
 	spelling, spelled := proto.RecordingSpell(spell)
-	recording, spelling = core.ShowingLifted(recording, spelling)
+	recording, showing := core.ShowingLifted(recording, spelling)
 	source, includes, d, err := ReadDiagramAs(file, filepath.Base(file), recording)
 	if err != nil {
 		return Page{}, nil, err
@@ -75,7 +75,7 @@ func ReadPage(file string, lift coreio.Lift, spell core.Spell) (Page, *core.Diag
 	if err != nil {
 		return Page{}, nil, err
 	}
-	if _, err := animation.DisplayOf(d, spelling); err != nil {
+	if _, err := animation.DisplayOf(d, showing); err != nil {
 		return Page{}, nil, fmt.Errorf("%q: %w", file, err)
 	}
 	written, err := spelled()

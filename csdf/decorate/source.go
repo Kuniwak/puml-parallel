@@ -49,7 +49,8 @@ func Source(file string, r io.Reader, include coreio.Include, lift coreio.Lift, 
 // lifted written as its glue wrote it, the rest by spell
 // (core.ShowingLifted).
 func Tree(file, source string, tree *cst.SyntaxTree, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
-	lift, spell = core.ShowingLifted(lift, spell)
+	lift, show := core.ShowingLifted(lift, spell)
+	spell = core.Written(show)
 	d, err := coreio.ReadTreeDiagram(file, tree, include, lift, core.AllPostModes)
 	if err != nil {
 		return "", err

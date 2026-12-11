@@ -66,7 +66,7 @@ var _ explore.Side = (*gluelaunch.Lazy)(nil)
 // none, and a function of the environment tried of every value of its
 // arguments (explore.ReadsNoBody).
 func annotated(in checkspass.Input) ([]byte, error) {
-	types, err := in.Glue.Types()
+	types, err := in.Data.TypesGiven(in.Glue.Types)
 	if err != nil {
 		return nil, err
 	}

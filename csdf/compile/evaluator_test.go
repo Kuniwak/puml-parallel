@@ -81,3 +81,27 @@ func TestBuildEvaluatorCompilesWithNoDefinitionsAndNoChecksData(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestBuildEvaluatorCompilesTheNextStateFunctionsAskedOfThatAnswerTransform(t *testing.T) {
+	// Setup
+	b := builder(t, t.TempDir())
+	b.Target = Evaluator
+	step := Atom{Wire: clause.AtomWire{Text: []string{`Tup(Dict(Str("n"), Add(`, `, Int(1))))`}, Holes: []int{0}, Primed: []bool{false}}, Transform: true}
+
+	// Execute
+	exe, err := b.BuildEvaluator(t.Context(), EvaluatorInputs{Atoms: []Atom{step}, Checks: NoChecks})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(exe)
+	cmd.Stdin = strings.NewReader(`{"op": "transform", "post": {"text": ["Tup(Dict(Str(\"n\"), Add(", ", Int(1))))"], "holes": [0], "primed": [false]}, "values": [[1], [4]]}` + "\n")
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(out) != `{"results":[[{"n":2}],[{"n":5}]]}`+"\n" {
+		t.Errorf("the evaluator answered %q", out)
+	}
+}

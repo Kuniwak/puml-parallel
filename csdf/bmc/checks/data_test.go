@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestReadDataRefusesMalformedData(t *testing.T) {
@@ -241,5 +242,42 @@ func TestIsDataTellsChecksDataFromADiagram(t *testing.T) {
 				t.Errorf("want %v, got %v", tt.want, got)
 			}
 		})
+	}
+}
+
+func TestTypesGivenAreReadFromWhatIsGiven(t *testing.T) {
+	// Setup
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {"L": "Lamps"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := d.TypesGiven(func() (json.RawMessage, error) { return json.RawMessage(`{"L": {"values": ["l0"]}}`), nil })
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]Domain{"L": Listed(value.String("l0"))}
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Domain{}), cmp.Comparer(value.Equal)); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
+
+func TestTypesGivenOfDataOfNoTypeAskNothing(t *testing.T) {
+	// Setup
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := false
+
+	// Execute
+	got, err := d.TypesGiven(func() (json.RawMessage, error) { asked = true; return nil, nil })
+
+	// Assert
+	if err != nil || len(got) != 0 || asked {
+		t.Errorf("TypesGiven = %v, %v, asked %v; want none, nothing asked", got, err, asked)
 	}
 }

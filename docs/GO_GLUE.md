@@ -192,6 +192,34 @@ the atom allows, a tuple of the values after the step in the order the
 left names them, reordered by the compiler into the order of the
 arguments.
 
+### Next-state functions
+
+A post of a diagram in the post mode next-state-func is a next-state
+function (docs/NEXT_STATE_FUNCTIONS.md, Next-state functions): a Go
+expression of type `*value.Value` reading no value after the step, the
+collection of its records, each a map from the names of the diagram,
+strings, to their values after the step, as the dicts of
+csdfbmc.python_glue. The post
+
+```
+Tup(Dict(Str("n"), Add($n, Int(1)), Str("limit"), $limit))
+```
+
+of the arguments `n` and `limit` is compiled to
+
+```go
+func(_0, _1 *value.Value) *value.Value {
+	return Tup(Dict(Str("n"), Add(_0, Int(1)), Str("limit"), _1))
+}
+```
+
+whose records are read by `Iter` (`inprocess.Records`), so a tuple, a set
+or any collection may hold them; an element that is no map, or a key
+that is no string, is a `TypeError`. A function of the definitions
+building the list with a loop is called as any other. csdfglue-go answers
+`transform` (docs/NEXT_STATE_FUNCTIONS.md, Protocol) by compiling the
+function when first asked of it, apart from a guard of the same text.
+
 ### Errors
 
 A function of csdf/bmc/spec that cannot give a value panics with a
@@ -489,10 +517,14 @@ For an emitted model, the declaration is judged once by the pass
 code by `module_symmetric` when the checks data names a function, and a
 function of the environment by trying it, through `apply` and `decide`,
 on every value of its arguments' types. The emitted model renames by the
-annotation the pass writes and reads no source. csdfglue-go does not
-answer `symmetric` or `module_symmetric` yet, so `csdfirsym` with it
-refuses a diagram whose atoms may read an ID, or checks data naming a
-function, saying the glue does not answer the request.
+annotation the pass writes and reads no source. csdfglue-go answers
+`symmetric` and `module_symmetric` as the in-process walk judges them,
+without building an evaluator: an atom read as Go with the DEFS
+(`inprocess.Parsed.AtomTellsApart`), and the checks code as the Go source
+the compiler writes of the checks data, whose calls reach the bodies of
+the functions it names in the DEFS (`inprocess.Parsed.TellsApart`, of
+`compile.Builder.SymmetryModule`); checks data naming no function tells
+no IDs apart, as for the Python glue.
 
 ### Checks data as code
 

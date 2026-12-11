@@ -14,8 +14,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"io"
 	"slices"
 
@@ -25,7 +23,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 
 // Convention is the name of the file of the Go glue's convention
@@ -115,9 +116,10 @@ func (g *Glue) Close() error {
 // request is a request of the protocol, as far as the glue reads it
 // before answering it or passing it on.
 type request struct {
-	Op       string            `json:"op"`
+	Op       glue.Op           `json:"op"`
 	Protocol int               `json:"protocol"`
 	Atom     clause.AtomWire   `json:"atom"`
+	Post     clause.AtomWire   `json:"post"`
 	Role     core.Role         `json:"role"`
 	Primed   []bool            `json:"primed"`
 	Form     forms.Form        `json:"form"`
@@ -127,13 +129,26 @@ type request struct {
 	Data     json.RawMessage   `json:"data"`
 	Diagram  json.RawMessage   `json:"diagram"`
 	Checks   json.RawMessage   `json:"checks"`
+	// The fields of symmetric and module_symmetric, read by symmetryOf:
+	// params (symmetric) or names (module_symmetric), maps and groups each
+	// required, the rest optional. Maps, valued, records and scalars name
+	// arguments by index (symmetric) or names by name (module_symmetric).
+	Params       json.RawMessage `json:"params"`
+	Names        json.RawMessage `json:"names"`
+	Groups       json.RawMessage `json:"groups"`
+	Maps         json.RawMessage `json:"maps"`
+	Fields       []string        `json:"fields"`
+	ScalarFields []string        `json:"scalar_fields"`
+	Valued       json.RawMessage `json:"valued"`
+	Records      json.RawMessage `json:"records"`
+	Scalars      json.RawMessage `json:"scalars"`
 }
 
 // supports are the optional requests the glue answers.
-var supports = []string{"lift", "lint", "lint_function", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
+var supports = []glue.Op{glue.OpLift, glue.OpLint, glue.OpLintFunction, glue.OpBoundaries, glue.OpInputs, glue.OpTransform, glue.OpChecks, glue.OpDecide, glue.OpApply, glue.OpGhosts, glue.OpInvariants, glue.OpSymmetric, glue.OpModuleSymmetric}
 
 // aboutChecks are the requests about the checks, answered after checks.
-var aboutChecks = []string{"decide", "apply", "ghosts", "invariants"}
+var aboutChecks = []glue.Op{glue.OpDecide, glue.OpApply, glue.OpGhosts, glue.OpInvariants}
 
 // Answer is the glue's answer to the request line, {"error": MESSAGE}
 // when it cannot answer.
@@ -154,19 +169,19 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		return nil, err
 	}
 	switch r.Op {
-	case "hello":
+	case glue.OpHello:
 		if r.Protocol != Protocol {
 			return nil, fmt.Errorf("the glue speaks protocol %d, not %d", Protocol, r.Protocol)
 		}
 		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": g.provides,
 			"markers": gomarkers.Markers, "reads": gomarkers.Reads, "supports": supports})
-	case "render":
+	case glue.OpRender:
 		atom, err := gomarkers.Glue{}.Render(r.Form, r.Role, r.Primed)
 		if err != nil {
 			return nil, err
 		}
 		return json.Marshal(map[string]any{"atom": atom})
-	case "lift":
+	case glue.OpLift:
 		lifted, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
 		if err != nil {
 			return nil, err
@@ -175,12 +190,12 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return []byte(`{"lifted":null}`), nil
 		}
 		return json.Marshal(map[string]any{"lifted": lifted.Form, "conjuncts": lifted.Conjuncts})
-	case "lint":
+	case glue.OpLint:
 		if r.Role != core.RoleGuard && r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
 		}
 		return lintAnswer(compile.Lint(r.Atom, r.Role == core.RoleGuard))
-	case "lint_function":
+	case glue.OpLintFunction:
 		if r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint_function asks of an atom in the role 'post', not '%s'", r.Role)
 		}
@@ -188,17 +203,25 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return nil, errors.New("lint_function asks of an atom carrying primed")
 		}
 		return lintAnswer(compile.LintFunction(r.Atom))
-	case "boundaries":
+	case glue.OpBoundaries:
 		return json.Marshal(map[string]any{"tree": boundaries(r.Atom, string(r.Role))})
-	case "checks":
+	case glue.OpChecks:
 		return g.checksOf(r.Data)
-	case "emit":
+	case glue.OpEmit:
 		return g.emitted(r.Diagram, r.Checks)
-	case "guard", "post":
+	case glue.OpSymmetric:
+		return g.atomSymmetric(r)
+	case glue.OpModuleSymmetric:
+		return g.moduleSymmetric(r)
+	case glue.OpGuard, glue.OpPost, glue.OpTransform:
+		atom := compile.Atom{Wire: r.Atom}
+		if r.Op == glue.OpTransform {
+			atom = compile.Atom{Wire: r.Post, Transform: true}
+		}
 		return g.ask(line, len(r.Values), func() bool {
-			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return inprocess.Key(a.Wire) == inprocess.Key(r.Atom) })
-		}, func() { g.atoms = append(g.atoms, compile.Atom{Wire: r.Atom}) })
-	case "inputs":
+			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return a.Key() == atom.Key() })
+		}, func() { g.atoms = append(g.atoms, atom) })
+	case glue.OpInputs:
 		inputs := 0
 		if len(r.Values) > 0 {
 			var first []json.RawMessage
@@ -291,6 +314,111 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 	return g.ask([]byte(`{"op":"checks"}`), -1, func() bool { return true }, nil)
 }
 
+// atomSymmetric is the answer to symmetric r: how its atom tells apart
+// two IDs of a group, read as Go with the definitions
+// (inprocess.Parsed.AtomTellsApart), as the in-process walk reads it. No
+// evaluator is started.
+func (g *Glue) atomSymmetric(r request) ([]byte, error) {
+	s, err := symmetryOf[int](r, "params", r.Params)
+	if err != nil {
+		return nil, err
+	}
+	p, err := g.parsed(compile.NoChecks)
+	if err != nil {
+		return nil, err
+	}
+	return symmetricAnswer(p.AtomTellsApart(r.Atom, s.args, s.maps, s.holding, s.groups))
+}
+
+// moduleSymmetric is the answer to module_symmetric r: how the checks
+// module tells apart two IDs of a group, read as Go of the module written
+// of the checks data and of the definitions whose functions it names
+// (inprocess.Parsed.TellsApart), as the in-process walk reads it. Checks
+// data naming no function tells no IDs apart, as it has no code
+// (docs/GLUE_COMMANDS.md, Checks data and checks code).
+func (g *Glue) moduleSymmetric(r request) ([]byte, error) {
+	if g.checks == nil {
+		return nil, fmt.Errorf("%s asks about the checks; send checks first, carrying the checks data", r.Op)
+	}
+	s, err := symmetryOf[string](r, "names", r.Names)
+	if err != nil {
+		return nil, err
+	}
+	d, err := checks.ReadData(bytes.NewReader(g.checks))
+	if err != nil {
+		return nil, err
+	}
+	if len(d.Functions()) == 0 {
+		return symmetricAnswer("", nil)
+	}
+	p, err := g.parsed(g.checks)
+	if err != nil {
+		return nil, err
+	}
+	return symmetricAnswer(p.TellsApart(s.args, s.maps, s.holding, s.groups))
+}
+
+// parsed is the definitions and the checks module of the checks data
+// data, read for symmetry reduction.
+func (g *Glue) parsed(data []byte) (inprocess.Parsed, error) {
+	m, err := checkerBuilder().SymmetryModule(g.defs, data)
+	if err != nil {
+		return inprocess.Parsed{}, err
+	}
+	return m.Parse()
+}
+
+// symmetry is what a symmetric or module_symmetric request asks of: the
+// arguments (params or names) ranging over the IDs, the maps keyed by
+// them, what else may hold one, and the groups of IDs.
+type symmetry[A comparable] struct {
+	args, maps []A
+	holding    glue.Holding[A]
+	groups     [][]string
+}
+
+// symmetryOf is what r asks of, its arguments the field named args, raw,
+// named by A: int for symmetric, string for module_symmetric. The
+// arguments, maps and groups are required, as the Python glue requires
+// them (csdfbmc.protocol.field); only the holding fields may be left out,
+// one left out nil, which the judge takes at its safe side.
+func symmetryOf[A comparable](r request, args string, raw json.RawMessage) (symmetry[A], error) {
+	out := symmetry[A]{holding: glue.Holding[A]{Fields: r.Fields, ScalarFields: r.ScalarFields}}
+	for _, f := range []struct {
+		name string
+		raw  json.RawMessage
+		to   any
+	}{{args, raw, &out.args}, {"maps", r.Maps, &out.maps}, {"groups", r.Groups, &out.groups}} {
+		if f.raw == nil {
+			return symmetry[A]{}, fmt.Errorf("a request '%s' carries '%s'", r.Op, f.name)
+		}
+		if err := json.Unmarshal(f.raw, f.to); err != nil {
+			return symmetry[A]{}, err
+		}
+	}
+	for _, f := range []struct {
+		raw json.RawMessage
+		to  *[]A
+	}{{r.Valued, &out.holding.Valued}, {r.Records, &out.holding.Records}, {r.Scalars, &out.holding.Scalars}} {
+		if f.raw == nil {
+			continue
+		}
+		if err := json.Unmarshal(f.raw, f.to); err != nil {
+			return symmetry[A]{}, err
+		}
+	}
+	return out, nil
+}
+
+// symmetricAnswer is the answer to symmetric or module_symmetric whose
+// judge said why, "" when the IDs are interchangeable, or failed by err.
+func symmetricAnswer(why string, err error) ([]byte, error) {
+	if err != nil {
+		return nil, err
+	}
+	return verdictAnswer("symmetric", why)
+}
+
 // refuseEmit is the answer to emit of a glue that does not provide it.
 func refuseEmit(json.RawMessage, json.RawMessage) ([]byte, error) {
 	return nil, errors.New("the glue was started with no emitter; it does not provide emit")
@@ -317,14 +445,18 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 }
 
 // lintAnswer is the answer of lint or lint_function whose reason why the
-// atom is refused is why, empty when it is not (pyprotocol.LintAnswer).
-func lintAnswer(why string) ([]byte, error) {
+// atom is refused is why, empty when it is not.
+func lintAnswer(why string) ([]byte, error) { return verdictAnswer("ok", why) }
+
+// verdictAnswer is pyprotocol.VerdictAnswer over field of why, empty for
+// yes, as compact JSON.
+func verdictAnswer(field, why string) ([]byte, error) {
 	var reason *string
 	if why != "" {
 		reason = &why
 	}
 	var out bytes.Buffer
-	if err := json.Compact(&out, []byte(pyvalue.Dumps(pyprotocol.LintAnswer(reason)))); err != nil {
+	if err := json.Compact(&out, []byte(pyvalue.Dumps(pyprotocol.VerdictAnswer(field, reason)))); err != nil {
 		return nil, err
 	}
 	return out.Bytes(), nil

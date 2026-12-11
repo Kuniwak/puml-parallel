@@ -56,3 +56,13 @@ func TestSymmetryAnnotated(t *testing.T) {
 		})
 	}
 }
+
+func TestSortedKeysOfNoKeyAreAnEmptyListNotNone(t *testing.T) {
+	// Execute
+	got := sortedKeys(map[string]bool{})
+
+	// Assert
+	if got == nil || len(got) != 0 {
+		t.Errorf("sortedKeys = %#v, want an empty list, written [] not null", got)
+	}
+}

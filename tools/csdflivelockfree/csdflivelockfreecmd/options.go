@@ -18,7 +18,7 @@ import (
 
 type Options struct {
 	Common *tools.CommonOptions
-	// Glue names the glue lifting the markers of a language other than go.
+	// Glue names the glues lifting the markers of a diagram's language.
 	Glue   gluelaunch.GivenGlues
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.

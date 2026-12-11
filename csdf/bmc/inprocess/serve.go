@@ -16,23 +16,32 @@ import (
 // request is a request of evaluation of the evaluator protocol
 // (csdfbmc/protocol.py), its values in the tagged encoding of the wire.
 type request struct {
-	Op       string          `json:"op"`
+	Op       glue.Op         `json:"op"`
 	Atom     clause.AtomWire `json:"atom"`
+	Post     clause.AtomWire `json:"post"`
 	Function string          `json:"function"`
 	Event    string          `json:"event"`
 	Values   [][]value.Wire  `json:"values"`
 	Envs     []glue.Binding  `json:"envs"`
 }
 
+// Served is what Serve answers by: an explore.Side answering the next-state
+// functions too, as Side does.
+type Served interface {
+	explore.Side
+	Transform(post clause.AtomWire, values [][]*value.Value) ([][]map[string]*value.Value, error)
+}
+
 // Serve answers the requests of evaluation of the evaluator protocol by
 // side, one JSON request per line of in and one JSON answer per line of
-// out, in order, until in ends: guard, post, inputs, decide, apply, ghosts
-// and invariants, answered {"results": ...}, and checks, answered summary,
-// what the checks module the evaluator was built of gives (the answer to
-// checks carrying the checks data, docs/GLUE_COMMANDS.md). It answers
-// {"error": MESSAGE} when side cannot answer or the request is none of
-// these; the error it gives is of reading in or writing out.
-func Serve(in io.Reader, out io.Writer, side explore.Side, summary checks.Summary) error {
+// out, in order, until in ends: guard, post, transform, inputs, decide,
+// apply, ghosts and invariants, answered {"results": ...}, and checks,
+// answered summary, what the checks module the evaluator was built of
+// gives (the answer to checks carrying the checks data,
+// docs/GLUE_COMMANDS.md). It answers {"error": MESSAGE} when side cannot
+// answer or the request is none of these; the error it gives is of reading
+// in or writing out.
+func Serve(in io.Reader, out io.Writer, side Served, summary checks.Summary) error {
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 0, 64*1024), 1<<30)
 	w := bufio.NewWriter(out)
@@ -57,7 +66,7 @@ func Serve(in io.Reader, out io.Writer, side explore.Side, summary checks.Summar
 }
 
 // answerOf is side's answer to the request line, summary of checks.
-func answerOf(line []byte, side explore.Side, summary checks.Summary) (any, error) {
+func answerOf(line []byte, side Served, summary checks.Summary) (any, error) {
 	var r request
 	if err := json.Unmarshal(line, &r); err != nil {
 		return nil, err
@@ -65,12 +74,12 @@ func answerOf(line []byte, side explore.Side, summary checks.Summary) (any, erro
 	var results any
 	var err error
 	switch r.Op {
-	case "checks":
+	case glue.OpChecks:
 		return summary, nil
-	case "guard", "post", "inputs", "decide", "apply":
+	case glue.OpGuard, glue.OpPost, glue.OpTransform, glue.OpInputs, glue.OpDecide, glue.OpApply:
 		results, err = askValues(side, r, value.UnwiredLists(r.Values))
-	case "ghosts", "invariants":
-		if r.Op == "ghosts" {
+	case glue.OpGhosts, glue.OpInvariants:
+		if r.Op == glue.OpGhosts {
 			var got [][]*value.Value
 			got, err = side.Ghosts(r.Event, r.Envs)
 			results = value.WireLists(got)
@@ -94,17 +103,20 @@ func answerOf(line []byte, side explore.Side, summary checks.Summary) (any, erro
 }
 
 // askValues is side's results of the request r of lists of values.
-func askValues(side explore.Side, r request, values [][]*value.Value) (any, error) {
+func askValues(side Served, r request, values [][]*value.Value) (any, error) {
 	switch r.Op {
-	case "guard":
+	case glue.OpGuard:
 		return side.Guard(r.Atom, values)
-	case "post":
+	case glue.OpPost:
 		got, err := side.Post(r.Atom, values)
 		return value.WireListsOfLists(got), err
-	case "inputs":
+	case glue.OpTransform:
+		got, err := side.Transform(r.Post, values)
+		return value.WireRecordLists(got), err
+	case glue.OpInputs:
 		got, err := side.Inputs(r.Function, values)
 		return value.WireListsOfLists(got), err
-	case "decide":
+	case glue.OpDecide:
 		return side.Decide(r.Function, values)
 	default:
 		got, err := side.Apply(r.Function, values)
