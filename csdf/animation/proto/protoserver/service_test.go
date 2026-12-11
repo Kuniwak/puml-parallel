@@ -881,7 +881,7 @@ func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *t
 		t.Fatal(err)
 	}
 	recording, recorded := proto.RecordingSpell(marked)
-	if _, err := animation.DisplayOf(d, recording); err != nil {
+	if _, err := animation.DisplayOf(d, core.Spelling(recording)); err != nil {
 		t.Fatal(err)
 	}
 	spelled, err := recorded()
@@ -981,5 +981,31 @@ func TestHandleShowsATransitionsClausesAConjunctToALineAsTheServicesSpellWritesT
 	}
 	if !strings.Contains(entered.Output, "      Guard: @NE(COUNT, 9)\n             $count >= 0 !\n") {
 		t.Errorf("the state does not show the guard written back:\n%s", entered.Output)
+	}
+}
+
+func TestStatevarRefusesValuesNamingTheConjunctFalseByItsPlaceQuotingItAsShown(t *testing.T) {
+	// Setup
+	service := newService("test-version", false, animation.NoSuggesters)
+	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
+	if !created.OK {
+		t.Fatalf("session_new failed: %s", created.Error)
+	}
+	zero := 0
+	for _, req := range []proto.Request{
+		{Command: proto.CommandStatevar, Session: created.Session, Values: "[9]"},
+		{Command: proto.CommandSelect, Session: created.Session, Index: &zero},
+	} {
+		if resp := service.Handle(req); !resp.OK {
+			t.Fatalf("%s failed: %s", req.Command, resp.Error)
+		}
+	}
+
+	// Execute
+	resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: created.Session, Values: `["x"]`})
+
+	// Assert
+	if resp.OK || resp.Code != "guard_conjunct_false" || resp.Args["index"] != "1" || resp.Args["conjunct"] != "csdfbuiltin.Ne($count, csdfbuiltin.Int(9))" {
+		t.Errorf("statevar = %+v, want a refusal of code guard_conjunct_false naming conjunct 1 quoted as written", resp)
 	}
 }

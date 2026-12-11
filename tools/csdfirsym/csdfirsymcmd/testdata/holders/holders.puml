@@ -1,0 +1,18 @@
+@startuml HOLDERS
+' CSDF-LANGUAGE go 2
+' A token passed between holders of the type L, interchangeably: Other
+' reads the holders only by comparing them.
+state "idle" as idle
+state "holding" as holding
+holding : h ; L
+
+note as channels
+  channel take : L
+  channel pass : L
+end note
+
+[*] --> idle
+idle --> holding : take?l ; ; csdfbuiltin.Eq($h', $l)
+holding --> holding : pass?l ; Other($l, $h) ; csdfbuiltin.Eq($h', $l)
+' CSDF-POST-MODE predicate
+@enduml

@@ -16,7 +16,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	Sock   string
-	// Glue names the glue lifting the markers of a language other than go.
+	// Glue names the glues lifting the markers of a diagram's language.
 	Glue gluelaunch.GivenGlues
 	// Checker is what csdfirbmc reads to let every session's value prompts
 	// suggest values.

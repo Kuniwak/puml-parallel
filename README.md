@@ -584,9 +584,9 @@ region stays as it is. `-lang` picks the words, `en` (the default) or `ja`. Ever
 stays where it was, so a drawing of the output maps to the diagram as a
 drawing of the diagram does, and `csdfreplweb` can draw with it.
 It takes a glue by `-evaluator` or `-evaluator-module`
-(as the composing tools take it); the markers of a diagram
-recording `go` are read by the Go glue's table, those of another language
-by the glue `-evaluator` or `-evaluator-module` names.
+(as the composing tools take it); the markers of a diagram are read by
+the glue of its language `-evaluator` or `-evaluator-module` names, else by
+`csdfglue-LANG` on the PATH, such as `csdfglue-go`.
 A plain diagram in the post mode `next-state-func` is decorated
 too ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)): a post,
 a next-state function, is printed on the change line as the diagram writes
@@ -2487,14 +2487,12 @@ only the language tells is asked of the glue given by `-evaluator`, as for
 by `symmetric`, the checks code by `module_symmetric` when the checks data
 names a function, and a function of the environment tried of every value
 of its arguments by `apply` and `decide`. A diagram of no such atom, with
-checks data naming no function, asks the glue nothing and starts none. The
-glue must answer the requests it is asked: csdfglue-go does not answer
-`symmetric` or `module_symmetric` yet (planned, #515), so the example below
-works only of a diagram that asks it neither, one whose atoms read no ID
-and whose checks data names no function, until it does. The Go driver of an emitted model takes `--symmetry` of an
-annotated diagram and finds the states and the traces `csdfirbmc
---symmetry` finds; of a diagram not annotated it refuses `--symmetry`,
-naming `csdfirsym`.
+checks data naming no function, asks the glue nothing and starts none.
+csdfglue-go answers both requests, reading the atoms and the functions
+the checks data names in its DEFS as the in-process walk does. The Go
+driver of an emitted model takes `--symmetry` of an annotated diagram and
+finds the states and the traces `csdfirbmc --symmetry` finds; of a diagram
+not annotated it refuses `--symmetry`, naming `csdfirsym`.
 
 ```console
 $ csdfirsym -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
@@ -2935,9 +2933,9 @@ another, naming the first difference. Its `!include`s are read relative to
 it. Give `-prose` once per language: the page shows the version in the
 language it is shown in, else the English one, else the other. The language
 is the one `-prose` gives, never read from the file name. A prose version
-recording a language other than go is lifted through the glue
-`-prose-evaluator` or `-prose-evaluator-module` names for its language, such
-as `-prose-evaluator "ja=csdfglue-ja"`. The prose's constructs, such as those `csdfpromote` writes, are
+is lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
+names for its language, such as `-prose-evaluator "ja=csdfglue-ja"`, else
+through `csdfglue-LANG` on the PATH. The prose's constructs, such as those `csdfpromote` writes, are
 spelled in that language as `csdfdecorate` spells them; a clause that cannot be
 spelled is refused. The Details tab shows a clause one conjunct to a line,
 each after the first led by the language's word for "and" (an engine's

@@ -170,7 +170,7 @@ func TestEventDisplaysGolden(t *testing.T) {
 			lines := make(chan lineResult, 1)
 			lines <- lineResult{}
 			close(lines)
-			display, err := animation.DisplayOf(diagram, core.AsWritten)
+			display, err := animation.DisplayOf(diagram, core.Spelling(core.AsWritten))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -225,6 +225,7 @@ end note
 `)
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[0]\nl\nt\nh\ns 0\n[\"ok\"]\nt\nj 0\n\n"))
+	spy.Env = goGlueEnv
 
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
 
@@ -483,6 +484,7 @@ end note
 `)
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[{}, 0]\ns 0\n[{\"1\": 1}, 1]\nt\n"))
+	spy.Env = goGlueEnv
 
 	// Execute
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
@@ -543,6 +545,7 @@ s0 --> [*]
 `)
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[0]\ne 3\ne 0\ns 0\nl\nj 0\n"))
+	spy.Env = goGlueEnv
 
 	// Execute
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
@@ -746,5 +749,24 @@ func TestRunPrintsAConjunctAsItsGlueWroteItInPlaceOfItsSpell(t *testing.T) {
 	}
 	if out := spy.Stdout.String(); !strings.Contains(out, "Post Condition:\n  SHOWN\n") {
 		t.Errorf("stdout does not show the post as SHOWN:\n%s", out)
+	}
+}
+
+func TestRunRefusesValuesNamingTheConjunctFalseByItsPlace(t *testing.T) {
+	// Setup
+	path := writeDiagram(t, "@startuml\nstate \"a\" as a\na : x ; Nat\na : y ; Nat\n[*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($y', csdfbuiltin.Int(0))\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\n@enduml\n")
+	spy := cli.SpyProcInout()
+	spy.Stdin = cli.StubStdin(strings.NewReader("[0, 1]\n"))
+	spy.Env = goGlueEnv
+
+	// Execute
+	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
+
+	// Assert
+	if err != nil {
+		t.Fatalf("runREPL() error = %v", err)
+	}
+	if want := "conjunct 2 of the post does not hold of these values: csdfbuiltin.Eq($y', csdfbuiltin.Int(0))"; !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("stdout does not contain %q:\n%s", want, spy.Stdout.String())
 	}
 }

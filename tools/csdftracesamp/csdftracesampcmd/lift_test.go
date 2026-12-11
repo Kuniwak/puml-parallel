@@ -10,7 +10,7 @@ import (
 func TestNewMainFuncLiftsTheMarkersOfTheDiagram(t *testing.T) {
 	// The samples go beside the diagram, so that two runs on two diagrams
 	// list them alike once the diagrams' paths are taken out.
-	lifttest.Check(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc(fixedSeed)), func(path string) []string {
+	lifttest.Check(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc(fixedSeed)), goGlueEnv, func(path string) []string {
 		return []string{"-o", path + ".out", path}
 	})
 }

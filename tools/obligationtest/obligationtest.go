@@ -15,15 +15,16 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/provergluecmd"
 )
 
-// Run runs cmd on stdin and -target tg followed by args, with -o of a new
+// Run runs cmd in the environment env on stdin and -target tg followed by args, with -o of a new
 // directory for a prover's target, and gives its exit status, its spy and
 // the obligation it writes: standard output for ir-json, the file of the
 // obligation named obligation (target.ObligationFile) for a prover, "" when
 // it fails.
-func Run(t testing.TB, cmd func([]string, *cli.ProcInout) int, stdin string, tg target.Name, obligation string, args []string) (int, *cli.ProcInoutSpy, string) {
+func Run(t testing.TB, cmd func([]string, *cli.ProcInout) int, env map[string]string, stdin string, tg target.Name, obligation string, args []string) (int, *cli.ProcInoutSpy, string) {
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
+	spy.Env = env
 	all := append([]string{"-target", string(tg)}, args...)
 	if tg == target.NameIRJSON {
 		exitStatus := cmd(all, spy.New(t.Context()))
