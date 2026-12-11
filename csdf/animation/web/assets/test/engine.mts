@@ -5,7 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import zlib from "node:zlib";
-import { BUILD_DIR, ROOT } from "./setup.mts";
+import { BUILD_DIR } from "./setup.mts";
+import { drawn, pageOf } from "./harness.mts";
 
 let started: Promise<Transport> | null = null;
 
@@ -25,9 +26,13 @@ async function start(): Promise<Transport> {
   return { send: async (request: EngineRequest) => JSON.parse(handle(JSON.stringify(request))) } as Transport;
 }
 
-// diagramConfig is what a page says of the diagram file, relative to the
-// root of the work tree, to start a session of it.
+// diagramConfig is what the page csdfreplweb writes says of the diagram
+// file, relative to the root of the work tree, to start a session of it:
+// the diagram and its clauses lifted through the glue of its language, as
+// csdfreplweb lifted them, the browser holding no glue.
 export function diagramConfig(file: string): PageConfig {
-  // The page carries the diagram as bytes, which JSON writes in base64.
-  return { path: path.basename(file), diagram: fs.readFileSync(path.join(ROOT, file)).toString("base64") } as PageConfig;
+  const html = pageOf(file, drawn(file));
+  const config = /<script type="application\/json" id="csdfrepl-config">([^<]*)<\/script>/.exec(html);
+  if (!config) throw new Error("the page of " + file + " holds no csdfrepl-config");
+  return JSON.parse(config[1]) as PageConfig;
 }

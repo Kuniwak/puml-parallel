@@ -60,10 +60,7 @@ func TestMapSVGMapsEveryEdgeOfThePlantUMLDrawings(t *testing.T) {
 	} {
 		t.Run(c.svg, func(t *testing.T) {
 			// Setup
-			_, _, d, err := ReadDiagram(c.diagram)
-			if err != nil {
-				t.Fatal(err)
-			}
+			_, _, d := readThroughGlues(t, c.diagram)
 			svg, err := os.ReadFile(c.svg)
 			if err != nil {
 				t.Fatal(err)

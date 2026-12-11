@@ -26,10 +26,7 @@ func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 		"../../../csdf/testdata/promote/MODES.puml",
 	} {
 		t.Run(filepath.Base(file), func(t *testing.T) {
-			source, includes, d, err := ReadDiagram(file)
-			if err != nil {
-				t.Fatal(err)
-			}
+			source, includes, d := readThroughGlues(t, file)
 			drawn, err := state.Parse("", strings.NewReader(source), state.MapIncluder(includes))
 			if err != nil {
 				t.Fatal(err)

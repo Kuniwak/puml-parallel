@@ -1,0 +1,38 @@
+package web
+
+import (
+	"flag"
+	"io"
+	"os"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
+)
+
+// glueEnv is the environment whose PATH holds only the glue commands, built
+// for this test binary by TestMain (gluetest.RunBuildingGlues).
+var glueEnv map[string]string
+
+func TestMain(m *testing.M) {
+	flag.Parse()
+	os.Exit(gluetest.RunBuildingGlues(m, &glueEnv))
+}
+
+// readThroughGlues reads the diagram file as ReadDiagramLifted does, its
+// clauses lifted through the glue of the language it records, on the PATH
+// of glueEnv, as csdfreplweb lifts them when it builds a page.
+func readThroughGlues(t *testing.T, file string) (string, map[string]string, *core.Diagram) {
+	t.Helper()
+	lift, _, end := gluelaunch.Spelling(gluelaunch.GivenGlues{}, cli.NewEnvFunc(glueEnv), io.Discard)
+	source, includes, d, err := ReadDiagramLifted(file, lift)
+	if err := end(); err != nil {
+		t.Fatal(err)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return source, includes, d
+}

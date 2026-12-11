@@ -39,6 +39,7 @@ var goldens = []struct {
 func decorated(t *testing.T, path, lang string) []byte {
 	t.Helper()
 	spy := cli.SpyProcInout()
+	spy.Env = glueEnv
 	status := tools.NewCommandFunc(csdfdecoratecmd.NewParseOptionsFunc(), csdfdecoratecmd.NewMainFunc())([]string{"-lang", lang, path}, spy.New(t.Context()))
 	if status != 0 {
 		t.Fatalf("csdfdecorate %s: %s", path, spy.Stderr.String())

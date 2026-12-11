@@ -44,6 +44,7 @@ func TestFilesAreWhatCsdffailurechkFindsThem(t *testing.T) {
 				list := refusalFiles(t, diagram, mode.Refusals)
 				chk := cli.SpyProcInout()
 				chk.Stdin = strings.NewReader(list)
+				chk.Env = glueEnv
 
 				// Execute
 				got := tools.NewCommandFunc(csdffailurechkcmd.NewParseOptionsFunc(), csdffailurechkcmd.NewMainFunc())(append(append(mode.Chk, "-traces", "-"), diagram), chk.New(t.Context()))
@@ -121,12 +122,14 @@ func TestFilesOfAClauseFreeDiagramAreSettledStructurally(t *testing.T) {
 func refusalFiles(t *testing.T, diagram string, args []string) string {
 	t.Helper()
 	samp := cli.SpyProcInout()
+	samp.Env = glueEnv
 	exit := tools.NewCommandFunc(csdftracesampcmd.NewParseOptionsFunc(), csdftracesampcmd.NewMainFunc(csdftracesampcmd.DrawSeed))([]string{"-o", filepath.Join(t.TempDir(), "t"), "-depth", "4", diagram}, samp.New(t.Context()))
 	if exit != 0 {
 		t.Fatalf("csdftracesamp: want exit 0, got %d (stderr: %s)", exit, samp.Stderr.String())
 	}
 	ref := cli.SpyProcInout()
 	ref.Stdin = strings.NewReader(samp.Stdout.String())
+	ref.Env = glueEnv
 	exit = tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(append(append([]string{"-o", filepath.Join(t.TempDir(), "f"), "-traces", "-"}, args...), diagram), ref.New(t.Context()))
 	if exit != 0 {
 		t.Fatalf("csdfrefusals: want exit 0, got %d (stderr: %s)", exit, ref.Stderr.String())

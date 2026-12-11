@@ -1,4 +1,5 @@
 @startuml CYCLE
+' CSDF-LANGUAGE ja 2
 ' The tally of one business day. It is fixed by a tau: nothing outside decides
 ' when counting stops, so the event is internal.
 ' CSDF-IGNORE-BEGIN

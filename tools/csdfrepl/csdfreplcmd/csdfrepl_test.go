@@ -510,6 +510,7 @@ end note
 func TestRunExploresTheExpansionOfAPromotion(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
+	spy.Env = glueEnv
 	spy.Stdin = cli.StubStdin(strings.NewReader(`[{}]` + "\n"))
 
 	// Execute

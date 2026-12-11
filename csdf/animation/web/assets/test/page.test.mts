@@ -509,7 +509,7 @@ test("a transport in the page, running the worker script the page carries, answe
 
   // Execute
   const transport = await w.CSDFREPL.workerTransport(w.CSDFREPL.startInThread, { source: text("csdfrepl-worker"), engine: text("csdfrepl-engine") });
-  const created = (await transport.send({ command: "session_new", path: config.path, content: config.diagram })) as EngineResponse<unknown>;
+  const created = (await transport.send({ command: "session_new", path: config.path, content: config.diagram, lifted: config.lifted })) as EngineResponse<unknown>;
 
   // Assert
   assert.equal(created.ok, true, created.ok ? "" : created.error);

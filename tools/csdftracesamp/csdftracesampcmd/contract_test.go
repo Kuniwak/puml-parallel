@@ -35,12 +35,13 @@ func TestSamplesAreWhatCsdftracechkFindsThem(t *testing.T) {
 			t.Run(dname+": "+mname, func(t *testing.T) {
 				// Setup
 				args := append(append([]string{"-o", filepath.Join(t.TempDir(), "t"), "-depth", "4"}, mode.Samp...), diagram)
-				exit, samp := cli.RunSpied(t.Context(), command(), nil, "", args...)
+				exit, samp := cli.RunSpied(t.Context(), command(), glueEnv, "", args...)
 				if exit != 0 {
 					t.Fatalf("csdftracesamp: want exit 0, got %d (stderr: %s)", exit, samp.Stderr.String())
 				}
 				chk := cli.SpyProcInout()
 				chk.Stdin = strings.NewReader(samp.Stdout.String())
+				chk.Env = glueEnv
 
 				// Execute
 				got := tools.NewCommandFunc(csdftracechkcmd.NewParseOptionsFunc(), csdftracechkcmd.NewMainFunc())(append(append(mode.Chk, "-traces", "-"), diagram), chk.New(t.Context()))
