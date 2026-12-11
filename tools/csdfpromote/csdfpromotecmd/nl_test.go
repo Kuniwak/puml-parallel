@@ -3,6 +3,7 @@ package csdfpromotecmd
 import (
 	"bytes"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -52,7 +53,7 @@ idle : n ; Count
 	spy.Stdin = strings.NewReader(source)
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja"}, spy.New(t.Context()))
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", gluetest.Evaluator(glueEnv, "ja")}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {
@@ -71,12 +72,12 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 		t.Run(language, func(t *testing.T) {
 			// Setup
 			pythontest.Require(t)
-			module := "csdfbmc.nl_glue " + language
-			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, goGlueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-format", "json", "-base", promoteDir}, promoted(t, goGlueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
+			evaluator := gluetest.Evaluator(glueEnv, language)
+			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, glueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), "-format", "json", "-base", promoteDir}, promoted(t, glueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}
-			client, err := gluelaunch.StartGlue(gluelaunch.GlueCommand{EvaluatorModule: module}, func(string) string { return "" }, io.Discard)
+			client, err := gluelaunch.StartGlue(gluelaunch.GlueCommand{Evaluator: filepath.Join(glueEnv["PATH"], "csdfglue-"+language)}, func(string) string { return "" }, io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -87,8 +88,8 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			}
 
 			// Execute
-			text := promoted(t, nil, []string{"-evaluator-module", module, opencloseOnlyConstructsPath}, "")
-			reread := promoted(t, nil, []string{"-evaluator-module", module, "-format", "json", "-base", promoteDir}, text)
+			text := promoted(t, nil, []string{"-evaluator", evaluator, opencloseOnlyConstructsPath}, "")
+			reread := promoted(t, nil, []string{"-evaluator", evaluator, "-format", "json", "-base", promoteDir}, text)
 			lifted, err := rendering.Lifted(strings.NewReader(reread), g)
 
 			// Assert
@@ -124,7 +125,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testi
 		"an atom holding a marker bracket":       "[|{|x|}|]",
 		"a marker and an atom holding a bracket": "{|$n' は0に等しい|} かつ [|$n' は {|x|} 新しい|]",
 	}
-	glue := []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
+	glue := []string{"-evaluator", gluetest.Evaluator(glueEnv, "ja")}
 	for name, clause := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup

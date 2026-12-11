@@ -23,8 +23,8 @@ var update = flag.Bool("update", false, "rewrite the JSON of the worked examples
 // The JSON of each worked example is what the tools print of its diagram
 // today, so the examples csdfbmc walks are the diagrams beside them.
 func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
-	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
-	golang := []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv)}
+	python := []string{"-evaluator", gluetest.Evaluator(glueEnv, "python")}
+	golang := []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv)}
 	tests := map[string]struct {
 		json, puml string
 		glue       []string
@@ -46,7 +46,7 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 			}
 
 			// Execute
-			out := pipe(t, gluetest.EnvIfGoGlue(tt.goGlue, goGlueEnv), tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), append(tt.glue, "-format", "json", tt.puml), "")
+			out := pipe(t, gluetest.EnvIfGoGlue(tt.goGlue, glueEnv), tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), append(tt.glue, "-format", "json", tt.puml), "")
 			if *update {
 				if err := os.WriteFile(tt.json, []byte(out), 0o644); err != nil {
 					t.Fatal(err)
@@ -77,7 +77,7 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *testing.T) {
 	// Setup
 	promote := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())
-	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
+	python := []string{"-evaluator", gluetest.Evaluator(glueEnv, "python")}
 	printed := pipe(t, nil, promote, append(python, "../csdf/bmc/explore/testdata/inputs/INPUTS.puml"), "")
 	recorded, err := os.ReadFile("../csdf/bmc/explore/testdata/inputs/inputs.json")
 	if err != nil {
@@ -91,7 +91,10 @@ func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *tes
 	if !strings.Contains(printed, "' CSDF-POST-MODE predicate\n") {
 		t.Errorf("csdfpromote printed no CSDF-POST-MODE line:\n%s", printed)
 	}
-	g := gluelaunch.GivenGlues{EvaluatorModule: python[1]}
+	var g gluelaunch.GivenGlues
+	if err := g.Evaluators.Give(python[1]); err != nil {
+		t.Fatal(err)
+	}
 	want, got := liftedThrough(t, g, recorded), liftedThrough(t, g, []byte(again))
 	// PlantUML keeps no families and no lines; the guards are what an
 	// input function is in.

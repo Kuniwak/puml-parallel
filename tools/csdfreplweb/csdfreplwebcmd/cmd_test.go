@@ -390,7 +390,7 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	// diagram's markers are read through the csdfglue-go built for it, ahead
 	// of any installed.
 	spy.Env = cli.EnvMapOf(os.Environ())
-	spy.Env["PATH"] = goGlueEnv["PATH"] + string(os.PathListSeparator) + spy.Env["PATH"]
+	spy.Env["PATH"] = glueEnv["PATH"] + string(os.PathListSeparator) + spy.Env["PATH"]
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	glue := &GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "checks.json"), Cache: t.TempDir()}
 	checker := bmc.Checker{GoModule: glue.Module}

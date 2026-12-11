@@ -161,7 +161,7 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
 	spy := cli.SpyProcInout()
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New(t.Context()))
