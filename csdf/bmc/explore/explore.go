@@ -7,45 +7,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gosymmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
-
-// Options are how a walk goes: MaxStates, positive, bounds the states it
-// adds; Cone leaves out the variables
-// outside the cone of influence, each kept at value.LeftOut; POR takes,
-// at a state, the transitions of one instance that moves independently
-// alone (partial-order reduction); Symmetry stores a state by one
-// renaming of the IDs of the types the checks module declares SYMMETRIC
-// (symmetry reduction), asking it what only the glue's language answers,
-// and still expands and reports the state as met; nil walks without it;
-// Stats counts what each edge took (report.EdgeStats).
-type Options struct {
-	MaxStates int
-	Cone      bool
-	POR       bool
-	Symmetry  *Symmetry
-	Stats     bool
-}
-
-// Reductions are the reductions o takes, by csdfirbmc's names ("cone",
-// "por", "symmetry") in its order, as a report says them
-// (report.Report.Reductions).
-func (o Options) Reductions() []string {
-	var out []string
-	if o.Cone {
-		out = append(out, "cone")
-	}
-	if o.POR {
-		out = append(out, "por")
-	}
-	if o.Symmetry != nil {
-		out = append(out, "symmetry")
-	}
-	return out
-}
 
 // TellsApart is how atom tells apart two IDs of a group of groups, which
 // its arguments params range over and its arguments maps are keyed by, h
@@ -95,122 +60,43 @@ type Symmetry struct {
 	EnvironmentTellsApart EnvironmentTellsApart
 }
 
-// Run walks the states of m reachable from its start states, breadth first,
-// in the order csdfirbmc walks them: the edges out of a state in the
-// diagram's order, the values of the fields each receives in the order of
-// the product of their types, the first field outermost. side is asked
-// about the atoms and the checks module, which gave checks. A diagram whose types hold a
-// sample, whose bound is told from a deadlock by values beyond it, is
-// refused.
-func Run(m *Model, checks glue.Checks, side Side, opts Options) (*report.Result, error) {
-	w, err := newWalk(m, checks, side, opts)
-	if err != nil {
-		return nil, fmt.Errorf("explore.Run: %w", err)
-	}
-	r, err := w.run()
-	if err != nil {
-		return nil, fmt.Errorf("explore.Run: %w", err)
-	}
-	return r, nil
-}
-
-type parent struct {
-	prev  int // -1 for a start state
-	label string
-}
-
+// walk is what takes the steps of the states of m: the values of the
+// fields of an edge, its guard and the values after it, as csdfirbmc next
+// gives them (Initial, Next).
 type walk struct {
 	m       *Model
 	side    Side
 	checks  glue.Checks
 	ev      *evaluator
-	max     int
-	updated map[string]bool // the events that update a ghost
 	types   typeSet
-	leftOut map[string]bool // the variables the cone of influence leaves out
-	por     *partialOrder   // nil without partial-order reduction
-	kept    representatives // what a state is stored by
-	wider   *walk           // the walk over the values beyond the samples, made at the first state with no way out
 	planner *planner
-	visited *value.Visited
-	parents []parent
-	result  report.Result
 }
 
-func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, error) {
-	if opts.MaxStates <= 0 {
-		return nil, fmt.Errorf("the bound on the states is %d, not positive", opts.MaxStates)
-	}
-	return newUnbounded(m, checks, side, opts)
-}
-
-// newUnbounded is the walk of m newWalk makes, its bound, opts.MaxStates,
-// unchecked: for what asks of the steps of a state and adds no state.
-func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk, error) {
+// newWalk is the walk of m, the atoms and the checks module, which gave
+// checks, answered by side, refusing what csdfirbmc refuses before it
+// walks.
+func newWalk(m *Model, checks glue.Checks, side Side) (*walk, error) {
 	if err := m.checkFields(); err != nil {
 		return nil, err
 	}
 	// An any_value is read as an ∃, so checkAnyValue says first what an any_value over the
 	// type any is.
-	if err := m.checkAnyValue(typeSet{types: checks.Types}); err != nil {
+	ts := typeSet{types: checks.Types}
+	if err := m.checkAnyValue(ts); err != nil {
 		return nil, err
 	}
 	if err := m.checkExists(); err != nil {
 		return nil, err
 	}
-	var left []string
-	if opts.Cone {
-		var err error
-		if left, err = leftOut(m, checks); err != nil {
-			return nil, err
-		}
-	}
-	w := walkOver(m, checks, side, opts, typeSet{types: checks.Types}, setOf(left))
-	w.result.LeftOut = left
-	w.result.Removed = m.removed
-	if opts.Stats {
-		w.ev.obs = newCounter()
-	}
+	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt, obs: noObserver{}}
+	w := &walk{m: m, side: side, checks: checks, types: ts, ev: ev, planner: newPlanner(m, ts, ev)}
 	if err := w.checkLiterals(); err != nil {
 		return nil, err
 	}
 	if err := checkEnvironment(checks.Environment); err != nil {
 		return nil, err
 	}
-	if opts.POR {
-		po, err := newPartialOrder(m, checks)
-		if err != nil {
-			return nil, err
-		}
-		w.por = po
-	}
-	if opts.Symmetry != nil {
-		sy, err := newSymmetry(m, checks, side, *opts.Symmetry, w.types)
-		if err != nil {
-			return nil, err
-		}
-		w.kept = &renamed{sy: sy}
-	}
 	return w, nil
-}
-
-// walkOver is the walk of m over the values of ts, unchecked, keeping the
-// variables of leftOut at value.LeftOut.
-func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet, leftOut map[string]bool) *walk {
-	updated := ghostEvents(checks)
-	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt, obs: noObserver{}}
-	return &walk{
-		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, types: ts, ev: ev,
-		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: leftOut, kept: asTheyAre{},
-	}
-}
-
-func setOf(names []string) map[string]bool {
-	out := make(map[string]bool, len(names))
-	for _, n := range names {
-		out[n] = true
-	}
-	return out
 }
 
 // ghostEvents are the events on which checks updates a ghost.
@@ -249,233 +135,6 @@ func environmentOf(declared map[string]glue.Given) (names, left []string) {
 	return names, left
 }
 
-// A state is value.State{the control state as a string, the values of its
-// variables in declaration order..., the values of the ghosts...}.
-
-func (w *walk) stateOf(sid string, vars, ghosts []*value.Value) value.State {
-	return slices.Concat(value.State{value.String(sid)}, vars, ghosts)
-}
-
-func (w *walk) parts(s value.State) (string, []*value.Value, []*value.Value) {
-	sid := s[0].Str()
-	n := len(w.m.vars[sid])
-	return sid, s[1 : 1+n], s[1+n:]
-}
-
-func (w *walk) run() (*report.Result, error) {
-	starts, err := w.successorValues(w.m.initPost, map[string]*value.Value{}, w.m.init, "the start edge")
-	if err != nil {
-		return nil, err
-	}
-	ghosts := make([]*value.Value, len(w.checks.Ghosts))
-	for i, g := range w.checks.Ghosts {
-		ghosts[i] = g.Initial
-	}
-	for _, vars := range starts {
-		if err := w.visit(w.stateOf(w.m.init, vars, ghosts), parent{prev: -1}); err != nil {
-			return nil, err
-		}
-	}
-	for id := 0; id < w.visited.Len(); id++ {
-		s := w.state(id)
-		nexts, err := w.transitions(s)
-		if err != nil {
-			return nil, err
-		}
-		if w.por != nil {
-			if nexts, err = w.por.ample(s, nexts, w.met); err != nil {
-				return nil, err
-			}
-		}
-		if len(nexts) == 0 {
-			if !w.canEnd(s) {
-				witness, err := w.boundWitness(s)
-				if err != nil {
-					return nil, err
-				}
-				if witness == "" {
-					w.result.Deadlocks = append(w.result.Deadlocks, w.finding(id))
-				} else {
-					w.result.BoundReached = append(w.result.BoundReached, report.BoundReached{Witness: witness, Finding: w.finding(id)})
-				}
-			}
-		}
-		for _, t := range nexts {
-			key, err := w.key(t.state)
-			if err != nil {
-				return nil, err
-			}
-			if _, ok := w.visited.Find(key); ok {
-				continue
-			}
-			if w.visited.Len() >= w.max {
-				w.result.Truncated = true
-				continue
-			}
-			if err := w.visit(t.state, parent{prev: id, label: t.label}); err != nil {
-				return nil, err
-			}
-		}
-	}
-	w.result.States = w.visited.Len()
-	stats, err := w.ev.obs.stats(w.m)
-	if err != nil {
-		return nil, err
-	}
-	w.result.Stats = stats
-	return &w.result, nil
-}
-
-// met says whether the walk met s already: the cycle proviso of
-// partial-order reduction asks it, and it must answer for the whole walk,
-// every state any expansion added, even when the states met are kept in
-// shards.
-func (w *walk) met(s value.State) (bool, error) {
-	key, err := w.key(s)
-	if err != nil {
-		return false, err
-	}
-	_, ok := w.visited.Find(key)
-	return ok, nil
-}
-
-// key is what the walk stores s by.
-func (w *walk) key(s value.State) (value.State, error) { return w.kept.key(w, s) }
-
-// state is the state numbered id, as the walk met it.
-func (w *walk) state(id int) value.State { return w.kept.met(w, id) }
-
-// representatives are what the walk stores a state by, and how it gives
-// back the state as it met it.
-type representatives interface {
-	key(w *walk, s value.State) (value.State, error)
-	added(s value.State)
-	met(w *walk, id int) value.State
-}
-
-// asTheyAre stores each state as it is: the walk without symmetry
-// reduction.
-type asTheyAre struct{}
-
-func (asTheyAre) key(_ *walk, s value.State) (value.State, error) { return s, nil }
-func (asTheyAre) added(value.State)                               {}
-func (asTheyAre) met(w *walk, id int) value.State                 { return w.visited.At(id) }
-
-// renamed stores each state by the representative of its renamings
-// (symmetry reduction), keeping each state as the walk met it.
-type renamed struct {
-	sy    *symmetry
-	asMet []value.State // by number
-}
-
-func (r *renamed) key(w *walk, s value.State) (value.State, error) {
-	sid, vars, ghosts := w.parts(s)
-	least, err := r.sy.renaming.Canonical(sid, vars, ghosts)
-	if err != nil {
-		return nil, err
-	}
-	return w.stateOf(sid, least, ghosts), nil
-}
-
-func (r *renamed) added(s value.State)             { r.asMet = append(r.asMet, s) }
-func (r *renamed) met(_ *walk, id int) value.State { return r.asMet[id] }
-
-// visit adds s, new to the walk, reached from p, and checks the invariants
-// of it.
-func (w *walk) visit(s value.State, p parent) error {
-	key, err := w.key(s)
-	if err != nil {
-		return err
-	}
-	id, added := w.visited.Add(key)
-	if !added {
-		return nil
-	}
-	w.kept.added(s)
-	w.parents = append(w.parents, p)
-	if len(w.checks.Invariants) == 0 {
-		return nil
-	}
-	sid, vars, ghosts := w.parts(s)
-	broken, err := w.side.Invariants([]glue.Binding{w.binding(w.before(sid, vars, nil), ghosts)})
-	if err != nil {
-		return fmt.Errorf("the state %s: %w", sid, err)
-	}
-	for _, name := range broken[0] {
-		w.result.Violations = append(w.result.Violations, report.Violation{Invariant: name, Finding: w.finding(id)})
-	}
-	return nil
-}
-
-func (w *walk) finding(id int) report.Finding {
-	sid, vars, ghosts := w.parts(w.state(id))
-	var trace []string
-	for p := w.parents[id]; p.prev >= 0; p = w.parents[p.prev] {
-		trace = append(trace, p.label)
-	}
-	slices.Reverse(trace)
-	return report.Finding{State: sid, Values: vars, Ghosts: ghosts, Trace: trace}
-}
-
-func (w *walk) before(sid string, vars []*value.Value, params map[string]*value.Value) map[string]*value.Value {
-	return w.m.before(sid, vars, params)
-}
-
-// binding is what a ghost update or an invariant reads: the ghosts by name
-// and before, but the variables left out, which none reads.
-func (w *walk) binding(before map[string]*value.Value, ghosts []*value.Value) glue.Binding {
-	b := make(glue.Binding, len(before)+len(ghosts))
-	for i, g := range w.checks.Ghosts {
-		b[g.Name] = ghosts[i]
-	}
-	for n, v := range before {
-		if v.Kind() != value.KindLeftOut {
-			b[n] = value.Visible(v, nil)
-		}
-	}
-	return b
-}
-
-// transition is a step: its event as taken, the state it leads to, the
-// index of its edge and the values before it, the fields of its event
-// among them.
-type transition struct {
-	label  string
-	state  value.State
-	edge   int
-	before map[string]*value.Value
-}
-
-// transitions are the steps out of s, in order.
-func (w *walk) transitions(s value.State) ([]transition, error) {
-	sid, vars, ghosts := w.parts(s)
-	var out []transition
-	for _, i := range w.m.out[sid] {
-		e := &w.m.edges[i]
-		w.ev.obs.enter(i)
-		err := w.steps(sid, vars, e, func(before map[string]*value.Value, afters [][]*value.Value) (bool, error) {
-			if len(afters) == 0 {
-				w.result.EmptyPosts++
-				return true, nil
-			}
-			next, err := w.ghostsAfter(e.channel, before, ghosts)
-			if err != nil {
-				return false, fmt.Errorf("%s: %w", e.describe(), err)
-			}
-			label := w.label(e, before)
-			for _, a := range afters {
-				out = append(out, transition{label: label, state: w.stateOf(e.dst, a, next), edge: i, before: before})
-			}
-			return true, nil
-		})
-		w.ev.obs.leave()
-		if err != nil {
-			return nil, err
-		}
-	}
-	return out, nil
-}
-
 // steps gives yield, for each value of the fields e receives from the
 // state sid holding vars whose guard holds, in order, the values before the
 // step and those of the variables of e.dst its post allows, until yield
@@ -509,106 +168,21 @@ func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before
 	return err
 }
 
-// enabling is the first step of e from s, as taken; empty when it has
-// none.
-func (w *walk) enabling(s value.State, e *edge) (string, error) {
-	sid, vars, _ := w.parts(s)
-	label := ""
-	err := w.steps(sid, vars, e, func(before map[string]*value.Value, afters [][]*value.Value) (bool, error) {
-		if len(afters) == 0 {
-			return true, nil
-		}
-		label = w.label(e, before)
-		return false, nil
-	})
-	if err != nil {
-		return "", err
-	}
-	return label, nil
-}
-
-func (w *walk) ghostsAfter(event string, before map[string]*value.Value, ghosts []*value.Value) ([]*value.Value, error) {
-	if !w.updated[event] {
-		return ghosts, nil
-	}
-	got, err := w.side.Ghosts(event, []glue.Binding{w.binding(before, ghosts)})
-	if err != nil {
-		return nil, err
-	}
-	return got[0], nil
-}
-
-// label is the event of e as taken: each field, in the event's order,
-// with the value received or sent (model.Event).
-func (w *walk) label(e *edge, before map[string]*value.Value) string {
-	values := make([]*value.Value, len(e.fields))
-	fields := make([]model.Field, len(e.fields))
-	for i, f := range e.fields {
-		values[i] = before[f.Name]
-		fields[i] = model.Field{Name: f.Name, Send: f.Send}
-	}
-	return model.Event(e.channel, fields, values)
-}
-
 // successorValues are the values of the variables of dst, in declaration
-// order, that post allows from before, each variable left out at
-// value.LeftOut, each once.
+// order, that post allows from before.
 func (w *walk) successorValues(post []formula, before map[string]*value.Value, dst, where string) ([][]*value.Value, error) {
 	names := w.m.vars[dst]
-	afters, err := solve(w.ev, post, names, before, w.m, w.leftOut, where)
+	afters, err := solve(w.ev, post, names, before, w.m, nil, where)
 	if err != nil {
 		return nil, err
 	}
-	out := make([][]*value.Value, 0, len(afters))
-	seen := map[uint64][]value.State{}
-	for _, a := range afters {
-		vs := make(value.State, len(names))
+	out := make([][]*value.Value, len(afters))
+	for i, a := range afters {
+		vs := make([]*value.Value, len(names))
 		for j, n := range names {
-			if w.leftOut[n] {
-				vs[j] = value.LeftOut
-			} else {
-				vs[j] = a[n]
-			}
+			vs[j] = a[n]
 		}
-		if len(w.leftOut) > 0 {
-			h := vs.Hash()
-			if slices.ContainsFunc(seen[h], vs.Equal) {
-				continue
-			}
-			seen[h] = append(seen[h], vs)
-		}
-		out = append(out, vs)
+		out[i] = vs
 	}
 	return out, nil
-}
-
-// boundWitness is, for the state s with no way out, the first step the
-// values beyond the samples enable, as taken: the bound ends s, not the
-// diagram. Empty when they enable
-// nothing, and s is a deadlock. No state is added for them.
-func (w *walk) boundWitness(s value.State) (string, error) {
-	if !w.types.hasSamples() {
-		return "", nil
-	}
-	if w.wider == nil {
-		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max}, typeSet{types: w.checks.Types, wide: true}, w.leftOut)
-	}
-	sid, _, _ := w.parts(s)
-	for _, i := range w.m.out[sid] {
-		label, err := w.wider.enabling(s, &w.m.edges[i])
-		if err != nil {
-			return "", err
-		}
-		if label != "" {
-			return label, nil
-		}
-	}
-	return "", nil
-}
-
-// canEnd is whether s is in a state with an end edge, which has no guard
-// and is always taken.
-func (w *walk) canEnd(s value.State) bool {
-	sid, _, _ := w.parts(s)
-	return slices.ContainsFunc(w.m.ends, func(e end) bool { return e.src == sid })
 }

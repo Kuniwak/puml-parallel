@@ -963,9 +963,6 @@ docs/GLUE_COMMANDS.md:
 - :727-728, and docs/GO_GLUE.md:765-767: `--checkpoint`,
   `--checkpoint-every` and `--resume` leave the options the Go drivers do
   not plan to take.
-- :807-840, Web forms: `web` and `createGlue` answering the protocol are
-  replaced by `build` of the target `wasm`, or the user's build, given to
-  csdfreplweb by `-model-worker DIR`.
 - :842-855: csdfbridge-http relays the model protocol.
 - Migration, "neither does `-evaluator go=csdfglue-go`": holds of every
   request but `emit` and `build` through csdfiremit, which name
@@ -978,9 +975,6 @@ docs/GLUE_COMMANDS.md:
 - :975-976 and :984-985, Consequences: evaluation no longer crosses a
   process boundary for a model; a model just in time is meant for the
   animation and small bounds.
-- :988-989, Consequences, "A web page works with a glue only if that
-  glue provides `web`": the page runs the worker of the built model,
-  which `-model-worker DIR` names.
 
 docs/GLUE_CAPABILITIES.md:
 
@@ -1001,9 +995,10 @@ docs/GLUE_CAPABILITIES.md:
 
 docs/GO_GLUE.md:
 
-- :603-669, the executable `csdfirbmc-go` and its `next`: removed by the
-  major release (`csdfirbmc go`, Migration); `next` is replaced by the
-  animation driver.
+- :603-669, the executable `csdfirbmc-go` and its `next`: its walk is
+  removed already (#515, step 1.8); `next` is removed by the major
+  release (`csdfirbmc go`, Migration) and replaced by the animation
+  driver.
 - :671-698, WebAssembly by `gocheck.Host`: removed by the major release
   with `-go-defs`; replaced by `cmd/wasm`.
 - :769, "`csdfiremit -evaluator 'csdfglue-go DEFS.go' -o DIR DIAGRAM
@@ -1084,38 +1079,45 @@ Implementation order
    `@apply`, which the IR of #531 gives (`post_mode`), is written by S4
    of #512, the walk not evaluating it either.
    Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
-   an input function gives of its valuations (`emitted.Given`), the
-   rest of their types, and the guard tests them against the valuations
-   again (`Calls.Gives`, sharing `builtins.InputsHold` with the walk),
-   as a source other than the model's own gives any value. It writes
+   an input function gives of its valuations (`emitted.Given`), the rest
+   of their types, and the guard tests them against the valuations again
+   (`Calls.Gives`, sharing `builtins.InputsHold` with the walk), as a
+   source other than the model's own gives any value. It writes
    promotion: the builtins of maps are decided by csdf/bmc/builtins,
-   which the walk shares; a post's `@frame` with each key it opens put at
-   a state holding no variable or removed is `builtins.Frame`, the walk's
-   general join of frames a duplicate until step 1.8 of #515 removes
-   the walk of csdfirbmc go; and
-   the definitions see an instance as the walk shows it
-   (`value.Visible`, `Calls.Seen`). The independence a pass annotated is
-   written in the diagram (`emitted.Diagram.Independent`), which `--por`
-   reads. An instance put at a state holding variables, and the field
-   `t.f`, stay refused.
+   which the walk shares; a post's `@frame` with each key it opens put
+   at a state or removed is `builtins.Frame`, the walk's general join of
+   frames a duplicate that `csdfirbmc go next` keeps until the animation
+   driver replaces it, the walk of csdfirbmc go being removed (#515, step
+   1.8); an instance put at a state holding variables is the
+   record of its fields, each given by `@eq` or a post's atom of
+   `m'[k].f` or left to the chooser, the walk's assembly of it
+   (`framedChoices`) a duplicate `csdfirbmc go next` keeps likewise; an entry `m[k]` and a
+   field `t.f` are read by a test, a value of a post and the inputs of
+   an input function, as the walk reads them (`builtins.Field`, which
+   the walk shares, of `emitted.Diagram.Observed`): one missing fails a
+   test and gives a post no successor; one missing in the inputs of an
+   input function violates its precondition, the result unspecified (an
+   emitted model answers `emitted.ErrMissing` once the conjuncts reading
+   no field the input functions give held); and the definitions see an
+   instance as the walk shows it (`value.Visible`, `Calls.Seen`). The
+   independence a pass annotated is written in the diagram
+   (`emitted.Diagram.Independent`), which `--por` reads.
    `Counting` counts the work an emitted model does at each edge, in
    csdf/bmc/edgestats, which the walk shares: each tuple of the fields
    tried and offered to the guard, none pruned, the conjuncts of the
    guard evaluated, the guard held, each valuation after the step
-   checked, and what ranged over its type. Each model reports the work it
-   does: the walk's planner solves fields a guard fixes and prunes
-   values the emitted model draws and tests, so their stats may differ
-   until step 1.8 of #515 removes the walk, and the conformance suite compares
-   only the shape of the stats, each edge by its name and index, not the
-   counts.
+   checked, and what ranged over its type. The conformance suite takes
+   its expected reports, the stats among them, from the emitted models,
+   the walk of csdfirbmc go, whose planner solved fields a guard fixes
+   and pruned values, being removed (#515, step 1.8).
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value
    for each is refused by the `spec.ValueError` of `inprocess.Allowed`,
    which the atom's compiled post calls. Which conjuncts give values is
-   decided twice until step 1.8 of #515 removes the walk of csdfirbmc go, by the writer
+   decided twice while `csdfirbmc go next` stays, by the writer
    of the transitions (`compile.writeTransitions`) and by the walk
-   (`explore.determines`), a duplicate the conformance case
+   (`explore.determines`, which next uses), a duplicate the conformance case
    `overlap` pins. A received
    field a guard fixes, as `@eq($v, 5)`, is drawn of the inputter over its
    sample and the guard then filters it, where the walk's planner solved

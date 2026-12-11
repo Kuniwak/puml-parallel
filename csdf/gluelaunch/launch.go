@@ -1,11 +1,13 @@
 package gluelaunch
 
 import (
+	"errors"
 	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 )
 
 // Interpreter is the python3 to run: named (a -python option), then
@@ -38,11 +40,35 @@ func Command(c Choice, env func(string) string) (string, error) {
 	if named == "" {
 		named = c.Default
 	}
-	path, err := exec.LookPath(named)
+	path, err := LookPath(named)
+	var notFound *CommandNotFoundError
+	if errors.As(err, &notFound) {
+		notFound.Option, notFound.Variable = c.Option, c.Variable
+	}
+	return path, err
+}
+
+// LookPath is the command name found on the PATH, as a glue finds what it
+// runs, no option nor variable choosing another; or a CommandNotFoundError.
+func LookPath(name string) (string, error) {
+	path, err := exec.LookPath(name)
 	if err != nil {
-		return "", &CommandNotFoundError{Command: named, Option: c.Option, Variable: c.Variable, Err: err}
+		return "", &CommandNotFoundError{Command: name, Err: err}
 	}
 	return path, nil
+}
+
+// Find finds a command a glue runs, its path or a CommandNotFoundError.
+type Find func() (string, error)
+
+// OnPath is the Find of the command name on the PATH (LookPath).
+func OnPath(name string) Find {
+	return func() (string, error) { return LookPath(name) }
+}
+
+// Found is the Find of the command at path, looking up nothing.
+func Found(path string) Find {
+	return func() (string, error) { return path, nil }
 }
 
 // CommandNotFoundError is a command Command cannot find: Command, as
@@ -53,10 +79,17 @@ type CommandNotFoundError struct {
 }
 
 func (e *CommandNotFoundError) Error() string {
-	if e.Option == "" {
-		return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with $%s", e.Command, e.Err, e.Variable)
+	var by []string
+	if e.Option != "" {
+		by = append(by, e.Option)
 	}
-	return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with %s or $%s", e.Command, e.Err, e.Option, e.Variable)
+	if e.Variable != "" {
+		by = append(by, "$"+e.Variable)
+	}
+	if len(by) == 0 {
+		return fmt.Sprintf("the command %s cannot be found (%v); install it", e.Command, e.Err)
+	}
+	return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with %s", e.Command, e.Err, strings.Join(by, " or "))
 }
 
 func (e *CommandNotFoundError) Unwrap() error { return e.Err }

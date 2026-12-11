@@ -26,8 +26,8 @@ in one of several ways, and some ways are of one language only:
   csdfbmc.prover_glue, and went with it, csdfglue-isabelle-noprover and
   csdfglue-lean-noprover taking its place);
 - `csdfirbmc go`, which compiles the atoms of a diagram with Go definitions
-  and a Go checks module into an executable walking in-process
-  (docs/GO_GLUE.md);
+  and a Go checks module into an executable answering `next` in-process
+  (docs/GO_GLUE.md); its walk is removed already (#515, step 1.8);
 - csdfreplweb's `-go-defs`, `-go-module` and `-go-cache`, the Go glue built
   to WebAssembly, and its Python glue run in Pyodide.
 
@@ -213,8 +213,8 @@ records it:
 
 | Command | Language | Services | Answers `lint` |
 |---|---|---|---|
-| `csdfglue-python` | `python` | evaluation, rendering, checks, web | yes |
-| `csdfglue-go` | `go` | evaluation, rendering, checks, emit, web | yes |
+| `csdfglue-python` | `python` | evaluation, rendering, checks | yes |
+| `csdfglue-go` | `go` | evaluation, rendering, checks, emit | yes |
 | `csdfglue-isabelle` | `isabelle` | proof, rendering | no |
 | `csdfglue-lean` | `lean` | proof, rendering | yes |
 | `csdfglue-ja` | `ja` | rendering | yes |
@@ -247,8 +247,8 @@ otherwise, such as a string's escapes, which it reads as Lean does. A command of
 answer an error naming DEFS. The binary cannot carry it, so `go install`
 and a release give only the command that runs it: build it with `lake
 build` in csdf/bmc/leanglue of a checkout, on the toolchain its
-`lean-toolchain` pins, and name `.lake/build/bin/leanglue` with
-`$CSDF_LEAN_GLUE`, or put it on the PATH as `leanglue`. csdfglue-ja and
+`lean-toolchain` pins, and put `.lake/build/bin/leanglue` on the PATH as
+`leanglue`. csdfglue-ja and
 csdfglue-en are written in Go (csdf/bmc/nlglue) and need no Python; they
 answer every request as csdfbmc.nl_glue answers it, byte for byte. A
 glue of a third party is a command speaking the protocol, named by the
@@ -272,17 +272,22 @@ $ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle CsdfDefs
 $ csdfpromote local.puml global.puml
 ```
 
-A setting of a glue's own is its option or an environment variable it
-reads, never an option of a tool:
+A setting of a glue's own is its option, given in the command line
+`-evaluator LANG=CMD` names, never an option of a tool nor an environment
+variable: a variable would seem to act on a glue given otherwise, which
+does not read it. What the PATH already chooses takes no setting at all:
+a glue written in Python runs by the `python3` on the PATH, csdfglue-go
+builds with the `go` on the PATH (until evaluation moves to the emitted
+model, #515 6.1, after which it runs no go), and csdfglue-lean runs the
+`leanglue` on the PATH. How an emitted model is built and where it runs,
+natively, as WebAssembly or in Pyodide, is the user's to choose, not a
+glue's setting. The variables read are only `CSDF_CACHE`, the root every
+command keeps its cache under, and `LEAN_SYSROOT`, Lean's own:
 
 | Variable | Read by | Meaning |
 |---|---|---|
-| `CSDF_PYTHON` | the glues written in Python, and csdfirbmc's launcher | the interpreter, a path or a name on the PATH; default `python3` |
-| `CSDF_LEAN_GLUE` | csdfglue-lean | the Lean glue, a path or a name on the PATH; default `leanglue` |
 | `LEAN_SYSROOT` | the Lean glue | the toolchain whose Init it parses atoms under; default the one it was built with |
-| `CSDF_GO` | csdfglue-go | the go command; default the `go` on the PATH |
 | `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the user cache directory (Go's `os.UserCacheDir`) |
-| `CSDF_PYODIDE` | csdfglue-python | the URL its web form loads Pyodide from; also its option `--pyodide URL` |
 
 csdfglue-go compiles the atoms it is asked of with its definitions, as
 csdf/compile does (docs/GO_GLUE.md, Compilation), and keeps the
@@ -684,9 +689,8 @@ position:
   `define`.
 
 No form tells a call of a function of DEFS apart from a call of a builtin
-or any other expression of the language: `pair(${t.a}, ${t.b})` in
-`csdfbuiltin.Eq($id, pair(${t.a}, ${t.b}))` is one term whatever `pair`
-is.
+or any other expression of the language: `pair($a, $b)` in
+`$id == pair($a, $b)` is one expression whatever `pair` is.
 
 A glue of rendering only, such as csdfglue-ja and csdfglue-en, neither
 lifts nor evaluates; it keeps refusing to render a term of another
@@ -746,12 +750,12 @@ not an optimisation of one.
 The Go `emit` writes the transitions as code, edge shape by edge shape:
 the package `csdfmodel` holds each edge's guard and post, and the start
 post, as a Go function of the values of a step, calling the atoms and
-the definitions directly and asking the environment of the functions
-the checks data declares, and csdf/bmc/emitted assembles the parts of
-the model of them and of the checks module. The checks data and the
-values of each type are code too: the checks module's `Module` builds
-its domains, ghosts, invariants and environment of Go literals and calls
-of the definitions, and `TypeValues` returns tuples built by Go calls,
+the definitions directly and asking the environment of the functions the
+checks data declares, and csdf/bmc/emitted assembles the parts of the
+model of them and of the checks module. The checks data and the values
+of each type are code too: the checks module's `Module` builds its
+domains, ghosts, invariants and environment of Go literals and calls of
+the definitions, and `TypeValues` returns tuples built by Go calls,
 neither decoding JSON nor holding a variable of the package
 (docs/GO_GLUE.md, Checks data as code). The shapes written are an edge
 of received fields, each of the values the inputter gives, those an
@@ -761,16 +765,24 @@ name; a guard of atoms, of functions of the environment, of `@inputs`,
 testing the fields against the valuations again, of `@eq` and `@ne` and
 of the builtins of maps over names, literals and entries `m[k]`; a post
 of atoms, `@eq` and `@empty` giving variables after the step, of
-promotion's `@frame` with each key it opens put by `@at` at a state
-holding no variable or removed by `@notin`, the rest left to the
-chooser, and of further conjuncts testing the values after it; and the
-end edges. The definitions see an instance as the walk shows it
-(`value.Visible`). Every other shape, `@apply`, `∃`, `any_value`, an
-instance put at a state holding variables, an entry read other than in
-a test and the terms `t.f` and `f(t)`, is refused by a `compile.ShapeError`
-naming it rather than interpreted; `@apply`, which the IR of #531 gives
-(`post_mode`), is written by S4 of #512, the walk not evaluating it
-either. The adapter that presented the walk as a model
+promotion's `@frame` with each key it opens put by `@at` at a state, the
+instance the record of the fields its state holds, each given by `@eq`
+or a post's atom of `m'[k].f` or left to the chooser, or removed by
+`@notin`, the rest left to the chooser, and of further conjuncts testing
+the values after it; and the end edges. An entry `m[k]` and a field
+`t.f` are read by a test, a value of a post and the inputs of an input
+function alike, as the walk reads them (`builtins.Field`, a field
+another state of an instance's family observes missing): one missing
+fails a test and gives a post no successor; one missing in the inputs
+of an input function violates its precondition, the result unspecified
+(an emitted model answers `emitted.ErrMissing` once the conjuncts of the
+guard reading no field an input function gives held). The definitions
+see an instance as the walk shows it (`value.Visible`). Every other
+shape, `@apply`, `∃`, `any_value`, an entry or a field read elsewhere,
+as by `@frame`, and the term `f(t)`, is refused by a
+`compile.ShapeError` naming it rather than interpreted; `@apply`, which
+the IR of #531 gives (`post_mode`), is written by S4 of #512, the walk
+not evaluating it either. The adapter that presented the walk as a model
 (`explore.AdaptOpen` over `inprocess.Model`) is removed (#515, step
 1.6): every model a driver reads is emitted.
 
@@ -794,8 +806,12 @@ transitioner is given (docs/COMPILED_MODEL.md, The model), so a field a
 guard's equality determines is drawn of the inputter as any other and
 the guard decides.
 
-gocheck and `inprocess.Walk`, the walk of csdfirbmc go, are removed
-by step 1.8 of #515.
+The walk of csdfirbmc go (gocheck's walk and `inprocess.Walk`) is removed
+(#515, step 1.8): `csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused, and a
+diagram in Go is walked by its emitted model (Migration). `csdfirbmc go
+next` and the WebAssembly of `gocheck.Host` stay until the animation
+driver replaces them. The conformance suite takes its expected reports
+from the emitted models alone.
 
 The model is the labelled transition system of the diagram, given as
 three parts:
@@ -992,7 +1008,7 @@ Two Go drivers are provided: the breadth-first bounded model checker
 (csdf/bmc/godriver) and the witness search. A random walk, taking
 `--random-walk`, `--walks`, `--max-depth`, `--seed` and `--weight-tsv`,
 is a driver of its own, added only on a shown need; csdfirbmc keeps it,
-`csdfirbmc go` has none, and the breadth-first driver refuses those
+`csdfirbmc go` walks no more, and the breadth-first driver refuses those
 options with exit 2, naming each as the option of another driver.
 
 Rationale. Consistency: every driver reads one model, its parts the
@@ -1037,42 +1053,15 @@ How today's Go code meets this:
 
 ### Web forms
 
-Transitional: docs/COMPILED_MODEL.md replaces this section. `web` and
-`createGlue` answering the protocol give way to the `wasm` target of a
-glue's `build`, or the user's own build of the emitted model, which
-csdfreplweb takes by `-model-worker DIR`; the page's worker answers the
-model protocol.
-
-Whether a glue has a web form depends on whether its language runs in a
-browser; a glue that has one provides the service `web` in its hello's
-`provides` and answers
-
-```
-{"op": "web"} -> {"files": {PATH: CONTENT, ...}, "entry": PATH}
-```
-
-with the files of an ES module, `entry` exporting
-
-```js
-createGlue(options) -> Promise<{handle(request, signal?) -> Promise<answer>, close()}>
-```
-
-whose requests and answers are the protocol's JSON. csdfreplweb takes
-its glues by `-evaluator LANG=CMD`, as every tool does, starts each, asks
-`web` when it builds the page, and bundles the files returned, unread,
-into its static output; the page runs each module in a Web Worker. The
-page stays files a static host such as GitHub Pages serves, with no
-server of the tool's. A glue without `web` serves the page's build (the
-lift) but not the page.
-
-- csdfglue-python provides `web` by the Pyodide path csdfreplweb carries
-  today, moved out of csdfreplweb; the Pyodide URL is csdfglue-python's
-  `--pyodide URL` or `CSDF_PYODIDE`.
-- csdfglue-go provides `web` by its atoms and DEFS built with
-  `GOOS=js GOARCH=wasm` (docs/GO_GLUE.md, WebAssembly).
-
-The module `web` returns carries the DEFS the glue was given, so a page
-built with them publishes them; a page built from it keeps them until it is built again.
+No glue has a web form, and the protocol has no `web`. A page runs the
+model, not a glue: the user builds the animation driver of the emitted
+model (docs/COMPILED_MODEL.md, Drivers) for the browser, as they choose
+(Go built with `GOOS=js GOARCH=wasm`, a Python model in Pyodide, or any
+other way), and csdfreplweb takes the built worker by `-model-worker
+DIR`; the page's worker answers the model protocol. How a model is built
+and where it runs is the user's to choose, not a glue's.
+The page stays files a static host such as GitHub Pages serves, with no
+server of the tool's.
 
 **The HTTP bridge.** `csdfbridge-http` is a command of its own wrapping any
 glue command. It is a glue when it wraps one, but of the wrapped glue's
@@ -1086,10 +1075,8 @@ $ csdfbridge-http --url https://glue.example.org/ -- csdfglue-python defs.py
 
 With `--listen` it serves the protocol of the glue it runs over HTTP,
 one request to one answer. As a glue it answers hello with the wrapped
-glue's language and services and `web`, whose module is a client
-fetching the URL `--url` gives. So a glue whose language does not run in
-a browser still serves a static page, against a backend hosted where the
-user chooses. Authentication and CORS are options of the bridge; no
+glue's language and services, relaying each request to the URL `--url`
+gives, so a backend is hosted where the user chooses. Authentication and CORS are options of the bridge; no
 tool and no other glue knows of them.
 
 From docs/COMPILED_MODEL.md, csdfbridge-http relays the model protocol
@@ -1104,15 +1091,15 @@ the tutorial and the examples give each removed spelling its replacement:
 | Removed | Written instead |
 |---|---|
 | `-evaluator-go` | `-evaluator go=csdfglue-go` |
-| `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'python=csdfglue-python defs.py'` with `CSDF_PYTHON=P` |
+| `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'python=csdfglue-python defs.py'`, P first on the PATH |
 | `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator ja=csdfglue-ja` |
 | `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator LANG=CMD`, its glue's language LANG |
 | `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -o DIR`, or `csdfglue-isabelle-noprover CsdfDefs.thy` without Isabelle, the definitions moved into a theory importing `Csdf_Value` |
-| `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
+| `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` (removed by #515, step 1.8) | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
-| `CSDFBMC_PYTHON`, `CSDFBMC_GO`, `CSDFBMC_CACHE` | `CSDF_PYTHON`, `CSDF_GO`, `CSDF_CACHE` |
+| `CSDFBMC_PYTHON`, `CSDFBMC_GO` of a glue | the `python3` and `go` on the PATH |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'go=csdfglue-go DEFS.go...'` |
-| csdfreplweb `-pyodide URL` | `-evaluator 'python=csdfglue-python --pyodide URL defs.py'` |
+| csdfreplweb `-pyodide URL` | `-model-worker DIR`, the model's worker built as the user chooses, Pyodide loaded from URL among the ways |
 
 `-python` of csdflivelockfree and csdfrefinement, which ran both of their
 glues, goes with the rest.
@@ -1227,11 +1214,11 @@ increments each a failing test first and one commit:
    step 1.5b): every function of it is defined in DEFS or given in the
    checks' `ENVIRONMENT`, so the model has no environment part
    (Consistency).
-8. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
-   csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
-   Revised by docs/COMPILED_MODEL.md: step 8 is the model's worker and
-   the animation driver, after the compiled `emit` of step 6; step 7
-   adds `--checkpoint`, `--checkpoint-every` and `--resume`.
+8. The web page runs the model: the animation driver, which the user
+   builds for the browser as they choose, given to csdfreplweb by
+   `-model-worker DIR` (docs/COMPILED_MODEL.md), after the compiled
+   `emit` of step 6; no glue has a web form. Step 7 adds `--checkpoint`,
+   `--checkpoint-every` and `--resume`.
 9. The special cases removed from the tools: one option set declaring
    the repeatable `-evaluator` and `-prover` shared by every tool, the
    glue chosen by language, the default glues (Default glues),
@@ -1295,10 +1282,8 @@ Consequences
   written into the skeleton is what a person reviews.
   A model just in time is meant for the animation and small bounds
   (docs/COMPILED_MODEL.md, Constructors and the oracle).
-- A web page works with a glue only if that glue provides `web`; one
-  that does not is reached through csdfbridge-http.
-  Revised by docs/COMPILED_MODEL.md: the page runs the worker of the
-  built model, which `-model-worker DIR` names, and no glue's `web`.
+- A web page runs the worker of the model the user built, which
+  `-model-worker DIR` names; no glue runs in the page.
 - **Security**: a backend served by csdfbridge-http evaluates the
   requests of any page that reaches it, with the user's DEFS; whom it
   answers is the bridge's authentication and CORS settings.

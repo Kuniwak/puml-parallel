@@ -413,7 +413,7 @@ follows `docs/CLAUSE_DESIGN.md`: every tool reads guards and posts by it.
 ```abnf
 clause   = [conjunct *(" ∧ " conjunct)]
 conjunct = atom                             ; not "@" tool word "(" (see above)
-atom     = 1*(text / "$" holeName ["'"] / "${" term "}")
+atom     = 1*(text / "$" holeName ["'"])  ; "${" term "}" is refused, naming csdflint -rewrite
 term     = literal
          / name ["'"] *("[" term "]" / "." name) ["'"]
          / name "(" [term *(", " term)] ")" ; an environment function
@@ -439,22 +439,26 @@ holeName = (unicode_letter / "_") *(unicode_letter / unicode_digit / "_")
   they are but `"`, `\`, control characters, `;` (written `\u003b`, since it
   ends a clause on an edge) and `/` (written `\/`, since `/'` begins a comment).
 - A literal has no value after the step and is no path: `0'`, `{"a": 1}.a`
-  and `[1][0]` are refused. A literal may be a key (`m["k"]`), an argument
-  (`f(1)`) or a hole (`${[1, 2]}`).
+  and `[1][0]` are refused. A literal may be a key (`m["k"]`) or an argument
+  (`f(1)`); a hole holding one, `${[1, 2]}`, is refused.
 - `true`, `false` and `null` are reserved, and a name does not start with a
-  digit, so `${0}` is the integer 0. A clause using one
+  digit, so `0` in a term is the integer 0. A clause using one
   as a variable, a field, a function or a bound name is refused.
 - A free name must be bound: before the step a state variable of the source
   or a field of the event, after it (primed) a state variable of the target.
   A name nothing binds is refused, never read as a parameter.
 
 - A `$name` hole ends where its name ends (`id`): whatever follows, `[`,
-  `.`, `-` or anything else, is the atom's language. One space after any
-  hole, `$name` or `${term}`, belongs to the hole when the next character
-  could continue a name or is another space, so `$在庫 が` and `${在庫} が`
-  read the hole `在庫` and the text `が`, and `$x  が` the text ` が`.
-- `${term}` holds any term, for indexing, fields, environment functions
-  and literals (`${[1, 2]}`). A trailing `'` primes the
+  `.`, `-` or anything else, is the atom's language. One space after a
+  hole belongs to the hole when the next character
+  could continue a name or is another space, so `$在庫 が`
+  reads the hole `在庫` and the text `が`, and `$x  が` the text ` が`.
+- `${term}`, which held any term, for indexing, fields, environment
+  functions and literals (`${[1, 2]}`), is refused from the major release
+  of docs/NO_BUILTIN_SYNTAX.md, naming csdflint -rewrite, which alone reads
+  it and writes it as the glue's `index`, `field` or `let`, an environment
+  function as the language's call; a literal hole it refuses, to be
+  written by hand. Until then, it held them. A trailing `'` primes the
   variable the path starts from: `${m[k].f'}` is the entry at `k` of `m`
   after the step. An environment function has no value after the step.
 - Only the variable a term starts from may be primed. A key, `m[k']`, or an
@@ -463,9 +467,9 @@ holeName = (unicode_letter / "_") *(unicode_letter / unicode_digit / "_")
   the step or after it, never a mix.
 - A glue receives the space that ended a hole back in the text after it,
   when that text goes on with a character that could continue a name, so
-  that its own reading of the hole does not run into the text. `${x}` and
-  `$x` are the same hole.
-- `$` not followed by a letter, `_` or `{` is text, so `$100` is text.
+  that its own reading of the hole does not run into the text.
+- `$` not followed by a letter or `_` is text, so `$100` is text; `${`
+  opens the refused `${term}`.
 - A text starting a conjunct with `@`, a tool word and `(` is written with
   `\(` for that parenthesis, as the tools print it.
 - An ∃ (the `exists` marker of a glue) binds a name, ranging over a type,
@@ -521,6 +525,7 @@ A global diagram that promotes families is written as:
 
 ```
 @startuml
+' CSDF-LANGUAGE python 2
 state "稼働中" as running {
   state "locations : (l : 場所ID) ⇸ Location" as runningLocations <<promote>> {
     !include local/LOCATION.puml
@@ -532,7 +537,7 @@ state "稼働中" as running {
 [*] --> running
 
 note as move
-  sync MOVE : shipments(s).SHIP, locations(from).DEPART, locations(to).ARRIVE ; ${locations[from].在庫} > 1
+  sync MOVE : shipments(s).SHIP, locations(from).DEPART, locations(to).ARRIVE ; csdfbuiltin.let($在庫 > 1, $在庫, csdfbuiltin.field(csdfbuiltin.index($locations, $from), "在庫"))
 end note
 @enduml
 ```
@@ -724,7 +729,7 @@ a `kind` and its `offset` into `text`, in code points:
 | `kind`    | Fields                     | Source                                                                    |
 |:----------|:---------------------------|:--------------------------------------------------------------------------|
 | `atom`    | `parts`                    | Text and holes; a part is `{"kind": "text", "text"}` or a `hole`.          |
-| `hole`    | `braced`, `term`           | `$name` or `$name'` (`braced` false), or `${term}`.                        |
+| `hole`    | `braced`, `term`           | `$name` or `$name'` (`braced` false), or, in a tree of the grammar of step 2 only, `${term}`. |
 | `exists`  | `name`, `type`, `body`     | In a tree of the grammar of step 2 (NO_BUILTIN_SYNTAX.md) only: `@exists(name : type) (body)`, the name and type as written. |
 | `builtin` | `op`, `args`, `states`, `function`, `inputs` | In a tree of the grammar of step 2 only: `@op(args, states)`; for `@inputs(function | inputs | fields)`, `function`, and `inputs` how many of `args`, from the first, are its inputs. |
 | `var`     | `name`, `primed`           | A variable by the name written, primed when a prime follows the name.     |

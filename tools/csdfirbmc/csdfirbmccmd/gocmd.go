@@ -11,24 +11,24 @@ import (
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gocheck"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
-const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] <diagram.json> <defs-dir> (<checks.json> | <module-dir>) [checker options]
-       csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)
+const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)
 
 Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks data, a
 file (docs/GLUE_COMMANDS.md, Checks data and checks code), each function it
 names an exported function of the definitions reading the names of its
-parameters, or the checks module, a directory (package module), with the
-walk into one executable, or finds it already
-built, and runs it on the diagram with the checker options it takes:
---max-states N, --all, --json, --cone, --por, --symmetry and --stats.
-With next, it answers what csdfirbmc next answers, taking
-(--initial | --state JSON --edge N).
+parameters, or the checks module, a directory (package module), into one
+executable, or finds it already built, and answers with it what
+csdfirbmc next answers, taking (--initial | --state JSON --edge N).
+
+The walk of a diagram is removed: walk the model csdfiremit emits
+(docs/GLUE_COMMANDS.md, Migration).
 
   -go CMD       the go command that builds it (default: $CSDFBMC_GO, else
                 go on the PATH)
@@ -39,7 +39,6 @@ With next, it answers what csdfirbmc next answers, taking
 // goOptions are the arguments of csdfirbmc go.
 type goOptions struct {
 	goCmd, cache          string
-	sub                   []string // ["next"] for csdfirbmc go next, else empty
 	diagram, defs, module string
 	rest                  []string
 }
@@ -62,20 +61,21 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 		o.cache = cache
 	}
 	args = fs.Args()
-	if len(args) > 0 && args[0] == "next" {
-		o.sub, args = args[:1], args[1:]
+	if len(args) == 0 || args[0] != "next" {
+		fmt.Fprint(stderr, goUsage)
+		return nil, gocheck.ErrWalkRemoved
 	}
+	args = args[1:]
 	if len(args) < 3 {
 		fmt.Fprint(stderr, goUsage)
-		return nil, fmt.Errorf("csdfirbmc go needs <diagram.json> <defs-dir> (<checks.json> | <module-dir>)")
+		return nil, fmt.Errorf("csdfirbmc go next needs <diagram.json> <defs-dir> (<checks.json> | <module-dir>)")
 	}
 	o.diagram, o.defs, o.module, o.rest = args[0], args[1], args[2], args[3:]
 	return o, nil
 }
 
-// runGo is csdfirbmc go on args: it builds the executable and runs it with
-// next when given, the diagram and the checker options, its exit status
-// passed through.
+// runGo is csdfirbmc go next on args: it builds the executable and runs it
+// with next, the diagram and the rest, its exit status passed through.
 func runGo(args []string, inout *cli.ProcInout) error {
 	o, err := parseGo(args, inout.Env, inout.Stderr)
 	if err != nil {
@@ -89,7 +89,7 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	// What the walk refuses is said before the build, which takes long.
+	// What the build refuses is said before it, which takes long.
 	if err := compile.Check(bytes.NewReader(data)); err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
@@ -102,6 +102,6 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	cmd := exec.Command(exe, slices.Concat(o.sub, []string{o.diagram}, o.rest)...)
+	cmd := exec.Command(exe, slices.Concat([]string{"next", o.diagram}, o.rest)...)
 	return tools.RunPassthrough(cmd, inout, gluelaunch.RunRelayingInterrupts, fmt.Sprintf("cannot run %s", exe))
 }

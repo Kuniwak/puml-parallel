@@ -2,9 +2,9 @@ The Go glue
 ===========
 
 The Go glue reads an atom as a Go expression. The atoms of a diagram, the
-definitions they share and the checks module are compiled, with the walk of
-csdf/bmc/explore, into one executable: an atom is a Go function the walk
-calls, with no process beside it and no request on a pipe.
+definitions they share and the checks module are compiled into one
+program: an atom is a Go function the model, or the executable answering
+`next`, calls, with no process beside it and no request on a pipe.
 
 It answers the same questions as any glue of the evaluator protocol
 (csdfbmc/protocol.py): a guard atom says whether it holds of its arguments,
@@ -17,6 +17,9 @@ From the major release the Go glue is the command `csdfglue-go [DEFS.go...]`
 of the evaluator protocol, the checks module split into the checks data and
 functions of the definitions, and `csdfirbmc go` removed
 (docs/GLUE_COMMANDS.md); the sections below describe the release before it.
+The walk of `csdfirbmc go` is already removed (#515, step 1.8): a diagram
+is walked by the model `csdfiremit` emits (docs/GLUE_COMMANDS.md,
+Migration), and `csdfirbmc go` answers `next` only.
 
 The language is named `go`. It provides evaluation, and answers `lift` and `term`
 at compile time (docs/GLUE_CAPABILITIES.md, The Go glue). It spells the
@@ -57,9 +60,8 @@ Atoms
 -----
 
 An atom is one Go expression. A hole is written in the diagram as in any
-glue (`$x`, `$x'`, `${m[k].f}`; from the major release of
-docs/NO_BUILTIN_SYNTAX.md an entry of a map is the construct `index`, and
-a bound `?x` is a hole too); the Go glue reads the hole of argument N
+glue (`$x`, `$x'`; an entry of a map is the construct `index` and a
+field the construct `field`, and a bound `?x` is a hole too); the Go glue reads the hole of argument N
 as the Go identifier `_N`, a parameter of the function the atom is
 compiled to. An atom's own text may not use the names `_N`.
 
@@ -465,9 +467,9 @@ language.
 ### SYMMETRIC
 
 `Symmetric` lists the types whose values symmetry reduction (`--symmetry`)
-may rename, as `SYMMETRIC` does for csdfbmc.symmetry. The walk refuses the
-declaration as csdfirbmc does when anything could tell two IDs apart, and
-asks the Go glue what only the language can answer (the protocol's
+may rename, as `SYMMETRIC` does for csdfbmc.symmetry. Judging the
+declaration, as csdflint does, refuses it as csdfirbmc does when anything
+could tell two IDs apart, and asks the Go glue what only the language can answer (the protocol's
 `symmetric` and `module_symmetric`): it reads the atom, and every file of
 the checks module, as Go, with the definitions, as csdfbmc.formal.tells_apart
 reads Python (`gosymmetry.TellsApart`; its tests judge the same expressions
@@ -520,7 +522,7 @@ CHECKS` (docs/GLUE_COMMANDS.md, step 7), which asks the glue
 code by `module_symmetric` when the checks data names a function, and a
 function of the environment by trying it, through `apply` and `decide`,
 on every value of its arguments' types, warning of what it cannot judge. csdfglue-go answers
-`symmetric` and `module_symmetric` as the in-process walk judges them,
+`symmetric` and `module_symmetric` by the readers above,
 without building an evaluator: an atom read as Go with the DEFS
 (`inprocess.Parsed.AtomTellsApart`), and the checks code as the Go source
 the compiler writes of the checks data, whose calls reach the bodies of
@@ -612,12 +614,9 @@ arguments (`inprocess.Allowed`), for an input function its valuations
 back as an error naming the atom, or the input function, and its source
 position.
 
-`main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table,
-an `inprocess.Module` of `module.Module()`, `module.CsdfSources()` and `module.CsdfDefsSources()`,
-which reads the arguments and prints what
-`inprocess.Walk` found. `inprocess.Walk` walks by `explore.Run` with
-`module.Glue()`, the
-`glue.Checks` the protocol's `checks` answer would give, and the
+`main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table and
+an `inprocess.Module` of `module.Module()`, `module.CsdfSources()` and
+`module.CsdfDefsSources()`, which answers `next` (The executable) of the
 `inprocess.Side` of the table and the module:
 
 | `Side` | answered by |
@@ -629,10 +628,6 @@ which reads the arguments and prints what
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
 | `Inputs(function, values)` | the input adapter of the function's name, of each list of values |
-
-With `--symmetry`, the walk asks `inprocess.Parsed.AtomTellsApart` (of `inprocess.Module.Parse`, which parses the files once) of the atoms
-and `inprocess.Parsed.TellsApart` of the files of the checks module (SYMMETRIC
-above), as `explore.Symmetry`.
 
 An atom with no entry in its table is an error
 (`inprocess.MissingAtomError`), as is an input function
@@ -677,27 +672,11 @@ release with `csdfirbmc go` (docs/GLUE_COMMANDS.md, Migration); what
 `next` answers, the animation driver of the emitted model answers
 (docs/COMPILED_MODEL.md, Drivers).
 
-The executable takes the arguments of csdfirbmc it supports:
+The executable walks no diagram: its walk is removed (#515, step 1.8),
+and any arguments but `next`'s are refused with the exit status 2 and the
+route of the emitted model (docs/GLUE_COMMANDS.md, Migration).
 
-```
-csdfirbmc-go <diagram.json> [--max-states N] [--all] [--json] [--cone] [--por] [--symmetry] [--stats]
-```
-
-and walks with the compiled side, reduced by `--cone`, `--por` and
-`--symmetry` as csdfirbmc reduces it. It prints the states, the reductions, the variables
-the cone of influence leaves out, the deadlocks, the states the bound was
-reached at and the broken invariants as csdfirbmc prints them, one per
-shape with a count, or each with `--all`, and with `--stats` what each
-edge took, the same counts csdfirbmc `--stats` prints, each edge with its
-place among the diagram's edges (`[n]`, `index`), `pruned` broken
-down by the kind of pruning step (`pruned_by`; README, `--stats`); with `--json`,
-csdfirbmc's JSON of them: `states`, `truncated`, `bound`, `deadlocks`,
-`bound_reached`, `violations`, each finding with its `at` and `trace`,
-`left_out`, `reductions` and, with `--stats`, `stats`. It does not say why a deadlock is stuck,
-nor give the replay of a finding. Its exit status is csdfirbmc's: 0, 1 when
-it found a deadlock or a broken invariant, 2 when it could not walk.
-
-It also answers what a REPL asks at a value prompt, as `csdfirbmc next`
+It answers what a REPL asks at a value prompt, as `csdfirbmc next`
 does:
 
 ```
@@ -725,12 +704,16 @@ reads no file and starts no process (`explore.Initial`, `explore.Next`);
 (docs/GLUE_COMMANDS.md), compiles (or finds) the executable and runs it:
 
 ```
-csdfirbmc go [-go CMD] [-cache DIR] [next] <diagram.json> <defs-dir> (<checks.json> | <module-dir>) [checker options]
+csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)
 ```
 
-with `next` when given, the diagram and the checker options, its standard
-streams and its exit status passed through: `csdfirbmc go ... next ...`
-answers what `csdfirbmc next` answers, as `csdfirbmc next` follows `csdfirbmc`. It builds with the go command `-go` names,
+with `next`, the diagram and the rest, its standard streams and its exit
+status passed through: it answers what `csdfirbmc next` answers. Without
+`next` it is refused before it builds, with the exit status 2: the walk
+`csdfirbmc go DIAGRAM DEFS-DIR MODULE` ran is removed (#515, step 1.8);
+`csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM
+checks.json`, then `go build` in DIR, builds the program that walks it
+(docs/GLUE_COMMANDS.md, Migration). It builds with the go command `-go` names,
 else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another.
 A compile error of an atom names where its edge was first drawn, as the
@@ -751,7 +734,7 @@ user's build or the `wasm` target of csdfglue-go's `build`
 (docs/COMPILED_MODEL.md, The generated package).
 
 With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
-csdfirbmc go), the build is WebAssembly for a web page
+csdfirbmc go next), the build is WebAssembly for a web page
 (`GOOS=js GOARCH=wasm`), `csdfirbmc-go.wasm` in its directory of the cache,
 in place of the executable. Its main sets the global `csdfbmcGo` to a
 `gocheck.Host` (`gocheck.Serve`), which keeps files in memory and answers
@@ -769,8 +752,9 @@ It runs with the `wasm_exec.js` of the go command that built it
 where Go keeps it since Go 1.24, older than the Go go.mod requires.
 
 From the major release csdfreplweb takes the glue by `-evaluator` alone
-and the page runs the module csdfglue-go answers `web` with
-(docs/GLUE_COMMANDS.md, Web forms). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
+and the page runs the animation driver the user builds with `GOOS=js
+GOARCH=wasm`, given by `-model-worker DIR` (docs/GLUE_COMMANDS.md, Web
+forms). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
 kept where `-go-cache` says, else where `csdfirbmc go` keeps its executables
 (`gluelaunch.GoCache`). Its page runs it in the Web Worker that runs the
 engine, its `wasm_exec.js` in a global of its own, so that its `Go` and
@@ -859,7 +843,7 @@ refused. It answers:
   too, which `csdfiremit --build TARGET...` sends; and csdfglue-go takes
   `--convention`, printing `csdf-defs.go`.
 
-It builds with `$CSDF_GO`, else the go on the PATH, and keeps what it
+It builds with the go on the PATH, and keeps what it
 builds under `$CSDF_CACHE/csdfglue-go`, else under the user cache
 directory, by the key of Compilation above. Before it answers `hello` it
 builds the evaluator of no atom, so that DEFS that do not compile are

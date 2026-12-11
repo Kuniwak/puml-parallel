@@ -54,7 +54,7 @@ $ csdfparallel [-evaluator LANG=CMD...] [--sync channel1;channel2;...] <file1.pu
   ([docs/GLUE_COMMANDS.md](./docs/GLUE_COMMANDS.md)): `-evaluator
   go=csdfglue-go`, `-evaluator 'python=csdfglue-python DEFS'` and
   `-evaluator ja=csdfglue-ja` in their place, the interpreter of
-  `csdfglue-python` being `$CSDF_PYTHON`.
+  `csdfglue-python` the `python3` on the PATH.
 - `--sync`: Semicolon-separated list of the channels to synchronise on (interface
   parallel). An edge on one of them is taken by both sides together, with the same
   number of fields. A field sent (`!y`) on one side is named by that side, and the
@@ -1028,12 +1028,12 @@ $ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle-noprover
 ```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
-Build it in a checkout with [elan](https://github.com/leanprover/elan) installed, and name
-it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):
+Build it in a checkout with [elan](https://github.com/leanprover/elan) installed, and put
+it on the PATH as `leanglue`:
 
 ```
 $ (cd csdf/bmc/leanglue && lake build)
-$ export CSDF_LEAN_GLUE=$PWD/csdf/bmc/leanglue/.lake/build/bin/leanglue
+$ export PATH=$PWD/csdf/bmc/leanglue/.lake/build/bin:$PATH
 $ csdflivelockfree -target lean -prover 'lean=csdfglue-lean CsdfDefs.lean' -o obligation a.puml
 ```
 
@@ -1056,7 +1056,6 @@ name the skeleton declares:
 | Clause | Spelled as |
 | --- | --- |
 | an atom, `$n > 0` | `csdf_atom_<text> csdf_v_n`, an uninterpreted predicate named by its text with `$_i` marks, applied to its holes |
-| a function of the environment, `${f($x)}` | `csdf_fn_<name> csdf_v_x` |
 | an entry of a map, `m[k]`, and a field, `r.f` | `csdf_index csdf_v_m csdf_v_k`, `csdf_field_<f> csdf_v_r`; a clause reading an entry is conjoined with `csdf_in csdf_v_k csdf_v_m` |
 | `eq`, `ne` | `=` and its negation |
 | `in`, `notin`, `empty`, `update`, `frame`, `at` | `csdf_in`, its negation, `csdf_empty`, `csdf_update`, `csdf_frame<n>` (n keys), `csdf_at`; an `at` of `t` with the states `A` and `B` is `csdf_at csdf_v_t A ∨ csdf_at csdf_v_t B` |
@@ -1975,12 +1974,16 @@ the user cache directory, so nothing has to be checked out. From the major
 release a glue is a command (`csdfglue-python`, `csdfglue-go`, …) given by
 `--evaluator`, the checks module is a JSON file of data with its functions
 in the glue's definitions, and `csdfirbmc go` is removed
-([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)). `csdfirbmc go`
+([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)). The walk of `csdfirbmc go`
+is removed already: `csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused, and a
+diagram in Go is walked by its emitted model, `csdfiremit -evaluator
+'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build`
+in DIR (below). `csdfirbmc go next`
 (docs/GO_GLUE.md) builds with the `go` on the PATH, or the one named by
 `-go` or `$CSDFBMC_GO` in the same way. `csdfglue-go [DEFS.go...]` is the
 Go glue as a command of the evaluator protocol: it renders and lifts the Go
 markers, answers `checks` with the checks data, and compiles the atoms and
-the input functions it is asked of with its DEFS, built with `$CSDF_GO` and
+the input functions it is asked of with its DEFS, built with the `go` on the PATH and
 kept under `$CSDF_CACHE/csdfglue-go`. It also answers `emit` with a Go
 module of the diagram's model that `go build` builds in its directory,
 whose program explores the model with `--max-states` and `--jobs`
@@ -2112,7 +2115,7 @@ reads the part) is evaluated once those parts are bound: the parts of a
 record no equality binds then range one by one, in the order of its type
 `record(…)`, so an `in` of `r.k` and `m` false of a value of `r.k` drops every value of
 the other parts with it. An atom that reads the whole record, `r` as a hole
-(`${r}['k'] in ${m}`), is opaque and waits for every part; write the part as
+(`$r['k'] in $m`), is opaque and waits for every part; write the part as
 a term, `csdfbuiltin.In(csdfbuiltin.Field($r, "k"), $m)`, for it to prune. A field or part `t` that a
 membership, an `in` of `t` and `m`, reads, `m` over the state only, takes only the
 values of its type that are keys of `m`, wherever the membership is in the
@@ -2221,7 +2224,7 @@ says no more than the guards left unknown; a pseudo-random function, if
 wanted, is written in `ENVIRONMENT` (with `hashlib`, say). A post
 atom the environment decides is decided for each value of its types after
 the step. A key of `ENVIRONMENT` may also give an environment function a
-term applies (`${f(x)}`), by its name, as a pure function of the values.
+atom calls (`f($x)`), by its name, as a pure function of the values.
 Before the walk, csdfirbmc refuses a declared function nothing gives, listing
 every one, and a declared name that names no atom of
 the diagram; nothing is approximated. The report names the given
@@ -2380,7 +2383,8 @@ $ csdfirbmc printer_retry_formal.json examples/csdfirbmc/printer_retry_formal_ch
 An expansion of a promoted diagram is walked the same way. A map variable
 holds, per instance ID, an instance: its local state, which `at` reads
 (`csdfbuiltin.At(csdfbuiltin.Index($m, $k), "S1", "S2")`: at one of `S1` and `S2`), and
-its local variables, which an atom reads as `${attempts'[試行ID].優先度}`.
+its local variables, which an atom reads through a `let` binding a hole to
+`csdfbuiltin.Field(csdfbuiltin.Index($attempts', $試行ID), "優先度")`.
 Which variables an instance holds at each local state is the family the JSON
 writes (`families`): after an `at` of `m'[k]` and `S` the instance holds exactly the
 variables of `S`, each one the post leaves open ranging over its type in
@@ -2507,8 +2511,8 @@ of its arguments by `apply` and `decide`. What tells IDs apart is an
 ERROR (`symmetric-tells-ids-apart`); what it cannot judge, such as a
 function of the environment of an argument of no type, is a WARN
 (`symmetric-unjudged`). csdfglue-go answers both requests, reading the
-atoms and the functions the checks data names in its DEFS as the
-in-process walk does.
+atoms and the functions the checks data names in its DEFS as Go, as
+the emitted model compiles them.
 
 ```console
 $ csdflint -evaluator 'go=csdfglue-go defs.go' -checks checks.json d.puml
@@ -2894,8 +2898,8 @@ $ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
 From the major release, `-go-defs`, `-go-module`, `-go-cache`,
 `-pyodide`, `-prose-evaluator` and `-prose-evaluator-module` are removed:
 the page takes its glues by `-evaluator`, repeatable, as every tool does,
-and bundles the web form each glue provides, so it stays files a static
-host serves ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)).
+and runs the model's worker the user builds, given by `-model-worker DIR`,
+so it stays files a static host serves ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)).
 With `-go-defs DIR` and `-go-module FILE|DIR` instead, the page suggests values
 with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directory of the
 definitions, and the checks data (a file) or the directory of the checks

@@ -139,11 +139,11 @@ func TestDecorateShouldSpellTheClausesOfAnEdgeColouringTheNamesOfTheHolesAlone(t
 			want: `<color:#888>Condition:</color> <color:#0b57d0>cash</color><size:9><color:#555>before</color></size> is m['k']\l`,
 		},
 		"the names of a term hole": {
-			parse: csdf.Parse, source: holed("idle --> idle : put?k ; ${m[k]} is 0"),
+			parse: csdf.ParseStep2, source: holed("idle --> idle : put?k ; ${m[k]} is 0"),
 			want: `<color:#0b57d0>m</color><size:9><color:#555>before</color></size>[<color:#0b57d0>k</color><size:9><color:#555>event</color></size>] is 0\l`,
 		},
 		"a string of a term hole": {
-			parse: csdf.Parse, source: holed("idle --> idle : put?k ; ${m[\"k'\"]} is 0"),
+			parse: csdf.ParseStep2, source: holed("idle --> idle : put?k ; ${m[\"k'\"]} is 0"),
 			want: `<color:#0b57d0>m</color><size:9><color:#555>before</color></size>["k'"] is 0\l`,
 		},
 		"a name the text writes": {
