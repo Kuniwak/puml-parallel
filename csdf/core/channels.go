@@ -45,3 +45,14 @@ func channelsOf(d *Diagram) map[string]struct{} {
 func sortedKeys(set map[string]struct{}) []string {
 	return append([]string{}, slices.Sorted(maps.Keys(set))...)
 }
+
+// VisibleChannels are the channels of d's visible events, sorted and each
+// once: those its notes declare and those its edges are on, tau aside.
+func (d *Diagram) VisibleChannels() []string {
+	set := channelsOf(d)
+	delete(set, Tau)
+	for c := range d.Channels {
+		set[c] = struct{}{}
+	}
+	return sortedKeys(set)
+}
