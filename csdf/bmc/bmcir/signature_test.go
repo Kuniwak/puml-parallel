@@ -40,3 +40,17 @@ func TestSignatureTellsTheSignaturesApart(t *testing.T) {
 		})
 	}
 }
+
+func TestSignatureTellsApartAChannelNoNoteDeclares(t *testing.T) {
+	// Setup
+	d := core.MustReadDiagramFile("../explore/testdata/cone/cone.json")
+	before := Signature(d)
+
+	// Execute
+	d.Edges[1].Event.Channel = "halt"
+
+	// Assert
+	if after := Signature(d); after == before {
+		t.Errorf("Signature is %s after renaming the channel stop", after)
+	}
+}
