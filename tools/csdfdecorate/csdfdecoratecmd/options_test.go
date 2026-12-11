@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
@@ -23,7 +23,7 @@ func TestNewParseOptionsFuncTakesTheGlue(t *testing.T) {
 		},
 		"-evaluator": {
 			Args: []string{"-evaluator", "python=csdfglue-python", "-"},
-			Want: gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": "csdfglue-python"}},
+			Want: gluelaunch.GivenGlues{Evaluators: protocol.Lines{"python": "csdfglue-python"}},
 		},
 	}
 

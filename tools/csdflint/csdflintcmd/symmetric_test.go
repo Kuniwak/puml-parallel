@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
@@ -31,7 +31,7 @@ func TestCsdflintChecksJudgesSymmetricAskingCsdfglueGo(t *testing.T) {
 	goGlue := gluetest.Built(t, "csdfglue-go")
 	dir := filepath.Join("testdata", "holders")
 	env := gluetest.GoCommandEnv(t.TempDir())
-	evaluator := "go=" + glue.ShellQuote(goGlue) + " " + glue.ShellQuote(filepath.Join(dir, "defs.go"))
+	evaluator := "go=" + protocol.ShellQuote(goGlue) + " " + protocol.ShellQuote(filepath.Join(dir, "defs.go"))
 	tests := map[string]struct {
 		holds      string
 		wantStatus int

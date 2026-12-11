@@ -7,13 +7,13 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/lean/leantest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
 func TestItRunsTheLeanGlueItFinds(t *testing.T) {
 	// Setup
-	glue := leangluetest.Glue(t)
+	glue := leantest.Glue(t)
 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), NewCommandFuncFinding(gluelaunch.Found(glue)), map[string]string{}, gluetest.Hello)

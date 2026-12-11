@@ -12,19 +12,19 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/shrink"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // lampsSymmetric is what the glue gives of checks data declaring the
 // lamps of the type L symmetric.
-func lampsSymmetric() (glue.Checks, error) {
+func lampsSymmetric() (protocol.Checks, error) {
 	data, err := checks.ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {"L": "Lamps"}, "symmetric": ["L"]}`))
 	if err != nil {
-		return glue.Checks{}, err
+		return protocol.Checks{}, err
 	}
 	types, err := checks.ReadDomains([]byte(`{"L": {"values": ["l0", "l1", "l2"]}}`))
 	if err != nil {
-		return glue.Checks{}, err
+		return protocol.Checks{}, err
 	}
 	return data.Glue(types)
 }
@@ -82,7 +82,7 @@ func TestShrink(t *testing.T) {
 // reading nothing.
 type lampsGlue struct{}
 
-func (lampsGlue) Reads() (glue.Checks, error) { return glue.Checks{}, nil }
+func (lampsGlue) Reads() (protocol.Checks, error) { return protocol.Checks{}, nil }
 func (lampsGlue) Types() (json.RawMessage, error) {
 	return json.RawMessage(`{"L": {"values": ["l0", "l1", "l2"]}}`), nil
 }

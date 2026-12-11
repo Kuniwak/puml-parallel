@@ -7,7 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -56,9 +56,9 @@ func aSide() *Side {
 	}
 	module := checks.Module{
 		Ghosts: []checks.Ghost{{Name: "g", Initial: value.Int(0), Updates: map[string]checks.Update{
-			"e": {Reads: []string{"g"}, Fn: func(b glue.Binding) *value.Value { return value.Int(b["g"].BigInt().Int64() + 1) }},
+			"e": {Reads: []string{"g"}, Fn: func(b protocol.Binding) *value.Value { return value.Int(b["g"].BigInt().Int64() + 1) }},
 		}}},
-		Invariants:  []checks.Invariant{{Name: "small", Reads: []string{"g"}, Holds: func(b glue.Binding) bool { return b["g"].BigInt().Int64() < 1 }}},
+		Invariants:  []checks.Invariant{{Name: "small", Reads: []string{"g"}, Holds: func(b protocol.Binding) bool { return b["g"].BigInt().Int64() < 1 }}},
 		Environment: map[string]checks.Given{"it rains": checks.Truth(true), "f($_0)": checks.Apply(func(args ...*value.Value) *value.Value { return args[0] })},
 	}
 	return New(atoms, module)
@@ -77,8 +77,8 @@ func TestTheSideAnswersEachListOfValues(t *testing.T) {
 			[][]map[string]*value.Value{{{"n": two}}, {{"n": three}}}},
 		"Decide":     {func(s *Side) (any, error) { return s.Decide("it rains", [][]*value.Value{{}}) }, []*bool{&yes}},
 		"Apply":      {func(s *Side) (any, error) { return s.Apply("f($_0)", [][]*value.Value{{two}}) }, []*value.Value{two}},
-		"Ghosts":     {func(s *Side) (any, error) { return s.Ghosts("e", []glue.Binding{{"g": one}}) }, [][]*value.Value{{two}}},
-		"Invariants": {func(s *Side) (any, error) { return s.Invariants([]glue.Binding{{"g": zero()}, {"g": one}}) }, [][]string{nil, {"small"}}},
+		"Ghosts":     {func(s *Side) (any, error) { return s.Ghosts("e", []protocol.Binding{{"g": one}}) }, [][]*value.Value{{two}}},
+		"Invariants": {func(s *Side) (any, error) { return s.Invariants([]protocol.Binding{{"g": zero()}, {"g": one}}) }, [][]string{nil, {"small"}}},
 		"Inputs": {func(s *Side) (any, error) { return s.Inputs("Jobs", [][]*value.Value{{one}, {two}}) },
 			[][][]*value.Value{{{one, value.String("a")}}, {{two, value.String("a")}}}},
 	}

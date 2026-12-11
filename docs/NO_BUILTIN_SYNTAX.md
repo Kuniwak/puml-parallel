@@ -19,7 +19,7 @@ csdf/gomarkers) and its marker package (csdf/csdfbuiltin), and
 csdfirbmc go next and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
-version 2, reading version 1, csdf/bmc/nlglue and csdfbmc/nl_glue.py), their templates in the construct table
+version 2, reading version 1, csdf/glue/nl and csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
 (marker version 2, csdf/bmc/provermarkers), answered by
 csdfglue-PROVER-noprover; the `and` of a conjunction holding a marker in the
@@ -393,7 +393,7 @@ is not read.
 
 Reference natural-language glues for Japanese and English ship with the
 tools, as the commands `csdfglue-ja` and `csdfglue-en`, written in Go
-(csdf/bmc/nlglue), which the composing tools take by `-evaluator`; the
+(csdf/glue/nl), which the composing tools take by `-evaluator`; the
 Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`, run by
 csdfirbmc, answers alike, byte for byte. Their templates are
 the construct table's `templates` (csdfbmc/constructs/constructs.json), and

@@ -66,8 +66,8 @@ func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 	}
 	for _, want := range []string{
 		`"N": defs.Ns()`,
-		`{Name: "total", Initial: defs.Zero(), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return defs.Added(b["total"], b["n"]) }}}}`,
-		`{Name: "small", Reads: []string{"total"}, Holds: func(b glue.Binding) bool { return defs.Small(b["total"]) }}`,
+		`{Name: "total", Initial: defs.Zero(), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b protocol.Binding) *value.Value { return defs.Added(b["total"], b["n"]) }}}}`,
+		`{Name: "small", Reads: []string{"total"}, Holds: func(b protocol.Binding) bool { return defs.Small(b["total"]) }}`,
 		`"$_0 fits": checks.Decide(func(args ...*value.Value) bool { return defs.Small(args[0]) })`,
 		`"$_0 is open": checks.Truth(false)`,
 		`"example.com/m/csdf/bmc/checks"`,

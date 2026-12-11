@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
@@ -66,7 +66,7 @@ func TestWithConventionNamesTheFileOfTheConventionAsDEFS(t *testing.T) {
 			path := gluetest.ConventionGlue(t, bin, "csdfglue-go", answersGo, "")
 			var given gluelaunch.GivenGlues
 			if tc.given {
-				given.Evaluators = glue.Lines{"go": path}
+				given.Evaluators = protocol.Lines{"go": path}
 			}
 			env := func(k string) string { return map[string]string{"PATH": bin}[k] }
 
@@ -74,7 +74,7 @@ func TestWithConventionNamesTheFileOfTheConventionAsDEFS(t *testing.T) {
 			got, note, err := gluelaunch.WithConvention(given, goLanguage, env)
 
 			// Assert
-			words, splitErr := glue.SplitCommand(got.Evaluators["go"])
+			words, splitErr := protocol.SplitCommand(got.Evaluators["go"])
 			if err != nil || splitErr != nil || len(words) != 2 || words[0] != path || words[1] != "./csdf-defs.go" {
 				t.Errorf("evaluator %q (%v), err %v; want %s ./csdf-defs.go", got.Evaluators["go"], splitErr, err, path)
 			}
@@ -108,7 +108,7 @@ func TestWithConventionLeavesTheGlueGiven(t *testing.T) {
 			gluetest.InWorkDir(t, tc.files...)
 			bin := t.TempDir()
 			path := gluetest.ConventionGlue(t, bin, "csdfglue-go", tc.answer, "")
-			given := gluelaunch.GivenGlues{Evaluators: glue.Lines{"go": path + tc.args}}
+			given := gluelaunch.GivenGlues{Evaluators: protocol.Lines{"go": path + tc.args}}
 
 			// Execute
 			got, note, err := gluelaunch.WithConvention(given, tc.recorded, func(string) string { return "" })
@@ -146,7 +146,7 @@ func TestWithConventionRefuses(t *testing.T) {
 				tc.arrange(t)
 			}
 			path := gluetest.ConventionGlue(t, t.TempDir(), "csdfglue-go", tc.answer, "")
-			given := gluelaunch.GivenGlues{Evaluators: glue.Lines{"go": path + tc.args}}
+			given := gluelaunch.GivenGlues{Evaluators: protocol.Lines{"go": path + tc.args}}
 
 			// Execute
 			_, _, err := gluelaunch.WithConvention(given, goLanguage, func(string) string { return "" })
@@ -168,11 +168,11 @@ func TestLanguageOf(t *testing.T) {
 		want     string
 		wantErr  bool
 	}{
-		"the language recorded":             {given: gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": "p"}}, recorded: goLanguage, want: "go"},
-		"none recorded, one glue given":     {given: gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": "p"}}, want: "python"},
+		"the language recorded":             {given: gluelaunch.GivenGlues{Evaluators: protocol.Lines{"python": "p"}}, recorded: goLanguage, want: "go"},
+		"none recorded, one glue given":     {given: gluelaunch.GivenGlues{Evaluators: protocol.Lines{"python": "p"}}, want: "python"},
 		"none recorded, -evaluator-module":  {given: gluelaunch.GivenGlues{EvaluatorModule: "m"}},
 		"none recorded, no glue given":      {wantErr: true},
-		"none recorded, more than one glue": {given: gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": "p", "go": "g"}}, wantErr: true},
+		"none recorded, more than one glue": {given: gluelaunch.GivenGlues{Evaluators: protocol.Lines{"python": "p", "go": "g"}}, wantErr: true},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

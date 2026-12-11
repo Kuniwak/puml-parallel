@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Candidate is what the clauses admit at a value prompt of a REPL
@@ -26,7 +26,7 @@ type Param struct {
 
 // Initial is the values of the start state the start post admits, in the
 // order the walk takes them.
-func Initial(m *Model, checks glue.Checks, side Side) ([]Candidate, error) {
+func Initial(m *Model, checks protocol.Checks, side Side) ([]Candidate, error) {
 	w, err := newWalk(m, checks, side)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Initial: %w", err)
@@ -48,7 +48,7 @@ func Initial(m *Model, checks glue.Checks, side Side) ([]Candidate, error) {
 // fields of its event, in the order the walk takes them. The edge is
 // checked before the values, as csdfirbmc next checks them. The ghosts are
 // not read and their updates not evaluated: a REPL does not keep them.
-func Next(m *Model, checks glue.Checks, side Side, sid string, values []json.RawMessage, edge int) ([]Candidate, error) {
+func Next(m *Model, checks protocol.Checks, side Side, sid string, values []json.RawMessage, edge int) ([]Candidate, error) {
 	if _, ok := m.vars[sid]; !ok {
 		return nil, fmt.Errorf("explore.Next: the diagram has no state %q", sid)
 	}
@@ -87,7 +87,7 @@ func Next(m *Model, checks glue.Checks, side Side, sid string, values []json.Raw
 // read back as the value of its type TYPES lists with the same encoding,
 // so that an array is read as the set it encodes, or, when TYPES does not
 // list the type, as value.FromEncoded reads it (csdfbmc.values.decode).
-func DecodeValues(m *Model, checks glue.Checks, sid string, values []json.RawMessage) ([]*value.Value, error) {
+func DecodeValues(m *Model, checks protocol.Checks, sid string, values []json.RawMessage) ([]*value.Value, error) {
 	names, ok := m.vars[sid]
 	if !ok {
 		return nil, fmt.Errorf("explore.DecodeValues: the diagram has no state %q", sid)

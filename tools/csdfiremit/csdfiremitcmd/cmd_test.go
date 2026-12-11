@@ -102,7 +102,7 @@ func TestMainRefusesWhatItCannotEmit(t *testing.T) {
 		"a directory not empty":      {args: []string{"-evaluator", glueOf("go"), "-o", full, diagram, checksData}, status: 2, want: "not empty"},
 		"a file, not a directory":    {args: []string{"-evaluator", glueOf("go"), "-o", file, diagram, checksData}, status: 2, want: "give a directory new or empty"},
 		"a glue of another language": {args: []string{"-evaluator", glueOf("python"), "-o", out, diagram, checksData}, status: 2, want: "Error: the diagram records the language go, but the glue given reads python\n"},
-		"a glue not providing emit":  {args: []string{"-evaluator", glueOf("go") + ` '"evaluation"'`, "-o", out, diagram, checksData}, status: 2, want: "Error: glue.Client.Emit: the go glue does not provide emit\n"},
+		"a glue not providing emit":  {args: []string{"-evaluator", glueOf("go") + ` '"evaluation"'`, "-o", out, diagram, checksData}, status: 2, want: "Error: protocol.Client.Emit: the go glue does not provide emit\n"},
 		"checks data malformed":      {args: []string{"-evaluator", glueOf("go"), "-o", out, diagram, diagram}, status: 2, want: "csdf-checks"},
 	}
 	for name, tc := range tests {

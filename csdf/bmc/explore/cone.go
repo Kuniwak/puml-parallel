@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // The cone of influence (csdfbmc/cone.py): the state variables whose
@@ -40,7 +40,7 @@ func (e *UnknownReadsError) Error() string {
 
 // propertyReads are the names the invariants and the ghost updates of
 // checks read.
-func propertyReads(checks glue.Checks, reduction Reduction) (map[string]bool, error) {
+func propertyReads(checks protocol.Checks, reduction Reduction) (map[string]bool, error) {
 	out := map[string]bool{}
 	add := func(property string, names *[]string) error {
 		if names == nil {
@@ -75,7 +75,7 @@ func propertyReads(checks glue.Checks, reduction Reduction) (map[string]bool, er
 // checks, in the order of the states that hold them and of their
 // declarations: those a walk with Options.Cone leaves out. A property
 // that reads any name is refused with an UnknownReadsError.
-func LeftOut(m *Model, checks glue.Checks) ([]string, error) {
+func LeftOut(m *Model, checks protocol.Checks) ([]string, error) {
 	out, err := leftOut(m, checks)
 	if err != nil {
 		return nil, fmt.Errorf("explore.LeftOut: %w", err)
@@ -85,7 +85,7 @@ func LeftOut(m *Model, checks glue.Checks) ([]string, error) {
 
 // leftOut are the state variables of m outside the cone of influence, in
 // the order of the states that hold them and of their declarations.
-func leftOut(m *Model, checks glue.Checks) ([]string, error) {
+func leftOut(m *Model, checks protocol.Checks) ([]string, error) {
 	kept, err := propertyReads(checks, ReductionCone)
 	if err != nil {
 		return nil, err

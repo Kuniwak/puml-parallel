@@ -5,7 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Partial-order reduction (csdfbmc/por.py) takes, at a state, the
@@ -30,7 +30,7 @@ type partialOrder struct {
 	independent core.Independence // control state -> independentAt
 }
 
-func newPartialOrder(m *Model, checks glue.Checks) (*partialOrder, error) {
+func newPartialOrder(m *Model, checks protocol.Checks) (*partialOrder, error) {
 	reads, err := propertyReads(checks, ReductionPOR)
 	if err != nil {
 		return nil, err

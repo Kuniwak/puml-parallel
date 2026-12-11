@@ -1,5 +1,5 @@
 // Package leangluecmd is the command csdfglue-lean, which runs the Lean
-// glue (csdf/bmc/leanglue, docs/GLUE_COMMANDS.md, Proof definitions).
+// glue (csdf/glue/lean, docs/GLUE_COMMANDS.md, Proof definitions).
 package leangluecmd
 
 import (
@@ -8,7 +8,7 @@ import (
 	"os/exec"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/lean"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -28,7 +28,7 @@ type Options = tools.DefsOptions
 // package and csdfhelp's registry: the Lean glue is the leanglue on the
 // PATH.
 func NewCommandFunc() cli.CommandFunc {
-	return NewCommandFuncFinding(gluelaunch.OnPath(leanglue.Command))
+	return NewCommandFuncFinding(gluelaunch.OnPath(lean.Command))
 }
 
 // NewCommandFuncFinding is the command function finding the Lean glue by
@@ -69,12 +69,12 @@ whose base name is not the name of a module, or is the base module's, or
 that cannot be read, is refused with exit 2 before hello is answered.
 
 The glue is a program of Lean 4, not of this binary: build it with
-`+"`lake build`"+` in csdf/bmc/leanglue of a checkout of this repository, which
+`+"`lake build`"+` in csdf/glue/lean of a checkout of this repository, which
 writes .lake/build/bin/leanglue, and put it on the PATH as %s. It parses atoms under the Init
 of the toolchain it was built with, or of $LEAN_SYSROOT.
 
 Options:
-`, Name, leanglue.Command)
+`, Name, lean.Command)
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
@@ -101,12 +101,12 @@ func NewMainFunc(find gluelaunch.Find) cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if tools.Convention(leanglue.Convention).Print(opts.Convention, inout.Stdout) {
+		if tools.Convention(lean.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
 		glue, err := find()
 		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v; build the Lean glue with lake build in csdf/bmc/leanglue (%s -h)", Name, err, Name)}
+			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v; build the Lean glue with lake build in csdf/glue/lean (%s -h)", Name, err, Name)}
 		}
 		cmd := exec.Command(glue, opts.DEFS...)
 		return tools.RunPassthrough(cmd, inout, (*exec.Cmd).Run, fmt.Sprintf("%s: cannot run %s", Name, glue))

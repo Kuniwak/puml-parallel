@@ -8,7 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -33,9 +33,9 @@ func compilersOf(d *core.Diagram) map[string]func(o target.Out, n target.Name, d
 
 // spy is a definer that records the requests and answers the atom with
 // its text, the holes replaced by params, and anything else with null.
-type spy struct{ requests []glue.DefineRequest }
+type spy struct{ requests []protocol.DefineRequest }
 
-func (s *spy) define(r glue.DefineRequest) (*string, error) {
+func (s *spy) define(r protocol.DefineRequest) (*string, error) {
 	s.requests = append(s.requests, r)
 	if r.Atom == nil {
 		return nil, nil
@@ -79,7 +79,7 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				want := []glue.DefineRequest{
+				want := []protocol.DefineRequest{
 					{Target: string(tc.Target), Atom: &clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{0}, Primed: []bool{false}}, Name: "csdf_atom__u24u__0_u20u_u3eu_u20u0", Params: []string{"p1"}},
 					{Target: string(tc.Target), Function: "next", Name: "csdf_fn_next", Params: []string{"p1"}},
 					{Target: string(tc.Target), Type: "Nat", Name: "csdf_type_Nat", Params: []string{"p1"}},
@@ -98,7 +98,7 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 }
 
 func TestCompileFailsWritingNothing(t *testing.T) {
-	failing := func(glue.DefineRequest) (*string, error) { return nil, errFailed }
+	failing := func(protocol.DefineRequest) (*string, error) { return nil, errFailed }
 	testCases := map[string]struct {
 		Source  string
 		Target  target.Name

@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Function is a function of the DEFS the checks data names: the names of
@@ -56,13 +56,13 @@ func (d *Data) Module(fs Functions) (Module, error) {
 		ghost := Ghost{Name: g.name, Initial: g.initial.f.Value(), Updates: map[string]Update{}}
 		for _, u := range g.updates {
 			f := u.f
-			ghost.Updates[u.key] = Update{Reads: f.Params, Fn: func(b glue.Binding) *value.Value { return f.Value(bound(b, f.Params)...) }}
+			ghost.Updates[u.key] = Update{Reads: f.Params, Fn: func(b protocol.Binding) *value.Value { return f.Value(bound(b, f.Params)...) }}
 		}
 		m.Ghosts = append(m.Ghosts, ghost)
 	}
 	for _, inv := range p.invariants {
 		f := inv.f
-		m.Invariants = append(m.Invariants, Invariant{Name: inv.key, Reads: f.Params, Holds: func(b glue.Binding) bool { return f.Truth(bound(b, f.Params)...) }})
+		m.Invariants = append(m.Invariants, Invariant{Name: inv.key, Reads: f.Params, Holds: func(b protocol.Binding) bool { return f.Truth(bound(b, f.Params)...) }})
 	}
 	for _, e := range p.environment {
 		switch {
@@ -158,7 +158,7 @@ func (d *Data) plan(fs Functions) (plan, error) {
 }
 
 // bound are the values b gives names, in order.
-func bound(b glue.Binding, names []string) []*value.Value {
+func bound(b protocol.Binding, names []string) []*value.Value {
 	args := make([]*value.Value, len(names))
 	for i, n := range names {
 		args[i] = b[n]

@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/lean/leantest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layoutcheck"
@@ -73,7 +73,7 @@ func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 			pythontest.Require(t)
 			path := glueEnv["PATH"]
 			if tt.lean {
-				path += string(os.PathListSeparator) + leangluetest.OnPath(t)
+				path += string(os.PathListSeparator) + leantest.OnPath(t)
 			}
 			getenv := func(name string) string {
 				if name == "PATH" {

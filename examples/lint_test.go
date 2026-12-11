@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/lean/leantest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
@@ -55,7 +55,7 @@ func fileExists(path string) bool {
 // rule of csdflint evaluates an atom; only atom-not-in-language consults a
 // glue, asking it without values whether it reads each atom (csdf/lint).
 // One recording no language has no glue to ask, and the lean
-// representation is linted through the Lean glue (leanGlue).
+// representation is linted through the Lean glue (lintGlue).
 func glueArgs(language, defs string) []string {
 	if language != "python" || defs == "" {
 		return gluetest.EvaluatorArgs(glueEnv, language)
@@ -163,16 +163,16 @@ func exampleProblems(t *testing.T, path string) []string {
 
 // lintGlue are the csdflint arguments naming the glue of language for the
 // diagram at path: the Lean glue for lean, built by lake, given the module
-// leanDefs names beside it (leangluetest.EvaluatorArgs), else glueArgs.
+// leanDefs names beside it (leantest.EvaluatorArgs), else glueArgs.
 func lintGlue(t *testing.T, language, path, defs string) []string {
 	t.Helper()
 	if language != "lean" {
 		return glueArgs(language, defs)
 	}
 	if leanDefsPath := leanDefs(path); fileExists(leanDefsPath) {
-		return leangluetest.EvaluatorArgs(t, leanDefsPath)
+		return leantest.EvaluatorArgs(t, leanDefsPath)
 	}
-	return leangluetest.EvaluatorArgs(t)
+	return leantest.EvaluatorArgs(t)
 }
 
 // notYetLintable are the diagrams csdflint cannot yet lint clean, each

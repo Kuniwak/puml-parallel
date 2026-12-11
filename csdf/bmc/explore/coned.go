@@ -10,7 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Coned is the diagram's JSON raw, as csdfpromote -format json prints it,
@@ -23,7 +23,7 @@ import (
 // read. An equality gives one value, so the steps a post allows are those
 // it allowed; any other conjunct giving a removed variable could allow
 // none, and is refused, as a property reading any name is.
-func Coned(source io.Reader, checks glue.Checks) ([]byte, error) {
+func Coned(source io.Reader, checks protocol.Checks) ([]byte, error) {
 	raw, err := io.ReadAll(source)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Coned: %w", err)
@@ -35,7 +35,7 @@ func Coned(source io.Reader, checks glue.Checks) ([]byte, error) {
 	return out, nil
 }
 
-func coned(raw []byte, checks glue.Checks) ([]byte, error) {
+func coned(raw []byte, checks protocol.Checks) ([]byte, error) {
 	d, err := core.ReadDiagramLenient(raw)
 	if err != nil {
 		return nil, err
