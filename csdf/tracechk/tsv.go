@@ -10,8 +10,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"slices"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
@@ -32,8 +30,9 @@ func (e *ReadError) Unwrap() error { return e.Err }
 func (e *ReadError) UserFacing()   {}
 
 // ReadTrace reads the trace JSON in r (ReadJSON) as the trace named name.
-// A failure is a *ReadError carrying the name. A trace TSV, which the
-// releases before read, is refused, pointing to its conversion.
+// A failure is a *ReadError carrying the name. An input not starting
+// with "{", such as a trace TSV of an earlier release, is refused,
+// pointing to csdftraceconv.
 func ReadTrace(name string, r io.Reader) (Trace, error) {
 	t, err := readTrace(r)
 	if err != nil {
@@ -43,27 +42,21 @@ func ReadTrace(name string, r io.Reader) (Trace, error) {
 	return t, nil
 }
 
-// errTSV is the error of a trace TSV given where a trace JSON is read.
-var errTSV = errors.New("a trace TSV is no longer read: convert it to a trace JSON with csdftraceconv (docs/GLUE_COMMANDS.md, Migration)")
+// errNotJSON is the error of an input not starting as a trace JSON does,
+// such as a trace TSV of an earlier release.
+var errNotJSON = errors.New(`not a trace JSON, which starts with "{": a trace TSV is no longer read; convert it to a trace JSON with csdftraceconv (docs/GLUE_COMMANDS.md, Migration)`)
 
-// readTrace reads r as ReadJSON does, refusing a trace TSV with errTSV.
+// readTrace reads r as ReadJSON does, refusing with errNotJSON an input
+// whose first byte other than white space is not "{".
 func readTrace(r io.Reader) (Trace, error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return Trace{}, err
 	}
-	if isTSV(data) {
-		return Trace{}, errTSV
+	if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
+		return Trace{}, errNotJSON
 	}
 	return ReadJSON(bytes.NewReader(data))
-}
-
-// isTSV says whether data starts as a trace TSV does: with the row of the
-// kind "csdf-trace" of version 2, or with a header of version 1.
-func isTSV(data []byte) bool {
-	first, _, _ := strings.Cut(string(data), "\n")
-	cells := strings.Split(strings.TrimSuffix(first, "\r"), "\t")
-	return cells[0] == "csdf-trace" || slices.Contains(cells, TSVHeader)
 }
 
 // TraceListHeader is the only column of a trace list TSV.
