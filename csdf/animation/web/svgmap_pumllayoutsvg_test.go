@@ -8,9 +8,11 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svg"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // TestMapSVGReadsTheDrawingPumllayoutsvgWrites maps a drawing pumllayout and
@@ -26,10 +28,14 @@ func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 		"../../../csdf/testdata/promote/MODES.puml",
 	} {
 		t.Run(filepath.Base(file), func(t *testing.T) {
-			source, includes, d, err := ReadDiagram(file)
-			if err != nil {
-				t.Fatal(err)
-			}
+			var source string
+			var includes map[string]string
+			var d *core.Diagram
+			gluetest.WithLift(t, glueEnv, func(lift coreio.Lift) error {
+				var err error
+				source, includes, d, err = ReadDiagramLifted(file, lift)
+				return err
+			})
 			drawn, err := state.Parse("", strings.NewReader(source), state.MapIncluder(includes))
 			if err != nil {
 				t.Fatal(err)

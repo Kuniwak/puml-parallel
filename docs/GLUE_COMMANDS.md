@@ -227,17 +227,17 @@ are not checked (`atom-language-unchecked`).
 
 csdfbmc.python_glue is csdfglue-python, running the Python sources the
 binary carries. csdfglue-isabelle runs the Isabelle glue, written in
-Isabelle/ML (csdf/bmc/isabelleglue), which the binary carries too and runs
+Isabelle/ML (csdf/glue/isabelle), which the binary carries too and runs
 on the heap of HOL, by `$CSDF_ISABELLE`, else `isabelle` on the PATH. It
 asks that isabelle its release (`isabelle getenv -b ISABELLE_IDENTIFIER`)
-and runs only on one of isabelleglue.Releases, by the tool the row names
+and runs only on one of isabelle.Releases, by the tool the row names
 (`ML_process` on Isabelle2025-2); another release is refused with exit 2
 before hello, naming it. The CI tests the glue on every row. It reads an atom with Isabelle's own inner syntax
 (Syntax.tokenize, Syntax.parse_term). It renders as csdfglue-isabelle-noprover
 renders, byte for byte, and lifts every FORM back to itself, as
 it does; an atom it refuses, it refuses too, though in words of its own.
 csdfglue-lean runs the Lean glue, a program of Lean 4
-(csdf/bmc/leanglue) answering every request as csdfglue-lean-noprover
+(csdf/glue/lean) answering every request as csdfglue-lean-noprover
 answers it, byte for byte, but for `lint`, which it alone answers and
 lists in hello, and `lift`: it cuts an atom into tokens with Lean's own
 lexer (Lean.Parser.tokenFn), in Init alone whatever DEFS holds, and lifts every
@@ -246,10 +246,10 @@ it refuses too, in words of its own, but for a spelling Lean reads
 otherwise, such as a string's escapes, which it reads as Lean does. A command of DEFS that does not parse makes `lint`
 answer an error naming DEFS. The binary cannot carry it, so `go install`
 and a release give only the command that runs it: build it with `lake
-build` in csdf/bmc/leanglue of a checkout, on the toolchain its
+build` in csdf/glue/lean of a checkout, on the toolchain its
 `lean-toolchain` pins, and put `.lake/build/bin/leanglue` on the PATH as
 `leanglue`. csdfglue-ja and
-csdfglue-en are written in Go (csdf/bmc/nlglue) and need no Python; they
+csdfglue-en are written in Go (csdf/glue/nl) and need no Python; they
 answer every request as csdfbmc.nl_glue answers it, byte for byte. A
 glue of a third party is a command speaking the protocol, named by the
 same convention, and is given to the tools as the bundled ones are:
@@ -257,7 +257,7 @@ same convention, and is given to the tools as the bundled ones are:
 `csdfglue-isabelle-noprover [DEFS]` and `csdfglue-lean-noprover [DEFS]` are
 the proof glues that need no prover, one command for each prover as
 csdfglue-ja and csdfglue-en are for their languages, both written in Go
-(csdf/bmc/proverglue): each answers defs and define as the glue of its
+(csdf/glue/noprover): each answers defs and define as the glue of its
 prover does, and renders and lifts the markers by their spelling alone,
 reading nothing with the prover; they are the reference those glues are
 tested against, writing their conformance answers. Their names are not
@@ -1088,9 +1088,10 @@ of a built model rather than a glue's protocol.
 
 ### Migration
 
-Every option removed is a break of backward compatibility, in the major
-release. csdflint `-rewrite` rewrites no command line, so the README,
-the tutorial and the examples give each removed spelling its replacement:
+Every option or format removed is a break of backward compatibility, in
+the major release. csdflint `-rewrite` rewrites no command line, so the
+README, the tutorial and the examples give each removed spelling its
+replacement:
 
 | Removed | Written instead |
 |---|---|
@@ -1104,6 +1105,7 @@ the tutorial and the examples give each removed spelling its replacement:
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO` of a glue | the `python3` and `go` on the PATH |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'go=csdfglue-go DEFS.go...'` |
 | csdfreplweb `-pyodide URL` | `-model-worker DIR`, the model's worker built as the user chooses, Pyodide loaded from URL among the ways |
+| a trace TSV, of version 2 (its first row `csdf-trace` `2`) or 1, read by csdftracechk, csdffailurechk, csdfrefusals and `csdfircover traces` and written by csdftracesamp, csdfrefusals and the witnesses (`t000001.tsv`, `start.tsv`) | a trace JSON of version 3, one trace per file (README, Trace checking), named `.json`; `csdftraceconv TRACE.tsv > TRACE.json` writes one from a TSV, which every reader refuses pointing to it. A trace list (`-traces`) and an event list (`-alphabet-tsv`) stay TSVs |
 
 `-python` of csdflivelockfree and csdfrefinement, which ran both of their
 glues, goes with the rest.

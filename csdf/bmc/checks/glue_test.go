@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -24,34 +24,34 @@ func TestGlueTypesListTheValuesOfEachTypeAsTheChecksRequestDoes(t *testing.T) {
 	a, b, zero, one, two := value.String("a"), value.String("b"), value.Int(0), value.Int(1), value.Int(2)
 	tests := map[string]struct {
 		domain Domain
-		want   glue.Type
+		want   protocol.Type
 	}{
-		"listed": {domain: Listed(a, b), want: glue.Type{Domain: glue.Domain{Values: vs(a, b)}}},
-		"a sample": {domain: Sample(Listed(zero), Listed(one)), want: glue.Type{
-			Domain: glue.Domain{Values: vs(zero), Beyond: []*value.Value{one}},
-			Wider:  &glue.Domain{Values: vs(zero, one)},
+		"listed": {domain: Listed(a, b), want: protocol.Type{Domain: protocol.Domain{Values: vs(a, b)}}},
+		"a sample": {domain: Sample(Listed(zero), Listed(one)), want: protocol.Type{
+			Domain: protocol.Domain{Values: vs(zero), Beyond: []*value.Value{one}},
+			Wider:  &protocol.Domain{Values: vs(zero, one)},
 		}},
-		"a record, its fields in the order they are given": {domain: Record(Field{Name: "n", Domain: Listed(zero, one)}, Field{Name: "id", Domain: Listed(a)}), want: glue.Type{
-			Domain: glue.Domain{Values: vs(rec("n", zero, "id", a), rec("n", one, "id", a)),
-				Record: map[string]glue.Domain{"id": {Values: vs(a)}, "n": {Values: vs(zero, one)}}, Parts: []string{"n", "id"}},
+		"a record, its fields in the order they are given": {domain: Record(Field{Name: "n", Domain: Listed(zero, one)}, Field{Name: "id", Domain: Listed(a)}), want: protocol.Type{
+			Domain: protocol.Domain{Values: vs(rec("n", zero, "id", a), rec("n", one, "id", a)),
+				Record: map[string]protocol.Domain{"id": {Values: vs(a)}, "n": {Values: vs(zero, one)}}, Parts: []string{"n", "id"}},
 		}},
-		"a sample of records, records beyond it": {domain: Sample(Record(Field{Name: "n", Domain: Listed(zero)}), Record(Field{Name: "n", Domain: Listed(one, two)})), want: glue.Type{
-			Domain: glue.Domain{Values: vs(rec("n", zero)), Beyond: []*value.Value{rec("n", one), rec("n", two)}},
-			Wider:  &glue.Domain{Values: vs(rec("n", zero), rec("n", one), rec("n", two))},
+		"a sample of records, records beyond it": {domain: Sample(Record(Field{Name: "n", Domain: Listed(zero)}), Record(Field{Name: "n", Domain: Listed(one, two)})), want: protocol.Type{
+			Domain: protocol.Domain{Values: vs(rec("n", zero)), Beyond: []*value.Value{rec("n", one), rec("n", two)}},
+			Wider:  &protocol.Domain{Values: vs(rec("n", zero), rec("n", one), rec("n", two))},
 		}},
-		"a sample beyond by a partial map": {domain: Sample(Listed(rec("a", one)), PartialMap(Listed(a), Listed(zero), 1)), want: glue.Type{
-			Domain: glue.Domain{Values: vs(rec("a", one)), Beyond: []*value.Value{rec(), rec("a", zero)}},
-			Wider:  &glue.Domain{Values: vs(rec("a", one), rec(), rec("a", zero))},
+		"a sample beyond by a partial map": {domain: Sample(Listed(rec("a", one)), PartialMap(Listed(a), Listed(zero), 1)), want: protocol.Type{
+			Domain: protocol.Domain{Values: vs(rec("a", one)), Beyond: []*value.Value{rec(), rec("a", zero)}},
+			Wider:  &protocol.Domain{Values: vs(rec("a", one), rec(), rec("a", zero))},
 		}},
-		"an on_demand_record": {domain: OnDemandRecord(Field{Name: "id", Domain: Listed(a)}), want: glue.Type{
-			Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{"id": {Values: vs(a)}}, Parts: []string{"id"}},
+		"an on_demand_record": {domain: OnDemandRecord(Field{Name: "id", Domain: Listed(a)}), want: protocol.Type{
+			Domain: protocol.Domain{OnDemandRecord: map[string]protocol.Domain{"id": {Values: vs(a)}}, Parts: []string{"id"}},
 		}},
-		"a partial map, by size, then keys, then values": {domain: PartialMap(Listed(a, b), Listed(zero, one), 1), want: glue.Type{
-			Domain: glue.Domain{Values: vs(rec(), rec("a", zero), rec("a", one), rec("b", zero), rec("b", one))},
+		"a partial map, by size, then keys, then values": {domain: PartialMap(Listed(a, b), Listed(zero, one), 1), want: protocol.Type{
+			Domain: protocol.Domain{Values: vs(rec(), rec("a", zero), rec("a", one), rec("b", zero), rec("b", one))},
 		}},
-		"a record of a sample, wider by the values beyond it": {domain: Record(Field{Name: "n", Domain: Sample(Listed(zero), Listed(two))}), want: glue.Type{
-			Domain: glue.Domain{Values: vs(rec("n", zero)), Record: map[string]glue.Domain{"n": {Values: vs(zero), Beyond: []*value.Value{two}}}, Parts: []string{"n"}},
-			Wider:  &glue.Domain{Values: vs(rec("n", zero), rec("n", two)), Record: map[string]glue.Domain{"n": {Values: vs(zero, two)}}, Parts: []string{"n"}},
+		"a record of a sample, wider by the values beyond it": {domain: Record(Field{Name: "n", Domain: Sample(Listed(zero), Listed(two))}), want: protocol.Type{
+			Domain: protocol.Domain{Values: vs(rec("n", zero)), Record: map[string]protocol.Domain{"n": {Values: vs(zero), Beyond: []*value.Value{two}}}, Parts: []string{"n"}},
+			Wider:  &protocol.Domain{Values: vs(rec("n", zero), rec("n", two)), Record: map[string]protocol.Domain{"n": {Values: vs(zero, two)}}, Parts: []string{"n"}},
 		}},
 	}
 	for name, tc := range tests {
@@ -79,7 +79,7 @@ func TestGlueGivesTheGhostsInvariantsEnvironmentAndSymmetricTypes(t *testing.T) 
 	reads := func(ns ...string) *[]string { return &ns }
 	m := aModule()
 	m.Ghosts[0].Updates["serve"] = Update{Reads: []string{"served", "a"}, Fn: m.Ghosts[0].Updates["serve"].Fn}
-	m.Invariants = append(m.Invariants, Invariant{Name: "small", Reads: []string{"z", "served"}, Holds: func(glue.Binding) bool { return true }})
+	m.Invariants = append(m.Invariants, Invariant{Name: "small", Reads: []string{"z", "served"}, Holds: func(protocol.Binding) bool { return true }})
 	m.Environment["it shines"] = Truth(true)
 
 	// Execute
@@ -89,11 +89,11 @@ func TestGlueGivesTheGhostsInvariantsEnvironmentAndSymmetricTypes(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := glue.Checks{
+	want := protocol.Checks{
 		Symmetric:  []string{"ID"},
-		Ghosts:     []glue.Ghost{{Name: "served", Initial: value.Int(0), Updates: map[string]*[]string{"serve": reads("a", "served")}}},
-		Invariants: []glue.Invariant{{Name: "ok"}, {Name: "small", Reads: reads("served", "z")}},
-		Environment: map[string]glue.Given{
+		Ghosts:     []protocol.Ghost{{Name: "served", Initial: value.Int(0), Updates: map[string]*[]string{"serve": reads("a", "served")}}},
+		Invariants: []protocol.Invariant{{Name: "ok"}, {Name: "small", Reads: reads("served", "z")}},
+		Environment: map[string]protocol.Given{
 			"$_0 holds": {Function: true}, "f($_0)": {Function: true},
 			"it rains": {Truth: &no}, "it shines": {Truth: &yes},
 		},
@@ -108,19 +108,19 @@ func TestTheModuleAnswersTheGhostsAndInvariantsOfABinding(t *testing.T) {
 	m := Module{
 		Ghosts: []Ghost{
 			{Name: "total", Initial: value.Int(0), Updates: map[string]Update{
-				"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value {
+				"add": {Reads: []string{"total", "n"}, Fn: func(b protocol.Binding) *value.Value {
 					return value.Int(b["total"].BigInt().Int64() + b["n"].BigInt().Int64())
 				}},
 			}},
 			{Name: "count", Initial: value.Int(0)},
 		},
 		Invariants: []Invariant{
-			{Name: "small", Reads: []string{"total"}, Holds: func(b glue.Binding) bool { return b["total"].BigInt().Int64() < 3 }},
-			{Name: "never", Reads: []string{"unbound"}, Holds: func(glue.Binding) bool { return false }},
-			{Name: "nothing", ReadsAll: true, Holds: func(b glue.Binding) bool { return len(b) == 0 }},
+			{Name: "small", Reads: []string{"total"}, Holds: func(b protocol.Binding) bool { return b["total"].BigInt().Int64() < 3 }},
+			{Name: "never", Reads: []string{"unbound"}, Holds: func(protocol.Binding) bool { return false }},
+			{Name: "nothing", ReadsAll: true, Holds: func(b protocol.Binding) bool { return len(b) == 0 }},
 		},
 	}
-	b := glue.Binding{"total": value.Int(2), "n": value.Int(5), "count": value.Int(7)}
+	b := protocol.Binding{"total": value.Int(2), "n": value.Int(5), "count": value.Int(7)}
 
 	t.Run("ghosts", func(t *testing.T) {
 		got, err := m.GhostsAfter("add", b)
@@ -132,14 +132,14 @@ func TestTheModuleAnswersTheGhostsAndInvariantsOfABinding(t *testing.T) {
 		}
 	})
 	t.Run("a ghost update reading what the step does not bind", func(t *testing.T) {
-		_, err := m.GhostsAfter("add", glue.Binding{"total": value.Int(0), "count": value.Int(0)})
+		_, err := m.GhostsAfter("add", protocol.Binding{"total": value.Int(0), "count": value.Int(0)})
 		var unbound *UnboundError
 		if !errors.As(err, &unbound) || unbound.Name != "n" {
 			t.Errorf("err = %v, want an UnboundError of n", err)
 		}
 	})
 	t.Run("invariants", func(t *testing.T) {
-		got, err := m.Broken(glue.Binding{"total": value.Int(3)})
+		got, err := m.Broken(protocol.Binding{"total": value.Int(3)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -148,8 +148,8 @@ func TestTheModuleAnswersTheGhostsAndInvariantsOfABinding(t *testing.T) {
 		}
 	})
 	t.Run("a panic of an update", func(t *testing.T) {
-		m := Module{Ghosts: []Ghost{{Name: "g", Updates: map[string]Update{"e": {ReadsAll: true, Fn: func(glue.Binding) *value.Value { panic("boom") }}}}}}
-		if _, err := m.GhostsAfter("e", glue.Binding{}); err == nil || !strings.Contains(err.Error(), "boom") {
+		m := Module{Ghosts: []Ghost{{Name: "g", Updates: map[string]Update{"e": {ReadsAll: true, Fn: func(protocol.Binding) *value.Value { panic("boom") }}}}}}
+		if _, err := m.GhostsAfter("e", protocol.Binding{}); err == nil || !strings.Contains(err.Error(), "boom") {
 			t.Errorf("err = %v, want the panic as an error", err)
 		}
 	})
@@ -162,13 +162,13 @@ func TestTheModuleNamesTheUpdateOrInvariantThatPanicsAsCsdfbmcDoes(t *testing.T)
 		want string
 	}{
 		"an update": {ask: func() error {
-			m := Module{Ghosts: []Ghost{{Name: "g", Updates: map[string]Update{"e": {ReadsAll: true, Fn: func(glue.Binding) *value.Value { panic(boom) }}}}}}
-			_, err := m.GhostsAfter("e", glue.Binding{})
+			m := Module{Ghosts: []Ghost{{Name: "g", Updates: map[string]Update{"e": {ReadsAll: true, Fn: func(protocol.Binding) *value.Value { panic(boom) }}}}}}
+			_, err := m.GhostsAfter("e", protocol.Binding{})
 			return err
 		}, want: "the update of ghost 'g' on e: boom"},
 		"an invariant": {ask: func() error {
-			m := Module{Invariants: []Invariant{{Name: "inv", ReadsAll: true, Holds: func(glue.Binding) bool { panic(boom) }}}}
-			_, err := m.Broken(glue.Binding{})
+			m := Module{Invariants: []Invariant{{Name: "inv", ReadsAll: true, Holds: func(protocol.Binding) bool { panic(boom) }}}}
+			_, err := m.Broken(protocol.Binding{})
 			return err
 		}, want: "the invariant 'inv': boom"},
 	}
@@ -248,10 +248,10 @@ func TestTheDataGivesTheTypesGivenItsSymmetricTypesAndEnvironmentAsTheChecksRequ
 		t.Fatal(err)
 	}
 	ids := []*value.Value{value.String("a"), value.String("b")}
-	want := glue.Checks{
-		Types:       map[string]glue.Type{"ID": {Domain: glue.Domain{Values: &ids}}},
+	want := protocol.Checks{
+		Types:       map[string]protocol.Type{"ID": {Domain: protocol.Domain{Values: &ids}}},
 		Symmetric:   []string{"ID"},
-		Environment: map[string]glue.Given{"it shines": {Truth: &yes}, "f($_0)": {Function: true}, "$_0 holds": {Function: true}},
+		Environment: map[string]protocol.Given{"it shines": {Truth: &yes}, "f($_0)": {Function: true}, "$_0 holds": {Function: true}},
 	}
 	if diff := cmp.Diff(want, got, cmp.Comparer(value.Equal)); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
@@ -264,8 +264,8 @@ func TestValuesAreTheFunctionsGivingWhatTheGluesChecksAnswerGives(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	answer := glue.DataChecks{Types: []byte(`{"L": {"values": ["l0"]}}`),
-		Ghosts: []glue.Ghost{{Name: "h", Initial: value.Int(1)}, {Name: "g", Initial: value.Int(0)}}}
+	answer := protocol.DataChecks{Types: []byte(`{"L": {"values": ["l0"]}}`),
+		Ghosts: []protocol.Ghost{{Name: "h", Initial: value.Int(1)}, {Name: "g", Initial: value.Int(0)}}}
 
 	// Execute
 	fs, err := d.Values(answer)
@@ -290,7 +290,7 @@ func TestValuesRefuseAnAnswerMissingAGhost(t *testing.T) {
 	}
 
 	// Execute
-	_, err = d.Values(glue.DataChecks{Types: []byte(`{}`)})
+	_, err = d.Values(protocol.DataChecks{Types: []byte(`{}`)})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "ghost g") {

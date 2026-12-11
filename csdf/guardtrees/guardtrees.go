@@ -8,7 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
@@ -44,8 +44,8 @@ func TreesFromGlue(g gluelaunch.GivenGlues, env func(string) string, stderr io.W
 // leaf not asked of c, for each edge identical ones counting once. An error
 // is a glue that does not answer boundaries, or that answered with an
 // error.
-func Trees(c *glue.Client, d *core.Diagram) ([][]guardtree.Tree, []string, error) {
-	if !c.Supports(glue.OpBoundaries) {
+func Trees(c *protocol.Client, d *core.Diagram) ([][]guardtree.Tree, []string, error) {
+	if !c.Supports(protocol.OpBoundaries) {
 		return nil, nil, &NoBoundariesError{Language: c.Language()}
 	}
 	items := ircover.New(d)
@@ -71,7 +71,7 @@ func Trees(c *glue.Client, d *core.Diagram) ([][]guardtree.Tree, []string, error
 
 // atomTree is the truth structure of the guard atom a as c answers it: one
 // leaf for an atom c does not read.
-func atomTree(c *glue.Client, a clause.Atom) (guardtree.Tree, error) {
+func atomTree(c *protocol.Client, a clause.Atom) (guardtree.Tree, error) {
 	leaf := guardtree.Leaf()
 	w, _, err := clause.Wire(a)
 	if err != nil {
@@ -89,8 +89,8 @@ func atomTree(c *glue.Client, a clause.Atom) (guardtree.Tree, error) {
 
 // fromGlue is the truth structure t, as a glue answers it, without the
 // points of its leaves.
-func fromGlue(t glue.Tree) guardtree.Tree {
-	subs := func(ts []glue.Tree) []guardtree.Tree {
+func fromGlue(t protocol.Tree) guardtree.Tree {
+	subs := func(ts []protocol.Tree) []guardtree.Tree {
 		var out []guardtree.Tree
 		for _, s := range ts {
 			out = append(out, fromGlue(s))

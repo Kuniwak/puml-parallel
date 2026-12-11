@@ -5,12 +5,12 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Edges are the edges of m as a driver reads them (model.Labels), checks
 // giving the ghosts each event updates.
-func Edges(m *Model, checks glue.Checks) []model.Edge {
+func Edges(m *Model, checks protocol.Checks) []model.Edge {
 	out := make([]model.Edge, len(m.edges))
 	for i := range m.edges {
 		e := &m.edges[i]

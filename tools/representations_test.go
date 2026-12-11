@@ -68,8 +68,8 @@ func TestToolsOfOneRepresentationRefuseADiagramDeclaringRepresentations(t *testi
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			dir := t.TempDir()
-			diagram, trace, tree := filepath.Join(dir, "A.puml"), filepath.Join(dir, "trace.tsv"), filepath.Join(dir, "tree.json")
-			for path, content := range map[string]string{diagram: twoRepresentations, trace: "e\n", tree: `{"op": "REFER", "path": "A.puml"}`} {
+			diagram, trace, tree := filepath.Join(dir, "A.puml"), filepath.Join(dir, "trace.json"), filepath.Join(dir, "tree.json")
+			for path, content := range map[string]string{diagram: twoRepresentations, trace: `{"version": 3, "steps": [{"event": "e"}]}`, tree: `{"op": "REFER", "path": "A.puml"}`} {
 				if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 					t.Fatal(err)
 				}

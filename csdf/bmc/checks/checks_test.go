@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 func ids() Domain { return Listed(value.String("a"), value.String("b")) }
@@ -20,9 +20,9 @@ func aModule() Module {
 			"ID⇸N": PartialMap(ids(), Listed(value.Int(0)), -1),
 		},
 		Ghosts: []Ghost{{Name: "served", Initial: value.Int(0), Updates: map[string]Update{
-			"serve": {Reads: []string{"served"}, Fn: func(b glue.Binding) *value.Value { return b["served"] }},
+			"serve": {Reads: []string{"served"}, Fn: func(b protocol.Binding) *value.Value { return b["served"] }},
 		}}},
-		Invariants: []Invariant{{Name: "ok", ReadsAll: true, Holds: func(glue.Binding) bool { return true }}},
+		Invariants: []Invariant{{Name: "ok", ReadsAll: true, Holds: func(protocol.Binding) bool { return true }}},
 		Environment: map[string]Given{
 			"$_0 holds": Decide(func(...*value.Value) bool { return true }),
 			"f($_0)":    Apply(func(args ...*value.Value) *value.Value { return args[0] }),

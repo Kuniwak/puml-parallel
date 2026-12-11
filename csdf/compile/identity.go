@@ -1,11 +1,9 @@
 package compile
 
 import (
-	"crypto/sha256"
-	"encoding/binary"
-	"encoding/hex"
 	"fmt"
-	"hash"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/framedhash"
 )
 
 // IdentityFile is the file of an emitted model holding its identity, in
@@ -22,8 +20,8 @@ const emitVersion = "2"
 // and the version of emit. Each part is written after its length, so no
 // two lists of parts write the same bytes.
 func identity(glue string, diagram, checks []byte, defs []sourceFile) string {
-	h := sha256.New()
-	part := func(bs []byte) { writePart(h, bs) }
+	var parts []string
+	part := func(bs []byte) { parts = append(parts, string(bs)) }
 	part([]byte(emitVersion))
 	part([]byte(glue))
 	part(diagram)
@@ -31,14 +29,7 @@ func identity(glue string, diagram, checks []byte, defs []sourceFile) string {
 	for _, f := range defs {
 		part(f.text)
 	}
-	return hex.EncodeToString(h.Sum(nil))
-}
-
-func writePart(h hash.Hash, bs []byte) {
-	var n [8]byte
-	binary.BigEndian.PutUint64(n[:], uint64(len(bs)))
-	h.Write(n[:])
-	h.Write(bs)
+	return framedhash.SHA256Hex(parts...)
 }
 
 // identitySource is IdentityFile of the identity id.

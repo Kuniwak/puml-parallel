@@ -1,5 +1,5 @@
 // Package nlgluecmd is the commands csdfglue-ja and csdfglue-en, the
-// natural-language glues (csdf/bmc/nlglue, docs/GLUE_COMMANDS.md).
+// natural-language glues (csdf/glue/nl, docs/GLUE_COMMANDS.md).
 package nlgluecmd
 
 import (
@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/nl"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -84,14 +84,14 @@ func NewMainFunc(language string) cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if tools.Convention(nlglue.Convention).Print(opts.Convention, inout.Stdout) {
+		if tools.Convention(nl.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
 		if len(opts.DEFS) > 0 {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: takes no DEFS, as it provides rendering only, which reads none; given %s",
 				Name(language), strings.Join(opts.DEFS, " "))}
 		}
-		g, err := nlglue.New(language)
+		g, err := nl.New(language)
 		if err != nil {
 			return fmt.Errorf("nlgluecmd.NewMainFunc: %w", err)
 		}

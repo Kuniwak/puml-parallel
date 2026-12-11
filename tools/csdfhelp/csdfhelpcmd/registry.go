@@ -1,8 +1,8 @@
 package csdfhelpcmd
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/nl"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmclift/csdfirbmcliftcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmcshrink/csdfirbmcshrinkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
@@ -33,6 +34,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfsort/csdfsortcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfswitch/csdfswitchcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdftraceconv/csdftraceconvcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracesamp/csdftracesampcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
@@ -164,18 +166,28 @@ func Registry() []toolsdoc.Entry {
 		},
 		{
 			Name:    "csdftracesamp",
-			Summary: "Writes samples of the traces of a Composable State Diagram, or of the minimal non-traces after them, as trace TSVs for csdftracechk.",
+			Summary: "Writes samples of the traces of a Composable State Diagram, or of the minimal non-traces after them, as trace JSONs for csdftracechk.",
 			Run:     tools.NewCommandFunc(csdftracesampcmd.NewParseOptionsFunc(), csdftracesampcmd.NewMainFunc(csdftracesampcmd.DrawSeed)),
 		},
 		{
 			Name:    "csdfrefusals",
-			Summary: "Writes the maximal refusals of a Composable State Diagram after each trace, or the minimal non-refusals, as failure TSVs for csdffailurechk.",
+			Summary: "Writes the maximal refusals of a Composable State Diagram after each trace, or the minimal non-refusals, as trace JSONs stating them for csdffailurechk.",
 			Run:     tools.NewCommandFunc(csdfrefusalscmd.NewParseOptionsFunc(), csdfrefusalscmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdftraceconv",
+			Summary: "Writes a trace TSV, of version 1 or 2, as the trace JSON the tools read.",
+			Run:     tools.NewCommandFunc(csdftraceconvcmd.NewParseOptionsFunc(), csdftraceconvcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdftranstable",
 			Summary: "Writes the state transition table of a Composable State Diagram as TSV, showing where each event is refused.",
 			Run:     tools.NewCommandFunc(csdftranstablecmd.NewParseOptionsFunc(), csdftranstablecmd.NewMainFunc()),
+		},
+		{
+			Name:    csdfirbmcliftcmd.Name,
+			Summary: csdfirbmcliftcmd.Summary,
+			Run:     tools.NewCommandFunc(csdfirbmcliftcmd.NewParseOptionsFunc(), csdfirbmcliftcmd.NewMainFunc()),
 		},
 		{
 			Name:    csdfirbmcshrinkcmd.Name,
@@ -232,7 +244,7 @@ func Registry() []toolsdoc.Entry {
 			Run:     provergluecmd.NewCommandFunc(prover),
 		})
 	}
-	for _, language := range nlglue.Languages() {
+	for _, language := range nl.Languages() {
 		entries = append(entries, toolsdoc.Entry{
 			Name:    nlgluecmd.Name(language),
 			Summary: nlgluecmd.Summary(language),

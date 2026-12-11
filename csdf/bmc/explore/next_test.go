@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -110,11 +110,11 @@ func TestNextRefusesAQueryOfNoEdgeOrOfOtherValues(t *testing.T) {
 
 func TestDecodeValuesReadsAValueAsTheMemberOfItsTypeWithTheSameEncoding(t *testing.T) {
 	tests := map[string]struct {
-		types map[string]glue.Type
+		types map[string]protocol.Type
 		want  *value.Value
 	}{
 		"a type TYPES lists, of sets": {
-			types: map[string]glue.Type{"Nat": {Domain: glue.Domain{Values: &[]*value.Value{value.Set(value.Int(1), value.Int(2))}}}},
+			types: map[string]protocol.Type{"Nat": {Domain: protocol.Domain{Values: &[]*value.Value{value.Set(value.Int(1), value.Int(2))}}}},
 			want:  value.Set(value.Int(1), value.Int(2)),
 		},
 		"a type TYPES does not give": {want: value.Tuple(value.Int(1), value.Int(2))},
@@ -125,7 +125,7 @@ func TestDecodeValuesReadsAValueAsTheMemberOfItsTypeWithTheSameEncoding(t *testi
 			m := load(t, "testdata/printer_formal.json")
 
 			// Execute
-			got, err := DecodeValues(m, glue.Checks{Types: tc.types}, "idle", []json.RawMessage{json.RawMessage(`[1, 2]`)})
+			got, err := DecodeValues(m, protocol.Checks{Types: tc.types}, "idle", []json.RawMessage{json.RawMessage(`[1, 2]`)})
 
 			// Assert
 			if err != nil {
@@ -143,7 +143,7 @@ func TestDecodeValuesRefusesOtherValuesThanTheStateHas(t *testing.T) {
 	m := load(t, "testdata/printer_formal.json")
 
 	// Execute
-	_, err := DecodeValues(m, glue.Checks{}, "printing", []json.RawMessage{json.RawMessage(`1`)})
+	_, err := DecodeValues(m, protocol.Checks{}, "printing", []json.RawMessage{json.RawMessage(`1`)})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "got 1 value(s)") {

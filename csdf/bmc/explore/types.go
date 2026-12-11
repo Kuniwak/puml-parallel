@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // anyType is the type that constrains nothing.
@@ -24,14 +24,14 @@ func (e *UnlistableError) Error() string {
 
 // typeSet is the types of TYPES.
 type typeSet struct {
-	types map[string]glue.Type
+	types map[string]protocol.Type
 }
 
 // domain is the domain of the type t; ok is false when TYPES has no t.
-func (ts typeSet) domain(t string) (glue.Domain, bool) {
+func (ts typeSet) domain(t string) (protocol.Domain, bool) {
 	ty, ok := ts.types[t]
 	if !ok {
-		return glue.Domain{}, false
+		return protocol.Domain{}, false
 	}
 	return ty.Domain, true
 }
@@ -66,11 +66,11 @@ func (ts typeSet) builtOfSample(t string) bool {
 	return ok && (ty.Wider != nil || domainOfSample(ty.Domain))
 }
 
-func domainOfSample(d glue.Domain) bool {
+func domainOfSample(d protocol.Domain) bool {
 	if d.Beyond != nil {
 		return true
 	}
-	for _, parts := range []map[string]glue.Domain{d.Record, d.OnDemandRecord} {
+	for _, parts := range []map[string]protocol.Domain{d.Record, d.OnDemandRecord} {
 		for _, p := range parts {
 			if domainOfSample(p) {
 				return true
@@ -82,7 +82,7 @@ func domainOfSample(d glue.Domain) bool {
 
 // recordParts are the parts of a type of records, in order, with the
 // domain of each; ok is false for another type.
-func recordParts(d glue.Domain) (names []string, parts map[string]glue.Domain, ok bool) {
+func recordParts(d protocol.Domain) (names []string, parts map[string]protocol.Domain, ok bool) {
 	if d.Record != nil {
 		return d.Parts, d.Record, true
 	}
@@ -93,11 +93,11 @@ func recordParts(d glue.Domain) (names []string, parts map[string]glue.Domain, o
 }
 
 // listable says whether the values of d may be listed.
-func listable(d glue.Domain) bool { return d.Values != nil }
+func listable(d protocol.Domain) bool { return d.Values != nil }
 
 // isValueOf says whether v is one of the values of d; a type of records
 // tells it by its parts.
-func isValueOf(d glue.Domain, v *value.Value) bool {
+func isValueOf(d protocol.Domain, v *value.Value) bool {
 	if names, parts, ok := recordParts(d); ok {
 		if v.Kind() != value.KindMap || v.Len() != len(names) {
 			return false

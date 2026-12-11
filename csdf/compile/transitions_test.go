@@ -14,7 +14,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
@@ -53,7 +53,7 @@ func caseDiagram(t *testing.T, name string) (*core.Diagram, GeneratedAtoms) {
 // written is the diagram d written as code, a file of Go that parses.
 func written(t *testing.T, d *core.Diagram, atoms GeneratedAtoms, environment ...string) transitionsCode {
 	t.Helper()
-	code, err := writeTransitions(d, glue.Checks{}, atoms, environment)
+	code, err := writeTransitions(d, protocol.Checks{}, atoms, environment)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 			tc.change(d)
 
 			// Execute
-			_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+			_, err := writeTransitions(d, protocol.Checks{}, atoms, nil)
 
 			// Verify
 			var got *ShapeError
@@ -273,7 +273,7 @@ func TestWriteTransitionsRefusesADiagramItCannotWrite(t *testing.T) {
 			tc.change(d)
 
 			// Execute
-			_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+			_, err := writeTransitions(d, protocol.Checks{}, atoms, nil)
 
 			// Verify
 			if err == nil || err.Error() != tc.want {
@@ -339,7 +339,7 @@ func TestWriteTransitionsRefusesAnInstanceGivenOtherFieldsThanItsStateHolds(t *t
 			tc.change(d)
 
 			// Execute
-			_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+			_, err := writeTransitions(d, protocol.Checks{}, atoms, nil)
 
 			// Assert
 			if err == nil || err.Error() != tc.want {
@@ -368,7 +368,7 @@ func TestWriteTransitionsRefusesAnInstancePutAtAStateItCannotBeAt(t *testing.T) 
 			tc.change(d)
 
 			// Execute
-			_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+			_, err := writeTransitions(d, protocol.Checks{}, atoms, nil)
 
 			// Verify
 			var got *InstanceStateError

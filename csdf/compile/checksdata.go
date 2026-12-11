@@ -183,7 +183,7 @@ type packageImport struct {
 const (
 	valuePackage    = "/csdf/bmc/value"
 	checksPackage   = "/csdf/bmc/checks"
-	gluePackage     = "/csdf/glue"
+	gluePackage     = "/csdf/glue/protocol"
 	modelPackage    = "/csdf/bmc/model"
 	emittedPackage  = "/csdf/bmc/emitted"
 	builtinsPackage = "/csdf/bmc/builtins"

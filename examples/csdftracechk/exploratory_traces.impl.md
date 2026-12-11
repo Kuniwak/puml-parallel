@@ -1,4 +1,4 @@
-# impl_traces/t000001.tsv: ACCEPTED when every guard is true
+# impl_traces/t000001.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
@@ -33,7 +33,7 @@ only if its obligation holds. HOLDS settles that the trace and each refusal
 are; FAILS settles that one is not only for the listed paths, since paths
 going round a `tau` cycle are not listed.
 
-# impl_traces/t000002.tsv: ACCEPTED when every guard is true
+# impl_traces/t000002.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
@@ -70,7 +70,7 @@ only if its obligation holds. HOLDS settles that the trace and each refusal
 are; FAILS settles that one is not only for the listed paths, since paths
 going round a `tau` cycle are not listed.
 
-# impl_traces/t000003.tsv: ACCEPTED when every guard is true
+# impl_traces/t000003.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
@@ -111,7 +111,7 @@ only if its obligation holds. HOLDS settles that the trace and each refusal
 are; FAILS settles that one is not only for the listed paths, since paths
 going round a `tau` cycle are not listed.
 
-# impl_traces/t000004.tsv: ACCEPTED when every guard is true
+# impl_traces/t000004.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool

@@ -102,7 +102,7 @@
     },
     {
       "fields": [],
-      "go": "func(b glue.Binding) bool { return Lt(b[\"i\"], Str(\"c\")) }",
+      "go": "func(b protocol.Binding) bool { return Lt(b[\"i\"], Str(\"c\")) }",
       "maps": [],
       "name": "a function ordering what it reads",
       "params": [

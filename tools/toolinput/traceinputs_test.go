@@ -35,7 +35,7 @@ func TestReadTraceInputsRefusesNoTraceAndNoList(t *testing.T) {
 	_, err := ReadTraceInputs("d.puml", nil, "", spy.New(t.Context()))
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "want at least one trace TSV") {
+	if err == nil || !strings.Contains(err.Error(), "want at least one trace JSON") {
 		t.Errorf("want the error of no trace, got %v", err)
 	}
 }

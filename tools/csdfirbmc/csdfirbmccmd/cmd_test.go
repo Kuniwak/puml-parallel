@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
@@ -157,7 +157,7 @@ func TestAnInputFunctionReadingTheViewsOfInstancesIsAnsweredThroughCsdfglueGo(t 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), command(), env, "",
 		filepath.Join(dir, "diagram.json"), filepath.Join(dir, "checks.json"),
-		"--evaluator", "go="+glue.ShellQuote(goGlue)+" "+glue.ShellQuote(filepath.Join(dir, "go", "defs.go"))+" "+glue.ShellQuote(filepath.Join(dir, "go", "types.go")), "--json")
+		"--evaluator", "go="+protocol.ShellQuote(goGlue)+" "+protocol.ShellQuote(filepath.Join(dir, "go", "defs.go"))+" "+protocol.ShellQuote(filepath.Join(dir, "go", "types.go")), "--json")
 
 	// Assert
 	if status != 0 || !strings.Contains(spy.Stdout.String(), `"states": 816`) {

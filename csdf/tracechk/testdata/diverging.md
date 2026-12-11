@@ -1,4 +1,4 @@
-# trace.tsv: REJECTED
+# trace.json: REJECTED
 
 After the empty prefix (0 of 0 events) the diagram may be in A.
 None of them is stable.

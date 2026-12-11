@@ -58,65 +58,65 @@ func TestCommand(t *testing.T) {
 			wantStderr: "Error: no glue given reports the language python, and csdfglue-python is not on the PATH\n",
 		},
 		"traces lists the edges every run of each trace takes, and warns of the rest": {
-			args: []string{"traces", "testdata/forked.json", "testdata/p.tsv", "testdata/pp.tsv", "testdata/q.tsv"},
-			wantStdout: `{"candidate":"testdata/p.tsv","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
-{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (forked.puml:L7)"}
-{"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (forked.puml:L8)"}
-{"candidate":"testdata/pp.tsv","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
+			args: []string{"traces", "testdata/forked.json", "testdata/p.json", "testdata/pp.json", "testdata/q.json"},
+			wantStdout: `{"candidate":"testdata/p.json","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
+{"candidate":"testdata/pp.json","criterion":"edge","item":"A --> C : p (forked.puml:L7)"}
+{"candidate":"testdata/pp.json","criterion":"edge","item":"C --> A : tau (forked.puml:L8)"}
+{"candidate":"testdata/pp.json","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
 `,
-			wantStderr: `warning: testdata/p.tsv: some runs of the trace cover edge "A --> B : p (forked.puml:L6)", not every one
-warning: testdata/p.tsv: some runs of the trace cover edge "A --> C : p (forked.puml:L7)", not every one
-warning: testdata/pp.tsv: some runs of the trace cover edge "A --> B : p (forked.puml:L6)", not every one
-warning: testdata/q.tsv: no run of the diagram performs the trace
+			wantStderr: `warning: testdata/p.json: some runs of the trace cover edge "A --> B : p (forked.puml:L6)", not every one
+warning: testdata/p.json: some runs of the trace cover edge "A --> C : p (forked.puml:L7)", not every one
+warning: testdata/pp.json: some runs of the trace cover edge "A --> B : p (forked.puml:L6)", not every one
+warning: testdata/q.json: no run of the diagram performs the trace
 `,
 		},
 		"traces judges the refusals of a trace, and warns of one only some runs make": {
-			args: []string{"traces", "testdata/forked.json", "testdata/refused.tsv"},
-			wantStdout: `{"candidate":"testdata/refused.tsv","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
+			args: []string{"traces", "testdata/forked.json", "testdata/refused.json"},
+			wantStdout: `{"candidate":"testdata/refused.json","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
 `,
-			wantStderr: `warning: testdata/refused.tsv: some runs of the trace cover edge "A --> B : p (forked.puml:L6)", not every one
-warning: testdata/refused.tsv: some runs of the trace cover edge "A --> C : p (forked.puml:L7)", not every one
-warning: testdata/refused.tsv: some runs of the trace cover refusal "B refuses p", not every one
+			wantStderr: `warning: testdata/refused.json: some runs of the trace cover edge "A --> B : p (forked.puml:L6)", not every one
+warning: testdata/refused.json: some runs of the trace cover edge "A --> C : p (forked.puml:L7)", not every one
+warning: testdata/refused.json: some runs of the trace cover refusal "B refuses p", not every one
 `,
 		},
 		"traces warns of a refusal no stable state makes, which covers nothing": {
-			args: []string{"traces", "testdata/forked.json", "testdata/unmade.tsv"},
-			wantStdout: `{"candidate":"testdata/unmade.tsv","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
+			args: []string{"traces", "testdata/forked.json", "testdata/unmade.json"},
+			wantStdout: `{"candidate":"testdata/unmade.json","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
 `,
-			wantStderr: "warning: testdata/unmade.tsv: with every guard true, no stable state the diagram may be in after 0 events refuses `p`, so the refusal covers nothing\n",
+			wantStderr: "warning: testdata/unmade.json: with every guard true, no stable state the diagram may be in after 0 events refuses `p`, so the refusal covers nothing\n",
 		},
 		"traces looks up an event written with a value": {
-			args: []string{"traces", "testdata/insert.json", "testdata/insert3.tsv"},
-			wantStdout: `{"candidate":"testdata/insert3.tsv","criterion":"edge","item":"a --> b : insert?coin (insert.puml:L5)"}
-{"candidate":"testdata/insert3.tsv","criterion":"start-end","item":"[*] --> a (insert.puml:L4)"}
+			args: []string{"traces", "testdata/insert.json", "testdata/insert3.json"},
+			wantStdout: `{"candidate":"testdata/insert3.json","criterion":"edge","item":"a --> b : insert?coin (insert.puml:L5)"}
+{"candidate":"testdata/insert3.json","criterion":"start-end","item":"[*] --> a (insert.puml:L4)"}
 `,
 		},
 		"-traces lists traces in addition to the arguments": {
 			args: []string{"traces", "-traces", "testdata/traces.tsv", "testdata/forked.json"},
-			wantStdout: `{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (forked.puml:L7)"}
-{"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (forked.puml:L8)"}
-{"candidate":"testdata/pp.tsv","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
+			wantStdout: `{"candidate":"testdata/pp.json","criterion":"edge","item":"A --> C : p (forked.puml:L7)"}
+{"candidate":"testdata/pp.json","criterion":"edge","item":"C --> A : tau (forked.puml:L8)"}
+{"candidate":"testdata/pp.json","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
 `,
-			wantStderr: "warning: testdata/pp.tsv: some runs of the trace cover edge \"A --> B : p (forked.puml:L6)\", not every one\n",
+			wantStderr: "warning: testdata/pp.json: some runs of the trace cover edge \"A --> B : p (forked.puml:L6)\", not every one\n",
 		},
 		"-traces from standard input": {
 			args:  []string{"traces", "-traces", "-", "testdata/forked.json"},
-			stdin: "path\ntestdata/pp.tsv\n",
-			wantStdout: `{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (forked.puml:L7)"}
-{"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (forked.puml:L8)"}
-{"candidate":"testdata/pp.tsv","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
+			stdin: "path\ntestdata/pp.json\n",
+			wantStdout: `{"candidate":"testdata/pp.json","criterion":"edge","item":"A --> C : p (forked.puml:L7)"}
+{"candidate":"testdata/pp.json","criterion":"edge","item":"C --> A : tau (forked.puml:L8)"}
+{"candidate":"testdata/pp.json","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
 `,
-			wantStderr: "warning: testdata/pp.tsv: some runs of the trace cover edge \"A --> B : p (forked.puml:L6)\", not every one\n",
+			wantStderr: "warning: testdata/pp.json: some runs of the trace cover edge \"A --> B : p (forked.puml:L6)\", not every one\n",
 		},
 		"-match is refused as an unknown flag": {
-			args:      []string{"traces", "-match", "exact", "testdata/forked.json", "testdata/p.tsv"},
+			args:      []string{"traces", "-match", "exact", "testdata/forked.json", "testdata/p.json"},
 			wantExit:  1,
 			wantUsage: "flag provided but not defined: -match\n",
 		},
 		"traces wants a trace": {
 			args:       []string{"traces", "testdata/forked.json"},
 			wantExit:   1,
-			wantStderr: "Error: want at least one trace TSV\n",
+			wantStderr: "Error: want at least one trace JSON\n",
 		},
 		"a diagram that is not JSON is refused": {
 			args:       []string{"universe", "testdata/bad.json"},

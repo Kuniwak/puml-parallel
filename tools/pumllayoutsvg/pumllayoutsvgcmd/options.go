@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
@@ -76,7 +76,7 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("pumllayoutsvgcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		argv, err := glue.SplitCommand(*jsCmd)
+		argv, err := protocol.SplitCommand(*jsCmd)
 		if err != nil {
 			return nil, fmt.Errorf("-js-cmd %q: %v", *jsCmd, err)
 		}

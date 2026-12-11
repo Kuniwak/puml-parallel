@@ -4,23 +4,19 @@
 package tracechk
 
 import (
+	"bytes"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"os"
-	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
-// TSVHeader is the column of a trace TSV every one has.
+// TSVHeader is the only column of an event list TSV: an event per row
+// (ReadSingleColumnTSV).
 const TSVHeader = "event"
-
-// RefuseHeader is the column of a trace TSV that states refusals; a trace
-// TSV may lack it.
-const RefuseHeader = "refuse"
 
 // ReadError says which trace could not be read. Its own message is the one to
 // show: unwrapping to the deepest error would drop the name.
@@ -33,10 +29,12 @@ func (e *ReadError) Error() string { return fmt.Sprintf("%s: %s", e.Name, userer
 func (e *ReadError) Unwrap() error { return e.Err }
 func (e *ReadError) UserFacing()   {}
 
-// ReadTrace reads the trace TSV in r as the trace named name. A failure is a
-// *ReadError carrying the name.
+// ReadTrace reads the trace JSON in r (ReadJSON) as the trace named name.
+// A failure is a *ReadError carrying the name. An input not starting
+// with "{", such as a trace TSV of an earlier release, is refused,
+// pointing to csdftraceconv.
 func ReadTrace(name string, r io.Reader) (Trace, error) {
-	t, err := ReadTSV(r)
+	t, err := readTrace(r)
 	if err != nil {
 		return Trace{}, &ReadError{Name: name, Err: err}
 	}
@@ -44,127 +42,28 @@ func ReadTrace(name string, r io.Reader) (Trace, error) {
 	return t, nil
 }
 
-// ReadTSV reads a trace: a TSV whose header is the column "event" and, in
-// either order, the column "refuse", if any. It is read as CSV with a tab
-// delimiter, as ReadSingleColumnTSV reads a TSV, blank lines skipped. Each
-// other row is one event, then the events, separated by single spaces, the
-// diagram refuses after the trace up to that event (Refusal). A row whose
-// event is empty states a refusal without a new event, so its refuse may not
-// be empty; that is how a refusal before the first event is written. ✓
-// (lts.Tick) is termination: it may be refused, and may be an event only
-// as the last; [*] is refused for it. The trace it returns has no name.
-func ReadTSV(r io.Reader) (Trace, error) {
-	t, err := readTSV(r)
-	if err != nil {
-		return Trace{}, fmt.Errorf("tracechk.ReadTSV: %w", err)
-	}
-	return t, nil
-}
+// errNotJSON is the error of an input not starting as a trace JSON does,
+// such as a trace TSV of an earlier release.
+var errNotJSON = errors.New(`not a trace JSON, which starts with "{": a trace TSV is no longer read; convert it to a trace JSON with csdftraceconv (docs/GLUE_COMMANDS.md, Migration)`)
 
-func readTSV(r io.Reader) (Trace, error) {
-	cr := csv.NewReader(r)
-	cr.Comma = '\t'
-
-	records, err := cr.ReadAll()
+// readTrace reads r as ReadJSON does, refusing with errNotJSON an input
+// whose first byte other than white space is not "{".
+func readTrace(r io.Reader) (Trace, error) {
+	data, err := io.ReadAll(r)
 	if err != nil {
 		return Trace{}, err
 	}
-	if len(records) == 0 {
-		return Trace{}, headerError("nothing")
+	if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
+		return Trace{}, errNotJSON
 	}
-	eventCol, refuseCol, err := traceColumns(records[0])
-	if err != nil {
-		return Trace{}, err
-	}
-
-	t := Trace{Events: []string{}}
-	for i, record := range records[1:] {
-		row := i + 2
-		event := record[eventCol]
-		// A trace is what the environment sees, and it never sees tau.
-		if event == core.Tau {
-			return Trace{}, fmt.Errorf("row %d: %q is internal and cannot appear in a trace", row, core.Tau)
-		}
-		if err := RefusePseudo(event); err != nil {
-			return Trace{}, fmt.Errorf("row %d: %w", row, err)
-		}
-		if event != "" && Ended(t.Events) {
-			return Trace{}, fmt.Errorf("row %d: nothing happens after %q, which may only end a trace", row, lts.Tick)
-		}
-		refused := ""
-		if refuseCol >= 0 {
-			refused = record[refuseCol]
-		}
-		if event == "" && refused == "" {
-			return Trace{}, fmt.Errorf("row %d: an empty %q needs a %q", row, TSVHeader, RefuseHeader)
-		}
-		if event != "" {
-			t.Events = append(t.Events, event)
-		}
-		if refused == "" {
-			continue
-		}
-		events, err := refusedEvents(refused)
-		if err != nil {
-			return Trace{}, fmt.Errorf("row %d: %w", row, err)
-		}
-		t.Refusals = append(t.Refusals, Refusal{After: len(t.Events), Events: events})
-	}
-	return t, nil
-}
-
-// traceColumns finds the event and refuse columns of header; refuse is -1
-// when there is none.
-func traceColumns(header []string) (event, refuse int, err error) {
-	event, refuse = -1, -1
-	for i, h := range header {
-		var col *int
-		switch h {
-		case TSVHeader:
-			col = &event
-		case RefuseHeader:
-			col = &refuse
-		default:
-			return 0, 0, headerError(fmt.Sprintf("an unknown column %q", h))
-		}
-		if *col >= 0 {
-			return 0, 0, headerError(fmt.Sprintf("%q twice", h))
-		}
-		*col = i
-	}
-	if event < 0 {
-		return 0, 0, headerError(fmt.Sprintf("no %q", TSVHeader))
-	}
-	return event, refuse, nil
-}
-
-// headerError says what a header row is wanted, and what was got instead.
-func headerError(got string) error {
-	return fmt.Errorf("want a header row %q, optionally with %q, got %s", TSVHeader, RefuseHeader, got)
-}
-
-// refusedEvents splits a refuse field at single spaces.
-func refusedEvents(field string) ([]string, error) {
-	events := strings.Split(field, " ")
-	for _, e := range events {
-		if e == "" {
-			return nil, fmt.Errorf("%q: want events separated by single spaces", field)
-		}
-		if e == core.Tau {
-			return nil, fmt.Errorf("%q is internal and cannot be refused", core.Tau)
-		}
-		if err := RefusePseudo(e); err != nil {
-			return nil, err
-		}
-	}
-	return events, nil
+	return ReadJSON(bytes.NewReader(data))
 }
 
 // TraceListHeader is the only column of a trace list TSV.
 const TraceListHeader = "path"
 
 // ReadTraceFiles reads the trace list in r and, as ReadTrace reads it, the
-// trace TSV at each path it lists, named by its path, in the list's order.
+// trace JSON at each path it lists, named by its path, in the list's order.
 // A relative path is taken from the working directory.
 func ReadTraceFiles(r io.Reader) ([]Trace, error) {
 	paths, err := ReadTraceListTSV(r)
@@ -182,7 +81,7 @@ func ReadTraceFiles(r io.Reader) ([]Trace, error) {
 	return traces, nil
 }
 
-// ReadTraceFile reads, as ReadTrace reads it, the trace TSV at path, named
+// ReadTraceFile reads, as ReadTrace reads it, the trace JSON at path, named
 // by its path.
 func ReadTraceFile(path string) (Trace, error) {
 	f, err := os.Open(path)
@@ -194,7 +93,7 @@ func ReadTraceFile(path string) (Trace, error) {
 }
 
 // ReadTraceListTSV reads a trace list: a TSV whose header is the single column
-// "path" and whose every other row is the path of a trace TSV, read as
+// "path" and whose every other row is the path of a trace JSON, read as
 // ReadSingleColumnTSV reads it. How a relative path resolves is up to the caller.
 func ReadTraceListTSV(r io.Reader) ([]string, error) {
 	paths, err := ReadSingleColumnTSV(r, TraceListHeader)

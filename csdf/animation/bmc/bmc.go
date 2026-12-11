@@ -15,7 +15,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Checker is what csdfirbmc reads besides the diagram: the checks module of
@@ -29,11 +29,11 @@ import (
 // (csdfirbmc go), which takes neither; a Checker with both asks nothing it
 // can (Mixed). The zero Checker asks nothing.
 type Checker struct {
-	Checks          string     `json:"checks"`
-	Evaluators      glue.Lines `json:"evaluators,omitempty"`
-	EvaluatorModule string     `json:"evaluator_module,omitempty"`
-	Python          string     `json:"python,omitempty"`
-	GoModule        string     `json:"go_module,omitempty"`
+	Checks          string         `json:"checks"`
+	Evaluators      protocol.Lines `json:"evaluators,omitempty"`
+	EvaluatorModule string         `json:"evaluator_module,omitempty"`
+	Python          string         `json:"python,omitempty"`
+	GoModule        string         `json:"go_module,omitempty"`
 }
 
 // Asks reports whether the Checker is set, so that value prompts suggest.

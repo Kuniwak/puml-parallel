@@ -15,7 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // ShapeError is a part of a diagram of a shape the transitions written
@@ -103,7 +103,7 @@ type transitionsWriter struct {
 // definitions called by the names atoms gives them, those of the
 // functions of environment asked of the environment. A part of a shape
 // not written yet is refused by a ShapeError.
-func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms, environment []string) (transitionsCode, error) {
+func writeTransitions(d *core.Diagram, checks protocol.Checks, atoms GeneratedAtoms, environment []string) (transitionsCode, error) {
 	if err := checkDiagramShape(d); err != nil {
 		return transitionsCode{}, err
 	}
