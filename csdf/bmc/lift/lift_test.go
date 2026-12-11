@@ -2,7 +2,6 @@ package lift_test
 
 import (
 	"bytes"
-	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -11,17 +10,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/lift"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/shrink"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
 const cone = "../explore/testdata/cone/cone.json"
-
-// errUnasked is the answer of what no chosen reduction may ask.
-var errUnasked = errors.New("asked what no chosen reduction needs")
-
-func unasked() (glue.Checks, error) { return glue.Checks{}, errUnasked }
-
-func noProperty() (glue.Checks, error) { return glue.Checks{}, nil }
 
 func TestLift(t *testing.T) {
 	tests := map[string]struct {
@@ -33,16 +24,16 @@ func TestLift(t *testing.T) {
 		wantErr    string
 	}{
 		"no reduction, the diagram as it is": {
-			checks: `{"csdf-checks": 2, "types": {}}`, properties: shrink.Properties{Reads: unasked, Symmetric: unasked},
+			checks: `{"csdf-checks": 2, "types": {}}`, properties: shrink.Properties{Reads: shrink.Unasked, Symmetric: shrink.Unasked},
 			want: []string{`"csdf-bmcir":1`, `"name":"k"`, `"checks":{"csdf-checks":2,"types":{}}`}, notWant: []string{`"removed"`},
 		},
 		"the cone": {
-			checks: `{"csdf-checks": 2, "types": {}}`, reductions: shrink.Reductions{Cone: true}, properties: shrink.Properties{Reads: noProperty, Symmetric: unasked},
+			checks: `{"csdf-checks": 2, "types": {}}`, reductions: shrink.Reductions{Cone: true}, properties: shrink.Properties{Reads: shrink.NoProperty, Symmetric: shrink.Unasked},
 			want: []string{`"csdf-bmcir":1`, `"removed":["k"]`}, notWant: []string{`"name":"k"`},
 		},
 		"checks of another signature": {
 			checks:     `{"csdf-checks": 2, "types": {}, "ghosts": [{"name": "g", "initial": "Z", "updates": {"nowhere": "F"}}]}`,
-			properties: shrink.Properties{Reads: unasked, Symmetric: unasked}, wantErr: "no channel nowhere",
+			properties: shrink.Properties{Reads: shrink.Unasked, Symmetric: shrink.Unasked}, wantErr: "no channel nowhere",
 		},
 	}
 	for name, tc := range tests {

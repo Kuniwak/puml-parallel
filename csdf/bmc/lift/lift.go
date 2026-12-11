@@ -6,11 +6,14 @@ package lift
 
 import (
 	"bytes"
+	"errors"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bmcir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/shrink"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
 // Lift is the csdfbmcir of the diagram's JSON raw, as csdfpromote -format
@@ -22,10 +25,29 @@ func Lift(raw []byte, data *checks.Data, r shrink.Reductions, p shrink.Propertie
 	if err != nil {
 		return nil, err
 	}
+	return lift(raw, d, data, r, p)
+}
+
+// Glued is Lift of raw and data, each reduction decided by the glue of the
+// diagram's language as given (gluelaunch.NewLazy), started only when a
+// reduction asks it and ended before Glued returns; env and stderr are
+// the glue's environment and standard error.
+func Glued(raw []byte, data *checks.Data, r shrink.Reductions, given gluelaunch.GivenGlues, env func(string) string, stderr io.Writer) (out []byte, err error) {
+	d, err := core.ReadDiagramLenient(raw)
+	if err != nil {
+		return nil, err
+	}
+	g := gluelaunch.NewLazy(given, d.Language, data.Raw, data.NamesProperties(), env, stderr)
+	defer func() { err = errors.Join(err, g.Close()) }()
+	return lift(raw, d, data, r, shrink.PropertiesOf(data, g))
+}
+
+func lift(raw []byte, d *core.Diagram, data *checks.Data, r shrink.Reductions, p shrink.Properties) ([]byte, error) {
 	if err := bmcir.Fit(d, data); err != nil {
 		return nil, err
 	}
-	if r != (shrink.Reductions{}) {
+	if !r.None() {
+		var err error
 		if raw, err = shrink.Shrink(raw, r, p); err != nil {
 			return nil, err
 		}

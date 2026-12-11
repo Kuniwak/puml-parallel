@@ -14,7 +14,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/lift"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/shrink"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
@@ -154,22 +153,16 @@ func NewMainFunc() cli.MainFunc[*Options] {
 	}
 }
 
-func run(opts *Options, inout *cli.ProcInout) (err error) {
+func run(opts *Options, inout *cli.ProcInout) error {
 	raw, err := io.ReadAll(inout.Stdin)
 	if err != nil {
 		return err
 	}
-	d, err := core.ReadDiagramLenient(raw)
-	if err != nil {
-		return fmt.Errorf("the standard input: %w", err)
-	}
-	data, dataRaw, err := toolinput.ReadChecksDataRaw(opts.Checks)
+	data, err := toolinput.ReadChecksData(opts.Checks)
 	if err != nil {
 		return err
 	}
-	g := gluelaunch.NewLazy(opts.Glues, d.Language, dataRaw, data.NamesProperties(), inout.Env, inout.Stderr)
-	defer func() { err = errors.Join(err, g.Close()) }()
-	out, err := lift.Lift(raw, data, opts.Reductions, shrink.PropertiesOf(data, g))
+	out, err := lift.Glued(raw, data, opts.Reductions, opts.Glues, inout.Env, inout.Stderr)
 	if err != nil {
 		return err
 	}

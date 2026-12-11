@@ -10,16 +10,17 @@ import (
 
 func TestFitTellsWhetherTheChecksFitTheDiagram(t *testing.T) {
 	cases := []struct {
-		name, updates, want string
+		name, diagram, updates, want string
 	}{
-		{"an update on a channel", `{"make": "f"}`, ""},
-		{"an update on tau", `{"tau": "f"}`, ""},
-		{"an update on no channel", `{"reset": "f"}`, "the update of the ghost g on reset: the diagram has no channel reset"},
+		{"an update on a channel", lampsPath, `{"make": "f"}`, ""},
+		{"an update on tau", lampsPath, `{"tau": "f"}`, ""},
+		{"an update on a channel no note declares", "testdata/stop.json", `{"stop": "f"}`, ""},
+		{"an update on no channel", lampsPath, `{"reset": "f"}`, "the update of the ghost g on reset: the diagram has no channel reset"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			d := core.MustReadDiagramFile(lampsPath)
+			d := core.MustReadDiagramFile(c.diagram)
 			data, err := checks.ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {}, "ghosts": [{"name": "g", "initial": "z", "updates": ` + c.updates + `}]}`))
 			if err != nil {
 				t.Fatal(err)
@@ -36,22 +37,5 @@ func TestFitTellsWhetherTheChecksFitTheDiagram(t *testing.T) {
 				t.Errorf("Fit = %v, want an error naming %q", err, c.want)
 			}
 		})
-	}
-}
-
-func TestFitTakesAChannelOfAnEdgeNoNoteDeclares(t *testing.T) {
-	// Setup
-	d := core.MustReadDiagramFile("testdata/stop.json")
-	data, err := checks.ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {}, "ghosts": [{"name": "g", "initial": "z", "updates": {"stop": "f"}}]}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	err = Fit(d, data)
-
-	// Assert
-	if err != nil {
-		t.Errorf("Fit = %v, want nil", err)
 	}
 }
