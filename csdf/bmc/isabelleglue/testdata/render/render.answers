@@ -1,4 +1,4 @@
-{"language": "isabelle", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
+{"language": "isabelle", "protocol": 3, "provides": ["proof", "rendering", "emit"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
 {"atom": {"text": ["csdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false]}}
 {"atom": {"text": ["csdf_ne ", " ", ""], "holes": [0, 1], "primed": [false, false]}}
 {"atom": {"text": ["csdf_in ", " ", ""], "holes": [0, 1], "primed": [false, false]}}

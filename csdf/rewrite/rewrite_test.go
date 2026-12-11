@@ -52,8 +52,8 @@ func TestRewriteRaisesAMarkerVersionTheGlueStillReads(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
@@ -126,9 +126,9 @@ func TestRewriteWritesAConjunctionAsTheGluesAnd(t *testing.T) {
 			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n) ∧ $n > 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n) && $n > 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
-		"one atom is left as it is (boundary value)": {
+		"one atom is left as it is, the language recorded (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0 && $n' < 1\n' CSDF-POST-MODE predicate\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0 && $n' < 1\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0 && $n' < 1\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -140,8 +140,8 @@ func TestRewriteWritesAConjunctionAsTheGluesAnd(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
@@ -156,7 +156,7 @@ var anyValueCases = map[string]struct{ source, want string }{
 	},
 	"the variables of the target, not of the source (representative value)": {
 		source: "@startuml\nstate \"A\" as a\nstate \"B\" as b\nb : n ; Nat\n[*] --> a\na --> b : e ; ; $n' == 0\nb --> a : f\n' CSDF-POST-MODE predicate\n@enduml\n",
-		want:   "@startuml\nstate \"A\" as a\nstate \"B\" as b\nb : n ; Nat\n[*] --> a\na --> b : e ; ; $n' == 0\nb --> a : f\n' CSDF-POST-MODE predicate\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\nstate \"B\" as b\nb : n ; Nat\n[*] --> a\na --> b : e ; ; $n' == 0\nb --> a : f\n' CSDF-POST-MODE predicate\n@enduml\n",
 	},
 	"no post written (lower boundary value)": {
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a\na --> a : e\na --> a : f ; $n > 0\na --> a : g ; $n > 1 ;\n' CSDF-POST-MODE predicate\n@enduml\n",
@@ -200,7 +200,7 @@ var anyValueCases = map[string]struct{ source, want string }{
 	},
 	"the post mode next-state-func, whose post leaves none free (boundary value)": {
 		source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : start($n')\n@enduml\n",
-		want:   "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : start($n')\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : start($n')\n@enduml\n",
 	},
 }
 
@@ -214,8 +214,8 @@ func TestRewriteWritesAnAnyValueForEveryVariableAPostLeavesFree(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
@@ -231,8 +231,8 @@ func TestRewriteOfAnAnyValueRewriteIsItself(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, twice); d != "" {
-				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", d)
+			if twice != tt.want {
+				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", cmp.Diff(tt.want, twice))
 			}
 		})
 	}
@@ -264,10 +264,10 @@ func TestRewriteRecordsTheModeGivenInADiagramRecordingNone(t *testing.T) {
 			mode:   core.PostModePredicate,
 			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
-		"a diagram recording next-state-func is left as it is, given predicate (boundary value)": {
+		"a diagram recording next-state-func keeps it, given predicate (boundary value)": {
 			source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : Start()\n@enduml\n",
 			mode:   core.PostModePredicate,
-			want:   "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : Start()\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : Start()\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -279,8 +279,8 @@ func TestRewriteRecordsTheModeGivenInADiagramRecordingNone(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
@@ -327,6 +327,36 @@ func TestRewriteWritesAnAtomHoldingAnAccessHoleAsALetNamingTheHoleByTheAccessesL
 			}
 			if !strings.Contains(got, "[*] --> a : "+tt.want+" && ") {
 				t.Errorf("Rewrite() = %q, want the post written %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRewriteRecordsTheGluesLanguageInADiagramHoldingAClause(t *testing.T) {
+	tests := map[string]struct {
+		source string
+		want   string
+	}{
+		"a clause holding no marker (representative value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
+		},
+		"no clause, events alone (boundary value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a\na --> a : e\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\nstate \"A\" as a\n[*] --> a\na --> a : e\n' CSDF-POST-MODE predicate\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := rewrite.Rewrite(strings.NewReader(tt.source), gomarkers.Glue{}, []string{"2"}, core.PostModePredicate)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}

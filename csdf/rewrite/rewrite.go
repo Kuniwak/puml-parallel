@@ -26,8 +26,9 @@ import (
 // recording g's language in a marker version among reads, which g lifts,
 // has the clauses holding markers rendered again in the version g renders,
 // lifted in the recorded version (rendering.Reader).
-// The directive ' CSDF-LANGUAGE is added after @startuml, or its version
-// raised, when the result holds a marker; the CSDF-POST-MODE line of
+// The directive ' CSDF-LANGUAGE is added after @startuml when the diagram
+// holds a clause, whether or not the result holds a marker, or its version
+// raised; the CSDF-POST-MODE line of
 // mode is added before @enduml, as a tool writing a CSDF writes it, when the
 // diagram records no post mode, which would read it as next-state
 // functions (docs/NEXT_STATE_FUNCTIONS.md, Consequences). Everything else, lines and
@@ -68,21 +69,18 @@ func Rewrite(r io.Reader, g rendering.Glue, reads []string, mode core.PostMode) 
 	if err != nil {
 		return "", &rendering.Error{Err: err}
 	}
-	marks := len(edits) > 0
+	holdsClause := len(edits) > 0
 	for _, w := range cst.WrittenClauses(tree.Body) {
 		if !written(w.Clause) {
 			continue // a post left empty is written by unwrittenPosts
 		}
-		for _, u := range clauseStep2Uses(w.Clause) {
-			marks = marks || u.Construct != escapedToolPrefix
-		}
+		holdsClause = true
 		e, ok, err := clauseEdit(source, g, w, vars, lifted, migrating)
 		if err != nil {
 			return "", &rendering.Error{Err: fmt.Errorf("line %d: %w", w.Clause.Line, err)}
 		}
 		if ok {
 			edits = append(edits, e)
-			marks = marks || e.marks
 		}
 	}
 	if !recordsPostMode(tree.Body) {
@@ -104,7 +102,7 @@ func Rewrite(r io.Reader, g rendering.Glue, reads []string, mode core.PostMode) 
 		name := strings.Index(line, recorded.Name) + len(recorded.Name)
 		at := start + name + strings.Index(line[name:], recorded.Version)
 		edits = append(edits, edit{start: at, end: at + len(recorded.Version), text: want.Version})
-	case recorded == nil && marks:
+	case recorded == nil && holdsClause:
 		e, err := lineAfter(source, tree.Line, "' CSDF-LANGUAGE "+want.Name+" "+want.Version)
 		if err != nil {
 			return "", err
@@ -145,13 +143,10 @@ func lineAfter(source string, line int, text string) (edit, error) {
 	return edit{start: end, end: end, text: newline + text}, nil
 }
 
-// edit replaces source[start:end] with text; marks says whether text
-// holds what only the glue's language reads: a construct, or a
-// conjunction.
+// edit replaces source[start:end] with text.
 type edit struct {
 	start, end int
 	text       string
-	marks      bool
 }
 
 // clauseEdit is the edit spelling the clause w through g, its markers
@@ -173,7 +168,7 @@ func clauseEdit(source string, g rendering.Glue, w cst.WrittenClause, vars varia
 		return edit{}, false, fmt.Errorf("line %d: the hole ${%s} holds a literal, which no construct writes: write it by hand in the glue's language", w.Clause.Line, lit.Text)
 	}
 	hinted := clause.HintedAccesses(clause.CalledApplications(f))
-	marks := conjoined(w.Clause) || !reflect.DeepEqual(hinted, f)
+	deprecated := len(clauseStep2Uses(w.Clause)) > 0 || conjoined(w.Clause) || !reflect.DeepEqual(hinted, f)
 	f = hinted
 	if w.Post {
 		free, err := vars.anyValues(w.Dst, f)
@@ -181,9 +176,8 @@ func clauseEdit(source string, g rendering.Glue, w cst.WrittenClause, vars varia
 			return edit{}, false, err
 		}
 		f.Conjuncts = append(f.Conjuncts, free...)
-		marks = marks || len(free) > 0
+		deprecated = deprecated || len(free) > 0
 	}
-	deprecated := len(clauseStep2Uses(w.Clause)) > 0 || marks
 	text, ok, err := rendering.RewriteClause(g, versionOf(g, recorded), f, role, recorded, deprecated, migrating)
 	if err != nil || !ok {
 		return edit{}, false, err
@@ -206,7 +200,7 @@ func clauseEdit(source string, g rendering.Glue, w cst.WrittenClause, vars varia
 		return edit{}, false, fmt.Errorf("the clause %q is not written as it reads, such as with a comment in it: rewrite it by hand", w.Clause.Text)
 	}
 	start := from + at
-	return edit{start: start, end: start + len(written), text: creole.Escape(text, w.Where), marks: marks}, true, nil
+	return edit{start: start, end: start + len(written), text: creole.Escape(text, w.Where)}, true, nil
 }
 
 // conjoined says whether the clause c is a conjunction written with ` ∧ `,

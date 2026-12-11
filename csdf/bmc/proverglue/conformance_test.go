@@ -54,6 +54,8 @@ func TestTheGlueAnswersEveryRequestAsTheConformanceAnswersSayByteForByte(t *test
 		{"isabelle lift", "isabelle", "", filepath.Join(isabelle, "lift", "lift.jsonl"), filepath.Join(isabelle, "lift", "lift.answers")},
 		{"lean", "lean", filepath.Join(lean, "conformance", "CsdfDefs.lean"), filepath.Join(lean, "conformance", "lean.jsonl"), filepath.Join(lean, "conformance", "lean.answers")},
 		{"lean lift", "lean", "", filepath.Join(lean, "lift", "lift.jsonl"), filepath.Join(lean, "lift", "lift.answers")},
+		{"isabelle emit", "isabelle", filepath.Join(isabelle, "emit", "CsdfDefs.thy"), filepath.Join(isabelle, "emit", "emit.jsonl"), filepath.Join(isabelle, "emit", "emit.answers")},
+		{"lean emit", "lean", filepath.Join(lean, "emit", "CsdfDefs.lean"), filepath.Join(lean, "emit", "emit.jsonl"), filepath.Join(lean, "emit", "emit.answers")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

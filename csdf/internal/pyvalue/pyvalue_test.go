@@ -149,3 +149,13 @@ func TestItemOfIsTheItemAtTheKeyOfEachValue(t *testing.T) {
 		})
 	}
 }
+
+func TestStringsIsTheListOfTheStringsInOrder(t *testing.T) {
+	// Execute
+	got := pyvalue.Dumps(pyvalue.Strings([]string{"b", "a"}))
+
+	// Assert
+	if got != `["b", "a"]` {
+		t.Errorf("Dumps(Strings([b a])) = %s; want [\"b\", \"a\"]", got)
+	}
+}
