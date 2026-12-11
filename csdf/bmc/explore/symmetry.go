@@ -52,7 +52,7 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 	if err != nil {
 		return nil, err
 	}
-	refuse := func(why string) error { return symred.Errorf("%s", why) }
+	refuse := func(f SymmetryFinding) error { return symred.Errorf("%s", f.Why) }
 	if err := sy.judge(checks, side, answers, ts, refuse); err != nil {
 		return nil, err
 	}
@@ -113,12 +113,32 @@ func declaredSymmetry(m *Model, checks glue.Checks) (*symmetry, error) {
 	return sy, nil
 }
 
+// SymmetryFinding is a thing the judging of a declaration of SYMMETRIC
+// finds: Why, of the clause of the edge drawn at Line, 0 of the whole
+// declaration; Unjudged when what it says could not be judged, rather
+// than found to tell two IDs apart.
+type SymmetryFinding struct {
+	Line     int
+	Why      string
+	Unjudged bool
+}
+
+// at is report telling each finding of no line of the line line.
+func at(line int, report func(SymmetryFinding) error) func(SymmetryFinding) error {
+	return func(f SymmetryFinding) error {
+		if f.Line == 0 {
+			f.Line = line
+		}
+		return report(f)
+	}
+}
+
 // judge tells report what could tell two IDs of sy apart, each why: a
 // literal naming one, a type not closed under renaming them, a function
 // nothing decides, an atom or a function of the environment, and the
 // checks module, side and answers asked what only the glue's language
 // answers. An error report gives ends it.
-func (sy *symmetry) judge(checks glue.Checks, side Side, answers Symmetry, ts typeSet, report func(why string) error) error {
+func (sy *symmetry) judge(checks glue.Checks, side Side, answers Symmetry, ts typeSet, report func(SymmetryFinding) error) error {
 	sy.environment = answers.EnvironmentTellsApart
 	if err := sy.checkLiterals(report); err != nil {
 		return err
@@ -562,13 +582,13 @@ func conjunctTerms(f formula) []clause.Term {
 
 // checkLiterals refuses a literal of a clause that holds an ID: it names
 // one ID as a constant, which renaming would not follow.
-func (sy *symmetry) checkLiterals(report func(string) error) error {
+func (sy *symmetry) checkLiterals(report func(SymmetryFinding) error) error {
 	for _, pc := range sy.m.clauses() {
 		err := conjunctsIn(pc.clause, nil, func(f formula, _ []string) error {
 			for _, t := range conjunctTerms(f) {
 				if lit, ok := t.(clause.Lit); ok {
 					if id := sy.named(sy.m.lits[lit.Text]); id != "" {
-						if err := report(fmt.Sprintf("the literal %s names the symmetric ID %s, which tells the IDs apart; drop its type from SYMMETRIC or change the clause", lit.Text, repr(id))); err != nil {
+						if err := report(SymmetryFinding{Line: pc.line, Why: fmt.Sprintf("the literal %s names the symmetric ID %s, which tells the IDs apart; drop its type from SYMMETRIC or change the clause", lit.Text, repr(id))}); err != nil {
 							return err
 						}
 					}
@@ -585,7 +605,7 @@ func (sy *symmetry) checkLiterals(report func(string) error) error {
 
 // checkTypes refuses a type whose values renaming the IDs does not keep
 // among them.
-func (sy *symmetry) checkTypes(checks glue.Checks, report func(string) error) error {
+func (sy *symmetry) checkTypes(checks glue.Checks, report func(SymmetryFinding) error) error {
 	names := make([]string, 0, len(checks.Types))
 	for t := range checks.Types {
 		names = append(names, t)
@@ -593,7 +613,7 @@ func (sy *symmetry) checkTypes(checks glue.Checks, report func(string) error) er
 	sort.Strings(names)
 	for _, t := range names {
 		if !sy.closed(checks.Types[t].Domain) {
-			if err := report(fmt.Sprintf("the values of %s are not closed under renaming the symmetric IDs, so they are not interchangeable", repr(t))); err != nil {
+			if err := report(SymmetryFinding{Why: fmt.Sprintf("the values of %s are not closed under renaming the symmetric IDs, so they are not interchangeable", repr(t))}); err != nil {
 				return err
 			}
 		}
@@ -630,7 +650,7 @@ func (sy *symmetry) closed(d glue.Domain) bool {
 // function ENVIRONMENT declares, or one a term applies, that ENVIRONMENT
 // does not give; then a function a term applies given a truth
 // value, which a term cannot take: csdfbmc.environment.check_decided.
-func (sy *symmetry) checkDecided(checks glue.Checks, report func(string) error) error {
+func (sy *symmetry) checkDecided(checks glue.Checks, report func(SymmetryFinding) error) error {
 	applied := map[string]bool{}
 	for _, pc := range sy.m.clauses() {
 		_ = conjunctsIn(pc.clause, nil, func(f formula, _ []string) error {
@@ -663,7 +683,7 @@ func (sy *symmetry) checkDecided(checks glue.Checks, report func(string) error) 
 		for i, n := range undecided {
 			names[i] = repr(n)
 		}
-		return report(fmt.Sprintf("nothing decides the environment's functions %s; give each in ENVIRONMENT", strings.Join(names, ", ")))
+		return report(SymmetryFinding{Why: fmt.Sprintf("nothing decides the environment's functions %s; give each in ENVIRONMENT", strings.Join(names, ", "))})
 	}
 	var terms []string
 	for n := range applied {
@@ -672,8 +692,8 @@ func (sy *symmetry) checkDecided(checks glue.Checks, report func(string) error) 
 	sort.Strings(terms)
 	for _, n := range terms {
 		if g := checks.Environment[n]; g.Truth != nil && !g.Function {
-			if err := report(fmt.Sprintf("the environment function %s is applied in a term, so it needs a function of its arguments, not %s; give it as a function in ENVIRONMENT",
-				repr(n), map[bool]string{true: "True", false: "False"}[*g.Truth])); err != nil {
+			if err := report(SymmetryFinding{Why: fmt.Sprintf("the environment function %s is applied in a term, so it needs a function of its arguments, not %s; give it as a function in ENVIRONMENT",
+				repr(n), map[bool]string{true: "True", false: "False"}[*g.Truth])}); err != nil {
 				return err
 			}
 		}
@@ -684,14 +704,14 @@ func (sy *symmetry) checkDecided(checks glue.Checks, report func(string) error) 
 // checkAtoms asks tellsApart of each atom an argument of which may hold an ID,
 // or that reads a map an ID indexes, whether it tells the IDs apart, and
 // checks each function of the environment reading one.
-func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsApart, ts typeSet, report func(string) error) error {
+func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsApart, ts typeSet, report func(SymmetryFinding) error) error {
 	asked := map[string]bool{}
 	checked := map[string]bool{}
 	nameTypes := sy.m.nameTypes()
-	given := func(name string, decide bool, args []clause.Term, types []string) error {
-		return sy.checkGiven(name, decide, args, types, checks, side, ts, nameTypes, checked, report)
-	}
 	for _, pc := range sy.m.clauses() {
+		given := func(name string, decide bool, args []clause.Term, types []string) error {
+			return sy.checkGiven(name, decide, args, types, checks, side, ts, nameTypes, checked, at(pc.line, report))
+		}
 		err := conjunctsIn(pc.clause, nil, func(f formula, types []string) error {
 			for _, t := range conjunctTerms(f) {
 				if app, ok := t.(clause.App); ok && slices.ContainsFunc(app.Args, func(a clause.Term) bool { return sy.carries(a, types, sy.ids, sy.fields) }) {
@@ -734,7 +754,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 				return err
 			}
 			if why != "" {
-				return report(fmt.Sprintf("the atom %s tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the atom", repr(a.function), why))
+				return report(SymmetryFinding{Line: pc.line, Why: fmt.Sprintf("the atom %s tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the atom", repr(a.function), why)})
 			}
 			return nil
 		})
@@ -752,7 +772,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 // it is an atom, whose truth value side decides, rather than a term side
 // applies.
 func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, types []string, checks glue.Checks, side Side, ts typeSet,
-	nameTypes map[string][]string, checked map[string]bool, report func(string) error) error {
+	nameTypes map[string][]string, checked map[string]bool, report func(SymmetryFinding) error) error {
 	g, declared := checks.Environment[name]
 	if !declared {
 		// checkDecided has told it.
@@ -776,7 +796,7 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 		return err
 	}
 	if why != "" {
-		return report(fmt.Sprintf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the function", repr(name), why))
+		return report(SymmetryFinding{Why: fmt.Sprintf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the function", repr(name), why)})
 	}
 	if read {
 		return nil
@@ -785,7 +805,7 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 	for i, a := range args {
 		vs, err := sy.argumentValues(a, types, ts, nameTypes)
 		if err != nil {
-			return report(fmt.Sprintf("the function of the environment %s reads a symmetric ID, and --symmetry checks a function given by trying every value of its arguments, but an argument has no type to list them (it is of any, or of a type TYPES does not give); give it a constant, pass it a typed name, or drop its type from SYMMETRIC", repr(name)))
+			return report(SymmetryFinding{Unjudged: true, Why: fmt.Sprintf("the function of the environment %s reads a symmetric ID, and --symmetry checks a function given by trying every value of its arguments, but an argument has no type to list them (it is of any, or of a type TYPES does not give); give it a constant, pass it a typed name, or drop its type from SYMMETRIC", repr(name))})
 		}
 		domains[i] = vs
 	}
@@ -809,8 +829,8 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 		for j, p := range sy.idset.Perms() {
 			want := value.Rename(outs[i], p)
 			if got := outs[i+1+j]; !value.Equal(got, want) {
-				return report(fmt.Sprintf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: of %s it gives %s, of %s not %s; drop its type from SYMMETRIC or change the function",
-					repr(name), shownList(lists[i]), outs[i], shownList(lists[i+1+j]), want))
+				return report(SymmetryFinding{Why: fmt.Sprintf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: of %s it gives %s, of %s not %s; drop its type from SYMMETRIC or change the function",
+					repr(name), shownList(lists[i]), outs[i], shownList(lists[i+1+j]), want)})
 			}
 		}
 	}
@@ -870,7 +890,7 @@ func (sy *symmetry) argumentValues(t clause.Term, types []string, ts typeSet, na
 }
 
 // checkModule asks moduleTellsApart whether the checks module tells the IDs apart.
-func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTellsApart, report func(string) error) error {
+func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTellsApart, report func(SymmetryFinding) error) error {
 	var names, maps []string
 	nameTypes := sy.m.nameTypes()
 	for n := range sy.ids {
@@ -890,7 +910,7 @@ func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTells
 		return err
 	}
 	if why != "" {
-		return report(why + "; drop its type from SYMMETRIC or change the checks module")
+		return report(SymmetryFinding{Why: why + "; drop its type from SYMMETRIC or change the checks module"})
 	}
 	return nil
 }
