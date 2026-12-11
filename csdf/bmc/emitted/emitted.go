@@ -289,6 +289,9 @@ func (m *emittedModel) Initial(ctx context.Context) ([]model.State, error) {
 		return nil, fmt.Errorf("emitted.Initial: %w", err)
 	}
 	afters, err := m.d.Initial(m.calls, nil, nil, chosen)
+	if broken, ok := errors.AsType[*model.PreconditionError](err); ok {
+		broken.Start = true
+	}
 	if err != nil {
 		return nil, fmt.Errorf("emitted.Initial: the start edge: %w", err)
 	}

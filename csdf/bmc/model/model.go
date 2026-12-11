@@ -293,12 +293,14 @@ func Event(channel string, fields []Field, values []*value.Value) string {
 const HintKeys = "keys"
 
 // PreconditionError is a precondition of a next-state function broken
-// (docs/COMPILED_MODEL.md, Preconditions): Edge, the index of the edge
-// whose step broke it; Hint, the hint broken, or HintKeys when a record's
+// (docs/COMPILED_MODEL.md, Preconditions): Start, that the start edge's
+// post broke it, there being then no edge index and no state before;
+// otherwise Edge, the index of the edge whose step broke it; Hint, the hint broken, or HintKeys when a record's
 // keys differ; Key, the key concerned, "" when none; and State, the state
 // before the step. A breach stops the check: it is neither a result
 // dropped nor a transition not taken.
 type PreconditionError struct {
+	Start bool
 	Edge  int
 	Hint  string
 	Key   string
@@ -307,6 +309,9 @@ type PreconditionError struct {
 
 func (e *PreconditionError) Error() string {
 	msg := fmt.Sprintf("the edge %d, from %s, breaks the precondition %s of its next-state function", e.Edge, e.State.Control, e.Hint)
+	if e.Start {
+		msg = "the start edge breaks the precondition " + e.Hint + " of its next-state function"
+	}
 	if e.Key != "" {
 		msg += " at the key " + e.Key
 	}

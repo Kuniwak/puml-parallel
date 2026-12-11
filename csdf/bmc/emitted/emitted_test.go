@@ -602,3 +602,24 @@ func TestAPreconditionBrokenByAStepNamesItsEdgeAndTheStateBeforeIt(t *testing.T)
 		t.Errorf("the precondition broken (-want +got):\n%s", diff)
 	}
 }
+
+func TestAPreconditionBrokenByTheStartPostSaysItIsTheStartEdge(t *testing.T) {
+	// Setup: the counter whose start post breaks a precondition.
+	d := counter()
+	d.Initial = func(emitted.Calls, []*value.Value, []*value.Value, [][]*value.Value) ([][]*value.Value, error) {
+		return nil, &model.PreconditionError{Hint: model.HintKeys, Key: "n"}
+	}
+	m := newModel(t, d, module())
+
+	// Execute
+	_, err := m.Initial(t.Context())
+
+	// Verify
+	var broken *model.PreconditionError
+	if !errors.As(err, &broken) {
+		t.Fatalf("Initial error = %v, want a PreconditionError", err)
+	}
+	if diff := cmp.Diff(model.PreconditionError{Start: true, Hint: model.HintKeys, Key: "n"}, *broken, eq); diff != "" {
+		t.Errorf("the precondition broken (-want +got):\n%s", diff)
+	}
+}
