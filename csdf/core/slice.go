@@ -17,16 +17,18 @@ import (
 // ordered by ID; Cut are the edges with one end inside and the other
 // outside, their outside end redrawn to its placeholder; OutsideInit, with
 // OutsideInitPost, is the placeholder of the initial state when it is
-// outside, and empty otherwise. A slice means something else than the
+// outside, and empty otherwise, OutsideInitHints the hints of that start
+// edge. A slice means something else than the
 // diagram it was cut from - what is reachable changes - so it is for
 // reading only. The families of a promoted diagram are not carried: a
 // slice is written as CSDF, which holds no family.
 type Sliced struct {
-	Diagram         *Diagram
-	Outside         []Placeholder
-	Cut             []Edge
-	OutsideInit     string
-	OutsideInitPost clause.And
+	Diagram          *Diagram
+	Outside          []Placeholder
+	Cut              []Edge
+	OutsideInit      string
+	OutsideInitPost  clause.And
+	OutsideInitHints Hints
 }
 
 // Placeholder stands for a state outside a slice: its ID is the state's ID
@@ -113,7 +115,7 @@ func Slice(d *Diagram, states []string, context int) (*Sliced, error) {
 	}
 	sliced := &Sliced{Diagram: out, Cut: cut}
 	if !in[d.Init] {
-		sliced.OutsideInit, sliced.OutsideInitPost = placeholder(d.Init), d.InitPost
+		sliced.OutsideInit, sliced.OutsideInitPost, sliced.OutsideInitHints = placeholder(d.Init), d.InitPost, d.InitHints
 	}
 	for _, s := range slices.Sorted(maps.Keys(outside)) {
 		sliced.Outside = append(sliced.Outside, Placeholder{ID: s + suffix, Label: d.label(s) + " …"})

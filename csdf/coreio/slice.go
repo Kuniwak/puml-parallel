@@ -34,7 +34,7 @@ func WriteSlice(s *core.Sliced) (string, error) {
 			}
 		}
 		if s.OutsideInit != "" {
-			if err := writeStart(&b, s.OutsideInit, s.OutsideInitPost); err != nil {
+			if err := writeStart(&b, s.OutsideInit, s.OutsideInitPost, s.OutsideInitHints); err != nil {
 				return "", fmt.Errorf("coreio.WriteSlice: %w", err)
 			}
 		}

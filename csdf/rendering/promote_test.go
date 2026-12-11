@@ -43,10 +43,10 @@ func TestLiftDiagramReadsANextStateTermWithItsLocalStates(t *testing.T) {
 }
 
 // A next-state term is spelled as its glue's marker with its local states,
-// its body the plain atom of the apply it wraps.
+// its body its atom.
 func TestSpellWithWritesANextStateTermAsItsMarker(t *testing.T) {
 	step := clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Free{Name: "n"}}, clause.Text(")")}}
-	body := clause.And{Conjuncts: []clause.Formula{clause.Apply{Post: step, Out: []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}}}}}
+	body := clause.And{Conjuncts: []clause.Formula{step}}
 	cs, k := clause.Free{Name: "cs", Primed: true}, clause.Free{Name: "k"}
 	cases := map[string]struct {
 		term clause.Promote

@@ -21,13 +21,12 @@ func readNextStateFuncs(source string) (*core.Diagram, error) {
 
 func free(name string, primed bool) clause.Term { return clause.Free{Name: name, Primed: primed} }
 
-// TestLowerElaboratesANextStateFunctionToAnApply reads the post of each
-// edge as an apply: the atom as written, each key of a returned record
-// bound to a variable of the target in the order it declares them, and no
-// key for a sent field, whose value the post does not give; an omitted post
+// TestLowerReadsANextStateFunctionAsItsAtom reads the post of each edge
+// as the atom written, called as a transition function, with nothing
+// added (docs/NEXT_STATE_FUNCTIONS.md, No internal form); an omitted post
 // stays omitted,
 // the identity (core.Diagram.Identity).
-func TestLowerElaboratesANextStateFunctionToAnApply(t *testing.T) {
+func TestLowerReadsANextStateFunctionAsItsAtom(t *testing.T) {
 	const source = `@startuml
 state "idle" as idle
 idle : n ; N
@@ -47,9 +46,7 @@ end note
 `
 	atom := func(parts ...clause.Part) clause.Atom { return clause.Atom{Parts: parts} }
 	hole := func(name string) clause.Part { return clause.Hole{Term: free(name, false)} }
-	apply := func(a clause.Atom, out ...clause.Output) clause.And {
-		return clause.And{Conjuncts: []clause.Formula{clause.Apply{Post: a, Out: out}}}
-	}
+	post := func(a clause.Atom) clause.And { return clause.And{Conjuncts: []clause.Formula{a}} }
 
 	// Execute
 	d, err := readNextStateFuncs(source)
@@ -58,14 +55,12 @@ end note
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(apply(atom(clause.Text("Start()")), clause.Output{Var: free("n", true), Key: "n"}), d.InitPost); diff != "" {
+	if diff := cmp.Diff(post(atom(clause.Text("Start()"))), d.InitPost); diff != "" {
 		t.Errorf("the start post (-want +got):\n%s", diff)
 	}
 	want := []clause.And{
-		apply(atom(clause.Text("Begin("), hole("n"), clause.Text(", "), hole("j"), clause.Text(")")),
-			clause.Output{Var: free("n", true), Key: "n"}, clause.Output{Var: free("job", true), Key: "job"}),
-		apply(atom(clause.Text("Report("), hole("n"), clause.Text(")")),
-			clause.Output{Var: free("n", true), Key: "n"}, clause.Output{Var: free("job", true), Key: "job"}),
+		post(atom(clause.Text("Begin("), hole("n"), clause.Text(", "), hole("j"), clause.Text(")"))),
+		post(atom(clause.Text("Report("), hole("n"), clause.Text(")"))),
 		{},
 	}
 	for i, w := range want {
@@ -109,10 +104,10 @@ func TestLowerRefusesANextStateFunctionItCannotRead(t *testing.T) {
 	}
 }
 
-// TestElaborateTurnsEachPostOfADiagramIntoItsApply elaborates a diagram
+// TestElaborateKeepsEachPostOfADiagramAsItsAtom elaborates a diagram
 // lowered as it is written, its posts atoms, as Lower does in
-// next-state-func mode.
-func TestElaborateTurnsEachPostOfADiagramIntoItsApply(t *testing.T) {
+// next-state-func mode: each post stays its atom.
+func TestElaborateKeepsEachPostOfADiagramAsItsAtom(t *testing.T) {
 	// Setup
 	d, err := coreio.Read("test.puml", strings.NewReader("@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : Start()\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
@@ -126,7 +121,7 @@ func TestElaborateTurnsEachPostOfADiagramIntoItsApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := clause.And{Conjuncts: []clause.Formula{clause.Apply{Post: clause.Atom{Parts: []clause.Part{clause.Text("Start()")}}, Out: []clause.Output{{Var: free("n", true), Key: "n"}}}}}
+	want := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text("Start()")}}}}
 	if diff := cmp.Diff(want, d.InitPost); diff != "" {
 		t.Errorf("the start post (-want +got):\n%s", diff)
 	}
@@ -182,25 +177,25 @@ func TestLowerRefusesHintsTheEdgeBreaks(t *testing.T) {
 	}
 }
 
-func TestLowerMovesTheHintsOfAnEdgeIntoItsApply(t *testing.T) {
+func TestLowerBindsTheHintsOfAnEdgeToIt(t *testing.T) {
 	cases := map[string]struct {
 		source string
-		post   func(d *core.Diagram) clause.And
-		want   clause.Apply
+		hints  func(d *core.Diagram) core.Hints
+		want   core.Hints
 	}{
 		"an edge": {
 			source: hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS last: $count, total:\n"),
-			post:   func(d *core.Diagram) clause.And { return d.Edges[0].Post },
-			want: clause.Apply{
-				Unchanged: []clause.Term{free("total", false)},
-				Copies:    []clause.Copy{{To: free("last", false), From: free("count", false)}},
-				Reads:     []clause.Read{{Key: "last", Holes: []clause.Term{free("count", false)}}, {Key: "total"}},
+			hints:  func(d *core.Diagram) core.Hints { return d.Edges[0].Hints },
+			want: core.Hints{
+				Unchanged: []string{"total"},
+				Copies:    []core.HintCopy{{To: "last", From: "count"}},
+				Reads:     []core.HintRead{{Key: "last", Holes: []string{"count"}}, {Key: "total"}},
 			},
 		},
 		"the start edge": {
 			source: strings.Replace(hintedSource(""), "[*] --> idle : Start()\n", "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n", 1),
-			post:   func(d *core.Diagram) clause.And { return d.InitPost },
-			want:   clause.Apply{Reads: []clause.Read{{Key: "total"}}},
+			hints:  func(d *core.Diagram) core.Hints { return d.InitHints },
+			want:   core.Hints{Reads: []core.HintRead{{Key: "total"}}},
 		},
 	}
 	for name, c := range cases {
@@ -212,9 +207,7 @@ func TestLowerMovesTheHintsOfAnEdgeIntoItsApply(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			a := c.post(d).Conjuncts[0].(clause.Apply)
-			got := clause.Apply{Unchanged: a.Unchanged, Copies: a.Copies, Reads: a.Reads}
-			if diff := cmp.Diff(c.want, got); diff != "" {
+			if diff := cmp.Diff(c.want, c.hints(d)); diff != "" {
 				t.Errorf("the hints (-want +got):\n%s", diff)
 			}
 		})
@@ -224,21 +217,20 @@ func TestLowerMovesTheHintsOfAnEdgeIntoItsApply(t *testing.T) {
 func TestWithHints(t *testing.T) {
 	// Setup
 	post := clause.Atom{Parts: []clause.Part{clause.Text("F("), clause.Hole{Term: free("x", false)}, clause.Hole{Term: free("y", false)}, clause.Hole{Term: free("z", false)}, clause.Text(")")}}
-	a := clause.Apply{Post: post, Out: []clause.Output{{Var: free("x", true), Key: "x"}}}
 	at := coreio.Ends{Edge: "s --> s : c", Src: []string{"x", "y"}, Dst: []string{"x", "z"}}
 	cases := map[string]struct {
 		hints   csdf.Hints
-		want    clause.Apply
+		want    core.Hints
 		wantErr string
 	}{
-		"none": {want: a},
+		"none": {},
 		"each kind": {
 			hints: csdf.Hints{Unchanged: []csdf.Var{"x"}, UnchangedLine: 1, Reads: []csdf.Read{{Key: "x", Holes: []csdf.Var{"x"}}}, ReadsLine: 2},
-			want:  clause.Apply{Post: post, Out: a.Out, Unchanged: []clause.Term{free("x", false)}, Reads: []clause.Read{{Key: "x", Holes: []clause.Term{free("x", false)}}}},
+			want:  core.Hints{Unchanged: []string{"x"}, Reads: []core.HintRead{{Key: "x", Holes: []string{"x"}}}},
 		},
 		"a copy source of the source alone": {
 			hints: csdf.Hints{Copies: []csdf.Copy{{To: "x", From: "y"}}, CopiesLine: 3},
-			want:  clause.Apply{Post: post, Out: a.Out, Copies: []clause.Copy{{To: free("x", false), From: free("y", false)}}},
+			want:  core.Hints{Copies: []core.HintCopy{{To: "x", From: "y"}}},
 		},
 		"a copy source of the target alone": {
 			hints:   csdf.Hints{Copies: []csdf.Copy{{To: "x", From: "z"}}, CopiesLine: 3},
@@ -248,7 +240,7 @@ func TestWithHints(t *testing.T) {
 			hints:   csdf.Hints{Copies: []csdf.Copy{{To: "y", From: "x"}}, CopiesLine: 3},
 			wantErr: "the CSDF-HINT-COPIES line at line 3 names y, which is not a state variable of both the source and the target of the edge",
 		},
-		"a key not bound": {
+		"a key naming no state variable of the target": {
 			hints:   csdf.Hints{Reads: []csdf.Read{{Key: "y"}}, ReadsLine: 4},
 			wantErr: "the CSDF-HINT-READS line at line 4 names y, which is not a state variable of the target of the edge",
 		},
@@ -256,7 +248,7 @@ func TestWithHints(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := coreio.WithHints(a, at, c.hints)
+			got, err := coreio.WithHints(post, at, c.hints)
 
 			// Assert
 			if c.wantErr != "" {

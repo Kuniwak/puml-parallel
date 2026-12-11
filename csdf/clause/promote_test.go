@@ -10,7 +10,7 @@ import (
 func step() Promote {
 	return Promote{
 		Op:   OpPromote,
-		Body: And{Conjuncts: []Formula{Apply{Post: atom(Text("Step("), hole(pre("n")), Text(", "), hole(pre("job")), Text(")")), Out: []Output{{Var: post("n"), Key: "n"}}}}},
+		Body: And{Conjuncts: []Formula{atom(Text("Step("), hole(pre("n")), Text(", "), hole(pre("job")), Text(")"))}},
 		Map:  pre("m"), Key: pre("k"),
 		Source: "a", Target: "b", Locals: []string{"n"},
 	}
@@ -33,7 +33,7 @@ func TestMapFormulaRenamesEveryNameOfAPromoteButTheLocalNamesItBinds(t *testing.
 	// Assert
 	want := step()
 	want.Map, want.Key = pre("m_1"), pre("k_1")
-	want.Body = And{Conjuncts: []Formula{Apply{Post: atom(Text("Step("), hole(pre("n")), Text(", "), hole(pre("job_1")), Text(")")), Out: []Output{{Var: post("n"), Key: "n"}}, Unchanged: []Term{}, Copies: []Copy{}, Reads: []Read{}}}}
+	want.Body = And{Conjuncts: []Formula{atom(Text("Step("), hole(pre("n")), Text(", "), hole(pre("job_1")), Text(")"))}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("MapFormula mismatch (-want +got):\n%s", diff)
 	}
