@@ -1973,7 +1973,11 @@ the user cache directory, so nothing has to be checked out. From the major
 release a glue is a command (`csdfglue-python`, `csdfglue-go`, …) given by
 `--evaluator`, the checks module is a JSON file of data with its functions
 in the glue's definitions, and `csdfirbmc go` is removed
-([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)). `csdfirbmc go`
+([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)). The walk of `csdfirbmc go`
+is removed already: `csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused, and a
+diagram in Go is walked by its emitted model, `csdfiremit -evaluator
+'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build`
+in DIR (below). `csdfirbmc go next`
 (docs/GO_GLUE.md) builds with the `go` on the PATH, or the one named by
 `-go` or `$CSDFBMC_GO` in the same way. `csdfglue-go [DEFS.go...]` is the
 Go glue as a command of the evaluator protocol: it renders and lifts the Go
