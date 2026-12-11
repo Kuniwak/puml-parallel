@@ -14,8 +14,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"io"
 	"slices"
 
@@ -415,10 +413,7 @@ func symmetricAnswer(why string, err error) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if why == "" {
-		return []byte(`{"symmetric":true}`), nil
-	}
-	return json.Marshal(map[string]any{"symmetric": false, "why": why})
+	return glue.VerdictAnswer("symmetric", why)
 }
 
 // refuseEmit is the answer to emit of a glue that does not provide it.
@@ -447,15 +442,7 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 }
 
 // lintAnswer is the answer of lint or lint_function whose reason why the
-// atom is refused is why, empty when it is not (pyprotocol.LintAnswer).
+// atom is refused is why, empty when it is not (glue.VerdictAnswer).
 func lintAnswer(why string) ([]byte, error) {
-	var reason *string
-	if why != "" {
-		reason = &why
-	}
-	var out bytes.Buffer
-	if err := json.Compact(&out, []byte(pyvalue.Dumps(pyprotocol.LintAnswer(reason)))); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
+	return glue.VerdictAnswer("ok", why)
 }

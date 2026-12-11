@@ -397,3 +397,13 @@ func SplitCommand(line string) ([]string, error) {
 	}
 	return words, nil
 }
+
+// VerdictAnswer is the answer a glue writes of a verdict over field, as
+// WhyNot reads it: {field: true} when why is "", else {field: false,
+// "why": why}.
+func VerdictAnswer(field, why string) ([]byte, error) {
+	if why == "" {
+		return json.Marshal(map[string]bool{field: true})
+	}
+	return json.Marshal(map[string]any{field: false, "why": why})
+}
