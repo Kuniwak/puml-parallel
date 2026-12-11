@@ -2511,8 +2511,8 @@ of its arguments by `apply` and `decide`. What tells IDs apart is an
 ERROR (`symmetric-tells-ids-apart`); what it cannot judge, such as a
 function of the environment of an argument of no type, is a WARN
 (`symmetric-unjudged`). csdfglue-go answers both requests, reading the
-atoms and the functions the checks data names in its DEFS as the
-in-process walk does.
+atoms and the functions the checks data names in its DEFS as Go, as
+the emitted model compiles them.
 
 ```console
 $ csdflint -evaluator 'go=csdfglue-go defs.go' -checks checks.json d.puml
