@@ -41,7 +41,7 @@ func TestFitTellsWhetherTheChecksFitTheDiagram(t *testing.T) {
 
 func TestFitTakesAChannelOfAnEdgeNoNoteDeclares(t *testing.T) {
 	// Setup
-	d := core.MustReadDiagramFile("../explore/testdata/cone/cone.json")
+	d := core.MustReadDiagramFile("testdata/stop.json")
 	data, err := checks.ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {}, "ghosts": [{"name": "g", "initial": "z", "updates": {"stop": "f"}}]}`))
 	if err != nil {
 		t.Fatal(err)
