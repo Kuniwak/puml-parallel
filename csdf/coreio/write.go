@@ -220,6 +220,9 @@ func writeStart(b *strings.Builder, init string, post clause.And) error {
 	if err != nil {
 		return fmt.Errorf("the start edge: %w", err)
 	}
+	if err := writeHints(b, post); err != nil {
+		return fmt.Errorf("the start edge: %w", err)
+	}
 	b.WriteString(core.Pseudo + " --> " + init + labelled(text) + "\n")
 	return nil
 }
@@ -230,27 +233,89 @@ func writeEdge(b *strings.Builder, e core.Edge) error {
 	if err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}
-	if hinted(e.Post) {
-		return fmt.Errorf("%s --> %s : %s: the hints of a next-state function are not written yet", e.Src, e.Dst, e.Event.Channel)
-	}
 	post, err := clause.Print(e.Post)
 	if err != nil {
+		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
+	}
+	if err := writeHints(b, e.Post); err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}
 	fmt.Fprintf(b, "%s --> %s : %s\n", e.Src, e.Dst, edgeLabel(event(e.Event), guard, post))
 	return nil
 }
 
-// hinted says whether post holds an apply with hints, which are the
-// directive lines of its edge (docs/NEXT_STATE_FUNCTIONS.md, Its internal
-// form), not written yet.
-func hinted(post clause.And) bool {
-	for _, c := range post.Conjuncts {
-		if a, ok := c.(clause.Apply); ok && (len(a.Unchanged) > 0 || len(a.Copies) > 0 || len(a.Reads) > 0) {
-			return true
+// writeHints writes the hints of the apply post holds, at its top or in
+// the body of a next-state term, as the directive lines of its edge
+// (docs/NEXT_STATE_FUNCTIONS.md, Its internal form). Two applies holding
+// hints in one post, which a composition gives, are not written yet.
+func writeHints(b *strings.Builder, post clause.And) error {
+	var hinted []clause.Apply
+	for _, c := range clause.Flat(post) {
+		applies := clause.Applies(clause.AndOf(c))
+		if t, ok := c.(clause.Promote); ok {
+			applies = clause.Applies(t.Body)
+		}
+		for _, a := range applies {
+			if len(a.Unchanged) > 0 || len(a.Copies) > 0 || len(a.Reads) > 0 {
+				hinted = append(hinted, a)
+			}
 		}
 	}
-	return false
+	switch len(hinted) {
+	case 0:
+		return nil
+	case 1:
+		return writeHintLines(b, hinted[0])
+	}
+	return fmt.Errorf("the hints of %d next-state functions on one edge are not written yet", len(hinted))
+}
+
+// writeHintLines writes the hints of a as a CSDF-HINT-UNCHANGED, a
+// CSDF-HINT-COPIES and a CSDF-HINT-READS line, each when it has any.
+func writeHintLines(b *strings.Builder, a clause.Apply) error {
+	if len(a.Unchanged) > 0 {
+		vars, err := printTerms(a.Unchanged, "")
+		if err != nil {
+			return err
+		}
+		b.WriteString("' " + cst.UnchangedMarker + " " + strings.Join(vars, ", ") + "\n")
+	}
+	if len(a.Copies) > 0 {
+		copies := make([]string, len(a.Copies))
+		for i, c := range a.Copies {
+			pair, err := printTerms([]clause.Term{c.To, c.From}, "")
+			if err != nil {
+				return err
+			}
+			copies[i] = pair[0] + " ← " + pair[1]
+		}
+		b.WriteString("' " + cst.CopiesMarker + " " + strings.Join(copies, ", ") + "\n")
+	}
+	if len(a.Reads) > 0 {
+		reads := make([]string, len(a.Reads))
+		for i, r := range a.Reads {
+			holes, err := printTerms(r.Holes, "$")
+			if err != nil {
+				return err
+			}
+			reads[i] = strings.TrimRight(r.Key+": "+strings.Join(holes, " "), " ")
+		}
+		b.WriteString("' " + cst.ReadsMarker + " " + strings.Join(reads, ", ") + "\n")
+	}
+	return nil
+}
+
+// printTerms are ts as a hint line names them, each after prefix.
+func printTerms(ts []clause.Term, prefix string) ([]string, error) {
+	out := make([]string, len(ts))
+	for i, t := range ts {
+		s, err := clause.PrintTerm(t)
+		if err != nil {
+			return nil, fmt.Errorf("a hint: %w", err)
+		}
+		out[i] = prefix + s
+	}
+	return out, nil
 }
 
 // writeChannels writes the channel note that declares channels, if there
