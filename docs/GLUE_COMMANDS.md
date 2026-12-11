@@ -1239,7 +1239,9 @@ increments each a failing test first and one commit:
    `-prose-evaluator`, `-prose-evaluator-module` (done but csdfreplweb's),
    `-evaluator-go` (done),
    `-evaluator-module` and `-python` (done but csdfreplweb's and
-   csdfirbmc's), `-prover-module`, csdfreplweb's
+   csdfirbmc's `--evaluator-module`; csdfirbmc's `-python` and the
+   `CSDFBMC_` variables done, `CSDF_PYTHON`, `CSDF_GO` and `CSDF_CACHE`
+   in their place), `-prover-module`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
    in-process lift of `go` (done: the tools lift a diagram recording
    `go` through csdfglue-go; the web page's engine, step 8, still

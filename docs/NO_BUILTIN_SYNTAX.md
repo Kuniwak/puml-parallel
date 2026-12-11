@@ -1128,7 +1128,8 @@ the behaviour it prepares:
      checker needs its definitions, which csdfreplweb `-go-defs` and
      `-go-module` take), and `-python` reaching `csdfirbmc next`;
      csdfrepld and csdfreplweb keep the checker options;
-     transitional: `-python` goes with the major release, and the REPL
+     transitional: `-python` goes with the major release (done:
+     csdfirbmc runs `$CSDF_PYTHON`), and the REPL
      starts the built model's `-model CMD` instead of `csdfirbmc next`
      (docs/COMPILED_MODEL.md, Drivers);
    - Done: csdfrepld takes its glue by the set, as csdfrepl does, for
