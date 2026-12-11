@@ -1,24 +1,14 @@
 package bmcir
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
-func lampsDiagram(t *testing.T) *core.Diagram {
-	t.Helper()
-	d, err := core.ReadDiagram(strings.NewReader(lamps(t)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
-
 func TestSignatureIgnoresTheTransitions(t *testing.T) {
-	d := lampsDiagram(t)
+	d := core.MustReadDiagramFile(lampsPath)
 	before := Signature(d)
 	d.Edges = d.Edges[:1]
 	if after := Signature(d); after != before {
@@ -41,7 +31,7 @@ func TestSignatureTellsTheSignaturesApart(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			d := lampsDiagram(t)
+			d := core.MustReadDiagramFile(lampsPath)
 			before := Signature(d)
 			c.change(d)
 			if after := Signature(d); after == before {

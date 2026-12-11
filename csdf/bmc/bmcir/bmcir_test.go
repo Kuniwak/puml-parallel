@@ -6,19 +6,16 @@ import (
 	"testing"
 )
 
-func lamps(t *testing.T) string {
-	t.Helper()
-	raw, err := os.ReadFile("testdata/lamps.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(raw)
-}
+const lampsPath = "testdata/lamps.json"
 
 const someChecks = `{"csdf-checks": 2, "types": {}}`
 
 func TestReadRefusesMalformedIR(t *testing.T) {
-	d := lamps(t)
+	raw, err := os.ReadFile(lampsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := string(raw)
 	cases := []struct {
 		name, ir, want string
 	}{
@@ -44,7 +41,11 @@ func TestReadRefusesMalformedIR(t *testing.T) {
 }
 
 func TestReadReadsTheDiagramAndTheChecks(t *testing.T) {
-	ir, err := Read(strings.NewReader(`{"csdf-bmcir": 1, "diagram": ` + lamps(t) + `, "checks": {"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "f"}]}}`))
+	raw, err := os.ReadFile(lampsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ir, err := Read(strings.NewReader(`{"csdf-bmcir": 1, "diagram": ` + string(raw) + `, "checks": {"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "f"}]}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
