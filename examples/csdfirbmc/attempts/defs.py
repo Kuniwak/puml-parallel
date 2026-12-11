@@ -12,8 +12,23 @@ attempts apart by their IDs, so --symmetry may store a state by one of its
 renamings of them.
 """
 
+from csdfbmc.values import record, sample
+
 
 def 優先度は_1_以上(attempts):
     """A resubmission asks more than what it replaces, so priorities never go
     down along a chain of them; every attempt's priority is at least the base."""
     return all(r.優先度 >= 1 for r in attempts.values())
+
+
+# The types the checks data names.
+def AttemptId():
+    return sample(("t1", "t2", "t3"), ("t4",))
+
+
+def NewJob():
+    return record(優先度=(1,))
+
+
+def Resubmission():
+    return record(置換元=AttemptId(), 優先度=(2, 3))

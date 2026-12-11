@@ -8,14 +8,14 @@ per line on standard input, one JSON answer per line on standard output
 csdflint -evaluator-module, runs a module glue so. With --checks, it also
 answers the requests about the checks module CHECKS
 (csdfbmc.checks_requests), for a walk run outside Python; without MODULE,
-it answers those alone, beside a glue run on its own.
+it answers those alone, beside a glue run on its own. The glue reads no
+type of the checks module: its type_values is refused.
 """
 import sys
 
 from csdfbmc.checks import load_checks
 from csdfbmc.checks_requests import checks_handle
-from csdfbmc.checks_data import give_module_types
-from csdfbmc.protocol import NO_CLOSE, Client, combined, module_handle, serve
+from csdfbmc.protocol import combined, module_handle, serve
 
 USAGE = "usage: python -m csdfbmc.serve [--checks CHECKS] MODULE [ARGS...] | --checks CHECKS"
 
@@ -24,13 +24,11 @@ def main(argv: list[str], stdin, stdout) -> None:
     if argv[:1] == ["--checks"]:
         if len(argv) < 2:
             raise SystemExit(USAGE)
-        loaded = load_checks(argv[1])
-        checks = checks_handle(loaded)
+        checks = checks_handle(load_checks(argv[1]))
         if len(argv) == 2:
             handle = checks
         else:
             glue = module_handle(argv[2], argv[3:])
-            give_module_types(Client(glue, NO_CLOSE), loaded.types)
             handle = combined(glue, checks)
         serve(handle, stdin, stdout)
         return

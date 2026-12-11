@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -15,10 +16,11 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestSymmetryJudgeKeepsWhatItFoundWhenNoGlueAnswers(t *testing.T) {
-	// Setup: a literal naming the ID a, found with no glue, and an atom
-	// reading n, which only a glue could judge; none given, none on the
-	// PATH, and the diagram records no language.
+// holdingIDs is a diagram of the language go whose post names the ID a,
+// which tells the IDs apart with no glue, and whose guard reads n, which
+// only a glue that answers symmetric could judge.
+func holdingIDs(t *testing.T) *core.Diagram {
+	t.Helper()
 	clauseOf := func(source string) clause.And {
 		f, err := step2test.Clause(source)
 		if err != nil {
@@ -26,20 +28,40 @@ func TestSymmetryJudgeKeepsWhatItFoundWhenNoGlueAnswers(t *testing.T) {
 		}
 		return f
 	}
-	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Vars: map[string][]string{"s": {"n"}},
+	return &core.Diagram{Language: &core.Language{Name: "go"}, PostMode: core.PostModePredicate, States: []string{"s"}, Vars: map[string][]string{"s": {"n"}},
 		Types: map[string]types.Type{"n": types.Named("ID")}, Init: "s", InitPost: clauseOf("@eq(n', \"a\")"),
 		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"}, Guard: clauseOf("$n > 0"), Post: clauseOf("@eq(n', n)"),
 			Drawn: []core.Position{{Line: 7}}}}}
-	raw := `{"csdf-checks": 1, "types": {"ID": {"values": ["a", "b"]}}, "symmetric": ["ID"]}`
-	data, err := checks.ReadData(strings.NewReader(raw))
+}
+
+// idsChecks are checks data declaring the type ID, its values given by
+// the DEFS function IDs, SYMMETRIC.
+const idsChecks = `{"csdf-checks": 2, "types": {"ID": "IDs"}, "symmetric": ["ID"]}`
+
+// judgeOn is the SymmetryJudge of idsChecks, of the glues on path.
+func judgeOn(t *testing.T, path string) *gluelaunch.SymmetryJudge {
+	t.Helper()
+	data, err := checks.ReadData(strings.NewReader(idsChecks))
 	if err != nil {
 		t.Fatal(err)
 	}
-	judge := gluelaunch.NewSymmetryJudge(gluelaunch.GivenGlues{}, []byte(raw), data, func(string) string { return "" }, io.Discard)
+	env := func(name string) string {
+		if name == "PATH" {
+			return path
+		}
+		return ""
+	}
+	judge := gluelaunch.NewSymmetryJudge(gluelaunch.GivenGlues{}, []byte(idsChecks), data, env, io.Discard)
 	t.Cleanup(func() { _ = judge.Close() })
+	return judge
+}
+
+func TestSymmetryJudgeKeepsWhatItFoundWhenTheGlueDoesNotAnswerAQuestion(t *testing.T) {
+	// Setup: a glue giving the types and answering nothing of symmetry.
+	judge := judgeOn(t, clitest.ChecksGlue(t, "go", `{"types":{"ID":{"values":["a","b"]}},"ghosts":[],"invariants":[],"environment":{}}`))
 
 	// Execute
-	found, err := judge.Judge(d)
+	found, err := judge.Judge(holdingIDs(t))
 
 	// Assert
 	if err != nil {
@@ -47,9 +69,25 @@ func TestSymmetryJudgeKeepsWhatItFoundWhenNoGlueAnswers(t *testing.T) {
 	}
 	want := []symmetry.Finding{
 		{Why: `the literal "a" names the symmetric ID 'a', which tells the IDs apart; drop its type from SYMMETRIC or change the clause`},
-		{Line: 7, Why: "no glue answers it: the diagram records no language, and not one glue is given to read it in: give one glue, or record the language (csdflint -rewrite)", Unjudged: true},
+		{Line: 7, Why: "the go glue does not answer symmetric", Unjudged: true},
 	}
 	if diff := cmp.Diff(want, found); diff != "" {
 		t.Errorf("findings (-want +got):\n%s", diff)
+	}
+}
+
+func TestSymmetryJudgeLeavesTheDeclarationUnjudgedWhenNoGlueGivesTheTypes(t *testing.T) {
+	// Setup: none given, none on the PATH.
+	judge := judgeOn(t, "")
+
+	// Execute
+	found, err := judge.Judge(holdingIDs(t))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != 1 || !found[0].Unjudged || !strings.Contains(found[0].Why, "the values of the types") {
+		t.Errorf("findings = %+v, want the declaration unjudged, naming the values of the types", found)
 	}
 }

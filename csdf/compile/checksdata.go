@@ -21,10 +21,11 @@ const ChecksDataFile = "csdf_checks.go"
 
 // defsFunction is a function of the definitions the checks data may name:
 // its parameters, the names it reads, and whether it gives a truth value
-// (bool) or a value (*value.Value).
+// (bool), the values of a type (checks.Domain) or a value (*value.Value).
 type defsFunction struct {
 	params []string
 	truth  bool
+	domain bool
 }
 
 // checksDataModule is the package module of the checks data raw, read from
@@ -48,7 +49,7 @@ func checksDataModule(modulePath string, l layout, file string, raw []byte, defs
 	for _, name := range d.Functions() {
 		f, ok := found[name]
 		if !ok {
-			return checksModule{}, fmt.Errorf("%s names the function %s, which is no exported function of the definitions (package defs) of parameters named *value.Value giving a bool or a *value.Value", file, name)
+			return checksModule{}, fmt.Errorf("%s names the function %s, which is no exported function of the definitions (package defs) of parameters named *value.Value giving a bool, a checks.Domain or a *value.Value", file, name)
 		}
 		functions[name] = stub(f)
 	}
@@ -70,14 +71,17 @@ func checksDataModule(modulePath string, l layout, file string, raw []byte, defs
 		env = append(env, k)
 	}
 	sort.Strings(env)
-	return checksModule{files: []genFile{gen}, environment: env, sources: []sourceFile{{path: gen.path, file: file, text: gen.content}}, types: m.TypeLists(), described: described}, nil
+	return checksModule{files: []genFile{gen}, environment: env, sources: []sourceFile{{path: gen.path, file: file, text: gen.content}}, typeValues: typeValuesSource(modulePath, l.defs, d.Types), described: described}, nil
 }
 
 // stub is a checks.Function of the shape of f, for Data.Module to check
 // that each FUNCTION gives what is wanted of it.
 func stub(f defsFunction) checks.Function {
-	if f.truth {
+	switch {
+	case f.truth:
 		return checks.Function{Params: f.params, Truth: func(...*value.Value) bool { return false }}
+	case f.domain:
+		return checks.Function{Params: f.params, Domain: func() checks.Domain { return checks.Listed() }}
 	}
 	return checks.Function{Params: f.params, Value: func(...*value.Value) *value.Value { return value.Null }}
 }
@@ -116,7 +120,7 @@ func defsFunctions(defs []sourceFile) (map[string]defsFunction, error) {
 		if err != nil {
 			return nil, err
 		}
-		names := valueNames(file)
+		names := importNames(file)
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Recv != nil || !fn.Name.IsExported() {
@@ -130,10 +134,10 @@ func defsFunctions(defs []sourceFile) (map[string]defsFunction, error) {
 	return out, nil
 }
 
-func defsFunctionOf(t *ast.FuncType, names valueImport) (defsFunction, bool) {
+func defsFunctionOf(t *ast.FuncType, names fileImports) (defsFunction, bool) {
 	var params []string
 	for _, field := range t.Params.List {
-		if len(field.Names) == 0 || !names.isValue(field.Type) {
+		if len(field.Names) == 0 || !names.value.isValue(field.Type) {
 			return defsFunction{}, false
 		}
 		for _, n := range field.Names {
@@ -147,15 +151,26 @@ func defsFunctionOf(t *ast.FuncType, names valueImport) (defsFunction, bool) {
 	if id, ok := result.(*ast.Ident); ok && id.Name == "bool" {
 		return defsFunction{params: params, truth: true}, true
 	}
-	if names.isValue(result) {
+	if names.checks.writes(result, "Domain") {
+		return defsFunction{params: params, domain: true}, true
+	}
+	if names.value.isValue(result) {
 		return defsFunction{params: params}, true
 	}
 	return defsFunction{}, false
 }
 
-// valueImport is how a file names the package of the walk's values: by
-// the names it imports it as, or unqualified when it imports it with a dot.
-type valueImport struct {
+// fileImports are how a file names the package of the walk's values and
+// that of the checks module's schema.
+type fileImports struct{ value, checks packageImport }
+
+func importNames(file *ast.File) fileImports {
+	return fileImports{value: importOf(file, valuePackage, "value"), checks: importOf(file, checksPackage, "checks")}
+}
+
+// packageImport is how a file names a package: by the names it imports it
+// as, or unqualified when it imports it with a dot.
+type packageImport struct {
 	names map[string]bool
 	dot   bool
 }
@@ -175,16 +190,18 @@ const (
 	corePackage     = "/csdf/core"
 )
 
-func valueNames(file *ast.File) valueImport {
-	v := valueImport{names: map[string]bool{}}
+// importOf is how file names the package of the import path ending in
+// suffix, named name.
+func importOf(file *ast.File, suffix, name string) packageImport {
+	v := packageImport{names: map[string]bool{}}
 	for _, imp := range file.Imports {
 		p, err := strconv.Unquote(imp.Path.Value)
-		if err != nil || !strings.HasSuffix(p, valuePackage) {
+		if err != nil || !strings.HasSuffix(p, suffix) {
 			continue
 		}
 		switch {
 		case imp.Name == nil:
-			v.names["value"] = true
+			v.names[name] = true
 		case imp.Name.Name == ".":
 			v.dot = true
 		default:
@@ -196,17 +213,20 @@ func valueNames(file *ast.File) valueImport {
 
 // isValue reports whether t is written *value.Value, value the package of
 // the walk's values as the file imports it.
-func (v valueImport) isValue(t ast.Expr) bool {
+func (v packageImport) isValue(t ast.Expr) bool {
 	star, ok := t.(*ast.StarExpr)
-	if !ok {
-		return false
-	}
-	switch x := star.X.(type) {
+	return ok && v.writes(star.X, "Value")
+}
+
+// names reports whether t is written as the type name of the package as
+// the file imports it.
+func (v packageImport) writes(t ast.Expr, name string) bool {
+	switch x := t.(type) {
 	case *ast.SelectorExpr:
 		pkg, ok := x.X.(*ast.Ident)
-		return ok && v.names[pkg.Name] && x.Sel.Name == "Value"
+		return ok && v.names[pkg.Name] && x.Sel.Name == name
 	case *ast.Ident:
-		return v.dot && x.Name == "Value"
+		return v.dot && x.Name == name
 	}
 	return false
 }

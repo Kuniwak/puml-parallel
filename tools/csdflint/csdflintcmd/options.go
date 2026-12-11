@@ -82,8 +82,9 @@ environment, tried of every value of its arguments, and the checks code
 (module_symmetric). A wrong declaration makes --symmetry unsound, so lint
 with -checks before relying on --symmetry. What tells IDs apart is an
 ERROR (symmetric-tells-ids-apart); what cannot be judged, such as a
-function of the environment of an argument of no type or a glue not
-answering symmetric, is a WARN (symmetric-unjudged). Of a promotion, lint
+function of the environment of an argument of no type, a glue not
+answering symmetric, or a glue not giving the values of the types by
+checks (the whole declaration), is a WARN (symmetric-unjudged). Of a promotion, lint
 what csdfpromote prints.
 A file declaring representations (docs/REPRESENTATIONS.md) is checked in
 each, as csdfswitch -representation NAME prints it, through the glue of the

@@ -6,6 +6,7 @@ package rewrite
 import (
 	"fmt"
 	"io"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -165,7 +166,9 @@ func clauseEdit(source string, g rendering.Glue, w cst.WrittenClause, vars varia
 	if err != nil {
 		return edit{}, false, err
 	}
-	marks := conjoined(w.Clause)
+	hinted := clause.HintedAccesses(f)
+	marks := conjoined(w.Clause) || !reflect.DeepEqual(hinted, f)
+	f = hinted
 	if w.Post {
 		free, err := vars.anyValues(w.Dst, f)
 		if err != nil {
