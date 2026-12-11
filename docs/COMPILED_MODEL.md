@@ -964,8 +964,8 @@ docs/GLUE_COMMANDS.md:
   `--checkpoint-every` and `--resume` leave the options the Go drivers do
   not plan to take.
 - :807-840, Web forms: `web` and `createGlue` answering the protocol are
-  replaced by `build` of the target `wasm`, or the user's build, given to
-  csdfreplweb by `-model-worker DIR`.
+  removed: the user builds the animation driver for the browser as they
+  choose and gives it to csdfreplweb by `-model-worker DIR`.
 - :842-855: csdfbridge-http relays the model protocol.
 - Migration, "neither does `-evaluator go=csdfglue-go`": holds of every
   request but `emit` and `build` through csdfiremit, which name
