@@ -130,24 +130,31 @@ func evaluate(t Tree, flat []*bool) (node, []*bool) {
 		sub, rest := evaluate(*t.Not, flat)
 		return node{value: !sub.value, known: sub.known, op: "not", subs: []node{sub}}, rest
 	}
-	// An operand of value absorbing decides and or or alone.
-	op, operands, absorbing := "and", t.And, false
+	op, operands := "and", t.And
 	if t.Or != nil {
-		op, operands, absorbing = "or", t.Or, true
+		op, operands = "or", t.Or
 	}
-	n := node{op: op, value: !absorbing, known: true}
+	subs := make([]node, len(operands))
+	for i, o := range operands {
+		subs[i], flat = evaluate(o, flat)
+	}
+	return combine(op, subs), flat
+}
+
+// combine is the and or the or, op, of subs: an operand of value
+// absorbing, true of or, decides it alone.
+func combine(op string, subs []node) node {
+	absorbing := op == "or"
+	n := node{op: op, value: !absorbing, known: true, subs: subs}
 	absorbed := false
-	for _, o := range operands {
-		var sub node
-		sub, flat = evaluate(o, flat)
-		n.subs = append(n.subs, sub)
+	for _, sub := range subs {
 		n.known = n.known && sub.known
 		absorbed = absorbed || sub.absorbs(absorbing)
 	}
 	if absorbed {
 		n.value, n.known = absorbing, true
 	}
-	return n, flat
+	return n
 }
 
 // absorbs says whether n is known to be of the value absorbing.
