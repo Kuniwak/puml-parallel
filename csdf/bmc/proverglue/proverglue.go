@@ -101,13 +101,9 @@ func Open(prover target.Name, defs ...string) (*Glue, error) {
 		return nil, fmt.Errorf("proverglue.Open: %w", err)
 	}
 	g := &Glue{prover: prover, files: files, markers: markers}
-	reads := pyvalue.List{}
-	for _, r := range provermarkers.Reads {
-		reads = append(reads, r)
-	}
 	g.session = &pyprotocol.Session{
 		Language: string(prover),
-		Hello:    pyvalue.Obj("provides", pyvalue.List{"proof", "rendering", "emit"}, "markers", provermarkers.Version, "reads", reads, "supports", pyvalue.List{"lift"}),
+		Hello:    pyvalue.Obj("provides", pyvalue.List{"proof", "rendering", "emit"}, "markers", provermarkers.Version, "reads", pyvalue.Strings(provermarkers.Reads), "supports", pyvalue.List{"lift"}),
 		Requests: map[string]pyprotocol.Handler{"emit": g.emit, "define": g.define, "defs": g.defs, "render": g.render, "lift": g.lift},
 		Unknown: func(r *pyvalue.Object) (*pyvalue.Object, error) {
 			op, _ := r.Get("op")

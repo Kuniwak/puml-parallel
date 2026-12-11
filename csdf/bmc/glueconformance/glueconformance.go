@@ -102,7 +102,7 @@ func Verbatim(answers []byte) []byte { return answers }
 // the hello, the line holding both, written as the glue's, provides and
 // supports, in order. Each glue's test states the services of its glue.
 func Offering(provides, supports []string) func(answers []byte) []byte {
-	p, s := []byte(`"provides": `+pyvalue.Dumps(words(provides))), []byte(`"supports": `+pyvalue.Dumps(words(supports)))
+	p, s := []byte(`"provides": `+pyvalue.Dumps(pyvalue.Strings(provides))), []byte(`"supports": `+pyvalue.Dumps(pyvalue.Strings(supports)))
 	return func(answers []byte) []byte {
 		lines := bytes.SplitAfter(answers, []byte("\n"))
 		for i, l := range lines {
@@ -118,12 +118,3 @@ var (
 	providesList = regexp.MustCompile(`"provides": \[[^\]]*\]`)
 	supportsList = regexp.MustCompile(`"supports": \[[^\]]*\]`)
 )
-
-// words is ws as a list of values a glue answers.
-func words(ws []string) pyvalue.List {
-	l := make(pyvalue.List, len(ws))
-	for i, w := range ws {
-		l[i] = w
-	}
-	return l
-}
