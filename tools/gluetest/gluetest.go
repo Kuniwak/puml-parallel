@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/internal/gobuild"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
@@ -102,7 +103,7 @@ func BuildGlues(dir string) (map[string]string, error) {
 // cache, in which a built csdfglue-go can still run go: the test's PATH and
 // what go reads of its home and its caches.
 func GoCommandEnv(cache string) map[string]string {
-	env := map[string]string{"CSDF_CACHE": cache}
+	env := map[string]string{gluelaunch.CacheVariable: cache}
 	for _, k := range []string{"PATH", "HOME", "GOCACHE", "GOPATH", "GOMODCACHE", "GOFLAGS", "GOTOOLCHAIN"} {
 		if v, ok := os.LookupEnv(k); ok {
 			env[k] = v
