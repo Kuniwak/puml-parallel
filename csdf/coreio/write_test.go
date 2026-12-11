@@ -303,6 +303,15 @@ func TestReadOfWriteIsTheDiagram(t *testing.T) {
 	}
 }
 
+// hintedApply is Step($v) keeping v unchanged.
+func hintedApply(v string) clause.Apply {
+	return clause.Apply{
+		Post:      clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Free{Name: v}}, clause.Text(")")}},
+		Out:       []clause.Output{{Var: clause.Free{Name: v, Primed: true}, Key: v}},
+		Unchanged: []clause.Term{clause.Free{Name: v}},
+	}
+}
+
 func TestWriteRefuses(t *testing.T) {
 	cases := []struct {
 		name string
@@ -310,14 +319,10 @@ func TestWriteRefuses(t *testing.T) {
 		want string
 	}{
 		{
-			name: "an apply holding hints, which are lines bound to an edge, not written yet",
+			name: "two applies holding hints in one post, which a composition gives, not written yet",
 			d: &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "a", PostMode: core.PostModeNextStateFunc,
-				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c"}, Post: clause.And{Conjuncts: []clause.Formula{clause.Apply{
-					Post:      clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Free{Name: "n"}}, clause.Text(")")}},
-					Out:       []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}},
-					Unchanged: []clause.Term{clause.Free{Name: "n"}},
-				}}}}}},
-			want: "a --> a : c: the hints of a next-state function are not written yet",
+				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c"}, Post: clause.And{Conjuncts: []clause.Formula{hintedApply("n"), hintedApply("m")}}}}},
+			want: "a --> a : c: the hints of 2 next-state functions on one edge are not written yet",
 		},
 		{
 			name: "a label holding a line break, which a state name cannot write",
@@ -472,6 +477,37 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	}
 	if diff := cmp.Diff(d.Edges[0].Guard, got.Edges[0].Guard); diff != "" {
 		t.Errorf("step2test.Read(Write(d)) guard mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestReadOfWriteKeepsTheHintsOfAnEdge(t *testing.T) {
+	// Setup
+	d, err := readNextStateFuncs(strings.Replace(hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS r: $count $last, total:\n"),
+		"[*] --> idle : Start()\n", "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	text, err := coreio.Write(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := readNextStateFuncs(text)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Read(%q): %v", text, err)
+	}
+	const lines = "' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last ← count\n' CSDF-HINT-READS r: $count $last, total:\nbusy --> idle : finish!r ; ; Finish($total, $last, $count)\n"
+	if !strings.Contains(text, lines) || !strings.Contains(text, "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n") {
+		t.Errorf("Write = %q, want the hint lines before their edges", text)
+	}
+	if diff := cmp.Diff(d.InitPost, got.InitPost); diff != "" {
+		t.Errorf("the start post (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(d.Edges[0].Post, got.Edges[0].Post); diff != "" {
+		t.Errorf("the post (-want +got):\n%s", diff)
 	}
 }
 

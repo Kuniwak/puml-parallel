@@ -242,9 +242,11 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 		return nil, err
 	}
 	if mode == core.PostModeNextStateFunc {
-		if err := Elaborate(d); err != nil {
+		if err := Elaborate(d, hintedOf(src)); err != nil {
 			return nil, err
 		}
+	} else if err := hintedOf(src).InPredicates(); err != nil {
+		return nil, err
 	}
 	if err := d.WellFormed(); err != nil {
 		return nil, err
@@ -253,6 +255,16 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 		return nil, err
 	}
 	return d, nil
+}
+
+// hintedOf are the hint lines bound to the edges of src, in the order
+// lowerTree lowers them.
+func hintedOf(src *csdf.Diagram) Hinted {
+	h := Hinted{Init: src.StartEdge.Hints}
+	for _, e := range src.Edges {
+		h.Edges = append(h.Edges, e.Hints)
+	}
+	return h
 }
 
 // formulaAt is the formula of c, the clause written on line as the which of

@@ -160,6 +160,10 @@ func TestNewMainFunc(t *testing.T) {
 			file:       "testdata/NEXT.puml",
 			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote($cs, $k, "idle", "idle", Inc($n))`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create($cs, $k, "idle", Zero())`, `' CSDF-POST-MODE next-state-func`},
 		},
+		"a local edge's hints are kept as the lines of the edge its term is on": {
+			file:       "testdata/NEXT_HINTED.puml",
+			wantStdout: []string{"' CSDF-HINT-READS n: $n\nrunning --> running : inc?k ; "},
+		},
 		"a local tau edge in next-state-func mode is refused, naming the edge, why, that it is open, and the predicate mode to read it in meanwhile": {
 			file:            "testdata/NEXT_TAU.puml",
 			wantExit:        1,
@@ -321,7 +325,7 @@ end note
 			wantStderr:      "no base directory",
 		},
 		"a syntax tree (JSON) is refused, wanting the diagram": {
-			stdin:           `{"kind":"csdf-syntax-tree","version":5,"body":[]}`,
+			stdin:           `{"kind":"csdf-syntax-tree","version":6,"body":[]}`,
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "want the diagram (PlantUML or PNG), not JSON",
