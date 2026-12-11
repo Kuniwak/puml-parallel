@@ -42,11 +42,10 @@ func Command(c Choice, env func(string) string) (string, error) {
 	return findCommand(named, c.Option, c.Variable)
 }
 
-// LookPath is the command named, a path or a name exec.LookPath finds on
-// the PATH, as an option of a glue's own names it (option), reading no
-// environment; or a CommandNotFoundError naming the option.
-func LookPath(named, option string) (string, error) {
-	return findCommand(named, option, "")
+// LookPath is the command name found on the PATH, as a glue finds what it
+// runs, no option nor variable choosing another; or a CommandNotFoundError.
+func LookPath(name string) (string, error) {
+	return findCommand(name, "", "")
 }
 
 func findCommand(named, option, variable string) (string, error) {
@@ -71,6 +70,9 @@ func (e *CommandNotFoundError) Error() string {
 	}
 	if e.Variable != "" {
 		by = append(by, "$"+e.Variable)
+	}
+	if len(by) == 0 {
+		return fmt.Sprintf("the command %s cannot be found (%v); install it", e.Command, e.Err)
 	}
 	return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with %s", e.Command, e.Err, strings.Join(by, " or "))
 }

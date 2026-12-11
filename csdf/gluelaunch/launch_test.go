@@ -124,58 +124,33 @@ func TestCacheRootWithoutTheVariableOrAUserCacheDirectoryIsAnError(t *testing.T)
 	}
 }
 
-// A command not found is reported naming what chose it: the option, the
-// variable, or both.
-func TestACommandNotFoundNamesWhatChoseIt(t *testing.T) {
-	tests := map[string]struct {
-		choice     gluelaunch.Choice
-		env        map[string]string
-		wantSuffix string
-	}{
-		"an option alone, as a glue chooses its own": {
-			choice:     gluelaunch.Choice{Named: "/no/such/python3", Option: "--python"},
-			wantSuffix: "install it, or name another with --python",
-		},
-		"a variable alone": {
-			choice:     gluelaunch.Choice{Variable: "CSDF_PYTHON", Default: "python3"},
-			env:        map[string]string{"CSDF_PYTHON": "/no/such/python3"},
-			wantSuffix: "install it, or name another with $CSDF_PYTHON",
-		},
-		"an option and a variable": {
-			choice:     gluelaunch.Choice{Named: "/no/such/python3", Option: "-python", Variable: "CSDF_PYTHON"},
-			wantSuffix: "install it, or name another with -python or $CSDF_PYTHON",
-		},
+func TestACommandChosenByAVariableAloneIsReportedWithoutAnOption(t *testing.T) {
+	// Setup
+	env := func(k string) string { return map[string]string{"CSDF_PYTHON": "/no/such/python3"}[k] }
+
+	// Exercise
+	_, err := gluelaunch.Command(gluelaunch.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, env)
+
+	// Verify
+	if err == nil || !strings.HasSuffix(err.Error(), "install it, or name another with $CSDF_PYTHON") {
+		t.Errorf("err = %v, want it to name $CSDF_PYTHON alone", err)
 	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			env := func(k string) string { return tt.env[k] }
 
-			// Execute
-			_, err := gluelaunch.Command(tt.choice, env)
-
-			// Assert
-			if err == nil || !strings.HasSuffix(err.Error(), tt.wantSuffix) {
-				t.Errorf("err = %v, want it to end %q", err, tt.wantSuffix)
-			}
-
-			// Teardown: nothing to undo.
-		})
-	}
+	// Teardown: nothing to undo.
 }
 
-// LookPath reads no environment: the command named alone, reported naming
-// the option.
-func TestLookPathNamesTheOptionAlone(t *testing.T) {
+// LookPath reads no environment and names no option: a command not found
+// is to be installed.
+func TestLookPathAsksToInstallTheCommand(t *testing.T) {
 	// Setup
-	named := "/no/such/go"
+	name := "csdf-no-such-command"
 
 	// Execute
-	_, err := gluelaunch.LookPath(named, "--go")
+	_, err := gluelaunch.LookPath(name)
 
 	// Assert
-	if err == nil || !strings.HasSuffix(err.Error(), "install it, or name another with --go") {
-		t.Errorf("err = %v, want it to name --go alone", err)
+	if err == nil || !strings.HasSuffix(err.Error(), "; install it") {
+		t.Errorf("err = %v, want it to end %q", err, "; install it")
 	}
 
 	// Teardown: nothing to undo.

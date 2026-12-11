@@ -22,12 +22,9 @@ const Name = "csdfglue-go"
 // Summary is the line csdfhelp says the command in.
 const Summary = "Runs the glue of atoms written in Go, compiled with its DEFS, speaking the evaluator protocol."
 
-// Options are the command's: the common options, DEFS, the paths given,
-// and Command, the go command the glue builds with (GoOption).
+// Options are the command's: the common options and DEFS, the paths
+// given.
 type Options = tools.DefsOptions
-
-// GoOption is --go, the go command the glue builds with.
-var GoOption = tools.CommandOption{Name: "go", Default: "go", Usage: "the go command the glue builds with, a path or a name on the PATH"}
 
 // NewParseOptionsFunc parses the command's options.
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
@@ -59,8 +56,7 @@ data, explored by the Go driver, which takes csdfirbmc's --max-states and
 other option of csdfirbmc. The module carries the checker's sources and
 builds with go build in its directory, with nothing else.
 
-It builds with the go command --go names, a path or a name on the PATH,
-go unless told otherwise, and keeps what it builds under $CSDF_CACHE/%[1]s, else under the
+It builds with the go on the PATH, and keeps what it builds under $CSDF_CACHE/%[1]s, else under the
 user cache directory.
 
 Options:
@@ -71,7 +67,7 @@ Examples:
   $ csdfhide -evaluator 'csdfglue-go defs.go' -channels 'sync' a.puml
 `)
 		}
-		opts, err := tools.ParseDefsCommandOptions(flags, args, GoOption)
+		opts, err := tools.ParseDefsOptions(flags, args)
 		if err != nil {
 			return nil, fmt.Errorf("csdfgluegocmd.NewParseOptionsFunc: %w", err)
 		}
@@ -97,7 +93,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		goCmd, err := gluelaunch.LookPath(opts.Command, GoOption.Flag())
+		goCmd, err := gluelaunch.LookPath("go")
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

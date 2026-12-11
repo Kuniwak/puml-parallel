@@ -54,7 +54,7 @@ $ csdfparallel [-evaluator LANG=CMD...] [--sync channel1;channel2;...] <file1.pu
   ([docs/GLUE_COMMANDS.md](./docs/GLUE_COMMANDS.md)): `-evaluator
   go=csdfglue-go`, `-evaluator 'python=csdfglue-python DEFS'` and
   `-evaluator ja=csdfglue-ja` in their place, the interpreter of
-  `csdfglue-python` its own `--python P`.
+  `csdfglue-python` the `python3` on the PATH.
 - `--sync`: Semicolon-separated list of the channels to synchronise on (interface
   parallel). An edge on one of them is taken by both sides together, with the same
   number of fields. A field sent (`!y`) on one side is named by that side, and the
@@ -1980,7 +1980,7 @@ in the glue's definitions, and `csdfirbmc go` is removed
 `-go` or `$CSDFBMC_GO` in the same way. `csdfglue-go [DEFS.go...]` is the
 Go glue as a command of the evaluator protocol: it renders and lifts the Go
 markers, answers `checks` with the checks data, and compiles the atoms and
-the input functions it is asked of with its DEFS, built with its `--go G` (default `go`) and
+the input functions it is asked of with its DEFS, built with the `go` on the PATH and
 kept under `$CSDF_CACHE/csdfglue-go`. It also answers `emit` with a Go
 module of the diagram's model that `go build` builds in its directory,
 whose program explores the model with `--max-states` and `--jobs`
