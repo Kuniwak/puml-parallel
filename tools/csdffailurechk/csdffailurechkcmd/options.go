@@ -93,7 +93,7 @@ Options:
 Examples:
   $ csdffailurechk examples/csdfparallel/vending_machine.puml failures.json
   $ csdffailurechk -expect absent impl.puml outside.json
-  $ (echo path; find failures -name '*.tsv') | csdffailurechk -traces - examples/csdfparallel/vending_machine.puml
+  $ (echo path; find failures -name '*.json') | csdffailurechk -traces - examples/csdfparallel/vending_machine.puml
 
 See examples/csdftracechk/ for a specification, implementations of it, the
 checks run on them and what they print.
