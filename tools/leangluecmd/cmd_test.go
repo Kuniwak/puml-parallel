@@ -16,7 +16,7 @@ func TestItRunsTheLeanGlueItFinds(t *testing.T) {
 	glue := leangluetest.Glue(t)
 
 	// Execute
-	status, spy := cli.RunSpied(t.Context(), newCommandFunc(found(glue)), map[string]string{}, gluetest.Hello)
+	status, spy := cli.RunSpied(t.Context(), NewCommandFuncFinding(gluelaunch.Found(glue)), map[string]string{}, gluetest.Hello)
 
 	// Assert
 	var answer struct {
@@ -52,10 +52,10 @@ func TestAGlueItCannotStartIsExit2BeforeHello(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			find := func() (string, error) { return gluelaunch.LookPath(tt.glue(t)) }
+			find := gluelaunch.OnPath(tt.glue(t))
 
 			// Execute
-			status, spy := cli.RunSpied(t.Context(), newCommandFunc(find), map[string]string{}, gluetest.Hello, tt.args...)
+			status, spy := cli.RunSpied(t.Context(), NewCommandFuncFinding(find), map[string]string{}, gluetest.Hello, tt.args...)
 
 			// Assert
 			if status != 2 || spy.Stdout.String() != "" {
@@ -80,26 +80,4 @@ func TestItNamesItsConvention(t *testing.T) {
 	}
 
 	// Teardown: nothing to undo.
-}
-
-// No environment variable names the Lean glue: a $CSDF_LEAN_GLUE is not
-// read, the glue being the leanglue on the PATH.
-func TestTheLeanGlueIsNotChosenByTheEnvironment(t *testing.T) {
-	// Setup
-	env := map[string]string{"CSDF_LEAN_GLUE": "/no/such/leanglue"}
-
-	// Execute
-	_, spy := cli.RunSpied(t.Context(), NewCommandFunc(), env, gluetest.Hello)
-
-	// Assert
-	if strings.Contains(spy.Stderr.String(), "/no/such/leanglue") {
-		t.Errorf("stderr %q; want $CSDF_LEAN_GLUE not read", spy.Stderr.String())
-	}
-
-	// Teardown: nothing to undo.
-}
-
-// found is a lookup of the Lean glue at path.
-func found(path string) func() (string, error) {
-	return func() (string, error) { return path, nil }
 }

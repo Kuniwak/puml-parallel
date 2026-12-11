@@ -28,11 +28,12 @@ type Options = tools.DefsOptions
 // package and csdfhelp's registry: the Lean glue is the leanglue on the
 // PATH.
 func NewCommandFunc() cli.CommandFunc {
-	return newCommandFunc(func() (string, error) { return gluelaunch.LookPath(leanglue.Command) })
+	return NewCommandFuncFinding(gluelaunch.OnPath(leanglue.Command))
 }
 
-// newCommandFunc is the command function finding the Lean glue by find.
-func newCommandFunc(find func() (string, error)) cli.CommandFunc {
+// NewCommandFuncFinding is the command function finding the Lean glue by
+// find.
+func NewCommandFuncFinding(find gluelaunch.Find) cli.CommandFunc {
 	return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc(find))
 }
 
@@ -91,7 +92,7 @@ Examples:
 // NewMainFunc runs the Lean glue find finds on the standard streams, its
 // exit status the glue's; a glue that cannot be found or started exits 2,
 // as one failing before hello does.
-func NewMainFunc(find func() (string, error)) cli.MainFunc[*Options] {
+func NewMainFunc(find gluelaunch.Find) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
