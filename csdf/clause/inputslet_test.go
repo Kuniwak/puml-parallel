@@ -18,6 +18,11 @@ func TestInputsLetBindsEachGivenAccessToAHoleNamedByItsLastName(t *testing.T) {
 			wantIn:       []Term{Free{Name: "n"}},
 			wantBindings: []Binding{{Hole: Free{Name: "n"}, Term: n}},
 		},
+		"the same access twice, one hole as a let of an atom gives it": {
+			in:           []Term{n, n},
+			wantIn:       []Term{Free{Name: "n"}, Free{Name: "n"}},
+			wantBindings: []Binding{{Hole: Free{Name: "n"}, Term: n}},
+		},
 		"a variable, left as it is": {
 			in:     []Term{cs},
 			wantIn: []Term{cs},

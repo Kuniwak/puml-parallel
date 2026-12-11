@@ -1,6 +1,9 @@
 package clause
 
-import "slices"
+import (
+	"reflect"
+	"slices"
+)
 
 // MapTerm rebuilds t bottom-up, replacing each variable (Free or Bound) by
 // what leaf gives for it; a literal is no variable and stays. depth is the number of binders t sits under, and
@@ -372,7 +375,8 @@ type Binding struct {
 
 // InputsLet is b, an inputs, with each of the terms it gives its function
 // that is an access a hole named by the access's last name (AccessName)
-// apart from the names b reads, primed as the root of the access is, and
+// apart from the names b reads, primed as the root of the access is, one
+// hole for accesses alike as a let of an atom gives them, and
 // the bindings of those holes, nil when no given term is an access:
 // promotion's substitution into a local input function, written as a let
 // (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 14).
@@ -386,6 +390,10 @@ func InputsLet(b Builtin) (Builtin, []Binding) {
 	for i, t := range args[:b.Inputs] {
 		name, ok := AccessName(t)
 		if !ok {
+			continue
+		}
+		if j := slices.IndexFunc(bindings, func(x Binding) bool { return reflect.DeepEqual(x.Term, t) }); j >= 0 {
+			args[i] = bindings[j].Hole
 			continue
 		}
 		root, _ := Root(t).(Free)
