@@ -1135,30 +1135,6 @@ K, "events": [...]}, ...]`, as [`csdffailurechk`](#failure-checking) reads
 them, but one that states a refusal is refused here: refusals make
 failures, which `csdffailurechk` checks.
 
-A step may carry `guard`, which the witnesses of the bounded model checker
-are to write: the values of the guards at each step of the run up to its
-event. `tau` lists the `tau` steps before it, each the edge taken,
-`taken`, and the edges out of the same state not taken, `untaken`; then
-come the edge the event's own step takes, `taken`, which an end step does
-not have, an end edge having no guard, and those it does not, `untaken`.
-An edge is `{"edge": I, "conjuncts": [[...], ...]}`, I its index in the
-diagram's list of edges and per conjunct of its guard in order a `true`,
-`false` or, for a leaf not evaluated, `null` per leaf of the conjunct's
-truth structure, in the order
-`csdfircover universe` names them; `[]` for a guard of no conjunct. An edge
-not taken whose event receives fields is listed once per distinct values of
-its guard over the inputs it may receive. A step
-
-```json
-{"event":"a","guard":{"tau":[{"taken":{"edge":0,"conjuncts":[[true,false],[true]]},"untaken":[{"edge":2,"conjuncts":[[false]]}]}],"taken":{"edge":1,"conjuncts":[]}}}
-```
-
-says that the run took the `tau` edge 0, whose guard's first conjunct had
-its first leaf true and its second false and whose second conjunct was
-true, where the edge 2 was not taken, its guard false; then `a` by the edge
-1, of no guard. `csdftracechk`, `csdffailurechk` and `csdfircover traces`
-read `guard` and do not use it.
-
 Every tool that reads or writes a trace (`csdftracechk`, `csdffailurechk`,
 `csdfircover traces`, `csdftracesamp`, `csdfrefusals` and the witnesses of
 the bounded model checker) reads and writes this JSON. A trace TSV, which
@@ -1315,8 +1291,9 @@ Earlier releases read a trace as a TSV: version 2 starts with the row
 `csdf-trace` `2`, version 1 with its header, the column `event`, then
 `refuse` and `guard`, if any. `csdftraceconv` writes such a TSV as the
 trace JSON every tool reads now, to standard output: its events as they
-are, `✓` as the end step, each refusal with the number of events before
-it, and each guard cell as the `guard` of its step.
+are, `✓` as the end step, and each refusal with the number of events
+before it. Its guard column, if any, is dropped, saying so on standard
+error: a trace records events alone (#552).
 
 ```console
 $ csdftraceconv trace.tsv > trace.json

@@ -7,10 +7,8 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
@@ -32,12 +30,12 @@ const (
 // diagram refuses after the trace up to that event (Refusal). A row whose
 // event is empty states a refusal without a new event, so its refuse may not
 // be empty; that is how a refusal before the first event is written. A
-// guard cell gives the steps up to its row's event (readGuard), empty for
-// none; a row of no event has none. ✓
+// guard cell is dropped, a trace recording events alone (#552), and
+// dropped says whether one was not empty. ✓
 // (lts.Tick) is termination: it may be refused, and may be an event only
 // as the last; [*] is refused for it. A trace TSV of version 1 lacks the
 // first row and starts with its header. The trace it returns has no name.
-func Read(r io.Reader) (tracechk.Trace, error) {
+func Read(r io.Reader) (t tracechk.Trace, dropped bool, err error) {
 	cr := csv.NewReader(r)
 	cr.Comma = '\t'
 	// The version row has a width of its own; the header's binds the rest.
@@ -45,33 +43,30 @@ func Read(r io.Reader) (tracechk.Trace, error) {
 
 	records, err := cr.ReadAll()
 	if err != nil {
-		return tracechk.Trace{}, err
+		return tracechk.Trace{}, false, err
 	}
 	// A trace TSV of version 2 starts with the row of Kind and Version; one
 	// of version 1 has none and starts with its header.
 	first := 2
 	if len(records) > 0 && records[0][0] == Kind {
 		if err := versionOf(records); err != nil {
-			return tracechk.Trace{}, err
+			return tracechk.Trace{}, false, err
 		}
 		records, first = records[1:], 3
 	}
 	if len(records) == 0 {
-		return tracechk.Trace{}, headerError("nothing")
+		return tracechk.Trace{}, false, headerError("nothing")
 	}
 	eventCol, refuseCol, guardCol, err := traceColumns(records[0])
 	if err != nil {
-		return tracechk.Trace{}, err
+		return tracechk.Trace{}, false, err
 	}
 
-	t := tracechk.Trace{Events: []string{}}
-	if guardCol >= 0 {
-		t.Guards = [][]tracechk.GuardStep{}
-	}
+	t = tracechk.Trace{Events: []string{}}
 	for i, record := range records[1:] {
 		row := i + first
 		if len(record) != len(records[0]) {
-			return tracechk.Trace{}, fmt.Errorf("row %d: %d fields under a header of %d", row, len(record), len(records[0]))
+			return tracechk.Trace{}, false, fmt.Errorf("row %d: %d fields under a header of %d", row, len(record), len(records[0]))
 		}
 		event := record[eventCol]
 		refused := ""
@@ -79,17 +74,9 @@ func Read(r io.Reader) (tracechk.Trace, error) {
 			refused = record[refuseCol]
 		}
 		if event == "" && refused == "" {
-			return tracechk.Trace{}, fmt.Errorf("row %d: an empty %q needs a %q", row, eventHeader, refuseHeader)
+			return tracechk.Trace{}, false, fmt.Errorf("row %d: an empty %q needs a %q", row, eventHeader, refuseHeader)
 		}
-		if guardCol >= 0 {
-			steps, err := readGuard(event, record[guardCol])
-			if err != nil {
-				return tracechk.Trace{}, fmt.Errorf("row %d: %w", row, err)
-			}
-			if event != "" {
-				t.Guards = append(t.Guards, steps)
-			}
-		}
+		dropped = dropped || guardCol >= 0 && record[guardCol] != ""
 		if event != "" {
 			t.Events = append(t.Events, event)
 		}
@@ -98,14 +85,14 @@ func Read(r io.Reader) (tracechk.Trace, error) {
 		}
 		events, err := refusedEvents(refused)
 		if err != nil {
-			return tracechk.Trace{}, fmt.Errorf("row %d: %w", row, err)
+			return tracechk.Trace{}, false, fmt.Errorf("row %d: %w", row, err)
 		}
 		t.Refusals = append(t.Refusals, tracechk.Refusal{After: len(t.Events), Events: events})
 	}
 	if err := tracechk.Validate(t); err != nil {
-		return tracechk.Trace{}, err
+		return tracechk.Trace{}, false, err
 	}
-	return t, nil
+	return t, dropped, nil
 }
 
 // versionOf says why the first of records is not the row of kind and
@@ -147,89 +134,6 @@ func traceColumns(header []string) (event, refuse, guard int, err error) {
 		return 0, 0, 0, headerError(fmt.Sprintf("no %q", eventHeader))
 	}
 	return event, refuse, guard, nil
-}
-
-// The marks of a guard cell (readGuard).
-const (
-	leafTrue   = 'T'
-	leafFalse  = 'F'
-	noConjunct = "-"
-	endTaken   = lts.Tick
-)
-
-// guardSyntax is what a guard cell is, for the errors of readGuard.
-const guardSyntax = `want steps separated by single spaces, each the edge taken, then those not taken, separated by ";": an edge "I=C", I its index and C its conjuncts separated by ",", each a T or an F per leaf, or "-" for none; an end edge taken "✓"`
-
-// readGuard reads the guard cell of a row whose event is event: steps
-// separated by single spaces (readStep). An empty cell is no values, nil;
-// a row of no event has none.
-func readGuard(event, cell string) ([]tracechk.GuardStep, error) {
-	if cell == "" {
-		return nil, nil
-	}
-	if event == "" {
-		return nil, fmt.Errorf("a %q of no event", guardHeader)
-	}
-	var steps []tracechk.GuardStep
-	for _, word := range strings.Split(cell, " ") {
-		step, err := readStep(word)
-		if err != nil {
-			return nil, fmt.Errorf("%q: %w", cell, err)
-		}
-		steps = append(steps, step)
-	}
-	return steps, nil
-}
-
-// readStep reads a step of a guard cell: the edge taken, "✓" for an end
-// edge, then the edges not taken, separated by ";" (readEdge).
-func readStep(word string) (tracechk.GuardStep, error) {
-	parts := strings.Split(word, ";")
-	var step tracechk.GuardStep
-	if parts[0] != endTaken {
-		taken, err := readEdge(parts[0])
-		if err != nil {
-			return tracechk.GuardStep{}, err
-		}
-		step.Taken = &taken
-	}
-	for _, p := range parts[1:] {
-		e, err := readEdge(p)
-		if err != nil {
-			return tracechk.GuardStep{}, err
-		}
-		step.Untaken = append(step.Untaken, e)
-	}
-	return step, nil
-}
-
-// readEdge reads an edge of a step: "I=C", I its index and C its
-// conjuncts separated by ",", each a T or an F per leaf, "-" for none.
-func readEdge(text string) (tracechk.EdgeGuard, error) {
-	index, conjuncts, ok := strings.Cut(text, "=")
-	i, err := strconv.Atoi(index)
-	if !ok || err != nil || i < 0 {
-		return tracechk.EdgeGuard{}, fmt.Errorf("an edge %q: %s", text, guardSyntax)
-	}
-	e := tracechk.EdgeGuard{Edge: i, Values: [][]*bool{}}
-	if conjuncts == noConjunct {
-		return e, nil
-	}
-	for _, conj := range strings.Split(conjuncts, ",") {
-		if conj == "" {
-			return tracechk.EdgeGuard{}, fmt.Errorf("a conjunct of no leaf: %s", guardSyntax)
-		}
-		leaves := make([]*bool, 0, len(conj))
-		for _, r := range conj {
-			if r != leafTrue && r != leafFalse {
-				return tracechk.EdgeGuard{}, fmt.Errorf("a leaf %q, neither %c nor %c", r, leafTrue, leafFalse)
-			}
-			v := r == leafTrue
-			leaves = append(leaves, &v)
-		}
-		e.Values = append(e.Values, leaves)
-	}
-	return e, nil
 }
 
 // headerError says what a header row is wanted, and what was got instead.
