@@ -49,7 +49,7 @@ Options:
 
 // NewMainFunc writes the annotated diagram.
 func NewMainFunc() cli.MainFunc[*checkspass.Options] {
-	return checkspass.NewMainFunc(annotated)
+	return checkspass.NewGluelessMainFunc(annotated)
 }
 
 // annotated is the diagram of in annotated with its symmetry.
