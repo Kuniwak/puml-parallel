@@ -20,6 +20,7 @@ go build -o "$bin/pumllayout" ./tools/pumllayout
 go build -o "$bin/pumllayoutsvg" ./tools/pumllayoutsvg
 go build -o "$bin/csdfpromote" ./tools/csdfpromote
 go build -o "$bin/csdfirbmc" ./tools/csdfirbmc
+go build -o "$bin/csdfglue-python" ./tools/csdfglue-python
 go build -o "$bin/csdfglue-ja" ./tools/csdfglue-ja
 go build -o "$bin/csdfglue-en" ./tools/csdfglue-en
 mkdir -p "$site"
@@ -31,7 +32,7 @@ export PATH
 # DIAGRAM, its promotion expanded, and the TYPES of the checks CHECKS say of
 # the values of its types.
 shapes() {
-  "$bin/csdfpromote" -evaluator-module csdfbmc.python_glue -format json "$2" > "$bin/diagram.json"
+  "$bin/csdfpromote" -evaluator "python=$bin/csdfglue-python" -format json "$2" > "$bin/diagram.json"
   "$bin/csdfirbmc" shapes "$bin/diagram.json" "$1" > "$bin/shapes.json"
 }
 
@@ -60,7 +61,7 @@ twin() {
 # $site/LANG/index.html.
 tutorial() {
   mkdir -p "$site/$1"
-  "$bin/csdftutor" -lang "$1" -evaluator-module csdfbmc.python_glue -prose-evaluator "$1=$bin/csdfglue-$1" -puml-exec "sh $PWD/docs/tutorial/render.sh $1" \
+  "$bin/csdftutor" -lang "$1" -evaluator "python=$bin/csdfglue-python" -prose-evaluator "$1=$bin/csdfglue-$1" -puml-exec "sh $PWD/docs/tutorial/render.sh $1" \
     "docs/tutorial/$1/scenario.json" > "$site/$1/index.html"
 }
 
