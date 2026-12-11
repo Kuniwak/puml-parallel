@@ -517,25 +517,17 @@ end note
 			base:       "../../../examples/csdfparallel",
 			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
 		},
-		"a CSDF recording no post mode is refused, in next-state-func mode": {
+		"a CSDF recording no post mode is read in next-state-func mode": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
-state "Busy" as busy
-busy : n ; Count
-[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
-idle --> busy : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))
-note as channels
-  channel start : Job
-end note
+[*] --> idle : Tup(Dict(Str("n"), Int(0)))
+idle --> idle : tick
 ' CSDF-LANGUAGE go 2
 @enduml
 `,
-			base:            "../../../examples/csdfparallel",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "the diagram records no CSDF-POST-MODE, so it is in the post mode next-state-func",
+			wantStdout: []string{`"post_mode":"next-state-func"`, `"kind":"apply"`},
 		},
 		"the language a CSDF-LANGUAGE line records is in the JSON": {
 			args: []string{"-format", "json"},
