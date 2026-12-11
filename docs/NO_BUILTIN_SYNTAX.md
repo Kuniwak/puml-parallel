@@ -1168,8 +1168,7 @@ the behaviour it prepares:
     diagram's maps, which promotion keeps, and every variable in the post
     mode next-state-func given none; a free variable of no type refused
     with exit 2, naming it. A `${term}` hole of an atom is still written
-    as it is: writing it as a `let` of `index` and `field` needs the name
-    of the hole, which is to be decided with item 14.
+    as it is until item 14, which writes it as a `let`.
 13. The implicit frame and the controller posts, together in the major
     release (Migration step 5), so no earlier release refuses a post valid
     in it: composition and promotion writing no frame conjunct, the
@@ -1180,10 +1179,20 @@ the behaviour it prepares:
     warning per edge of each variable kept implicitly, the display tools
     showing them, and a primed map in a
     hand-written global edge's post or the global start post refused.
-14. The parser refusing ` ∧ ` and `${term}` (Migration step 5). An
-    argument of `inputs` that promotion substitutes, such as `${cs[k].n}`,
-    is still written as `${term}`, since `inputs` takes holes and no TERM:
-    how promotion writes it is to be decided before `${term}` is refused.
+14. The parser refusing ` ∧ ` and `${term}` (Migration step 5), after
+    every tool stops writing `${term}`:
+    - `csdflint -rewrite` writes an atom holding a `${term}` hole as the
+      glue's `let` of the atom, the hole named by the last name of its
+      TERM's access, the field's, else the map's (`${attempts[j.src].prio}`
+      is `$prio`), a name that another hole of the atom has, or one of
+      its other holes takes, followed by `_2`, `_3`, … until it is free
+      (decided by the maintainer, 2026-12-11);
+    - csdfpromote writes the input function of a `CSDF-INPUTS` line whose
+      holes it substitutes, as for `m[k].n`, as the glue's `let` of the
+      local function, `' CSDF-INPUTS start = csdfbuiltin.Let(Jobs($n), $n,
+      m[k].n); 1`, which the tools lift through the glue as they lift a
+      post, adding no syntax of their own to the directive (decided by the
+      maintainer, 2026-12-11).
 15. A glue required (Migration step 5), one tool per increment, each a
     failing test that the tool started without a glue exits 2: each tool
     of item 8, then csdfirbmc and the provers' front ends; the split of a
