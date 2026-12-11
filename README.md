@@ -2898,8 +2898,8 @@ $ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
 From the major release, `-go-defs`, `-go-module`, `-go-cache`,
 `-pyodide`, `-prose-evaluator` and `-prose-evaluator-module` are removed:
 the page takes its glues by `-evaluator`, repeatable, as every tool does,
-and bundles the web form each glue provides, so it stays files a static
-host serves ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)).
+and runs the model's worker the user builds, given by `-model-worker DIR`,
+so it stays files a static host serves ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)).
 With `-go-defs DIR` and `-go-module FILE|DIR` instead, the page suggests values
 with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directory of the
 definitions, and the checks data (a file) or the directory of the checks

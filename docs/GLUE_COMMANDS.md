@@ -213,8 +213,8 @@ records it:
 
 | Command | Language | Services | Answers `lint` |
 |---|---|---|---|
-| `csdfglue-python` | `python` | evaluation, rendering, checks, web | yes |
-| `csdfglue-go` | `go` | evaluation, rendering, checks, emit, web | yes |
+| `csdfglue-python` | `python` | evaluation, rendering, checks | yes |
+| `csdfglue-go` | `go` | evaluation, rendering, checks, emit | yes |
 | `csdfglue-isabelle` | `isabelle` | proof, rendering | no |
 | `csdfglue-lean` | `lean` | proof, rendering | yes |
 | `csdfglue-ja` | `ja` | rendering | yes |
@@ -1053,44 +1053,15 @@ How today's Go code meets this:
 
 ### Web forms
 
-Transitional: docs/COMPILED_MODEL.md replaces this section. `web` and
-`createGlue` answering the protocol give way to the `wasm` target of a
-glue's `build`, or the user's own build of the emitted model, which
-csdfreplweb takes by `-model-worker DIR`; the page's worker answers the
-model protocol.
-
-Whether a glue has a web form depends on whether its language runs in a
-browser; a glue that has one provides the service `web` in its hello's
-`provides` and answers
-
-```
-{"op": "web"} -> {"files": {PATH: CONTENT, ...}, "entry": PATH}
-```
-
-with the files of an ES module, `entry` exporting
-
-```js
-createGlue(options) -> Promise<{handle(request, signal?) -> Promise<answer>, close()}>
-```
-
-whose requests and answers are the protocol's JSON. csdfreplweb takes
-its glues by `-evaluator LANG=CMD`, as every tool does, starts each, asks
-`web` when it builds the page, and bundles the files returned, unread,
-into its static output; the page runs each module in a Web Worker. The
-page stays files a static host such as GitHub Pages serves, with no
-server of the tool's. A glue without `web` serves the page's build (the
-lift) but not the page.
-
-- csdfglue-python provides no `web` and knows nothing of Pyodide: a
-  Python model runs in the page as the user builds its worker, such as
-  in Pyodide loaded from a URL of the user's, which csdfreplweb takes by
-  `-model-worker DIR`; csdfglue-python's usage is to show one way once
-  the Python model is emitted (step 8).
-- csdfglue-go provides `web` by its atoms and DEFS built with
-  `GOOS=js GOARCH=wasm` (docs/GO_GLUE.md, WebAssembly).
-
-The module `web` returns carries the DEFS the glue was given, so a page
-built with them publishes them; a page built from it keeps them until it is built again.
+No glue has a web form, and the protocol has no `web`. A page runs the
+model, not a glue: the user builds the animation driver of the emitted
+model (docs/COMPILED_MODEL.md, Drivers) for the browser, as they choose
+(Go built with `GOOS=js GOARCH=wasm`, a Python model in Pyodide, or any
+other way), and csdfreplweb takes the built worker by `-model-worker
+DIR`; the page's worker answers the model protocol. How a model is built
+and where it runs is the user's to choose, not a glue's.
+The page stays files a static host such as GitHub Pages serves, with no
+server of the tool's.
 
 **The HTTP bridge.** `csdfbridge-http` is a command of its own wrapping any
 glue command. It is a glue when it wraps one, but of the wrapped glue's
@@ -1104,10 +1075,8 @@ $ csdfbridge-http --url https://glue.example.org/ -- csdfglue-python defs.py
 
 With `--listen` it serves the protocol of the glue it runs over HTTP,
 one request to one answer. As a glue it answers hello with the wrapped
-glue's language and services and `web`, whose module is a client
-fetching the URL `--url` gives. So a glue whose language does not run in
-a browser still serves a static page, against a backend hosted where the
-user chooses. Authentication and CORS are options of the bridge; no
+glue's language and services, relaying each request to the URL `--url`
+gives, so a backend is hosted where the user chooses. Authentication and CORS are options of the bridge; no
 tool and no other glue knows of them.
 
 From docs/COMPILED_MODEL.md, csdfbridge-http relays the model protocol
@@ -1245,12 +1214,11 @@ increments each a failing test first and one commit:
    step 1.5b): every function of it is defined in DEFS or given in the
    checks' `ENVIRONMENT`, so the model has no environment part
    (Consistency).
-8. The web forms: `web` of csdfglue-go, and csdfreplweb bundling it
-   (csdfglue-python has none; Pyodide is the user's choice of how to run
-   a model's worker).
-   Revised by docs/COMPILED_MODEL.md: step 8 is the model's worker and
-   the animation driver, after the compiled `emit` of step 6; step 7
-   adds `--checkpoint`, `--checkpoint-every` and `--resume`.
+8. The web page runs the model: the animation driver, which the user
+   builds for the browser as they choose, given to csdfreplweb by
+   `-model-worker DIR` (docs/COMPILED_MODEL.md), after the compiled
+   `emit` of step 6; no glue has a web form. Step 7 adds `--checkpoint`,
+   `--checkpoint-every` and `--resume`.
 9. The special cases removed from the tools: one option set declaring
    the repeatable `-evaluator` and `-prover` shared by every tool, the
    glue chosen by language, the default glues (Default glues),
@@ -1314,10 +1282,8 @@ Consequences
   written into the skeleton is what a person reviews.
   A model just in time is meant for the animation and small bounds
   (docs/COMPILED_MODEL.md, Constructors and the oracle).
-- A web page works with a glue only if that glue provides `web`; one
-  that does not is reached through csdfbridge-http.
-  Revised by docs/COMPILED_MODEL.md: the page runs the worker of the
-  built model, which `-model-worker DIR` names, and no glue's `web`.
+- A web page runs the worker of the model the user built, which
+  `-model-worker DIR` names; no glue runs in the page.
 - **Security**: a backend served by csdfbridge-http evaluates the
   requests of any page that reaches it, with the user's DEFS; whom it
   answers is the bridge's authentication and CORS settings.
