@@ -931,15 +931,16 @@ func repr(s string) string {
 // whose findings say a declaration that makes --symmetry unsound, or one
 // it could not judge (SymmetryFinding.Unjudged). Checks declaring no
 // SYMMETRIC have nothing judged; a declaration that says no groups
-// (declaredSymmetry) is its one finding. An error is a diagram the walk
-// does not read, or a glue that failed to answer.
+// (declaredSymmetry) is its one finding, and a diagram the walk does not
+// read, such as one of next-state functions, its one finding unjudged.
+// An error is a glue that failed to answer.
 func JudgeSymmetry(d *core.Diagram, checks glue.Checks, side Side, answers Symmetry) ([]SymmetryFinding, error) {
 	if len(checks.Symmetric) == 0 {
 		return nil, nil
 	}
 	m, err := LoadDiagram(d)
 	if err != nil {
-		return nil, fmt.Errorf("explore.JudgeSymmetry: %w", err)
+		return []SymmetryFinding{{Why: fmt.Sprintf("the walk does not read the diagram, so nothing is judged of it: %v", err), Unjudged: true}}, nil
 	}
 	sy, err := declaredSymmetry(m, checks)
 	var refused *symred.Error

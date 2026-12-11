@@ -327,3 +327,22 @@ func TestJudgeSymmetryLeavesUnjudgedAFunctionOfAnUntypedArgument(t *testing.T) {
 		t.Errorf("findings %+v, want f unjudged at line 7", found)
 	}
 }
+
+func TestJudgeSymmetryLeavesUnjudgedADiagramTheWalkDoesNotRead(t *testing.T) {
+	// Setup: a post of a next-state function, which the walk does not read.
+	ids := &[]*value.Value{value.String("a"), value.String("b")}
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Init: "s",
+		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"}, Post: clause.And{Conjuncts: []clause.Formula{clause.Promote{}}}}}}
+	checks := glue.Checks{Types: map[string]glue.Type{"ID": {Domain: glue.Domain{Values: ids}}}, Symmetric: []string{"ID"}}
+
+	// Execute
+	found, err := JudgeSymmetry(d, checks, &fakeSide{}, symmetric)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != 1 || !found[0].Unjudged || !strings.Contains(found[0].Why, "the walk does not read the diagram") {
+		t.Errorf("findings %+v, want the whole declaration unjudged", found)
+	}
+}
