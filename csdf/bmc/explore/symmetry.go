@@ -2,6 +2,7 @@ package explore
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -922,6 +923,41 @@ func repr(s string) string {
 		return strconv.Quote(s)
 	}
 	return "'" + s + "'"
+}
+
+// JudgeSymmetry is what could tell two IDs apart of the declaration of
+// SYMMETRIC of checks over the diagram d, side and answers asked what
+// only the glue's language answers: the judging csdflint -checks runs,
+// whose findings say a declaration that makes --symmetry unsound, or one
+// it could not judge (SymmetryFinding.Unjudged). Checks declaring no
+// SYMMETRIC have nothing judged; a declaration that says no groups
+// (declaredSymmetry) is its one finding. An error is a diagram the walk
+// does not read, or a glue that failed to answer.
+func JudgeSymmetry(d *core.Diagram, checks glue.Checks, side Side, answers Symmetry) ([]SymmetryFinding, error) {
+	if len(checks.Symmetric) == 0 {
+		return nil, nil
+	}
+	m, err := LoadDiagram(d)
+	if err != nil {
+		return nil, fmt.Errorf("explore.JudgeSymmetry: %w", err)
+	}
+	sy, err := declaredSymmetry(m, checks)
+	var refused *symred.Error
+	if errors.As(err, &refused) {
+		return []SymmetryFinding{{Why: refused.Why}}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var found []SymmetryFinding
+	collect := func(f SymmetryFinding) error {
+		found = append(found, f)
+		return nil
+	}
+	if err := sy.judge(checks, side, answers, typeSet{types: checks.Types}, collect); err != nil {
+		return nil, err
+	}
+	return found, nil
 }
 
 // SymmetryAnnotation is the name of the annotation SymmetryAnnotated

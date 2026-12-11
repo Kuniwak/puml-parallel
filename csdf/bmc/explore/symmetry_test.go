@@ -1,7 +1,11 @@
 package explore
 
 import (
+	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -9,6 +13,7 @@ import (
 	symred "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
@@ -218,5 +223,82 @@ func TestAdaptedSymmetricRenamesNothingOrRefusesTheDeclaration(t *testing.T) {
 				t.Errorf("Symmetric() error = %v, want %q", err, tc.wantErr)
 			}
 		})
+	}
+}
+
+func TestJudgeSymmetryFindsWhateverTellsTheIDsApart(t *testing.T) {
+	tests := map[string]struct {
+		symmetric bool
+		answers   Symmetry
+		want      []string
+	}{
+		"nothing declared, nothing judged": {answers: Symmetry{TellsApart: telling("never asked"), ModuleTellsApart: moduleTelling("never asked"), EnvironmentTellsApart: ReadsNoBody}},
+		"nothing telling the IDs apart":    {symmetric: true, answers: symmetric},
+		"an atom and the checks module, both found": {symmetric: true,
+			answers: Symmetry{TellsApart: telling("argument 0 is ordered"), ModuleTellsApart: moduleTelling("m.py:3: i is ordered"), EnvironmentTellsApart: ReadsNoBody},
+			want: []string{
+				"the atom '$_0 == 0' tells the symmetric IDs apart: argument 0 is ordered; drop its type from SYMMETRIC or change the atom",
+				"m.py:3: i is ordered; drop its type from SYMMETRIC or change the checks module",
+			}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			raw, err := os.ReadFile(filepath.Join("testdata", "MEMBERS.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			d, err := core.ReadDiagram(bytes.NewReader(raw))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			found, err := JudgeSymmetry(d, memberChecks(tc.symmetric), &fakeSide{}, tc.answers)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, f := range found {
+				got = append(got, f.Why)
+				if f.Unjudged {
+					t.Errorf("%q unjudged, want it found", f.Why)
+				}
+			}
+			for _, w := range tc.want {
+				if !slices.Contains(got, w) {
+					t.Errorf("findings %q lack %q", got, w)
+				}
+			}
+			if len(tc.want) == 0 && len(got) != 0 {
+				t.Errorf("findings %q, want none", got)
+			}
+		})
+	}
+}
+
+func TestJudgeSymmetryFindsAnAtomOnTheLineOfItsEdge(t *testing.T) {
+	// Setup
+	raw, err := os.ReadFile(filepath.Join("testdata", "MEMBERS.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	answers := Symmetry{TellsApart: telling("argument 0 is ordered"), ModuleTellsApart: moduleTelling(""), EnvironmentTellsApart: ReadsNoBody}
+
+	// Execute
+	found, err := JudgeSymmetry(d, memberChecks(true), &fakeSide{}, answers)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) == 0 || found[0].Line == 0 {
+		t.Errorf("findings %+v, want the atom's at the line of its edge", found)
 	}
 }
