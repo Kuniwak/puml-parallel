@@ -122,3 +122,18 @@ func TestDecideRefusesValuesOrTreesThatDoNotFit(t *testing.T) {
 		})
 	}
 }
+
+func TestItemsAreEachLeafOfEachConjunctTrueThenFalse(t *testing.T) {
+	// Execute
+	got := guardtree.Items([]guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf()), guardtree.Leaf()})
+
+	// Verify
+	want := []guardtree.Item{
+		{Conjunct: 0, Leaf: "or.0", Value: true}, {Conjunct: 0, Leaf: "or.0", Value: false},
+		{Conjunct: 0, Leaf: "or.1", Value: true}, {Conjunct: 0, Leaf: "or.1", Value: false},
+		{Conjunct: 1, Leaf: "leaf", Value: true}, {Conjunct: 1, Leaf: "leaf", Value: false},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Items (-want +got):\n%s", diff)
+	}
+}

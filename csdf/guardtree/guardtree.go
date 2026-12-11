@@ -182,3 +182,53 @@ func And(operands ...Tree) Tree { return Tree{And: operands} }
 
 // Not is the negation of t.
 func Not(t Tree) Tree { return Tree{Not: &t} }
+
+// Item is an item of the guard criterion of a guard (csdf/ircover): that
+// the leaf Leaf (LeafPaths) of its conjunct Conjunct takes Value and
+// determines the guard under masking MC/DC (Decide).
+type Item struct {
+	Conjunct int
+	Leaf     string
+	Value    bool
+}
+
+// Items are the items of the guard, the conjunction of trees: per
+// conjunct in order, per leaf of it in the order of LeafPaths, true
+// before false.
+func Items(trees []Tree) []Item {
+	var out []Item
+	for c, t := range trees {
+		for _, p := range LeafPaths(t) {
+			out = append(out, Item{c, p, true}, Item{c, p, false})
+		}
+	}
+	return out
+}
+
+// Determined are the items of the guard, the conjunction of trees, that
+// its leaves cover: each leaf determining it, with its value; its leaves valued by values as Decide takes them, but for a
+// conjunct not evaluated, nil or missing after a false one, taken as a
+// leaf not evaluated per leaf.
+func Determined(trees []Tree, values [][]*bool) ([]Item, error) {
+	padded := make([][]*bool, len(trees))
+	for c, t := range trees {
+		if c < len(values) && values[c] != nil {
+			padded[c] = values[c]
+			continue
+		}
+		padded[c] = make([]*bool, len(LeafPaths(t)))
+	}
+	_, deter, err := Decide(trees, padded)
+	if err != nil {
+		return nil, fmt.Errorf("guardtree.Determined: %w", err)
+	}
+	var out []Item
+	for c, t := range trees {
+		for k, p := range LeafPaths(t) {
+			if deter[c][k] {
+				out = append(out, Item{Conjunct: c, Leaf: p, Value: *padded[c][k]})
+			}
+		}
+	}
+	return out, nil
+}
