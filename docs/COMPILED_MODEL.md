@@ -272,11 +272,13 @@ its shape, as it refuses every edge of a shape not yet written
 checked on every call, and so is each record returned holding exactly
 the out keys k1 … kn. A breach stops the check: it is not a result
 dropped, nor a transition not taken. `LabelledTransitions` returns it as
-the typed error
+the typed error, and `Initial` too, of the start edge's post, marked
+`Start` with no edge index and no state before it
 
 ```go
 type PreconditionError struct { // csdf/bmc/model
-	Edge  int    // the edge's index
+	Start bool   // the start edge's post broke it
+	Edge  int    // the edge's index, when not Start
 	Hint  string // the hint broken, or "keys" when a record's keys differ
 	Key   string // the key concerned, "" when none
 	State State  // the state before the step
@@ -286,6 +288,7 @@ type PreconditionError struct { // csdf/bmc/model
 ```python
 @dataclass(frozen=True)
 class PreconditionError(Exception):  # csdfbmc.model
+    start: bool
     edge: int
     hint: str
     key: str
@@ -300,6 +303,8 @@ animation as an answer
 ```
 {"id": N, "error": MESSAGE, "code": "precondition", "edge": INDEX, "hint": HINT, "key": KEY, "state": STATE}
 ```
+
+(of the start edge `"start": true` in place of `"edge"` and `"state"`)
 
 which `model.Remote` gives back as a `PreconditionError`, and the
 differential test as a
