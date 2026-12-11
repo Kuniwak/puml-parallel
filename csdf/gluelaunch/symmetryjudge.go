@@ -47,15 +47,14 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 		return nil, nil
 	}
 	g := s.glueOf(d.Language)
-	var unanswered error
-	types, err := s.data.TypesGiven(func() (json.RawMessage, error) {
-		raw, err := g.Types()
-		unanswered = err
-		return raw, err
-	})
-	if unanswered != nil {
-		return []symmetry.Finding{{Why: fmt.Sprintf("the values of the types: no glue gives them: %v", unanswered), Unjudged: true}}, nil
+	var raw json.RawMessage
+	if len(s.data.Types) > 0 {
+		var err error
+		if raw, err = g.Types(); err != nil {
+			return []symmetry.Finding{{Why: fmt.Sprintf("the values of the types: no glue gives them: %v", err), Unjudged: true}}, nil
+		}
 	}
+	types, err := s.data.TypesGiven(func() (json.RawMessage, error) { return raw, nil })
 	if err != nil {
 		return nil, err
 	}
