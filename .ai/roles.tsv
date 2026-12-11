@@ -96,6 +96,7 @@ csdf/obligationir/provercheck	tests running generated obligations through the pr
 csdf/obligationir/target	dispatch of the obligation IR to a prover backend by target name
 csdf/outdir	writes the files of a tool's -o directory
 csdf/proverenv	which provers a test environment requires
+csdf/proofmodel	base library of the proof glues: the generic state, event and reach of a model, per prover
 csdf/pumlline	shapes a global diagram writes inside the text of a PlantUML element
 csdf/quoted	writes names as Go string literals
 csdf/refusals	refusals a diagram may make after a trace, guards taken as true
