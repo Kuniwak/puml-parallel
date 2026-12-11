@@ -69,13 +69,18 @@ func LiftWith(g Glue) core.Lift {
 // Mark is d with each of its clauses spelled as one atom by g, its
 // builtins and ∃ as markers and its conjunction as g's (spelled), recording
 // g's language, and the post mode predicate when it holds an input
-// function, which a marker then spells. A clause g does not read back so,
+// function, which a marker then spells. A post holding an apply with hints
+// is that atom in an apply holding them, which a writer writes as the
+// edge's lines (keepHints). A clause g does not read back so,
 // one holding an atom of another language, is an *Error.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	l := g.Language()
 	// mark is f written; an error names place, where f stands.
 	mark := func(f clause.And, role core.Role, place string) (clause.And, error) {
 		out, err := WriteClause(g, f, role)
+		if err == nil && role == core.RolePost {
+			out, err = keepHints(out, f)
+		}
 		if err != nil {
 			text, perr := clause.Print(f)
 			if perr != nil {
@@ -106,6 +111,27 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	out.Ends = slices.Clone(d.Ends)
 	out.Language = &l
 	return &out, nil
+}
+
+// keepHints is marked, the one atom WriteClause made of post, in an apply
+// holding the keys and the hints of the apply post holds, at its top or in the body of
+// a next-state term (clause.HintedApplies), as it is when post holds none.
+// Two applies holding hints, which a composition gives, are not written
+// yet.
+func keepHints(marked, post clause.And) (clause.And, error) {
+	hinted := clause.HintedApplies(post)
+	switch len(hinted) {
+	case 0:
+		return marked, nil
+	case 1:
+		a, ok := marked.Conjuncts[0].(clause.Atom)
+		if len(marked.Conjuncts) != 1 || !ok {
+			return clause.And{}, fmt.Errorf("a post holding hints written as %#v, not one atom", marked)
+		}
+		h := hinted[0]
+		return clause.AndOf(clause.Apply{Post: a, Out: h.Out, Unchanged: h.Unchanged, Copies: h.Copies, Reads: h.Reads}), nil
+	}
+	return clause.And{}, fmt.Errorf("the hints of %d next-state functions on one edge are not written yet", len(hinted))
 }
 
 // Composing is how a composing tool reads its operands' clauses and writes
