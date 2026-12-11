@@ -770,9 +770,9 @@ instance put at a state holding variables, an entry read other than in
 a test and the terms `t.f` and `f(t)`, is refused by a `compile.ShapeError`
 naming it rather than interpreted; `@apply`, which the IR of #531 gives
 (`post_mode`), is written by S4 of #512, the walk not evaluating it
-either. The adapter of the walk (`explore.AdaptOpen` over
-`inprocess.Model`) no emitted model reads any more; the conformance
-suite still reads it in process until it is removed (#515, step 1.6).
+either. The adapter that presented the walk as a model
+(`explore.AdaptOpen` over `inprocess.Model`) is removed (#515, step
+1.6): every model a driver reads is emitted.
 
 The definitions and the atoms reach the types by a name the generator
 puts in their scope, `TypeValues("T")` in Go and `type_values("T")` in
@@ -794,7 +794,8 @@ transitioner is given (docs/COMPILED_MODEL.md, The model), so a field a
 guard's equality determines is drawn of the inputter as any other and
 the guard decides.
 
-Open question: when gocheck and `inprocess.Walk` are deleted.
+gocheck and `inprocess.Walk`, the walk of csdfirbmc go, are removed
+by step 1.8 of #515.
 
 The model is the labelled transition system of the diagram, given as
 three parts:
@@ -883,9 +884,8 @@ writes the files under a directory.
 In Go the model is one interface of every part, each further part a
 method a model having nothing of it answers empty; a new driver reads
 any model of the interface. The emitted package implements it, its
-control states and edges written as code of Go; the adapter presenting
-the walk of csdf/bmc/explore as a model of the interface is the
-transitional implementation above. The first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
+control states and edges written as code of Go, and is its only
+implementation. The first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
 JSON report; it takes the other options of the exploration as step 7 of
 Implementation order adds them, refusing each until then. The witness
 search, a second driver (Drivers), takes `--witness DIR` and writes
@@ -1177,7 +1177,7 @@ increments each a failing test first and one commit:
    shape against the conformance suite, an edge of a shape not yet
    written refused rather than interpreted; then the transitional
    adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
-   `diagram.json`) removed. The checks data and the types are written
+   `diagram.json`) removed (done, step 1.6 of #515). The checks data and the types are written
    as code (docs/COMPILED_MODEL.md, step 1.4 of #515). The process-wide
    types (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3).
    The same for csdfglue-python, with its `emit` and its driver.
@@ -1185,7 +1185,7 @@ increments each a failing test first and one commit:
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
    suite. `--stats` reports what csdfirbmc's does, the conjuncts of a
    guard evaluated among them, of a model that counts them as it is asked
-   (`model.Labels.Counting`, which `explore.Adapted` answers); a model counting nothing
+   (`model.Labels.Counting`, which the emitted model answers); a model counting nothing
    is refused with `--stats: the model counts nothing of what its edges
    take`. `--symmetry` stores a state by the representative of its
    renamings the model gives (`model.Labels.Symmetric`). A declaration
