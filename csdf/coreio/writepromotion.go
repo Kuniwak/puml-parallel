@@ -50,6 +50,9 @@ func ReadPromotionAsWritten(file string, source io.Reader) (WrittenPromotion, er
 	if r.p.PostMode, err = core.ResolvePostMode(recorded, nil); err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
+	if err := r.elaborate(tree); err != nil {
+		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
+	}
 	return WrittenPromotion{
 		p: r.p, declared: r.declared, types: r.types, aliases: r.aliases,
 		includes: r.includes, includeIn: r.includeIn, syncIDs: r.syncIDs, constrainIDs: r.constrainIDs,

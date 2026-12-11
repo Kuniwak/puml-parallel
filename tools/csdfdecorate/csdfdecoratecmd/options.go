@@ -97,10 +97,7 @@ Examples:
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
-		glue, err := toolglue.ValidateGlueOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdfdecoratecmd.NewParseOptionsFunc: %w", err)
-		}
+		glue := glueRaw.Glues
 		words, ok := decorate.WordsOf(*lang)
 		if !ok {
 			return nil, fmt.Errorf("csdfdecoratecmd.NewParseOptionsFunc: -lang %q: want en or ja", *lang)

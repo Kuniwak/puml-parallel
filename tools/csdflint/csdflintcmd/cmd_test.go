@@ -12,12 +12,13 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), goGlueEnv, "", filepath.Join("testdata", "clean.puml"))
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), glueEnv, "", filepath.Join("testdata", "clean.puml"))
 
 	// Assert
 	if exitStatus != 0 {
@@ -36,7 +37,7 @@ func TestNewMainFuncLeavesATauSelfTransitionToCsdflivelockfree(t *testing.T) {
 	path := filepath.Join("testdata", "selfloop.puml")
 
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), goGlueEnv, "", path)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), glueEnv, "", path)
 
 	// Assert: neither a warning nor a hint is a failure.
 	if exitStatus != 0 {
@@ -93,7 +94,7 @@ func TestNewMainFuncLintsEveryFileGiven(t *testing.T) {
 	selfLoop := filepath.Join("testdata", "observableloop.puml")
 
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), goGlueEnv, "", clean, selfLoop)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), glueEnv, "", clean, selfLoop)
 
 	// Assert
 	if exitStatus != 0 {
@@ -157,20 +158,13 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 	}
 }
 
-// pythonGlue is the reference glue as a command line csdflint runs from this
-// directory.
-func pythonGlue(t *testing.T) string {
-	t.Helper()
-	pythontest.Require(t)
-	return "sh -c 'cd ../../.. && exec python3 -E -s -B -m csdfbmc.python_glue'"
-}
-
 func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 	// Setup
 	path := filepath.Join("testdata", "atoms.puml")
 
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "python="+pythonGlue(t), path)
+	pythontest.Require(t)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", gluetest.Evaluator(glueEnv, "python"), path)
 
 	// Assert
 	if exitStatus != 1 {
@@ -268,7 +262,7 @@ func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
 	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.python_glue", filepath.Join("testdata", "atoms.puml")}, spy.New(t.Context()))
+	exitStatus := cmdFunc([]string{"-evaluator", gluetest.Evaluator(glueEnv, "python"), filepath.Join("testdata", "atoms.puml")}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 1 {
@@ -358,7 +352,7 @@ func TestNewMainFuncWritesThePostAndItsAnyValueAsTheDiagramSpellsThem(t *testing
 			// Setup: a diagram of the Go glue whose edge leaves n free.
 			cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = goGlueEnv
+			spy.Env = glueEnv
 			spy.Stdin = strings.NewReader(strings.Join([]string{
 				"@startuml",
 				"' CSDF-LANGUAGE go 2",
@@ -397,7 +391,7 @@ func TestNewMainFuncChecksTheAtomsThroughTheDefaultGlueOfTheLanguageRecorded(t *
 		WantStderr string
 	}{
 		"the default glue on the PATH": {
-			Env:        goGlueEnv,
+			Env:        glueEnv,
 			WantExit:   1,
 			WantStdout: "atom-not-in-language\tERROR\tThe post atom `$n' == 0` is not one the glue reads: is no post atom of the Go glue",
 		},
@@ -442,7 +436,8 @@ func TestNewMainFuncLintsEveryRepresentationOfADiagram(t *testing.T) {
 			path := filepath.Join("testdata", tc.fixture)
 
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "python="+pythonGlue(t), path)
+			pythontest.Require(t)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", gluetest.Evaluator(glueEnv, "python"), path)
 
 			// Assert
 			rows, err := lintreport.ReadTSV(strings.NewReader(spy.Stdout.String()))

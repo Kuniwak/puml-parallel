@@ -16,7 +16,7 @@ import (
 func TestServiceOfShowsEachConjunctWrittenBackAsTheDiagramSpellsIt(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 	lift, spell, end := toolglue.Spelling(gluelaunch.GivenGlues{}, spy.New(t.Context()))
 	t.Cleanup(func() {
 		if err := end(); err != nil {

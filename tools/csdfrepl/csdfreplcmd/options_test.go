@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
@@ -31,10 +32,10 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml"},
 		},
 		"a checks module and the glue csdfirbmc reads the clauses through": {
-			Args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue", "a.puml"},
+			Args: []string{"-checks", "c.py", "-evaluator", "python=csdfglue-python", "a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml",
-				Glue:    gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"},
-				Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue"}},
+				Glue:    gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": "csdfglue-python"}},
+				Checker: bmc.Checker{Checks: "c.py", Evaluators: glue.Lines{"python": "csdfglue-python"}}},
 		},
 	}
 
@@ -72,10 +73,10 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			Args: []string{"a.puml", "b.puml"},
 		},
 		"an environment, which csdfrepl does not take": {
-			Args: []string{"-checks", "c.py", "-evaluator-module", "g", "-env", "f=true", "a.puml"},
+			Args: []string{"-checks", "c.py", "-evaluator", "python=g", "-env", "f=true", "a.puml"},
 		},
 		"a seed, which csdfrepl does not take": {
-			Args: []string{"-checks", "c.py", "-evaluator-module", "g", "-seed", "1", "a.puml"},
+			Args: []string{"-checks", "c.py", "-evaluator", "python=g", "-seed", "1", "a.puml"},
 		},
 		"-diagram-json, which a promotion's expansion no longer needs": {
 			Args: []string{"-diagram-json", "e.json", "a.puml"},

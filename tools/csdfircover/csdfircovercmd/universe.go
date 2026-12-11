@@ -49,7 +49,7 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
              no edge for, "state refuses event", an event per shape
              spelled and sorted as csdfevents -fields spells them, then
              ✓ for a stable state with no end edge
-  guard      with a glue (-evaluator or -evaluator-module) answering
+  guard      with a glue (-evaluator) answering
              boundaries, each leaf of the truth structure of each conjunct
              of each guard, true and false, named "edge / conjunct <i> /
              <path> : true|false", edge as the edge criterion names it, i
@@ -76,7 +76,7 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdfpromote -format json d.puml | csdfircover universe > universe.jsonl
-  $ csdfircover universe -evaluator-module "csdfbmc.python_glue defs.py" d.json > universe.jsonl
+  $ csdfircover universe -evaluator 'python=csdfglue-python defs.py' d.json > universe.jsonl
 `)
 		}
 		var commonRawOpts tools.CommonRawOptions
@@ -96,10 +96,7 @@ Examples:
 		if commonOpts.Version {
 			return &universeOptions{Common: tools.CommonOptionsVersion}, nil
 		}
-		g, err := toolglue.ValidateGlueOptions(&glueRawOpts)
-		if err != nil {
-			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate glue options failed: %w", err)
-		}
+		g := glueRawOpts.Glues
 		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate arguments failed: %w", err)

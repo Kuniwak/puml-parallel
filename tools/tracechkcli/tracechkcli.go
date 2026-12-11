@@ -49,7 +49,6 @@ func Declare(flags *flag.FlagSet) *RawOptions {
 	toolinput.DeclareTraceListOption(flags, &raw.traceList)
 	tools.DeclareCommonOptions(flags, &raw.common)
 	toolglue.DeclareLiftOptions(flags, &raw.glue)
-	toolglue.DeclarePythonOption(flags, &raw.glue.Python)
 	return raw
 }
 

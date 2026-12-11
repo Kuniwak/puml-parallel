@@ -1,6 +1,7 @@
 package gluelaunch
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -38,13 +39,25 @@ func NewSymmetryJudge(given GivenGlues, raw []byte, data *checks.Data, env func(
 
 // Judge is what judging the declaration finds of d. What the glue cannot
 // be asked, a glue not found or not answering a question, is a finding
-// unjudged of that question (explore.UnansweredError).
+// unjudged of that question (explore.UnansweredError); the values of the
+// types, which only the glue gives (Lazy.Types), unanswered leave the
+// whole declaration unjudged.
 func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
-	c, err := s.data.Glue()
+	if len(s.data.Symmetric) == 0 {
+		return nil, nil
+	}
+	g := s.glueOf(d.Language)
+	var raw json.RawMessage
+	if len(s.data.Types) > 0 {
+		var err error
+		if raw, err = g.Types(); err != nil {
+			return []symmetry.Finding{{Why: fmt.Sprintf("the values of the types: no glue gives them: %v", err), Unjudged: true}}, nil
+		}
+	}
+	c, err := s.data.GlueGiven(func() (json.RawMessage, error) { return raw, nil })
 	if err != nil {
 		return nil, err
 	}
-	g := s.glueOf(d.Language)
 	asking := func(op glue.Op) error {
 		client, err := g.Client()
 		if err != nil {
@@ -68,7 +81,7 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 		return g.ModuleSymmetric(names, maps, h, groups)
 	}
 	answers := explore.Symmetry{TellsApart: tellsApart, ModuleTellsApart: module, EnvironmentTellsApart: explore.ReadsNoBody}
-	if len(s.data.Functions()) == 0 {
+	if len(s.data.Code()) == 0 {
 		answers.ModuleTellsApart = explore.NoCodeTellsApart
 	}
 	return explore.JudgeSymmetry(d, c, startedSide{Lazy: g, asking: asking}, answers)

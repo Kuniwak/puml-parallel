@@ -71,12 +71,27 @@ func ReadPromotionTree(file string, tree *cst.SyntaxTree, lift Lift, given *core
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
 	r.p.PostMode = mode
-	if mode == core.PostModeNextStateFunc {
-		if err := ElaborateController(&r.p, csdf.StartLine(tree.Body)); err != nil {
-			return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
-		}
+	if err := r.elaborate(tree); err != nil {
+		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
 	return r.p, nil
+}
+
+// elaborate turns each post of the controller r read from tree into the
+// apply it means, the hint lines bound to its edge in it, when the
+// promotion is in next-state-func mode (ElaborateController); in
+// predicate mode a hint line is refused (Hinted.InPredicates).
+func (r *promotionReader) elaborate(tree *cst.SyntaxTree) error {
+	hints, err := csdf.EdgeHints(tree.Body)
+	if err != nil {
+		return err
+	}
+	start := csdf.StartLine(tree.Body)
+	hinted := r.hinted(hints[start], hints)
+	if r.p.PostMode != core.PostModeNextStateFunc {
+		return hinted.InPredicates()
+	}
+	return ElaborateController(&r.p, start, hinted)
 }
 
 // readPromotion reads tree, read from file, as ReadPromotionTree does,
@@ -206,7 +221,7 @@ func (r *promotionReader) body(es []cst.Element) error {
 
 func (r *promotionReader) element(e cst.Element) error {
 	switch e := e.(type) {
-	case *cst.CommentSyntax, *cst.IgnoreSyntax, *cst.ObserveSyntax, *cst.UnchangedSyntax, *cst.CopiesSyntax, *cst.LintDisableSyntax:
+	case *cst.CommentSyntax, *cst.IgnoreSyntax, *cst.ObserveSyntax, *cst.UnchangedSyntax, *cst.CopiesSyntax, *cst.ReadsSyntax, *cst.LintDisableSyntax:
 		return nil
 	case *cst.InputsSyntax:
 		return r.inputs(e)
@@ -558,6 +573,17 @@ func (r *promotionReader) edge(s *cst.EdgeSyntax) error {
 	r.p.Edges = append(r.p.Edges, e)
 	r.edgeAt = append(r.edgeAt, r.lineNo)
 	return nil
+}
+
+// hinted are init, the start edge's hints, and the hints of the
+// controller's edges among hints, by the line of each edge
+// (csdf.EdgeHints).
+func (r *promotionReader) hinted(init csdf.Hints, hints map[int]csdf.Hints) Hinted {
+	h := Hinted{Init: init}
+	for _, line := range r.edgeAt {
+		h.Edges = append(h.Edges, hints[line])
+	}
+	return h
 }
 
 // mode is the global state being read, or "" before it.

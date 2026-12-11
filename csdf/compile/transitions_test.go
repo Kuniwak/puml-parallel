@@ -120,9 +120,20 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 			`Independent: core.Independence{"running": {"lamps": {0: "l", 1: "l", 2: "l"}}},`,
 		}},
 		"the symmetry --symmetry renames by": {diagram: "symmetry", change: func(d *core.Diagram) {
-			d.Annotations = map[string]json.RawMessage{"csdfirsym": json.RawMessage(`{"symmetry":{"groups":[["l0","l1","l2"]],"names":["lamps"],"fields":[],"maps":["lamps"]}}`)}
+			d.Annotations = map[string]json.RawMessage{"csdfirbmcshrink": json.RawMessage(`{"symmetry":{"groups":[["l0","l1","l2"]],"names":["lamps"],"fields":[],"maps":["lamps"]}}`)}
 		}, want: []string{
 			`Symmetry: &core.Symmetry{Groups: [][]string{{"l0", "l1", "l2"}}, Names: []string{"lamps"}, Fields: []string{}, Maps: []string{"lamps"}},`,
+		}},
+		"an instance put at a state holding variables, its field given": {diagram: "candidates", usesDefs: true, change: func(d *core.Diagram) {
+			holdingN(d)
+			d.Edges[0].Post.Conjuncts = append(d.Edges[0].Post.Conjuncts, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{boxField("n"), clause.Lit{Text: "1"}}})
+		}, want: []string{
+			"for range chosen {",
+			`frame0, err := builtins.Frame(vars[0], []*value.Value{fields[0]}, []*value.Value{value.Rec("empty", value.Map(value.Entry{Key: value.String("n"), Val: value.Int(1)}))})`,
+		}},
+		"an instance put at a state holding variables, its field chosen": {diagram: "candidates", usesDefs: true, change: holdingN, want: []string{
+			"for _, choice := range chosen {",
+			`value.Rec("empty", value.Map(value.Entry{Key: value.String("n"), Val: choice[0]}))`,
 		}},
 		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
@@ -175,9 +186,9 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 			ShapeError{Where: "the start edge", Drawn: drawn(12), Shape: "∃"}},
 		"@hide": {"", func(d *core.Diagram) { d.Edges[1].Guard = and(clause.Builtin{Op: "hide"}) },
 			ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "@hide"}},
-		"an entry of a map other than in a test": {"", func(d *core.Diagram) {
-			d.Edges[1].Post = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Index{Map: n, Key: n}}})
-		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the entry of a map, m[k], other than in a test"}},
+		"an entry of a map read by a @frame": {"", func(d *core.Diagram) {
+			d.Edges[1].Post = and(clause.Builtin{Op: clause.OpFrame, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Index{Map: n, Key: n}, n}})
+		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the entry of a map, m[k], read other than by a test, a value of a post or the inputs of an input function"}},
 		"edges of one channel out of one state receiving other fields": {"", func(d *core.Diagram) {
 			d.Channels = map[string][]types.Type{"inc": {d.Types["n"]}}
 			d.Edges[0].Event.Fields = []core.Field{{Name: "x"}}
@@ -196,13 +207,11 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 			ShapeError{Where: "the edge 0", Drawn: box, Shape: "an instance put at one of several states"}},
 		"an entry @frame opens left unconstrained": {"candidates", func(d *core.Diagram) { clear(d, frame) },
 			ShapeError{Where: "the edge 0", Drawn: box, Shape: "an entry of boxes' its @frame opens, neither put at a state by @at nor removed by @notin"}},
-		"an instance put at a state holding variables": {"candidates", func(d *core.Diagram) { d.Families[0].Vars["empty"] = []string{"n"} },
-			ShapeError{Where: "the edge 0", Drawn: box, Shape: "an instance put at a state holding variables"}},
 		"a post's atom giving the map of a family": {"", func(d *core.Diagram) { d.Families = []core.FamilyStates{{Map: "n"}} },
 			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "a post's atom giving the map of a family"}},
-		"the field of a record": {"", func(d *core.Diagram) {
-			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Field{Of: n, Name: "f"}, n}})
-		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the field of a record, t.f"}},
+		"the field of a record read by a @frame": {"", func(d *core.Diagram) {
+			d.Edges[1].Post = and(clause.Builtin{Op: clause.OpFrame, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Field{Of: n, Name: "f"}, n}})
+		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the field of a record, t.f, read other than by a test, a value of a post or the inputs of an input function"}},
 		"a sent field of no variable": {"", func(d *core.Diagram) { d.Edges[1].Event.Fields = []core.Field{{Name: "x", Send: true}} },
 			ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the sent field x, which names no variable of counting"}},
 	}
@@ -282,6 +291,49 @@ const endingFile = "csdf/bmc/conformance/testdata/ending/diagram.puml"
 func drawn(line int) []core.Position { return core.DrawnAt(endingFile, line) }
 
 func and(cs ...clause.Formula) clause.And { return clause.And{Conjuncts: cs} }
+
+// holdingN is d, of testdata/candidates, with an empty box holding n, an
+// integer.
+func holdingN(d *core.Diagram) {
+	d.Families[0].Vars["empty"] = []string{"n"}
+	d.Families[0].Types = map[string]types.Type{"n": types.Named("N")}
+}
+
+// boxField is the field name of the box b after the step.
+func boxField(name string) clause.Field {
+	return clause.Field{Of: clause.Index{Map: clause.Free{Name: "boxes", Primed: true}, Key: clause.Free{Name: "b"}}, Name: name}
+}
+
+func TestWriteTransitionsRefusesAnInstanceGivenOtherFieldsThanItsStateHolds(t *testing.T) {
+	tests := map[string]struct {
+		change func(d *core.Diagram)
+		want   string
+	}{
+		"a field its state does not hold": {func(d *core.Diagram) {
+			holdingN(d)
+			d.Edges[0].Post.Conjuncts = append(d.Edges[0].Post.Conjuncts, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{boxField("m"), clause.Lit{Text: "1"}}})
+		}, "the edge 0 (local/BOX.puml:L8): the post gives boxes'[…].m, but the instance it puts at a state holds only n"},
+		"a field of no type": {func(d *core.Diagram) {
+			holdingN(d)
+			d.Families[0].Types = nil
+		}, "the edge 0 (local/BOX.puml:L8): the variable n of an instance of boxes has no type"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, atoms := caseDiagram(t, "candidates")
+			tc.change(d)
+
+			// Execute
+			_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+
+			// Assert
+			if err == nil || err.Error() != tc.want {
+				t.Errorf("writeTransitions error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
 
 func TestWriteTransitionsRefusesAnInstancePutAtAStateItCannotBeAt(t *testing.T) {
 	boxesAfter := clause.Free{Name: "boxes", Primed: true}

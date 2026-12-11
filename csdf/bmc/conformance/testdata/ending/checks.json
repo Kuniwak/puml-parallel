@@ -1,10 +1,10 @@
 {
-  "csdf-checks": 1,
+  "csdf-checks": 2,
   "types": {
-    "Count": {"values": [0, 1, 2]}
+    "Count": "CountValues"
   },
   "ghosts": [
-    {"name": "steps", "initial": 0, "updates": {"inc": "AddStep"}}
+    {"name": "steps", "initial": "Zero", "updates": {"inc": "AddStep"}}
   ],
   "invariants": [
     {"name": "steps = n", "holds": "StepsCounted"},

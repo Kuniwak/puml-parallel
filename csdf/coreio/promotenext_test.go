@@ -302,7 +302,7 @@ func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
 			e.Post = one(tt.term)
 
 			// Execute
-			got, err := coreio.ElaborateTerm(families, tt.term, e)
+			got, err := coreio.ElaborateTerm(families, tt.term, e, csdf.Hints{})
 
 			// Assert
 			if tt.wantErr != "" {
@@ -334,7 +334,7 @@ func TestElaborateControllerBindsTheKeysToTheVariablesOfItsTargetMode(t *testing
 		}}
 
 	// Execute
-	err := coreio.ElaborateController(&p, 4)
+	err := coreio.ElaborateController(&p, 4, coreio.Unhinted(p.Edges))
 
 	// Assert
 	if err != nil {
@@ -389,5 +389,46 @@ func TestLowerAuthoredResolvingReadsInThePostModeGivenOrRecorded(t *testing.T) {
 				t.Errorf("LowerAuthoredResolving() = %v, error %q; want %v, error %q", gotMode, gotErr, tt.wantMode, tt.wantErr)
 			}
 		})
+	}
+}
+
+// The hints of a local edge and of a controller's edge are kept through
+// promotion, written as the lines of the edge whose post holds them, and
+// read back into the apply they were in (docs/NEXT_STATE_FUNCTIONS.md,
+// unchanged and copies).
+func TestWrittenExpansionKeepsTheHintsOfEachEdge(t *testing.T) {
+	// Setup
+	local := strings.Replace(reportingStock, "free --> free : ARRIVE", "' CSDF-HINT-READS n: $n\nfree --> free : ARRIVE", 1)
+	local = strings.Replace(local, "free --> free : REPORT", "' CSDF-HINT-UNCHANGED n\nfree --> free : REPORT", 1)
+	global := strings.Replace(goStocks, "running --> running : TICK", "' CSDF-HINT-READS c:\nrunning --> running : TICK", 1)
+	d, _, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(global), coreio.SourcesIncluder(map[string]string{"S.puml": local}), coreio.NoLift)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	text, err := composition.Expansion{Read: d}.PUML(rendering.ComposingWith(gomarkers.Glue{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	for _, want := range []string{"' CSDF-HINT-READS n: $n\n", "' CSDF-HINT-UNCHANGED n\n", "' CSDF-HINT-READS c:\n"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("Write = %s, want it to hold %q", text, want)
+		}
+	}
+	tree, err := csdf.Parse("test.puml", strings.NewReader(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(gomarkers.Glue{}), core.AllPostModes)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, text)
+	}
+	for _, e := range d.Edges {
+		if diff := cmp.Diff(e.Post, postOf(t, got, e.Event.Channel)); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", e.Event.Channel, diff)
+		}
 	}
 }

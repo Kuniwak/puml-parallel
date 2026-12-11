@@ -1,7 +1,7 @@
 // Package por is the partial-order reduction of a driver's --por: at a
 // state, the transitions of one instance of an independent map in place
 // of every one, chosen as the walk goes, of the independence the pass
-// csdfirpor computes ahead of it (model.Labels.Independent;
+// csdfirbmcshrink -por computes ahead of it (model.Labels.Independent;
 // csdfbmc/por.py, csdf/bmc/explore's partialOrder).
 package por
 

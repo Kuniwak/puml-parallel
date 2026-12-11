@@ -51,9 +51,9 @@ Open, outside this record:
   of the Increments removes `post-leaves-variable-free` and rewrites
   `self-transition-repeatable`'s.
 
-The composing tools take a glue as csdflint does, by `-evaluator LANG=CMD` or
-`-evaluator-module MODULE` (with `-python`), the Go glue being the command
-csdfglue-go. Given one, a tool lifts every clause of its operands before
+The composing tools take a glue as csdflint does, by `-evaluator LANG=CMD`,
+the Go glue being the command csdfglue-go and the Python glue
+csdfglue-python. Given one, a tool lifts every clause of its operands before
 it checks the names they read, so an author-written `exists` marker binds
 its name; it refuses with exit 2 an operand recording another language, a
 glue providing no `rendering`, and a marker it cannot lift; and it writes
@@ -392,8 +392,8 @@ is not read.
 Reference natural-language glues for Japanese and English ship with the
 tools, as the commands `csdfglue-ja` and `csdfglue-en`, written in Go
 (csdf/bmc/nlglue), which the composing tools take by `-evaluator`; the
-Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`, taken by
-`-evaluator-module`, answers alike, byte for byte. Their templates are
+Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`, run by
+csdfirbmc, answers alike, byte for byte. Their templates are
 the construct table's `templates` (csdfbmc/constructs/constructs.json), and
 their punctuation csdfbmc/constructs/languages.json.
 
@@ -781,7 +781,8 @@ holes as its reads, nothing determined.
   diagrams it reads before it reads them: csdfcompplantuml, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
   csdfreplweb, csdftracechk, csdftracesamp, csdfrefusals and csdftranstable. A diagram is lifted by
-  the glue of its language `-evaluator` or `-evaluator-module` names,
+  the glue of its language `-evaluator` names (csdfreplweb's checker also
+  `-evaluator-module`, until step 8),
   else by `csdfglue-LANG` on the PATH, such as `csdfglue-go`, started only when such a diagram is met and
   asked for `rendering` then; without one the tool exits 2, naming the
   language. csdfreplweb lifts the diagram when it builds the page, through
@@ -789,8 +790,10 @@ holes as its reads, nothing determined.
   carries the clauses lifted, their conjuncts with them, in the order the
   reading asks for them, with which the browser reads and shows the
   diagram, so the browser needs no glue. A prose version given by `-prose LANG=FILE` is
-  lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
-  names for LANG, such as `csdfglue-LANG`, so that its constructs
+  lifted through the glue of the language it records, as every diagram is
+  (csdftutor), or by csdfreplweb, until step 8, through the glue
+  `-prose-evaluator` or `-prose-evaluator-module` names for LANG, such as
+  `csdfglue-LANG`, so that its constructs
   are shown as such. Until the major release, no tool chooses a glue of
   its own, and a diagram recording no language holds no
   marker: a tool given a glue reads it through that glue, which may split
@@ -904,7 +907,9 @@ there is no file-wide form.
 The rest of the line after the rule is the reason, which the directive
 requires and no tool interprets: it records why the finding is no fault.
 Several rules are disabled on one edge by a run of consecutive directive
-lines, one rule each, all of which apply to the edge right after the run:
+lines, one rule each, all of which apply to the edge right after the run,
+which may hold the edge's hint lines too (docs/NEXT_STATE_FUNCTIONS.md,
+`unchanged` and `copies`):
 
 ```
 ' CSDF-LINT-DISABLE RULE1 REASON1
@@ -1131,7 +1136,8 @@ the behaviour it prepares:
    - Done: csdfrepld takes its glue by the set, as csdfrepl does, for
      every session; csdfreplweb keeps the checker options;
    - Done: the `-python` of csdfrefinement and csdflivelockfree is
-     declared with the lift options, for `-evaluator-module`; the prover
+     declared with the lift options, for `-evaluator-module`, both since
+     removed (docs/GLUE_COMMANDS.md, step 9); the prover
      options' `-prover-module` went with csdfbmc.prover_glue.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
    tree reading it, then csdflint skipping a disabled rule on the next

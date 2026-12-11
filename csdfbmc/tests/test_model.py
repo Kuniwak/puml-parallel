@@ -15,20 +15,20 @@ ROOT = Path(__file__).resolve().parents[2]
 class DiagramTest(unittest.TestCase):
     def test_reads_the_variables_a_pass_removed_from_its_annotation(self):
         # Setup
-        doc = {**diagram({"s0": ["n"]}, "s0"), "annotations": {"csdfircone": {"removed": ["k"]}, "other": {"x": 1}}}
+        doc = {**diagram({"s0": ["n"]}, "s0"), "annotations": {"csdfirbmcshrink": {"removed": ["k"]}, "other": {"x": 1}}}
 
         # Execute
         d = Diagram.from_json(doc)
 
         # Assert
-        self.assertEqual({"csdfircone": ["k"]}, d.removed())
+        self.assertEqual({"csdfirbmcshrink": ["k"]}, d.removed())
 
     def test_reads_the_independence_a_pass_annotates(self):
         tests = {
-            "a pass's": ({"csdfirpor": {"independent": {"open": {"tickets": {"0": "id", "3": "id"}}}}},
+            "a pass's": ({"csdfirbmcshrink": {"independent": {"open": {"tickets": {"0": "id", "3": "id"}}}}},
                          {"open": {"tickets": {0: "id", 3: "id"}}}),
-            "a pass finding none": ({"csdfirpor": {"independent": {}}}, {}),
-            "none": ({"csdfircone": {"removed": []}}, None),
+            "a pass finding none": ({"csdfirbmcshrink": {"independent": {}}}, {}),
+            "none": ({"csdfirbmcshrink": {"removed": []}}, None),
         }
         for name, (annotations, want) in tests.items():
             with self.subTest(name):

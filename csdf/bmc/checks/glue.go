@@ -1,6 +1,8 @@
 package checks
 
 import (
+	"encoding/json"
+	"fmt"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -244,11 +246,12 @@ func (m Module) GhostNames() []string {
 }
 
 // Glue is what the protocol's checks answer gives of the data d's types,
-// symmetric types and environment, read with no function of DEFS: what a
-// pass judging SYMMETRIC (csdfirsym) reads of the data; no ghost or
-// invariant, whose reads only the glue tells.
-func (d *Data) Glue() (glue.Checks, error) {
-	out, err := Module{Types: d.Types, Symmetric: d.Symmetric}.Glue()
+// symmetric types and environment, the types as the glue gives them
+// (ReadDomains of its answer): what a pass judging SYMMETRIC (csdfirbmcshrink -symmetry)
+// reads of the data; no ghost or invariant, whose reads only the glue
+// tells.
+func (d *Data) Glue(types map[string]Domain) (glue.Checks, error) {
+	out, err := Module{Types: types, Symmetric: d.Symmetric}.Glue()
 	if err != nil {
 		return glue.Checks{}, err
 	}
@@ -256,4 +259,43 @@ func (d *Data) Glue() (glue.Checks, error) {
 		out.Environment[fn] = glue.Given{Truth: g.Truth, Function: g.Decide != "" || g.Apply != ""}
 	}
 	return out, nil
+}
+
+// GlueGiven is Glue of the types given gives (TypesGiven), asked only of
+// data declaring a type.
+func (d *Data) GlueGiven(given func() (json.RawMessage, error)) (glue.Checks, error) {
+	types, err := d.TypesGiven(given)
+	if err != nil {
+		return glue.Checks{}, err
+	}
+	return d.Glue(types)
+}
+
+// Values are the functions of d's DEFS giving values, its types and its
+// ghosts' initial values, as the glue's answer to checks carrying d
+// (glue.Client.ChecksCode) gives them: what a model of d asks of the DEFS
+// besides code. An answer that does not read, or lacks a ghost of d, is
+// refused.
+func (d *Data) Values(answer glue.DataChecks) (Functions, error) {
+	domains, err := ReadDomains(answer.Types)
+	if err != nil {
+		return nil, err
+	}
+	fs := Functions{}
+	for name, f := range d.Types {
+		domain, ok := domains[name]
+		if !ok {
+			return nil, fmt.Errorf("the glue's checks answer gives no type %s", name)
+		}
+		fs[f] = Function{Domain: func() Domain { return domain }}
+	}
+	for _, g := range d.Ghosts {
+		i := slices.IndexFunc(answer.Ghosts, func(a glue.Ghost) bool { return a.Name == g.Name })
+		if i < 0 {
+			return nil, fmt.Errorf("the glue's checks answer gives no initial value of the ghost %s", g.Name)
+		}
+		initial := answer.Ghosts[i].Initial
+		fs[g.Initial] = Function{Value: func(...*value.Value) *value.Value { return initial }}
+	}
+	return fs, nil
 }

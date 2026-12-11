@@ -1,6 +1,6 @@
 // Package symmetry is the symmetry reduction of a walk or a driver: the
 // representative of the renamings of a state by the IDs of the symmetric
-// types, once what may hold an ID is judged (explore, csdfirsym).
+// types, once what may hold an ID is judged (explore, csdfirbmcshrink -symmetry).
 package symmetry
 
 import (

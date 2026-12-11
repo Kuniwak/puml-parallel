@@ -33,8 +33,11 @@ writes its own language's model by `emit` (docs/GLUE_COMMANDS.md,
 Emitted models; #515 step 1.5, #600, which writes the transitions as Go
 code and refuses an unhandled shape by name).
 
-The obligation tools read `types` of the checks data to define a type
-of the skeleton, the samples BMC walks among them.
+The obligation tools read `types` of checks data of `csdf-checks` 1 to
+define a type of the skeleton, the samples BMC walks among them; a BMC
+reads checks data of version 2, whose types and ghosts' initial values
+are functions of the glue's DEFS (docs/GLUE_COMMANDS.md, Checks data and
+checks code; #606).
 
 CONTRIBUTING.md puts Consistency first: a proof glue is a glue as any
 other, answering the requests every glue answers, and a prover is added
@@ -100,7 +103,7 @@ state today.
 
 A type of the model is defined by DEFS, written as the prover writes a
 type (`datatype`, `inductive`), never from the checks data and never
-from a BMC sample (#606 moves type definitions, samples and ghosts'
+from a BMC sample (#606 moved type definitions, samples and ghosts'
 initial values into each language's DEFS). A proof glue's DEFS need give
 no sample; a value the glue needs and DEFS does not give is refused when
 asked.
