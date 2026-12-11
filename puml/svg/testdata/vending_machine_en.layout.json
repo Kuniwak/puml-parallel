@@ -14,7 +14,7 @@
    "class": "entity",
    "id": "ent0001",
    "name": "vmIdle",
-   "line": 3,
+   "line": 4,
    "box": {
     "x": 432.37,
     "y": 118.9,
@@ -74,7 +74,7 @@
    "class": "entity",
    "id": "ent0002",
    "name": "vmCoinsInserted",
-   "line": 5,
+   "line": 6,
    "box": {
     "x": 155.66,
     "y": 368.16,
@@ -151,7 +151,7 @@
    "class": "entity",
    "id": "ent0003",
    "name": "vmWaitingChoosing",
-   "line": 8,
+   "line": 9,
    "box": {
     "x": 145.44,
     "y": 692.26,
@@ -228,7 +228,7 @@
    "class": "entity",
    "id": "ent0004",
    "name": "vmDropping",
-   "line": 11,
+   "line": 12,
    "box": {
     "x": 417.45,
     "y": 971.26,
@@ -327,7 +327,7 @@
    "id": "lnk0001",
    "from": "ent0005",
    "to": "ent0001",
-   "line": 15,
+   "line": 16,
    "box": {
     "x": 524.41,
     "y": 30,
@@ -436,7 +436,7 @@
    "id": "lnk0002",
    "from": "ent0001",
    "to": "ent0001",
-   "line": 17,
+   "line": 18,
    "box": {
     "x": 616.44,
     "y": 128.35,
@@ -569,7 +569,7 @@
    "id": "lnk0003",
    "from": "ent0001",
    "to": "ent0002",
-   "line": 18,
+   "line": 19,
    "box": {
     "x": 331.74,
     "y": 176.7,
@@ -761,7 +761,7 @@
    "id": "lnk0004",
    "from": "ent0002",
    "to": "ent0003",
-   "line": 19,
+   "line": 20,
    "box": {
     "x": 12,
     "y": 441.56,
@@ -953,7 +953,7 @@
    "id": "lnk0005",
    "from": "ent0003",
    "to": "ent0002",
-   "line": 20,
+   "line": 21,
    "box": {
     "x": 321.52,
     "y": 450.56,
@@ -1160,7 +1160,7 @@
    "id": "lnk0006",
    "from": "ent0003",
    "to": "ent0004",
-   "line": 21,
+   "line": 22,
    "box": {
     "x": 321.52,
     "y": 765.66,
@@ -1389,7 +1389,7 @@
    "id": "lnk0007",
    "from": "ent0004",
    "to": "ent0001",
-   "line": 22,
+   "line": 23,
    "box": {
     "x": 593.52,
     "y": 185.7,
@@ -1667,7 +1667,7 @@
   {
    "class": "note",
    "id": "note0001",
-   "line": 24,
+   "line": 25,
    "box": {
     "x": 1131.96,
     "y": 12,

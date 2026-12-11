@@ -1,4 +1,4 @@
-# trace.tsv: REQUIREMENT FAILS
+# trace.json: REQUIREMENT FAILS
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool

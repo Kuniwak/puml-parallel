@@ -1,4 +1,5 @@
 @startuml ATTEMPT
+' CSDF-LANGUAGE ja 2
 ' One attempt at a job. A stuck attempt is replaced by a new one that asks a
 ' higher priority, so the family can grow without bound; whether it stops is not a
 ' property of any one step, which is why the global diagram states it as an

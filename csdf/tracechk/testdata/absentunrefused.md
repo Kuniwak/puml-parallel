@@ -1,4 +1,4 @@
-# trace.tsv: ABSENT
+# trace.json: ABSENT
 
 After `p` (1 of 1 events) the diagram may be in B.
 Each has a `tau` edge or an edge for some of `q` with no guard

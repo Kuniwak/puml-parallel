@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "refusals": [
+    {"after":0,"events":["serveCoffee","serveTea"]}
+  ],
+  "steps": []
+}

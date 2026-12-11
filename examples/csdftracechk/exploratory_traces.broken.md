@@ -1,4 +1,4 @@
-# broken_traces/t000001.tsv: ACCEPTED when every guard is true
+# broken_traces/t000001.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
@@ -33,7 +33,7 @@ only if its obligation holds. HOLDS settles that the trace and each refusal
 are; FAILS settles that one is not only for the listed paths, since paths
 going round a `tau` cycle are not listed.
 
-# broken_traces/t000002.tsv: ACCEPTED when every guard is true
+# broken_traces/t000002.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
@@ -70,7 +70,7 @@ only if its obligation holds. HOLDS settles that the trace and each refusal
 are; FAILS settles that one is not only for the listed paths, since paths
 going round a `tau` cycle are not listed.
 
-# broken_traces/t000003.tsv: REJECTED
+# broken_traces/t000003.json: REJECTED
 
 After `coin` (1 of 2 events) the diagram may be in coffee, paid, tea.
 None of them has an edge for `coin`, so no run of the diagram performs the trace
@@ -79,7 +79,7 @@ guard only removes runs, so it is none whatever the clauses.
 
 - visible events enabled at these states: `serveCoffee`, `serveTea`
 
-# broken_traces/t000004.tsv: ACCEPTED when every guard is true
+# broken_traces/t000004.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
@@ -120,7 +120,7 @@ only if its obligation holds. HOLDS settles that the trace and each refusal
 are; FAILS settles that one is not only for the listed paths, since paths
 going round a `tau` cycle are not listed.
 
-# broken_traces/t000005.tsv: REJECTED
+# broken_traces/t000005.json: REJECTED
 
 After `coin` (1 of 3 events) the diagram may be in coffee, paid, tea.
 None of them has an edge for `coin`, so no run of the diagram performs the trace
@@ -129,7 +129,7 @@ guard only removes runs, so it is none whatever the clauses.
 
 - visible events enabled at these states: `serveCoffee`, `serveTea`
 
-# broken_traces/t000006.tsv: ACCEPTED when every guard is true
+# broken_traces/t000006.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool

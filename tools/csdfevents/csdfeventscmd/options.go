@@ -52,7 +52,7 @@ of every file is on, or with -fields an event of a shape some edge of every
 file has.
 
 With -fields, -format tsv writes a header "event" and one entry per row, as
-CSV with a tab delimiter: the event column of a trace TSV. -format tsv
+CSV with a tab delimiter: the event list -alphabet-tsv reads. -format tsv
 without -fields is an error.
 
 Options:

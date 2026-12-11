@@ -107,7 +107,7 @@ func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t 
 		"a bound not positive":                  {args: []string{"--max-states", "0"}, model: chain, wantStatus: 2, wantStderr: "--max-states 0 is not positive\n"},
 		"no jobs":                               {args: []string{"--jobs", "0"}, model: chain, wantStatus: 2, wantStderr: "--jobs 0 is not positive\n"},
 		"a diagram":                             {args: []string{"d.json"}, model: chain, wantStatus: 2, wantStderr: "the model carries its diagram; \"d.json\" is not taken\n"},
-		"the witness search into a new directory":       {args: []string{"--witness", witnessed}, model: labelled, wantStatus: 0, wantStdout: "path\n" + filepath.Join(witnessed, "start.tsv") + "\n"},
+		"the witness search into a new directory":       {args: []string{"--witness", witnessed}, model: labelled, wantStatus: 0, wantStdout: "path\n" + filepath.Join(witnessed, "start.json") + "\n"},
 		"the witness search, a directory not empty":     {args: []string{"--witness", full}, model: labelled, wantStatus: 2, wantStderr: "--witness: " + full + " is not empty; give a directory new or empty\n"},
 		"the witness search, no directory":              {args: []string{"--witness", ""}, model: labelled, wantStatus: 2, wantStderr: "--witness: no directory given\n"},
 		"the witness search, the report's --json":       {args: []string{"--witness", fresh(), "--json"}, model: labelled, wantStatus: 2, wantStderr: "--json: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it\n"},

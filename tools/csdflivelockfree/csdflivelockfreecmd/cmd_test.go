@@ -36,10 +36,12 @@ func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cl
 
 func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 	type testCase struct {
-		Args   []string
-		Stdin  string
-		GoGlue bool
-		Want   bool
+		Args  []string
+		Stdin string
+		// Glue says whether the case runs a glue, the diagram recording
+		// a language.
+		Glue bool
+		Want bool
 	}
 
 	testCases := map[string]testCase{
@@ -49,12 +51,13 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 		},
 		"a reachable tau self-loop is a candidate": {
 			Args: []string{"../../../examples/csdfparallel/user.puml"},
+			Glue: true,
 			Want: false,
 		},
 		"a tau self-loop whose guard is false is still a candidate, and exits 0": {
-			Stdin:  "@startuml\n' CSDF-LANGUAGE go 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdfbuiltin.Eq($n', $n')\na --> a : tau ; csdfbuiltin.Ne($n, $n) ; csdfbuiltin.Eq($n', $n)\n' CSDF-POST-MODE predicate\n@enduml\n",
-			GoGlue: true,
-			Want:   false,
+			Stdin: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdfbuiltin.Eq($n', $n')\na --> a : tau ; csdfbuiltin.Ne($n, $n) ; csdfbuiltin.Eq($n', $n)\n' CSDF-POST-MODE predicate\n@enduml\n",
+			Glue:  true,
+			Want:  false,
 		},
 		"standard input is a file": {
 			Stdin: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\ns0 --> s1 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
@@ -65,7 +68,7 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), toolsgluetest.EnvIfGoGlue(tc.GoGlue, glueEnv), tc.Stdin, tc.Args...)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), toolsgluetest.EnvIfGlue(tc.Glue, glueEnv), tc.Stdin, tc.Args...)
 
 			// Assert
 			if exitStatus != 0 || withoutDeprecations(spy.Stderr.String()) != "" {

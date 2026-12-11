@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload/scripttest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
@@ -27,14 +29,14 @@ const vendingMachine = "../../../examples/csdfparallel/vending_machine.puml"
 
 // fakeSVG is a drawing whose start edge is the one vending_machine.puml
 // reads on its 15th line.
-const fakeSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="link" data-entity-1="ent0009" data-entity-2="ent0001" data-source-line="14" id="lnk10"><path/></g></svg>`
+const fakeSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="link" data-entity-1="ent0009" data-entity-2="ent0001" data-source-line="15" id="lnk10"><path/></g></svg>`
 
 // fakeEngine gives an engine without building one (enginetest.Engine).
 func fakeEngine(*Options) engineload.Source { return enginetest.Engine() }
 
 func TestMainWritesThePageOfTheDiagram(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	var gotArgv []string
 	var gotDir, gotSource string
 	render := func(argv []string, dir string, source io.Reader) ([]byte, error) {
@@ -54,8 +56,9 @@ func TestMainWritesThePageOfTheDiagram(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff([]string{"plantuml", "-pipe", "-tsvg"}, gotArgv); diff != "" {
-		t.Errorf("argv mismatch (-want +got):\n%s", diff)
+	wantArgv := []string{"plantuml", "-pipe", "-tsvg"}
+	if !slices.Equal(wantArgv, gotArgv) {
+		t.Errorf("argv mismatch (-want +got):\n%s", cmp.Diff(wantArgv, gotArgv))
 	}
 	if gotDir != filepath.Dir(vendingMachine) || !strings.HasPrefix(gotSource, "@startuml") {
 		t.Errorf("render ran in %q on %q", gotDir, gotSource)
@@ -72,7 +75,7 @@ const fakePromotionSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="enti
 
 func TestMainHighlightsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte(fakePromotionSVG), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/MEMBERS.puml", RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}}
 
@@ -90,7 +93,7 @@ func TestMainHighlightsTheLocalDiagramsOfAPromotion(t *testing.T) {
 
 func TestMainCarriesTheIndexTheTableAndTheSourceOfTheDiagram(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte(fakeSVG), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}}
 
@@ -101,7 +104,7 @@ func TestMainCarriesTheIndexTheTableAndTheSourceOfTheDiagram(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(spy.Stdout.String(), `{"src":"vmIdle","dst":"vmCoinsInserted","event":"insert?coin","channel":"insert","line":18}`) {
+	if !strings.Contains(spy.Stdout.String(), `{"src":"vmIdle","dst":"vmCoinsInserted","event":"insert?coin","channel":"insert","line":19}`) {
 		t.Error("the page does not index the edge insert?coin")
 	}
 	if !strings.Contains(spy.Stdout.String(), `"text":"→ vmCoinsInserted","goto":"vmCoinsInserted"`) {
@@ -114,7 +117,7 @@ func TestMainCarriesTheIndexTheTableAndTheSourceOfTheDiagram(t *testing.T) {
 
 func TestMainRefusesADiagramItCannotRead(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte(fakeSVG), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, File: "no-such.puml", RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}}
 
@@ -151,7 +154,7 @@ func TestMainRefusesAPageWhoseEngineOrScriptsItCannotLoadSayingWhatToDo(t *testi
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			spy := cli.SpyProcInout()
+			spy := gluetest.Spy(glueEnv)
 			render := func([]string, string, io.Reader) ([]byte, error) { return []byte(fakeSVG), nil }
 			opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}}
 
@@ -189,7 +192,7 @@ var proseGlues = toolglue.ProseGlues{
 
 func TestMainCarriesTheCheckerAndTheFilesItNames(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	checker := bmc.Checker{Checks: printerDefs, EvaluatorModule: "csdfbmc.python_glue " + printerDefs}
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Checker: checker, Pyodide: "https://example.com/py/"}
@@ -212,7 +215,7 @@ func TestMainCarriesTheCheckerAndTheFilesItNames(t *testing.T) {
 
 func TestMainCarriesNoPythonWithoutAChecker(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide}
 
@@ -230,7 +233,7 @@ func TestMainCarriesNoPythonWithoutAChecker(t *testing.T) {
 
 func TestMainFailsOnAChecksModuleItCannotRead(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	checker := bmc.Checker{Checks: "no/such/checks.py", EvaluatorModule: "csdfbmc.python_glue"}
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Checker: checker, Pyodide: web.DefaultPyodide}
@@ -246,7 +249,7 @@ func TestMainFailsOnAChecksModuleItCannotRead(t *testing.T) {
 
 func TestMainCarriesTheShapes(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	shapes := filepath.Join(t.TempDir(), "shapes.json")
 	if err := os.WriteFile(shapes, []byte(`{"types": {"Nat": {"kind": "scalar", "numeric": true}}, "vars": {}}`), 0o644); err != nil {
@@ -268,7 +271,7 @@ func TestMainCarriesTheShapes(t *testing.T) {
 
 func TestMainRefusesShapesThatAreNoJSON(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	shapes := filepath.Join(t.TempDir(), "shapes.json")
 	if err := os.WriteFile(shapes, []byte(`{"types":`), 0o644); err != nil {
@@ -310,7 +313,7 @@ func writeProseAs(t *testing.T, name string, replacements ...string) string {
 
 func TestMainCarriesTheClausesOfTheProse(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	prose := writeProse(t, "$用紙' == INITIAL", "用紙は初期枚数")
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
@@ -329,7 +332,7 @@ func TestMainCarriesTheClausesOfTheProse(t *testing.T) {
 
 func TestMainRefusesAProseOfALanguageWithoutPhrases(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	prose := writeProse(t, "$用紙' == INITIAL", "用紙は初期枚数")
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide, Prose: map[string]string{"fr": prose}, ProseGlues: proseGlues}
@@ -345,7 +348,7 @@ func TestMainRefusesAProseOfALanguageWithoutPhrases(t *testing.T) {
 
 func TestMainRefusesAProseOfAnotherDiagram(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	prose := writeProse(t, "printing --> idle : 排紙", "printing --> printing : 排紙")
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
@@ -361,7 +364,7 @@ func TestMainRefusesAProseOfAnotherDiagram(t *testing.T) {
 
 func TestMainCarriesTheProseOfEachLanguageByTheLanguageGivenNotItsFileName(t *testing.T) {
 	// Setup: each file is named after the other language
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	en := writeProseAs(t, "printer_ja.puml", "$用紙' == INITIAL", "the tray holds the initial sheets")
 	ja := writeProseAs(t, "printer_en.puml", "$用紙' == INITIAL", "用紙は初期枚数")
@@ -385,7 +388,7 @@ const printerRetryGo = "../../../examples/csdfirbmc/printer_retry_go"
 
 func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	// Setup
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	// The build of the go command needs the environment of the test; the
 	// diagram's markers are read through the csdfglue-go built for it, ahead
 	// of any installed.
