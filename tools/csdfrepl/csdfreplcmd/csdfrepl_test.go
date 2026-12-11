@@ -757,6 +757,7 @@ func TestRunRefusesValuesNamingTheConjunctFalseByItsPlace(t *testing.T) {
 	path := writeDiagram(t, "@startuml\nstate \"a\" as a\na : x ; Nat\na : y ; Nat\n[*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($y', csdfbuiltin.Int(0))\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\n@enduml\n")
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[0, 1]\n"))
+	spy.Env = goGlueEnv
 
 	// Execute
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
