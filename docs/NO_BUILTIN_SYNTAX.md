@@ -16,7 +16,7 @@ the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 2,
 csdf/gomarkers) and its marker package (csdf/csdfbuiltin), and
-the Go walk, csdfirbmc go and the compiled checker reading markers into the
+csdfirbmc go next and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 2, reading version 1, csdf/bmc/nlglue and csdfbmc/nl_glue.py), their templates in the construct table
@@ -30,9 +30,10 @@ csdfrefinement lifting them through the glue -prover names. Not yet:
   package csdf/gomarkers, in-process (docs/GLUE_COMMANDS.md, step 8),
   where every tool asks csdfglue-go;
 - the sample test of a glue's evaluation of a marker (Soundness);
-- csdfirbmc and the Go walk reading the constructs that have no builtin
-  (`promote_inputs`, `join`, `promote`, `create`, `remove`), which
-  it refuses with exit 2;
+- csdfirbmc and the emitted models reading the constructs that have no
+  builtin (`promote_inputs`, `join`, `promote`, `create`, `remove`), which
+  csdfirbmc refuses with exit 2 and an emit refuses by its shape
+  (`compile.ShapeError`);
 - the 2026-12-04 revision from item 4 of the Implementation order, below;
 - the glue commands of docs/GLUE_COMMANDS.md, from the major release.
 
@@ -766,8 +767,8 @@ holes as its reads, nothing determined.
   construct the glue does not read back as written, such as an ∃ of hiding
   (until S5a of docs/NEXT_STATE_FUNCTIONS.md) around an atom of another language, is refused with exit 2, as the
   rewrite mode refuses it, saying to give the glue of the atoms' language.
-- **csdfirbmc and the Go walk** lift every atom when they read a model and
-  evaluate the tree as today.
+- **csdfirbmc and a glue's `emit`** lift every atom when they read a model,
+  csdfirbmc evaluating the tree and `emit` compiling it.
 - **csdflint** reads the structure and the names without a glue. The
   checks that read a construct (a literal compared by `eq` with a type
   excluding it, a view named by `at`, …) need a glue providing
@@ -874,8 +875,8 @@ Its spellings are
 
 The tree holds it as a node of its own, a variable after the step and its
 type; an `any_value` of a hole before the step is refused by the tools with exit
-2. csdfirbmc and the Go walk read it as the ∃ over T whose body says `$x'`
-is its variable. An `any_value` over a type csdfirbmc or the Go walk cannot enumerate (`int`, an
+2. csdfirbmc and the emitted models read it as the ∃ over T whose body says `$x'`
+is its variable. An `any_value` over a type csdfirbmc or an emitted model cannot enumerate (`int`, an
 `on_demand_record`, …) is refused by them with exit 2, naming the edge;
 they never approximate it by a sample: a type TYPES gives a sample of is
 refused too.
@@ -1056,8 +1057,7 @@ the behaviour it prepares:
 1. Done: the clause tree's top-level conjunct list is filled alike by
    the ` ∧ ` split and by a lifted top-level `and` (csdf/rendering
    `conjuncts.of`, csdfbmc/lifting.py `_Conjuncts.of`), and the Q1 and Q6
-   analyses, csdfirbmc's per-conjunct pruning, the Go walk and the compiled
-   checker, the proof skeletons (csdf/obligationir), csdflint's rules,
+   analyses, csdfirbmc's per-conjunct pruning, the compiled checker, the proof skeletons (csdf/obligationir), csdflint's rules,
    csdfdecorate and csdfrepl read that list. Remaining: csdfreplweb's page
    splits the printed clause on ` ∧ ` (csdf/animation/web/assets/clauses.ts),
    and moves to the lifted conjunct list with item 10.
@@ -1226,7 +1226,7 @@ the behaviour it prepares:
     failing test that the tool started without a glue exits 2: each tool
     of item 8, then csdfirbmc and the provers' front ends; the split of a
     conjunction of no marker in a diagram recording no language, brought
-    to every tool at once, csdfirbmc and the Go walk included, each lifting
+    to every tool at once, csdfirbmc and the emitted models included, each lifting
     every clause through the given glue, with
     TestRunFindsWhatCsdfbmcFindsWithTheReductions keeping the two in
     agreement, and the check that a glue reads a written clause back

@@ -14,7 +14,8 @@ input functions found by name). This is a design record.
 Implemented: a channel's input function, read from a `CSDF-INPUTS` line
 naming a function given every state variable in declaration order of a
 plain diagram, carried by the tools that write a CSDF, walked by
-csdfirbmc with csdfbmc.python_glue and by the Go walk with any glue, two
+csdfirbmc with csdfbmc.python_glue and by an emitted Go model (the walk
+of csdfirbmc go being removed, #515 step 1.8), two
 of one step joined on the fields both give; their promotion, by
 substitution into their inputs; an input function of a global diagram,
 conjoined by csdfpromote onto every promoted edge of its channel; the
@@ -821,8 +822,8 @@ its `holes`. A result is, per call, the list of states the post returns
 target's state variables, as the diagram writes them, to their values
 after the step: the wire form of a state, whatever type the glue
 generates for it. csdfglue-go answers it, compiling each next-state function
-when first asked of it (docs/GO_GLUE.md, Next-state functions); the Go
-walk compiles them in process and makes no request. A request for the result of a glue's pass (`analysis`) is deferred until
+when first asked of it (docs/GO_GLUE.md, Next-state functions); an
+emitted Go model calls them directly and makes no request. A request for the result of a glue's pass (`analysis`) is deferred until
 a measured model needs it; until then the hints and the guards' free
 names are what the optimisations read.
 
@@ -1035,7 +1036,7 @@ Consequences
 - **Lift.** Lifting atoms to builtins is paused: input functions take over
   its purpose for received fields, and a next-state function needs no lift
   to be determined.
-- **Tools.** Each tool gains the mode; csdfirbmc and the Go walk call
+- **Tools.** Each tool gains the mode; csdfirbmc and the emitted models call
   next-state functions and join; POR, cone and symmetry read the guards' free names
   and the declarations (the pass when it is given). csdfpromote passes and writes back
   entries and reads no glue code.
