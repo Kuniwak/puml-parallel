@@ -158,20 +158,13 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 	}
 }
 
-// pythonGlue is the path of csdfglue-python, built (gluetest.GluePath),
-// skipping t without python3.
-func pythonGlue(t *testing.T) string {
-	t.Helper()
-	pythontest.Require(t)
-	return gluetest.GluePath(glueEnv, "python")
-}
-
 func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 	// Setup
 	path := filepath.Join("testdata", "atoms.puml")
 
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "python="+pythonGlue(t), path)
+	pythontest.Require(t)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", gluetest.Evaluator(glueEnv, "python"), path)
 
 	// Assert
 	if exitStatus != 1 {
@@ -443,7 +436,8 @@ func TestNewMainFuncLintsEveryRepresentationOfADiagram(t *testing.T) {
 			path := filepath.Join("testdata", tc.fixture)
 
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "python="+pythonGlue(t), path)
+			pythontest.Require(t)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", gluetest.Evaluator(glueEnv, "python"), path)
 
 			// Assert
 			rows, err := lintreport.ReadTSV(strings.NewReader(spy.Stdout.String()))

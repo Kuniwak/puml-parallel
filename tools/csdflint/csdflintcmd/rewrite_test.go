@@ -366,7 +366,8 @@ func TestRewriteRewritesEachRepresentationThroughItsGlue(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exit, got, stderr := rewrite(t, nil, tt.source, "-evaluator", "python="+pythonGlue(t))
+			pythontest.Require(t)
+			exit, got, stderr := rewrite(t, nil, tt.source, "-evaluator", gluetest.Evaluator(glueEnv, "python"))
 
 			// Assert
 			if exit != 0 || got != tt.want {
@@ -399,7 +400,8 @@ func TestRewriteRefusesARepresentationItCannotRewrite(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exit, _, stderr := rewrite(t, nil, tt.source, "-evaluator", "python="+pythonGlue(t))
+			pythontest.Require(t)
+			exit, _, stderr := rewrite(t, nil, tt.source, "-evaluator", gluetest.Evaluator(glueEnv, "python"))
 
 			// Assert
 			if exit != tt.wantExit || !strings.Contains(stderr, tt.wantErr) {
