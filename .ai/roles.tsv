@@ -75,7 +75,7 @@ csdf/glue/nl	natural-language glues (ja/en) rendering constructs as phrases, lif
 csdf/glue/noprover	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
 csdf/glue/protocol	client of the evaluator protocol to a glue run as a command
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
-csdf/goboundaries	truth structure of a Go glue guard atom, shared by the glue and the compiler
+csdf/goboundaries	truth structure the Go glue splits a guard atom into, which the Go compiler also emits
 csdf/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
 csdf/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
 csdf/guardtree	truth trees of guards with their MC/DC decision
