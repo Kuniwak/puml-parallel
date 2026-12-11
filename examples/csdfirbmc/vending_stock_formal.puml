@@ -25,23 +25,23 @@ state "outOfChange" as outOfChange
 outOfChange : stock ; Stock
 outOfChange : cash ; Cash
 
-[*] --> idle : $stock' == FULL ∧ $cash' == INITIAL_CASH
+[*] --> idle : $stock' == FULL and $cash' == INITIAL_CASH
 
 ' CSDF-LINT-DISABLE self-transition-repeatable The operator may restock whenever the stock is not full.
-idle --> idle : restock ; $stock != FULL ; $stock' == FULL ∧ csdfbuiltin.eq($cash', $cash)
+idle --> idle : restock ; $stock != FULL ; $stock' == FULL and csdfbuiltin.eq($cash', $cash)
 ' CSDF-LINT-DISABLE self-transition-repeatable The operator may collect the 100-yen coins at any time; collecting again takes none.
-idle --> idle : collect ; ; $cash' == plus($cash, 'yen100', -$cash['yen100']) ∧ csdfbuiltin.eq($stock', $stock)
-idle --> outOfChange : changeOut ; $cash['yen50'] == 0 ; csdfbuiltin.eq($stock', $stock) ∧ csdfbuiltin.eq($cash', $cash)
-outOfChange --> idle : refillChange?count ; $cash['yen50'] + $count <= MAX_COINS ; $cash' == plus($cash, 'yen50', $count) ∧ csdfbuiltin.eq($stock', $stock)
+idle --> idle : collect ; ; $cash' == plus($cash, 'yen100', -$cash['yen100']) and csdfbuiltin.eq($stock', $stock)
+idle --> outOfChange : changeOut ; $cash['yen50'] == 0 ; csdfbuiltin.eq($stock', $stock) and csdfbuiltin.eq($cash', $cash)
+outOfChange --> idle : refillChange?count ; $cash['yen50'] + $count <= MAX_COINS ; $cash' == plus($cash, 'yen50', $count) and csdfbuiltin.eq($stock', $stock)
 
-idle --> paying : insert?coin ; $cash['yen50'] > 0 ∧ $cash[KEY[$coin]] < MAX_COINS ; csdfbuiltin.eq($credit', $coin) ∧ $cash' == plus($cash, KEY[$coin], 1) ∧ csdfbuiltin.eq($stock', $stock)
+idle --> paying : insert?coin ; $cash['yen50'] > 0 and $cash[KEY[$coin]] < MAX_COINS ; csdfbuiltin.eq($credit', $coin) and $cash' == plus($cash, KEY[$coin], 1) and csdfbuiltin.eq($stock', $stock)
 ' CSDF-LINT-DISABLE self-transition-repeatable A customer inserts coins one at a time until the credit covers a price.
-paying --> paying : insert?coin ; $credit + $coin <= LIMIT ∧ $cash[KEY[$coin]] < MAX_COINS ; $credit' == $credit + $coin ∧ $cash' == plus($cash, KEY[$coin], 1) ∧ csdfbuiltin.eq($stock', $stock)
-paying --> idle : cancel!credit ; can_pay($cash, $credit) ; $cash' == pay($cash, $credit) ∧ csdfbuiltin.eq($stock', $stock)
-paying --> dropping : choose?product ; $stock[$product] > 0 ∧ $credit >= PRICE[$product] ∧ can_pay($cash, $credit - PRICE[$product]) ; csdfbuiltin.eq($dispensing', $product) ∧ $change' == $credit - PRICE[$product] ∧ $stock' == plus($stock, $product, -1) ∧ csdfbuiltin.eq($cash', $cash)
+paying --> paying : insert?coin ; $credit + $coin <= LIMIT and $cash[KEY[$coin]] < MAX_COINS ; $credit' == $credit + $coin and $cash' == plus($cash, KEY[$coin], 1) and csdfbuiltin.eq($stock', $stock)
+paying --> idle : cancel!credit ; can_pay($cash, $credit) ; $cash' == pay($cash, $credit) and csdfbuiltin.eq($stock', $stock)
+paying --> dropping : choose?product ; $stock[$product] > 0 and $credit >= PRICE[$product] and can_pay($cash, $credit - PRICE[$product]) ; csdfbuiltin.eq($dispensing', $product) and $change' == $credit - PRICE[$product] and $stock' == plus($stock, $product, -1) and csdfbuiltin.eq($cash', $cash)
 
-dropping --> returningChange : drop!dispensing ; ; csdfbuiltin.eq($change', $change) ∧ csdfbuiltin.eq($stock', $stock) ∧ csdfbuiltin.eq($cash', $cash)
-returningChange --> idle : returnChange!change ; ; $cash' == pay($cash, $change) ∧ csdfbuiltin.eq($stock', $stock)
+dropping --> returningChange : drop!dispensing ; ; csdfbuiltin.eq($change', $change) and csdfbuiltin.eq($stock', $stock) and csdfbuiltin.eq($cash', $cash)
+returningChange --> idle : returnChange!change ; ; $cash' == pay($cash, $change) and csdfbuiltin.eq($stock', $stock)
 
 note as channels
   channel refillChange : Count
