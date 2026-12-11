@@ -2,7 +2,8 @@ The proof model
 ===============
 
 Status: decided (2026-12-10, #529).
-Not implemented: every part is planned and lands in the steps of
+Implemented: the base libraries (csdf/proofmodel) and the reference
+glue's `emit` of step 2. The rest is planned and lands in the steps of
 Implementation order; the obligation tools work as README.md and
 docs/GLUE_COMMANDS.md (Proof definitions) describe until then. This is a
 design record.
@@ -92,10 +93,23 @@ Per diagram, `emit` defines:
 - `T ⊆ S × E × S`, a relation, possibly infinite: an edge's guard and
   post read as the pairs of states they admit, whatever the post mode
   (docs/NEXT_STATE_FUNCTIONS.md, Proofs);
+- `Ends`, the states an end edge leaves: termination is no transition
+  of `T`, so no state stands for it (#442), and `terminated s` below is
+  `s ∈ Ends`;
 - the atoms and functions as DEFS defines them (`define`, as today).
 
+The reference glue writes them as `csdf_init`, `csdf_trans` and
+`csdf_ends` in the theory, or module, `Csdf_Diagram`, beside the base
+library, of the atoms' text with each hole the value it reads
+(`csdf_vars s ! i` of the variable `i` of the state, a field received
+bound in its type's set). A variable or a field of the type `T` is in the
+`val set` the checks data names (`"types": {"T": NAME}`, a name of
+DEFS). Planned (step 7): a refinement emits two diagrams, so the theory
+is then named after each.
+
 The functions of the environment are left open: locale parameters in
-Isabelle, `variable`s in Lean. A theorem about the model holds for every
+Isabelle, `variable`s in Lean (`csdf_env_k`, the k-th function of the
+checks data's `environment` in the order of their names). A theorem about the model holds for every
 environment, not for one sample of it.
 
 Rationale. Consistency: one state layout, the compiled model's, in

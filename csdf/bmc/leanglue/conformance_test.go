@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -20,20 +21,22 @@ const (
 	conformance = "testdata/conformance"
 	liftData    = "testdata/lift"
 	lintData    = "testdata/lint"
+	emitData    = "testdata/emit"
 )
 
-// withLint is the answers of the reference glue, csdfglue-lean-noprover, as the
-// Lean glue gives them: the one difference, the only line not byte for byte
-// the same, is gluetest.Hello, whose supports lists lint and lint_function
-// too, which only the Lean glue answers.
-func withLint(answers []byte) []byte {
-	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}`))
-}
+// provides are the services the Lean glue provides; a case of a service
+// is asked of it once the service is among them.
+var provides = []string{"proof", "rendering"}
+
+// offered is the hello of the Lean glue: the services it provides and the
+// requests it supports, lint and lint_function among them, which only the
+// Lean glue answers.
+var offered = glueconformance.Offering(provides, []string{"lift", "lint", "lint_function"})
 
 func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	// The answers are the reference glue's, csdfglue-lean-noprover's
 	// (csdf/bmc/proverglue, which writes them with -update); the Lean glue
-	// is held to them but for its hello (withLint), as as says: the
+	// is held to them but for its hello (offered), as as says: the
 	// conformance session byte for byte, and lift but for the words of an
 	// error, as it reads an atom by Lean's lexer and only has to refuse
 	// alike.
@@ -41,12 +44,18 @@ func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) 
 		name, requests string
 		defs           []string
 		as             func(answers []byte) []byte
+		// service is the service the case asks of, "" for none.
+		service string
 	}{
 		{name: "conformance", requests: filepath.Join(conformance, "lean.jsonl"), defs: []string{filepath.Join(conformance, "CsdfDefs.lean")}, as: glueconformance.Verbatim},
 		{name: "lift", requests: filepath.Join(liftData, "lift.jsonl"), as: glueconformance.ErrorsOnly},
+		{name: "emit", requests: filepath.Join(emitData, "emit.jsonl"), defs: []string{filepath.Join(emitData, "CsdfDefs.lean")}, as: glueconformance.Verbatim, service: "emit"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.service != "" && !slices.Contains(provides, tt.service) {
+				t.Skipf("the Lean glue does not provide %s", tt.service)
+			}
 			// Setup
 			answers := strings.TrimSuffix(tt.requests, ".jsonl") + ".answers"
 
@@ -54,7 +63,7 @@ func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) 
 			got := glueconformance.Answers(t, exec.Command(leangluetest.Glue(t), tt.defs...), tt.requests)
 
 			// Assert
-			glueconformance.AssertSameLines(t, tt.requests, tt.as(got), tt.as(withLint(glueconformance.Read(t, answers))))
+			glueconformance.AssertSameLines(t, tt.requests, tt.as(got), tt.as(offered(glueconformance.Read(t, answers))))
 		})
 	}
 }

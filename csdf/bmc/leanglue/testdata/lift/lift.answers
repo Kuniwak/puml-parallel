@@ -1,4 +1,4 @@
-{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering", "emit"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
 {"lifted": {"eq": [{"arg": 0}, {"arg": 1}]}, "conjuncts": [{"text": ["csdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false]}]}
 {"lifted": {"ne": [{"arg": 0}, {"arg": 1}]}, "conjuncts": [{"text": ["csdf_ne ", " ", ""], "holes": [0, 1], "primed": [false, false]}]}
 {"lifted": {"in": [{"arg": 0}, {"arg": 1}]}, "conjuncts": [{"text": ["csdf_in ", " ", ""], "holes": [0, 1], "primed": [false, false]}]}

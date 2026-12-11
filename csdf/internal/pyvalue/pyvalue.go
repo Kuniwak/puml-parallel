@@ -713,3 +713,12 @@ func FormValues(form any, value func(any) (any, error)) (any, error) {
 	}
 	return form, nil
 }
+
+// Strings is the List of ss, in order.
+func Strings(ss []string) List {
+	l := make(List, len(ss))
+	for i, s := range ss {
+		l[i] = s
+	}
+	return l
+}

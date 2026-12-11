@@ -1,6 +1,7 @@
 package provercheck
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -51,69 +52,83 @@ func modelLibrary(t *testing.T) obligation {
 	return o
 }
 
-func TestIsabelleAcceptsTheModelLibrary(t *testing.T) {
-	// Setup
-	cspDir := requireEnv(t, proverIsabelle, envCSP)
-	o := modelLibrary(t)
+// prover is one of the provers a check runs in: the text of an obligation
+// in it, and how it runs the obligation of a text, an error when the
+// prover refuses it, or, of Lean, reports a diagnostic or an axiom
+// foreign to the model.
+type prover struct {
+	name string
+	src  func(o obligation) string
+	run  func(t *testing.T, o obligation, src string) (string, error)
+}
 
-	// Execute
-	out, err := runIsabelle(t, cspDir, o, o.isaSrc)
+var (
+	isabelleProver = prover{
+		name: "isabelle",
+		src:  func(o obligation) string { return o.isaSrc },
+		run: func(t *testing.T, o obligation, src string) (string, error) {
+			return runIsabelle(t, requireEnv(t, proverIsabelle, envCSP), o, src)
+		},
+	}
+	leanProver = prover{
+		name: "lean",
+		src:  func(o obligation) string { return o.leanSrc },
+		run: func(t *testing.T, o obligation, src string) (string, error) {
+			out, err := runLean(t, requireEnv(t, proverLean, envLean), o.leanFiles, o.theory, src)
+			if err != nil {
+				return out, err
+			}
+			if diags := unexpectedLeanDiagnostics(out); len(diags) > 0 {
+				return out, fmt.Errorf("lean reported %v", diags)
+			}
+			if bad := foreignAxioms(out); len(bad) > 0 {
+				return out, fmt.Errorf("the proofs rest on %v", bad)
+			}
+			return out, nil
+		},
+	}
+)
 
-	// Assert
-	if err != nil {
-		t.Fatalf("isabelle rejected the model library: %v\n%s", err, out)
+func TestTheProversAcceptTheModelLibrary(t *testing.T) {
+	for _, p := range []prover{isabelleProver, leanProver} {
+		t.Run(p.name, func(t *testing.T) {
+			// Setup
+			o := modelLibrary(t)
+
+			// Execute
+			out, err := p.run(t, o, p.src(o))
+
+			// Assert
+			if err != nil {
+				t.Fatalf("%s rejected the model library: %v\n%s", p.name, err, out)
+			}
+		})
 	}
 }
 
-// TestIsabelleRefusesAFalseClaimOfTheModelLibrary is the negative control
-// of TestIsabelleAcceptsTheModelLibrary.
-func TestIsabelleRefusesAFalseClaimOfTheModelLibrary(t *testing.T) {
-	// Setup
-	cspDir := requireEnv(t, proverIsabelle, envCSP)
-	o := modelLibrary(t)
-	src := strings.Replace(o.isaSrc, "\nend\n", "\n"+falseOfTheModelIsabelle, 1)
-
-	// Execute
-	out, err := runIsabelle(t, cspDir, o, src)
-
-	// Assert
-	if err == nil {
-		t.Errorf("isabelle proved a false claim of the model library\n%s", out)
+// TestTheProversRefuseAFalseClaimOfTheModelLibrary is the negative control
+// of TestTheProversAcceptTheModelLibrary.
+func TestTheProversRefuseAFalseClaimOfTheModelLibrary(t *testing.T) {
+	tests := []struct {
+		prover  prover
+		falsify func(src string) string
+	}{
+		{isabelleProver, func(src string) string { return strings.Replace(src, "\nend\n", "\n"+falseOfTheModelIsabelle, 1) }},
+		{leanProver, func(src string) string { return src + falseOfTheModelLean }},
 	}
-}
+	for _, tt := range tests {
+		t.Run(tt.prover.name, func(t *testing.T) {
+			// Setup
+			o := modelLibrary(t)
+			src := tt.falsify(tt.prover.src(o))
 
-func TestLeanAcceptsTheModelLibrary(t *testing.T) {
-	// Setup
-	leanDir := requireEnv(t, proverLean, envLean)
-	o := modelLibrary(t)
+			// Execute
+			out, err := tt.prover.run(t, o, src)
 
-	// Execute
-	out, err := runLean(t, leanDir, o.leanFiles, o.theory, o.leanSrc)
-
-	// Assert
-	if err != nil {
-		t.Fatalf("lean rejected the model library: %v\n%s", err, out)
-	}
-	if diags := unexpectedLeanDiagnostics(out); len(diags) > 0 {
-		t.Errorf("lean reported %v", diags)
-	}
-	if bad := foreignAxioms(out); len(bad) > 0 {
-		t.Errorf("the model library rests on %v\n%s", bad, out)
-	}
-}
-
-// TestLeanRefusesAFalseClaimOfTheModelLibrary is the negative control of
-// TestLeanAcceptsTheModelLibrary.
-func TestLeanRefusesAFalseClaimOfTheModelLibrary(t *testing.T) {
-	// Setup
-	leanDir := requireEnv(t, proverLean, envLean)
-	o := modelLibrary(t)
-
-	// Execute
-	out, err := runLean(t, leanDir, o.leanFiles, o.theory, o.leanSrc+falseOfTheModelLean)
-
-	// Assert
-	if err == nil {
-		t.Errorf("lean proved a false claim of the model library\n%s", out)
+			// Assert
+			if err == nil {
+				t.Errorf("%s proved a false claim of the model library\n%s", tt.prover.name, out)
+			}
+		})
 	}
 }

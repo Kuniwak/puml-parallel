@@ -63,3 +63,21 @@ func TestErrorsOnlyAndVerbatimShowTheAnswersAsTheirComparisonSays(t *testing.T) 
 		})
 	}
 }
+
+func TestOfferingShowsTheHelloOfTheReferenceWithTheServicesOfTheGlue(t *testing.T) {
+	// Setup
+	answers := []byte("{\"error\": \"say hello first\"}\n" +
+		"{\"language\": \"lean\", \"protocol\": 3, \"provides\": [\"proof\", \"rendering\", \"emit\"], \"markers\": \"2\", \"supports\": [\"lift\"]}\n" +
+		"{\"files\": {}}\n")
+	want := "{\"error\": \"say hello first\"}\n" +
+		"{\"language\": \"lean\", \"protocol\": 3, \"provides\": [\"proof\", \"rendering\"], \"markers\": \"2\", \"supports\": [\"lift\", \"lint\"]}\n" +
+		"{\"files\": {}}\n"
+
+	// Execute
+	got := glueconformance.Offering([]string{"proof", "rendering"}, []string{"lift", "lint"})(answers)
+
+	// Assert
+	if string(got) != want {
+		t.Errorf("got %q; want %q", got, want)
+	}
+}

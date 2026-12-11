@@ -720,8 +720,10 @@ program running it:
 -> {"files": {PATH: TEXT, ...}}
 ```
 
-A proof glue is planned to provide `emit` too, answering the model
-theory or module (docs/PROOF_MODEL.md).
+A proof glue provides `emit` too, answering the model theory or module
+(docs/PROOF_MODEL.md, The model): csdfglue-isabelle-noprover and
+csdfglue-lean-noprover do, for the shapes of its step 2, and refuse the
+others by name; csdfglue-isabelle and csdfglue-lean are planned to.
 
 The glue writes source only; the user builds it with the language's own
 tools, outside puml-parallel, and runs it. The model is read by a driver,
