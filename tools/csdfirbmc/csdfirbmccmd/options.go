@@ -51,9 +51,6 @@ Checker options (the checker's --help lists them in full):
                        loaded in-process; "csdfbmc.python_glue DEFS.py..."
                        reads atoms written in Python
   --max-states N       stop after this many states (default 100000)
-  --env NAME=true|false
-                       give the declared function NAME the value true or
-                       false (repeatable)
   --avoid EVENT        also report the cycles that never perform EVENT
   --within STATE       with --avoid, look among these control states only
   --first              stop at the first deadlock or broken invariant
@@ -92,7 +89,7 @@ values; TYPEOF is refused, the diagram declaring every type) and, when
 wanted, ENVIRONMENT (declares the atoms that
 are functions of the environment, each named by its atom's text with its
 holes as $_0, $_1, ... -> True, False, a pure
-function of its arguments in order, or None to leave it to --env),
+function of its arguments in order, or None, which gives nothing),
 GHOSTS and INVARIANTS. A variable no post determines ranges over
 its type. A run reports the given functions, which reproduce it; a
 declared function nothing gives is refused, never chosen.
@@ -119,9 +116,9 @@ to testers.
 "csdfirbmc go [-cache DIR] [next] <diagram.json> <defs-dir>
 <module-dir> [checker options]", experimental, compiles atoms written in Go
 (docs/GO_GLUE.md) with the walk into one executable and runs it; it needs
-go on the PATH and takes --max-states, --env, --all, --json, --cone,
+go on the PATH and takes --max-states, --all, --json, --cone,
 --por, --symmetry and --stats. With next, it answers as csdfirbmc next does, taking --initial, or
---state and --edge, and --env.
+--state and --edge.
 
 SIGINT or SIGTERM stops the walk where it is: it reports what it found until
 then and writes its last --checkpoint, so "timeout 2h csdfirbmc ..." bounds a

@@ -18,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -102,7 +103,9 @@ func (c Calls) Valuations(fn func(ins []*value.Value) ([][]*value.Value, error),
 // over it removed (model.Labels); and what a clause sees of an instance
 // at each local state of its families of promotion, nil of none
 // (value.Seen); and the maps whose instances move independently, as a
-// pass annotated it (core.Independence), nil of none.
+// pass annotated it (core.Independence), nil of none; and what renaming a
+// state reads, as the pass csdfirsym annotated it (core.Symmetry), nil of
+// none.
 type Diagram struct {
 	States      []string
 	Vars        map[string][]model.Typed
@@ -115,6 +118,7 @@ type Diagram struct {
 	Removed     map[string][]string
 	Seen        map[string]value.Seen
 	Independent core.Independence
+	Symmetry    *core.Symmetry
 }
 
 // Calls are what the code of a step calls beyond the definitions: the
@@ -122,7 +126,6 @@ type Diagram struct {
 // clause sees of an instance (Seen).
 type Calls struct {
 	module checks.Module
-	env    map[string]bool
 	seen   map[string]value.Seen
 	count  Count
 }
@@ -151,38 +154,27 @@ func (c Calls) Seen(vs []*value.Value) []*value.Value {
 	return out
 }
 
-// Decide is the truth of the function of the environment fn of args: as
-// the checks module's ENVIRONMENT gives it, and, for a function it leaves
-// to --env, as the environment given (model.Model.WithEnvironment) does.
+// Decide is the truth of the function of the environment fn of args, as
+// the checks module's ENVIRONMENT gives it.
 func (c Calls) Decide(fn string, args ...*value.Value) (bool, error) {
 	args = c.Seen(args)
 	t, err := c.module.Decide(fn, args)
 	if err != nil {
 		return false, err
 	}
-	if t != nil {
-		return *t, nil
-	}
-	b, ok := c.env[fn]
-	if !ok {
-		return false, &model.UndecidedError{Functions: []string{fn}}
-	}
-	return b, nil
+	return *t, nil
 }
 
 // emittedModel is the model of a Diagram and its checks module.
 type emittedModel struct {
-	d         Diagram
-	calls     Calls
-	id        string
-	out       map[string][]int // control state -> the indices of the edges out of it, in order
-	sent      [][]int          // edge -> per field, the place of the variable of its source it sends, -1 for one received
-	ends      map[string]bool
-	updated   map[string]bool // channel -> whether a ghost is updated by it
-	declared  []string
-	left      []string
-	undecided error // the functions left to --env, until WithEnvironment gives them
-	tally     tally // what counts its steps (--stats)
+	d       Diagram
+	calls   Calls
+	id      string
+	out     map[string][]int // control state -> the indices of the edges out of it, in order
+	sent    [][]int          // edge -> per field, the place of the variable of its source it sends, -1 for one received
+	ends    map[string]bool
+	updated map[string]bool // channel -> whether a ghost is updated by it
+	tally   tally           // what counts its steps (--stats)
 }
 
 // SentFieldError is an edge of a diagram, Edge, Src --> Dst, sending the
@@ -228,10 +220,6 @@ func New(d Diagram, module checks.Module, id string) (model.Model, error) {
 			m.updated[ev] = true
 		}
 	}
-	m.declared, m.left = module.Needs()
-	if len(m.left) > 0 {
-		m.undecided = &model.UndecidedError{Functions: m.left}
-	}
 	return m, nil
 }
 
@@ -262,9 +250,6 @@ func (m *emittedModel) values(typ string, wide bool) ([]*value.Value, error) {
 }
 
 func (m *emittedModel) Initial(ctx context.Context) ([]model.State, error) {
-	if m.undecided != nil {
-		return nil, m.undecided
-	}
 	chosen, err := model.Tuples(ctx, m.Values, m.d.InitChosen)
 	if err != nil {
 		return nil, fmt.Errorf("emitted.Initial: %w", err)
@@ -374,9 +359,6 @@ func agreed(t []*value.Value, at []int, vs []*value.Value) ([]*value.Value, bool
 }
 
 func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, src model.Sources) ([]model.Labelled, error) {
-	if m.undecided != nil {
-		return nil, m.undecided
-	}
 	if s.Control == model.Tick {
 		return nil, nil
 	}
@@ -498,9 +480,6 @@ func (m *emittedModel) binding(control string, s model.State) glue.Binding {
 }
 
 func (m *emittedModel) Broken(_ context.Context, s model.State) ([]string, error) {
-	if m.undecided != nil {
-		return nil, m.undecided
-	}
 	if len(m.calls.module.Invariants) == 0 {
 		return nil, nil
 	}
@@ -515,9 +494,6 @@ func (m *emittedModel) Broken(_ context.Context, s model.State) ([]string, error
 // beyond their samples, of the inputter and the chooser alike; "" when no
 // type is or is built of a sample.
 func (m *emittedModel) Witness(ctx context.Context, s model.State) (string, error) {
-	if m.undecided != nil {
-		return "", m.undecided
-	}
 	if !m.calls.module.Sampled() {
 		return "", nil
 	}
@@ -539,23 +515,6 @@ func (m *emittedModel) Witness(ctx context.Context, s model.State) (string, erro
 		}
 	}
 	return "", nil
-}
-
-func (m *emittedModel) WithEnvironment(env map[string]bool) (model.Model, error) {
-	if len(m.left) == 0 {
-		return model.WithoutEnvironment(m, env)
-	}
-	if err := model.CheckEnvironment(m.declared, m.left, env); err != nil {
-		return nil, err
-	}
-	given := *m
-	given.calls.env = env
-	given.undecided = nil
-	return &given, nil
-}
-
-func (m *emittedModel) Needs() model.Needs {
-	return model.Needs{Declared: m.declared, LeftToEnv: m.left}
 }
 
 func (m *emittedModel) Edges() []model.Edge {
@@ -588,9 +547,23 @@ func (m *emittedModel) Counting() (model.Model, model.Counted) {
 	}
 }
 
-// Symmetric is none: an emitted model renames nothing of its states yet,
-// so a driver's --symmetry refuses it (bmc.ErrNotRenaming).
-func (m *emittedModel) Symmetric() (model.Representative, error) { return nil, nil }
+// Symmetric is the representative of the renamings of a state by the
+// symmetry the diagram is annotated with (symmetry.Renaming); none of a
+// diagram not annotated, which a driver's --symmetry refuses
+// (bmc.ErrNotRenaming).
+func (m *emittedModel) Symmetric() (model.Representative, error) {
+	sym := m.d.Symmetry
+	if sym == nil {
+		return nil, nil
+	}
+	vars := make(map[string][]string, len(m.d.Vars))
+	for control, typed := range m.d.Vars {
+		for _, v := range typed {
+			vars[control] = append(vars[control], v.Name)
+		}
+	}
+	return symmetry.New(symmetry.NewIDs(sym.Groups), sym.Names, sym.Fields, sym.Maps, vars).Representative(), nil
+}
 
 // distinct are afters, each once, in order.
 func distinct(afters [][]*value.Value) [][]*value.Value {

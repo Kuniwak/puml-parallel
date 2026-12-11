@@ -65,7 +65,7 @@ func TestServeRoundTripAndShutdown(t *testing.T) {
 	spy := cli.SpyProcInout()
 	done := make(chan error, 1)
 	go func() {
-		done <- serve(sock, protoserver.NewService("test-version", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), spy.New(t.Context()), interrupts)
+		done <- serve(sock, protoserver.NewService("test-version", false, animation.NoSuggesters, coreio.NoLift, core.AsWritten), spy.New(t.Context()), interrupts)
 	}()
 	waitForDaemon(t, sock)
 
@@ -102,7 +102,7 @@ func TestServeRemovesStaleSocket(t *testing.T) {
 	interrupts := make(chan os.Signal, 1)
 	done := make(chan error, 1)
 	go func() {
-		done <- serve(sock, protoserver.NewService("test", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(t.Context()), interrupts)
+		done <- serve(sock, protoserver.NewService("test", false, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(t.Context()), interrupts)
 	}()
 	waitForDaemon(t, sock)
 
@@ -121,7 +121,7 @@ func TestServeRejectsLiveDaemon(t *testing.T) {
 	interrupts := make(chan os.Signal, 1)
 	done := make(chan error, 1)
 	go func() {
-		done <- serve(sock, protoserver.NewService("test", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(t.Context()), interrupts)
+		done <- serve(sock, protoserver.NewService("test", false, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(t.Context()), interrupts)
 	}()
 	waitForDaemon(t, sock)
 	defer func() {
@@ -129,7 +129,7 @@ func TestServeRejectsLiveDaemon(t *testing.T) {
 		<-done
 	}()
 
-	err := serve(sock, protoserver.NewService("test", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(t.Context()), make(chan os.Signal, 1))
+	err := serve(sock, protoserver.NewService("test", false, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(t.Context()), make(chan os.Signal, 1))
 	if err == nil || !strings.Contains(err.Error(), "already listening") {
 		t.Errorf("second serve() error = %v, want \"already listening\"", err)
 	}

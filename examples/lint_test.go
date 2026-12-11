@@ -103,15 +103,6 @@ func leanDefs(path string) string {
 	return filepath.Join(filepath.Dir(path), module.String()+"Defs.lean")
 }
 
-// promoteGlue are the arguments csdfpromote, which requires a glue, is
-// given for the language.
-func promoteGlue(language, defs string) []string {
-	if language == "go" {
-		return []string{"-evaluator-go"}
-	}
-	return moduleGlue(language, defs)
-}
-
 // expansionLanguage is the language the recorded expansion of the global
 // diagram at path records, for a global diagram recording none.
 func expansionLanguage(t *testing.T, path string) string {
@@ -170,7 +161,7 @@ func exampleProblems(t *testing.T, path string) []string {
 		if language == "" {
 			language = expansionLanguage(t, path)
 		}
-		args := append(promoteGlue(language, defs), path)
+		args := append(moduleGlue(language, defs), path)
 		if exit, _, stderr := run(t, "csdfpromote", args, ""); exit != 0 {
 			return []string{fmt.Sprintf("csdfpromote %v: want 0, got %d: %s", args, exit, stderr)}
 		}

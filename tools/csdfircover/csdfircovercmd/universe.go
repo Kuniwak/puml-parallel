@@ -20,7 +20,7 @@ import (
 
 type universeOptions struct {
 	Common  *tools.CommonOptions
-	Glue    gluelaunch.RenderingGlue
+	Glue    gluelaunch.GivenGlues
 	Diagram *core.Diagram
 }
 
@@ -75,7 +75,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfpromote -evaluator-go -format json d.puml | csdfircover universe > universe.jsonl
+  $ csdfpromote -format json d.puml | csdfircover universe > universe.jsonl
   $ csdfircover universe -evaluator-module "csdfbmc.python_glue defs.py" d.json > universe.jsonl
 `)
 		}
@@ -139,7 +139,7 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 // guardTrees are the truth structures of the guards of d as the glue g
 // names answers them (guardtrees.TreesFromGlue), its warnings printed; an
 // error ends the tool with exit 2.
-func guardTrees(g gluelaunch.RenderingGlue, d *core.Diagram, inout *cli.ProcInout) ([][]guardtree.Tree, error) {
+func guardTrees(g gluelaunch.GivenGlues, d *core.Diagram, inout *cli.ProcInout) ([][]guardtree.Tree, error) {
 	guards, warnings, err := guardtrees.TreesFromGlue(g, inout.Env, inout.Stderr, d)
 	if err != nil {
 		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}

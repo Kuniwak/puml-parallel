@@ -194,8 +194,7 @@ func TestWriteStaticPageCarriesNoPythonWithoutAChecker(t *testing.T) {
 
 func TestWriteStaticPageCarriesTheCheckerAndWhatItReads(t *testing.T) {
 	// Setup
-	checker := bmc.Checker{Checks: "examples/defs.py", EvaluatorModule: "csdfbmc.python_glue examples/defs.py",
-		Env: []bmc.Binding{{Name: "$_0 ok", Value: true}}}
+	checker := bmc.Checker{Checks: "examples/defs.py", EvaluatorModule: "csdfbmc.python_glue examples/defs.py"}
 	python := &Python{URL: "https://example.com/pyodide/", Checker: checker,
 		Files: map[string][]byte{"examples/defs.py": []byte("TYPES = {}\n"), "/abs/x.py": []byte("X = 1\n"), "../up.py": []byte("U = 1\n")}}
 
@@ -232,7 +231,7 @@ func TestWriteStaticPageCarriesTheCheckerAndWhatItReads(t *testing.T) {
 
 func TestWriteStaticPageCarriesTheGoGlueAndItsChecker(t *testing.T) {
 	// Setup
-	checker := bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}}
+	checker := bmc.Checker{GoModule: "module"}
 	glue := &GoGlue{WasmGz: []byte("gzipped"), Glue: []byte("class Go {}"), Checker: checker}
 
 	// Execute

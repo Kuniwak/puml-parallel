@@ -51,7 +51,7 @@ func adaptedPrinter(t *testing.T, broken ...string) (*Model, *Adapted) {
 		checks.Invariants = append(checks.Invariants, glue.Invariant{Name: n})
 	}
 	side.invariants = func(glue.Binding) []string { return broken }
-	mo, err := Adapt(m, checks, CachedSides(side), nil, "", NoSymmetry)
+	mo, err := Adapt(m, checks, CachedSides(side), "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestAdaptedGivesTheStatesAndTheStuckStatesTheWalkFinds(t *testing.T) {
 	}
 
 	// Execute
-	mo, err := Adapt(m, checks, CachedSides(side), nil, "", NoSymmetry)
+	mo, err := Adapt(m, checks, CachedSides(side), "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
 	m := load(t, "testdata/printer_formal.json")
 	m.ends = []end{{src: "idle"}}
 	checks, side := printerSide()
-	mo, err := Adapt(m, checks, CachedSides(side), nil, "", NoSymmetry)
+	mo, err := Adapt(m, checks, CachedSides(side), "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,7 +292,7 @@ func guardFunction(t *testing.T, m *Model) string {
 }
 
 // printerLeavingAGuard is the printer whose first atom of a guard the
-// environment leaves to Options.Env, and the function of that atom.
+// environment gives nothing, and the function of that atom.
 func printerLeavingAGuard(t *testing.T) (*Model, glue.Checks, *fakeSide, string) {
 	t.Helper()
 	m := load(t, "testdata/printer_formal.json")
@@ -302,37 +302,7 @@ func printerLeavingAGuard(t *testing.T) (*Model, glue.Checks, *fakeSide, string)
 	return m, checks, side, fn
 }
 
-func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
-	for _, open := range []bool{false, true} {
-		t.Run(fmt.Sprint(open), func(t *testing.T) {
-			// Setup
-			m, checks, side, fn := printerLeavingAGuard(t)
-			env := map[string]bool{fn: open}
-			want, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates, Env: env})
-			if err != nil {
-				t.Fatal(err)
-			}
-			mo, err := AdaptOpen(m, checks, CachedSides(side), "", NoSymmetry)
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			// Execute
-			got, err := mo.WithEnvironment(env)
-			if err != nil {
-				t.Fatal(err)
-			}
-			states, stuck := reachable(t, got)
-
-			// Verify
-			if len(states) != want.States || len(stuck) != len(want.Deadlocks) {
-				t.Errorf("%d states, %d stuck; want %d, %d", len(states), len(stuck), want.States, len(want.Deadlocks))
-			}
-		})
-	}
-}
-
-func TestAdaptOpenRefusesToExploreUntilTheEnvironmentIsGiven(t *testing.T) {
+func TestAdaptOpenRefusesToExploreAFunctionNothingGives(t *testing.T) {
 	// Setup
 	m, checks, side, fn := printerLeavingAGuard(t)
 	mo, err := AdaptOpen(m, checks, CachedSides(side), "", NoSymmetry)
@@ -347,21 +317,6 @@ func TestAdaptOpenRefusesToExploreUntilTheEnvironmentIsGiven(t *testing.T) {
 	var undecided *UndecidedError
 	if !errors.As(err, &undecided) || !slices.Equal(undecided.Functions, []string{fn}) {
 		t.Errorf("Initial() = %v, want nothing deciding %q", err, fn)
-	}
-}
-
-func TestNeedsSayWhatTheEnvironmentDeclaresAndLeavesToEnv(t *testing.T) {
-	// Setup
-	yes := true
-	checks := glue.Checks{Environment: map[string]glue.Given{"c": {}, "a": {Truth: &yes}, "b": {Function: true}, "d": {}}}
-
-	// Execute
-	got := needsOf(checks)
-
-	// Verify
-	want := model.Needs{Declared: []string{"a", "b", "c", "d"}, LeftToEnv: []string{"c", "d"}}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("Needs (-want +got):\n%s", diff)
 	}
 }
 
@@ -418,7 +373,7 @@ func TestAdaptedValuesAreTheValuesOfATypeOrUnboundedOfAnOnDemandRecord(t *testin
 	m := load(t, "testdata/printer_formal.json")
 	checks, side := printerSide()
 	checks.Types["Job"] = glue.Type{Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{}}}
-	mo, err := Adapt(m, checks, CachedSides(side), nil, "", NoSymmetry)
+	mo, err := Adapt(m, checks, CachedSides(side), "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}

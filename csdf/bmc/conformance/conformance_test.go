@@ -84,8 +84,7 @@ func caseOf(t *testing.T, name string) testCase {
 	return testCase{}
 }
 
-// goCommand is the go on the PATH; a test under -short, which builds
-// nothing, is skipped.
+// goCommand is the go on the PATH, skipping the test when there is none.
 func goCommand(t *testing.T) string {
 	t.Helper()
 	goCmd, err := exec.LookPath("go")
@@ -273,9 +272,7 @@ var refusedShapes = map[string]struct{ shape, awaits string }{}
 // emitted model, which does not give what it asks yet (docs/COMPILED_MODEL.md,
 // Implementation order, step 1.5b of #515), each with what the refusal
 // says.
-var refusedByDriver = map[string]string{
-	"symmetry": "--symmetry: the model renames nothing",
-}
+var refusedByDriver = map[string]string{}
 
 // statsShaped is the JSON report with its stats only as their shape: each
 // edge by its name and index, its counts dropped. A model reports the work

@@ -1,31 +1,34 @@
-package core
+package core_test
 
 import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 )
 
 // observedLocation is location observing the view live of its one live
 // state and nothing else.
-func observedLocation(t *testing.T, vars ...string) *Diagram {
+func observedLocation(t *testing.T, vars ...string) *core.Diagram {
 	d := location(t)
-	d.Observes = &Observation{Observables: []Observable{{Name: "live", States: []string{"open"}}}}
+	d.Observes = &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"open"}}}}
 	for _, v := range vars {
-		d.Observes.Observables = append(d.Observes.Observables, Observable{Name: v})
+		d.Observes.Observables = append(d.Observes.Observables, core.Observable{Name: v})
 	}
 	return d
 }
 
 // constrained is a promotion of f in the one mode G under the constrains cs.
-func constrained(f Family, cs ...Constrain) Promotion {
-	return Promotion{Modes: []string{"G"}, Init: "G", Families: []Family{f}, Constrains: cs}
+func constrained(f core.Family, cs ...core.Constrain) core.Promotion {
+	return core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{f}, Constrains: cs}
 }
 
 func TestPromoteReadsAViewAsItsStates(t *testing.T) {
 	// Setup
-	locations := Family{Map: "locations", ID: "loc", Local: observedLocation(t)}
-	p := modes(locations, Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: mustParse(t, "@at(locations[loc], live)")})
+	locations := core.Family{Map: "locations", ID: "loc", Local: observedLocation(t)}
+	p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Guard: coretest.MustParse(t, "@at(locations[loc], live)")})
 
 	// Execute
 	got, _, err := promote(p)
@@ -35,34 +38,34 @@ func TestPromoteReadsAViewAsItsStates(t *testing.T) {
 		t.Fatal(err)
 	}
 	halt := got.Edges[len(got.Edges)-1]
-	if diff := cmp.Diff(mustParse(t, "@at(locations[loc], open)"), halt.Guard); diff != "" {
+	if diff := cmp.Diff(coretest.MustParse(t, "@at(locations[loc], open)"), halt.Guard); diff != "" {
 		t.Errorf("guard (-want +got):\n%s", diff)
 	}
 }
 
 func TestPromoteRefusesAGlobalReadTheLocalDiagramDoesNotDeclare(t *testing.T) {
-	locations := Family{Map: "locations", ID: "loc", Local: observedLocation(t)}
-	halt := func(guard string) Promotion {
-		return modes(locations, Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: mustParse(t, guard)})
+	locations := core.Family{Map: "locations", ID: "loc", Local: observedLocation(t)}
+	halt := func(guard string) core.Promotion {
+		return modes(locations, core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Guard: coretest.MustParse(t, guard)})
 	}
 	cases := []struct {
 		name string
-		p    Promotion
+		p    core.Promotion
 		want string
 	}{
 		{"@at of a state", halt("@at(locations[loc], open)"), "G --> H : HALT: @at(locations[loc], open) reads open, which the local diagram of locations does not declare as a view; it reads only its views (live); add ' CSDF-OBSERVE <view> = open to it"},
 		{"a variable not declared", halt("${locations[loc].stock} = 0"), "G --> H : HALT: it reads locations[loc].stock, but the local diagram of locations does not declare stock observed; add ' CSDF-OBSERVE stock to it"},
 		{"an instance as a whole", halt("${locations[loc]} = 0"), "it reads locations[loc], an instance as a whole, but the local diagram of locations does not declare stock observed"},
-		{"in a sync", promotion(locations, Sync{Event: "MOVE", Guard: mustParse(t, "${locations[from].stock} = 0"), Targets: []Target{
+		{"in a sync", promotion(locations, core.Sync{Event: "MOVE", Guard: coretest.MustParse(t, "${locations[from].stock} = 0"), Targets: []core.Target{
 			{Map: "locations", ID: "from", Event: "DEPART"}}}), "sync MOVE: it reads locations[from].stock"},
-		{"in a constrain", constrained(locations, Constrain{Event: ev("OPEN", recv("loc")), Guard: mustParse(t, "@at(locations[loc], open)")}), "constrain OPEN: @at(locations[loc], open)"},
+		{"in a constrain", constrained(locations, core.Constrain{Event: coretest.Ev("OPEN", coretest.Recv("loc")), Guard: coretest.MustParse(t, "@at(locations[loc], open)")}), "constrain OPEN: @at(locations[loc], open)"},
 		{"in the key of an @at", halt("@at(locations[f(locations[loc].stock)], live)"), "locations[loc].stock"},
 		{"in the key of an entry", halt("${locations[f(locations[loc].stock)].stock} = 0"), "locations[loc].stock"},
 		{"in an argument of a function", halt("@eq(f(locations[loc].stock), 0)"), "locations[loc].stock"},
-		{"in a hand-written edge's post", modes(locations, Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Post: mustParse(t, "@eq(locations[loc].stock, 0)")}), "G --> H : HALT: it reads locations[loc].stock"},
-		{"in the global start post", func() Promotion {
+		{"in a hand-written edge's post", modes(locations, core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Post: coretest.MustParse(t, "@eq(locations[loc].stock, 0)")}), "G --> H : HALT: it reads locations[loc].stock"},
+		{"in the global start post", func() core.Promotion {
 			p := promotion(locations)
-			p.InitPost = mustParse(t, "@empty(locations') ∧ @eq(locations'[loc].stock, 0)")
+			p.InitPost = coretest.MustParse(t, "@empty(locations') ∧ @eq(locations'[loc].stock, 0)")
 			return p
 		}(), "the global start edge: it reads locations'[loc].stock"},
 		{"under an exists", halt("@exists(k : loc) (${locations[k].stock} = 0)"), "locations[…].stock"},
@@ -73,7 +76,7 @@ func TestPromoteRefusesAGlobalReadTheLocalDiagramDoesNotDeclare(t *testing.T) {
 			_, _, err := promote(c.p)
 
 			// Assert
-			assertErrorContains(t, err, c.want)
+			coretest.AssertErrorContains(t, err, c.want)
 		})
 	}
 }
@@ -81,7 +84,7 @@ func TestPromoteRefusesAGlobalReadTheLocalDiagramDoesNotDeclare(t *testing.T) {
 func TestPromoteAcceptsAGlobalReadTheLocalDiagramDeclares(t *testing.T) {
 	cases := []struct {
 		name  string
-		local *Diagram
+		local *core.Diagram
 		guard string
 	}{
 		{"existence", observedLocation(t), "@in(loc, locations) ∧ @notin(loc, locations)"},
@@ -92,8 +95,8 @@ func TestPromoteAcceptsAGlobalReadTheLocalDiagramDeclares(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			p := modes(Family{Map: "locations", ID: "loc", Local: c.local},
-				Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: mustParse(t, c.guard)})
+			p := modes(core.Family{Map: "locations", ID: "loc", Local: c.local},
+				core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Guard: coretest.MustParse(t, c.guard)})
 
 			// Execute
 			_, _, err := promote(p)
@@ -111,7 +114,7 @@ func TestHideKeepsTheObservations(t *testing.T) {
 	d := observedLocation(t, "stock")
 
 	// Execute
-	hidden, err := Hide(d, []string{"OPEN"})
+	hidden, err := core.Hide(d, []string{"OPEN"})
 
 	// Assert
 	if err != nil {
@@ -125,17 +128,17 @@ func TestHideKeepsTheObservations(t *testing.T) {
 func TestSliceKeepsTheObservationsOfTheStatesWithin(t *testing.T) {
 	// Setup
 	d := decoratedChain()
-	d.Observes = &Observation{Observables: []Observable{
+	d.Observes = &core.Observation{Observables: []core.Observable{
 		{Name: "early", States: []string{"a", "b"}}, {Name: "n"}, {Name: "late", States: []string{"d"}}, {Name: "m"}}}
 
 	// Execute
-	got, err := Slice(d, []string{"a"}, 1)
+	got, err := core.Slice(d, []string{"a"}, 1)
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := &Observation{Observables: []Observable{{Name: "early", States: []string{"a", "b"}}, {Name: "n"}, {Name: "late", States: []string{}}}}
+	want := &core.Observation{Observables: []core.Observable{{Name: "early", States: []string{"a", "b"}}, {Name: "n"}, {Name: "late", States: []string{}}}}
 	if diff := cmp.Diff(want, got.Diagram.Observes); diff != "" {
 		t.Errorf("Observes (-want +got):\n%s", diff)
 	}
@@ -143,7 +146,7 @@ func TestSliceKeepsTheObservationsOfTheStatesWithin(t *testing.T) {
 
 func TestPromoteCarriesTheObservationIntoTheFamily(t *testing.T) {
 	// Setup
-	locations := Family{Map: "locations", ID: "loc", Local: observedLocation(t, "stock")}
+	locations := core.Family{Map: "locations", ID: "loc", Local: observedLocation(t, "stock")}
 
 	// Execute
 	got, _, err := promote(promotion(locations))
@@ -152,22 +155,22 @@ func TestPromoteCarriesTheObservationIntoTheFamily(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := &Observation{Observables: []Observable{{Name: "live", States: []string{"open"}}, {Name: "stock"}}}
+	want := &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"open"}}, {Name: "stock"}}}
 	if diff := cmp.Diff(want, got.Families[0].Observes); diff != "" {
 		t.Errorf("observation (-want +got):\n%s", diff)
 	}
 }
 
 func TestPromoteReadsAnInstanceAsAWholeWhenEveryVariableIsObserved(t *testing.T) {
-	cases := map[string]*Diagram{
+	cases := map[string]*core.Diagram{
 		"every variable declared": observedLocation(t, "stock"),
 		"no declaration":          location(t),
 	}
 	for name, local := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			locations := Family{Map: "locations", ID: "loc", Local: local}
-			p := modes(locations, Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: mustParse(t, "${locations[loc]} = 0")})
+			locations := core.Family{Map: "locations", ID: "loc", Local: local}
+			p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Guard: coretest.MustParse(t, "${locations[loc]} = 0")})
 
 			// Execute
 			_, _, err := promote(p)

@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -21,10 +22,10 @@ func gated(t *testing.T, shut string) *core.Diagram {
 		Types:    map[string]types.Type{"doors": types.MapOf(types.Named("Loc"), types.Named("Door"))},
 		Channels: map[string][]types.Type{"OPENS": {types.Named("Loc")}},
 		Init:     "G",
-		InitPost: mustParse(t, "@empty(doors')"),
+		InitPost: coretest.MustParse(t, "@empty(doors')"),
 		Edges: []core.Edge{{Src: "G", Dst: "G", Event: core.Event{Channel: "OPENS", Fields: []core.Field{{Name: "loc"}}},
-			Guard: mustParse(t, "@in(loc, doors) ∧ @at(doors[loc], "+shut+") ∧ $loc は正面"),
-			Post:  mustParse(t, "@frame(doors', doors, loc) ∧ @at(doors'[loc], wide)")}},
+			Guard: coretest.MustParse(t, "@in(loc, doors) ∧ @at(doors[loc], "+shut+") ∧ $loc は正面"),
+			Post:  coretest.MustParse(t, "@frame(doors', doors, loc) ∧ @at(doors'[loc], wide)")}},
 	}
 }
 

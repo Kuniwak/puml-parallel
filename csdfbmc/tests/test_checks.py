@@ -115,15 +115,15 @@ class LoadChecksTest(unittest.TestCase):
         # Setup
         path = self.write('''
             TYPES = {}
-            ENVIRONMENT = {"在庫 が 十分": lambda 在庫: 在庫 > 1, "$n が 正": True, "$m が 負": None}
+            ENVIRONMENT = {"在庫 が 十分": lambda 在庫: 在庫 > 1, "$n が 正": True}
         ''')
 
         # Execute
         checks = load_checks(path)
 
         # Assert
-        self.assertEqual({"在庫 が 十分", "$n が 正", "$m が 負"}, set(checks.environment))
-        self.assertIsNone(checks.environment["$m が 負"])
+        self.assertEqual({"在庫 が 十分", "$n が 正"}, set(checks.environment))
+        self.assertTrue(checks.environment["$n が 正"])
         self.assertTrue(checks.environment["在庫 が 十分"](在庫=2))
 
     def test_loads_the_symmetric_types_of_a_module(self):
@@ -140,6 +140,8 @@ class LoadChecksTest(unittest.TestCase):
         # Setup
         cases = [
             ("an environment value neither a truth value nor a function", 'TYPES = {}\nENVIRONMENT = {"p": 1}\n', "'p'"),
+            ("a function given None", 'TYPES = {}\nENVIRONMENT = {"p": None}\n',
+             "ENVIRONMENT gives 'p' None.*DEFS"),
             ("an environment name that is not text", 'TYPES = {}\nENVIRONMENT = {1: True}\n', "names a function by 1"),
             ("a module without types", "INVARIANTS = {}\n", "TYPES"),
             ("the DOMAINS an earlier csdfirbmc read, which would be ignored", 'DOMAINS = {"額": [1]}\n', "TYPES"),

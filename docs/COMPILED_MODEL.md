@@ -88,8 +88,6 @@ type Core interface {
 type Checked interface {
 	Broken(ctx context.Context, s State) ([]string, error)
 	Witness(ctx context.Context, s State) (string, error)
-	WithEnvironment(env map[string]bool) (Model, error)
-	Needs() Needs
 }
 type Labels interface {
 	Edges() []Edge
@@ -135,7 +133,7 @@ step is taken with the values given; the model refuses no value for
 being outside a sample. `Transitions` is derived, so a model cannot give
 two answers that disagree.
 
-`Labelled`, `Transition`, `State`, `Field` and `Needs` are today's
+`Labelled`, `Transition`, `State` and `Field` are today's
 structs. An edge is named by its **index**, its place among the edges of
 the diagram's IR, which `Labelled.Edge` already gives; diagrams have no
 IDs of edges. `Edge` gains where it was drawn (`core.Edge.Drawn`), each a file and a
@@ -159,13 +157,13 @@ Each part comes from a requirement:
 | `LabelledTransitions` | the transitioner, taking its sources so that an animation enters values freely and the differential test shares one model's with another |
 | `Values` | the value-space function, per `TYPES` |
 | `Schema` | the state and value type definitions |
-| `Broken`, `Needs`, `WithEnvironment` | the checks data's invariants and environment, which BMC reports (Emitted models) |
+| `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_COMMANDS.md, step 7) |
 | `Witness` | telling a sample's bound from a deadlock (Emitted models, beyond the sample) |
 | `Edges` | the witness search and `--stats`, by index; the source line of a finding |
 | `Removed` | the report of `csdfircone`'s pass (Emitted models, removed) |
 | `Independent` | `--por`, of `csdfirpor`'s pass (Emitted models, independent) |
 | `Identity` | resuming a dump only against its model |
-| `Symmetric` | `--symmetry`: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by, decided when the driver asks it (the functions of the environment `--env` gives among what it reads); nil of a model renaming nothing, whose `--symmetry` the driver refuses, and the refusal of a declaration something tells the IDs apart by |
+| `Symmetric` | `--symmetry`, of `csdfirsym`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirsym`. The declaration is judged by the pass, which refuses it; the model carries only the annotation (Emitted models, symmetric) |
 | `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
 
 What a display shows of an edge, its label and its clauses, is not a
@@ -589,8 +587,7 @@ line; `cmd/wasm` calls it over a transport of a Web Worker's messages;
 transports:
 
 ```
-{"id": N, "op": "hello"}  -> {"id": N, "identity", "runtime", "schema", "edges", "needs", "removed"}
-{"id": N, "op": "environment", "env": {...}}   -> {"id": N}
+{"id": N, "op": "hello"}  -> {"id": N, "identity", "runtime", "schema", "edges", "removed"}
 {"id": N, "op": "initial"}                     -> {"id": N, "states": [STATE, ...]}
 {"id": N, "op": "transitions", "state": STATE} -> {"id": N, "transitions": [LABELLED, ...]}
 {"id": N, "op": "transitions", "state": STATE,
@@ -621,7 +618,7 @@ A request that fails is answered `{"id": N, "error": MESSAGE}`, with
 `"code": "unbounded"` when the part answered `ErrUnbounded` (Python:
 `Unbounded`); `model.Remote` gives that answer back as `ErrUnbounded`
 (`Unbounded`), any other as an error of its message.
-`environment` is asked once, before any other but `hello`. Each request
+Each request
 runs with a context (Go) or stop token (Python) that `cancel` ends.
 
 The animation reads the label and the clauses of an edge of the diagram
@@ -842,8 +839,8 @@ confirm the choice. A dump written by one
 language's driver is refused by another's: its `Identity` names the glue.
 
 **Options on resumption.** An option changing the traversal, what states
-are met or in what order, must be as the dump records it: `--env`, and
-`--por` and `--symmetry` as step 7 of docs/GLUE_COMMANDS.md adds them.
+are met or in what order, must be as the dump records it: `--por` and
+`--symmetry` as step 7 of docs/GLUE_COMMANDS.md adds them.
 So must `--stats`, which changes no state met, but whose counts of the
 walk before the dump hold only what was asked then. A dump with another, or of another `Identity`, is refused with exit 2,
 naming which. Any other option may change: `--max-states` raised takes a
@@ -893,7 +890,6 @@ The conformance suite (csdf/bmc/conformance) gains, per language:
 |---|---|
 | a compiled model stopped with `--jobs N` and taken up with `--jobs M` (not of a model just in time) | the report of a run not stopped |
 | stopped, taken up with `--max-states` raised | the report of a run not stopped with the raised bound |
-| a dump taken up with another `--env` | exit 2, naming `--env` |
 | a dump taken up with another `--stats` | exit 2, naming `--stats` |
 | a dump taken up on another runtime | a warning naming the two runtimes, then the report of a run not stopped |
 | a dump taken up by a model of another `Identity`, another language's among them | exit 2, naming the identity |
@@ -1000,7 +996,7 @@ docs/GLUE_CAPABILITIES.md:
   and a set, an instance and a map of non-string keys are refused. The
   test is `cmd/difftest` of the program model's module, `--proof CMD`
   the command line of the proof model answering the model protocol,
-  with `--max-states`, `--jobs` and `--env` as cliflag gives them; its
+  with `--max-states` and `--jobs` as cliflag gives them; its
   usage and README say so.
 
 docs/GO_GLUE.md:
@@ -1023,8 +1019,8 @@ README.md:
   major release; the REPL family asks `cmd/anim`.
 - :2497-2498, the checkpoint a Python pickle: replaced by the dump when
   Python's `emit` is compiled.
-- :2574-2626, csdfrepl's `-checks` and `-env` passed to `csdfirbmc next`:
-  the REPL starts `-model CMD`, `-env` its `environment` request.
+- :2574-2626, csdfrepl's `-checks` passed to `csdfirbmc next`: the REPL
+  starts `-model CMD`.
 - :2708, the page runs `csdfirbmc next` in Pyodide: it runs `cmd/wasm`
   from `-model-worker`; `-pyodide` is removed by the major release
   (Migration).
@@ -1038,7 +1034,7 @@ Implementation order
 --------------------
 
 1. This record.
-2. Structural: the ghosts' names into `Schema`, the needs into the model,
+2. Structural: the ghosts' names into `Schema`,
    `Transitions` derived from `LabelledTransitions`, a context on every
    part, the drivers as `bmc.Run` with options parsed by cliflag.
 3. `Sources` a parameter of `LabelledTransitions`, with `ChooserOf`,

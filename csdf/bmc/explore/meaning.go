@@ -27,8 +27,8 @@ type Side interface {
 }
 
 // asked is the meaning of the atoms a Side gives: the environment decides
-// the functions environment declares, each as ENVIRONMENT gives it or, when
-// it gives nothing, as env does (Options.Env); the glue reads every other
+// the functions environment declares, each as ENVIRONMENT gives it; the
+// glue reads every other
 // atom. carrier gives the values of a type, and seen what a clause sees of
 // an instance at each local state: each value is asked about as a glue sees
 // it (visible). Each question goes to the side; Cached keeps what it
@@ -36,13 +36,12 @@ type Side interface {
 type asked struct {
 	side        Side
 	environment map[string]glue.Given
-	env         map[string]bool
 	carrier     func(typ string) ([]*value.Value, error)
 	seen        map[string]value.Seen
 }
 
-func newAsked(side Side, environment map[string]glue.Given, env map[string]bool, carrier func(string) ([]*value.Value, error), seen map[string]value.Seen) *asked {
-	return &asked{side: side, environment: environment, env: env, carrier: carrier, seen: seen}
+func newAsked(side Side, environment map[string]glue.Given, carrier func(string) ([]*value.Value, error), seen map[string]value.Seen) *asked {
+	return &asked{side: side, environment: environment, carrier: carrier, seen: seen}
 }
 
 func (m *asked) visible(vs []*value.Value) []*value.Value {
@@ -73,9 +72,6 @@ func (m *asked) decide(fn string, args []*value.Value) (bool, error) {
 			return false, fmt.Errorf("the environment decides nothing for %q", fn)
 		}
 		return *got[0], nil
-	}
-	if b, ok := m.env[fn]; ok {
-		return b, nil
 	}
 	return false, fmt.Errorf("internal error: nothing decides %q, which the walk checked before it started", fn)
 }

@@ -57,10 +57,10 @@ func (e *ClauseError) UserFacing() {}
 // other than g's, and a marker in a diagram recording none, are an *Error,
 // as is every failure to lift.
 func LiftWith(g Glue) core.Lift {
-	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+	return func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
 		out, _, err := liftClause(g, f, role, recorded)
 		if err != nil {
-			return clause.And{}, &Error{err}
+			return core.Lifted{}, &Error{err}
 		}
 		return out, nil
 	}
@@ -131,13 +131,7 @@ func ComposingWith(g Glue) Composing {
 	return Composing{
 		// What a composing tool writes records g's language, so it reads
 		// its operands' conjunctions as their conjuncts.
-		Lift: func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
-			out, _, err := liftClause(g, f, role, recorded)
-			if err != nil {
-				return clause.And{}, &Error{err}
-			}
-			return out, nil
-		},
+		Lift: LiftWith(g),
 		Language: func(ds []*core.Diagram) (*core.Language, error) {
 			for _, d := range ds {
 				if err := Recorded(d.Language, g); err != nil {

@@ -23,7 +23,6 @@ func TestWriteModuleWritesTheModuleOfTheDataAsGoCallingEachFunction(t *testing.T
 		`{Name: "total", Initial: value.Int(0), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return defs.added(b["total"], b["n"]) }}}}`,
 		`{Name: "small", Reads: []string{"total"}, Holds: func(b glue.Binding) bool { return defs.is_small(b["total"]) }}`,
 		`"$_0 fits": checks.Decide(func(args ...*value.Value) bool { return defs.fits(args[0]) })`,
-		`"$_0 is fine": checks.Leave()`,
 		`"$_0 is open": checks.Truth(true)`,
 		`"f($_0)": checks.Apply(func(args ...*value.Value) *value.Value { return defs.f(args[0]) })`,
 	} {

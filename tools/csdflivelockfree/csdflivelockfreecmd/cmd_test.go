@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	toolsgluetest "github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationtest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
@@ -26,18 +27,19 @@ func formula(file string) string {
 	return filepath.Join("..", "..", "..", "csdf", "obligationir", "testdata", "formula", file)
 }
 
-// runOut runs the command as obligationtest.Run does, its obligation
+// runOut runs the command as obligationtest.Run does, in goGlueEnv, its obligation
 // isabelle.LivelockTheory.
 func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cli.ProcInoutSpy, string) {
 	t.Helper()
-	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), stdin, tg, isabelle.LivelockTheory, args)
+	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), goGlueEnv, stdin, tg, isabelle.LivelockTheory, args)
 }
 
 func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 	type testCase struct {
-		Args  []string
-		Stdin string
-		Want  bool
+		Args   []string
+		Stdin  string
+		GoGlue bool
+		Want   bool
 	}
 
 	testCases := map[string]testCase{
@@ -50,8 +52,9 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 			Want: false,
 		},
 		"a tau self-loop whose guard is false is still a candidate, and exits 0": {
-			Stdin: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdfbuiltin.Eq($n', $n')\na --> a : tau ; csdfbuiltin.Ne($n, $n) ; csdfbuiltin.Eq($n', $n)\n' CSDF-POST-MODE predicate\n@enduml\n",
-			Want:  false,
+			Stdin:  "@startuml\n' CSDF-LANGUAGE go 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdfbuiltin.Eq($n', $n')\na --> a : tau ; csdfbuiltin.Ne($n, $n) ; csdfbuiltin.Eq($n', $n)\n' CSDF-POST-MODE predicate\n@enduml\n",
+			GoGlue: true,
+			Want:   false,
 		},
 		"standard input is a file": {
 			Stdin: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\ns0 --> s1 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
@@ -62,7 +65,7 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, tc.Stdin, tc.Args...)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), toolsgluetest.EnvIfGoGlue(tc.GoGlue, goGlueEnv), tc.Stdin, tc.Args...)
 
 			// Assert
 			if exitStatus != 0 || withoutDeprecations(spy.Stderr.String()) != "" {
@@ -146,7 +149,7 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	type testCase struct {
 		Prover string
 		Plain  string   // the diagram written with another glue's markers
-		Glue   []string // the arguments naming that glue, none for the Go glue
+		Glue   []string // the arguments naming that glue, none for the Go glue on the PATH of goGlueEnv
 		Marked string
 	}
 	ja := []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
@@ -243,7 +246,7 @@ func TestNewMainFuncWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "obligation")
 
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", []string{"-target", prover, "-o", dir, "-prover", prover + "=" + gluetest.ProofGlue(t, prover), filepath.Join("testdata", "define.puml")}...)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), goGlueEnv, "", []string{"-target", prover, "-o", dir, "-prover", prover + "=" + gluetest.ProofGlue(t, prover), filepath.Join("testdata", "define.puml")}...)
 
 			// Assert
 			if exitStatus != 0 || spy.Stdout.String() != "" {

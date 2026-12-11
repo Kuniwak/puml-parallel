@@ -8,5 +8,5 @@ import (
 
 func TestNewMainFuncLiftsTheMarkersOfTheDiagram(t *testing.T) {
 	trace := lifttest.Written(t, "event\nstart\nstop\nstart\n")
-	lifttest.Check(t, command(), func(path string) []string { return []string{path, trace} })
+	lifttest.Check(t, command(), goGlueEnv, func(path string) []string { return []string{path, trace} })
 }

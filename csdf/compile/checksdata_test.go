@@ -47,7 +47,7 @@ func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 	raw := []byte(`{"csdf-checks": 1, "types": {"N": {"values": [0, 1]}},
 	  "ghosts": [{"name": "total", "initial": 0, "updates": {"add": "Added"}}],
 	  "invariants": [{"name": "small", "holds": "Small"}],
-	  "environment": {"$_0 fits": {"decide": "Small"}, "$_0 is open": null}}`)
+	  "environment": {"$_0 fits": {"decide": "Small"}, "$_0 is open": false}}`)
 
 	// Execute
 	m, err := checksDataModule("example.com/m", buildLayout(), "/c/checks.json", raw, defsFiles())
@@ -64,7 +64,7 @@ func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 		`{Name: "total", Initial: value.Int(0), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return defs.Added(b["total"], b["n"]) }}}}`,
 		`{Name: "small", Reads: []string{"total"}, Holds: func(b glue.Binding) bool { return defs.Small(b["total"]) }}`,
 		`"$_0 fits": checks.Decide(func(args ...*value.Value) bool { return defs.Small(args[0]) })`,
-		`"$_0 is open": checks.Leave()`,
+		`"$_0 is open": checks.Truth(false)`,
 		`"example.com/m/csdf/bmc/checks"`,
 	} {
 		if !strings.Contains(string(m.files[0].content), want) {

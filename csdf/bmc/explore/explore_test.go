@@ -115,11 +115,9 @@ func TestRunRefusesABoundThatIsNotPositive(t *testing.T) {
 func TestRunRefusesAnEnvironmentItCannotDecide(t *testing.T) {
 	testCases := map[string]struct {
 		Declared  map[string]glue.Given
-		Env       map[string]bool
 		Want      error
 		Functions []string
 	}{
-		"Env naming an undeclared function": {Env: map[string]bool{"g": true}, Want: &UndeclaredError{}, Functions: []string{"g"}},
 		"a declared function nothing gives": {Declared: map[string]glue.Given{"f": {}, "e": {}}, Want: &UndecidedError{}, Functions: []string{"e", "f"}},
 	}
 	for name, tc := range testCases {
@@ -130,15 +128,12 @@ func TestRunRefusesAnEnvironmentItCannotDecide(t *testing.T) {
 			checks.Environment = tc.Declared
 
 			// Execute
-			_, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates, Env: tc.Env})
+			_, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates})
 
 			// Assert
 			var functions []string
-			var undeclared *UndeclaredError
 			var undecided *UndecidedError
 			switch {
-			case errors.As(err, &undeclared):
-				functions = undeclared.Functions
 			case errors.As(err, &undecided):
 				functions = undecided.Functions
 			default:

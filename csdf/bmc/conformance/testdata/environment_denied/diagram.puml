@@ -1,7 +1,7 @@
 @startuml ENVIRONMENT_DENIED
 ' CSDF-LANGUAGE go 2
 ' A counter whose setting the environment denies, of constructs and of
-' one atom the checks data leaves to --env: no language's atom. It never
+' one atom the checks data gives false: no language's atom. It never
 ' moves, stuck at 0.
 state "counting" as counting
 counting : n ; Count

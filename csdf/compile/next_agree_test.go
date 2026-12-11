@@ -92,7 +92,6 @@ func nextQueries(t *testing.T, m *explore.Model, csdfbmcNext func(...string) *ex
 	idle := runtimeState(t, "idle", m.Vars("idle"), []any{4, 0, 0})
 	queries := map[string][]string{
 		"--initial":                           {"--initial"},
-		"--env of a function not declared":    {"--initial", "--env", "nothing=true"},
 		"an edge past the last":               {"--state", idle, "--edge", "3"},
 		"too many values":                     {"--state", runtimeState(t, "printing", m.Vars("idle"), []any{4, 0, 0}), "--edge", "0"},
 		"too many values, past the last edge": {"--state", runtimeState(t, "idle", m.Vars("printing"), []any{4, 0, 0, 1, 0}), "--edge", "3"},

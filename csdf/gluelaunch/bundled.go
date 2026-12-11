@@ -44,7 +44,8 @@ func (g BundledGlue) Command(python, root string, defs []string) (*exec.Cmd, err
 // BundledGlueOf is the GlueOf of the glues the binary carries: the Python
 // glue for a diagram recording python, the glue of a natural language
 // (csdfbmc.nl_glue) for one recording a language and marker version
-// constructs.Languages gives the punctuation of, and none for another.
+// constructs.Languages gives the punctuation of, and none for another,
+// whose glue is csdfglue-LANG on the PATH, such as csdfglue-go.
 func BundledGlueOf(l *core.Language) GlueCommand {
 	if l.Name == GluePython.Language {
 		return GlueCommand{EvaluatorModule: GluePython.Module}

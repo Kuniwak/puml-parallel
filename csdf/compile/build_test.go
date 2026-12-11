@@ -35,7 +35,7 @@ func TestMain(m *testing.M) {
 }
 
 // builder is a Builder of the go on the PATH caching in the directory
-// cache; a test under -short, which builds nothing, is skipped.
+// cache, skipping the test when go is not on the PATH.
 func builder(t testing.TB, cache string) Builder {
 	t.Helper()
 	goCmd, err := exec.LookPath("go")

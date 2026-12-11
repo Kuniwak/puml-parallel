@@ -25,6 +25,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 )
 
@@ -127,10 +128,23 @@ type request struct {
 	Data     json.RawMessage   `json:"data"`
 	Diagram  json.RawMessage   `json:"diagram"`
 	Checks   json.RawMessage   `json:"checks"`
+	// The fields of symmetric and module_symmetric, read by symmetryOf:
+	// params (symmetric) or names (module_symmetric), maps and groups each
+	// required, the rest optional. Maps, valued, records and scalars name
+	// arguments by index (symmetric) or names by name (module_symmetric).
+	Params       json.RawMessage `json:"params"`
+	Names        json.RawMessage `json:"names"`
+	Groups       json.RawMessage `json:"groups"`
+	Maps         json.RawMessage `json:"maps"`
+	Fields       []string        `json:"fields"`
+	ScalarFields []string        `json:"scalar_fields"`
+	Valued       json.RawMessage `json:"valued"`
+	Records      json.RawMessage `json:"records"`
+	Scalars      json.RawMessage `json:"scalars"`
 }
 
 // supports are the optional requests the glue answers.
-var supports = []string{"lift", "lint", "lint_function", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
+var supports = []string{"lift", "lint", "lint_function", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants", "symmetric", "module_symmetric"}
 
 // aboutChecks are the requests about the checks, answered after checks.
 var aboutChecks = []string{"decide", "apply", "ghosts", "invariants"}
@@ -194,6 +208,10 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		return g.checksOf(r.Data)
 	case "emit":
 		return g.emitted(r.Diagram, r.Checks)
+	case "symmetric":
+		return g.atomSymmetric(r)
+	case "module_symmetric":
+		return g.moduleSymmetric(r)
 	case "guard", "post":
 		return g.ask(line, len(r.Values), func() bool {
 			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return inprocess.Key(a.Wire) == inprocess.Key(r.Atom) })
@@ -288,6 +306,114 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 	g.checks = slices.Clone(raw)
 	g.stop()
 	return json.Marshal(m.Summary())
+}
+
+// atomSymmetric is the answer to symmetric r: how its atom tells apart
+// two IDs of a group, read as Go with the definitions
+// (inprocess.Parsed.AtomTellsApart), as the in-process walk reads it. No
+// evaluator is started.
+func (g *Glue) atomSymmetric(r request) ([]byte, error) {
+	s, err := symmetryOf[int](r, "params", r.Params)
+	if err != nil {
+		return nil, err
+	}
+	p, err := g.parsed(compile.NoChecks)
+	if err != nil {
+		return nil, err
+	}
+	return symmetricAnswer(p.AtomTellsApart(r.Atom, s.args, s.maps, s.holding, s.groups))
+}
+
+// moduleSymmetric is the answer to module_symmetric r: how the checks
+// module tells apart two IDs of a group, read as Go of the module written
+// of the checks data and of the definitions whose functions it names
+// (inprocess.Parsed.TellsApart), as the in-process walk reads it. Checks
+// data naming no function tells no IDs apart, as it has no code
+// (docs/GLUE_COMMANDS.md, Checks data and checks code).
+func (g *Glue) moduleSymmetric(r request) ([]byte, error) {
+	if g.checks == nil {
+		return nil, fmt.Errorf("%s asks about the checks; send checks first, carrying the checks data", r.Op)
+	}
+	s, err := symmetryOf[string](r, "names", r.Names)
+	if err != nil {
+		return nil, err
+	}
+	d, err := checks.ReadData(bytes.NewReader(g.checks))
+	if err != nil {
+		return nil, err
+	}
+	if len(d.Functions()) == 0 {
+		return symmetricAnswer("", nil)
+	}
+	p, err := g.parsed(g.checks)
+	if err != nil {
+		return nil, err
+	}
+	return symmetricAnswer(p.TellsApart(s.args, s.maps, s.holding, s.groups))
+}
+
+// parsed is the definitions and the checks module of the checks data
+// data, read for symmetry reduction.
+func (g *Glue) parsed(data []byte) (inprocess.Parsed, error) {
+	m, err := checkerBuilder().SymmetryModule(g.defs, data)
+	if err != nil {
+		return inprocess.Parsed{}, err
+	}
+	return m.Parse()
+}
+
+// symmetry is what a symmetric or module_symmetric request asks of: the
+// arguments (params or names) ranging over the IDs, the maps keyed by
+// them, what else may hold one, and the groups of IDs.
+type symmetry[A comparable] struct {
+	args, maps []A
+	holding    glue.Holding[A]
+	groups     [][]string
+}
+
+// symmetryOf is what r asks of, its arguments the field named args, raw,
+// named by A: int for symmetric, string for module_symmetric. The
+// arguments, maps and groups are required, as the Python glue requires
+// them (csdfbmc.protocol.field); only the holding fields may be left out,
+// one left out nil, which the judge takes at its safe side.
+func symmetryOf[A comparable](r request, args string, raw json.RawMessage) (symmetry[A], error) {
+	out := symmetry[A]{holding: glue.Holding[A]{Fields: r.Fields, ScalarFields: r.ScalarFields}}
+	for _, f := range []struct {
+		name string
+		raw  json.RawMessage
+		to   any
+	}{{args, raw, &out.args}, {"maps", r.Maps, &out.maps}, {"groups", r.Groups, &out.groups}} {
+		if f.raw == nil {
+			return symmetry[A]{}, fmt.Errorf("a request '%s' carries '%s'", r.Op, f.name)
+		}
+		if err := json.Unmarshal(f.raw, f.to); err != nil {
+			return symmetry[A]{}, err
+		}
+	}
+	for _, f := range []struct {
+		raw json.RawMessage
+		to  *[]A
+	}{{r.Valued, &out.holding.Valued}, {r.Records, &out.holding.Records}, {r.Scalars, &out.holding.Scalars}} {
+		if f.raw == nil {
+			continue
+		}
+		if err := json.Unmarshal(f.raw, f.to); err != nil {
+			return symmetry[A]{}, err
+		}
+	}
+	return out, nil
+}
+
+// symmetricAnswer is the answer to symmetric or module_symmetric whose
+// judge said why, "" when the IDs are interchangeable, or failed by err.
+func symmetricAnswer(why string, err error) ([]byte, error) {
+	if err != nil {
+		return nil, err
+	}
+	if why == "" {
+		return []byte(`{"symmetric":true}`), nil
+	}
+	return json.Marshal(map[string]any{"symmetric": false, "why": why})
 }
 
 // refuseEmit is the answer to emit of a glue that does not provide it.

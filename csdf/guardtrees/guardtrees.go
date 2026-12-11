@@ -22,23 +22,10 @@ func (e *NoBoundariesError) Error() string {
 	return fmt.Sprintf("the %s glue does not answer boundaries, which the guard criterion needs", e.Language)
 }
 
-// CheckGlue says whether the glue g names can answer the guard criterion
-// before it is started: the Go glue, which answers no boundaries, is a
-// *NoBoundariesError; a glue command is asked by Trees.
-func CheckGlue(g gluelaunch.RenderingGlue) error {
-	if g.Go {
-		return &NoBoundariesError{Language: "Go"}
-	}
-	return nil
-}
-
 // TreesFromGlue are Trees as the glue of d's language among those g names
-// answers them (gluelaunch.ClientOf), given env and stderr, and closed after. A glue CheckGlue refuses, and one that does not start,
+// answers them (gluelaunch.ClientOf), given env and stderr, and closed after. A glue that does not start,
 // are an error.
-func TreesFromGlue(g gluelaunch.RenderingGlue, env func(string) string, stderr io.Writer, d *core.Diagram) ([][]guardtree.Tree, []string, error) {
-	if err := CheckGlue(g); err != nil {
-		return nil, nil, err
-	}
+func TreesFromGlue(g gluelaunch.GivenGlues, env func(string) string, stderr io.Writer, d *core.Diagram) ([][]guardtree.Tree, []string, error) {
 	language := ""
 	if d.Language != nil {
 		language = d.Language.Name

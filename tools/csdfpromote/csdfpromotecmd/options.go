@@ -58,7 +58,7 @@ type Options struct {
 	Bytes []byte
 	// Glue names the glue the expansion reads and writes constructs
 	// through.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 	// PostMode is the post mode -post-mode gives the promotion, nil when
 	// it is not given; a global diagram recording another is refused
 	// (core.ResolvePostMode).
@@ -118,7 +118,7 @@ the controller's next-state functions return its own variables, and the
 maps start empty. A sync of next-state functions is refused until step S6,
 and a local tau edge is refused, how it keeps its instance being open.
 
--format json prints the expansion as JSON (core.DiagramDoc, version 6), its
+-format json prints the expansion as JSON (core.DiagramDoc, version 7), its
 clauses as formulas, with the local states of each family and the
 variables each holds, which an instance in the map is: the shape csdfirbmc
 reads. -template is refused with it.
@@ -128,12 +128,12 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfpromote -evaluator-go path/to/GLOBAL.puml
-  $ csdfpromote -evaluator-go -lint-only -Werror path/to/GLOBAL.puml
-  $ csdfpromote -evaluator-go -template examples/csdfpromote/templates/ja.tmpl path/to/GLOBAL.puml
-  $ csdfpromote -evaluator-go path/to/GLOBAL.puml | csdflivelockfree -
-  $ csdfpromote -evaluator-go -format json path/to/GLOBAL.puml
-  $ csdfpromote -evaluator-go -base path/to < path/to/GLOBAL.puml
+  $ csdfpromote path/to/GLOBAL.puml
+  $ csdfpromote -lint-only -Werror path/to/GLOBAL.puml
+  $ csdfpromote -template examples/csdfpromote/templates/ja.tmpl path/to/GLOBAL.puml
+  $ csdfpromote path/to/GLOBAL.puml | csdflivelockfree -
+  $ csdfpromote -format json path/to/GLOBAL.puml
+  $ csdfpromote -base path/to < path/to/GLOBAL.puml
 
 See examples/csdfpromote/ for diagrams to run it on.
 `)

@@ -1,29 +1,20 @@
 package toolglue
 
 import (
+	"flag"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
-// ValidateGlueOptions refuses -evaluator-go beside another glue, and an interpreter
-// without a module, saying so, for every composing tool declaring the glue
+// ValidateGlueOptions refuses an interpreter without a module, saying so, for every composing tool declaring the glue
 // options.
 func TestValidateGlueOptionsRefusesWhatItCannotName(t *testing.T) {
-	const twoGlues = "give -evaluator-go, or -evaluator and -evaluator-module, not both"
 	tests := map[string]struct {
 		raw  GlueRawOptions
 		said string
 	}{
-		"-evaluator-go and -evaluator (representative value)": {
-			raw:  GlueRawOptions{Go: true, Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
-			said: twoGlues,
-		},
-		"-evaluator-go and -evaluator-module (representative value)": {
-			raw:  GlueRawOptions{Go: true, Glues: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}},
-			said: twoGlues,
-		},
 		"-python without -evaluator-module (representative value)": {
 			raw:  GlueRawOptions{Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "glue"}, Python: "python3"}},
 			said: "-python names the interpreter of -evaluator-module, which is not given",
@@ -42,5 +33,20 @@ func TestValidateGlueOptionsRefusesWhatItCannotName(t *testing.T) {
 				t.Errorf("want %q said, got %q", tt.said, err.Error())
 			}
 		})
+	}
+}
+
+// DeclareGlueOptions declares no -evaluator-go: the Go glue is the command
+// csdfglue-go, named as every glue is (docs/GLUE_COMMANDS.md, step 9).
+func TestDeclareGlueOptionsDeclaresNoEvaluatorGo(t *testing.T) {
+	// Setup
+	flags := flag.NewFlagSet("tool", flag.ContinueOnError)
+
+	// Execute
+	DeclareGlueOptions(flags, &GlueRawOptions{})
+
+	// Assert
+	if f := flags.Lookup("evaluator-go"); f != nil {
+		t.Errorf("want no -evaluator-go, got %q", f.Usage)
 	}
 }

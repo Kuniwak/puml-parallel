@@ -212,7 +212,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 // LiftOr is how an obligation tool writing to t reads markers: those of a
 // diagram recording t's language by p, every other by other (WithLift).
 func (p Prover) LiftOr(t target.Name, other coreio.Lift) coreio.Lift {
-	return func(f clause.And, role core.Role, l *core.Language) (clause.And, error) {
+	return func(f clause.And, role core.Role, l *core.Language) (core.Lifted, error) {
 		// Dispatch, not a check: a diagram of another language is read
 		// by other, which refuses one no glue given reads.
 		if l != nil && l.Name == string(t) {

@@ -13,9 +13,9 @@ import (
 
 func TestReadFiles(t *testing.T) {
 	const guarded = "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; ok\n' CSDF-POST-MODE predicate\n@enduml\n"
-	unlifting := func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	unlifting := core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, &rendering.Error{Err: errors.New("no glue")}
-	}
+	})
 	testCases := map[string]struct {
 		Sources       []lint.Source
 		Lift          coreio.Lift

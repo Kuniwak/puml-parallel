@@ -16,6 +16,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
@@ -455,7 +456,7 @@ func TestRunRefusesSymmetryAsCsdfbmcRefusesIt(t *testing.T) {
 				Symmetry: &explore.Symmetry{TellsApart: side.Symmetric, ModuleTellsApart: side.ModuleSymmetric, EnvironmentTellsApart: explore.ReadsNoBody}})
 
 			// Assert
-			var se *explore.SymmetryError
+			var se *symmetry.Error
 			if !errors.As(err, &se) || "csdfirbmc: "+se.Why+"\n" != stderr.String() {
 				t.Errorf("explore refused with %v, csdfirbmc with %q", err, stderr.String())
 			}

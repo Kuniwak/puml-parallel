@@ -16,7 +16,7 @@ import (
 type GlueOf func(language string) (rendering.Glue, []string, error)
 
 // Only is the GlueOf giving g, reading reads, of every language: a run of
-// one glue, as -evaluator-go names.
+// one glue.
 func Only(g rendering.Glue, reads []string) GlueOf {
 	return func(string) (rendering.Glue, []string, error) { return g, reads, nil }
 }

@@ -18,16 +18,12 @@ func TestNewParseOptionsFuncTakesTheEnvironment(t *testing.T) {
 			args: []string{"-checks", "c.py", "-evaluator-module", "g"},
 			want: bmc.Checker{Checks: "c.py", EvaluatorModule: "g"},
 		},
-		"a function": {
-			args: []string{"-checks", "c.py", "-evaluator-module", "g", "-env", "f=true"},
-			want: bmc.Checker{Checks: "c.py", EvaluatorModule: "g", Env: []bmc.Binding{{Name: "f", Value: true}}},
+		"a function, which csdfrepld does not take": {
+			args:    []string{"-checks", "c.py", "-evaluator-module", "g", "-env", "f=true"},
+			wantErr: true,
 		},
 		"a seed, which csdfrepld does not take": {
 			args:    []string{"-checks", "c.py", "-evaluator-module", "g", "-seed", "3"},
-			wantErr: true,
-		},
-		"a function without a checks module": {
-			args:    []string{"-env", "f=true"},
 			wantErr: true,
 		},
 	}

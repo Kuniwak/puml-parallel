@@ -104,10 +104,10 @@ func TestNewParseOptionsFuncTakesTheChecker(t *testing.T) {
 			args:        []string{"d.puml"},
 			wantPyodide: web.DefaultPyodide,
 		},
-		"a checker with a glue module and the environment": {
-			args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue c.py", "-env", "$_0 ok=true",
+		"a checker with a glue module": {
+			args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue c.py",
 				"-pyodide", "https://example.com/pyodide/", "d.puml"},
-			wantChecker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue c.py", Env: []bmc.Binding{{Name: "$_0 ok", Value: true}}},
+			wantChecker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue c.py"},
 			wantPyodide: "https://example.com/pyodide/",
 		},
 		"a glue command, which a browser cannot start": {
@@ -241,9 +241,9 @@ func TestNewParseOptionsFuncTakesTheGoGlue(t *testing.T) {
 		wantGlue    *GoGlueOptions
 		wantErr     bool
 	}{
-		"the definitions, the checks module and the environment": {
-			args:        []string{"-go-defs", "defs", "-go-module", "module", "-env", "f=true", "d.puml"},
-			wantChecker: bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}},
+		"the definitions and the checks module": {
+			args:        []string{"-go-defs", "defs", "-go-module", "module", "d.puml"},
+			wantChecker: bmc.Checker{GoModule: "module"},
 			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Cache: defaultGoCache(t)},
 		},
 		"the cache": {
