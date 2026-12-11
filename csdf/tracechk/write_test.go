@@ -61,6 +61,28 @@ func TestWriteTraceIsReadBackAsTheSameTrace(t *testing.T) {
 	}
 }
 
+func TestWriteTraceRefusesGuardsNotOnePerEvent(t *testing.T) {
+	tests := map[string][][]tracechk.GuardStep{
+		"too few":  {nil},
+		"too many": {nil, nil, nil},
+	}
+	for name, guards := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			var buf bytes.Buffer
+			trace := tracechk.Trace{Events: []string{"a", "b"}, Guards: guards}
+
+			// Execute
+			err := tracechk.WriteTrace(&buf, trace)
+
+			// Verify
+			if err == nil {
+				t.Errorf("want an error, got none and wrote %q", buf.String())
+			}
+		})
+	}
+}
+
 func TestWriteTraceListTSVIsReadBackAsTheSamePaths(t *testing.T) {
 	// Setup
 	paths := []string{"w/start.tsv", "a\tb.tsv"}

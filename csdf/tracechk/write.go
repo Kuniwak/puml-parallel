@@ -9,9 +9,12 @@ import (
 
 // WriteTrace writes t as ReadTSV reads it: the row of Kind and Version,
 // then the column "event", "refuse" when t states a refusal and "guard"
-// when it gives guards, a refusal after an event on its row and every
+// when it gives guards, one per event, a refusal after an event on its row and every
 // other one on a row of no event, written as CSV with a tab delimiter.
 func WriteTrace(w io.Writer, t Trace) error {
+	if t.Guards != nil && len(t.Guards) != len(t.Events) {
+		return fmt.Errorf("tracechk.WriteTrace: %d guards for %d events: give one per event", len(t.Guards), len(t.Events))
+	}
 	cw := csv.NewWriter(w)
 	cw.Comma = '\t'
 	refusals := map[int][]string{}
