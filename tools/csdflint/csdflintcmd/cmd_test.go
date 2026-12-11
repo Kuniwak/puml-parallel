@@ -195,33 +195,23 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 	}
 }
 
-// Of a glue that does not answer lint, a prover glue or the Go glue's
-// table, the rules run and the atoms are said not to be checked.
+// Of a glue that does not answer lint, such as a prover glue, the rules
+// run and the atoms are said not to be checked.
 func TestNewMainFuncSaysTheAtomsAreNotCheckedOfAGlueThatDoesNotAnswerLint(t *testing.T) {
-	testCases := map[string]struct {
-		Args     []string
-		Language string
-	}{
-		"a glue command that does not answer lint": {
-			Args:     []string{"-evaluator", `fake=sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`},
-			Language: "fake",
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", append(tc.Args, filepath.Join("testdata", "atoms_fake.puml"))...)
+	// Setup
+	glue := gluetest.Built(t, "csdfglue-isabelle-noprover")
 
-			// Assert
-			if exitStatus != 0 {
-				t.Log(spy.Stderr.String())
-				t.Errorf("want 0, got %d", exitStatus)
-			}
-			want := fmt.Sprintf("testdata/atoms_fake.puml\t4\t4\tatom-language-unchecked\tHINT\tThe atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.\n", tc.Language, tc.Language)
-			if !strings.Contains(spy.Stdout.String(), want) {
-				t.Errorf("want %q written, got %q", want, spy.Stdout.String())
-			}
-		})
+	// Execute
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "isabelle="+glue, filepath.Join("testdata", "atoms_isabelle.puml"))
+
+	// Assert
+	if exitStatus != 0 {
+		t.Log(spy.Stderr.String())
+		t.Errorf("want 0, got %d", exitStatus)
+	}
+	want := "testdata/atoms_isabelle.puml\t5\t5\tatom-language-unchecked\tHINT\tThe atoms are not checked against the isabelle language: the isabelle glue does not answer lint, so atom-not-in-language does not run on them.\n"
+	if !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("want %q written, got %q", want, spy.Stdout.String())
 	}
 }
 
@@ -234,7 +224,7 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 		"a glue that ends at once": {Evaluator: "sh -c 'exit 0'", WantSaid: "the glue ended without answering"},
 		"a glue that ends after its hello": {
 			Evaluator: `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3, \"supports\": [\"lint\"]}"'`,
-			WantSaid:  "the glue failed, so the atoms are not all checked",
+			WantSaid:  "the fake glue does not provide rendering",
 		},
 		"a blank command line": {Evaluator: "  ", WantSaid: "the command line of a glue is empty"},
 	}
@@ -466,7 +456,7 @@ func command() cli.CommandFunc {
 // recording another is refused with 2, naming both
 // (docs/DIRECTIVES.md).
 func TestNewMainFuncReadsThePostModeTheOptionGives(t *testing.T) {
-	const unrecorded = "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n@enduml\n"
+	const unrecorded = "@startuml\n' CSDF-LANGUAGE python 2\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n@enduml\n"
 	cases := map[string]struct {
 		args       []string
 		stdin      string
@@ -492,7 +482,7 @@ func TestNewMainFuncReadsThePostModeTheOptionGives(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
-			spy := cli.SpyProcInout()
+			spy := gluetest.Spy(glueEnv)
 			spy.Stdin = strings.NewReader(c.stdin)
 
 			// Execute
@@ -509,5 +499,23 @@ func TestNewMainFuncReadsThePostModeTheOptionGives(t *testing.T) {
 				t.Errorf("want %q in the error, got %q", c.wantErr, spy.Stderr.String())
 			}
 		})
+	}
+}
+
+func TestNewMainFuncRefusesADiagramRecordingNoLanguage(t *testing.T) {
+	// Setup: a diagram with no ' CSDF-LANGUAGE line, which no glue is
+	// the glue of (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
+	source := "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' is 0\n' CSDF-POST-MODE predicate\n@enduml\n"
+
+	// Execute
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), glueEnv, source, "-")
+
+	// Assert
+	if exitStatus != 2 {
+		t.Errorf("want 2, got %d", exitStatus)
+	}
+	want := "-: the diagram records no language: record it by csdflint -rewrite -evaluator LANG=CMD"
+	if !strings.Contains(spy.Stderr.String(), want) {
+		t.Errorf("want %q said, got %q", want, spy.Stderr.String())
 	}
 }

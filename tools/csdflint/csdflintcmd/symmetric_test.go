@@ -65,20 +65,20 @@ func TestCsdflintJudgesSymmetricWithChecksOnly(t *testing.T) {
 		wantStatus int
 		want       []string
 	}{
-		"of no glue on the PATH, a diagram recording no language, a WARN that it is not judged": {checks: true,
-			path: filepath.Join("testdata", "holders", "nolanguage.puml"), want: []string{"symmetric-unjudged\tWARN\t"}},
-		"without -checks, nothing of SYMMETRIC": {path: filepath.Join("testdata", "holders", "nolanguage.puml")},
+		"of a glue answering no symmetric, a WARN that it is not judged": {checks: true,
+			path: filepath.Join("testdata", "holders", "english.puml"), want: []string{"symmetric-unjudged\tWARN\t"}},
+		"without -checks, nothing of SYMMETRIC": {path: filepath.Join("testdata", "holders", "english.puml")},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Setup: no glue on the PATH.
+			// Setup
 			var args []string
 			if tc.checks {
 				args = append(args, "-checks", holdersChecks(t, ""))
 			}
 
 			// Execute
-			status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"PATH": ""}, "", append(args, tc.path)...)
+			status, spy := cli.RunSpied(t.Context(), command(), glueEnv, "", append(args, tc.path)...)
 
 			// Assert
 			assertSymmetricFindings(t, status, spy.Stdout.String(), spy.Stderr.String(), tc.wantStatus, tc.want)
