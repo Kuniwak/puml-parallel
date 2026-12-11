@@ -11,8 +11,9 @@ import (
 
 func TestNewMainFuncWritesATraceTSVAsATraceJSON(t *testing.T) {
 	tests := map[string]struct {
-		stdin string
-		want  string
+		stdin      string
+		want       string
+		wantStderr string
 	}{
 		"version 1, of no version row, with refusals before and after an event": {
 			stdin: "event\trefuse\n\tc\na\tc d\n✓\t\n",
@@ -29,16 +30,17 @@ func TestNewMainFuncWritesATraceTSVAsATraceJSON(t *testing.T) {
 }
 `,
 		},
-		"version 2, with guards": {
+		"version 2, its guards dropped": {
 			stdin: "csdf-trace\t2\nevent\tguard\na\t0=TF;2=- 1=T\n✓\t✓;3=F\n",
 			want: `{
   "version": 3,
   "steps": [
-    {"event":"a","guard":{"tau":[{"taken":{"edge":0,"conjuncts":[[true,false]]},"untaken":[{"edge":2,"conjuncts":[]}]}],"taken":{"edge":1,"conjuncts":[[true]]}}},
-    {"end":true,"guard":{"untaken":[{"edge":3,"conjuncts":[[false]]}]}}
+    {"event":"a"},
+    {"end":true}
   ]
 }
 `,
+			wantStderr: "warning: the guard column is dropped: a trace JSON records events alone\n",
 		},
 	}
 	for name, tc := range tests {
@@ -58,6 +60,9 @@ func TestNewMainFuncWritesATraceTSVAsATraceJSON(t *testing.T) {
 			if diff := cmp.Diff(tc.want, spy.Stdout.String()); diff != "" {
 				t.Error(diff)
 			}
+			if diff := cmp.Diff(tc.wantStderr, spy.Stderr.String()); diff != "" {
+				t.Errorf("stderr (-want +got):\n%s", diff)
+			}
 		})
 	}
 }
@@ -67,8 +72,8 @@ func TestNewMainFuncRefusesATraceItCannotConvert(t *testing.T) {
 		stdin string
 		want  string
 	}{
-		"a TSV of another version":  {stdin: "csdf-trace\t3\nevent\n", want: "csdf-trace"},
-		"a ✓ taken before an event": {stdin: "csdf-trace\t2\nevent\tguard\na\t✓\n", want: "an event takes an edge"},
+		"a TSV of another version": {stdin: "csdf-trace\t3\nevent\n", want: "csdf-trace"},
+		"✓ before an event":        {stdin: "csdf-trace\t2\nevent\n✓\na\n", want: "nothing happens after"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
