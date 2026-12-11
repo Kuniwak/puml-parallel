@@ -323,7 +323,7 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		guard = append(guard, cond)
 	}
 	given := map[int]string{}
-	frames, rest, err := w.frames(clause.Flat(e.Post), sc, dst, at)
+	frames, slots, rest, err := w.frames(clause.Flat(e.Post), sc, dst, at)
 	if err != nil {
 		return nil, err
 	}
@@ -335,7 +335,7 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	var joins []map[string]string
 	var filters []condition
 	for _, c := range rest {
-		a, ok, err := w.assignment(c, sc, dst, given, at)
+		a, ok, err := w.assignment(c, sc, dst, slots, given, at)
 		if err != nil {
 			return nil, err
 		}
@@ -377,6 +377,32 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		}
 		chosen = append(chosen, typed...)
 	}
+	for i, sl := range slots {
+		id := len(dst) + i
+		if _, ok := given[id]; ok {
+			continue
+		}
+		given[id] = fmt.Sprintf("choice[%d]", len(chosen))
+		chosen = append(chosen, model.Typed{Name: fmt.Sprintf("%s[…].%s", sl.x, sl.name), Type: sl.typ})
+	}
+	var early, late []int
+	for i, f := range frames {
+		for j, r := range f.records {
+			if r == nil {
+				continue
+			}
+			var es []string
+			for _, id := range r.slots {
+				es = append(es, fmt.Sprintf("value.Entry{Key: value.String(%q), Val: %s}", slots[id-len(dst)].name, given[id]))
+			}
+			f.entries[j] = fmt.Sprintf("value.Rec(%q, value.Map(%s))", r.state, strings.Join(es, ", "))
+		}
+		if f.holdsFields() {
+			late = append(late, i)
+		} else {
+			early = append(early, i)
+		}
+	}
 	l := &lines{b: b}
 	b.WriteString("\n")
 	l.line("func %s(c emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {", name)
@@ -387,8 +413,8 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	}
 	l.line("c.Held()")
 	l.reads(pre, "return nil, nil")
-	for i, f := range frames {
-		w.frame(l, i, f)
+	for _, i := range early {
+		w.frame(l, i, frames[i])
 	}
 	l.line("var out [][]*value.Value")
 	loops := 0
@@ -420,6 +446,9 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		l.line("for range chosen {")
 	}
 	l.depth++
+	for _, i := range late {
+		w.frame(l, i, frames[i])
+	}
 	l.line("after := []*value.Value{%s}", strings.Join(after, ", "))
 	l.line("c.Checked()")
 	for _, cond := range filters {
@@ -579,13 +608,38 @@ type frame struct {
 	base    string
 	keys    []string
 	entries []string
+	records []*record
+}
+
+// record is an instance a frame puts at a state holding variables: the
+// state and, per variable in order, its slot, its place, after the
+// variables of the target, among the values a step gives.
+type record struct {
+	state string
+	slots []int
+}
+
+// slot is a field of an instance after the step a frame opens: the map
+// x, the key as written, the field's name and its type.
+type slot struct {
+	x    string
+	key  clause.Term
+	name string
+	typ  string
+}
+
+// holdsFields says whether f puts an instance at a state holding
+// variables, whose values the step gives: it is joined once they are.
+func (f frame) holdsFields() bool {
+	return slices.ContainsFunc(f.records, func(r *record) bool { return r != nil })
 }
 
 // frames are the maps of the target, dst, the conjuncts cs give by
-// @frame, each key it opens put at a state holding no variable by @at or
-// removed by @notin, and the conjuncts left; a map of a family given
+// @frame, each key it opens put at a state by @at or removed by @notin;
+// the fields of the instances put at a state holding variables, which
+// the step gives (slot); and the conjuncts left. A map of a family given
 // otherwise, an atom's, is refused.
-func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []string, at place) ([]frame, []clause.Formula, error) {
+func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []string, at place) ([]frame, []slot, []clause.Formula, error) {
 	type opened struct {
 		x    string
 		keys []clause.Term
@@ -593,6 +647,7 @@ func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []stri
 		fr   frame
 	}
 	var found []*opened
+	var slots []slot
 	var rest []clause.Formula
 	byMap := map[string]*opened{}
 	for _, c := range cs {
@@ -606,17 +661,17 @@ func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []stri
 			continue
 		}
 		if _, dup := byMap[x.Name]; dup {
-			return nil, nil, at.refuse(fmt.Sprintf("two @frame of %s'", x.Name), "")
+			return nil, nil, nil, at.refuse(fmt.Sprintf("two @frame of %s'", x.Name), "")
 		}
 		base, err := w.term(b.Args[1], sc, nil, at)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		keys, err := w.terms(b.Args[2:], sc, nil, at)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
-		o := &opened{x: x.Name, keys: b.Args[2:], set: make([]bool, len(keys)), fr: frame{at: k, base: base, keys: keys, entries: make([]string, len(keys))}}
+		o := &opened{x: x.Name, keys: b.Args[2:], set: make([]bool, len(keys)), fr: frame{at: k, base: base, keys: keys, entries: make([]string, len(keys)), records: make([]*record, len(keys))}}
 		byMap[x.Name] = o
 		found = append(found, o)
 	}
@@ -638,17 +693,30 @@ func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []stri
 					o := byMap[x.Name]
 					j := keyOf(o, ix.Key)
 					if j < 0 || o.set[j] {
-						return nil, nil, at.refuse(fmt.Sprintf("an instance of %s' put at a state other than once at each key its @frame opens", x.Name), "")
+						return nil, nil, nil, at.refuse(fmt.Sprintf("an instance of %s' put at a state other than once at each key its @frame opens", x.Name), "")
 					}
 					if len(b.States) != 1 {
-						return nil, nil, at.refuse("an instance put at one of several states", "")
+						return nil, nil, nil, at.refuse("an instance put at one of several states", "")
 					}
 					st := b.States[0]
-					if err := w.stateless(x.Name, st, at); err != nil {
-						return nil, nil, err
+					fam, err := w.instanceState(x.Name, st, at)
+					if err != nil {
+						return nil, nil, nil, err
 					}
 					o.set[j] = true
 					o.fr.entries[j] = fmt.Sprintf("value.Rec(%q, value.Map())", st)
+					if vars := fam.Vars[st]; len(vars) > 0 {
+						r := &record{state: st}
+						for _, v := range vars {
+							t, ok := fam.Types[v]
+							if !ok {
+								return nil, nil, nil, at.errorf("the variable %s of an instance of %s has no type", v, x.Name)
+							}
+							r.slots = append(r.slots, len(dst)+len(slots))
+							slots = append(slots, slot{x: x.Name, key: ix.Key, name: v, typ: t.String()})
+						}
+						o.fr.records[j] = r
+					}
 					continue
 				}
 			}
@@ -669,11 +737,11 @@ func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []stri
 	var out []frame
 	for _, o := range found {
 		if slices.Contains(o.set, false) {
-			return nil, nil, at.refuse(fmt.Sprintf("an entry of %s' its @frame opens, neither put at a state by @at nor removed by @notin", o.x), "")
+			return nil, nil, nil, at.refuse(fmt.Sprintf("an entry of %s' its @frame opens, neither put at a state by @at nor removed by @notin", o.x), "")
 		}
 		out = append(out, o.fr)
 	}
-	return out, rest, nil
+	return out, slots, rest, nil
 }
 
 // InstanceStateError is a post, at Where drawn at Drawn, putting an
@@ -696,22 +764,19 @@ func (e *InstanceStateError) Error() string {
 	return fmt.Sprintf("%s: the post puts %s'[…] at %s, which is no state an instance of %s may be at", at, e.Map, e.State, e.Map)
 }
 
-// stateless refuses a state st no instance of the family of the map x is
-// at, the start state, which is absence, and one holding variables, of
-// which no shape is written yet.
-func (w *transitionsWriter) stateless(x, st string, at place) error {
+// instanceState is the family of the map x an instance is put at st of,
+// refusing a state st no instance of it is at and the start state, which
+// is absence.
+func (w *transitionsWriter) instanceState(x, st string, at place) (core.FamilyStates, error) {
 	i := slices.IndexFunc(w.d.Families, func(f core.FamilyStates) bool { return f.Map == x })
 	if i < 0 {
-		return &InstanceStateError{Where: at.where, Drawn: at.drawn, Map: x, State: st, NoFamily: true}
+		return core.FamilyStates{}, &InstanceStateError{Where: at.where, Drawn: at.drawn, Map: x, State: st, NoFamily: true}
 	}
 	f := w.d.Families[i]
 	if !slices.Contains(f.States, st) || st == f.Init {
-		return &InstanceStateError{Where: at.where, Drawn: at.drawn, Map: x, State: st}
+		return core.FamilyStates{}, &InstanceStateError{Where: at.where, Drawn: at.drawn, Map: x, State: st}
 	}
-	if len(f.Vars[st]) > 0 {
-		return at.refuse("an instance put at a state holding variables", "")
-	}
-	return nil
+	return f, nil
 }
 
 // condition is a conjunct as Go: expr, a bool, or, errs, a (bool, error)
@@ -837,15 +902,14 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 // gives none so: a post's atom of the definitions giving each value
 // after the step it reads, or an @eq of a variable after the step and a
 // term of the values before it.
-func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []string, given map[int]string, at place) (assignment, bool, error) {
-	free := func(t clause.Term) (int, bool) {
-		f, ok := t.(clause.Free)
-		k := slices.Index(dst, f.Name)
-		if !ok || !f.Primed || k < 0 {
-			return 0, false
+func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []string, slots []slot, given map[int]string, at place) (assignment, bool, error) {
+	free := func(t clause.Term) (int, bool, error) {
+		k, ok, err := w.target(t, dst, slots, at)
+		if !ok || err != nil {
+			return 0, false, err
 		}
 		_, done := given[k]
-		return k, !done
+		return k, !done, nil
 	}
 	switch c := c.(type) {
 	case clause.Atom:
@@ -863,12 +927,14 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		before, primed := splitPrimed(wire, args)
 		var targets []int
 		for _, t := range primed {
-			f, ok := t.(clause.Free)
-			k := slices.Index(dst, f.Name)
-			if !ok || !f.Primed || k < 0 {
-				return assignment{}, false, at.refuse("a post's atom of a value after the step other than a variable of the target", "")
+			k, ok, err := w.target(t, dst, slots, at)
+			if err != nil {
+				return assignment{}, false, err
 			}
-			if slices.ContainsFunc(w.d.Families, func(fam core.FamilyStates) bool { return fam.Map == f.Name }) {
+			if !ok {
+				return assignment{}, false, at.refuse("a post's atom of a value after the step other than a variable of the target or a field of an instance its @frame opens", "")
+			}
+			if k < len(dst) && slices.ContainsFunc(w.d.Families, func(fam core.FamilyStates) bool { return fam.Map == dst[k] }) {
 				return assignment{}, false, at.refuse("a post's atom giving the map of a family", "")
 			}
 			targets = append(targets, k)
@@ -885,7 +951,11 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		return assignment{call: fmt.Sprintf("%s(%s)", post, w.seen(ins)), targets: targets, pre: pre}, true, nil
 	case clause.Builtin:
 		if c.Op == clause.OpEmpty && len(c.Args) == 1 {
-			if k, ok := free(c.Args[0]); ok {
+			k, ok, err := free(c.Args[0])
+			if err != nil {
+				return assignment{}, false, err
+			}
+			if ok {
 				return assignment{value: "value.Map()", at: k}, true, nil
 			}
 		}
@@ -894,7 +964,10 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		}
 		for i, t := range c.Args {
 			other := c.Args[1-i]
-			k, ok := free(t)
+			k, ok, err := free(t)
+			if err != nil {
+				return assignment{}, false, err
+			}
 			if !ok || readsPrimed(other) {
 				continue
 			}
@@ -907,6 +980,42 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		}
 	}
 	return assignment{}, false, nil
+}
+
+// target is the place of what t names after the step among the values a
+// step gives: a variable of the target, dst, or a field of an instance a
+// frame opens, one of slots, after the variables; ok false when it names
+// neither. A field the state the instance is put at does not hold is an
+// error, as of the walk.
+func (w *transitionsWriter) target(t clause.Term, dst []string, slots []slot, at place) (int, bool, error) {
+	switch t := t.(type) {
+	case clause.Free:
+		k := slices.Index(dst, t.Name)
+		return k, t.Primed && k >= 0, nil
+	case clause.Field:
+		ix, ok := t.Of.(clause.Index)
+		if !ok {
+			return 0, false, nil
+		}
+		x, ok := ix.Map.(clause.Free)
+		if !ok || !x.Primed {
+			return 0, false, nil
+		}
+		var held []string
+		for i, sl := range slots {
+			if sl.x != x.Name || !reflect.DeepEqual(sl.key, ix.Key) {
+				continue
+			}
+			if sl.name == t.Name {
+				return len(dst) + i, true, nil
+			}
+			held = append(held, sl.name)
+		}
+		if held != nil {
+			return 0, false, at.errorf("the post gives %s'[…].%s, but the instance it puts at a state holds only %s", x.Name, t.Name, strings.Join(held, ", "))
+		}
+	}
+	return 0, false, nil
 }
 
 // readsPrimed says whether t reads a value after the step.

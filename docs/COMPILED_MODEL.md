@@ -1084,25 +1084,28 @@ Implementation order
    `@apply`, which the IR of #531 gives (`post_mode`), is written by S4
    of #512, the walk not evaluating it either.
    Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
-   an input function gives of its valuations (`emitted.Given`), the
-   rest of their types, and the guard tests them against the valuations
-   again (`Calls.Gives`, sharing `builtins.InputsHold` with the walk),
-   as a source other than the model's own gives any value. It writes
+   an input function gives of its valuations (`emitted.Given`), the rest
+   of their types, and the guard tests them against the valuations again
+   (`Calls.Gives`, sharing `builtins.InputsHold` with the walk), as a
+   source other than the model's own gives any value. It writes
    promotion: the builtins of maps are decided by csdf/bmc/builtins,
-   which the walk shares; a post's `@frame` with each key it opens put at
-   a state holding no variable or removed is `builtins.Frame`, the walk's
-   general join of frames a duplicate until step 1.8 of #515 removes
-   the walk of csdfirbmc go; an entry `m[k]` and a field `t.f` are read
-   by a test, a value of a post and the inputs of an input function, as
-   the walk reads them (`builtins.Field`, which the walk shares, of
-   `emitted.Diagram.Observed`): one missing fails a test, gives a post no successor and is an error
-   of the inputs (`emitted.ErrMissing`), which are asked once the
-   conjuncts reading no field the input functions give held, the walk's
-   rule of when it asks a duplicate until step 1.8; and
-   the definitions see an instance as the walk shows it
-   (`value.Visible`, `Calls.Seen`). The independence a pass annotated is
-   written in the diagram (`emitted.Diagram.Independent`), which `--por`
-   reads. An instance put at a state holding variables stays refused.
+   which the walk shares; a post's `@frame` with each key it opens put
+   at a state or removed is `builtins.Frame`, the walk's general join of
+   frames a duplicate until step 1.8 of #515 removes the walk of
+   csdfirbmc go; an instance put at a state holding variables is the
+   record of its fields, each given by `@eq` or a post's atom of
+   `m'[k].f` or left to the chooser, the walk's assembly of it
+   (`framedChoices`) a duplicate until step 1.8; an entry `m[k]` and a
+   field `t.f` are read by a test, a value of a post and the inputs of
+   an input function, as the walk reads them (`builtins.Field`, which
+   the walk shares, of `emitted.Diagram.Observed`): one missing fails a
+   test, gives a post no successor and is an error of the inputs
+   (`emitted.ErrMissing`), which are asked once the conjuncts reading no
+   field the input functions give held, the walk's rule of when it asks
+   a duplicate until step 1.8; and the definitions see an instance as
+   the walk shows it (`value.Visible`, `Calls.Seen`). The independence a
+   pass annotated is written in the diagram
+   (`emitted.Diagram.Independent`), which `--por` reads.
    `Counting` counts the work an emitted model does at each edge, in
    csdf/bmc/edgestats, which the walk shares: each tuple of the fields
    tried and offered to the guard, none pruned, the conjuncts of the
