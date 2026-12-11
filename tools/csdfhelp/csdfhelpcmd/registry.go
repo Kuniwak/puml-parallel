@@ -1,8 +1,8 @@
 package csdfhelpcmd
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/nl"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmclift/csdfirbmcliftcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmcshrink/csdfirbmcshrinkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
@@ -184,6 +185,11 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdftranstablecmd.NewParseOptionsFunc(), csdftranstablecmd.NewMainFunc()),
 		},
 		{
+			Name:    csdfirbmcliftcmd.Name,
+			Summary: csdfirbmcliftcmd.Summary,
+			Run:     tools.NewCommandFunc(csdfirbmcliftcmd.NewParseOptionsFunc(), csdfirbmcliftcmd.NewMainFunc()),
+		},
+		{
 			Name:    csdfirbmcshrinkcmd.Name,
 			Summary: csdfirbmcshrinkcmd.Summary,
 			Run:     tools.NewCommandFunc(csdfirbmcshrinkcmd.NewParseOptionsFunc(), csdfirbmcshrinkcmd.NewMainFunc()),
@@ -238,7 +244,7 @@ func Registry() []toolsdoc.Entry {
 			Run:     provergluecmd.NewCommandFunc(prover),
 		})
 	}
-	for _, language := range nlglue.Languages() {
+	for _, language := range nl.Languages() {
 		entries = append(entries, toolsdoc.Entry{
 			Name:    nlgluecmd.Name(language),
 			Summary: nlgluecmd.Summary(language),

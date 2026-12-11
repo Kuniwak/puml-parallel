@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
@@ -46,7 +46,7 @@ func TestLanguageGluesChooseTheGlueOfALanguage(t *testing.T) {
 			// Setup: one directory, the PATH, holding the glues given and
 			// the defaults.
 			dir := t.TempDir()
-			given := gluelaunch.GivenGlues{Evaluators: glue.Lines{}}
+			given := gluelaunch.GivenGlues{Evaluators: protocol.Lines{}}
 			for lang, g := range tc.given {
 				given.Evaluators[lang] = gluetest.FakeGlue(t, dir, g.name, g.reports)
 			}
@@ -115,7 +115,7 @@ func TestLanguageGluesRefuseALanguageTheyCannotServe(t *testing.T) {
 func TestLanguageGluesStartNoGlueUntilALanguageIsAsked(t *testing.T) {
 	// Setup
 	dir := t.TempDir()
-	given := gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": gluetest.FakeGlue(t, dir, "a", "python")}}
+	given := gluelaunch.GivenGlues{Evaluators: protocol.Lines{"python": gluetest.FakeGlue(t, dir, "a", "python")}}
 
 	// Execute
 	glues := gluelaunch.NewLanguageGlues(given, envOf(nil), io.Discard)
@@ -134,7 +134,7 @@ func TestLanguageGluesRefuseAGlueGivenForALanguageItsHelloDoesNotReport(t *testi
 	// Setup
 	bin, dir := t.TempDir(), t.TempDir()
 	gluetest.FakeGlue(t, bin, "csdfglue-python", "python")
-	given := gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": gluetest.FakeGlue(t, dir, "a", "lean")}}
+	given := gluelaunch.GivenGlues{Evaluators: protocol.Lines{"python": gluetest.FakeGlue(t, dir, "a", "lean")}}
 	glues := gluelaunch.NewLanguageGlues(given, envOf(map[string]string{"PATH": bin}), io.Discard)
 	defer glues.Close()
 
@@ -184,7 +184,7 @@ func TestForEveryLanguageIsTheGluesWhateverTheLanguage(t *testing.T) {
 	for name, language := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			g := gluelaunch.GivenGlues{Evaluators: glue.Lines{"ja": "csdfglue-ja"}}
+			g := gluelaunch.GivenGlues{Evaluators: protocol.Lines{"ja": "csdfglue-ja"}}
 
 			// Execute
 			got := g.ForEveryLanguage(language)

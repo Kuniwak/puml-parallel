@@ -27,7 +27,7 @@ A diagram's meaning is written three times today:
 The obligation tools (csdflivelockfree, csdfrefinement, obligationirc)
 build obligationir in Go and print it by three Go backends (isabelle,
 lean, irjson), chosen by `-target`. A proof glue (csdfglue-isabelle,
-csdfglue-lean, csdfglue-*-noprover, csdf/bmc/proverglue) answers only
+csdfglue-lean, csdfglue-*-noprover, csdf/glue/noprover) answers only
 `defs` and `define`; the shape of the theory is Go's. Every spelling of a
 prover lives in Go (csdf/obligationir, spell.go), while a program glue
 writes its own language's model by `emit` (docs/GLUE_COMMANDS.md,
@@ -62,7 +62,7 @@ It answers with the model theory (Isabelle) or module (Lean) as files by
 path: the diagram's model in the base library's vocabulary (The model).
 A shape it does not translate yet is refused by name, as the Go `emit`
 refuses one (docs/GLUE_COMMANDS.md, Emitted models). The reference Go
-glue's translation (csdf/bmc/proverglue, csdfglue-*-noprover) is the
+glue's translation (csdf/glue/noprover, csdfglue-*-noprover) is the
 conformance oracle the other proof glues are tested against.
 
 Rationale. Consistency: one request shape for every glue; a form

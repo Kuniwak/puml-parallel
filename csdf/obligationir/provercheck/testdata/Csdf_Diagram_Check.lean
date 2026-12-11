@@ -1,5 +1,5 @@
 -- Checks of the model the reference glue emits of the counter
--- (csdf/bmc/leanglue/testdata/emit): it starts at 3, counts down by tau,
+-- (csdf/glue/lean/testdata/emit): it starts at 3, counts down by tau,
 -- stops only at zero, and ends from b.
 import Csdf_Diagram
 

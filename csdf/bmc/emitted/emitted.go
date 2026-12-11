@@ -21,7 +21,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
@@ -508,9 +508,9 @@ func (m *emittedModel) ghostsAfter(e *Edge, s model.State, fields []*value.Value
 
 // binding is what a ghost update or an invariant reads of s, whose
 // control state is control: the ghosts and the variables, by name.
-func (m *emittedModel) binding(control string, s model.State) glue.Binding {
+func (m *emittedModel) binding(control string, s model.State) protocol.Binding {
 	vars := m.d.Vars[control]
-	b := make(glue.Binding, len(vars)+len(s.Ghosts))
+	b := make(protocol.Binding, len(vars)+len(s.Ghosts))
 	for i, g := range m.calls.module.Ghosts {
 		b[g.Name] = s.Ghosts[i]
 	}

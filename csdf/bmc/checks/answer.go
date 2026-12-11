@@ -5,7 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // What a Module answers of a walk's bindings, as csdfbmc.checks_requests
@@ -32,7 +32,7 @@ func (e *UndeclaredError) Error() string {
 // GhostsAfter are the values of the ghosts after a step of event, in
 // order, from b: a ghost's update of event of what it reads, or its value
 // in b when it has none.
-func (m Module) GhostsAfter(event string, b glue.Binding) ([]*value.Value, error) {
+func (m Module) GhostsAfter(event string, b protocol.Binding) ([]*value.Value, error) {
 	out := make([]*value.Value, len(m.Ghosts))
 	for i, g := range m.Ghosts {
 		u, ok := g.Updates[event]
@@ -60,7 +60,7 @@ func (m Module) GhostsAfter(event string, b glue.Binding) ([]*value.Value, error
 
 // Broken are the names of the invariants, in order, whose every read b
 // binds and that do not hold of it.
-func (m Module) Broken(b glue.Binding) ([]string, error) {
+func (m Module) Broken(b protocol.Binding) ([]string, error) {
 	var out []string
 	for _, inv := range m.Invariants {
 		what := fmt.Sprintf("the invariant %s", value.PythonQuote(inv.Name))
@@ -111,11 +111,11 @@ func (m Module) Apply(fn string, args []*value.Value) (*value.Value, error) {
 
 // reading is b restricted to reads, or b itself when all; a read b does
 // not bind is an UnboundError.
-func reading(b glue.Binding, reads []string, all bool, what string) (glue.Binding, error) {
+func reading(b protocol.Binding, reads []string, all bool, what string) (protocol.Binding, error) {
 	if all {
 		return b, nil
 	}
-	out := make(glue.Binding, len(reads))
+	out := make(protocol.Binding, len(reads))
 	for _, n := range reads {
 		v, ok := b[n]
 		if !ok {

@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Glue is what the protocol's checks answer gives of m
@@ -15,13 +15,13 @@ import (
 // invariants in order with the names they read, sorted, nil for every
 // name; how ENVIRONMENT gives each function; the symmetric types. m that
 // Check refuses is refused.
-func (m Module) Glue() (glue.Checks, error) {
+func (m Module) Glue() (protocol.Checks, error) {
 	if err := m.Check(); err != nil {
-		return glue.Checks{}, err
+		return protocol.Checks{}, err
 	}
-	out := glue.Checks{Types: map[string]glue.Type{}, Symmetric: append([]string{}, m.Symmetric...)}
+	out := protocol.Checks{Types: map[string]protocol.Type{}, Symmetric: append([]string{}, m.Symmetric...)}
 	for name, d := range m.Types {
-		ty := glue.Type{Domain: d.described()}
+		ty := protocol.Type{Domain: d.described()}
 		if d.hasSample() {
 			w := d.widened().described()
 			ty.Wider = &w
@@ -33,14 +33,14 @@ func (m Module) Glue() (glue.Checks, error) {
 		for ev, u := range g.Updates {
 			updates[ev] = sortedReads(u.Reads, u.ReadsAll)
 		}
-		out.Ghosts = append(out.Ghosts, glue.Ghost{Name: g.Name, Initial: g.Initial, Updates: updates})
+		out.Ghosts = append(out.Ghosts, protocol.Ghost{Name: g.Name, Initial: g.Initial, Updates: updates})
 	}
 	for _, inv := range m.Invariants {
-		out.Invariants = append(out.Invariants, glue.Invariant{Name: inv.Name, Reads: sortedReads(inv.Reads, inv.ReadsAll)})
+		out.Invariants = append(out.Invariants, protocol.Invariant{Name: inv.Name, Reads: sortedReads(inv.Reads, inv.ReadsAll)})
 	}
-	out.Environment = map[string]glue.Given{}
+	out.Environment = map[string]protocol.Given{}
 	for fn, g := range m.Environment {
-		out.Environment[fn] = glue.Given{Truth: g.truth, Function: g.decide != nil || g.apply != nil}
+		out.Environment[fn] = protocol.Given{Truth: g.truth, Function: g.decide != nil || g.apply != nil}
 	}
 	return out, nil
 }
@@ -57,8 +57,8 @@ func sortedReads(reads []string, all bool) *[]string {
 // described is d as the checks answer describes a domain: the values it
 // lists, those beyond a sample, and the domains of the parts of a type of
 // records.
-func (d Domain) described() glue.Domain {
-	var out glue.Domain
+func (d Domain) described() protocol.Domain {
+	var out protocol.Domain
 	if d.shape != onDemandRecord {
 		vs := d.list()
 		out.Values = &vs
@@ -67,7 +67,7 @@ func (d Domain) described() glue.Domain {
 	case sample:
 		out.Beyond = d.parts[1].list()
 	case record, onDemandRecord:
-		parts := map[string]glue.Domain{}
+		parts := map[string]protocol.Domain{}
 		for _, f := range d.fields {
 			parts[f.Name] = f.Domain.described()
 			out.Parts = append(out.Parts, f.Name)
@@ -250,33 +250,33 @@ func (m Module) GhostNames() []string {
 // (ReadDomains of its answer): what a pass judging SYMMETRIC (csdfirbmcshrink -symmetry)
 // reads of the data; no ghost or invariant, whose reads only the glue
 // tells.
-func (d *Data) Glue(types map[string]Domain) (glue.Checks, error) {
+func (d *Data) Glue(types map[string]Domain) (protocol.Checks, error) {
 	out, err := Module{Types: types, Symmetric: d.Symmetric}.Glue()
 	if err != nil {
-		return glue.Checks{}, err
+		return protocol.Checks{}, err
 	}
 	for fn, g := range d.Environment {
-		out.Environment[fn] = glue.Given{Truth: g.Truth, Function: g.Decide != "" || g.Apply != ""}
+		out.Environment[fn] = protocol.Given{Truth: g.Truth, Function: g.Decide != "" || g.Apply != ""}
 	}
 	return out, nil
 }
 
 // GlueGiven is Glue of the types given gives (TypesGiven), asked only of
 // data declaring a type.
-func (d *Data) GlueGiven(given func() (json.RawMessage, error)) (glue.Checks, error) {
+func (d *Data) GlueGiven(given func() (json.RawMessage, error)) (protocol.Checks, error) {
 	types, err := d.TypesGiven(given)
 	if err != nil {
-		return glue.Checks{}, err
+		return protocol.Checks{}, err
 	}
 	return d.Glue(types)
 }
 
 // Values are the functions of d's DEFS giving values, its types and its
 // ghosts' initial values, as the glue's answer to checks carrying d
-// (glue.Client.ChecksCode) gives them: what a model of d asks of the DEFS
+// (protocol.Client.ChecksCode) gives them: what a model of d asks of the DEFS
 // besides code. An answer that does not read, or lacks a ghost of d, is
 // refused.
-func (d *Data) Values(answer glue.DataChecks) (Functions, error) {
+func (d *Data) Values(answer protocol.DataChecks) (Functions, error) {
 	domains, err := ReadDomains(answer.Types)
 	if err != nil {
 		return nil, err
@@ -290,7 +290,7 @@ func (d *Data) Values(answer glue.DataChecks) (Functions, error) {
 		fs[f] = Function{Domain: func() Domain { return domain }}
 	}
 	for _, g := range d.Ghosts {
-		i := slices.IndexFunc(answer.Ghosts, func(a glue.Ghost) bool { return a.Name == g.Name })
+		i := slices.IndexFunc(answer.Ghosts, func(a protocol.Ghost) bool { return a.Name == g.Name })
 		if i < 0 {
 			return nil, fmt.Errorf("the glue's checks answer gives no initial value of the ghost %s", g.Name)
 		}

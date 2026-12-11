@@ -6,20 +6,20 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Side is the side process the walk asks, through the evaluator protocol
 // (csdfbmc/protocol.py), about the atoms and the checks module, but for
 // the checks request, which the caller asks before the walk; a
-// glue.Client started on csdfbmc.serve --checks is one.
+// protocol.Client started on csdfbmc.serve --checks is one.
 type Side interface {
 	Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, error)
 	Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error)
 	Decide(function string, values [][]*value.Value) ([]*bool, error)
 	Apply(function string, values [][]*value.Value) ([]*value.Value, error)
-	Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error)
-	Invariants(envs []glue.Binding) ([][]string, error)
+	Ghosts(event string, envs []protocol.Binding) ([][]*value.Value, error)
+	Invariants(envs []protocol.Binding) ([][]string, error)
 	// Inputs gives, per list of values of the state before the step, the
 	// valuations the input function returns of the fields it gives
 	// (docs/NEXT_STATE_FUNCTIONS.md, Input functions).
@@ -35,12 +35,12 @@ type Side interface {
 // answered.
 type asked struct {
 	side        Side
-	environment map[string]glue.Given
+	environment map[string]protocol.Given
 	carrier     func(typ string) ([]*value.Value, error)
 	seen        map[string]value.Seen
 }
 
-func newAsked(side Side, environment map[string]glue.Given, carrier func(string) ([]*value.Value, error), seen map[string]value.Seen) *asked {
+func newAsked(side Side, environment map[string]protocol.Given, carrier func(string) ([]*value.Value, error), seen map[string]value.Seen) *asked {
 	return &asked{side: side, environment: environment, carrier: carrier, seen: seen}
 }
 

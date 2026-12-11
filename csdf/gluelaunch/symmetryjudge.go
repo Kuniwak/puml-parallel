@@ -12,7 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 var _ explore.Side = (*Lazy)(nil)
@@ -58,7 +58,7 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 	if err != nil {
 		return nil, err
 	}
-	asking := func(op glue.Op) error {
+	asking := func(op protocol.Op) error {
 		client, err := g.Client()
 		if err != nil {
 			return &explore.UnansweredError{Why: fmt.Sprintf("no glue answers it: %v", err)}
@@ -68,14 +68,14 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 		}
 		return nil
 	}
-	tellsApart := func(atom clause.AtomWire, params, maps []int, h glue.Holding[int], groups [][]string) (string, error) {
-		if err := asking(glue.OpSymmetric); err != nil {
+	tellsApart := func(atom clause.AtomWire, params, maps []int, h protocol.Holding[int], groups [][]string) (string, error) {
+		if err := asking(protocol.OpSymmetric); err != nil {
 			return "", err
 		}
 		return g.Symmetric(atom, params, maps, h, groups)
 	}
-	module := func(names, maps []string, h glue.Holding[string], groups [][]string) (string, error) {
-		if err := asking(glue.OpModuleSymmetric); err != nil {
+	module := func(names, maps []string, h protocol.Holding[string], groups [][]string) (string, error) {
+		if err := asking(protocol.OpModuleSymmetric); err != nil {
 			return "", err
 		}
 		return g.ModuleSymmetric(names, maps, h, groups)
@@ -93,7 +93,7 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 // glue starts.
 type startedSide struct {
 	*Lazy
-	asking func(op glue.Op) error
+	asking func(op protocol.Op) error
 }
 
 func (s startedSide) Decide(function string, values [][]*value.Value) ([]*bool, error) {

@@ -7,7 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -29,7 +29,7 @@ func anyValueEdge(t *testing.T, typ string) *Model {
 func TestNextRangesTheVariableOfAnAnyValueOverItsType(t *testing.T) {
 	// Setup
 	small := &[]*value.Value{value.Int(0), value.Int(1), value.Int(2)}
-	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
+	checks := protocol.Checks{Types: map[string]protocol.Type{"Small": {Domain: protocol.Domain{Values: small}}}}
 
 	// Execute
 	got, err := Next(anyValueEdge(t, "Small"), checks, &fakeSide{}, "s", atZero, 0)
@@ -47,14 +47,14 @@ func TestInitialRefusesAnAnyValueOverATypeItCannotEnumerate(t *testing.T) {
 	small := &[]*value.Value{value.Int(0), value.Int(1)}
 	tests := map[string]struct {
 		typ    string
-		checks glue.Checks
+		checks protocol.Checks
 	}{
 		"a type TYPES has not": {typ: "Small"},
-		"a type never listed":  {typ: "Small", checks: glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{}}}}}},
-		"a record of a sampled field": {typ: "Small", checks: glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{
+		"a type never listed":  {typ: "Small", checks: protocol.Checks{Types: map[string]protocol.Type{"Small": {Domain: protocol.Domain{OnDemandRecord: map[string]protocol.Domain{}}}}}},
+		"a record of a sampled field": {typ: "Small", checks: protocol.Checks{Types: map[string]protocol.Type{"Small": {Domain: protocol.Domain{
 			Values: &[]*value.Value{value.Map(entry("a", value.Int(0))), value.Map(entry("a", value.Int(1)))},
-			Record: map[string]glue.Domain{"a": {Values: small, Beyond: []*value.Value{value.Int(2)}}}, Parts: []string{"a"}}}}}},
-		"a sample of its type":                                {typ: "Small", checks: glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}, Wider: &glue.Domain{Values: small}}}}},
+			Record: map[string]protocol.Domain{"a": {Values: small, Beyond: []*value.Value{value.Int(2)}}}, Parts: []string{"a"}}}}}},
+		"a sample of its type":                                {typ: "Small", checks: protocol.Checks{Types: map[string]protocol.Type{"Small": {Domain: protocol.Domain{Values: small}, Wider: &protocol.Domain{Values: small}}}}},
 		"the type any, as an any_value rather than an exists": {typ: "any"},
 	}
 	for name, tc := range tests {

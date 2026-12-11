@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -29,14 +29,14 @@ func reads(names ...string) *[]string { return &names }
 func TestLeftOutIsWhatNothingThatDecidesAStepOrAPropertyReads(t *testing.T) {
 	tests := map[string]struct {
 		diagram string
-		checks  glue.Checks
+		checks  protocol.Checks
 		want    []string
 	}{
 		"a variable only a copy carries": {diagram: "client_server_formal", want: []string{"server", "state"}},
 		"an invariant keeps what it reads": {diagram: "client_server_formal",
-			checks: glue.Checks{Invariants: []glue.Invariant{{Name: "i", Reads: reads("state")}}}, want: []string{"server"}},
+			checks: protocol.Checks{Invariants: []protocol.Invariant{{Name: "i", Reads: reads("state")}}}, want: []string{"server"}},
 		"a ghost update keeps what it reads": {diagram: "client_server_formal",
-			checks: glue.Checks{Ghosts: []glue.Ghost{{Name: "g", Updates: map[string]*[]string{"x": reads("server")}}}}, want: []string{"state"}},
+			checks: protocol.Checks{Ghosts: []protocol.Ghost{{Name: "g", Updates: map[string]*[]string{"x": reads("server")}}}}, want: []string{"state"}},
 		"a memo beside a family":        {diagram: "TICKETS", want: []string{"memo"}},
 		"a family's map is always kept": {diagram: "WAITS", want: nil},
 		"every variable a guard reads":  {diagram: "printer_formal", want: nil},
@@ -61,13 +61,13 @@ func TestLeftOutIsWhatNothingThatDecidesAStepOrAPropertyReads(t *testing.T) {
 }
 
 func TestEachReductionRefusesAPropertyReadingAnyNameWithUnknownReadsError(t *testing.T) {
-	reductions := map[string]func(*Model, glue.Checks) error{
-		"the cone of influence":   func(m *Model, c glue.Checks) error { _, err := leftOut(m, c); return err },
-		"partial-order reduction": func(m *Model, c glue.Checks) error { _, err := newPartialOrder(m, c); return err },
+	reductions := map[string]func(*Model, protocol.Checks) error{
+		"the cone of influence":   func(m *Model, c protocol.Checks) error { _, err := leftOut(m, c); return err },
+		"partial-order reduction": func(m *Model, c protocol.Checks) error { _, err := newPartialOrder(m, c); return err },
 	}
-	properties := map[string]glue.Checks{
-		"an invariant":     {Invariants: []glue.Invariant{{Name: "i"}}},
-		"a ghost's update": {Ghosts: []glue.Ghost{{Name: "g", Updates: map[string]*[]string{"x": nil}}}},
+	properties := map[string]protocol.Checks{
+		"an invariant":     {Invariants: []protocol.Invariant{{Name: "i"}}},
+		"a ghost's update": {Ghosts: []protocol.Ghost{{Name: "g", Updates: map[string]*[]string{"x": nil}}}},
 	}
 	for reduction, reduce := range reductions {
 		for property, checks := range properties {

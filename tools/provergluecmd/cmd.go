@@ -1,6 +1,6 @@
-// Package provergluecmd is the commands csdfglue-isabelle-noprover and
+// Package noprovercmd is the commands csdfglue-isabelle-noprover and
 // csdfglue-lean-noprover, which run the proof glue of their prover that
-// needs no prover (csdf/bmc/proverglue, docs/GLUE_COMMANDS.md, Proof
+// needs no prover (csdf/glue/noprover, docs/GLUE_COMMANDS.md, Proof
 // definitions).
 package provergluecmd
 
@@ -11,7 +11,7 @@ import (
 	"io/fs"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/proverglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/noprover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -42,12 +42,12 @@ func NewCommandFunc(prover target.Name) cli.CommandFunc {
 }
 
 // NewParseOptionsFunc parses the options of the command of prover: the
-// DEFS, which proverglue.Open checks.
+// DEFS, which noprover.Open checks.
 func NewParseOptionsFunc(prover target.Name) cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(Name(prover), flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
-		convention, err := proverglue.Convention(prover)
+		convention, err := noprover.Convention(prover)
 		if err != nil {
 			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: %w", err)
 		}
@@ -106,19 +106,19 @@ func NewMainFunc(prover target.Name) cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		convention, err := proverglue.Convention(prover)
+		convention, err := noprover.Convention(prover)
 		if err != nil {
 			return fmt.Errorf("provergluecmd.NewMainFunc: %w", err)
 		}
 		if tools.Convention(convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		g, err := proverglue.Open(prover, opts.DEFS...)
+		g, err := noprover.Open(prover, opts.DEFS...)
 		var pe *fs.PathError
 		if errors.As(err, &pe) {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: cannot read the DEFS %s: %v", Name(prover), opts.DEFS[0], pe.Err)}
 		}
-		var de *proverglue.DefsError
+		var de *noprover.DefsError
 		if errors.As(err, &de) {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v", Name(prover), err)}
 		}

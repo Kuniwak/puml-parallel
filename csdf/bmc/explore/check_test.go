@@ -10,7 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
@@ -48,7 +48,7 @@ func oneEdge(t *testing.T, fields []core.Field, guard, post string) []byte {
 
 func TestNextRefusesWhatCsdfbmcRefuses(t *testing.T) {
 	small := &[]*value.Value{value.Int(0), value.Int(1)}
-	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
+	checks := protocol.Checks{Types: map[string]protocol.Type{"Small": {Domain: protocol.Domain{Values: small}}}}
 	tests := map[string]struct {
 		fields      []core.Field
 		guard, post string
@@ -67,7 +67,7 @@ func TestNextRefusesWhatCsdfbmcRefuses(t *testing.T) {
 			m := loaded(t, oneEdge(t, tc.fields, tc.guard, tc.post))
 			given := checks
 			if tc.noTypes {
-				given = glue.Checks{}
+				given = protocol.Checks{}
 			}
 
 			// Execute
@@ -96,7 +96,7 @@ func loaded(t *testing.T, data []byte) *Model {
 func TestNextAsksAConjunctBeforeTheEqualityBindingTheFieldItReads(t *testing.T) {
 	// Setup: n holds 0, so the equality binds x to 0, which $x > 0 rejects.
 	small := &[]*value.Value{value.Int(0), value.Int(1)}
-	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
+	checks := protocol.Checks{Types: map[string]protocol.Type{"Small": {Domain: protocol.Domain{Values: small}}}}
 	m := loaded(t, oneEdge(t, []core.Field{{Name: "x"}}, "$x > 0 ∧ @eq(x, n)", "@eq(n', n)"))
 	side := &fakeSide{guard: func(_ clause.AtomWire, vs []*value.Value) bool { return vs[0].BigInt().Sign() > 0 }}
 
@@ -116,7 +116,7 @@ func TestNextAsksAConjunctReadingAFieldBoundFromAnEarlyFieldBeforeALaterFieldRan
 	// Setup: the equality binds k to a, a field before w, which the first
 	// conjunct reads; $k > 0 rejects a = 0 before w ranges.
 	small := &[]*value.Value{value.Int(0), value.Int(1), value.Int(2)}
-	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
+	checks := protocol.Checks{Types: map[string]protocol.Type{"Small": {Domain: protocol.Domain{Values: small}}}}
 	m := loaded(t, oneEdge(t, []core.Field{{Name: "a"}, {Name: "w"}, {Name: "k"}}, "$w >= 0 ∧ @eq(k, a) ∧ $k > 0", "@eq(n', n)"))
 	asked := 0
 	side := &fakeSide{guard: func(atom clause.AtomWire, vs []*value.Value) bool {
@@ -154,9 +154,9 @@ func (f *failingSide) Post(clause.AtomWire, [][]*value.Value) ([][][]*value.Valu
 
 func (f *failingSide) Apply(string, [][]*value.Value) ([]*value.Value, error) { return nil, f.err }
 
-func (f *failingSide) Ghosts(string, []glue.Binding) ([][]*value.Value, error) { return nil, f.err }
+func (f *failingSide) Ghosts(string, []protocol.Binding) ([][]*value.Value, error) { return nil, f.err }
 
-func (f *failingSide) Invariants([]glue.Binding) ([][]string, error) { return nil, f.err }
+func (f *failingSide) Invariants([]protocol.Binding) ([][]string, error) { return nil, f.err }
 
 func TestNextStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 	small := &[]*value.Value{value.Int(0), value.Int(1)}
@@ -180,8 +180,8 @@ func TestNextStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 				data = withInitPost(t, data, tc.initPost)
 			}
 			m := loaded(t, data)
-			checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}},
-				Environment: map[string]glue.Given{"f": {Function: true}}}
+			checks := protocol.Checks{Types: map[string]protocol.Type{"Small": {Domain: protocol.Domain{Values: small}}},
+				Environment: map[string]protocol.Given{"f": {Function: true}}}
 
 			// Execute
 			var err error

@@ -56,7 +56,7 @@ var (
 	// packages are the packages a definition or a checks module may call
 	// a function of.
 	packages = []string{"fmt", "strconv", "strings", "math", "sort", "slices", "maps", "unicode", "utf8", "bytes",
-		"value", "spec", "defs", "checks", "glue"}
+		"value", "spec", "defs", "checks", "protocol"}
 	// listing are the functions whose arguments are listed as the elements
 	// of a Python list, tuple or set are, and constructing those that make
 	// a string constant.
