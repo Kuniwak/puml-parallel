@@ -52,8 +52,8 @@ func TestRewriteRaisesAMarkerVersionTheGlueStillReads(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
@@ -140,8 +140,8 @@ func TestRewriteWritesAConjunctionAsTheGluesAnd(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
@@ -214,8 +214,8 @@ func TestRewriteWritesAnAnyValueForEveryVariableAPostLeavesFree(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
@@ -231,8 +231,8 @@ func TestRewriteOfAnAnyValueRewriteIsItself(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, twice); d != "" {
-				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", d)
+			if twice != tt.want {
+				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", cmp.Diff(tt.want, twice))
 			}
 		})
 	}
@@ -279,8 +279,8 @@ func TestRewriteRecordsTheModeGivenInADiagramRecordingNone(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
