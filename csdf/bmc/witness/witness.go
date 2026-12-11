@@ -24,10 +24,10 @@ import (
 type Witnesses struct {
 	// Edges are the traces of the edges, by index; nil for an edge no
 	// state explored takes.
-	Edges [][]string
+	Edges []*tracechk.Trace
 	// Ends are the traces ending in ✓ from a state with ✓, by its control
 	// state, and EndOrder those control states in the order met.
-	Ends     map[string][]string
+	Ends     map[string]tracechk.Trace
 	EndOrder []string
 	// Silent are the edges of τ neither a visible event nor ✓ follows among
 	// the states explored: csdfircover traces counts no step after the last
@@ -62,7 +62,7 @@ type search struct {
 func Search(ctx context.Context, m model.Model, maxStates, jobs int) (*Witnesses, error) {
 	edges := m.Edges()
 	x := &search{ctx: ctx, m: m, max: maxStates, jobs: jobs, edges: edges,
-		found: Witnesses{Edges: make([][]string, len(edges)), Ends: map[string][]string{}}}
+		found: Witnesses{Edges: make([]*tracechk.Trace, len(edges)), Ends: map[string]tracechk.Trace{}}}
 	initial, err := m.Initial(ctx)
 	if err != nil {
 		return nil, err
@@ -86,13 +86,17 @@ func (x *search) transitions(s model.State) ([]model.Labelled, error) {
 // follow is the state l leads to, none after ✓.
 func follow(l model.Labelled) (model.State, bool) { return l.Next, l.Edge >= 0 }
 
-// take is a pair out of a state as the search sees it: its edge, -1 for
-// ✓, the event as a trace writes it, ✓ for ✓ and "" for τ, and the state
-// after it.
+// take is a pair out of a state as the search sees it: the pair, and the
+// event as a trace writes it, ✓ for ✓ and "" for τ.
 type take struct {
-	edge  int
+	model.Labelled
 	event string
-	next  model.State
+}
+
+// hop is a pair taken out of the state from.
+type hop struct {
+	from model.State
+	take
 }
 
 // visit answers the pairs ls as the search sees them; called from several
@@ -100,67 +104,74 @@ type take struct {
 func (x *search) visit(_ model.State, ls []model.Labelled) ([]take, error) {
 	out := make([]take, len(ls))
 	for i, l := range ls {
-		out[i] = take{edge: l.Edge, next: l.Next}
-		if l.Edge < 0 {
-			out[i].event = lts.Tick
-			continue
-		}
 		var err error
-		if out[i].event, err = x.event(l); err != nil {
+		if out[i], err = x.take(l); err != nil {
 			return nil, err
 		}
 	}
 	return out, nil
 }
 
+// take is the pair l as the search sees it.
+func (x *search) take(l model.Labelled) (take, error) {
+	if l.Edge < 0 {
+		return take{Labelled: l, event: lts.Tick}, nil
+	}
+	event, err := x.event(l)
+	return take{Labelled: l, event: event}, err
+}
+
 // fold records the witnesses the pairs ts out of the state id give.
 func (x *search) fold(id int, ts []take, r *bfs.Record[model.Labelled]) error {
 	for _, t := range ts {
-		if t.edge < 0 {
-			if err := x.end(id, r); err != nil {
+		if t.Edge < 0 {
+			if err := x.end(id, t, r); err != nil {
 				return err
 			}
 			continue
 		}
-		if x.found.Edges[t.edge] != nil {
+		if x.found.Edges[t.Edge] != nil {
 			continue
 		}
-		trace, err := x.trace(id, r)
+		hops, err := x.hops(id, r)
 		if err != nil {
 			return err
 		}
+		hops = append(hops, hop{from: r.State(id), take: t})
 		if t.event == "" {
-			x.taus = append(x.taus, tauStep{edge: t.edge, next: t.next})
-		} else {
-			trace = append(trace, t.event)
+			x.taus = append(x.taus, tauStep{hops: hops})
+			x.found.Edges[t.Edge] = &tracechk.Trace{}
+			continue
 		}
-		x.found.Edges[t.edge] = trace
+		x.found.Edges[t.Edge] = new(x.trace(hops))
 	}
 	return nil
 }
 
-// end records the witness of the end at the state id, which has ✓: the
-// trace reaching it, then ✓.
-func (x *search) end(id int, r *bfs.Record[model.Labelled]) error {
+// end records the witness of the end at the state id, which has ✓, the
+// pair tick: the trace reaching it, then ✓.
+func (x *search) end(id int, tick take, r *bfs.Record[model.Labelled]) error {
 	c := r.State(id).Control
 	if _, ok := x.found.Ends[c]; ok {
 		return nil
 	}
-	trace, err := x.trace(id, r)
+	hops, err := x.hops(id, r)
 	if err != nil {
 		return err
 	}
-	x.found.Ends[c] = append(trace, lts.Tick)
+	x.found.Ends[c] = x.trace(append(hops, hop{from: r.State(id), take: tick}))
 	x.found.EndOrder = append(x.found.EndOrder, c)
 	return nil
 }
 
-// tauStep is the step of an edge of τ its witness ends in: the edge and
-// the state after it.
+// tauStep is the witness of an edge of τ so far: the pairs taken up to
+// its own, the last.
 type tauStep struct {
-	edge int
-	next model.State
+	hops []hop
 }
+
+// next is the state after the step of τ.
+func (t tauStep) next() model.State { return t.hops[len(t.hops)-1].Next }
 
 // errFollowed stops the search for the event following a τ step.
 var errFollowed = errors.New("followed")
@@ -172,44 +183,60 @@ var errFollowed = errors.New("followed")
 // folder at the first state taking a visible event or ✓.
 func (x *search) extendTaus() error {
 	for _, t := range x.taus {
-		var visible string
-		fold := func(_ int, ts []take, _ *bfs.Record[model.Labelled]) error {
+		var visible []hop
+		fold := func(id int, ts []take, r *bfs.Record[model.Labelled]) error {
 			for _, tk := range ts {
-				if tk.event != "" {
-					visible = tk.event
-					return errFollowed
+				if tk.event == "" {
+					continue
 				}
+				hops, err := x.hops(id, r)
+				if err != nil {
+					return err
+				}
+				visible = append(hops, hop{from: r.State(id), take: tk})
+				return errFollowed
 			}
 			return nil
 		}
-		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, fold)
+		_, err := bfs.Traverse([]model.State{t.next()}, x.max, x.jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, fold)
 		if err != nil && !errors.Is(err, errFollowed) {
 			return err
 		}
-		if visible == "" {
-			x.found.Edges[t.edge] = nil
-			x.found.Silent = append(x.found.Silent, t.edge)
+		edge := t.hops[len(t.hops)-1].Edge
+		if visible == nil {
+			x.found.Edges[edge] = nil
+			x.found.Silent = append(x.found.Silent, edge)
 			continue
 		}
-		x.found.Edges[t.edge] = append(x.found.Edges[t.edge], visible)
+		x.found.Edges[edge] = new(x.trace(append(slices.Clip(t.hops), visible...)))
 	}
 	return nil
 }
 
-// trace is the trace reaching the state id: the visible events of the
-// path the traversal first reached it by.
-func (x *search) trace(id int, r *bfs.Record[model.Labelled]) ([]string, error) {
-	out := []string{}
-	for _, l := range r.Path(id) {
-		event, err := x.event(l)
+// hops are the pairs of the path the traversal first reached the state
+// id by, each with the state it is taken out of.
+func (x *search) hops(id int, r *bfs.Record[model.Labelled]) ([]hop, error) {
+	var out []hop
+	for step := r.Step(id); step.Prev >= 0; step = r.Step(step.Prev) {
+		t, err := x.take(step.By)
 		if err != nil {
 			return nil, err
 		}
-		if event != "" {
-			out = append(out, event)
+		out = append(out, hop{from: r.State(step.Prev), take: t})
+	}
+	slices.Reverse(out)
+	return out, nil
+}
+
+// trace is the trace of hops: their visible events and ✓.
+func (x *search) trace(hops []hop) tracechk.Trace {
+	out := tracechk.Trace{Events: []string{}}
+	for _, h := range hops {
+		if h.event != "" {
+			out.Events = append(out.Events, h.event)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // eventOf is the event of e as the IR writes it.
@@ -246,12 +273,12 @@ func (x *search) event(l model.Labelled) (string, error) {
 func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	type file struct {
 		name  string
-		trace []string
+		trace tracechk.Trace
 	}
-	files := []file{{"start.json", []string{}}}
+	files := []file{{"start.json", tracechk.Trace{Events: []string{}}}}
 	for i, t := range w.Edges {
 		if t != nil {
-			files = append(files, file{fmt.Sprintf("edge-%d.json", i), t})
+			files = append(files, file{fmt.Sprintf("edge-%d.json", i), *t})
 		}
 	}
 	for _, c := range w.EndOrder {
@@ -259,7 +286,7 @@ func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	}
 	tw := tracedir.NewWriter(dir, stdout)
 	for _, f := range files {
-		if err := tw.Write(f.name, tracechk.Trace{Events: f.trace}); err != nil {
+		if err := tw.Write(f.name, f.trace); err != nil {
 			return fmt.Errorf("witness.Write: %w", err)
 		}
 	}
