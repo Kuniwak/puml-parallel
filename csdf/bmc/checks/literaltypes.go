@@ -2,13 +2,13 @@ package checks
 
 import "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 
-// LiteralTypes are the types of d whose every value it lists and a literal
-// writes, each by the canonical texts of its values: those a skeleton
-// defines by their values. A type of a sample, of an on_demand_record or
-// of values no literal writes is left out.
-func (d *Data) LiteralTypes() map[string][]string {
+// LiteralTypes are the types of types whose every value they list and a
+// literal writes, each by the canonical texts of its values: those a
+// skeleton defines by their values. A type of a sample, of an
+// on_demand_record or of values no literal writes is left out.
+func LiteralTypes(types map[string]Domain) map[string][]string {
 	out := map[string][]string{}
-	for name, domain := range d.Types {
+	for name, domain := range types {
 		values, ok := domain.Every()
 		if !ok {
 			continue

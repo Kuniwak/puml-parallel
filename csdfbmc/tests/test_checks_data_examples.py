@@ -10,8 +10,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TESTDATA = "csdf/bmc/explore/testdata"
 REDUCED = ("--symmetry", "--por", "--cone")
 
-# Each example: its diagram, its checks module, its checks data, its DEFS
-# (none to give the glue nothing), and the flags it is walked with besides.
+# Each example: its diagram, its checks module, its checks data, its DEFS,
+# and the flags it is walked with besides.
 EXAMPLES = {
     "printer_retry": (f"{TESTDATA}/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py",
                       "examples/csdfirbmc/printer_retry_formal_checks.json", "examples/csdfirbmc/printer_retry_formal_defs.py",
@@ -19,13 +19,15 @@ EXAMPLES = {
     "attempts": (f"{TESTDATA}/ATTEMPTS.json", "examples/csdfirbmc/attempts/checks.py", "examples/csdfirbmc/attempts/checks.json",
                  "examples/csdfirbmc/attempts/defs.py", REDUCED),
     "members": (f"{TESTDATA}/MEMBERS.json", "csdf/bmc/explore/testdata/promote/members_checks.py", "csdf/bmc/explore/testdata/promote/members_checks.json",
-                None, REDUCED),
-    "modes": (f"{TESTDATA}/MODES.json", "csdf/bmc/explore/testdata/promote/modes_checks.py", "csdf/bmc/explore/testdata/promote/modes_checks.json", None, ()),
+                "csdf/bmc/explore/testdata/promote/members_defs.py", REDUCED),
+    "modes": (f"{TESTDATA}/MODES.json", "csdf/bmc/explore/testdata/promote/modes_checks.py", "csdf/bmc/explore/testdata/promote/modes_checks.json",
+              "csdf/bmc/explore/testdata/promote/modes_defs.py", ()),
     "receipts": (f"{TESTDATA}/RECEIPTS.json", "examples/csdfirbmc/promote/receipts_checks.py", "examples/csdfirbmc/promote/receipts_checks.json",
                  "examples/csdfirbmc/promote/receipts_defs.py", ()),
     "inputs": (f"{TESTDATA}/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", "csdf/bmc/explore/testdata/inputs/checks.json",
                "csdf/bmc/explore/testdata/inputs/defs.py", ()),
-    "openclose": (f"{TESTDATA}/OPENCLOSE.json", "examples/csdfirbmc/openclose_checks.py", "examples/csdfirbmc/openclose_checks.json", None, REDUCED),
+    "openclose": (f"{TESTDATA}/OPENCLOSE.json", "examples/csdfirbmc/openclose_checks.py", "examples/csdfirbmc/openclose_checks.json",
+                  "examples/csdfirbmc/openclose_defs.py", REDUCED),
     "candidates": (f"{TESTDATA}/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", "csdf/bmc/explore/testdata/candidates/checks.json",
                    "csdf/bmc/explore/testdata/candidates/defs.py", ()),
 }

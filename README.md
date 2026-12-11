@@ -796,7 +796,7 @@ The rules are:
 | `function-language-unchecked` | `HINT` | with a glue answering `lint` but not `lint_function` only, once per file in the post mode next-state-func at its first post: the next-state functions are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
 | `symmetric-tells-ids-apart` | `ERROR` | with `-checks CHECKS` only, what tells apart two IDs of the types the checks data declares `SYMMETRIC`: a literal naming one, an atom the glue's `symmetric` says tells them apart, a function of the environment that renaming does not commute with, tried of every value of its arguments, the checks code by `module_symmetric`, or a type not closed under renaming them; at the line of its edge, or at the start edge, of no edge, of the whole declaration. Such a declaration makes `--symmetry` unsound |
-| `symmetric-unjudged` | `WARN` | with `-checks CHECKS` only, what of the declaration of `SYMMETRIC` cannot be judged: a function of the environment of an argument of no type to try it of, a glue not found or not answering `symmetric` or `module_symmetric`, or a diagram the walk does not read, such as one of next-state functions |
+| `symmetric-unjudged` | `WARN` | with `-checks CHECKS` only, what of the declaration of `SYMMETRIC` cannot be judged: a function of the environment of an argument of no type to try it of, a glue not found or not answering `symmetric` or `module_symmetric`, a glue not found or not answering `checks` with the values of the types, which leaves the whole declaration unjudged, or a diagram the walk does not read, such as one of next-state functions |
 | `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
 
 csdflint does not report divergence. Whether the start reaches a cycle of
@@ -2057,12 +2057,12 @@ may use, checked against the same pure subset. Their functions, input
 functions among them, may call `at(r, view, …)`, which says whether the
 instance r is at one of the views of its family, as an atom may and as a
 Go function calls `spec.At`, and `type_values("T")`, the values of the type
-T of `TYPES` as the checker enumerates them (its sample, where `TYPES`
-gives one), as a Go function calls `TypeValues("T")`. `type_values`
-reads the `TYPES` the glue was given in its session by the `checks`
-request: of the checks data, or of a checks module, which csdfirbmc and
-`python -m csdfbmc.serve --checks` send the glue as checks data of its
-types alone; its errors are those of
+T as the checker enumerates them (its sample, where the type gives one),
+as a Go function calls `TypeValues("T")`. `type_values` reads the types
+the DEFS give, of the functions the checks data the `checks` request
+carried names (docs/GLUE_COMMANDS.md, Types in DEFS); beside a checks
+module it is refused, as the module gives the glue no type; its errors
+are those of
 docs/NEXT_STATE_FUNCTIONS.md. `at` and `type_values` are the names the
 glue gives a module of definitions; a module that defines either itself is
 refused.
@@ -2482,8 +2482,8 @@ $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.
 ```
 
 A declaration of `SYMMETRIC` is your assertion. `csdfirsym`, a pass over
-the diagram's JSON, does not judge it: it asks no glue and writes the
-diagram annotated with what renaming a state reads, from the declared
+the diagram's JSON, does not judge it: it asks the glue only the values
+of the types, which your DEFS give, and writes the diagram annotated with what renaming a state reads, from the declared
 types: the IDs of each symmetric type, and the variables, the fields of
 an instance and the maps that may hold one (`"annotations": {"csdfirsym":
 {"symmetry": {"groups": [[ID, ...]], "names": [...], "fields": [...],
@@ -2510,7 +2510,7 @@ in-process walk does.
 
 ```console
 $ csdflint -evaluator 'go=csdfglue-go defs.go' -checks checks.json d.puml
-$ csdfirsym checks.json < d.json > annotated.json
+$ csdfirsym -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
 ```
 

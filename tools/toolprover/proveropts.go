@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -165,11 +166,11 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		return inner(p)
 	}
 	if o.Checks != "" {
-		d, err := toolinput.ReadChecksData(o.Checks)
+		domains, err := toolinput.ReadProverTypes(o.Checks)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: "-checks: " + err.Error()}
 		}
-		types := d.LiteralTypes()
+		types := checks.LiteralTypes(domains)
 		withOut := f
 		f = func(p Prover) error {
 			p.Define = target.DefineTypes(types, p.Define)

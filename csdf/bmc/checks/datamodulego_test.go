@@ -18,9 +18,9 @@ func TestWriteModuleWritesTheModuleOfTheDataAsGoCallingEachFunction(t *testing.T
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`"ID": checks.Listed(value.String("a"))`,
+		`"ID": defs.Ids()`,
 		`Symmetric: []string{"ID"}`,
-		`{Name: "total", Initial: value.Int(0), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return defs.added(b["total"], b["n"]) }}}}`,
+		`{Name: "total", Initial: defs.Zero(), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return defs.added(b["total"], b["n"]) }}}}`,
 		`{Name: "small", Reads: []string{"total"}, Holds: func(b glue.Binding) bool { return defs.is_small(b["total"]) }}`,
 		`"$_0 fits": checks.Decide(func(args ...*value.Value) bool { return defs.fits(args[0]) })`,
 		`"$_0 is open": checks.Truth(true)`,
@@ -35,13 +35,13 @@ func TestWriteModuleWritesTheModuleOfTheDataAsGoCallingEachFunction(t *testing.T
 	}
 }
 
-func TestWriteModuleOfNoFunctionUsesOnlyWhatItWrites(t *testing.T) {
+func TestWriteModuleOfNoCodeUsesOnlyWhatItWrites(t *testing.T) {
 	cases := map[string]struct {
-		data   string
-		values bool
+		data string
+		defs bool
 	}{
-		"no values":      {`{"csdf-checks": 1, "types": {"E": {"values": []}}}`, false},
-		"a value listed": {`{"csdf-checks": 1, "types": {"R": {"record": [{"name": "n", "domain": {"values": [1]}}]}}}`, true},
+		"no function": {`{"csdf-checks": 2, "types": {}}`, false},
+		"a type":      {`{"csdf-checks": 2, "types": {"ID": "Ids"}}`, true},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -51,14 +51,14 @@ func TestWriteModuleOfNoFunctionUsesOnlyWhatItWrites(t *testing.T) {
 			}
 
 			// Execute
-			m, err := d.WriteModule(Functions{}, defsCall)
+			m, err := d.WriteModule(someFunctions(), defsCall)
 
 			// Verify
 			if err != nil {
 				t.Fatal(err)
 			}
-			if m.UsesDefs || m.Glue || m.Values != c.values {
-				t.Errorf("uses defs %t, glue %t, value %t; want value %t alone", m.UsesDefs, m.Glue, m.Values, c.values)
+			if m.UsesDefs != c.defs || m.Glue || m.Values {
+				t.Errorf("uses defs %t, glue %t, value %t; want defs %t alone", m.UsesDefs, m.Glue, m.Values, c.defs)
 			}
 		})
 	}

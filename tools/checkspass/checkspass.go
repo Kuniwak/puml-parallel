@@ -3,8 +3,7 @@
 // argument, and writes what its pass makes of them, asking the glue of the
 // diagram's language, started at the first question (gluelaunch.Lazy):
 // what the updates of the ghosts and the invariants of CHECKS read
-// (csdfircone, csdfirpor); a pass asking none (csdfirsym) takes no
-// -evaluator and builds no glue (NewGluelessMainFunc).
+// (csdfircone, csdfirpor), or the values of its types (csdfirsym).
 package checkspass
 
 import (
@@ -52,9 +51,6 @@ type Input struct {
 // diagram's language, started when the pass first asks it.
 type Pass func(in Input, g *gluelaunch.Lazy) ([]byte, error)
 
-// GluelessPass is what a command asking no glue makes of its Input.
-type GluelessPass func(in Input) ([]byte, error)
-
 // OfReads is the Pass of pass, a function of the diagram's JSON and of
 // what the checks data's properties read (gluelaunch.Lazy.Reads).
 func OfReads(pass func(raw io.Reader, reads glue.Checks) ([]byte, error)) Pass {
@@ -76,16 +72,6 @@ type Usage struct {
 // NewParseOptionsFunc parses the options of the command name, whose usage
 // is usage, -evaluator among them.
 func NewParseOptionsFunc(name string, usage Usage) cli.ParseOptionsFunc[*Options] {
-	return newParseOptionsFunc(name, usage, true)
-}
-
-// NewGluelessParseOptionsFunc parses the options of the command name,
-// whose usage is usage, of a pass asking no glue: no -evaluator.
-func NewGluelessParseOptionsFunc(name string, usage Usage) cli.ParseOptionsFunc[*Options] {
-	return newParseOptionsFunc(name, usage, false)
-}
-
-func newParseOptionsFunc(name string, usage Usage, evaluator bool) cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(name, flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
@@ -98,11 +84,9 @@ func newParseOptionsFunc(name string, usage Usage, evaluator bool) cli.ParseOpti
 		}
 		var raw tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &raw)
-		if evaluator {
-			flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, telling what the functions the checks data names read (default: csdfglue-LANG on the PATH)", func(word string) error {
-				return o.Glues.Evaluators.Give(word)
-			})
-		}
+		flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, telling what the functions the checks data names read (default: csdfglue-LANG on the PATH)", func(word string) error {
+			return o.Glues.Evaluators.Give(word)
+		})
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
 				return &Options{Common: tools.CommonOptionsHelp}, nil
@@ -127,23 +111,6 @@ func newParseOptionsFunc(name string, usage Usage, evaluator bool) cli.ParseOpti
 
 // NewMainFunc writes what pass makes of the diagram.
 func NewMainFunc(pass Pass) cli.MainFunc[*Options] {
-	return newMainFunc(func(opts *Options, in Input, inout *cli.ProcInout) (out []byte, err error) {
-		g := gluelaunch.NewLazy(opts.Glues, in.Diagram.Language, in.ChecksRaw, in.Data.NamesProperties(), inout.Env, inout.Stderr)
-		defer func() { err = errors.Join(err, g.Close()) }()
-		return pass(in, g)
-	})
-}
-
-// NewGluelessMainFunc writes what pass makes of the diagram, starting no
-// glue.
-func NewGluelessMainFunc(pass GluelessPass) cli.MainFunc[*Options] {
-	return newMainFunc(func(_ *Options, in Input, _ *cli.ProcInout) ([]byte, error) { return pass(in) })
-}
-
-// run is a command's run of its Input.
-type runOf func(opts *Options, in Input, inout *cli.ProcInout) ([]byte, error)
-
-func newMainFunc(pass runOf) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -159,7 +126,7 @@ func newMainFunc(pass runOf) cli.MainFunc[*Options] {
 	}
 }
 
-func run(pass runOf, opts *Options, inout *cli.ProcInout) error {
+func run(pass Pass, opts *Options, inout *cli.ProcInout) (err error) {
 	raw, err := io.ReadAll(inout.Stdin)
 	if err != nil {
 		return err
@@ -181,7 +148,9 @@ func run(pass runOf, opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return err
 	}
-	out, err := pass(opts, Input{Raw: raw, Diagram: d, Data: parsed, ChecksRaw: data}, inout)
+	g := gluelaunch.NewLazy(opts.Glues, d.Language, data, parsed.NamesProperties(), inout.Env, inout.Stderr)
+	defer func() { err = errors.Join(err, g.Close()) }()
+	out, err := pass(Input{Raw: raw, Diagram: d, Data: parsed, ChecksRaw: data}, g)
 	if err != nil {
 		return err
 	}

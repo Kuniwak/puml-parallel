@@ -1,6 +1,7 @@
 package glue_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -13,11 +14,11 @@ func TestChecksCodeSaysWhatTheFunctionsOfTheChecksDataRead(t *testing.T) {
 	reads := func(names ...string) *[]string { return &names }
 	tests := map[string]struct {
 		answer  string
-		want    glue.Checks
+		want    glue.DataChecks
 		wantErr string
 	}{
-		"the reads": {answer: `{"ghosts": [{"name": "g", "updates": {"e": ["a", "b"]}}], "invariants": [{"name": "i", "reads": null}], "environment": {}}`,
-			want: glue.Checks{Ghosts: []glue.Ghost{{Name: "g", Updates: map[string]*[]string{"e": reads("a", "b")}}}, Invariants: []glue.Invariant{{Name: "i"}}}},
+		"the reads": {answer: `{"types": {}, "ghosts": [{"name": "g", "updates": {"e": ["a", "b"]}}], "invariants": [{"name": "i", "reads": null}], "environment": {}}`,
+			want: glue.DataChecks{Types: json.RawMessage(`{}`), Ghosts: []glue.Ghost{{Name: "g", Updates: map[string]*[]string{"e": reads("a", "b")}}}, Invariants: []glue.Invariant{{Name: "i"}}}},
 		"an error": {answer: `{"error": "no Missing"}`, wantErr: "no Missing"},
 	}
 	for name, tc := range tests {
@@ -30,7 +31,7 @@ func TestChecksCodeSaysWhatTheFunctionsOfTheChecksDataRead(t *testing.T) {
 			defer c.Close()
 
 			// Execute
-			got, err := c.ChecksCode([]byte(`{"csdf-checks": 1, "types": {}}`))
+			got, err := c.ChecksCode([]byte(`{"csdf-checks": 2, "types": {}}`))
 
 			// Verify
 			if tc.wantErr != "" {

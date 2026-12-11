@@ -18,6 +18,8 @@ const (
 	diagram    = "../../../csdf/bmc/conformance/testdata/sampled/diagram.json"
 	checksData = "../../../csdf/bmc/conformance/testdata/sampled/checks.json"
 	report     = "../../../csdf/bmc/conformance/testdata/sampled/report.json"
+	// types are the DEFS giving the types checksData names.
+	types = "../../../csdf/bmc/conformance/testdata/sampled/go/types.go"
 	// unrecorded records no language.
 	unrecorded = "testdata/unrecorded.json"
 )
@@ -63,7 +65,7 @@ func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *tes
 	out := filepath.Join(t.TempDir(), "model")
 
 	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "go="+glue, "-o", out, diagram, checksData)
+	status, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "go="+glue+" "+types, "-o", out, diagram, checksData)
 
 	// Verify
 	if status != 0 {

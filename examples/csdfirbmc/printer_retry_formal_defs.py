@@ -51,3 +51,16 @@ def 回収後の収支(用紙, 未回収損紙, 総補充, 総印刷):
 def 上限内(印刷枚数):
     """The job in progress is within the limit."""
     return 印刷枚数 <= LIMIT
+
+
+# The types the checks data names, and the initial values of its ghosts.
+def JobSize():
+    return (1, 2, 3)
+
+
+def RefillSize():
+    return (1, 2)
+
+
+def Zero():
+    return 0

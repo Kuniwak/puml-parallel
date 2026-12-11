@@ -415,6 +415,15 @@ class Built(list):
         self.parts = parts
 
 
+class PartialMaps(Built):
+    """The values of a type partial_map built, which keep the most entries
+    a map has, max_size, None for every size."""
+
+    def __init__(self, values: Iterable, build: Callable[..., "Built"], parts: dict, max_size: int | None):
+        super().__init__(values, build, parts)
+        self.max_size = max_size
+
+
 def _kept(values: Iterable):
     """values as a part of a Built: a Sample or a Built as itself, so that
     what it is built of stays known; any other iterable as a tuple."""
@@ -555,7 +564,7 @@ def on_demand_record(**fields: Iterable) -> OnDemandRecord:
     return OnDemandRecord({n: _kept(vs) for n, vs in fields.items()})
 
 
-def partial_map(keys: Iterable, values: Iterable, max_size: int | None = None) -> Built:
+def partial_map(keys: Iterable, values: Iterable, max_size: int | None = None) -> PartialMaps:
     """Every partial function from keys to values with at most max_size
     entries (all sizes when max_size is None), the empty one included."""
     for vs, what in ((keys, "keys"), (values, "values")):
@@ -569,7 +578,7 @@ def partial_map(keys: Iterable, values: Iterable, max_size: int | None = None) -
         for chosen in itertools.combinations(keys, size):
             for vals in itertools.product(values, repeat=size):
                 out.append(FrozenMap(zip(chosen, vals)))
-    return Built(out, lambda keys, values: partial_map(keys, values, max_size), {"keys": keys, "values": values})
+    return PartialMaps(out, lambda keys, values: partial_map(keys, values, max_size), {"keys": keys, "values": values}, max_size)
 
 
 def type_values_of(types: dict | None, name: str) -> tuple:
@@ -578,10 +587,10 @@ def type_values_of(types: dict | None, name: str) -> tuple:
     a KeyError of a type types has not, a TypeError of an on_demand_record,
     a ValueError when no types are given (docs/NEXT_STATE_FUNCTIONS.md)."""
     if types is None:
-        raise ValueError(f"type_values({name!r}): no TYPES are given; the checker gives a glue those of its checks "
-                         "by the checks request before it walks")
+        raise ValueError(f"type_values({name!r}): no types are given; the glue's DEFS give them, of the functions the checks "
+                         "data names, which the checker carries by the checks request before it walks; a checks module gives a glue none")
     if name not in types:
-        raise KeyError(f"{name} is no type of TYPES")
+        raise KeyError(f"{name} is no type of the checks")
     values = types[name]
     if isinstance(values, OnDemandRecord):
         raise TypeError(f"{name} is an on_demand_record, whose values are not listed")
