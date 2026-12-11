@@ -38,7 +38,6 @@ csdf/bmc/leanglue	Lean 4 proof glue built by lake, run by csdfglue-lean
 csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
-csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
 csdf/bmc/por	partial-order reduction of a driver: the ample set of a state, of the independence csdfirbmcshrink -por annotates
 csdf/bmc/proverglue	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
 csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
@@ -65,6 +64,7 @@ csdf/forms/formstest	forms compared in a test, failing it on a form that is no J
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
 csdf/glue/golang	csdfglue-go: the Go glue speaking the evaluator protocol
+csdf/glue/nl	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
 csdf/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
 csdf/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers

@@ -1,4 +1,4 @@
-package nlglue
+package nl
 
 import (
 	"iter"

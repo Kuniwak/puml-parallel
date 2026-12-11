@@ -249,7 +249,7 @@ and a release give only the command that runs it: build it with `lake
 build` in csdf/bmc/leanglue of a checkout, on the toolchain its
 `lean-toolchain` pins, and put `.lake/build/bin/leanglue` on the PATH as
 `leanglue`. csdfglue-ja and
-csdfglue-en are written in Go (csdf/bmc/nlglue) and need no Python; they
+csdfglue-en are written in Go (csdf/glue/nl) and need no Python; they
 answer every request as csdfbmc.nl_glue answers it, byte for byte. A
 glue of a third party is a command speaking the protocol, named by the
 same convention, and is given to the tools as the bundled ones are:

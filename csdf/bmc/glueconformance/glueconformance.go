@@ -1,6 +1,6 @@
 // Package glueconformance runs a glue on a file of requests and compares its
 // answers line by line, for the conformance tests of the glues
-// (csdf/bmc/leanglue, csdf/bmc/nlglue) against csdfbmc's.
+// (csdf/bmc/leanglue, csdf/glue/nl) against csdfbmc's.
 package glueconformance
 
 import (

@@ -1,4 +1,4 @@
-// Package nlglue is the natural-language glues csdfglue-ja and csdfglue-en
+// Package nl is the natural-language glues csdfglue-ja and csdfglue-en
 // (docs/NO_BUILTIN_SYNTAX.md, Natural-language glues): they provide the
 // service rendering only, and no evaluation, rendering each construct as
 // the phrase of its language the construct table gives
@@ -10,7 +10,7 @@
 // It answers every request as the Python glue csdfbmc.nl_glue answers it,
 // byte for byte (testdata/conformance), in this process (Glue.Answer,
 // Start) or as a command of its own (Glue.Serve).
-package nlglue
+package nl
 
 import (
 	"fmt"
@@ -62,7 +62,7 @@ type Glue struct {
 // New is the glue of language, one of Languages.
 func New(language string) (*Glue, error) {
 	if !slices.Contains(Languages(), language) {
-		return nil, fmt.Errorf("nlglue.New: no natural-language glue of %q; the languages are %s", language, strings.Join(Languages(), ", "))
+		return nil, fmt.Errorf("nl.New: no natural-language glue of %q; the languages are %s", language, strings.Join(Languages(), ", "))
 	}
 	g := &Glue{language: language, spellings: map[string]*spelling{}}
 	for _, v := range Reads {

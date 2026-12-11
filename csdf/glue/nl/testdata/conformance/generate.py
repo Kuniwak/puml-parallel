@@ -1,11 +1,11 @@
 """Writes LANGUAGE.jsonl, the requests of one session of the
 natural-language glue of each language that the conformance test asks of
-both csdfbmc.nl_glue and the Go glue (csdf/bmc/nlglue): the shared forms
+both csdfbmc.nl_glue and the Go glue (csdf/glue/nl): the shared forms
 rendered and their renderings lifted, in marker versions 2 and 1; those
 renderings mutated, to reach the errors and the near misses; literals of
 every kind; lint; and malformed requests.
 
-    python3 csdf/bmc/nlglue/testdata/conformance/generate.py
+    python3 csdf/glue/nl/testdata/conformance/generate.py
 
 It leaves out requests whose answer is a message of Python's that its
 versions word differently, such as an unhashable op. It runs from the

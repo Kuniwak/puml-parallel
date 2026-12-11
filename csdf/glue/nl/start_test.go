@@ -1,18 +1,18 @@
-package nlglue_test
+package nl_test
 
 import (
 	"slices"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms/formstest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/nl"
 )
 
 func TestStartIsAGlueOfThisProcessRenderingAndLiftingItsLanguage(t *testing.T) {
 	// Setup
-	c, err := nlglue.Start("en")
+	c, err := nl.Start("en")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func TestStartIsAGlueOfThisProcessRenderingAndLiftingItsLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lifted, ok, err := r.Lift(atom, core.RoleGuard, nlglue.Markers)
+	lifted, ok, err := r.Lift(atom, core.RoleGuard, nl.Markers)
 
 	// Assert
 	if r.Language() != (core.Language{Name: "en", Version: "2"}) || !slices.Equal(atom.Text, []string{"{|", " is empty|}"}) {
@@ -41,7 +41,7 @@ func TestStartIsAGlueOfThisProcessRenderingAndLiftingItsLanguage(t *testing.T) {
 
 func TestNewRefusesALanguageOfNoGlue(t *testing.T) {
 	// Execute
-	_, err := nlglue.New("fr")
+	_, err := nl.New("fr")
 
 	// Assert
 	if err == nil {

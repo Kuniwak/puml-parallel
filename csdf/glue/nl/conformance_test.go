@@ -1,4 +1,4 @@
-package nlglue_test
+package nl_test
 
 import (
 	"bytes"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/glueconformance"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/nl"
 )
 
 var update = flag.Bool("update", false, "write testdata/conformance/LANGUAGE.answers from csdfbmc.nl_glue")
@@ -37,7 +37,7 @@ func goAnswers(t *testing.T, language string) []byte {
 		t.Fatal(err)
 	}
 	defer requests.Close()
-	g, err := nlglue.New(language)
+	g, err := nl.New(language)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ var glues = []struct {
 
 func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	for _, glue := range glues {
-		for _, language := range nlglue.Languages() {
+		for _, language := range nl.Languages() {
 			t.Run(glue.name+"/"+language, func(t *testing.T) {
 				// Execute
 				got := glue.answers(t, language)
