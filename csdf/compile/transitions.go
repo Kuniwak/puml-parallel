@@ -288,7 +288,8 @@ func (l *lines) test(c condition, fail string) {
 // step writes the Step of e, at at, as the Go function name, its source
 // holding vars and its event fields, and gives the variables of e's
 // target its post leaves open, with their types: the guard's conjuncts
-// in order, then a loop over the tuples of each post's atom giving
+// in order, then, of an omitted post in next-state-func mode, the
+// variables the identity keeps (core.Diagram.Identity), then a loop over the tuples of each post's atom giving
 // variables none gave before, in order, and over the tuples chosen, each
 // other conjunct of the post a test of the values after.
 func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) ([]model.Typed, error) {
@@ -303,6 +304,13 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		guard = append(guard, cond)
 	}
 	given := map[int]string{}
+	kept, err := w.d.Identity(e)
+	if err != nil {
+		return nil, at.errorf("%v", err)
+	}
+	for k, v := range kept {
+		given[k] = sc.before[v]
+	}
 	frames, rest, err := w.frames(clause.Flat(e.Post), sc, dst, at)
 	if err != nil {
 		return nil, err
