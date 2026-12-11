@@ -742,7 +742,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 			asked[key] = true
 			why, err := tellsApart(a.wire, params, maps, h, sy.groups)
 			if err != nil {
-				return err
+				return unjudged(err, pc.line, report)
 			}
 			if why != "" {
 				return report(symred.Finding{Line: pc.line, Why: fmt.Sprintf("the atom %s tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the atom", repr(a.function), why)})
@@ -784,7 +784,7 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 	h := holdingOf[int](sy, nil, nil, nil, nil)
 	why, read, err := sy.environment(name, kinds, h.Fields, h.ScalarFields, sy.groups)
 	if err != nil {
-		return err
+		return unjudged(err, 0, report)
 	}
 	if why != "" {
 		return report(symred.Finding{Why: fmt.Sprintf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the function", repr(name), why)})
@@ -813,7 +813,7 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 	}
 	outs, err := sy.ask(name, decide, lists, side)
 	if err != nil {
-		return err
+		return unjudged(err, 0, report)
 	}
 	stride := 1 + len(sy.idset.Perms())
 	for i := 0; i < len(lists); i += stride {
@@ -898,12 +898,30 @@ func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTells
 		func(n string) bool { return sy.scalar(clause.Free{Name: n}, nil, checks, nameTypes) })
 	why, err := moduleTellsApart(names, maps, h, sy.groups)
 	if err != nil {
-		return err
+		return unjudged(err, 0, report)
 	}
 	if why != "" {
 		return report(symred.Finding{Why: why + "; drop its type from SYMMETRIC or change the checks module"})
 	}
 	return nil
+}
+
+// UnansweredError is a question of symmetry the glue cannot be asked,
+// such as one it does not answer or a glue not found: Why. The judging
+// reports it as a finding unjudged (symmetry.Finding.Unjudged) and goes
+// on, keeping what it found; the walk refuses by it.
+type UnansweredError struct{ Why string }
+
+func (e *UnansweredError) Error() string { return e.Why }
+
+// unjudged is err told to report as a finding unjudged at line when it
+// is an UnansweredError, else err.
+func unjudged(err error, line int, report func(symred.Finding) error) error {
+	var u *UnansweredError
+	if errors.As(err, &u) {
+		return report(symred.Finding{Line: line, Why: u.Why, Unjudged: true})
+	}
+	return err
 }
 
 // repr is s as Python's repr writes a string of no quote or backslash,
@@ -923,7 +941,9 @@ func repr(s string) string {
 // SYMMETRIC have nothing judged; a declaration that says no groups
 // (declaredSymmetry) is its one finding, and a diagram the walk does not
 // read, such as one of next-state functions, its one finding unjudged.
-// An error is a glue that failed to answer.
+// A question the glue cannot be asked (UnansweredError) is a finding
+// unjudged, the judging going on. An error is a glue that failed to
+// answer.
 func JudgeSymmetry(d *core.Diagram, checks glue.Checks, side Side, answers Symmetry) ([]symred.Finding, error) {
 	if len(checks.Symmetric) == 0 {
 		return nil, nil

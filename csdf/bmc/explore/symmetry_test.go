@@ -346,3 +346,33 @@ func TestJudgeSymmetryLeavesUnjudgedADiagramTheWalkDoesNotRead(t *testing.T) {
 		t.Errorf("findings %+v, want the whole declaration unjudged", found)
 	}
 }
+
+func TestJudgeSymmetryReportsAnUnansweredQuestionUnjudgedAndGoesOn(t *testing.T) {
+	// Setup
+	raw, err := os.ReadFile(filepath.Join("testdata", "MEMBERS.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	unanswered := func(clause.AtomWire, []int, []int, Holding[int], [][]string) (string, error) {
+		return "", &UnansweredError{Why: "no glue"}
+	}
+	answers := Symmetry{TellsApart: unanswered, ModuleTellsApart: moduleTelling("m.py:3: i is ordered"), EnvironmentTellsApart: ReadsNoBody}
+
+	// Execute
+	found, err := JudgeSymmetry(d, memberChecks(true), &fakeSide{}, answers)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(found, func(f symred.Finding) bool { return f.Unjudged && f.Why == "no glue" && f.Line != 0 }) {
+		t.Errorf("findings %+v lack the atom unjudged", found)
+	}
+	if !slices.ContainsFunc(found, func(f symred.Finding) bool { return !f.Unjudged && strings.HasPrefix(f.Why, "m.py:3") }) {
+		t.Errorf("findings %+v lack the checks module's, judged after the atom", found)
+	}
+}

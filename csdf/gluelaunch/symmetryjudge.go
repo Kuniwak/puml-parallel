@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -35,14 +36,9 @@ func NewSymmetryJudge(given GivenGlues, raw []byte, data *checks.Data, env func(
 	return &SymmetryJudge{given: given, raw: raw, data: data, env: env, stderr: stderr, glues: map[string]*Lazy{}}
 }
 
-// unanswered is a question of symmetry the glue cannot be asked: why.
-type unanswered struct{ why string }
-
-func (u *unanswered) Error() string { return u.why }
-
 // Judge is what judging the declaration finds of d. What the glue cannot
-// be asked, a glue not found or not answering a question, is one finding
-// of the whole declaration not judged.
+// be asked, a glue not found or not answering a question, is a finding
+// unjudged of that question (explore.UnansweredError).
 func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 	c, err := s.data.Glue()
 	if err != nil {
@@ -52,10 +48,10 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 	asking := func(op string) error {
 		client, err := g.Client()
 		if err != nil {
-			return &unanswered{why: fmt.Sprintf("no glue answers it: %v", err)}
+			return &explore.UnansweredError{Why: fmt.Sprintf("no glue answers it: %v", err)}
 		}
-		if !client.Supports(op) {
-			return &unanswered{why: fmt.Sprintf("the %s glue does not answer %s", client.Language(), op)}
+		if op != "" && !client.Supports(op) {
+			return &explore.UnansweredError{Why: fmt.Sprintf("the %s glue does not answer %s", client.Language(), op)}
 		}
 		return nil
 	}
@@ -75,12 +71,30 @@ func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 	if len(s.data.Functions()) == 0 {
 		answers.ModuleTellsApart = explore.NoCodeTellsApart
 	}
-	found, err := explore.JudgeSymmetry(d, c, g, answers)
-	var u *unanswered
-	if errors.As(err, &u) {
-		return []symmetry.Finding{{Why: u.why, Unjudged: true}}, nil
+	return explore.JudgeSymmetry(d, c, startedSide{Lazy: g, asking: asking}, answers)
+}
+
+// startedSide is the glue g, a function of the environment it cannot
+// be asked, the glue not found, an explore.UnansweredError: asking says
+// so, of an op "" every glue answers (decide, apply), only whether the
+// glue starts.
+type startedSide struct {
+	*Lazy
+	asking func(op string) error
+}
+
+func (s startedSide) Decide(function string, values [][]*value.Value) ([]*bool, error) {
+	if err := s.asking(""); err != nil {
+		return nil, err
 	}
-	return found, err
+	return s.Lazy.Decide(function, values)
+}
+
+func (s startedSide) Apply(function string, values [][]*value.Value) ([]*value.Value, error) {
+	if err := s.asking(""); err != nil {
+		return nil, err
+	}
+	return s.Lazy.Apply(function, values)
 }
 
 // glueOf is the glue of the language recorded, nil for none.
