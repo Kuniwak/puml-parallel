@@ -19,12 +19,18 @@ csdf/animation/web/tutorial	writer of a tutorial web page from its scenario
 csdf/animation/web/tutorial/tutorialtest	writer of a tutorial scenario's files for a test
 csdf/bmc/bfs	bounded breadth-first traversal of a model shared by the drivers
 csdf/bmc/bmcir	reads csdfbmcir, a diagram's csdfir with its checks data
+csdf/bmc/builtins	meaning of a clause's builtins over values, shared by the walk and the emitted models
 csdf/bmc/check	bounded model checker over any model.Model, folding a BFS into csdfirbmc's result
 csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, environment, symmetry)
 csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go command lines
 csdf/bmc/conformance	conformance suite (models with expected reports) of the emitted-model drivers
+csdf/bmc/conformance/agreement/members/go	Go DEFS of the MEMBERS agreement case
+csdf/bmc/conformance/agreement/promoted/go	Go DEFS of the promoted agreement case
+csdf/bmc/conformance/agreement/spare/go	Go DEFS of the spare agreement case
+csdf/bmc/conformance/agreement/vending_machine/go	Go DEFS of the vending machine agreement case
 csdf/bmc/driver/bmc	the bounded model checker as a library function of a compiled model
 csdf/bmc/driver/witness	the witness search as a library function of a compiled model
+csdf/bmc/edgestats	per-edge counts of what a model takes, for --stats, shared by the walk and the emitted models
 csdf/bmc/emitted	runtime of an emitted model whose transitions are code: its parts assembled of the generated steps and the checks module
 csdf/bmc/explore	in-process breadth-first walk of a diagram's reachable states, asking a side process about atoms
 csdf/bmc/glueconformance	glue conformance runner comparing answers to a request file
@@ -69,6 +75,7 @@ csdf/glue/nl	natural-language glues (ja/en) rendering constructs as phrases, lif
 csdf/glue/noprover	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
 csdf/glue/protocol	client of the evaluator protocol to a glue run as a command
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
+csdf/goboundaries	truth structure of a Go glue guard atom, shared by the glue and the compiler
 csdf/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
 csdf/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
 csdf/guardtree	truth trees of guards with their MC/DC decision
