@@ -69,18 +69,14 @@ func LiftWith(g Glue) core.Lift {
 // Mark is d with each of its clauses spelled as one atom by g, its
 // builtins and ∃ as markers and its conjunction as g's (spelled), recording
 // g's language, and the post mode predicate when it holds an input
-// function, which a marker then spells. A post holding an apply with hints
-// is that atom in an apply holding them, which a writer writes as the
-// edge's lines (keepHints). A clause g does not read back so,
+// function, which a marker then spells; the hints of each edge are kept on
+// it. A clause g does not read back so,
 // one holding an atom of another language, is an *Error.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	l := g.Language()
 	// mark is f written; an error names place, where f stands.
 	mark := func(f clause.And, role core.Role, place string) (clause.And, error) {
 		out, err := WriteClause(g, f, role)
-		if err == nil && role == core.RolePost {
-			out, err = keepHints(out, f)
-		}
 		if err != nil {
 			text, perr := clause.Print(f)
 			if perr != nil {
@@ -111,21 +107,6 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	out.Ends = slices.Clone(d.Ends)
 	out.Language = &l
 	return &out, nil
-}
-
-// keepHints is marked, the one atom WriteClause made of post, in an apply
-// holding the keys and the hints of the one apply of post holding hints,
-// as it is when post holds none (clause.OneHintedApply).
-func keepHints(marked, post clause.And) (clause.And, error) {
-	h, ok, err := clause.OneHintedApply(post)
-	if err != nil || !ok {
-		return marked, err
-	}
-	a, isAtom := marked.Conjuncts[0].(clause.Atom)
-	if len(marked.Conjuncts) != 1 || !isAtom {
-		return clause.And{}, fmt.Errorf("a post holding hints written as %#v, not one atom", marked)
-	}
-	return clause.AndOf(clause.Apply{Post: a, Out: h.Out, Unchanged: h.Unchanged, Copies: h.Copies, Reads: h.Reads}), nil
 }
 
 // Composing is how a composing tool reads its operands' clauses and writes

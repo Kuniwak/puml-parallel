@@ -21,8 +21,7 @@ var ErrGlueSpelled = errors.New("the clause holds a construct of no spelling of 
 // builtin and no ∃. A
 // bound variable is printed with its hint unless that would capture a free
 // variable or an enclosing binder's name; then with a fresh name. A formula
-// that is not well formed is an error. An apply is written as its atom:
-// its hints are the lines of its edge, which the writer of a diagram writes.
+// that is not well formed is an error.
 func Print(f Formula) (string, error) {
 	return printed(f, false)
 }
@@ -85,8 +84,6 @@ func NeedsStep2(f Formula) (bool, error) {
 				return true, nil
 			}
 		}
-		return false, nil
-	case Apply:
 		return false, nil
 	case Builtin, Exists:
 		return true, nil
@@ -153,8 +150,6 @@ func (pr *printer) conjunct(f Formula, after rune) (string, error) {
 		return pr.builtin(f)
 	case Atom:
 		return pr.atom(f, after)
-	case Apply:
-		return pr.atom(f.Post, after)
 	case AnyValue:
 		if pr.keyed {
 			return pr.builtin(Builtin{Op: "any_value", Args: []Term{f.Var}, States: []string{f.Type}})

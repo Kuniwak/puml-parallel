@@ -170,33 +170,36 @@ func renamedApart(l, r *Diagram) *Diagram {
 			return t
 		}).(clause.And)
 	}
+	v := Renaming(rename)
 	out := *r
 	out.Families = cloneFamilies(r.Families)
 	for i, f := range out.Families {
-		if to, ok := rename[f.Map]; ok {
-			out.Families[i].Map = to
-		}
+		out.Families[i].Map = v(f.Map)
 	}
 	out.Types = map[string]types.Type{}
-	for v, t := range r.Types {
-		if to, ok := rename[v]; ok {
-			v = to
-		}
-		out.Types[v] = t
+	for x, t := range r.Types {
+		out.Types[v(x)] = t
 	}
 	out.Vars = map[string][]string{}
 	for s, vs := range r.Vars {
-		for _, v := range vs {
-			if to, ok := rename[v]; ok {
-				v = to
-			}
-			out.Vars[s] = append(out.Vars[s], v)
+		for _, x := range vs {
+			out.Vars[s] = append(out.Vars[s], v(x))
 		}
 	}
 	out.InitPost = in(r.InitPost, nil)
+	out.InitHints = r.InitHints.Renamed(v, v)
 	out.Edges = make([]Edge, len(r.Edges))
 	for i, e := range r.Edges {
 		e.Guard, e.Post = in(e.Guard, e.Event.Fields), in(e.Post, e.Event.Fields)
+		received := func(x string) bool {
+			return slices.ContainsFunc(e.Event.Fields, func(f Field) bool { return !f.Send && f.Name == x })
+		}
+		e.Hints = e.Hints.Renamed(v, func(x string) string {
+			if received(x) {
+				return x
+			}
+			return v(x)
+		})
 		e.Event.Fields = slices.Clone(e.Event.Fields)
 		for k, f := range e.Event.Fields {
 			if to, ok := rename[f.Name]; ok && f.Send {
@@ -261,7 +264,7 @@ func Conj(fs ...clause.And) clause.And {
 
 // alone is e taken by its side while the other side, holding vars, stays.
 func alone(e Edge, src, dst string, vars []string) Edge {
-	return Edge{Src: src, Dst: dst, Event: e.Event, Guard: e.Guard, Post: Conj(e.Post, Unchanged(vars)), Drawn: Merged(e.Drawn)}
+	return Edge{Src: src, Dst: dst, Event: e.Event, Guard: e.Guard, Post: Conj(e.Post, Unchanged(vars)), Hints: e.Hints, Drawn: Merged(e.Drawn)}
 }
 
 // Unchanged says the variables vars are unchanged by the step.
@@ -306,12 +309,17 @@ func together(el, er Edge, l, r *Diagram) (Edge, error) {
 	if err != nil {
 		return Edge{}, err
 	}
+	hints, err := OneHints(el.Hints.Renamed(Same, Renaming(renameL)), er.Hints.Renamed(Same, Renaming(renameR)))
+	if err != nil {
+		return Edge{}, fmt.Errorf("%s: %w", el.Event.Channel, err)
+	}
 	e := Edge{
 		Src:   pair(el.Src, er.Src),
 		Dst:   pair(el.Dst, er.Dst),
 		Event: Event{Channel: el.Event.Channel, Fields: fields},
 		Guard: Conj(gl, gr, clause.And{Conjuncts: eqs}),
 		Post:  Conj(pl, pr),
+		Hints: hints,
 		Drawn: Merged(el.Drawn, er.Drawn),
 	}
 	sends := func(f string) bool { return slices.Contains(e.Event.Fields, Field{Send: true, Name: f}) }

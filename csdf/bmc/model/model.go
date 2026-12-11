@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -134,7 +135,23 @@ type Labels interface {
 	// driver's --symmetry stores a state by; nil when the model renames
 	// nothing, an error when it refuses the declaration.
 	Symmetric() (Representative, error)
+	// Leaves are the values of the leaves of the guard of each edge out
+	// of a state, taken or not, which the guard driver records; nil when
+	// the model gives none, whose guard driver refuses it.
+	Leaves() Leaves
 }
+
+// Leaves are the evaluations of the conjuncts of the guard of the edge of
+// index edge out of s, of an event receiving received, a value per
+// received field in order (Inputs): one per conjunct of the guard in
+// order (Edge.Guard), of a status (guardtree.ConjunctStatus):
+// NotEvaluated, as after a false one; Failed, as one reading what is
+// missing fails the guard false, of no value of its leaves; Evaluated,
+// of the value of each of its leaves in the order of
+// guardtree.LeafPaths, nil of a leaf the guard does not evaluate, as ||
+// and && short-circuit. Its readers refuse any other shape
+// (guardtree.Decide). An edge not out of s is an error.
+type Leaves func(ctx context.Context, s State, edge int, received []*value.Value) ([]guardtree.Conjunct, error)
 
 // Representative is the one state a model stores each renaming of s by
 // (Labels.Symmetric).
@@ -238,24 +255,24 @@ type Typed struct {
 
 // Labelled is a pair of the transitioner, the index of its edge and the
 // values of the fields of its event, in the order of the edge's Fields;
-// none for ✓. Guard is the values of the leaves of the guard of the edge
-// as the step took it: per conjunct in order, the value of each of its
-// leaves in the order of guardtree.LeafPaths, nil of a leaf the guard
-// does not evaluate, as || and && short-circuit. A pair is a step taken,
-// so a leaf true here is true of an edge taken (#552); none for ✓.
+// none for ✓.
 type Labelled struct {
 	Transition
 	Edge   int
 	Values []*value.Value
-	Guard  [][]*bool
 }
 
-// Edge is what a driver reads of an edge of the IR: its channel and the
+// Edge is what a driver reads of an edge of the IR: its source, the
+// control state it leaves; the truth structures of the conjuncts of its
+// guard, in order, whose leaves Leaves gives, nil when the model gives
+// none; its channel and the
 // fields of its event, in order, whether it is a self-loop, the names its
 // guard and post read or write but the frames, the variables of its
 // destination its step may change, and the ghosts its event updates, each
 // sorted.
 type Edge struct {
+	Src           string
+	Guard         []guardtree.Tree
 	Channel       string
 	Fields        []Field
 	SelfLoop      bool
@@ -276,6 +293,23 @@ func (e Edge) FieldIndex(name string) (int, bool) {
 type Field struct {
 	Name string
 	Send bool
+}
+
+// Receives is whether e's event receives a field.
+func (e Edge) Receives() bool {
+	return slices.ContainsFunc(e.Fields, func(f Field) bool { return !f.Send })
+}
+
+// Received are the values among fields, one per field of e's event in
+// order, of the fields it receives, in order: what Leaves and Inputs take.
+func (e Edge) Received(fields []*value.Value) []*value.Value {
+	out := []*value.Value{}
+	for i, f := range e.Fields {
+		if !f.Send {
+			out = append(out, fields[i])
+		}
+	}
+	return out
 }
 
 // Event is the event of a step on channel as taken, as csdfirbmc writes

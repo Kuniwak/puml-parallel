@@ -25,7 +25,7 @@ func Edges(m *Model, checks protocol.Checks) []model.Edge {
 		for j, f := range e.fields {
 			fields[j] = model.Field{Name: f.Name, Send: f.Send}
 		}
-		out[i] = model.Edge{Channel: e.channel, Fields: fields, SelfLoop: e.src == e.dst, ReadOrWritten: slices.Sorted(maps.Keys(readOrWritten(e))),
+		out[i] = model.Edge{Src: e.src, Channel: e.channel, Fields: fields, SelfLoop: e.src == e.dst, ReadOrWritten: slices.Sorted(maps.Keys(readOrWritten(e))),
 			Written: slices.Sorted(maps.Keys(written(e, m.vars[e.dst]))), Ghosts: ghosts}
 	}
 	return out

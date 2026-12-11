@@ -1,0 +1,16 @@
+@startuml SHORTCIRCUIT
+' CSDF-LANGUAGE go 2
+' A guard of an atom || short-circuits: at n = 0 Zero holds, so Unread,
+' which panics, is never evaluated, and the guard driver gives its leaf
+' as not evaluated.
+state "waiting" as waiting
+waiting : n ; Count
+state "gone" as gone
+gone : n ; Count
+
+[*] --> waiting : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+
+waiting --> gone : go ; Zero($n) || Unread($n) ; csdfbuiltin.Eq($n', $n)
+gone --> [*]
+' CSDF-POST-MODE predicate
+@enduml

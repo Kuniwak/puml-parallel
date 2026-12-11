@@ -98,7 +98,6 @@ func one(f clause.Formula) clause.And { return clause.And{Conjuncts: []clause.Fo
 // promotion (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
 func TestExpandTreePromotesEachNextStateFunctionIntoOneTerm(t *testing.T) {
 	n, c := clause.Free{Name: "n"}, clause.Free{Name: "c"}
-	outN := []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}}
 	term := func(op clause.PromoteOp, source, target string, body ...clause.Formula) clause.And {
 		p := clause.Promote{Op: op, Body: clause.And{Conjuncts: body}, Map: clause.Free{Name: "stocks"}, Key: clause.Free{Name: "k"}, Source: source, Target: target}
 		if op != clause.OpRemove {
@@ -113,28 +112,28 @@ func TestExpandTreePromotesEachNextStateFunctionIntoOneTerm(t *testing.T) {
 	}{
 		"a creation, into a create": {
 			global: stocks, local: stock, channel: "OPEN",
-			want: term(clause.OpCreate, "", "free", clause.Apply{Post: atomOf("Open()"), Out: outN})},
+			want: term(clause.OpCreate, "", "free", atomOf("Open()"))},
 		"a step, into a promote": {
 			global: stocks, local: stock, channel: "ARRIVE",
-			want: term(clause.OpPromote, "free", "free", clause.Apply{Post: atomOf("Arrive(", n, ")"), Out: outN})},
+			want: term(clause.OpPromote, "free", "free", atomOf("Arrive(", n, ")"))},
 		"a step omitting its post, into a promote of no body": {
 			global: stocks, local: stock, channel: "DEPART",
 			want: term(clause.OpPromote, "free", "free")},
 		"a deletion, into a remove": {
 			global: stocks, local: stock, channel: "CLOSE",
 			want: term(clause.OpRemove, "free", "")},
-		"a step giving a sent field, the field as it is": {
-			global: stocks, local: strings.Replace(stock, "free --> none", "free --> free : REPORT!r ; ; Report($n)\nnote as channels\n  channel REPORT : N\nend note\nfree --> none", 1), channel: "REPORT",
-			want: term(clause.OpPromote, "free", "free", clause.Apply{Post: atomOf("Report(", n, ")"), Out: append(outN, clause.Output{Var: clause.Free{Name: "r"}, Key: "r"})})},
+		"a step sending a variable of its instance": {
+			global: stocks, local: strings.Replace(stock, "free --> none", "free --> free : REPORT!n ; ; Report($n)\nnote as channels\n  channel REPORT : N\nend note\nfree --> none", 1), channel: "REPORT",
+			want: term(clause.OpPromote, "free", "free", atomOf("Report(", n, ")"))},
 		"the controller's function, into its own variables": {
 			global: withController(" : Zero()", "running --> running : TICK ; ; Tick($c)\n"), local: stock, channel: "TICK",
-			want: one(clause.Apply{Post: atomOf("Tick(", c, ")"), Out: []clause.Output{{Var: clause.Free{Name: "c", Primed: true}, Key: "c"}}})},
+			want: one(atomOf("Tick(", c, ")"))},
 		"the controller's function omitted, the identity": {
 			global: withController(" : Zero()", "running --> running : TICK\n"), local: stock, channel: "TICK",
 			want: clause.And{}},
 		"the controller's start, into its own variables": {
 			global: withController(" : Zero()", ""), local: stock,
-			want: one(clause.Apply{Post: atomOf("Zero()"), Out: []clause.Output{{Var: clause.Free{Name: "c", Primed: true}, Key: "c"}}})},
+			want: one(atomOf("Zero()"))},
 		"a start of no controller variable omitting its post": {
 			global: stocks, local: stock,
 			want: clause.And{}},
@@ -203,7 +202,7 @@ free : n ; N
 none --> free : OPEN ; ; Open()
 free --> free : ARRIVE ; ; Arrive($n)
 free --> free : DEPART ; $n > 0
-free --> free : REPORT!r ; ; Report($n)
+free --> free : REPORT!n ; ; Report($n)
 note as channels
   channel REPORT : N
 end note
@@ -278,9 +277,9 @@ func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
 		want    clause.And
 		wantErr string
 	}{
-		"a promote, its body an apply binding the target's variables then the sent fields": {
+		"a promote, its body an apply binding the target's variables alone": {
 			term: term(clause.OpPromote, "cs", atomOf("Report(", n, ")")),
-			want: one(clause.Promote{Op: clause.OpPromote, Body: one(clause.Apply{Post: atomOf("Report(", n, ")"), Out: []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}, {Var: clause.Free{Name: "r"}, Key: "r"}}}), Map: clause.Free{Name: "cs"}, Key: clause.Free{Name: "k"}, Source: "idle", Target: "idle", Locals: []string{"n"}}),
+			want: one(clause.Promote{Op: clause.OpPromote, Body: one(atomOf("Report(", n, ")")), Map: clause.Free{Name: "cs"}, Key: clause.Free{Name: "k"}, Source: "idle", Target: "idle", Locals: []string{"n"}}),
 		},
 		"a promote of no body, the identity": {
 			term: term(clause.OpPromote, "cs"),
@@ -302,7 +301,7 @@ func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
 			e.Post = one(tt.term)
 
 			// Execute
-			got, err := coreio.ElaborateTerm(families, tt.term, e, csdf.Hints{})
+			got, _, err := coreio.ElaborateTerm(families, tt.term, e, csdf.Hints{})
 
 			// Assert
 			if tt.wantErr != "" {
@@ -326,7 +325,6 @@ func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
 func TestElaborateControllerBindsTheKeysToTheVariablesOfItsTargetMode(t *testing.T) {
 	// Setup
 	c := clause.Free{Name: "c"}
-	outC := []clause.Output{{Var: clause.Free{Name: "c", Primed: true}, Key: "c"}}
 	p := core.Promotion{Modes: []string{"running"}, Vars: map[string][]string{"running": {"c"}}, Init: "running", InitPost: one(atomOf("Zero()")),
 		Edges: []core.Edge{
 			{Src: "running", Dst: "running", Event: core.Event{Channel: "TICK"}, Post: one(atomOf("Tick(", c, ")")), Drawn: []core.Position{{File: "test.puml", Line: 5}}},
@@ -340,10 +338,10 @@ func TestElaborateControllerBindsTheKeysToTheVariablesOfItsTargetMode(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(one(clause.Apply{Post: atomOf("Zero()"), Out: outC}), p.InitPost); diff != "" {
+	if diff := cmp.Diff(one(atomOf("Zero()")), p.InitPost); diff != "" {
 		t.Errorf("start (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff(one(clause.Apply{Post: atomOf("Tick(", c, ")"), Out: outC}), p.Edges[0].Post); diff != "" {
+	if diff := cmp.Diff(one(atomOf("Tick(", c, ")")), p.Edges[0].Post); diff != "" {
 		t.Errorf("TICK (-want +got):\n%s", diff)
 	}
 	if diff := cmp.Diff(clause.And{}, p.Edges[1].Post); diff != "" {

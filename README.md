@@ -115,7 +115,7 @@ $ csdfparse examples/csdfpromote/RECEIPTS.puml | csdfcstinclude
 $ csdfparse < examples/csdfpromote/RECEIPTS.puml | csdfcstinclude -base examples/csdfpromote
 ```
 
-The diagram `csdfirbmc` reads is another JSON, `"version": 7`
+The diagram `csdfirbmc` reads is another JSON, `"version": 8`
 of the shape `core.DiagramDoc` (`csdf/core/json.go`), which
 `csdfpromote -format json` writes of a diagram, plain or global, its
 `!include` lines resolved (`csdfpromote -format json x.puml`):
@@ -124,10 +124,14 @@ its `post_mode`, `predicate` or `next-state-func`, always written
 their `labels` (only those labelled apart from their ID) and `vars`, each a
 `name` and its declared `type` (docs/SYNTAX.md); the `channels` the channel
 notes declare, each with the types of its fields in order; the
-start state `init`, its post `init_post` and where the start edge was drawn,
+start state `init`, its post `init_post`, the start edge's hints
+`init_hints` when it holds any, and where the start edge was drawn,
 `init_drawn`; the `edges`, each
 with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
-`guard`, its `post` and where it was drawn, `drawn`: each a `file`, as the
+`guard`, its `post`, its `hints` when it holds any (each a list:
+`unchanged`, the state variables; `copies`, each a `to` and a `from`; and
+`reads`, each a `key` and its `holes`; docs/NEXT_STATE_FUNCTIONS.md, Hints
+are data of the edge), and where it was drawn, `drawn`: each a `file`, as the
 diagram was read from it (`-` for the standard input) or, for an edge of a
 global diagram made of local edges, as the `!include` of its family names
 it, and its `line` there, in the order of the local diagrams' moves (`[]`
@@ -155,7 +159,9 @@ version 3 the `key` of each and the declared types, version 4 the
 `init_drawn` in place of `line`, `origins` and `init_line`, version 6 the
 `post_mode` and the `apply` conjunct, and version 7 what version 6 dropped:
 the diagram's `observes`, each family's `blocks` and `labels`, and the
-`hint` of each `exists`; a reader refuses any
+`hint` of each `exists`, and version 8 the `hints` of each edge and
+`init_hints` in place of the `apply` conjunct, a post in next-state-func
+mode being its atom; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`), with the name each
@@ -163,15 +169,11 @@ hole was written with (`hints`) when any was; a `builtin`, its `op`
 and `args`; or `exists`, the `type` it ranges over and its `body`, where the
 variable it binds is the term `{"kind": "bound", "index": 0}`, with the name
 the CSDF gave that variable (`hint`) when it gave one; a hint carries no
-meaning; or, as the
-one conjunct of a post in next-state-func mode, an `apply`: the atom of the
-post (`post`, of the fields of an `atom`), the variable after the step each
-key of a record it returns binds (`out`, each a `var` and its `key`), and
-the edge's hints, `unchanged` (terms), `copies` (each a `to` and a `from`)
-and `reads` (each a `key` and the `holes` it reads); or, as the one
+meaning (a post in next-state-func mode is one `atom`, the edge's
+next-state function); or, as the one
 conjunct of a generated post of a promotion in next-state-func mode, a
-`promote`, `create` or `remove`: its `body` (a clause, the apply it wraps,
-empty for a removal), the `map` and `key` of the entry it writes, the local
+`promote`, `create` or `remove`: its `body` (a clause, the local edge's
+atom, empty for a removal or an omitted local post), the `map` and `key` of the entry it writes, the local
 `source` and `target` it carries, and the local names it binds
 (`locals`). A term is
 `free` (`name`, `primed`), `bound`, `index` (`map`, `key`), `field` (`of`,
@@ -1866,22 +1868,36 @@ steps alone, since `csdfircover traces` counts no step after a trace's
 last event. It writes
 them under DIR, new or empty, as trace JSONs:
 `start.json`, the empty trace, `edge-I.json` for the edge of index I of the
-IR and `end-S.json` for the end at the state S, and prints their paths as a
+IR, `end-S.json` for the end at the state S and `guard-E-C-P-V.json` for
+each guard item, and prints their paths as a
 TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
 An event is written as `csdftracechk` reads it, `channel?v!w`, with the
 value of each field; a value an event cannot hold, holding `?` or `!`, is
 refused with exit status 2. An edge no explored state takes and a `tau`
 edge neither a visible event nor `✓` follows are warned of on stderr, the
-exit status still 0.
+exit status still 0, and so is a guard item no witness covers.
+
+A guard item is a leaf of a conjunct of the guard of an edge, true or
+false, that determines the guard under masking MC/DC, as `csdfircover
+universe` names it: `guard-E-C-P-V.json` is that of the edge E, its
+conjunct C, the leaf of path P, its `/` written `-`, and the value V. The
+model gives the value of each leaf at a state, of any edge out of it, a
+leaf `||` or `&&` short-circuits past not evaluated, which determines
+nothing. A leaf true is covered only by a step taking its edge; a leaf
+false also by an edge out of a state the trace reaches, taken or not, for
+each tuple of the values its event may receive. The witness of a leaf
+true is the trace taking the edge, and that of a leaf false the trace
+reaching the state, each going on past `tau` as an edge's does.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
   | csdfcoverselect -universe u.jsonl
 ```
 
-The witnesses cover the `edge` and `start-end` items; they state no
-refusal and are not chosen for `guard` items. `csdfircover traces` judges
-them with every guard true, so a trace may have several runs there.
+The witnesses cover the `edge`, `start-end` and `guard` items; they state
+no refusal. `csdfircover traces` judges them with every guard true, so a
+trace may have several runs there, and does not judge `guard` items yet
+(#552).
 
 ## Refinement
 
