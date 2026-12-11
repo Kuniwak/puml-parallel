@@ -7,7 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Cached is side answering each list of values of an atom or a function
@@ -164,10 +164,10 @@ func (c *cached) Inputs(function string, values [][]*value.Value) ([][][]*value.
 	return remembered(&c.inputs, c.fnName(function), values, func(vs [][]*value.Value) ([][][]*value.Value, error) { return c.side.Inputs(function, vs) })
 }
 
-func (c *cached) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error) {
+func (c *cached) Ghosts(event string, envs []protocol.Binding) ([][]*value.Value, error) {
 	return c.side.Ghosts(event, envs)
 }
 
-func (c *cached) Invariants(envs []glue.Binding) ([][]string, error) {
+func (c *cached) Invariants(envs []protocol.Binding) ([][]string, error) {
 	return c.side.Invariants(envs)
 }

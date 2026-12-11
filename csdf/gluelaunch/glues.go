@@ -10,7 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
 )
@@ -30,15 +30,15 @@ func (g GlueCommand) Given() bool { return g.Evaluator != "" || g.EvaluatorModul
 
 // StartGlue starts the glue g names, reading the environment by env, its
 // standard error written to stderr.
-func StartGlue(g GlueCommand, env func(string) string, stderr io.Writer) (*glue.Client, error) {
+func StartGlue(g GlueCommand, env func(string) string, stderr io.Writer) (*protocol.Client, error) {
 	if g.Evaluator != "" {
-		c, err := glue.StartCommandLine(g.Evaluator, stderr)
+		c, err := protocol.StartCommandLine(g.Evaluator, stderr)
 		if err != nil {
 			return nil, fmt.Errorf("-evaluator: %w", err)
 		}
 		return c, nil
 	}
-	words, err := glue.SplitCommand(g.EvaluatorModule)
+	words, err := protocol.SplitCommand(g.EvaluatorModule)
 	if err != nil || len(words) == 0 {
 		return nil, fmt.Errorf("-evaluator-module expects MODULE [ARGS...], not %q", g.EvaluatorModule)
 	}
@@ -55,7 +55,7 @@ func StartGlue(g GlueCommand, env func(string) string, stderr io.Writer) (*glue.
 		return nil, fmt.Errorf("-evaluator-module: %w", err)
 	}
 	cmd.Stderr = stderr
-	c, err := glue.Start(cmd)
+	c, err := protocol.Start(cmd)
 	if err != nil {
 		return nil, fmt.Errorf("-evaluator-module: %w", err)
 	}
@@ -90,17 +90,17 @@ func Rewrite(r GivenGlues, env func(string) string, stderr io.Writer, input io.R
 
 // renderingOf is the rendering of the glue of language among glues, or,
 // language "", of the one glue given (clientOf).
-func renderingOf(glues *LanguageGlues, given GivenGlues, language string) (glue.Rendering, error) {
+func renderingOf(glues *LanguageGlues, given GivenGlues, language string) (protocol.Rendering, error) {
 	c, err := clientOf(glues, given, language)
 	if err != nil {
-		return glue.Rendering{}, err
+		return protocol.Rendering{}, err
 	}
 	return c.Rendering()
 }
 
 // clientOf is the glue of language among glues, or, language "", that of
 // a diagram recording no language: the one glue given.
-func clientOf(glues *LanguageGlues, given GivenGlues, language string) (*glue.Client, error) {
+func clientOf(glues *LanguageGlues, given GivenGlues, language string) (*protocol.Client, error) {
 	if language != "" {
 		return glues.Of(language)
 	}
@@ -116,7 +116,7 @@ func clientOf(glues *LanguageGlues, given GivenGlues, language string) (*glue.Cl
 
 // ClientOf is the glue of language among those r names, or, language "", the one glue given (GivenGlues), started as
 // LanguageGlues starts it; close ends it.
-func ClientOf(r GivenGlues, language string, env func(string) string, stderr io.Writer) (c *glue.Client, close func() error, err error) {
+func ClientOf(r GivenGlues, language string, env func(string) string, stderr io.Writer) (c *protocol.Client, close func() error, err error) {
 	glues := NewLanguageGlues(r, env, stderr)
 	c, err = clientOf(glues, r, language)
 	if err != nil {
@@ -181,7 +181,7 @@ func Composing(r GivenGlues, env func(string) string, stderr io.Writer) (c rende
 // glue given (ClientOf). Glues given of other languages only are refused:
 // none of them would be used. The glue started reports the language the
 // diagram records (core.ResolveLanguage); close ends it.
-func SoleClientOf(given GivenGlues, recorded *core.Language, env func(string) string, stderr io.Writer) (c *glue.Client, close func() error, err error) {
+func SoleClientOf(given GivenGlues, recorded *core.Language, env func(string) string, stderr io.Writer) (c *protocol.Client, close func() error, err error) {
 	language, err := given.LanguageOf(recorded)
 	if err != nil {
 		return nil, nil, err

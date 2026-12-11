@@ -10,7 +10,7 @@ import (
 	"sort"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Module is the tables of a checks module.
@@ -98,7 +98,7 @@ type Ghost struct {
 type Update struct {
 	Reads    []string
 	ReadsAll bool
-	Fn       func(b glue.Binding) *value.Value
+	Fn       func(b protocol.Binding) *value.Value
 }
 
 // Invariant is a predicate over a state: Holds of the binding, which binds
@@ -108,7 +108,7 @@ type Invariant struct {
 	Name     string
 	Reads    []string
 	ReadsAll bool
-	Holds    func(b glue.Binding) bool
+	Holds    func(b protocol.Binding) bool
 }
 
 // Given is how ENVIRONMENT gives a function; build it by Truth, Decide or

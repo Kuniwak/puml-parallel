@@ -79,7 +79,7 @@ var ids = checks.Listed(Str("a"), Str("b"))
 	}{
 		"listing every ID": {source: listing, want: ""},
 		"ordering a name it reads": {source: listing + `
-var low = func(b glue.Binding) bool { return Lt(b["i"], Str("c")) }
+var low = func(b protocol.Binding) bool { return Lt(b["i"], Str("c")) }
 `, want: `m.go:5: i is ordered by Lt(b["i"], Str("c")); i may be an ID, as nothing says not, so the IDs are not interchangeable`},
 		"naming an ID": {source: listing + `
 var first = Str("a")
@@ -130,7 +130,7 @@ func Code(i *value.Value) *value.Value { return Int(int64(i.Str()[0])) }
 		},
 		"a module calling a definition that reads the code of an ID": {
 			tellsApart: func() (string, error) {
-				src := "package module\n\nvar low = func(b glue.Binding) bool { return Eq(defs.Code(b[\"i\"]), Int(97)) }\n"
+				src := "package module\n\nvar low = func(b protocol.Binding) bool { return Eq(defs.Code(b[\"i\"]), Int(97)) }\n"
 				return parse(t, Module{Sources: []Source{{Path: "m.go", Text: src}}, Defs: m.Defs}).TellsApart([]string{"i"}, nil, knownNames, [][]string{{"a", "b"}})
 			},
 			want: "m.go:3: " + strings.Replace(told, "%s", "i", 1),

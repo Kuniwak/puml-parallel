@@ -78,6 +78,14 @@ model and checks emitted of diagrams of one signature fit together, and a
 driver refuses a model and checks of two (#665). Tools reading csdfbmcir
 are named `csdfbmcir<purpose>`.
 
+`csdfirbmclift CHECKS < DIAGRAM.json` writes the csdfbmcir: the one place
+the checks data enters. It refuses checks data whose ghosts update on an
+event that is neither a channel of the diagram nor tau
+(`bmcir.Fit`), and shrinks the diagram by the reductions `-cone`, `-por`
+and `-symmetry` choose, as `csdfirbmcshrink` does; with none it writes
+the diagram as it reads it. `csdfirbmcshrink` stays until the emit and
+the drivers read csdfbmcir (#665).
+
 ### The model
 
 A model has three groups of parts, each an interface of its own; `Model`

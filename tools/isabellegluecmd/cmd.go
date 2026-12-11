@@ -1,5 +1,5 @@
 // Package isabellegluecmd is the command csdfglue-isabelle, which runs the
-// Isabelle glue (csdf/bmc/isabelleglue, docs/GLUE_COMMANDS.md, Proof
+// Isabelle glue (csdf/glue/isabelle, docs/GLUE_COMMANDS.md, Proof
 // definitions).
 package isabellegluecmd
 
@@ -8,7 +8,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/isabelleglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -65,7 +65,7 @@ supports are %s; another is refused with exit 2 before hello is answered,
 naming its release.
 
 Options:
-`, Name, isabelleglue.Isabelle.Variable, isabelleglue.Supported())
+`, Name, isabelle.Isabelle.Variable, isabelle.Supported())
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
@@ -76,7 +76,7 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("isabellegluecmd.NewParseOptionsFunc: %w", err)
 		}
-		if err := isabelleglue.CheckDEFS(opts.DEFS); err != nil {
+		if err := isabelle.CheckDEFS(opts.DEFS); err != nil {
 			return nil, fmt.Errorf("isabellegluecmd.NewParseOptionsFunc: %w", err)
 		}
 		return opts, nil
@@ -95,16 +95,16 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if tools.Convention(isabelleglue.Convention).Print(opts.Convention, inout.Stdout) {
+		if tools.Convention(isabelle.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		isabelle, err := gluelaunch.Command(isabelleglue.Isabelle, inout.Env)
+		command, err := gluelaunch.Command(isabelle.Isabelle, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v (%s -h)", Name, err, Name)}
 		}
-		status, err := isabelleglue.Run(isabelle, inout.Environ(), opts.DEFS, inout.Stdin, inout.Stdout, inout.Stderr)
+		status, err := isabelle.Run(command, inout.Environ(), opts.DEFS, inout.Stdin, inout.Stdout, inout.Stderr)
 		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: cannot run the glue by %s: %v", Name, isabelle, err)}
+			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: cannot run the glue by %s: %v", Name, command, err)}
 		}
 		if status != 0 {
 			return &tools.ExitStatusError{Status: status}

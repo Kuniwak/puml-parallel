@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -21,7 +21,7 @@ func TestLeftOutTellsTheConeOfAModelWithoutWalkingIt(t *testing.T) {
 	}
 
 	// Execute
-	got, err := explore.LeftOut(m, glue.Checks{})
+	got, err := explore.LeftOut(m, protocol.Checks{})
 
 	// Assert
 	if err != nil {

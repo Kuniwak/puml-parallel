@@ -12,31 +12,22 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/shrink"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // lampsSymmetric is what the glue gives of checks data declaring the
 // lamps of the type L symmetric.
-func lampsSymmetric() (glue.Checks, error) {
+func lampsSymmetric() (protocol.Checks, error) {
 	data, err := checks.ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {"L": "Lamps"}, "symmetric": ["L"]}`))
 	if err != nil {
-		return glue.Checks{}, err
+		return protocol.Checks{}, err
 	}
 	types, err := checks.ReadDomains([]byte(`{"L": {"values": ["l0", "l1", "l2"]}}`))
 	if err != nil {
-		return glue.Checks{}, err
+		return protocol.Checks{}, err
 	}
 	return data.Glue(types)
 }
-
-// noProperty reads nothing.
-func noProperty() (glue.Checks, error) { return glue.Checks{}, nil }
-
-// errUnasked is the answer of what no chosen reduction may ask.
-var errUnasked = errors.New("asked what no chosen reduction needs")
-
-// unasked answers errUnasked.
-func unasked() (glue.Checks, error) { return glue.Checks{}, errUnasked }
 
 func TestShrink(t *testing.T) {
 	const cone, tickets, lamps = "../explore/testdata/cone/cone.json", "../explore/testdata/TICKETS.json", "testdata/lamps.json"
@@ -48,15 +39,15 @@ func TestShrink(t *testing.T) {
 		notWant    []string
 		wantErr    error
 	}{
-		"the cone": {diagram: cone, reductions: shrink.Reductions{Cone: true}, properties: shrink.Properties{Reads: noProperty, Symmetric: unasked},
+		"the cone": {diagram: cone, reductions: shrink.Reductions{Cone: true}, properties: shrink.Properties{Reads: shrink.NoProperty, Symmetric: shrink.Unasked},
 			want: []string{`"csdfirbmcshrink":{"removed":["k"]}`}, notWant: []string{`"name":"k"`, `"independent"`}},
-		"the independence": {diagram: tickets, reductions: shrink.Reductions{POR: true}, properties: shrink.Properties{Reads: noProperty, Symmetric: unasked},
+		"the independence": {diagram: tickets, reductions: shrink.Reductions{POR: true}, properties: shrink.Properties{Reads: shrink.NoProperty, Symmetric: shrink.Unasked},
 			want: []string{`"csdfirbmcshrink":{"independent":{"open":{"tickets":{"0":"id","1":"id","3":"id"}}}}`}, notWant: []string{`"removed"`}},
-		"the symmetry": {diagram: lamps, reductions: shrink.Reductions{Symmetry: true}, properties: shrink.Properties{Reads: unasked, Symmetric: lampsSymmetric},
+		"the symmetry": {diagram: lamps, reductions: shrink.Reductions{Symmetry: true}, properties: shrink.Properties{Reads: shrink.Unasked, Symmetric: lampsSymmetric},
 			want: []string{`"csdfirbmcshrink":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["l","lamps"],"fields":[],"maps":["lamps"]}}`}},
-		"every reduction, each under its key": {diagram: lamps, reductions: shrink.Reductions{Cone: true, POR: true, Symmetry: true}, properties: shrink.Properties{Reads: noProperty, Symmetric: lampsSymmetric},
+		"every reduction, each under its key": {diagram: lamps, reductions: shrink.Reductions{Cone: true, POR: true, Symmetry: true}, properties: shrink.Properties{Reads: shrink.NoProperty, Symmetric: lampsSymmetric},
 			want: []string{`"independent":`, `"removed":`, `"symmetry":`}},
-		"no reduction": {diagram: tickets, properties: shrink.Properties{Reads: unasked, Symmetric: unasked}, wantErr: shrink.ErrNoReduction},
+		"no reduction": {diagram: tickets, properties: shrink.Properties{Reads: shrink.Unasked, Symmetric: shrink.Unasked}, wantErr: shrink.ErrNoReduction},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -91,7 +82,7 @@ func TestShrink(t *testing.T) {
 // reading nothing.
 type lampsGlue struct{}
 
-func (lampsGlue) Reads() (glue.Checks, error) { return glue.Checks{}, nil }
+func (lampsGlue) Reads() (protocol.Checks, error) { return protocol.Checks{}, nil }
 func (lampsGlue) Types() (json.RawMessage, error) {
 	return json.RawMessage(`{"L": {"values": ["l0", "l1", "l2"]}}`), nil
 }

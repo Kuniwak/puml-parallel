@@ -4,7 +4,7 @@
 // the construct table names for the prover (csdfbmc/constructs, "spellings"),
 // its arguments in the order of the construct, separated by spaces, and
 // exactly those applications are lifted back. Render and Lift answer as the
-// conformance answers of the proof glues say (csdf/bmc/proverglue), the
+// conformance answers of the proof glues say (csdf/glue/noprover), the
 // words of their errors included, Python's, over the values of
 // csdf/internal/pyvalue.
 //

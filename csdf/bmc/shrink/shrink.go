@@ -14,7 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Reductions are the reductions chosen, at least one: the state variables
@@ -26,19 +26,22 @@ type Reductions struct {
 	Cone, POR, Symmetry bool
 }
 
+// None says whether r chooses no reduction.
+func (r Reductions) None() bool { return !r.Cone && !r.POR && !r.Symmetry }
+
 // Properties are what the reductions are decided by, each asked only when
 // a reduction chosen needs it: Reads, what the checks data's properties
 // read (the cone and the independence); Symmetric, the checks data's
 // types and SYMMETRIC (the symmetry).
 type Properties struct {
-	Reads     func() (glue.Checks, error)
-	Symmetric func() (glue.Checks, error)
+	Reads     func() (protocol.Checks, error)
+	Symmetric func() (protocol.Checks, error)
 }
 
 // Glue is what a glue tells of checks data: what its properties read, and
 // the values of its types (gluelaunch.Lazy).
 type Glue interface {
-	Reads() (glue.Checks, error)
+	Reads() (protocol.Checks, error)
 	Types() (json.RawMessage, error)
 }
 
@@ -46,7 +49,7 @@ type Glue interface {
 func PropertiesOf(data *checks.Data, g Glue) Properties {
 	return Properties{
 		Reads:     g.Reads,
-		Symmetric: func() (glue.Checks, error) { return data.GlueGiven(g.Types) },
+		Symmetric: func() (protocol.Checks, error) { return data.GlueGiven(g.Types) },
 	}
 }
 
@@ -59,17 +62,19 @@ var ErrNoReduction = errors.New("no reduction chosen")
 // writes its key into the annotation explore.Annotation; every key of raw
 // this release does not read is written as it is read.
 func Shrink(raw []byte, r Reductions, p Properties) ([]byte, error) {
-	if !r.Cone && !r.POR && !r.Symmetry {
+	if r.None() {
 		return nil, ErrNoReduction
 	}
 	steps := []struct {
 		chosen bool
-		decide func() (glue.Checks, error)
-		apply  func(raw []byte, c glue.Checks) ([]byte, error)
+		decide func() (protocol.Checks, error)
+		apply  func(raw []byte, c protocol.Checks) ([]byte, error)
 	}{
-		{r.Cone, p.Reads, func(raw []byte, c glue.Checks) ([]byte, error) { return explore.Coned(bytes.NewReader(raw), c) }},
-		{r.POR, p.Reads, func(raw []byte, c glue.Checks) ([]byte, error) { return explore.Independence(bytes.NewReader(raw), c) }},
-		{r.Symmetry, p.Symmetric, func(raw []byte, c glue.Checks) ([]byte, error) {
+		{r.Cone, p.Reads, func(raw []byte, c protocol.Checks) ([]byte, error) { return explore.Coned(bytes.NewReader(raw), c) }},
+		{r.POR, p.Reads, func(raw []byte, c protocol.Checks) ([]byte, error) {
+			return explore.Independence(bytes.NewReader(raw), c)
+		}},
+		{r.Symmetry, p.Symmetric, func(raw []byte, c protocol.Checks) ([]byte, error) {
 			d, err := core.ReadDiagramLenient(raw)
 			if err != nil {
 				return nil, err

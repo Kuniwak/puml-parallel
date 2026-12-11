@@ -8,7 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 func TestNextStopsAtAValuationAnInputFunctionMayNotReturn(t *testing.T) {
@@ -19,7 +19,7 @@ func TestNextStopsAtAValuationAnInputFunctionMayNotReturn(t *testing.T) {
 		}
 		return &out
 	}
-	checks := glue.Checks{Types: map[string]glue.Type{"N": {Domain: glue.Domain{Values: ints(0)}}, "Job": {Domain: glue.Domain{Values: ints(1, 2)}}}}
+	checks := protocol.Checks{Types: map[string]protocol.Type{"N": {Domain: protocol.Domain{Values: ints(0)}}, "Job": {Domain: protocol.Domain{Values: ints(1, 2)}}}}
 	tests := map[string]struct {
 		returned [][]*value.Value
 		want     string

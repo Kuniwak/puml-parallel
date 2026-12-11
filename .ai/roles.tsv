@@ -33,15 +33,10 @@ csdf/bmc/gocheck	csdfirbmc's CLI over a walk whose glue side is compiled in
 csdf/bmc/godriver	Go drivers of an emitted model: the bounded checker, and the witness search
 csdf/bmc/gosymmetry	analysis of Go source deciding whether it tells apart IDs that symmetry reduction would rename
 csdf/bmc/inprocess	explore.Side answered in-process by a compiled Go glue
-csdf/bmc/isabelleglue	Isabelle/ML proof glue run on a supported Isabelle release over a loopback socket
-csdf/bmc/isabelleglue/isabellegluetest	isabelle and the Isabelle glue's command, real or fake, for tests
-csdf/bmc/leanglue	Lean 4 proof glue built by lake, run by csdfglue-lean
-csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
+csdf/bmc/lift	lifting of a diagram and its checks data to csdfbmcir, the checks fitted and the diagram shrunk
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
-csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
 csdf/bmc/por	partial-order reduction of a driver: the ample set of a state, of the independence csdfirbmcshrink -por annotates
-csdf/bmc/proverglue	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
 csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
 csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
 csdf/bmc/shrink	shrinking of a diagram for BMC: the chosen reductions in order, each decided by what the checks data reads
@@ -64,10 +59,16 @@ csdf/eventlist	writer of the list of channels or events of diagrams
 csdf/forms	the FORM of the rendering protocol as Go reads it: its type, its one key, its equality as JSON
 csdf/forms/formstest	forms compared in a test, failing it on a form that is no JSON
 csdf/framedhash	writes lists of parts to a hash, each after its length
-csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
+csdf/glue/golang	csdfglue-go: the Go glue speaking the evaluator protocol
+csdf/glue/isabelle	Isabelle/ML proof glue run on a supported Isabelle release over a loopback socket
+csdf/glue/isabelle/isabelletest	isabelle and the Isabelle glue's command, real or fake, for tests
+csdf/glue/lean	Lean 4 proof glue built by lake, run by csdfglue-lean
+csdf/glue/lean/leantest	locator of the built Lean glue for tests
+csdf/glue/nl	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
+csdf/glue/noprover	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
+csdf/glue/protocol	client of the evaluator protocol to a glue run as a command
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
-csdf/goglue	csdfglue-go: the Go glue speaking the evaluator protocol
 csdf/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
 csdf/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
 csdf/guardtree	truth trees of guards with their MC/DC decision
@@ -172,6 +173,8 @@ tools/csdfimpl	main of csdfimpl, wiring its command package to the process
 tools/csdfimpl/csdfimplcmd	command csdfimpl: generates a Go program from a diagram
 tools/csdfirbmc	main of csdfirbmc, wiring its command package to the process
 tools/csdfirbmc/csdfirbmccmd	command csdfirbmc: runs the bounded model checker on a diagram
+tools/csdfirbmclift	main of csdfirbmclift, wiring its command package to the process
+tools/csdfirbmclift/csdfirbmcliftcmd	command csdfirbmclift: lifts a diagram and its checks data to csdfbmcir
 tools/csdfirbmcshrink	main of csdfirbmcshrink, wiring its command package to the process
 tools/csdfirbmcshrink/csdfirbmcshrinkcmd	command csdfirbmcshrink: shrinks a diagram for BMC by the reductions the checks data decides
 tools/csdfircover	main of csdfircover, wiring its command package to the process

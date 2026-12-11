@@ -12,7 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
@@ -31,7 +31,7 @@ type ProverOptions struct {
 	Line string
 	// Provers are the command lines -prover gives, by language: only the
 	// target's is used, so another is refused.
-	Provers glue.Lines
+	Provers protocol.Lines
 	// Out is the directory -o names, which a prover's skeleton is written
 	// under.
 	Out string

@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 )
 
@@ -16,7 +16,7 @@ import (
 // Proving with atoms); and AskDefs once for the files of DEFS
 // (docs/GLUE_COMMANDS.md, Proof definitions). Both are required.
 type Ask struct {
-	Define  func(glue.DefineRequest) (*string, error)
+	Define  func(protocol.DefineRequest) (*string, error)
 	AskDefs func() (map[string]string, error)
 }
 
@@ -55,20 +55,20 @@ func (a Ask) Definitions(syms []obligationir.Symbol, name Name) (obligationir.De
 
 // defineRequest is the define request of the constant s for the prover
 // name, its parameters p1 to pn.
-func defineRequest(s obligationir.Symbol, name Name) (glue.DefineRequest, error) {
+func defineRequest(s obligationir.Symbol, name Name) (protocol.DefineRequest, error) {
 	params := make([]string, s.Arity)
 	for i := range params {
 		params[i] = "p" + strconv.Itoa(i+1)
 	}
-	r := glue.DefineRequest{Target: string(name), Name: s.Name, Params: params}
+	r := protocol.DefineRequest{Target: string(name), Name: s.Name, Params: params}
 	switch s.Kind {
 	case obligationir.KindAtom:
 		if s.MixedPrimed {
-			return glue.DefineRequest{}, fmt.Errorf("target.defineRequest: the atom %s is read with an argument after the step in one clause and before it in another, which one define request cannot say; write the two with different texts", s.Text)
+			return protocol.DefineRequest{}, fmt.Errorf("target.defineRequest: the atom %s is read with an argument after the step in one clause and before it in another, which one define request cannot say; write the two with different texts", s.Text)
 		}
 		text, holes, err := clause.FunctionPieces(s.Text)
 		if err != nil {
-			return glue.DefineRequest{}, fmt.Errorf("target.defineRequest: %w", err)
+			return protocol.DefineRequest{}, fmt.Errorf("target.defineRequest: %w", err)
 		}
 		r.Atom = &clause.AtomWire{Text: text, Holes: holes, Primed: s.Primed}
 	case obligationir.KindFunction:

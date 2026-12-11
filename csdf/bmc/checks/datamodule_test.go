@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 func someFunctions() Functions {
@@ -42,9 +42,9 @@ func TestModuleCallsTheFunctionsTheDataNamesWithTheNamesTheyRead(t *testing.T) {
 		want   any
 	}{
 		{"an update", func(m Module) (any, error) {
-			return m.GhostsAfter("add", glue.Binding{"total": value.Int(1), "n": value.Int(2), "other": value.Int(3)})
+			return m.GhostsAfter("add", protocol.Binding{"total": value.Int(1), "n": value.Int(2), "other": value.Int(3)})
 		}, []*value.Value{value.Tuple(value.Int(1), value.Int(2))}},
-		{"an invariant", func(m Module) (any, error) { return m.Broken(glue.Binding{"total": value.Int(1)}) }, []string{"small"}},
+		{"an invariant", func(m Module) (any, error) { return m.Broken(protocol.Binding{"total": value.Int(1)}) }, []string{"small"}},
 		{"a decision", func(m Module) (any, error) { return m.Decide("$_0 fits", []*value.Value{value.Int(1)}) }, &yes},
 		{"an application", func(m Module) (any, error) { return m.Apply("f($_0)", []*value.Value{value.Int(1)}) }, value.Int(1)},
 		{"a decision of a truth value", func(m Module) (any, error) { return m.Decide("$_0 is open", nil) }, &yes},
