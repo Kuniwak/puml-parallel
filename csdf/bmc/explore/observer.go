@@ -70,7 +70,6 @@ func (c *counter) pruned(kind string, got int) { c.Pruned(kind, got) }
 func (c *counter) checked()                    { c.Checked() }
 func (c *counter) ranged(what string)          { c.Ranged(what) }
 func (c *counter) held(successors int)         { c.Held(successors) }
-func (c *counter) add(o *counter)              { c.Add(o.Counter) }
 
 func (c *counter) stats(m *Model) ([]report.EdgeStats, error) {
 	return c.Stats(func(i int) string { return m.edges[i].describe() })
