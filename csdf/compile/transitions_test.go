@@ -150,6 +150,12 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 			"if !leaf0 {",
 			"Step: edge0, Guard: guard0,",
 		}},
+		"the truth structure of each conjunct of each guard, an atom's as the glue answers it, another's one leaf": {diagram: "shortcircuit", usesDefs: true, want: []string{
+			"Step: edge0, Guard: guard0, Trees: []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())},",
+		}},
+		"a builtin's truth structure one leaf": {diagram: "ending", usesDefs: true, want: []string{
+			"Step: edge1, Guard: guard1, Trees: []guardtree.Tree{guardtree.Leaf()},",
+		}},
 		"a function of the environment one leaf": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`leaf0, err := c.Decide("Allowed($_0)", fields[0])`,
 			"out[0] = []*bool{&leaf0}",

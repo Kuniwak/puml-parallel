@@ -22,6 +22,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
 // Step is the guard and the post of an edge written as code: of the
@@ -40,7 +41,8 @@ type Step func(c Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([
 // open, in declaration order, with their types, which the chooser gives;
 // the input functions of its guard, which give the inputter those of its
 // received fields they give; its Step; its Guard, the values of whose
-// leaves the model gives (model.Leaves); and Label, what a driver
+// leaves the model gives (model.Leaves); Trees, the truth structures of
+// the conjuncts of its guard, whose leaves those are; and Label, what a driver
 // reads of it (model.Labels). A field it sends is the variable of its
 // source of the field's name.
 type Edge struct {
@@ -52,6 +54,7 @@ type Edge struct {
 	Given             []Given
 	Step              Step
 	Guard             Guard
+	Trees             []guardtree.Tree
 	Label             model.Edge
 }
 
@@ -563,6 +566,7 @@ func (m *emittedModel) Edges() []model.Edge {
 	for i, e := range m.d.Edges {
 		out[i] = e.Label
 		out[i].Src = e.Src
+		out[i].Guard = e.Trees
 	}
 	return out
 }

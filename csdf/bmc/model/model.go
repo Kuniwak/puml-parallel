@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -258,13 +259,16 @@ type Labelled struct {
 }
 
 // Edge is what a driver reads of an edge of the IR: its source, the
-// control state it leaves, its channel and the
+// control state it leaves; the truth structures of the conjuncts of its
+// guard, in order, whose leaves Leaves gives, nil when the model gives
+// none; its channel and the
 // fields of its event, in order, whether it is a self-loop, the names its
 // guard and post read or write but the frames, the variables of its
 // destination its step may change, and the ghosts its event updates, each
 // sorted.
 type Edge struct {
 	Src           string
+	Guard         []guardtree.Tree
 	Channel       string
 	Fields        []Field
 	SelfLoop      bool
