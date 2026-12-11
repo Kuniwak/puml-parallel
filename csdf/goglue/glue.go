@@ -25,6 +25,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 
 // Convention is the name of the file of the Go glue's convention
@@ -413,7 +415,7 @@ func symmetricAnswer(why string, err error) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return glue.VerdictAnswer("symmetric", why)
+	return verdictAnswer("symmetric", why)
 }
 
 // refuseEmit is the answer to emit of a glue that does not provide it.
@@ -442,7 +444,19 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 }
 
 // lintAnswer is the answer of lint or lint_function whose reason why the
-// atom is refused is why, empty when it is not (glue.VerdictAnswer).
-func lintAnswer(why string) ([]byte, error) {
-	return glue.VerdictAnswer("ok", why)
+// atom is refused is why, empty when it is not.
+func lintAnswer(why string) ([]byte, error) { return verdictAnswer("ok", why) }
+
+// verdictAnswer is pyprotocol.VerdictAnswer over field of why, empty for
+// yes, as compact JSON.
+func verdictAnswer(field, why string) ([]byte, error) {
+	var reason *string
+	if why != "" {
+		reason = &why
+	}
+	var out bytes.Buffer
+	if err := json.Compact(&out, []byte(pyvalue.Dumps(pyprotocol.VerdictAnswer(field, reason)))); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
 }

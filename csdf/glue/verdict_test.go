@@ -31,24 +31,3 @@ func TestWhyNotIsNothingOfYesWhyOfNoAndAnErrorOfWhatItCannotTrust(t *testing.T) 
 		})
 	}
 }
-
-func TestVerdictAnswerSaysYesOrNoAndWhy(t *testing.T) {
-	tests := map[string]struct {
-		why  string
-		want string
-	}{
-		"yes":            {"", `{"ok":true}`},
-		"no, saying why": {"reads x", `{"ok":false,"why":"reads x"}`},
-	}
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			got, err := VerdictAnswer("ok", tc.why)
-
-			// Assert
-			if err != nil || string(got) != tc.want {
-				t.Errorf("VerdictAnswer = %s, %v; want %s", got, err, tc.want)
-			}
-		})
-	}
-}
