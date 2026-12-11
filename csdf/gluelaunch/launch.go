@@ -58,6 +58,19 @@ func LookPath(name string) (string, error) {
 	return path, nil
 }
 
+// Find finds a command a glue runs, its path or a CommandNotFoundError.
+type Find func() (string, error)
+
+// OnPath is the Find of the command name on the PATH (LookPath).
+func OnPath(name string) Find {
+	return func() (string, error) { return LookPath(name) }
+}
+
+// Found is the Find of the command at path, looking up nothing.
+func Found(path string) Find {
+	return func() (string, error) { return path, nil }
+}
+
 // CommandNotFoundError is a command Command cannot find: Command, as
 // named by Option or Variable, or by default.
 type CommandNotFoundError struct {

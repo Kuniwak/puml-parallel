@@ -111,11 +111,11 @@ of the marker package, its marker version 2, `go 2` in a diagram's
 | frame | `csdfbuiltin.Frame(T after, T before, T key, ...)` |
 | empty | `csdfbuiltin.Empty(T)` |
 | exists | `csdfbuiltin.Exists("TYPE", ?bound, FORM)` |
-| inputs | `csdfbuiltin.Inputs(ATOM, csdfbuiltin.Names($field, ...))` |
+| inputs | `csdfbuiltin.Inputs(ATOM, csdfbuiltin.Names($field, ...))`, removed with S7′ (docs/NEXT_STATE_FUNCTIONS.md, Input functions) |
 | promote_inputs, promote, create | `csdfbuiltin.PromoteInputs(FORM, T map, T key)`, `.Promote`, `.Create` |
 | remove | `csdfbuiltin.Remove(T map, T key)` |
 | join | `csdfbuiltin.Join(FORM, FORM)` |
-| hide | `csdfbuiltin.Hide(FORM, $field)` |
+| hide | `csdfbuiltin.Hide(FORM, $field)`, removed (#651): csdfhide adds nothing to the post |
 | let | `csdfbuiltin.Let(FORM, $x, T, $x', T, ...)` |
 | any_value | `csdfbuiltin.AnyValue($x', "TYPE")` |
 
@@ -222,6 +222,19 @@ building the list with a loop is called as any other. csdfglue-go answers
 `transform` (docs/NEXT_STATE_FUNCTIONS.md, Protocol) by compiling the
 function when first asked of it, apart from a guard of the same text.
 
+Planned (S3′, #651): a post returns a slice of the type generated for
+the edge's target state, not a collection of maps keyed by strings. The
+Go glue generates into the generated code, not the DEFS, a named struct
+type per state of the diagram, with one typed field per state variable,
+and one per channel's event, with one typed field per field: for
+`state "hoge" as s0` holding `foo : Int` and `bar : Bool`,
+`type S0 struct { Foo int; Bar bool }`. A post missing a variable or
+holding another is then a compile error of the emitted model, the
+author's (docs/NEXT_STATE_FUNCTIONS.md, Next-state functions, Its
+types). Open: the rule naming the types and fields, a Go name being
+exported and starting with an ASCII upper-case letter while a CSDF name
+may start with any Unicode letter.
+
 ### Errors
 
 A function of csdf/bmc/spec that cannot give a value panics with a
@@ -282,6 +295,15 @@ not do is what an atom may not: keep state between calls (a package-level
 variable written after it is set), or read the clock or the outside world.
 
 ### Input functions
+
+Planned (S7′, #651): `CSDF-INPUTS` is removed. Channel c's input
+function is the function of the definitions named `<C>Input`, `C` the
+channel's name as the open naming rule spells it (Next-state functions),
+taking the state before the step, of its generated type, and returning
+the valuations of every field c receives; `csdfbuiltin.PromoteInput(f,
+map)` and `csdfbuiltin.JoinInputs(f, g)` compose them
+(docs/NEXT_STATE_FUNCTIONS.md, Input functions). What follows is the
+form of today.
 
 An input function (docs/NEXT_STATE_FUNCTIONS.md, Input functions), named
 by a `CSDF-INPUTS` line, is a function of the definitions of that name,
@@ -752,8 +774,9 @@ It runs with the `wasm_exec.js` of the go command that built it
 where Go keeps it since Go 1.24, older than the Go go.mod requires.
 
 From the major release csdfreplweb takes the glue by `-evaluator` alone
-and the page runs the module csdfglue-go answers `web` with
-(docs/GLUE_COMMANDS.md, Web forms). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
+and the page runs the animation driver the user builds with `GOOS=js
+GOARCH=wasm`, given by `-model-worker DIR` (docs/GLUE_COMMANDS.md, Web
+forms). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
 kept where `-go-cache` says, else where `csdfirbmc go` keeps its executables
 (`gluelaunch.GoCache`). Its page runs it in the Web Worker that runs the
 engine, its `wasm_exec.js` in a global of its own, so that its `Go` and

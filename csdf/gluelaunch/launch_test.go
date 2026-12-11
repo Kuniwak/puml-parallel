@@ -155,3 +155,27 @@ func TestLookPathAsksToInstallTheCommand(t *testing.T) {
 
 	// Teardown: nothing to undo.
 }
+
+func TestFoundIsThePathGiven(t *testing.T) {
+	// Execute
+	got, err := gluelaunch.Found("/some/glue")()
+
+	// Assert
+	if got != "/some/glue" || err != nil {
+		t.Errorf("Found() = %q, %v; want /some/glue", got, err)
+	}
+
+	// Teardown: nothing to undo.
+}
+
+func TestOnPathLooksTheNameUpOnThePath(t *testing.T) {
+	// Execute
+	_, err := gluelaunch.OnPath("csdf-no-such-command")()
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "csdf-no-such-command") {
+		t.Errorf("err = %v, want csdf-no-such-command not found", err)
+	}
+
+	// Teardown: nothing to undo.
+}
