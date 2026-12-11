@@ -257,6 +257,7 @@ type assignment struct {
 	targets []int
 	value   string
 	at      int
+	pre     []read
 }
 
 // lines is Go source written a line at a time, each at its depth.
@@ -327,6 +328,7 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	for i, f := range frames {
 		given[f.at] = fmt.Sprintf("frame%d", i)
 	}
+	var pre []read
 	var assignments []assignment
 	var joins []map[string]string
 	var filters []condition
@@ -336,6 +338,7 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 			return nil, err
 		}
 		if ok {
+			pre = append(pre, a.pre...)
 			if a.call == "" {
 				given[a.at] = a.value
 			}
@@ -381,6 +384,7 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		l.test(cond, "return nil, nil")
 	}
 	l.line("c.Held()")
+	l.reads(pre, "return nil, nil")
 	for i, f := range frames {
 		w.frame(l, i, f)
 	}
@@ -472,6 +476,18 @@ func (w *transitionsWriter) given(b *strings.Builder, name string, at place, var
 			received = append(received, f.Name)
 		}
 	}
+	var given []string
+	for _, in := range inputs {
+		_, outs, err := in.InputsAndFields()
+		if err != nil {
+			return "", at.errorf("%v", err)
+		}
+		for _, t := range outs {
+			if f, ok := t.(clause.Free); ok {
+				given = append(given, f.Name)
+			}
+		}
+	}
 	var parts []string
 	for k, in := range inputs {
 		ins, outs, err := in.InputsAndFields()
@@ -487,19 +503,58 @@ func (w *transitionsWriter) given(b *strings.Builder, name string, at place, var
 			}
 			places = append(places, strconv.Itoa(j))
 		}
-		terms, err := w.terms(ins, sc, nil, at)
+		var pre []read
+		terms, err := w.terms(ins, sc, &pre, at)
 		if err != nil {
 			return "", err
+		}
+		var before []condition
+		if len(pre) > 0 {
+			if before, err = w.asked(e.Guard, given, sc, at); err != nil {
+				return "", err
+			}
 		}
 		fn, err := w.inputFunction(in.Function)
 		if err != nil {
 			return "", err
 		}
 		valuations := fmt.Sprintf("%sInputs%d", name, k)
-		fmt.Fprintf(b, "\nfunc %s(c emitted.Calls, vars, fields []*value.Value) ([][]*value.Value, error) {\n\treturn c.Valuations(%s, %s)\n}\n", valuations, fn, goValues(terms))
+		l := &lines{b: b}
+		b.WriteString("\n")
+		l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([][]*value.Value, error) {", valuations)
+		l.depth++
+		for _, cond := range before {
+			l.test(cond, "return nil, nil")
+		}
+		l.reads(pre, "return nil, emitted.ErrMissing")
+		l.line("return c.Valuations(%s, %s)", fn, goValues(terms))
+		l.depth--
+		l.line("}")
 		parts = append(parts, fmt.Sprintf("{Fields: []int{%s}, Valuations: %s}", strings.Join(places, ", "), valuations))
 	}
 	return "[]emitted.Given{" + strings.Join(parts, ", ") + "}", nil
+}
+
+// asked are the conjuncts of guard an input function reading what may be
+// missing is asked after, as the walk asks it only once they held: each
+// but @inputs reading none of the fields given, those input functions
+// give.
+func (w *transitionsWriter) asked(guard clause.And, given []string, sc stepScope, at place) ([]condition, error) {
+	var out []condition
+	for _, c := range clause.Flat(guard) {
+		if b, ok := c.(clause.Builtin); ok && b.Op == clause.OpInputs {
+			continue
+		}
+		if slices.ContainsFunc(clause.FreeVars(c), func(f clause.Free) bool { return !f.Primed && slices.Contains(given, f.Name) }) {
+			continue
+		}
+		cond, err := w.condition(c, sc, false, at)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, cond)
+	}
+	return out, nil
 }
 
 // inputFunction is the qualified name of the function of the definitions
@@ -816,7 +871,8 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 			}
 			targets = append(targets, k)
 		}
-		ins, err := w.terms(before, sc, nil, at)
+		var pre []read
+		ins, err := w.terms(before, sc, &pre, at)
 		if err != nil {
 			return assignment{}, false, err
 		}
@@ -824,7 +880,7 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		if err != nil {
 			return assignment{}, false, err
 		}
-		return assignment{call: fmt.Sprintf("%s(%s)", post, w.seen(ins)), targets: targets}, true, nil
+		return assignment{call: fmt.Sprintf("%s(%s)", post, w.seen(ins)), targets: targets, pre: pre}, true, nil
 	case clause.Builtin:
 		if c.Op == clause.OpEmpty && len(c.Args) == 1 {
 			if k, ok := free(c.Args[0]); ok {
@@ -840,11 +896,12 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 			if !ok || readsPrimed(other) {
 				continue
 			}
-			v, err := w.term(other, sc, nil, at)
+			var pre []read
+			v, err := w.term(other, sc, &pre, at)
 			if err != nil {
 				return assignment{}, false, err
 			}
-			return assignment{value: v, at: k}, true, nil
+			return assignment{value: v, at: k, pre: pre}, true, nil
 		}
 	}
 	return assignment{}, false, nil
@@ -917,7 +974,7 @@ func (w *transitionsWriter) term(t clause.Term, sc stepScope, rs *[]read, at pla
 		return "", at.refuse("a variable an ∃ binds", "")
 	case clause.Index:
 		if rs == nil {
-			return "", at.refuse("the entry of a map, m[k], other than in a test", "")
+			return "", at.refuse("the entry of a map, m[k], read other than by a test, a value of a post or the inputs of an input function", "")
 		}
 		m, err := w.term(t.Map, sc, rs, at)
 		if err != nil {

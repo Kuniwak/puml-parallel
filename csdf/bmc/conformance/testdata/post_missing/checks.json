@@ -1,0 +1,7 @@
+{
+  "csdf-checks": 2,
+  "types": {
+    "K": "KValues",
+    "N": "NValues"
+  }
+}

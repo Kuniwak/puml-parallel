@@ -175,9 +175,9 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 			ShapeError{Where: "the start edge", Drawn: drawn(12), Shape: "∃"}},
 		"@hide": {"", func(d *core.Diagram) { d.Edges[1].Guard = and(clause.Builtin{Op: "hide"}) },
 			ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "@hide"}},
-		"an entry of a map other than in a test": {"", func(d *core.Diagram) {
-			d.Edges[1].Post = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Index{Map: n, Key: n}}})
-		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the entry of a map, m[k], other than in a test"}},
+		"an entry of a map read by a @frame": {"", func(d *core.Diagram) {
+			d.Edges[1].Post = and(clause.Builtin{Op: clause.OpFrame, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Index{Map: n, Key: n}, n}})
+		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the entry of a map, m[k], read other than by a test, a value of a post or the inputs of an input function"}},
 		"edges of one channel out of one state receiving other fields": {"", func(d *core.Diagram) {
 			d.Channels = map[string][]types.Type{"inc": {d.Types["n"]}}
 			d.Edges[0].Event.Fields = []core.Field{{Name: "x"}}

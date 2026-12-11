@@ -154,6 +154,12 @@ func (c Calls) Seen(vs []*value.Value) []*value.Value {
 	return out
 }
 
+// ErrMissing is a read by the inputs of an input function of what is
+// missing, an entry a map has not or a field an instance does not hold
+// at its state, which the walk fails at too; a test or a value of a post
+// reading it does not hold, giving no successor.
+var ErrMissing = errors.New("it reads an entry its map does not have or a field its instance does not hold at its state")
+
 // Decide is the truth of the function of the environment fn of args, as
 // the checks module's ENVIRONMENT gives it.
 func (c Calls) Decide(fn string, args ...*value.Value) (bool, error) {
