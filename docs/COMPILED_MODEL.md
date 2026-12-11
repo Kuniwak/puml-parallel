@@ -1099,12 +1099,12 @@ Implementation order
    field `t.f` are read by a test, a value of a post and the inputs of
    an input function, as the walk reads them (`builtins.Field`, which
    the walk shares, of `emitted.Diagram.Observed`): one missing fails a
-   test, gives a post no successor and is an error of the inputs
-   (`emitted.ErrMissing`), which are asked once the conjuncts reading no
-   field the input functions give held, the walk's rule of when it asks
-   a duplicate until step 1.8; and the definitions see an instance as
-   the walk shows it (`value.Visible`, `Calls.Seen`). The independence a
-   pass annotated is written in the diagram
+   test and gives a post no successor; one missing in the inputs of an
+   input function violates its precondition, the result unspecified (an
+   emitted model answers `emitted.ErrMissing` once the conjuncts reading
+   no field the input functions give held); and the definitions see an
+   instance as the walk shows it (`value.Visible`, `Calls.Seen`). The
+   independence a pass annotated is written in the diagram
    (`emitted.Diagram.Independent`), which `--por` reads.
    `Counting` counts the work an emitted model does at each edge, in
    csdf/bmc/edgestats, which the walk shares: each tuple of the fields

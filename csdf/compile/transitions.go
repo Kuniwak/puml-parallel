@@ -567,9 +567,10 @@ func (w *transitionsWriter) given(b *strings.Builder, name string, at place, var
 }
 
 // asked are the conjuncts of guard an input function reading what may be
-// missing is asked after, as the walk asks it only once they held: each
-// but @inputs reading none of the fields given, those input functions
-// give.
+// missing is asked after: each but @inputs reading none of the fields
+// given, those input functions give. A missing read in the inputs of an
+// input function violates its precondition, the result unspecified; the
+// walk asks in an order of its own.
 func (w *transitionsWriter) asked(guard clause.And, given []string, sc stepScope, at place) ([]condition, error) {
 	var out []condition
 	for _, c := range clause.Flat(guard) {

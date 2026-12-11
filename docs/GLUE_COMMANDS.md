@@ -769,18 +769,18 @@ the values after it; and the end edges. An entry `m[k]` and a field
 `t.f` are read by a test, a value of a post and the inputs of an input
 function alike, as the walk reads them (`builtins.Field`, a field
 another state of an instance's family observes missing): one missing
-fails a test and gives a post no successor; the inputs reading one
-missing are an error (`emitted.ErrMissing`), once the conjuncts of the
-guard reading no field an input function gives held, as the walk asks
-the function only then. The definitions see an instance as the walk
-shows it (`value.Visible`). Every other shape, `@apply`, `∃`,
-`any_value`, an entry or a field read elsewhere, as by `@frame`, and the
-term `f(t)`, is refused by a `compile.ShapeError` naming it rather than
-interpreted; `@apply`, which the IR of #531 gives (`post_mode`), is
-written by S4 of #512, the walk not evaluating it either. The adapter
-that presented the walk as a model (`explore.AdaptOpen` over
-`inprocess.Model`) is removed (#515, step 1.6): every model a driver
-reads is emitted.
+fails a test and gives a post no successor; one missing in the inputs
+of an input function violates its precondition, the result unspecified
+(an emitted model answers `emitted.ErrMissing` once the conjuncts of the
+guard reading no field an input function gives held). The definitions
+see an instance as the walk shows it (`value.Visible`). Every other
+shape, `@apply`, `∃`, `any_value`, an entry or a field read elsewhere,
+as by `@frame`, and the term `f(t)`, is refused by a
+`compile.ShapeError` naming it rather than interpreted; `@apply`, which
+the IR of #531 gives (`post_mode`), is written by S4 of #512, the walk
+not evaluating it either. The adapter that presented the walk as a model
+(`explore.AdaptOpen` over `inprocess.Model`) is removed (#515, step
+1.6): every model a driver reads is emitted.
 
 The definitions and the atoms reach the types by a name the generator
 puts in their scope, `TypeValues("T")` in Go and `type_values("T")` in

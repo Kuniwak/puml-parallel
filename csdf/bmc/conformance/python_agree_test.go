@@ -3,6 +3,7 @@ package conformance
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -99,6 +100,21 @@ func compacted(t *testing.T, raw json.RawMessage) json.RawMessage {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// caseIn is the case of the directory dir: its diagram, its checks data
+// and its DEFS in Go under go/.
+func caseIn(t *testing.T, dir string) testCase {
+	t.Helper()
+	c := testCase{name: filepath.Base(dir), dir: dir}
+	var err error
+	if c.diagram, err = os.ReadFile(filepath.Join(dir, "diagram.json")); err != nil {
+		t.Fatal(err)
+	}
+	if c.checks, err = os.ReadFile(filepath.Join(dir, "checks.json")); err != nil {
+		t.Fatal(err)
+	}
+	return c
 }
 
 // passed is c with its diagram annotated by the passes the reductions of

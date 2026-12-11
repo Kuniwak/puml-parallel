@@ -171,8 +171,9 @@ func (c Calls) Field(r *value.Value, name string) (*value.Value, bool, error) {
 
 // ErrMissing is a read by the inputs of an input function of what is
 // missing, an entry a map has not or a field an instance does not hold
-// at its state, which the walk fails at too; a test or a value of a post
-// reading it does not hold, giving no successor.
+// at its state: it violates the function's precondition, the result
+// unspecified. A test or a value of a post reading it does not hold,
+// giving no successor.
 var ErrMissing = errors.New("it reads an entry its map does not have or a field its instance does not hold at its state")
 
 // Decide is the truth of the function of the environment fn of args, as
