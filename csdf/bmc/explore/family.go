@@ -1,9 +1,9 @@
 package explore
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
