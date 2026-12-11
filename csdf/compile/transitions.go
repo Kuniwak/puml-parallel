@@ -95,8 +95,7 @@ type transitionsWriter struct {
 	usesDefs     bool
 	usesBuiltins bool
 	usesCore     bool
-	pre          *[]read // where a condition being written puts what it reads that may be missing; nil outside one
-	reads        int     // the reads so far, which name them
+	named        int // the reads so far, which name them
 }
 
 // writeTransitions is the diagram d written as code (emitted.Diagram),
@@ -488,7 +487,7 @@ func (w *transitionsWriter) given(b *strings.Builder, name string, at place, var
 			}
 			places = append(places, strconv.Itoa(j))
 		}
-		terms, err := w.terms(ins, sc, at)
+		terms, err := w.terms(ins, sc, nil, at)
 		if err != nil {
 			return "", err
 		}
@@ -552,11 +551,11 @@ func (w *transitionsWriter) frames(cs []clause.Formula, sc stepScope, dst []stri
 		if _, dup := byMap[x.Name]; dup {
 			return nil, nil, at.refuse(fmt.Sprintf("two @frame of %s'", x.Name), "")
 		}
-		base, err := w.term(b.Args[1], sc, at)
+		base, err := w.term(b.Args[1], sc, nil, at)
 		if err != nil {
 			return nil, nil, err
 		}
-		keys, err := w.terms(b.Args[2:], sc, at)
+		keys, err := w.terms(b.Args[2:], sc, nil, at)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -678,16 +677,14 @@ type read struct{ name, call string }
 // after the step are among its tuples, and @eq and @ne compared.
 func (w *transitionsWriter) condition(c clause.Formula, sc stepScope, post bool, at place) (condition, error) {
 	var pre []read
-	w.pre = &pre
-	defer func() { w.pre = nil }()
-	cond, err := w.conditionOf(c, sc, post, at)
+	cond, err := w.conditionOf(c, sc, post, &pre, at)
 	cond.pre = pre
 	return cond, err
 }
 
 // conditionOf is condition but for what it reads that may be missing,
-// which it puts in w.pre.
-func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post bool, at place) (condition, error) {
+// which it puts in rs.
+func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post bool, rs *[]read, at place) (condition, error) {
 	switch c := c.(type) {
 	case clause.Atom:
 		wire, args, err := clause.Wire(c)
@@ -706,7 +703,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if primed {
 				return condition{}, at.refuse("a function of the environment of a value after the step", "")
 			}
-			terms, err := w.terms(args, sc, at)
+			terms, err := w.terms(args, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -714,7 +711,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 		}
 		key := inprocess.Key(wire)
 		if !primed {
-			terms, err := w.terms(args, sc, at)
+			terms, err := w.terms(args, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -731,7 +728,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if !post && slices.ContainsFunc(c.Args, readsPrimed) {
 				return condition{}, at.refuse("a guard reading a value after the step", "")
 			}
-			terms, err := w.terms(c.Args, sc, at)
+			terms, err := w.terms(c.Args, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -745,11 +742,11 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if err != nil {
 				return condition{}, at.errorf("%v", err)
 			}
-			inTerms, err := w.terms(ins, sc, at)
+			inTerms, err := w.terms(ins, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
-			outTerms, err := w.terms(outs, sc, at)
+			outTerms, err := w.terms(outs, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -763,7 +760,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if !post && slices.ContainsFunc(c.Args, readsPrimed) {
 				return condition{}, at.refuse("a guard reading a value after the step", "")
 			}
-			terms, err := w.terms(c.Args, sc, at)
+			terms, err := w.terms(c.Args, sc, rs, at)
 			if err != nil {
 				return condition{}, err
 			}
@@ -819,7 +816,7 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 			}
 			targets = append(targets, k)
 		}
-		ins, err := w.terms(before, sc, at)
+		ins, err := w.terms(before, sc, nil, at)
 		if err != nil {
 			return assignment{}, false, err
 		}
@@ -843,7 +840,7 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 			if !ok || readsPrimed(other) {
 				continue
 			}
-			v, err := w.term(other, sc, at)
+			v, err := w.term(other, sc, nil, at)
 			if err != nil {
 				return assignment{}, false, err
 			}
@@ -883,11 +880,11 @@ func (w *transitionsWriter) function(fns map[string]string, key string) (string,
 }
 
 // terms are ts as Go (term).
-func (w *transitionsWriter) terms(ts []clause.Term, sc stepScope, at place) ([]string, error) {
+func (w *transitionsWriter) terms(ts []clause.Term, sc stepScope, rs *[]read, at place) ([]string, error) {
 	out := make([]string, len(ts))
 	for i, t := range ts {
 		var err error
-		if out[i], err = w.term(t, sc, at); err != nil {
+		if out[i], err = w.term(t, sc, rs, at); err != nil {
 			return nil, err
 		}
 	}
@@ -896,7 +893,9 @@ func (w *transitionsWriter) terms(ts []clause.Term, sc stepScope, at place) ([]s
 
 // term is t as Go of the values sc names: a name, before the step or
 // after it, or a literal written as the Go calls that build it.
-func (w *transitionsWriter) term(t clause.Term, sc stepScope, at place) (string, error) {
+// What it reads that may be missing, an entry m[k], it puts in rs, read
+// before the code t is written in; one is refused where rs is nil.
+func (w *transitionsWriter) term(t clause.Term, sc stepScope, rs *[]read, at place) (string, error) {
 	switch t := t.(type) {
 	case clause.Free:
 		names, name, what := sc.before, t.Name, "neither a variable of the source nor a field of the event"
@@ -917,21 +916,21 @@ func (w *transitionsWriter) term(t clause.Term, sc stepScope, at place) (string,
 	case clause.Bound:
 		return "", at.refuse("a variable an ∃ binds", "")
 	case clause.Index:
-		if w.pre == nil {
+		if rs == nil {
 			return "", at.refuse("the entry of a map, m[k], other than in a test", "")
 		}
-		m, err := w.term(t.Map, sc, at)
+		m, err := w.term(t.Map, sc, rs, at)
 		if err != nil {
 			return "", err
 		}
-		k, err := w.term(t.Key, sc, at)
+		k, err := w.term(t.Key, sc, rs, at)
 		if err != nil {
 			return "", err
 		}
-		name := fmt.Sprintf("entry%d", w.reads)
-		w.reads++
+		name := fmt.Sprintf("entry%d", w.named)
+		w.named++
 		w.usesBuiltins = true
-		*w.pre = append(*w.pre, read{name: name, call: fmt.Sprintf("builtins.Lookup(%s, %s)", m, k)})
+		*rs = append(*rs, read{name: name, call: fmt.Sprintf("builtins.Lookup(%s, %s)", m, k)})
 		return name, nil
 	case clause.Field:
 		return "", at.refuse("the field of a record, t.f", "")
