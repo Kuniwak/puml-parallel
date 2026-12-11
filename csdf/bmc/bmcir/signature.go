@@ -1,8 +1,6 @@
 package bmcir
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"maps"
 	"slices"
 	"strconv"
@@ -16,8 +14,8 @@ import (
 // the variables' types, never its transitions. A model and checks emitted
 // of diagrams of one signature fit together.
 func Signature(d *core.Diagram) string {
-	h := sha256.New()
-	part := func(s string) { framedhash.Write(h, s) }
+	var parts []string
+	part := func(s string) { parts = append(parts, s) }
 	part("channels")
 	for _, c := range slices.Sorted(maps.Keys(d.Channels)) {
 		part(c)
@@ -35,5 +33,5 @@ func Signature(d *core.Diagram) string {
 			part(d.Types[v].String())
 		}
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	return framedhash.SHA256Hex(parts...)
 }
