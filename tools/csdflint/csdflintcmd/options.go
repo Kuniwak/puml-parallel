@@ -72,8 +72,10 @@ guard and of a post read as a predicate, lint_function of a next-state
 function, which function-language-unchecked says is not checked of a glue
 answering lint alone; of a glue that does not answer lint, such as a prover glue, csdflint still lifts the
 markers and runs the other rules, and atom-language-unchecked says the atoms
-are not checked; so it does of a language whose glue is not found, and of a
-file recording no language nothing is asked.
+are not checked; so it does of a language whose glue is not found. A file
+holding a guard or a post but recording no language is refused with exit 2,
+saying to record it by csdflint -rewrite -evaluator LANG=CMD; a file of
+events alone records none and gives a glue nothing to read.
 Given -checks CHECKS, csdflint also judges the declaration of SYMMETRIC of
 the checks data CHECKS over each diagram, which csdfirbmcshrink -symmetry annotates as the
 user's assertion without judging it: a literal naming an ID, an atom

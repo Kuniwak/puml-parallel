@@ -30,27 +30,6 @@ type Trace struct {
 	Name     string
 	Events   []string
 	Refusals []Refusal
-	// Guards are, per event, the steps a run took up to it, the τ steps
-	// before it and then its own (GuardStep); nil for an event of no
-	// values, and nil as a whole for a trace that gives none.
-	Guards [][]GuardStep
-}
-
-// GuardStep is the values of the guards at a step of a run: of the edge
-// taken, nil for an end edge, which has no guard, and of the edges out of
-// the same state not taken, in the order of the diagram's edges.
-type GuardStep struct {
-	Taken   *EdgeGuard
-	Untaken []EdgeGuard
-}
-
-// EdgeGuard is the values of the guard of the edge of index Edge among the
-// diagram's edges: per conjunct of the guard in order, the value of each
-// of its leaves in the order of guardtree.LeafPaths, nil for a leaf not
-// evaluated (model.Leaves).
-type EdgeGuard struct {
-	Edge   int
-	Values [][]*bool
 }
 
 // Refusal states that the diagram, after the first After events of a trace,

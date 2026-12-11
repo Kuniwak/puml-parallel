@@ -3,6 +3,7 @@ package csdflintcmd_test
 import (
 	"encoding/csv"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,8 +41,8 @@ func TestNewMainFuncReportsANextStatePostThePythonGlueDoesNotRead(t *testing.T) 
 	if message := rows[1][len(rows[1])-1]; strings.HasPrefix(message, prefix) {
 		rows[1][len(rows[1])-1] = prefix
 	}
-	want := []string{path, "8", "8", "atom-not-in-language", "ERROR", prefix}
-	if diff := cmp.Diff(want, rows[1]); diff != "" {
-		t.Error(diff)
+	want := []string{path, "9", "9", "atom-not-in-language", "ERROR", prefix}
+	if !slices.Equal(want, rows[1]) {
+		t.Error(cmp.Diff(want, rows[1]))
 	}
 }
