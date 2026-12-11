@@ -26,7 +26,7 @@ type Options struct {
 	Glue    gluelaunch.GivenGlues
 	Mode    tracechk.Mode
 	Diagram toolinput.FileInput
-	// Traces are the trace TSVs as read; they are parsed by the main function.
+	// Traces are the trace JSONs as read; they are parsed by the main function.
 	Traces []toolinput.FileInput
 }
 
@@ -153,8 +153,8 @@ marker needs a value after it: "insert?" matches nothing.
 Anything richer is best done to the trace beforehand, e.g. with sed or qhs. The
 diagram may be "-" for standard input; traces must be files. Too many traces
 for the command line can be listed in a TSV given by -traces, whose header is
-the single column "path" and whose every other row is the path of a trace TSV
-(relative to the working directory); it is read as a trace TSV is, is added to
+the single column "path" and whose every other row is the path of a trace JSON
+(relative to the working directory); it is read as CSV with a tab delimiter, is added to
 the trace arguments, and may be "-" for standard input unless the diagram is.
 A list of no path, with no trace argument, checks nothing and exits 0.
 

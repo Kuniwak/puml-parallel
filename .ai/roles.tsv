@@ -107,6 +107,7 @@ csdf/rendering	reading/writing clause constructs through a glue rendering (Lift,
 csdf/rewrite	rewrite of a diagram through a glue's rendering (csdflint -rewrite)
 csdf/setfamily	subset-maximal/minimal members, minimal transversals of finite set families
 csdf/tracechk	checks whether an event sequence is a trace of a diagram, guards taken as true
+csdf/tracechk/tracetsv	reads a trace TSV of an earlier release, for its conversion to a trace JSON
 csdf/tracedir	writer of traces into a directory with their trace list
 csdf/tracesamp	sampler of a diagram's traces, guards taken as true
 csdf/transtable	state transition table of a diagram
@@ -210,6 +211,8 @@ tools/csdfswitch	main of csdfswitch, wiring its command package to the process
 tools/csdfswitch/csdfswitchcmd	command csdfswitch: prints a diagram in one of its declared representations
 tools/csdftracechk	main of csdftracechk, wiring its command package to the process
 tools/csdftracechk/csdftracechkcmd	command csdftracechk: checks whether traces are traces of a diagram
+tools/csdftraceconv	main of csdftraceconv, wiring its command package to the process
+tools/csdftraceconv/csdftraceconvcmd	command csdftraceconv: writes a trace TSV of version 1 or 2 as a trace JSON
 tools/csdftracesamp	main of csdftracesamp, wiring its command package to the process
 tools/csdftracesamp/csdftracesampcmd	command csdftracesamp: samples traces of a diagram
 tools/csdftranstable	main of csdftranstable, wiring its command package to the process

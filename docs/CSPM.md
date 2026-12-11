@@ -171,8 +171,8 @@ $ cspmcsdf choice.csp SPEC > spec.puml
 $ cspmcsdf choice.csp IMPL > impl.puml
 $ csdftracesamp -o traces -depth 5 impl.puml > traces.tsv
 $ csdftracechk -traces traces.tsv spec.puml
-$ csdfrefusals -o failures impl.puml traces/*.tsv > failures.tsv
-$ csdffailurechk spec.puml failures/*.tsv
+$ csdfrefusals -o failures impl.puml traces/*.json > failures.tsv
+$ csdffailurechk spec.puml failures/*.json
 ```
 
 - `csdftracesamp` lists the traces of `IMPL` (`<>`, `<a>`, `<b>`), and

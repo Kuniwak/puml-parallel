@@ -147,7 +147,7 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 			pythontest.Require(t)
 
 			// Execute
-			exit, got, stderr := rewrite(t, gluetest.EnvIfGoGlue(tt.goGlue, glueEnv), tt.source, tt.args...)
+			exit, got, stderr := rewrite(t, gluetest.EnvIfGlue(tt.goGlue, glueEnv), tt.source, tt.args...)
 
 			// Assert
 			if exit != 0 {
@@ -249,7 +249,7 @@ func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			tt.glue.Require(t)
-			env := gluetest.EnvIfGoGlue(tt.goGlue, glueEnv)
+			env := gluetest.EnvIfGlue(tt.goGlue, glueEnv)
 
 			// Execute
 			exit, got, stderr := rewrite(t, env, tt.source, tt.glue.Args...)

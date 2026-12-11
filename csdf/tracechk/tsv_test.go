@@ -2,7 +2,6 @@ package tracechk_test
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,105 +11,19 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestReadTSV(t *testing.T) {
-	type testCase struct {
-		Input string
-		// Want is the trace; nil when an error is wanted.
-		Want *tracechk.Trace
-	}
-
-	testCases := map[string]testCase{
-		"one event per row under an event header": {
-			Input: "event\ninsert?coin\nshowPurchasable?purchasableProducts\n",
-			Want:  &tracechk.Trace{Events: []string{"insert?coin", "showPurchasable?purchasableProducts"}},
-		},
-		"quoted fields follow CSV with a tab delimiter, CRLF and a missing last newline are accepted, blank lines are skipped": {
-			Input: "event\r\n\"a\tb\"\r\n\n\"say \"\"hi\"\"\"\nplain (x)",
-			Want:  &tracechk.Trace{Events: []string{"a\tb", "say \"hi\"", "plain (x)"}},
-		},
-		"header only (lower boundary value)": {
-			Input: "event\n",
-			Want:  &tracechk.Trace{Events: []string{}},
-		},
-		"a refuse column lists the events refused after the row's event, separated by spaces": {
-			Input: "event\trefuse\na\t\nb\tc d\n",
-			Want: &tracechk.Trace{
-				Events:   []string{"a", "b"},
-				Refusals: []tracechk.Refusal{{After: 2, Events: []string{"c", "d"}}},
-			},
-		},
-		"columns are found by their header": {
-			Input: "refuse\tevent\nc\ta\n",
-			Want: &tracechk.Trace{
-				Events:   []string{"a"},
-				Refusals: []tracechk.Refusal{{After: 1, Events: []string{"c"}}},
-			},
-		},
-		"an empty event with a refusal states the refusal without a new event": {
-			Input: "event\trefuse\n\tc\na\t\n\td\n",
-			Want: &tracechk.Trace{
-				Events:   []string{"a"},
-				Refusals: []tracechk.Refusal{{After: 0, Events: []string{"c"}}, {After: 1, Events: []string{"d"}}},
-			},
-		},
-		"✓ ends a trace, and may be refused": {
-			Input: "event\trefuse\na\t✓\n✓\t\n",
-			Want: &tracechk.Trace{
-				Events:   []string{"a", "✓"},
-				Refusals: []tracechk.Refusal{{After: 1, Events: []string{"✓"}}},
-			},
-		},
-		"✓ before another event":                 {Input: "event\n✓\na\n"},
-		"[*] is not the spelling of termination": {Input: "event\n[*]\n"},
-		"[*] in refuse":                          {Input: "event\trefuse\na\t[*]\n"},
-		"an empty event without a refusal":       {Input: "event\trefuse\na\t\n\t\n"},
-		"tau is not visible in refuse":           {Input: "event\trefuse\na\ttau\n"},
-		"two spaces in refuse":                   {Input: "event\trefuse\na\tc  d\n"},
-		"a leading space in refuse":              {Input: "event\trefuse\na\t c\n"},
-		"missing header":                         {Input: "insert?coin\n"},
-		"header in the wrong case":               {Input: "Event\ninsert?coin\n"},
-		"tau is not visible":                     {Input: "event\ntau\n"},
-		"two columns under a one-column header":  {Input: "event\ninsert?coin\tfoo\n"},
-	}
-
-	for name, testCase := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Arrange
-			r := strings.NewReader(testCase.Input)
-
-			// Act
-			got, err := tracechk.ReadTSV(r)
-
-			// Assert
-			if testCase.Want == nil {
-				if err == nil {
-					t.Errorf("want an error, got %v", got)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("want nil, got %v", err)
-			}
-			if diff := cmp.Diff(*testCase.Want, got); diff != "" {
-				t.Error(diff)
-			}
-		})
-	}
-}
-
 func TestReadTraceNamesTheTraceInItsError(t *testing.T) {
-	// Arrange
-	r := strings.NewReader("no header\n")
+	// Setup
+	r := strings.NewReader(`{"version": 2}`)
 
-	// Act
-	_, err := tracechk.ReadTrace("trace.tsv", r)
+	// Execute
+	_, err := tracechk.ReadTrace("trace.json", r)
 
-	// Assert
+	// Verify
 	var readErr *tracechk.ReadError
 	if !errors.As(err, &readErr) {
 		t.Fatalf("want a *ReadError, got %#v", err)
 	}
-	if want := "trace.tsv: want a header row \"event\", optionally with \"refuse\", got an unknown column \"no header\""; err.Error() != want {
+	if want := "trace.json: a trace JSON of version 2: want version 3"; err.Error() != want {
 		t.Errorf("want %q, got %q", want, err.Error())
 	}
 }
@@ -135,20 +48,20 @@ func TestReadTraceListTSV(t *testing.T) {
 			Input: "path\n",
 			Want:  []string{},
 		},
-		"trace header instead": {Input: "event\ninsert?coin\n"},
+		"trace header instead": {Input: "csdf-trace\t2\nevent\ninsert?coin\n"},
 		"empty input":          {Input: ""},
 		"two columns":          {Input: "path\na.tsv\tb.tsv\n"},
 	}
 
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			r := strings.NewReader(testCase.Input)
 
-			// Act
+			// Execute
 			got, err := tracechk.ReadTraceListTSV(r)
 
-			// Assert
+			// Verify
 			if testCase.Want == nil {
 				if err == nil {
 					t.Errorf("want an error, got %v", got)
@@ -165,52 +78,14 @@ func TestReadTraceListTSV(t *testing.T) {
 	}
 }
 
-func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
-	testCases := map[string]struct {
-		Input string
-		Want  string
-	}{
-		"an unknown column": {
-			Input: "event\tfoo\n",
-			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got an unknown column "foo"`,
-		},
-		"a repeated column": {
-			Input: "event\trefuse\trefuse\n",
-			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got "refuse" twice`,
-		},
-		"no event column": {
-			Input: "refuse\n",
-			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got no "event"`,
-		},
-		"no header": {
-			Input: "",
-			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got nothing`,
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			r := strings.NewReader(tc.Input)
-
-			// Execute
-			_, err := tracechk.ReadTSV(r)
-
-			// Assert
-			if diff := cmp.Diff(tc.Want, fmt.Sprint(err)); diff != "" {
-				t.Error(diff)
-			}
-		})
-	}
-}
-
 func TestReadTraceFiles(t *testing.T) {
 	// Setup
 	dir := t.TempDir()
-	a, b := filepath.Join(dir, "a.tsv"), filepath.Join(dir, "b.tsv")
-	if err := os.WriteFile(a, []byte("event\nx\n"), 0o644); err != nil {
+	a, b := filepath.Join(dir, "a.json"), filepath.Join(dir, "b.json")
+	if err := os.WriteFile(a, []byte(`{"version": 3, "steps": [{"event": "x"}]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(b, []byte("event\trefuse\ny\tz\n"), 0o644); err != nil {
+	if err := os.WriteFile(b, []byte(`{"version": 3, "refusals": [{"after": 1, "events": ["z"]}], "steps": [{"event": "y"}]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	testCases := map[string]struct {
@@ -226,7 +101,7 @@ func TestReadTraceFiles(t *testing.T) {
 			},
 		},
 		"no trace of a list of no path (lower boundary value)": {List: "path\n", Want: []tracechk.Trace{}},
-		"a path naming no file":                                {List: "path\n" + filepath.Join(dir, "none.tsv") + "\n", WantErr: "none.tsv"},
+		"a path naming no file":                                {List: "path\n" + filepath.Join(dir, "none.json") + "\n", WantErr: "none.json"},
 		"a list without its header":                            {List: a + "\n", WantErr: "want a header row"},
 	}
 	for name, tc := range testCases {
@@ -234,7 +109,7 @@ func TestReadTraceFiles(t *testing.T) {
 			// Execute
 			got, err := tracechk.ReadTraceFiles(strings.NewReader(tc.List))
 
-			// Assert
+			// Verify
 			if tc.WantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
 					t.Errorf("want an error containing %q, got %v", tc.WantErr, err)

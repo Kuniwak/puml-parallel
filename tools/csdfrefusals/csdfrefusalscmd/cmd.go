@@ -94,10 +94,10 @@ func failuresOf(opts *Options, d *core.Diagram, alphabet []string, input toolinp
 }
 
 // usage is the description -h prints before the lift's.
-const usage = `Usage: csdfrefusals -o DIR [options] <diagram.puml|diagram.png|-> [trace.tsv ...]
+const usage = `Usage: csdfrefusals -o DIR [options] <diagram.puml|diagram.png|-> [trace.json ...]
 
 Writes the refusals of the Composable State Diagram after each trace, as
-failure TSVs for csdffailurechk, for checking stable-failures refinement by
+trace JSONs stating them for csdffailurechk, for checking stable-failures refinement by
 hand. The diagram is read as csdffailurechk reads it, with every guard
 true: tau steps are silent, a state is stable when it has no tau edge, and
 a trace event, or an element of the alphabet, is performed by the edges
@@ -105,7 +105,7 @@ csdffailurechk matches it with. The refusals are
 therefore those of the diagram's structure; whether the diagram makes them
 in fact is csdffailurechk's business. No obligation is stated here.
 
-A trace is a trace TSV as csdftracechk reads it, with no refusal; one
+A trace is a trace JSON as csdftracechk reads it, with no refusal; one
 stating refusals, or that no run performs even with every guard true, is
 refused with exit status 1 before anything is written. After it the diagram
 may be in a set Q of stable states, tau steps after the last event
@@ -126,9 +126,7 @@ elements in the alphabet, the elements of each in that order. Their number
 under -complement may be exponential in the states of Q; -count bounds the
 files written per trace (0, the default, for no bound), and standard error
 says when it cut a trace short. A file states the
-trace and, on its last event's row (on a row of no event for the empty
-trace), the set in the column "refuse", its elements separated by single
-spaces. Standard error says why a trace has no file: the empty set, which
+trace and, after all its events, the set as its one refusal. Standard error says why a trace has no file: the empty set, which
 cannot be written, is its only set (every state of Q accepts the whole
 alphabet, or under -complement Q is empty), or it has no set (by default Q
 is empty, or under -complement some state of Q refuses the whole
@@ -141,16 +139,15 @@ with an end edge accepts, as csdffailurechk reads it.
 semicolons, and -alphabet-tsv a single-column TSV of the column "event", an
 element per row ("-" for standard input unless the diagram or -traces is
 read from it), as csdftracesamp -alphabet and -alphabet-tsv take them; both
-may be given and are joined. An element holding a space cannot be listed in
-a refuse cell and is refused.
+may be given and are joined.
 
 Each file is written into DIR, created if missing and required to be empty,
-as t000001.tsv, t000002.tsv, ... across the traces, and standard output is a
+as t000001.json, t000002.json, ... across the traces, and standard output is a
 TSV with the header "path" listing them, which csdffailurechk -traces reads.
 Writing stops quietly, exit status 0, when standard
 output is closed, as by head.
 
 The diagram may be "-" for standard input; traces must be files. -traces
-gives a TSV of the column "path" listing trace TSVs, as csdftracechk -traces
+gives a TSV of the column "path" listing trace JSONs, as csdftracechk -traces
 takes it, "-" for standard input unless the diagram is.
 `

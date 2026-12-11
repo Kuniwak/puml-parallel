@@ -1,4 +1,5 @@
 @startuml RECEIPT
+' CSDF-LANGUAGE ja 2
 ' CSDF-IGNORE-BEGIN
 !ifndef PROMOTED
 title 入荷 1 件のライフサイクル

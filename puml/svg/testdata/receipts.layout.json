@@ -218,7 +218,7 @@
    "id": "ent0003",
    "name": "running.runningReceipts.rcvNone",
    "file": "../../examples/csdfpromote/local/RECEIPT.puml",
-   "line": 8,
+   "line": 9,
    "box": {
     "x": 229.85,
     "y": 289.01,
@@ -254,7 +254,7 @@
    "id": "ent0004",
    "name": "running.runningReceipts.rcvReceived",
    "file": "../../examples/csdfpromote/local/RECEIPT.puml",
-   "line": 9,
+   "line": 10,
    "box": {
     "x": 167.55,
     "y": 408.11,
@@ -322,7 +322,7 @@
    "id": "ent0005",
    "name": "running.runningReceipts.rcvLogged",
    "file": "../../examples/csdfpromote/local/RECEIPT.puml",
-   "line": 11,
+   "line": 12,
    "box": {
     "x": 209.5,
     "y": 554.81,
@@ -390,7 +390,7 @@
    "id": "ent0007",
    "name": "running.runningCycles.cycIdle",
    "file": "../../examples/csdfpromote/local/CYCLE.puml",
-   "line": 10,
+   "line": 11,
    "box": {
     "x": 814.67,
     "y": 265.9,
@@ -426,7 +426,7 @@
    "id": "ent0008",
    "name": "running.runningCycles.cycCounting",
    "file": "../../examples/csdfpromote/local/CYCLE.puml",
-   "line": 11,
+   "line": 12,
    "box": {
     "x": 621.66,
     "y": 408.11,
@@ -494,7 +494,7 @@
    "id": "ent0009",
    "name": "running.runningCycles.cycFixed",
    "file": "../../examples/csdfpromote/local/CYCLE.puml",
-   "line": 13,
+   "line": 14,
    "box": {
     "x": 807.67,
     "y": 577.92,
@@ -683,7 +683,7 @@
    "from": "ent0011",
    "to": "ent0003",
    "file": "../../examples/csdfpromote/local/RECEIPT.puml",
-   "line": 14,
+   "line": 15,
    "box": {
     "x": 254.85,
     "y": 253.01,
@@ -741,7 +741,7 @@
    "from": "ent0003",
    "to": "ent0004",
    "file": "../../examples/csdfpromote/local/RECEIPT.puml",
-   "line": 16,
+   "line": 17,
    "box": {
     "x": 40,
     "y": 319.21,
@@ -843,7 +843,7 @@
    "from": "ent0004",
    "to": "ent0005",
    "file": "../../examples/csdfpromote/local/RECEIPT.puml",
-   "line": 17,
+   "line": 18,
    "box": {
     "x": 78.27,
     "y": 465.91,
@@ -937,7 +937,7 @@
    "from": "ent0005",
    "to": "ent0003",
    "file": "../../examples/csdfpromote/local/RECEIPT.puml",
-   "line": 18,
+   "line": 19,
    "box": {
     "x": 271.85,
     "y": 328.21,
@@ -1075,7 +1075,7 @@
    "from": "ent0012",
    "to": "ent0007",
    "file": "../../examples/csdfpromote/local/CYCLE.puml",
-   "line": 16,
+   "line": 17,
    "box": {
     "x": 845.67,
     "y": 229.9,
@@ -1133,7 +1133,7 @@
    "from": "ent0007",
    "to": "ent0008",
    "file": "../../examples/csdfpromote/local/CYCLE.puml",
-   "line": 18,
+   "line": 19,
    "box": {
     "x": 580.01,
     "y": 296.1,
@@ -1243,7 +1243,7 @@
    "from": "ent0008",
    "to": "ent0008",
    "file": "../../examples/csdfpromote/local/CYCLE.puml",
-   "line": 20,
+   "line": 21,
    "box": {
     "x": 693.02,
     "y": 426.01,
@@ -1327,7 +1327,7 @@
    "from": "ent0008",
    "to": "ent0009",
    "file": "../../examples/csdfpromote/local/CYCLE.puml",
-   "line": 21,
+   "line": 22,
    "box": {
     "x": 624.06,
     "y": 465.91,
@@ -1437,7 +1437,7 @@
    "from": "ent0009",
    "to": "ent0007",
    "file": "../../examples/csdfpromote/local/CYCLE.puml",
-   "line": 22,
+   "line": 23,
    "box": {
     "x": 868.67,
     "y": 305.1,
@@ -1843,7 +1843,7 @@
    "id": "note0004",
    "name": "running.runningReceipts",
    "file": "../../examples/csdfpromote/local/RECEIPT.puml",
-   "line": 19,
+   "line": 20,
    "box": {
     "x": 348.55,
     "y": 235.01,
@@ -1941,7 +1941,7 @@
    "id": "note0005",
    "name": "running.runningCycles",
    "file": "../../examples/csdfpromote/local/CYCLE.puml",
-   "line": 23,
+   "line": 24,
    "box": {
     "x": 1016.89,
     "y": 211.9,

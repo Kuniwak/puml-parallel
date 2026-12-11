@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdffailurechk/csdffailurechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracesamp/csdftracesampcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // contractModes are the ways csdfrefusals is run, each with the options of
@@ -42,7 +42,7 @@ func TestFilesAreWhatCsdffailurechkFindsThem(t *testing.T) {
 			t.Run(dname+": "+mname, func(t *testing.T) {
 				// Setup
 				list := refusalFiles(t, diagram, mode.Refusals)
-				chk := cli.SpyProcInout()
+				chk := gluetest.Spy(glueEnv)
 				chk.Stdin = strings.NewReader(list)
 
 				// Execute
@@ -120,12 +120,12 @@ func TestFilesOfAClauseFreeDiagramAreSettledStructurally(t *testing.T) {
 // samples csdftracesamp writes of diagram up to 4 events.
 func refusalFiles(t *testing.T, diagram string, args []string) string {
 	t.Helper()
-	samp := cli.SpyProcInout()
+	samp := gluetest.Spy(glueEnv)
 	exit := tools.NewCommandFunc(csdftracesampcmd.NewParseOptionsFunc(), csdftracesampcmd.NewMainFunc(csdftracesampcmd.DrawSeed))([]string{"-o", filepath.Join(t.TempDir(), "t"), "-depth", "4", diagram}, samp.New(t.Context()))
 	if exit != 0 {
 		t.Fatalf("csdftracesamp: want exit 0, got %d (stderr: %s)", exit, samp.Stderr.String())
 	}
-	ref := cli.SpyProcInout()
+	ref := gluetest.Spy(glueEnv)
 	ref.Stdin = strings.NewReader(samp.Stdout.String())
 	exit = tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(append(append([]string{"-o", filepath.Join(t.TempDir(), "f"), "-traces", "-"}, args...), diagram), ref.New(t.Context()))
 	if exit != 0 {
