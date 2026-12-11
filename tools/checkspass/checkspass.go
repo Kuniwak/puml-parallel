@@ -3,8 +3,8 @@
 // argument, and writes what its pass makes of them, asking the glue of the
 // diagram's language, started at the first question (gluelaunch.Lazy):
 // what the updates of the ghosts and the invariants of CHECKS read
-// (csdfircone, csdfirpor), or what only the language tells of symmetry
-// (csdfirsym).
+// (csdfircone, csdfirpor); a pass asking none (csdfirsym) takes no
+// -evaluator and starts no glue.
 package checkspass
 
 import (
@@ -71,8 +71,18 @@ type Usage struct {
 }
 
 // NewParseOptionsFunc parses the options of the command name, whose usage
-// is usage.
+// is usage, -evaluator among them.
 func NewParseOptionsFunc(name string, usage Usage) cli.ParseOptionsFunc[*Options] {
+	return newParseOptionsFunc(name, usage, true)
+}
+
+// NewGluelessParseOptionsFunc parses the options of the command name,
+// whose usage is usage, of a pass asking no glue: no -evaluator.
+func NewGluelessParseOptionsFunc(name string, usage Usage) cli.ParseOptionsFunc[*Options] {
+	return newParseOptionsFunc(name, usage, false)
+}
+
+func newParseOptionsFunc(name string, usage Usage, evaluator bool) cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(name, flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
@@ -85,9 +95,11 @@ func NewParseOptionsFunc(name string, usage Usage) cli.ParseOptionsFunc[*Options
 		}
 		var raw tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &raw)
-		flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, telling what the functions the checks data names read (default: csdfglue-LANG on the PATH)", func(word string) error {
-			return o.Glues.Evaluators.Give(word)
-		})
+		if evaluator {
+			flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, telling what the functions the checks data names read (default: csdfglue-LANG on the PATH)", func(word string) error {
+				return o.Glues.Evaluators.Give(word)
+			})
+		}
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
 				return &Options{Common: tools.CommonOptionsHelp}, nil

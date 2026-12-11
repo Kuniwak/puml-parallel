@@ -909,18 +909,18 @@ func repr(s string) string {
 const SymmetryAnnotation = "csdfirsym"
 
 // SymmetryAnnotated is the diagram's JSON raw, as csdfpromote -format json
-// prints it, d as read of it, annotated by SymmetryAnnotation with what renaming a state
-// reads, once the declaration of SYMMETRIC of checks is judged as the walk
-// judges it (newSymmetry), side and answers asked what only the glue's
-// language answers: the pass csdfirsym. A declaration the walk refuses is
-// refused by a symmetry.Error saying why. Every other part of raw is
-// written as it is read.
-func SymmetryAnnotated(raw []byte, d *core.Diagram, checks glue.Checks, side Side, answers Symmetry) ([]byte, error) {
+// prints it, d as read of it, annotated by SymmetryAnnotation with what
+// renaming a state reads of the declaration of SYMMETRIC of checks
+// (declaredSymmetry): the pass csdfirsym. The declaration is the user's
+// assertion, judged by csdflint (JudgeSymmetry), not here; one that says
+// no groups is refused by a symmetry.Error saying why. Every other part
+// of raw is written as it is read.
+func SymmetryAnnotated(raw []byte, d *core.Diagram, checks glue.Checks) ([]byte, error) {
 	m, err := LoadDiagram(d)
 	if err != nil {
 		return nil, fmt.Errorf("explore.SymmetryAnnotated: %w", err)
 	}
-	sy, err := newSymmetry(m, checks, side, answers, typeSet{types: checks.Types})
+	sy, err := declaredSymmetry(m, checks)
 	if err != nil {
 		return nil, err
 	}
