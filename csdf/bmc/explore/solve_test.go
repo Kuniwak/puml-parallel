@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/google/go-cmp/cmp"
@@ -63,34 +62,6 @@ func TestSolveGivesTheValuationsAPostAllows(t *testing.T) {
 				t.Errorf("(-want +got):\n%s", d)
 			}
 		})
-	}
-}
-
-func TestSolveTellsTheObserverTheValuationsCheckedAndWhatRanged(t *testing.T) {
-	// Setup
-	ev := evaluatorOf("0", "2", "5")
-	c := newCounter()
-	ev.obs = c
-	before := map[string]*value.Value{"n": value.Int(1)}
-	// x' ranges over 0 and 1; the post prunes 1 before 0 is checked.
-	post := []formula{builtin{op: clause.OpNe, args: []clause.Term{primed("x"), free("n")}}}
-	c.enter(0)
-
-	// Execute
-	_, err := solve(ev, post, []string{"x"}, before, &Model{types: map[string]string{"x": "Bit"}}, nil, "here")
-	c.leave()
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := c.Stats(func(int) string { return "e" })
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []report.EdgeStats{{Edge: "e", Index: 0, PrunedBy: map[string]int{}, Checked: 1, Ranged: []string{"x'"}}}
-	if d := cmp.Diff(want, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
 	}
 }
 

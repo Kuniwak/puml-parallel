@@ -1,6 +1,10 @@
+//go:generate sh testdata/generate.sh
+
 package explore_test
 
 import (
+	"os"
+	"path/filepath"
 	"bytes"
 	"testing"
 
@@ -26,4 +30,15 @@ func TestLeftOutTellsTheConeOfAModelWithoutWalkingIt(t *testing.T) {
 	if d := cmp.Diff([]string{"server", "state"}, got); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
+}
+
+// diagramJSON is the diagram of the example name as csdfpromote -format json
+// prints it, kept in testdata by generate.sh.
+func diagramJSON(t testing.TB, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", name+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
 }

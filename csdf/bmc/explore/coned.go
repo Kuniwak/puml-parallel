@@ -198,3 +198,11 @@ func givenOne(c clause.Formula) (string, bool) {
 	}
 	return f.Name, true
 }
+
+func setOf(names []string) map[string]bool {
+	out := make(map[string]bool, len(names))
+	for _, n := range names {
+		out[n] = true
+	}
+	return out
+}
