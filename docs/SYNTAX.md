@@ -407,7 +407,7 @@ follows `docs/CLAUSE_DESIGN.md`: every tool reads guards and posts by it.
 ```abnf
 clause   = [conjunct *(" ∧ " conjunct)]
 conjunct = atom                             ; not "@" tool word "(" (see above)
-atom     = 1*(text / "$" holeName ["'"] / "${" term "}")
+atom     = 1*(text / "$" holeName ["'"])  ; "${" term "}" is refused, naming csdflint -rewrite
 term     = literal
          / name ["'"] *("[" term "]" / "." name) ["'"]
          / name "(" [term *(", " term)] ")" ; an environment function
@@ -447,8 +447,11 @@ holeName = (unicode_letter / "_") *(unicode_letter / unicode_digit / "_")
   hole, `$name` or `${term}`, belongs to the hole when the next character
   could continue a name or is another space, so `$在庫 が` and `${在庫} が`
   read the hole `在庫` and the text `が`, and `$x  が` the text ` が`.
-- `${term}` holds any term, for indexing, fields, environment functions
-  and literals (`${[1, 2]}`). A trailing `'` primes the
+- `${term}`, which held any term, for indexing, fields, environment
+  functions and literals (`${[1, 2]}`), is refused from the major release
+  of docs/NO_BUILTIN_SYNTAX.md, naming csdflint -rewrite, which alone reads
+  it and writes it as the glue's `index`, `field` or `let`, an environment
+  function as the language's call. Until then, it held them. A trailing `'` primes the
   variable the path starts from: `${m[k].f'}` is the entry at `k` of `m`
   after the step. An environment function has no value after the step.
 - Only the variable a term starts from may be primed. A key, `m[k']`, or an

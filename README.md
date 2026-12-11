@@ -1054,7 +1054,6 @@ name the skeleton declares:
 | Clause | Spelled as |
 | --- | --- |
 | an atom, `$n > 0` | `csdf_atom_<text> csdf_v_n`, an uninterpreted predicate named by its text with `$_i` marks, applied to its holes |
-| a function of the environment, `${f($x)}` | `csdf_fn_<name> csdf_v_x` |
 | an entry of a map, `m[k]`, and a field, `r.f` | `csdf_index csdf_v_m csdf_v_k`, `csdf_field_<f> csdf_v_r`; a clause reading an entry is conjoined with `csdf_in csdf_v_k csdf_v_m` |
 | `eq`, `ne` | `=` and its negation |
 | `in`, `notin`, `empty`, `update`, `frame`, `at` | `csdf_in`, its negation, `csdf_empty`, `csdf_update`, `csdf_frame<n>` (n keys), `csdf_at`; an `at` of `t` with the states `A` and `B` is `csdf_at csdf_v_t A ∨ csdf_at csdf_v_t B` |
@@ -2110,7 +2109,7 @@ reads the part) is evaluated once those parts are bound: the parts of a
 record no equality binds then range one by one, in the order of its type
 `record(…)`, so an `in` of `r.k` and `m` false of a value of `r.k` drops every value of
 the other parts with it. An atom that reads the whole record, `r` as a hole
-(`${r}['k'] in ${m}`), is opaque and waits for every part; write the part as
+(`$r['k'] in $m`), is opaque and waits for every part; write the part as
 a term, `csdfbuiltin.In(csdfbuiltin.Field($r, "k"), $m)`, for it to prune. A field or part `t` that a
 membership, an `in` of `t` and `m`, reads, `m` over the state only, takes only the
 values of its type that are keys of `m`, wherever the membership is in the
@@ -2219,7 +2218,7 @@ says no more than the guards left unknown; a pseudo-random function, if
 wanted, is written in `ENVIRONMENT` (with `hashlib`, say). A post
 atom the environment decides is decided for each value of its types after
 the step. A key of `ENVIRONMENT` may also give an environment function a
-term applies (`${f(x)}`), by its name, as a pure function of the values.
+atom calls (`f($x)`), by its name, as a pure function of the values.
 Before the walk, csdfirbmc refuses a declared function nothing gives, listing
 every one, and a declared name that names no atom of
 the diagram; nothing is approximated. The report names the given
@@ -2378,7 +2377,8 @@ $ csdfirbmc printer_retry_formal.json examples/csdfirbmc/printer_retry_formal_ch
 An expansion of a promoted diagram is walked the same way. A map variable
 holds, per instance ID, an instance: its local state, which `at` reads
 (`csdfbuiltin.At(csdfbuiltin.Index($m, $k), "S1", "S2")`: at one of `S1` and `S2`), and
-its local variables, which an atom reads as `${attempts'[試行ID].優先度}`.
+its local variables, which an atom reads through a `let` binding a hole to
+`csdfbuiltin.Field(csdfbuiltin.Index($attempts', $試行ID), "優先度")`.
 Which variables an instance holds at each local state is the family the JSON
 writes (`families`): after an `at` of `m'[k]` and `S` the instance holds exactly the
 variables of `S`, each one the post leaves open ranging over its type in
