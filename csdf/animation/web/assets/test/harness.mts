@@ -20,6 +20,12 @@ export type PageWindow = DOMWindow & {
 
 const TESTDATA = path.join(ROOT, "csdf", "animation", "web", "testdata");
 
+// TOOL_ENV is the environment csdfreplweb and csdftutor run in: the test's,
+// with BUILD_DIR first on the PATH, so that a diagram recording go is
+// lifted through the csdfglue-go built from the work tree, not one
+// installed. Neither takes -evaluator, a browser starting no command.
+const TOOL_ENV = { ...process.env, PATH: BUILD_DIR + path.delimiter + (process.env.PATH ?? "") };
+
 // pageOf is the page csdfreplweb writes of the diagram file (relative to
 // the root of the work tree), drawn as the SVG svg of testdata, with the
 // options args.
@@ -41,7 +47,7 @@ function writePage(file: string, svg: string, args: string[]): string {
     "-engine", path.join(BUILD_DIR, "engine.wasm.gz"),
     "-puml-exec", "cat " + JSON.stringify(path.join(TESTDATA, svg)),
     ...args, path.join(ROOT, file),
-  ], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 });
+  ], { cwd: ROOT, env: TOOL_ENV, encoding: "utf8", maxBuffer: 64 << 20 });
 }
 
 // tutorialOf is the page csdftutor writes of the scenario file
@@ -52,7 +58,7 @@ export function tutorialOf(file: string, render: string, args: string[] = []): s
   if (!pages.has(key)) {
     pages.set(key, execFileSync(path.join(BUILD_DIR, "csdftutor"), [
       "-engine", path.join(BUILD_DIR, "engine.wasm.gz"), "-puml-exec", render, ...args, path.join(ROOT, file),
-    ], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 }));
+    ], { cwd: ROOT, env: TOOL_ENV, encoding: "utf8", maxBuffer: 64 << 20 }));
   }
   return pages.get(key)!;
 }
