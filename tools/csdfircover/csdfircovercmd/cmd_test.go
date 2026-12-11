@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -31,7 +32,7 @@ func TestCommand(t *testing.T) {
 `,
 		},
 		"universe with a glue lists each leaf of each guard conjunct true and false": {
-			args: []string{"universe", "-evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "../../../examples/csdfirbmc/printer_formal.json"},
+			args: []string{"universe", "-evaluator", gluetest.Evaluator(glueEnv, "python", "../../../examples/csdfirbmc/printer_formal_defs.py"), "../../../examples/csdfirbmc/printer_formal.json"},
 			wantStdout: `{"criterion":"edge","item":"idle --> printing : 印刷?枚数 (../examples/csdfirbmc/printer_formal.puml:L14)"}
 {"criterion":"edge","item":"printing --> idle : 排紙 (../examples/csdfirbmc/printer_formal.puml:L15)"}
 {"criterion":"edge","item":"idle --> idle : 補充?補充数 (../examples/csdfirbmc/printer_formal.puml:L17)"}
@@ -52,7 +53,7 @@ func TestCommand(t *testing.T) {
 `,
 		},
 		"universe refuses a glue that does not answer boundaries": {
-			args:       []string{"universe", "-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/csdfirbmc/printer_formal.json"},
+			args:       []string{"universe", "-evaluator", gluetest.Evaluator(glueEnv, "en"), "../../../examples/csdfirbmc/printer_formal.json"},
 			wantExit:   2,
 			wantStderr: "Error: no glue given reports the language python, and csdfglue-python is not on the PATH\n",
 		},

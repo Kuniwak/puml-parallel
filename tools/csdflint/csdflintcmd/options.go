@@ -48,7 +48,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		var listRules bool
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
-		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
+		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
 		var postMode tools.PostModeFlag
 		flags.Var(&postMode, "post-mode", "read every representation of each input in this post mode, predicate or next-state-func, where it records none; one recording another is refused (docs/DIRECTIVES.md)")
 		var checksPath string
@@ -103,7 +103,7 @@ wrong. The severities are:
 
 Given -rewrite, csdflint instead prints its one input with every construct
 of the tools' own @ syntax and every \@ escape spelled through the glue
--evaluator or -evaluator-module names: the constructs as the
+-evaluator names: the constructs as the
 glue's markers, every
 \@ escape as @, every conjunction written with ∧ as the glue's and, and
 every post conjoined with an any_value of each variable of its edge's
@@ -135,10 +135,10 @@ Examples:
   $ csdflint path/to/file.puml
   $ csdflint path/to/*.puml
   $ csdflint < path/to/file.puml
-  $ csdflint -evaluator-module "csdfbmc.python_glue defs.py" path/to/file.puml
+  $ csdflint -evaluator 'python=csdfglue-python defs.py' path/to/file.puml
   $ csdflint -evaluator 'go=csdfglue-go defs.go' -checks checks.json path/to/file.puml
   $ csdflint -list-rules
-  $ csdflint -rewrite -evaluator-module csdfbmc.python_glue path/to/file.puml
+  $ csdflint -rewrite -evaluator python=csdfglue-python path/to/file.puml
   $ csdflint -rewrite path/to/file.puml
 `)
 		}
@@ -167,10 +167,7 @@ Examples:
 			return &Options{Common: commonOpts, ListRules: true}, nil
 		}
 
-		glue, err := toolglue.ValidateGlueOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: %w", err)
-		}
+		glue := glueRaw.Glues
 
 		inputs, err := toolinput.ValidateArgsAsFileInputs(flags.Args(), inout)
 		if err != nil {

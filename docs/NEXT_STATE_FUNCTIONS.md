@@ -996,7 +996,7 @@ Consequences
   - S2. csdfpromote.
   - S3. `transform` in csdfglue-go.
   - S4. Emit evaluates `apply`, and the driver runs what it emits;
-    the Go walk, which step 1.6 of #515 removes, refuses it.
+    the walk of csdfirbmc go, not extended, refuses it.
   - S5. Hints bound to an edge, `reads` among them.
   - S5a. Hidden events keep their origin (major; the diagram JSON
     version after 7, PR #622): `Edge.Hidden` in csdf/core, typed by the

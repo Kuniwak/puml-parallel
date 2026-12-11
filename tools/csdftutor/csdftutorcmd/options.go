@@ -118,7 +118,6 @@ Examples:
 
 		var glue gluelaunch.GivenGlues
 		toolglue.DeclareLiftOptions(flags, &glue)
-		toolglue.DeclarePythonOption(flags, &glue.Python)
 		proseGlues := toolglue.ProseGlues{}
 		toolglue.DeclareProseGlueOptions(flags, proseGlues)
 

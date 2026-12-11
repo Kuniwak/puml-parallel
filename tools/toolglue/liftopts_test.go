@@ -37,7 +37,7 @@ func TestWithLiftEndsTheToolWithExit2SayingWhereADiagramNoGlueReadsIsRefused(t *
 	if !errors.As(err, &exit) || exit.Status != 2 {
 		t.Fatalf("want exit 2, got %v", err)
 	}
-	if want := "line 28, the post: the diagram records the language python 2, whose markers only its glue reads: no glue given reports the language python, and csdfglue-python is not on the PATH: give -evaluator or -evaluator-module, or install csdfglue-python"; exit.Message != want {
+	if want := "line 28, the post: the diagram records the language python 2, whose markers only its glue reads: no glue given reports the language python, and csdfglue-python is not on the PATH: give -evaluator, or install csdfglue-python"; exit.Message != want {
 		t.Errorf("exit message = %q, want %q, where the diagram refuses it and the options", exit.Message, want)
 	}
 }

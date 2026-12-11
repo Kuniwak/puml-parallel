@@ -177,10 +177,7 @@ See examples/csdfpromote/ for diagrams to run it on.
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
-		glue, err := toolglue.ValidateGlueOptions(&glueRawOpts)
-		if err != nil {
-			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
-		}
+		glue := glueRawOpts.Glues
 
 		return &Options{
 			Common:   commonOpts,

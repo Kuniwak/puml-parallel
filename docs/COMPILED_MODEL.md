@@ -1049,10 +1049,10 @@ Implementation order
    removed. Done: the definitions and the atoms call `TypeValues` /
    `type_values`, a name the generator puts in their scope, backed by the
    generated package of types (docs/GO_GLUE.md, TypeValues); the Python
-   glue reads the types of its session. The adapter (`explore.Adapted`)
-   reads no source and says nothing in `Schema.Chosen`; its schema gives
-   the ghosts alone. No emitted model reads it from step 1.5 of #515 on,
-   and it is removed by step 1.6, so it is not taught the sources.
+   glue reads the types of its session. The adapter presenting the walk
+   as a model (`explore.Adapted`) was never taught the sources: no
+   emitted model read it from step 1.5 of #515 on, and step 1.6 removed
+   it.
 
    The types of a checks module written in Go are built at run time, so
    the compiler builds and runs a program of the module that writes
@@ -1100,7 +1100,8 @@ Implementation order
    promotion: the builtins of maps are decided by csdf/bmc/builtins,
    which the walk shares; a post's `@frame` with each key it opens put at
    a state holding no variable or removed is `builtins.Frame`, the walk's
-   general join of frames a transitional duplicate until step 1.6; and
+   general join of frames a duplicate until step 1.8 of #515 removes
+   the walk of csdfirbmc go; and
    the definitions see an instance as the walk shows it
    (`value.Visible`, `Calls.Seen`). The independence a pass annotated is
    written in the diagram (`emitted.Diagram.Independent`), which `--por`
@@ -1113,7 +1114,7 @@ Implementation order
    checked, and what ranged over its type. Each model reports the work it
    does: the walk's planner solves fields a guard fixes and prunes
    values the emitted model draws and tests, so their stats may differ
-   until step 1.6 removes the walk, and the conformance suite compares
+   until step 1.8 of #515 removes the walk, and the conformance suite compares
    only the shape of the stats, each edge by its name and index, not the
    counts.
    A post's atom gives the values after the step it names, joined on
@@ -1121,9 +1122,9 @@ Implementation order
    agree, as the walk joins its options; a tuple of other than one value
    for each is refused by the `spec.ValueError` of `inprocess.Allowed`,
    which the atom's compiled post calls. Which conjuncts give values is
-   decided twice until step 1.6 of #515 removes the walk, by the writer
+   decided twice until step 1.8 of #515 removes the walk of csdfirbmc go, by the writer
    of the transitions (`compile.writeTransitions`) and by the walk
-   (`explore.determines`), a transitional duplicate the conformance case
+   (`explore.determines`), a duplicate the conformance case
    `overlap` pins. A received
    field a guard fixes, as `@eq($v, 5)`, is drawn of the inputter over its
    sample and the guard then filters it, where the walk's planner solved

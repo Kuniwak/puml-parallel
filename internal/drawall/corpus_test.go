@@ -71,7 +71,7 @@ func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 			pythontest.Require(t)
 			getenv := func(name string) string {
 				if name == "PATH" {
-					return goGlueEnv["PATH"]
+					return glueEnv["PATH"]
 				}
 				return os.Getenv(name)
 			}

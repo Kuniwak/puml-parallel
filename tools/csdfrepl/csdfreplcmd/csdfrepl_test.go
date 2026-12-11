@@ -225,7 +225,7 @@ end note
 `)
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[0]\nl\nt\nh\ns 0\n[\"ok\"]\nt\nj 0\n\n"))
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
 
@@ -484,7 +484,7 @@ end note
 `)
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[{}, 0]\ns 0\n[{\"1\": 1}, 1]\nt\n"))
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 
 	// Execute
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
@@ -545,7 +545,7 @@ s0 --> [*]
 `)
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[0]\ne 3\ne 0\ns 0\nl\nj 0\n"))
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 
 	// Execute
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
@@ -757,7 +757,7 @@ func TestRunRefusesValuesNamingTheConjunctFalseByItsPlace(t *testing.T) {
 	path := writeDiagram(t, "@startuml\nstate \"a\" as a\na : x ; Nat\na : y ; Nat\n[*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($y', csdfbuiltin.Int(0))\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\n@enduml\n")
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[0, 1]\n"))
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 
 	// Execute
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})

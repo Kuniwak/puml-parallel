@@ -30,7 +30,7 @@ func TestNewMainFuncCompose(t *testing.T) {
 	}{
 		{
 			name: "two diagrams synchronised on a channel",
-			args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"},
+			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "(s0, s0)" as s0_s0
@@ -79,13 +79,13 @@ end note
 		},
 		{
 			name: "the vending machine and its user, as examples/csdfparallel records them",
-			args: []string{"-evaluator-module", "csdfbmc.nl_glue en", "-sync", "insert;showAvailable;showPurchasable;choose;drop",
+			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "en"), "-sync", "insert;showAvailable;showPurchasable;choose;drop",
 				"../../../examples/csdfparallel/user.puml", "../../../examples/csdfparallel/vending_machine.puml"},
 			want: tools.Untitled(recorded(t, "../../../examples/csdfparallel/user_vending_machine.puml")),
 		},
 		{
 			name: "the MCP client and server, as examples/csdfparallel records them",
-			args: []string{"-evaluator-module", "csdfbmc.nl_glue en", "-sync", "start;initializeReq;initializeRes;initialized;toolsListReq;toolsListRes;toolsCallReq;toolsCallRes",
+			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "en"), "-sync", "start;initializeReq;initializeRes;initialized;toolsListReq;toolsListRes;toolsCallReq;toolsCallRes",
 				"../../../examples/csdfparallel/client.puml", "../../../examples/csdfparallel/server.puml"},
 			want: tools.Untitled(recorded(t, "../../../examples/csdfparallel/client_server.puml")),
 		},
@@ -95,7 +95,7 @@ end note
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = goGlueEnv
+			spy.Env = glueEnv
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -116,7 +116,7 @@ func TestNewMainFuncRefusesAnInputFunctionOnAFieldTheOtherSideSends(t *testing.T
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 
 	// Execute
 	exitStatus := cmdFunc([]string{"-sync", "start", "testdata/inputs.puml", "testdata/sender.puml"}, spy.New(t.Context()))
@@ -135,11 +135,11 @@ func TestNewMainFuncTitlesTheDiagramWithItsCommandLine(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = goGlueEnv
-	want := "@startuml auto-generated-by: csdfparallel -evaluator " + gluetest.GoGlueEvaluator(goGlueEnv) + " -sync sync ../../../csdf/coreio/testdata/in.puml ../../../csdf/coreio/testdata/out.puml\n"
+	spy.Env = glueEnv
+	want := "@startuml auto-generated-by: csdfparallel -evaluator " + gluetest.Evaluator(glueEnv, "go") + " -sync sync ../../../csdf/coreio/testdata/in.puml ../../../csdf/coreio/testdata/out.puml\n"
 
 	// Execute
-	cmdFunc([]string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"}, spy.New(t.Context()))
+	cmdFunc([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if !strings.HasPrefix(spy.Stdout.String(), want) {
@@ -188,7 +188,7 @@ func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = goGlueEnv
+			spy.Env = glueEnv
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -262,8 +262,8 @@ func TestNewMainFuncGivenAGlueReadsMarkersAsTheBuiltinsTheySpell(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	fromMarkers, fromBuiltins := cli.SpyProcInout(), cli.SpyProcInout()
-	fromMarkers.Env = goGlueEnv
-	fromBuiltins.Env = goGlueEnv
+	fromMarkers.Env = glueEnv
+	fromBuiltins.Env = glueEnv
 
 	// Execute
 	markersExit := cmdFunc([]string{"testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New(t.Context()))
@@ -298,10 +298,10 @@ func TestNewMainFuncKeepsTheFamiliesOfBothSides(t *testing.T) {
 	}
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = goGlueEnv
+	spy.Env = glueEnv
 
 	// Execute
-	status := cmdFunc([]string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), left, right}, spy.New(t.Context()))
+	status := cmdFunc([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), left, right}, spy.New(t.Context()))
 
 	// Assert
 	if status != 0 {
