@@ -457,7 +457,8 @@ holeName = (unicode_letter / "_") *(unicode_letter / unicode_digit / "_")
   functions and literals (`${[1, 2]}`), is refused from the major release
   of docs/NO_BUILTIN_SYNTAX.md, naming csdflint -rewrite, which alone reads
   it and writes it as the glue's `index`, `field` or `let`, an environment
-  function as the language's call, a literal as its text. Until then, it held them. A trailing `'` primes the
+  function as the language's call; a literal hole it refuses, to be
+  written by hand. Until then, it held them. A trailing `'` primes the
   variable the path starts from: `${m[k].f'}` is the entry at `k` of `m`
   after the step. An environment function has no value after the step.
 - Only the variable a term starts from may be primed. A key, `m[k']`, or an
