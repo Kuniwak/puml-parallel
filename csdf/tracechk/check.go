@@ -37,11 +37,10 @@ type Trace struct {
 }
 
 // GuardStep is the values of the guards at a step of a run: of the edge
-// taken, or End for an end edge, which has no guard, and of the edges out
-// of the same state not taken, in the order of the diagram's edges.
+// taken, nil for an end edge, which has no guard, and of the edges out of
+// the same state not taken, in the order of the diagram's edges.
 type GuardStep struct {
-	Taken   EdgeGuard
-	End     bool
+	Taken   *EdgeGuard
 	Untaken []EdgeGuard
 }
 

@@ -69,10 +69,10 @@ func TestReadTSV(t *testing.T) {
 				Events: []string{"a", "✓"},
 				Guards: [][]tracechk.GuardStep{
 					{
-						{Taken: tracechk.EdgeGuard{Edge: 0, Values: [][]bool{{true, false}, {true}}}, Untaken: []tracechk.EdgeGuard{{Edge: 2, Values: [][]bool{{false}}}}},
-						{Taken: tracechk.EdgeGuard{Edge: 1, Values: [][]bool{}}},
+						{Taken: &tracechk.EdgeGuard{Edge: 0, Values: [][]bool{{true, false}, {true}}}, Untaken: []tracechk.EdgeGuard{{Edge: 2, Values: [][]bool{{false}}}}},
+						{Taken: &tracechk.EdgeGuard{Edge: 1, Values: [][]bool{}}},
 					},
-					{{End: true, Untaken: []tracechk.EdgeGuard{{Edge: 3, Values: [][]bool{{true}}}}}},
+					{{Untaken: []tracechk.EdgeGuard{{Edge: 3, Values: [][]bool{{true}}}}}},
 				},
 			},
 		},
@@ -81,7 +81,7 @@ func TestReadTSV(t *testing.T) {
 			Want: &tracechk.Trace{
 				Events:   []string{"a", "b"},
 				Refusals: []tracechk.Refusal{{After: 1, Events: []string{"c"}}},
-				Guards:   [][]tracechk.GuardStep{nil, {{Taken: tracechk.EdgeGuard{Edge: 0, Values: [][]bool{{false}}}}}},
+				Guards:   [][]tracechk.GuardStep{nil, {{Taken: &tracechk.EdgeGuard{Edge: 0, Values: [][]bool{{false}}}}}},
 			},
 		},
 		"a guard on a row of no event":                  {Input: versionRow + "event\trefuse\tguard\n\tc\t0=T\n"},

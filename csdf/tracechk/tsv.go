@@ -230,14 +230,12 @@ func readGuard(event, cell string) ([]GuardStep, error) {
 func readStep(word string) (GuardStep, error) {
 	parts := strings.Split(word, ";")
 	var step GuardStep
-	if parts[0] == endTaken {
-		step.End = true
-	} else {
+	if parts[0] != endTaken {
 		taken, err := readEdge(parts[0])
 		if err != nil {
 			return GuardStep{}, err
 		}
-		step.Taken = taken
+		step.Taken = &taken
 	}
 	for _, p := range parts[1:] {
 		e, err := readEdge(p)
@@ -282,8 +280,8 @@ func writeGuard(steps []GuardStep) string {
 	words := make([]string, len(steps))
 	for i, step := range steps {
 		parts := []string{endTaken}
-		if !step.End {
-			parts[0] = writeEdge(step.Taken)
+		if step.Taken != nil {
+			parts[0] = writeEdge(*step.Taken)
 		}
 		for _, e := range step.Untaken {
 			parts = append(parts, writeEdge(e))
