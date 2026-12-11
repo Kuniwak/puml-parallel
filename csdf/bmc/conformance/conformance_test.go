@@ -133,25 +133,37 @@ var refusedByWalk = map[string]string{
 	"next_state": "the walk does not evaluate a next-state function",
 }
 
+func TestTheWalkRefusesWhatItDoesNotEvaluate(t *testing.T) {
+	goCmd := goCommand(t)
+	for name, refusal := range refusedByWalk {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			// Setup
+			c := caseOf(t, name)
+			exe := nativeBuilt(t, goCmd, c, c.diagram)
+
+			// Execute
+			out, err := exec.Command(exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...).CombinedOutput()
+
+			// Verify
+			var exit *exec.ExitError
+			if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(out), refusal) {
+				t.Errorf("csdfirbmc go: %v %s, want status 2 saying %q", err, out, refusal)
+			}
+		})
+	}
+}
+
 func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
+			if _, ok := refusedByWalk[c.name]; ok {
+				t.Skip("the walk refuses the case (TestTheWalkRefusesWhatItDoesNotEvaluate)")
+			}
 			// Setup
 			exe := nativeBuilt(t, goCmd, c, c.diagram)
-			if refusal, ok := refusedByWalk[c.name]; ok {
-				// Execute
-				cmd := exec.Command(exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...)
-				out, err := cmd.CombinedOutput()
-
-				// Verify
-				var exit *exec.ExitError
-				if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(out), refusal) {
-					t.Errorf("csdfirbmc go: %v %s, want status 2 saying %q", err, out, refusal)
-				}
-				return
-			}
 
 			// Execute
 			got := ran(t, ".", exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...)
