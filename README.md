@@ -1140,8 +1140,9 @@ event. `tau` lists the `tau` steps before it, each the edge taken,
 come the edge the event's own step takes, `taken`, which an end step does
 not have, an end edge having no guard, and those it does not, `untaken`.
 An edge is `{"edge": I, "conjuncts": [[...], ...]}`, I its index in the
-diagram's list of edges and per conjunct of its guard in order a `true` or
-`false` per leaf of the conjunct's truth structure, in the order
+diagram's list of edges and per conjunct of its guard in order a `true`,
+`false` or, for a leaf not evaluated, `null` per leaf of the conjunct's
+truth structure, in the order
 `csdfircover universe` names them; `[]` for a guard of no conjunct. An edge
 not taken whose event receives fields is listed once per distinct values of
 its guard over the inputs it may receive. A step

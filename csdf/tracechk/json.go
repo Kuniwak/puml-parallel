@@ -64,7 +64,8 @@ type jsonEdge struct {
 // steps of a run up to it (Trace.Guards): "tau", the τ steps before it,
 // each the edge taken and those not taken, then the edge its own step
 // takes, "taken", which an end does not, and "untaken". An edge is its
-// index, "edge", and per conjunct a value per leaf, "conjuncts". An unknown
+// index, "edge", and per conjunct a value per leaf, "conjuncts": true, false, or null for a
+// leaf not evaluated. An unknown
 // field is refused. The trace it returns has no name, and Guards nil when
 // no step gives a guard.
 func ReadJSON(r io.Reader) (Trace, error) {
@@ -206,18 +207,12 @@ func readEdgeJSON(je jsonEdge) (EdgeGuard, error) {
 	if je.Conjuncts == nil {
 		return EdgeGuard{}, errors.New(`no "conjuncts": want a list of a list of leaf values per conjunct, empty for a guard of none`)
 	}
-	values := make([][]bool, len(*je.Conjuncts))
+	values := make([][]*bool, len(*je.Conjuncts))
 	for i, leaves := range *je.Conjuncts {
 		if len(leaves) == 0 {
 			return EdgeGuard{}, fmt.Errorf("conjunct %d of no leaf", i+1)
 		}
-		values[i] = make([]bool, len(leaves))
-		for j, leaf := range leaves {
-			if leaf == nil {
-				return EdgeGuard{}, fmt.Errorf("conjunct %d, leaf %d: want true or false", i+1, j+1)
-			}
-			values[i][j] = *leaf
-		}
+		values[i] = leaves
 	}
 	return EdgeGuard{Edge: je.Edge, Values: values}, nil
 }
@@ -314,12 +309,9 @@ func jsonGuardOf(steps []GuardStep, end bool) (jsonGuard, error) {
 }
 
 func jsonEdgeOf(e *EdgeGuard) *jsonEdge {
-	values := make([][]*bool, len(e.Values))
-	for i, leaves := range e.Values {
-		values[i] = make([]*bool, len(leaves))
-		for j := range leaves {
-			values[i][j] = &leaves[j]
-		}
+	values := e.Values
+	if values == nil {
+		values = [][]*bool{}
 	}
 	return &jsonEdge{Edge: e.Edge, Conjuncts: &values}
 }

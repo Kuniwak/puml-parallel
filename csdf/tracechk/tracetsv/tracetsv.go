@@ -219,7 +219,7 @@ func readEdge(text string) (tracechk.EdgeGuard, error) {
 	if !ok || err != nil || i < 0 {
 		return tracechk.EdgeGuard{}, fmt.Errorf("an edge %q: %s", text, guardSyntax)
 	}
-	e := tracechk.EdgeGuard{Edge: i, Values: [][]bool{}}
+	e := tracechk.EdgeGuard{Edge: i, Values: [][]*bool{}}
 	if conjuncts == noConjunct {
 		return e, nil
 	}
@@ -227,12 +227,13 @@ func readEdge(text string) (tracechk.EdgeGuard, error) {
 		if conj == "" {
 			return tracechk.EdgeGuard{}, fmt.Errorf("a conjunct of no leaf: %s", guardSyntax)
 		}
-		leaves := make([]bool, 0, len(conj))
+		leaves := make([]*bool, 0, len(conj))
 		for _, r := range conj {
 			if r != leafTrue && r != leafFalse {
 				return tracechk.EdgeGuard{}, fmt.Errorf("a leaf %q, neither %c nor %c", r, leafTrue, leafFalse)
 			}
-			leaves = append(leaves, r == leafTrue)
+			v := r == leafTrue
+			leaves = append(leaves, &v)
 		}
 		e.Values = append(e.Values, leaves)
 	}
