@@ -457,6 +457,9 @@ func startsHoleName(r rune) bool { return ident.IsRune(r) && !unicode.IsDigit(r)
 
 // termHole reads ${term}, and the space after it that belongs to it.
 func (p *parser) termHole() (SynTerm, error) {
+	if !p.step2 {
+		return nil, fmt.Errorf("the term hole ${…} at %d is the tools' own syntax, which is no longer read: csdflint -rewrite writes it as the glue's index, field or let (docs/NO_BUILTIN_SYNTAX.md)", p.pos)
+	}
 	p.pos += 2 // ${
 	t, err := p.term()
 	if err != nil {

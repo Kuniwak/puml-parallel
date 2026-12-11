@@ -50,7 +50,8 @@ func printed(f Formula, keyed bool) (string, error) {
 	return pr.and(n, 0)
 }
 
-// NeedsStep2 says whether f holds a builtin or an ∃, which only the
+// NeedsStep2 says whether f holds a builtin, an ∃ or a hole Print writes
+// as ${…}, which only the
 // grammar of step 2 of docs/NO_BUILTIN_SYNTAX.md writes: Parse reads Print(f)
 // back when it does not. An any_value is written by no grammar, but by a
 // glue, so neither answer is true of a formula holding one: that is an error
@@ -67,7 +68,22 @@ func NeedsStep2(f Formula) (bool, error) {
 			needs = needs || n
 		}
 		return needs, nil
-	case Atom, Apply:
+	case Atom:
+		for i, p := range f.Parts {
+			h, ok := p.(Hole)
+			if !ok {
+				continue
+			}
+			v, free := h.Term.(Free)
+			if !free || !startsHoleName(firstRune(v.Name)) {
+				return true, nil
+			}
+			if next, ok := partAt(f.Parts, i+1).(Text); ok && !v.Primed && firstRune(string(next)) == '\'' {
+				return true, nil
+			}
+		}
+		return false, nil
+	case Apply:
 		return false, nil
 	case Builtin, Exists:
 		return true, nil
@@ -427,4 +443,12 @@ func (pr *printer) promote(p Promote) (string, error) {
 		}
 	}
 	return string(toolPrefix) + string(p.Op) + "(" + body + " | " + strings.Join(args, ", ") + ")", nil
+}
+
+// partAt is ps[i], nil past its end.
+func partAt(ps []Part, i int) Part {
+	if i >= len(ps) {
+		return nil
+	}
+	return ps[i]
 }
