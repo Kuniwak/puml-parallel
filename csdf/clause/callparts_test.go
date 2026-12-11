@@ -73,20 +73,25 @@ func TestAppliedInIsTheFirstFunctionATermApplies(t *testing.T) {
 	}
 }
 
-func TestWrittenLiteralsWritesALiteralHoleAsItsText(t *testing.T) {
+func TestLiteralHoleFindsAHoleHoldingALiteral(t *testing.T) {
 	n := Hole{Term: Free{Name: "n"}}
-	tests := map[string]struct{ parts, want []Part }{
-		"a literal, its text":  {[]Part{n, Text(" == "), Hole{Term: Lit{Text: `"l0"`}}}, []Part{n, Text(` == "l0"`)}},
-		"no literal, as it is": {[]Part{n}, []Part{n}},
+	tests := map[string]struct {
+		f      And
+		want   Lit
+		wantOk bool
+	}{
+		"a literal":   {AndOf(Atom{Parts: []Part{n, Hole{Term: Lit{Text: "3"}}}}), Lit{Text: "3"}, true},
+		"inside an ∃": {AndOf(Exists{Hint: "k", Type: "K", Body: AndOf(Atom{Parts: []Part{Hole{Term: Lit{Text: "3"}}}})}), Lit{Text: "3"}, true},
+		"none":        {AndOf(Atom{Parts: []Part{n}}), Lit{}, false},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := WrittenLiterals(AndOf(Atom{Parts: tt.parts}))
+			got, ok := LiteralHole(tt.f)
 
 			// Assert
-			if want := AndOf(Atom{Parts: tt.want}); !reflect.DeepEqual(got, want) {
-				t.Errorf("WrittenLiterals() = %+v, want %+v", got, want)
+			if got != tt.want || ok != tt.wantOk {
+				t.Errorf("LiteralHole() = %v, %v; want %v, %v", got, ok, tt.want, tt.wantOk)
 			}
 		})
 	}

@@ -93,6 +93,10 @@ func TestRewriteRefusesWhatTheGlueCannotRewrite(t *testing.T) {
 			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : @eq(n', 0)\na --> a : e ; ; @eq(n', next(n))\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "line 5: the eq applies the function next in an argument, which no construct holds: write it by hand as an atom of the glue's language calling next",
 		},
+		"a literal hole, to be written by hand": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : @eq(n', 0)\na --> a : e ; ; $n' == ${3}\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "line 5: the hole ${3} holds a literal, which no construct writes: write it by hand in the glue's language",
+		},
 		"an edge with no post whose label goes on past its line": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e /' a\n comment '/\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "goes on past its line",
@@ -303,10 +307,6 @@ func TestRewriteWritesAnAtomHoldingAnAccessHoleAsALetNamingTheHoleByTheAccessesL
 		"a function of the environment given an access, its argument a let's hole (boundary value)": {
 			post: "g(${next(m[k])})",
 			want: "csdfbuiltin.Let(g(next($m2)), $m2, csdfbuiltin.Index($m, $k))",
-		},
-		"a literal, its text (representative value)": {
-			post: "$n' == ${3}",
-			want: "$n' == 3",
 		},
 		"a name another hole has, renamed apart (boundary value)": {
 			post: "g($prio, ${m[k].prio})",
