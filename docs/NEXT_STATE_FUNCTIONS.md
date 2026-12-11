@@ -934,6 +934,9 @@ rules judges a post as a next-state function:
   of no edge, saying the posts are not checked, as
   `atom-language-unchecked` says of every atom of a glue answering no
   `lint`;
+- `symmetric-unjudged`: given `-checks`, the walk does not read a
+  next-state post, so the declaration of `SYMMETRIC` is not judged, a
+  WARN of the whole declaration;
 - `syntax-error`, `self-transition-repeatable` and `unused-lint-disable`
   do not read posts.
 

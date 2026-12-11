@@ -479,13 +479,15 @@ terms the atom passes may; a function given otherwise is checked by
 trying it on every value of its arguments' types, as csdfirbmc tries a
 Python function it cannot read.
 
-For an emitted model, the declaration is judged once by the pass
-`csdfirsym` (docs/GLUE_COMMANDS.md, step 7), which asks the glue
+For an emitted model, the declaration is the user's assertion: the pass
+`csdfirsym` annotates it without judging it, and the emitted model
+renames by that annotation and reads no source. A wrong declaration
+makes `--symmetry` unsound, so judge it first with `csdflint -checks
+CHECKS` (docs/GLUE_COMMANDS.md, step 7), which asks the glue
 `-evaluator` gives over the protocol: an atom by `symmetric`, the checks
 code by `module_symmetric` when the checks data names a function, and a
 function of the environment by trying it, through `apply` and `decide`,
-on every value of its arguments' types. The emitted model renames by the
-annotation the pass writes and reads no source. csdfglue-go answers
+on every value of its arguments' types, warning of what it cannot judge. csdfglue-go answers
 `symmetric` and `module_symmetric` as the in-process walk judges them,
 without building an evaluator: an atom read as Go with the DEFS
 (`inprocess.Parsed.AtomTellsApart`), and the checks code as the Go source
