@@ -43,6 +43,10 @@ func TestBoundariesAnswersTheTruthStructureOfAGuardWithItsLeavesPoints(t *testin
 				`{"leaf":{"atom":{"text":["Eq(",", Int(1))"],"holes":[0],"primed":[false]},"points":[{"off":[2],"on":[1]}]}},` +
 				`{"leaf":{"atom":{"text":["Eq(",", Int(5))"],"holes":[0],"primed":[false]},"points":[{"off":[6],"on":[5]}]}}]}}`,
 		},
+		"a membership of no literals, a leaf, as no tree is of no operands": {
+			`{"op": "boundaries", "role": "guard", "atom": {"text": ["In(", ", Tup())"], "holes": [0], "primed": [false]}}`,
+			`{"tree":{"leaf":{"atom":{"text":["In(",", Tup())"],"holes":[0],"primed":[false]},"points":null}}}`,
+		},
 		"a post": {
 			`{"op": "boundaries", "role": "post", "atom": {"text": ["Eq(", ", Int(1))"], "holes": [0], "primed": [true]}}`,
 			`{"tree":null}`,

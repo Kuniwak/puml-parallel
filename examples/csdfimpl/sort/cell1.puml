@@ -16,8 +16,8 @@ state "flushing" as flushing
 state "done" as done
 [*] --> empty
 empty --> keeping : s1?x ; ; csdfbuiltin.Eq($v', $x)
-keeping --> passing : s1?x ; $x > $v ; csdfbuiltin.Eq($v', $x) ∧ csdfbuiltin.Eq($y', $v)
-keeping --> passing : s1?x ; $x <= $v ; csdfbuiltin.Eq($v', $v) ∧ csdfbuiltin.Eq($y', $x)
+keeping --> passing : s1?x ; $x > $v ; csdfbuiltin.Eq($v', $x) && csdfbuiltin.Eq($y', $v)
+keeping --> passing : s1?x ; $x <= $v ; csdfbuiltin.Eq($v', $v) && csdfbuiltin.Eq($y', $x)
 passing --> keeping : s2!y ; ; csdfbuiltin.Eq($v', $v)
 keeping --> saying : f1 ; ; csdfbuiltin.Eq($v', $v)
 saying --> flushing : out!v
