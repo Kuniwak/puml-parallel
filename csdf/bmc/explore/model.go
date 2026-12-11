@@ -60,6 +60,15 @@ type builtin struct {
 	inputs   int
 }
 
+// apply is an edge's post in next-state-func mode (clause.Apply), which
+// the walk does not evaluate (checkApply): args, what it reads, the holes
+// of its atom and the names its hints read before the step, and out the
+// names its keys bind, which tell the labels of an emitted model (Edges).
+type apply struct {
+	args []clause.Term
+	out  []clause.Term
+}
+
 // keepsArgs says whether holding b may keep its arguments past the call,
 // so that they cannot be made in place: @inputs gives them to the side,
 // and @frame to framed, whose keys escape as Go sees them.
@@ -95,6 +104,7 @@ type exists struct {
 func (*atom) isFormula()   {}
 func (builtin) isFormula() {}
 func (exists) isFormula()  {}
+func (apply) isFormula()   {}
 
 type edge struct {
 	src, dst, channel string
@@ -302,6 +312,8 @@ func (m *Model) clause(f clause.And) ([]formula, error) {
 				return nil, err
 			}
 			out = append(out, exists{typ: c.Type, body: body})
+		case clause.Apply:
+			out = append(out, applyOf(c))
 		case clause.AnyValue:
 			out = append(out, exists{typ: c.Type, body: []formula{builtin{op: clause.OpEq, args: []clause.Term{c.Var, clause.Bound{Index: 0}}}}, of: c.Var})
 		case clause.And:
@@ -315,6 +327,19 @@ func (m *Model) clause(f clause.And) ([]formula, error) {
 		}
 	}
 	return out, nil
+}
+
+// applyOf is a as the walk reads it: what it reads and what it binds.
+func applyOf(a clause.Apply) apply {
+	args := slices.Concat(a.Post.Args(), a.Unchanged)
+	var out []clause.Term
+	for _, o := range a.Out {
+		out = append(out, o.Var)
+	}
+	for _, c := range a.Copies {
+		args = append(args, c.From)
+	}
+	return apply{args: args, out: out}
 }
 
 // literals reads the value of each literal ts hold at any depth.

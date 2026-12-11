@@ -37,6 +37,16 @@ func (e *ExistsError) Error() string {
 	return fmt.Sprintf("%s: an ∃ ranges over the type any, which constrains nothing and has no values to range over; bind it over a type TYPES gives", e.Where)
 }
 
+// ApplyError is a next-state function, an edge's post in next-state-func
+// mode, in the clause Where names: the walk does not evaluate one; the
+// model written as code does (docs/COMPILED_MODEL.md, Implementation
+// order).
+type ApplyError struct{ Where string }
+
+func (e *ApplyError) Error() string {
+	return fmt.Sprintf("%s: the walk does not evaluate a next-state function (CSDF-POST-MODE next-state-func); check the model csdfiremit emits", e.Where)
+}
+
 // AnyValueError is an any_value, of the variable Var, over the type Type, whose
 // values the walk cannot enumerate for Reason, in the clause Where names.
 // The walk never ranges it over a sample.
@@ -145,6 +155,23 @@ func (m *Model) checkAnyValue(ts typeSet) error {
 	}
 	for _, pc := range m.clauses() {
 		if err := within(pc.clause, pc.where); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkApply refuses a next-state function, which the walk does not
+// evaluate.
+func (m *Model) checkApply() error {
+	for _, pc := range m.clauses() {
+		err := conjunctsIn(pc.clause, nil, func(f formula, _ []string) error {
+			if _, ok := f.(apply); ok {
+				return &ApplyError{Where: pc.where}
+			}
+			return nil
+		})
+		if err != nil {
 			return err
 		}
 	}

@@ -140,6 +140,10 @@ func freeNames(n node, mode primeMode, parts readSet, lits map[string]*value.Val
 			for _, c := range x.body {
 				walk(c)
 			}
+		case apply:
+			for _, a := range slices.Concat(x.args, x.out) {
+				walk(a)
+			}
 		case []formula:
 			for _, c := range x {
 				walk(c)
@@ -192,6 +196,10 @@ func terms(n node) []clause.Term {
 			}
 		case exists:
 			walk(x.body)
+		case apply:
+			for _, a := range slices.Concat(x.args, x.out) {
+				walk(a)
+			}
 		case *atom:
 			for _, a := range x.args {
 				walk(a)

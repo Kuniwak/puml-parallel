@@ -82,6 +82,33 @@ func TestRunRefusesBeforeTheWalkWhatCsdfbmcRefuses(t *testing.T) {
 	}
 }
 
+func TestRunRefusesANextStateFunctionWhichTheWalkDoesNotEvaluate(t *testing.T) {
+	// Setup: the edge's post is the next-state function next($n), its key
+	// n binding n'.
+	small := &[]*value.Value{value.Int(0), value.Int(1)}
+	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
+	post := clause.And{Conjuncts: []clause.Formula{clause.Apply{
+		Post: parsed(t, "next($n)").Conjuncts[0].(clause.Atom),
+		Out:  []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}},
+	}}}
+	d := &core.Diagram{PostMode: core.PostModeNextStateFunc, States: []string{"s"}, Vars: map[string][]string{"s": {"n"}}, Types: map[string]types.Type{"n": types.Named("Small")},
+		Channels: map[string][]types.Type{"c": nil}, Init: "s",
+		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"}, Post: post}}}
+	m, err := LoadDiagram(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, err = Run(m, checks, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates})
+
+	// Assert
+	var want *ApplyError
+	if !errors.As(err, &want) {
+		t.Errorf("got %v, want an ApplyError", err)
+	}
+}
+
 func loaded(t *testing.T, data []byte) *Model {
 	t.Helper()
 	m, err := Load(bytes.NewReader(data))
