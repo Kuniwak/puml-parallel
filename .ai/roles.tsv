@@ -168,6 +168,8 @@ tools/csdfimpl	main of csdfimpl, wiring its command package to the process
 tools/csdfimpl/csdfimplcmd	command csdfimpl: generates a Go program from a diagram
 tools/csdfirbmc	main of csdfirbmc, wiring its command package to the process
 tools/csdfirbmc/csdfirbmccmd	command csdfirbmc: runs the bounded model checker on a diagram
+tools/csdfirbmcshrink	main of csdfirbmcshrink, wiring its command package to the process
+tools/csdfirbmcshrink/csdfirbmcshrinkcmd	command csdfirbmcshrink: shrinks a diagram for BMC by the reductions the checks data decides
 tools/csdfircone	main of csdfircone, wiring its command package to the process
 tools/csdfircone/csdfirconecmd	command csdfircone: drops state variables outside the cone of influence of the checks
 tools/csdfircover	main of csdfircover, wiring its command package to the process
