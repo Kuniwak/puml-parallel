@@ -213,8 +213,8 @@ records it:
 
 | Command | Language | Services | Answers `lint` |
 |---|---|---|---|
-| `csdfglue-python` | `python` | evaluation, rendering, checks, web | yes |
-| `csdfglue-go` | `go` | evaluation, rendering, checks, emit, web | yes |
+| `csdfglue-python` | `python` | evaluation, rendering, checks | yes |
+| `csdfglue-go` | `go` | evaluation, rendering, checks, emit | yes |
 | `csdfglue-isabelle` | `isabelle` | proof, rendering | no |
 | `csdfglue-lean` | `lean` | proof, rendering | yes |
 | `csdfglue-ja` | `ja` | rendering | yes |

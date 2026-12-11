@@ -963,9 +963,6 @@ docs/GLUE_COMMANDS.md:
 - :727-728, and docs/GO_GLUE.md:765-767: `--checkpoint`,
   `--checkpoint-every` and `--resume` leave the options the Go drivers do
   not plan to take.
-- :807-840, Web forms: `web` and `createGlue` answering the protocol are
-  removed: the user builds the animation driver for the browser as they
-  choose and gives it to csdfreplweb by `-model-worker DIR`.
 - :842-855: csdfbridge-http relays the model protocol.
 - Migration, "neither does `-evaluator go=csdfglue-go`": holds of every
   request but `emit` and `build` through csdfiremit, which name
@@ -978,9 +975,6 @@ docs/GLUE_COMMANDS.md:
 - :975-976 and :984-985, Consequences: evaluation no longer crosses a
   process boundary for a model; a model just in time is meant for the
   animation and small bounds.
-- :988-989, Consequences, "A web page works with a glue only if that
-  glue provides `web`": the page runs the worker of the built model,
-  which `-model-worker DIR` names.
 
 docs/GLUE_CAPABILITIES.md:
 
