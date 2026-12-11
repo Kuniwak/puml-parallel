@@ -93,7 +93,7 @@ func newMainFunc(render pageopts.RenderSVG, chooseEngine ChooseEngine, chooseScr
 		if err != nil {
 			return err
 		}
-		prose, err := pageprose.Of(opts.Prose, opts.ProseGlues, d, inout)
+		prose, err := pageprose.Of(opts.Prose, opts.ProseGlues.Given, d, inout)
 		if err != nil {
 			return err
 		}

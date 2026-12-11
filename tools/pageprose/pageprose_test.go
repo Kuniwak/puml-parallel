@@ -6,17 +6,19 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
-	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
-	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 // A prose version written in a natural-language glue's phrases is lifted
-// through the glue named for its language, so its ∃ is spelled as one.
+// through the glue given for the language it records, so its ∃ is spelled
+// as one.
 func TestOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
 	// Setup
-	pythontest.Require(t)
+	glues := gluelaunch.GivenGlues{Evaluators: glue.Lines{"en": gluetest.Built(t, "csdfglue-en")}}
 	_, _, d, err := web.ReadDiagram("../../csdf/animation/web/testdata/exists.puml")
 	if err != nil {
 		t.Fatal(err)
@@ -32,7 +34,7 @@ idle --> done : pick ; {|there is ?x of type <|Item|> such that (|[|x is on the 
 `)
 
 	// Execute
-	got, err := pageprose.Of(map[string]string{"en": prose}, toolglue.ProseGlues{"en": {EvaluatorModule: "csdfbmc.nl_glue en"}}, d, cli.SpyProcInout().New(t.Context()))
+	got, err := pageprose.Of(map[string]string{"en": prose}, func(string) gluelaunch.GivenGlues { return glues }, d, cli.SpyProcInout().New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -44,8 +46,8 @@ idle --> done : pick ; {|there is ?x of type <|Item|> such that (|[|x is on the 
 	}
 }
 
-// A prose version recording a language no glue is named for is refused,
-// naming the language.
+// A prose version recording a language no glue is given for, and none on
+// the PATH, is refused, naming the language.
 func TestOfRefusesAProseVersionOfALanguageNoGlueIsNamedFor(t *testing.T) {
 	// Setup
 	_, _, d, err := web.ReadDiagram("../../csdf/animation/web/testdata/exists.puml")
@@ -54,7 +56,7 @@ func TestOfRefusesAProseVersionOfALanguageNoGlueIsNamedFor(t *testing.T) {
 	}
 
 	// Execute
-	_, err = pageprose.Of(map[string]string{"en": "../../csdf/animation/web/testdata/exists_prose.puml"}, toolglue.ProseGlues{}, d, cli.SpyProcInout().New(t.Context()))
+	_, err = pageprose.Of(map[string]string{"en": "../../csdf/animation/web/testdata/exists_prose.puml"}, func(string) gluelaunch.GivenGlues { return gluelaunch.GivenGlues{} }, d, cli.SpyProcInout().New(t.Context()))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "en 2") {
