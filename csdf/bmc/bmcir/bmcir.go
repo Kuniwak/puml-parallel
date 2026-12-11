@@ -4,6 +4,7 @@ package bmcir
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 
@@ -52,4 +53,14 @@ func Read(source io.Reader) (*IR, error) {
 		return nil, fmt.Errorf("the csdfbmcir's checks: %w", err)
 	}
 	return &IR{Diagram: d, Checks: c}, nil
+}
+
+// Marshal is the csdfbmcir of the csdfir diagram and the checks data
+// checks, each written as given; a part that is not JSON is an error.
+func Marshal(diagram, checks []byte) ([]byte, error) {
+	return json.Marshal(struct {
+		Version int             `json:"csdf-bmcir"`
+		Diagram json.RawMessage `json:"diagram"`
+		Checks  json.RawMessage `json:"checks"`
+	}{Version, diagram, checks})
 }
