@@ -17,6 +17,7 @@ import (
 // (gomarkers.Diagram), in the order of its clauses: the
 // start edge's, then each edge's guard and post, each at the position its
 // edge was first drawn at (core.First), which a //line directive names.
+// The atom of a next-state function, an apply's, is a Transform.
 func AtomsOf(source io.Reader) ([]Atom, error) {
 	data, err := io.ReadAll(source)
 	if err != nil {
@@ -28,7 +29,7 @@ func AtomsOf(source io.Reader) ([]Atom, error) {
 	}
 	var out []Atom
 	add := func(f clause.And, at core.Position) error {
-		return eachAtom(f, func(a clause.Atom) error {
+		return eachAtom(f, func(a clause.Atom, transform bool) error {
 			w, _, err := clause.Wire(a)
 			if err != nil {
 				return fmt.Errorf("compile.AtomsOf: %s%w", At(at.File, at.Line), err)
@@ -37,7 +38,7 @@ func AtomsOf(source io.Reader) ([]Atom, error) {
 			if err != nil {
 				return fmt.Errorf("compile.AtomsOf: %s%w", At(at.File, at.Line), err)
 			}
-			out = append(out, Atom{Wire: w, Function: fn.Name, File: at.File, Line: at.Line})
+			out = append(out, Atom{Wire: w, Transform: transform, Function: fn.Name, File: at.File, Line: at.Line})
 			return nil
 		})
 	}
@@ -115,13 +116,16 @@ func InputsOf(source io.Reader) ([]Input, error) {
 	return out, nil
 }
 
-// eachAtom gives yield each atom of f, under an ∃ too, in order.
-func eachAtom(f clause.And, yield func(clause.Atom) error) error {
+// eachAtom gives yield each atom of f, under an ∃ too, in order, and
+// whether it is the atom of a next-state function, an apply's.
+func eachAtom(f clause.And, yield func(a clause.Atom, transform bool) error) error {
 	for _, c := range f.Conjuncts {
 		var err error
 		switch c := c.(type) {
 		case clause.Atom:
-			err = yield(c)
+			err = yield(c, false)
+		case clause.Apply:
+			err = yield(c.Post, true)
 		case clause.Exists:
 			err = eachAtom(c.Body, yield)
 		case clause.And:

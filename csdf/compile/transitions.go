@@ -62,9 +62,10 @@ func (p place) errorf(format string, args ...any) error {
 	return fmt.Errorf("%s: %s", p, fmt.Sprintf(format, args...))
 }
 
-// awaitsApply is the step the shapes of next-state functions are written
-// by (docs/COMPILED_MODEL.md, The IR read): the IR of #531 gives them, but
-// neither the walk nor the code written evaluates apply until S4 of #512.
+// awaitsApply is the step the shapes of next-state functions not written
+// yet are written by (docs/COMPILED_MODEL.md, The IR read): S4 of #512
+// writes an apply binding state variables, but not yet its hints nor a
+// sent field it gives.
 const awaitsApply = "S4 of #512 (evaluating apply)"
 
 // transitionsCode is what the transitions of a diagram are written as:
@@ -105,9 +106,6 @@ type transitionsWriter struct {
 // functions of environment asked of the environment. A part of a shape
 // not written yet is refused by a ShapeError.
 func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms, environment []string) (transitionsCode, error) {
-	if err := checkDiagramShape(d); err != nil {
-		return transitionsCode{}, err
-	}
 	w := &transitionsWriter{d: d, atoms: atoms, environment: environment}
 	var steps strings.Builder
 	initChosen, err := w.step(&steps, "initial", place{where: "the start edge", drawn: d.InitDrawn}, nil, nil, core.Edge{Dst: d.Init, Post: d.InitPost})
@@ -194,16 +192,6 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	w.b.WriteString("\t}\n}\n")
 	w.b.WriteString(steps.String())
 	return transitionsCode{source: []byte(w.b.String()), usesDefs: w.usesDefs, usesBuiltins: w.usesBuiltins, usesCore: w.usesCore}, nil
-}
-
-// checkDiagramShape refuses a diagram of a shape not written yet as a
-// whole: posts read as next-state functions.
-func checkDiagramShape(d *core.Diagram) error {
-	at := place{where: "the diagram"}
-	if d.PostMode == core.PostModeNextStateFunc {
-		return at.refuse("a post read as a next-state function (CSDF-POST-MODE next-state-func)", awaitsApply)
-	}
-	return nil
 }
 
 // fields are the fields of e's event, at at, and those it receives with
@@ -815,6 +803,8 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 			return assignment{}, false, err
 		}
 		return assignment{call: fmt.Sprintf("%s(%s)", post, w.seen(ins)), targets: targets}, true, nil
+	case clause.Apply:
+		return w.apply(c, sc, dst, at)
 	case clause.Builtin:
 		if c.Op == clause.OpEmpty && len(c.Args) == 1 {
 			if k, ok := free(c.Args[0]); ok {
@@ -838,6 +828,42 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		}
 	}
 	return assignment{}, false, nil
+}
+
+// apply is the next-state function a, the post of an edge in
+// next-state-func mode, as what it gives the variables of the target,
+// dst: the records it returns of the values of its holes before the step,
+// each read by its out keys (emitted.Records), each key's value the
+// variable it binds. An out of a sent field naming no state variable, and
+// a hint, are refused: neither is written yet.
+func (w *transitionsWriter) apply(a clause.Apply, sc stepScope, dst []string, at place) (assignment, bool, error) {
+	if len(a.Unchanged) > 0 || len(a.Copies) > 0 || len(a.Reads) > 0 {
+		return assignment{}, false, at.refuse("a hint of a next-state function", awaitsApply)
+	}
+	var targets []int
+	var keys []string
+	for _, o := range a.Out {
+		f, ok := o.Var.(clause.Free)
+		k := slices.Index(dst, f.Name)
+		if !ok || !f.Primed || k < 0 {
+			return assignment{}, false, at.refuse("a next-state function giving a sent field naming no state variable", awaitsApply)
+		}
+		targets = append(targets, k)
+		keys = append(keys, strconv.Quote(o.Key))
+	}
+	wire, args, err := clause.Wire(a.Post)
+	if err != nil {
+		return assignment{}, false, err
+	}
+	ins, err := w.terms(args, sc, at)
+	if err != nil {
+		return assignment{}, false, err
+	}
+	fn, err := w.function(w.atoms.Transforms, inprocess.Key(wire))
+	if err != nil {
+		return assignment{}, false, err
+	}
+	return assignment{call: fmt.Sprintf("emitted.Records(%s, %s, []string{%s})", fn, w.seen(ins), strings.Join(keys, ", ")), targets: targets}, true, nil
 }
 
 // readsPrimed says whether t reads a value after the step.
@@ -936,8 +962,6 @@ func shapeOf(c clause.Formula, at place) error {
 		return at.refuse("∃", "")
 	case clause.AnyValue:
 		return at.refuse("any_value", "")
-	case clause.Apply:
-		return at.refuse("@apply, a next-state function", awaitsApply)
 	}
 	return at.refuse(fmt.Sprintf("the conjunct %T", c), "")
 }

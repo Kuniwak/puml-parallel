@@ -124,6 +124,15 @@ func nativeBuilt(t *testing.T, goCmd string, c testCase, diagram []byte) string 
 	return exe
 }
 
+// refusedByWalk are the cases the walk of csdfirbmc go refuses, each with
+// what the refusal says: a diagram of next-state functions, which the
+// walk does not evaluate (docs/COMPILED_MODEL.md, Implementation order:
+// S4 of #512 is built on the transitions written as code, and step 1.6
+// of #515 removes the walk).
+var refusedByWalk = map[string]string{
+	"next_state": "the walk does not evaluate a next-state function",
+}
+
 func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
@@ -131,6 +140,18 @@ func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 			t.Parallel()
 			// Setup
 			exe := nativeBuilt(t, goCmd, c, c.diagram)
+			if refusal, ok := refusedByWalk[c.name]; ok {
+				// Execute
+				cmd := exec.Command(exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...)
+				out, err := cmd.CombinedOutput()
+
+				// Verify
+				var exit *exec.ExitError
+				if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(out), refusal) {
+					t.Errorf("csdfirbmc go: %v %s, want status 2 saying %q", err, out, refusal)
+				}
+				return
+			}
 
 			// Execute
 			got := ran(t, ".", exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...)

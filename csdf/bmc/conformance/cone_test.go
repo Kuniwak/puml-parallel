@@ -73,6 +73,9 @@ func TestTheConedDiagramReportsWhatCsdfirbmcGoConeReports(t *testing.T) {
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
+			if _, ok := refusedByWalk[c.name]; ok {
+				t.Skip("the walk, whose cone of influence this is, refuses the case")
+			}
 			// Setup
 			coned, err := explore.Coned(bytes.NewReader(c.diagram), readsOf(t, c))
 			if err != nil {

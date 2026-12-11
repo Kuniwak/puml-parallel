@@ -167,10 +167,12 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 		change  func(d *core.Diagram)
 		want    ShapeError
 	}{
-		"posts read as next-state functions": {"", func(d *core.Diagram) { d.PostMode = core.PostModeNextStateFunc },
-			ShapeError{Where: "the diagram", Shape: "a post read as a next-state function (CSDF-POST-MODE next-state-func)", Awaits: awaitsApply}},
-		"@apply": {"", func(d *core.Diagram) { d.Edges[0].Post = and(clause.Apply{}) },
-			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@apply, a next-state function", Awaits: awaitsApply}},
+		"a hint of a next-state function": {"", func(d *core.Diagram) {
+			d.Edges[0].Post = and(clause.Apply{Post: clause.Atom{Parts: []clause.Part{clause.Text("Next()")}}, Unchanged: []clause.Term{n}})
+		}, ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "a hint of a next-state function", Awaits: awaitsApply}},
+		"a next-state function giving a sent field naming no state variable": {"", func(d *core.Diagram) {
+			d.Edges[0].Post = and(clause.Apply{Post: clause.Atom{Parts: []clause.Part{clause.Text("Next()")}}, Out: []clause.Output{{Var: clause.Free{Name: "x"}, Key: "x"}}})
+		}, ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "a next-state function giving a sent field naming no state variable", Awaits: awaitsApply}},
 		"∃": {"", func(d *core.Diagram) { d.InitPost = and(clause.Exists{Type: "Count", Body: and()}) },
 			ShapeError{Where: "the start edge", Drawn: drawn(12), Shape: "∃"}},
 		"@hide": {"", func(d *core.Diagram) { d.Edges[1].Guard = and(clause.Builtin{Op: "hide"}) },
