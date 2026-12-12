@@ -26,4 +26,5 @@ const (
 	OpEmit            Op = "emit"
 	OpDefine          Op = "define"
 	OpDefs            Op = "defs"
+	OpObligation      Op = "obligation"
 )
