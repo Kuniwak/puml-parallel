@@ -26,7 +26,7 @@ import (
 // reported as ABSENT. An acceptance present whatever the clauses is reported
 // as PRESENT; any other states the condition under which the trace with its
 // refusals is absent after all, and its prompt asks a reader to decide it.
-func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, mode Mode) error {
+func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, mode Mode, spell core.Spell) error {
 	expect := mode.Expect()
 	verdicts := verdictsOf(expect)
 	var sb strings.Builder
@@ -37,7 +37,7 @@ func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, mode Mode) error {
 	case r.Unrefused != nil:
 		writeUnrefused(&sb, r, verdicts.rejected)
 	default:
-		err = writeAcceptance(&sb, d, r, expect)
+		err = writeAcceptance(&sb, reported{d, spell}, r, expect)
 	}
 	if err != nil {
 		return fmt.Errorf("tracechk.WriteMarkdown: %w", err)
@@ -85,14 +85,14 @@ func writeUnrefused(sb *strings.Builder, r Result, verdict string) {
 	sb.WriteString("An edge with no guard and no post is taken as enabled, and a false guard\nonly removes states the diagram may be in.\n\n")
 }
 
-func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expect) error {
+func writeAcceptance(sb *strings.Builder, d reported, r Result, expect Expect) error {
 	heading := verdictsOf(expect).accepted + " when every guard is true"
 	if !allShown(r) {
 		heading = "REFUSAL NOT SHOWN when every guard is true"
 	}
 	if refusesSomewhere(r) {
 		heading = "REFUSAL POSSIBLE when every guard is true"
-		failing, err := refusesWhateverClauses(d, r)
+		failing, err := refusesWhateverClauses(d.Diagram, r)
 		if err != nil {
 			return err
 		}
@@ -103,7 +103,7 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expe
 	certain := false
 	if expect == ExpectAbsent {
 		var err error
-		certain, err = presentWhateverClauses(d, r)
+		certain, err = presentWhateverClauses(d.Diagram, r)
 		if err != nil {
 			return err
 		}
@@ -112,7 +112,7 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expe
 		}
 	}
 	fmt.Fprintf(sb, "# %s: %s\n\n", r.Trace.Name, heading)
-	var writeBody func(*strings.Builder, *core.Diagram, Result) error
+	var writeBody func(*strings.Builder, reported, Result) error
 	var prompt string
 	switch r.Reading {
 	case ReadingMust:
@@ -151,20 +151,20 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expe
 // writeAbsence states, for a trace accepted under ReadingMay, when it is
 // absent from the diagram with its refusals after all: when the obligation
 // of its runs or of some refusal fails.
-func writeAbsence(sb *strings.Builder, d *core.Diagram, r Result) error {
+func writeAbsence(sb *strings.Builder, d reported, r Result) error {
 	sb.WriteString(`## Absence
 
 The trace with its refusals is expected to be absent from the diagram. It is
 absent iff some obligation above fails:
 
 `)
-	ob, err := someFeasible(d, r.Runs)
+	ob, err := someFeasible(d.Diagram, r.Runs)
 	if err != nil {
 		return err
 	}
 	disjuncts := []logic.Formula{logic.Not(ob)}
 	for _, rs := range r.Refused {
-		ob, err := refusalObligation(d, rs)
+		ob, err := refusalObligation(d.Diagram, rs)
 		if err != nil {
 			return err
 		}
@@ -191,7 +191,7 @@ that it is not only for the listed paths, since paths going round a
 // for every event of the trace and every path performing the prefix before
 // it, the obligation that the state reached is unstable or can perform the
 // event.
-func writeSteps(sb *strings.Builder, d *core.Diagram, r Result) error {
+func writeSteps(sb *strings.Builder, d reported, r Result) error {
 	if err := writeRuns(sb, d, r); err != nil {
 		return err
 	}
@@ -225,7 +225,7 @@ their obligations, are not listed.
 
 // writeRuns states, under ReadingMay, every run performing the trace and the
 // obligation that the clauses along some of them can all hold.
-func writeRuns(sb *strings.Builder, d *core.Diagram, r Result) error {
+func writeRuns(sb *strings.Builder, d reported, r Result) error {
 	sb.WriteString(`Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
 does not evaluate. A path never revisits a state within one run of ` + "`tau`" + `
@@ -240,7 +240,7 @@ edges, so runs going round a ` + "`tau`" + ` cycle are not listed.
 			return err
 		}
 	}
-	ob, err := someFeasible(d, r.Runs)
+	ob, err := someFeasible(d.Diagram, r.Runs)
 	if err != nil {
 		return err
 	}
@@ -280,7 +280,7 @@ going round a ` + "`tau`" + ` cycle are not listed.
 // that may refuse its events, the edges out of each that must be disabled
 // for it to, and the obligation that along some path the clauses can all
 // hold with those edges disabled.
-func writeRefusal(sb *strings.Builder, d *core.Diagram, t Trace, n int, rs RefusalStep) error {
+func writeRefusal(sb *strings.Builder, d reported, t Trace, n int, rs RefusalStep) error {
 	fmt.Fprintf(sb, "## Refusal %d: %s after %s", n, joinEvents(rs.Refusal.Events), prefixText(t.Events[:rs.Refusal.After]))
 	if rs.Shown() {
 		sb.WriteString("\n\n")
@@ -303,7 +303,7 @@ edges disabled.
 			sb.WriteString("| edge out of the reached state, which must be disabled | transition | guard | post |\n")
 			sb.WriteString("|-------------------------------------------------------|------------|-------|------|\n")
 			for _, e := range p.Blockers {
-				row, err := edgeCells(e)
+				row, err := d.edgeCells(e)
 				if err != nil {
 					return err
 				}
@@ -312,7 +312,7 @@ edges disabled.
 			sb.WriteString("\n")
 		}
 	}
-	ob, err := refusalObligation(d, rs)
+	ob, err := refusalObligation(d.Diagram, rs)
 	if err != nil {
 		return err
 	}
@@ -450,16 +450,16 @@ func someFeasible(d *core.Diagram, paths []Path) (logic.Formula, error) {
 // path as the following steps, then names the values each step reaches: the
 // variable v of the state after step i is v@i, and a field k step i
 // receives is k#i.
-func writePathTable(sb *strings.Builder, d *core.Diagram, path Path) error {
+func writePathTable(sb *strings.Builder, d reported, path Path) error {
 	sb.WriteString("| step | event | transition | guard | post |\n")
 	sb.WriteString("|-----:|-------|------------|-------|------|\n")
-	post, err := cell(d.InitPost)
+	post, err := d.cell(d.InitPost, core.RolePost)
 	if err != nil {
 		return err
 	}
 	fmt.Fprintf(sb, "| 0 | (start) | `%s --> %s`%s |  | %s |\n", core.Pseudo, d.Init, core.DrawnNote(d.InitDrawn), post)
 	for i, e := range path {
-		row, err := edgeCells(e)
+		row, err := d.edgeCells(e)
 		if err != nil {
 			return err
 		}
@@ -467,24 +467,24 @@ func writePathTable(sb *strings.Builder, d *core.Diagram, path Path) error {
 	}
 	sb.WriteString("\n")
 
-	fmt.Fprintf(sb, "- after step 0: %s (%s)\n", d.Init, valuesOf(d, d.Init, 0))
+	fmt.Fprintf(sb, "- after step 0: %s (%s)\n", d.Init, valuesOf(d.Diagram, d.Init, 0))
 	for i, e := range path {
 		if Terminates(e) {
 			continue
 		}
-		fmt.Fprintf(sb, "- after step %d: %s (%s)\n", i+1, e.Dst, valuesOf(d, e.Dst, i+1))
+		fmt.Fprintf(sb, "- after step %d: %s (%s)\n", i+1, e.Dst, valuesOf(d.Diagram, e.Dst, i+1))
 	}
 	sb.WriteString("\n")
 	return nil
 }
 
 // edgeCells are the transition, guard and post cells of e.
-func edgeCells(e core.Edge) (string, error) {
-	guard, err := cell(e.Guard)
+func (d reported) edgeCells(e core.Edge) (string, error) {
+	guard, err := d.cell(e.Guard, core.RoleGuard)
 	if err != nil {
 		return "", err
 	}
-	post, err := cell(e.Post)
+	post, err := d.cell(e.Post, core.RolePost)
 	if err != nil {
 		return "", err
 	}
@@ -497,7 +497,7 @@ func edgeCells(e core.Edge) (string, error) {
 
 // writeObligation states, for one prefix path, that the values it reaches
 // are unstable or enable the next event.
-func writeObligation(sb *strings.Builder, d *core.Diagram, p PrefixPath) error {
+func writeObligation(sb *strings.Builder, d reported, p PrefixPath) error {
 	n := len(p.Path)
 	if len(p.Taus) > 0 || len(p.Next) > 0 {
 		sb.WriteString("| edge out of the reached state | transition | guard | post |\n")
@@ -507,7 +507,7 @@ func writeObligation(sb *strings.Builder, d *core.Diagram, p PrefixPath) error {
 			edges []core.Edge
 		}{{"tau", p.Taus}, {"next", p.Next}} {
 			for _, e := range group.edges {
-				row, err := edgeCells(e)
+				row, err := d.edgeCells(e)
 				if err != nil {
 					return err
 				}
@@ -520,17 +520,17 @@ func writeObligation(sb *strings.Builder, d *core.Diagram, p PrefixPath) error {
 	r := run{}
 	var conclusion []logic.Formula
 	for _, e := range append(append([]core.Edge{}, p.Taus...), p.Next...) {
-		enabled, err := Enabled(d, e)
+		enabled, err := Enabled(d.Diagram, e)
 		if err != nil {
 			return err
 		}
-		before, err := r.before(d, e, n)
+		before, err := r.before(d.Diagram, e, n)
 		if err != nil {
 			return err
 		}
 		conclusion = append(conclusion, logic.Rename(enabled, before))
 	}
-	along, err := r.pathClauses(d, p.Path)
+	along, err := r.pathClauses(d.Diagram, p.Path)
 	if err != nil {
 		return err
 	}
@@ -689,16 +689,30 @@ func prefixText(events []string) string {
 	return joinEvents(events)
 }
 
-// cell renders a clause in a Markdown table cell, where a bar would end it.
-func cell(f clause.And) (string, error) {
-	if len(f.Conjuncts) == 0 {
-		return "true", nil
-	}
-	s, err := clause.Print(f)
+// reported is the diagram a report is of, with the spell writing its
+// clauses as its glue spells them.
+type reported struct {
+	*core.Diagram
+	spell core.Spell
+}
+
+// cell writes the clause f of role in a Markdown table cell: each conjunct
+// as the diagram's glue spells it, one to a line, a bar, which would end
+// the cell, escaped; empty for a clause of no conjunct.
+func (d reported) cell(f clause.And, role core.Role) (string, error) {
+	spelled, err := d.spell(f, role, d.Language)
 	if err != nil {
 		return "", err
 	}
-	return strings.ReplaceAll(s, "|", "\\|"), nil
+	lines := make([]string, len(spelled.Conjuncts))
+	for i, c := range spelled.Conjuncts {
+		text, err := clause.WrittenText(clause.And{Conjuncts: []clause.Formula{c}})
+		if err != nil {
+			return "", err
+		}
+		lines[i] = strings.ReplaceAll(text, "|", "\\|")
+	}
+	return strings.Join(lines, "<br>"), nil
 }
 
 // valuesOf names the values of the variables of the state s after step i.

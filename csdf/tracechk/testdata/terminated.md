@@ -17,8 +17,8 @@ the clauses along it can all hold.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> a` (test.puml:L6) |  | $n' = 0 |
-| 1 | `x` | `a --> b` (test.puml:L7) | true | $n' = $n + 1 |
-| 2 | `✓` | `b --> [*]` (test.puml:L8) | true | true |
+| 1 | `x` | `a --> b` (test.puml:L7) |  | $n' = $n + 1 |
+| 2 | `✓` | `b --> [*]` (test.puml:L8) |  |  |
 
 - after step 0: a (n@0)
 - after step 1: b (n@1)

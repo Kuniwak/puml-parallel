@@ -17,7 +17,7 @@ the clauses along it can all hold.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> A` (test.puml:L9) |  | $n' = 0 |
-| 1 | `p` | `A --> B` (test.puml:L10) | $n = 1 | @eq(n', n) |
+| 1 | `p` | `A --> B` (test.puml:L10) | $n = 1 | $n' = $n |
 
 - after step 0: A (n@0)
 - after step 1: B (n@1)
@@ -27,12 +27,12 @@ the clauses along it can all hold.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> A` (test.puml:L9) |  | $n' = 0 |
-| 1 | `p` | `A --> E` (test.puml:L11) | true | @eq(n', n) |
+| 1 | `p` | `A --> E` (test.puml:L11) |  | $n' = $n |
 
 - after step 0: A (n@0)
 - after step 1: E (n@1)
 
-Obligation: (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@0) ∧ n@1 = n@0) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ n@1 = n@0
+Obligation: (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@0) ∧ "$_0 = $_1"(n@1, n@0)) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = $_1"(n@1, n@0)
 
 ## Refusal 1: `q` after `p`
 
@@ -47,7 +47,7 @@ edges disabled.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> A` (test.puml:L9) |  | $n' = 0 |
-| 1 | `p` | `A --> B` (test.puml:L10) | $n = 1 | @eq(n', n) |
+| 1 | `p` | `A --> B` (test.puml:L10) | $n = 1 | $n' = $n |
 
 - after step 0: A (n@0)
 - after step 1: B (n@1)
@@ -57,23 +57,23 @@ edges disabled.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> A` (test.puml:L9) |  | $n' = 0 |
-| 1 | `p` | `A --> E` (test.puml:L11) | true | @eq(n', n) |
+| 1 | `p` | `A --> E` (test.puml:L11) |  | $n' = $n |
 
 - after step 0: A (n@0)
 - after step 1: E (n@1)
 
 | edge out of the reached state, which must be disabled | transition | guard | post |
 |-------------------------------------------------------|------------|-------|------|
-| `q` | `E --> F` (test.puml:L12) | $n > 5 | true |
+| `q` | `E --> F` (test.puml:L12) | $n > 5 |  |
 
-Obligation: (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@0) ∧ n@1 = n@0) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ n@1 = n@0 ∧ ¬"$_0 > 5"(n@1)
+Obligation: (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@0) ∧ "$_0 = $_1"(n@1, n@0)) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = $_1"(n@1, n@0) ∧ ¬"$_0 > 5"(n@1)
 
 ## Absence
 
 The trace with its refusals is expected to be absent from the diagram. It is
 absent iff some obligation above fails:
 
-Absent iff: ¬((∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@0) ∧ n@1 = n@0) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ n@1 = n@0) ∨ ¬((∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@0) ∧ n@1 = n@0) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ n@1 = n@0 ∧ ¬"$_0 > 5"(n@1))
+Absent iff: ¬((∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@0) ∧ "$_0 = $_1"(n@1, n@0)) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = $_1"(n@1, n@0)) ∨ ¬((∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@0) ∧ "$_0 = $_1"(n@1, n@0)) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = $_1"(n@1, n@0) ∧ ¬"$_0 > 5"(n@1))
 
 ## Prompt
 

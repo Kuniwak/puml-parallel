@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
@@ -82,9 +83,9 @@ b : n ; n
 b : m ; m
 [*] --> a : $n' = 0
 a --> b : x?k ; $n < $k ; $n' = $n + $k ∧ $m' = 0
-b --> a : tau ; $m = 0 ; @eq(n', n)
-b --> b : y ; $m > 0 ; @eq(n', n) ∧ @eq(m', m)
-a --> a : y ; $n > 0 ; @eq(n', n)
+b --> a : tau ; $m = 0 ; $n' = $n
+b --> b : y ; $m > 0 ; $n' = $n ∧ $m' = $m
+a --> a : y ; $n > 0 ; $n' = $n
 note as channels
   channel x : k
 end note
@@ -139,9 +140,9 @@ B : n ; n
 state "C" as C
 C : n ; n
 [*] --> A : $n' = 0
-A --> B : p ; $n = 0 ; @eq(n', n)
-A --> C : p ; ; @eq(n', n)
-C --> A : q ; ; @eq(n', n)
+A --> B : p ; $n = 0 ; $n' = $n
+A --> C : p ; ; $n' = $n
+C --> A : q ; ; $n' = $n
 ' CSDF-POST-MODE predicate
 @enduml
 `,
@@ -177,10 +178,10 @@ state "C" as C
 C : n ; n
 state "D" as D
 [*] --> A : $n' = 0
-A --> B : p ; $n = 0 ; @eq(n', n)
-A --> C : p ; $n > 0 ; @eq(n', n)
+A --> B : p ; $n = 0 ; $n' = $n
+A --> C : p ; $n > 0 ; $n' = $n
 A --> D : p
-C --> A : q ; ; @eq(n', n)
+C --> A : q ; ; $n' = $n
 D --> A : q ; ; $n' = 1
 ' CSDF-POST-MODE predicate
 @enduml
@@ -227,10 +228,10 @@ state "C" as C
 C : n ; n
 state "D" as D
 [*] --> A : $n' = 0
-A --> B : p ; $n = 0 ; @eq(n', n)
-A --> C : p ; $n > 0 ; @eq(n', n)
+A --> B : p ; $n = 0 ; $n' = $n
+A --> C : p ; $n > 0 ; $n' = $n
 A --> D : p
-C --> A : q ; ; @eq(n', n)
+C --> A : q ; ; $n' = $n
 D --> A : q ; ; $n' = 1
 ' CSDF-POST-MODE predicate
 @enduml
@@ -251,8 +252,8 @@ state "E" as E
 E : n ; n
 state "F" as F
 [*] --> A : $n' = 0
-A --> B : p ; $n = 1 ; @eq(n', n)
-A --> E : p ; ; @eq(n', n)
+A --> B : p ; $n = 1 ; $n' = $n
+A --> E : p ; ; $n' = $n
 E --> F : q ; $n > 5
 ' CSDF-POST-MODE predicate
 @enduml
@@ -288,7 +289,7 @@ A --> B : q ; $n = 0
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tc.Reading, d, tracechk.Trace{Name: "trace.json", Events: tc.Trace, Refusals: tc.Refusals}), tracechk.MustNewMode(tc.Reading, tc.Expect))
+			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tc.Reading, d, tracechk.Trace{Name: "trace.json", Events: tc.Trace, Refusals: tc.Refusals}), tracechk.MustNewMode(tc.Reading, tc.Expect), core.AsWritten)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -323,9 +324,9 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 		Want    string
 	}{
 		"a sent field is the value the step holds, and no field of its own": {
-			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 0\na --> a : out!n ; ; @eq(n', n)\nnote as channels\n  channel out : n\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 0\na --> a : out!n ; ; $n' = $n\nnote as channels\n  channel out : n\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   []string{"out!n", "out!n"},
-			Want:    "Obligation: ∀ n@0 n@1. \"$_0 = 0\"(n@0) ∧ n@1 = n@0 → ∃ n'. n' = n@1",
+			Want:    "Obligation: ∀ n@0 n@1. \"$_0 = 0\"(n@0) ∧ \"$_0 = $_1\"(n@1, n@0) → ∃ n'. \"$_0 = $_1\"(n', n@1)",
 		},
 		"a received field is a value of its step": {
 			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 0\na --> a : in?k ; ; $n' = $k\nnote as channels\n  channel in : k\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
@@ -333,7 +334,7 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 			Want:    "Obligation: ∀ n@0 n@1 k#1. \"$_0 = 0\"(n@0) ∧ \"$_0 = $_1\"(n@1, k#1) → ∃ k n'. \"$_0 = $_1\"(n', k)",
 		},
 		"a quantifier a disjunct follows is parenthesised": {
-			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nb : n ; n\n[*] --> a : $n' = 0\na --> b : tau ; ; $n' = 1\na --> a : go ; ; $n' = 2\nb --> b : go ; ; @eq(n', n)\n' CSDF-POST-MODE predicate\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nb : n ; n\n[*] --> a : $n' = 0\na --> b : tau ; ; $n' = 1\na --> a : go ; ; $n' = 2\nb --> b : go ; ; $n' = $n\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   []string{"go"},
 			Want:    "Obligation: ∀ n@0. \"$_0 = 0\"(n@0) → (∃ n'. \"$_0 = 1\"(n')) ∨ ∃ n'. \"$_0 = 2\"(n')",
 		},
@@ -347,7 +348,7 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, r, tracechk.MustNewMode(tracechk.ReadingMust, tracechk.ExpectPresent))
+			err := tracechk.WriteMarkdown(&sb, d, r, tracechk.MustNewMode(tracechk.ReadingMust, tracechk.ExpectPresent), core.AsWritten)
 
 			// Assert
 			if err != nil {

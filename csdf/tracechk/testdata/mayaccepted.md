@@ -17,8 +17,8 @@ the clauses along it can all hold.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> A` (test.puml:L9) |  | $n' = 0 |
-| 1 | `p` | `A --> C` (test.puml:L11) | $n > 0 | @eq(n', n) |
-| 2 | `q` | `C --> A` (test.puml:L13) | true | @eq(n', n) |
+| 1 | `p` | `A --> C` (test.puml:L11) | $n > 0 | $n' = $n |
+| 2 | `q` | `C --> A` (test.puml:L13) |  | $n' = $n |
 
 - after step 0: A (n@0)
 - after step 1: C (n@1)
@@ -29,14 +29,14 @@ the clauses along it can all hold.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> A` (test.puml:L9) |  | $n' = 0 |
-| 1 | `p` | `A --> D` (test.puml:L12) | true | true |
-| 2 | `q` | `D --> A` (test.puml:L14) | true | $n' = 1 |
+| 1 | `p` | `A --> D` (test.puml:L12) |  |  |
+| 2 | `q` | `D --> A` (test.puml:L14) |  | $n' = 1 |
 
 - after step 0: A (n@0)
 - after step 1: D (no variables)
 - after step 2: A (n@2)
 
-Obligation: (∃ n@0 n@1 n@2. "$_0 = 0"(n@0) ∧ "$_0 > 0"(n@0) ∧ n@1 = n@0 ∧ n@2 = n@1) ∨ ∃ n@0 n@2. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@2)
+Obligation: (∃ n@0 n@1 n@2. "$_0 = 0"(n@0) ∧ "$_0 > 0"(n@0) ∧ "$_0 = $_1"(n@1, n@0) ∧ "$_0 = $_1"(n@2, n@1)) ∨ ∃ n@0 n@2. "$_0 = 0"(n@0) ∧ "$_0 = 1"(n@2)
 
 ## Refusal 1: `q` after `p`
 
@@ -51,7 +51,7 @@ edges disabled.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> A` (test.puml:L9) |  | $n' = 0 |
-| 1 | `p` | `A --> B` (test.puml:L10) | $n = 0 | @eq(n', n) |
+| 1 | `p` | `A --> B` (test.puml:L10) | $n = 0 | $n' = $n |
 
 - after step 0: A (n@0)
 - after step 1: B (n@1)
@@ -61,30 +61,30 @@ edges disabled.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> A` (test.puml:L9) |  | $n' = 0 |
-| 1 | `p` | `A --> C` (test.puml:L11) | $n > 0 | @eq(n', n) |
+| 1 | `p` | `A --> C` (test.puml:L11) | $n > 0 | $n' = $n |
 
 - after step 0: A (n@0)
 - after step 1: C (n@1)
 
 | edge out of the reached state, which must be disabled | transition | guard | post |
 |-------------------------------------------------------|------------|-------|------|
-| `q` | `C --> A` (test.puml:L13) | true | @eq(n', n) |
+| `q` | `C --> A` (test.puml:L13) |  | $n' = $n |
 
 ### Path R1.3: reaches D
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> A` (test.puml:L9) |  | $n' = 0 |
-| 1 | `p` | `A --> D` (test.puml:L12) | true | true |
+| 1 | `p` | `A --> D` (test.puml:L12) |  |  |
 
 - after step 0: A (n@0)
 - after step 1: D (no variables)
 
 | edge out of the reached state, which must be disabled | transition | guard | post |
 |-------------------------------------------------------|------------|-------|------|
-| `q` | `D --> A` (test.puml:L14) | true | $n' = 1 |
+| `q` | `D --> A` (test.puml:L14) |  | $n' = 1 |
 
-Obligation: (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 0"(n@0) ∧ n@1 = n@0) ∨ (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 > 0"(n@0) ∧ n@1 = n@0 ∧ ¬∃ n'. n' = n@1) ∨ ∃ n@0. "$_0 = 0"(n@0) ∧ ¬∃ n'. "$_0 = 1"(n')
+Obligation: (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 0"(n@0) ∧ "$_0 = $_1"(n@1, n@0)) ∨ (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 > 0"(n@0) ∧ "$_0 = $_1"(n@1, n@0) ∧ ¬∃ n'. "$_0 = $_1"(n', n@1)) ∨ ∃ n@0. "$_0 = 0"(n@0) ∧ ¬∃ n'. "$_0 = 1"(n')
 
 ## Prompt
 

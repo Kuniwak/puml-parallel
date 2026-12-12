@@ -17,9 +17,9 @@ the clauses along it can all hold.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> a` (test.puml:L7) |  | $n' = 0 |
-| 1 | `x?k` | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k ∧ $m' = 0 |
-| 2 | `tau` | `b --> a` (test.puml:L9) | $m = 0 | @eq(n', n) |
-| 3 | `y` | `a --> a` (test.puml:L11) | $n > 0 | @eq(n', n) |
+| 1 | `x?k` | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k<br>$m' = 0 |
+| 2 | `tau` | `b --> a` (test.puml:L9) | $m = 0 | $n' = $n |
+| 3 | `y` | `a --> a` (test.puml:L11) | $n > 0 | $n' = $n |
 
 - after step 0: a (n@0)
 - after step 1: b (n@1, m@1)
@@ -31,14 +31,14 @@ the clauses along it can all hold.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> a` (test.puml:L7) |  | $n' = 0 |
-| 1 | `x?k` | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k ∧ $m' = 0 |
-| 2 | `y` | `b --> b` (test.puml:L10) | $m > 0 | @eq(n', n) ∧ @eq(m', m) |
+| 1 | `x?k` | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k<br>$m' = 0 |
+| 2 | `y` | `b --> b` (test.puml:L10) | $m > 0 | $n' = $n<br>$m' = $m |
 
 - after step 0: a (n@0)
 - after step 1: b (n@1, m@1)
 - after step 2: b (n@2, m@2)
 
-Obligation: (∃ n@0 k#1 n@1 m@1 n@2 n@3. "$_0 = 0"(n@0) ∧ "$_0 < $_1"(n@0, k#1) ∧ "$_0 = $_1 + $_2"(n@1, n@0, k#1) ∧ "$_0 = 0"(m@1) ∧ "$_0 = 0"(m@1) ∧ n@2 = n@1 ∧ "$_0 > 0"(n@2) ∧ n@3 = n@2) ∨ ∃ n@0 k#1 n@1 m@1 n@2 m@2. "$_0 = 0"(n@0) ∧ "$_0 < $_1"(n@0, k#1) ∧ "$_0 = $_1 + $_2"(n@1, n@0, k#1) ∧ "$_0 = 0"(m@1) ∧ "$_0 > 0"(m@1) ∧ n@2 = n@1 ∧ m@2 = m@1
+Obligation: (∃ n@0 k#1 n@1 m@1 n@2 n@3. "$_0 = 0"(n@0) ∧ "$_0 < $_1"(n@0, k#1) ∧ "$_0 = $_1 + $_2"(n@1, n@0, k#1) ∧ "$_0 = 0"(m@1) ∧ "$_0 = 0"(m@1) ∧ "$_0 = $_1"(n@2, n@1) ∧ "$_0 > 0"(n@2) ∧ "$_0 = $_1"(n@3, n@2)) ∨ ∃ n@0 k#1 n@1 m@1 n@2 m@2. "$_0 = 0"(n@0) ∧ "$_0 < $_1"(n@0, k#1) ∧ "$_0 = $_1 + $_2"(n@1, n@0, k#1) ∧ "$_0 = 0"(m@1) ∧ "$_0 > 0"(m@1) ∧ "$_0 = $_1"(n@2, n@1) ∧ "$_0 = $_1"(m@2, m@1)
 
 The diagram is also required never to refuse the next event of the trace by
 internal choice: after every prefix, every stable state it may be in can
@@ -61,7 +61,7 @@ their obligations, are not listed.
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| next | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k ∧ $m' = 0 |
+| next | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k<br>$m' = 0 |
 
 Obligation: ∀ n@0. "$_0 = 0"(n@0) → ∃ k n' m'. "$_0 < $_1"(n@0, k) ∧ "$_0 = $_1 + $_2"(n', n@0, k) ∧ "$_0 = 0"(m')
 
@@ -72,25 +72,25 @@ Obligation: ∀ n@0. "$_0 = 0"(n@0) → ∃ k n' m'. "$_0 < $_1"(n@0, k) ∧ "$_
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> a` (test.puml:L7) |  | $n' = 0 |
-| 1 | `x?k` | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k ∧ $m' = 0 |
+| 1 | `x?k` | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k<br>$m' = 0 |
 
 - after step 0: a (n@0)
 - after step 1: b (n@1, m@1)
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| tau | `b --> a` (test.puml:L9) | $m = 0 | @eq(n', n) |
-| next | `b --> b` (test.puml:L10) | $m > 0 | @eq(n', n) ∧ @eq(m', m) |
+| tau | `b --> a` (test.puml:L9) | $m = 0 | $n' = $n |
+| next | `b --> b` (test.puml:L10) | $m > 0 | $n' = $n<br>$m' = $m |
 
-Obligation: ∀ n@0 k#1 n@1 m@1. "$_0 = 0"(n@0) ∧ "$_0 < $_1"(n@0, k#1) ∧ "$_0 = $_1 + $_2"(n@1, n@0, k#1) ∧ "$_0 = 0"(m@1) → (∃ n'. "$_0 = 0"(m@1) ∧ n' = n@1) ∨ ∃ n' m'. "$_0 > 0"(m@1) ∧ n' = n@1 ∧ m' = m@1
+Obligation: ∀ n@0 k#1 n@1 m@1. "$_0 = 0"(n@0) ∧ "$_0 < $_1"(n@0, k#1) ∧ "$_0 = $_1 + $_2"(n@1, n@0, k#1) ∧ "$_0 = 0"(m@1) → (∃ n'. "$_0 = 0"(m@1) ∧ "$_0 = $_1"(n', n@1)) ∨ ∃ n' m'. "$_0 > 0"(m@1) ∧ "$_0 = $_1"(n', n@1) ∧ "$_0 = $_1"(m', m@1)
 
 ### Path 2.2: reaches a
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> a` (test.puml:L7) |  | $n' = 0 |
-| 1 | `x?k` | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k ∧ $m' = 0 |
-| 2 | `tau` | `b --> a` (test.puml:L9) | $m = 0 | @eq(n', n) |
+| 1 | `x?k` | `a --> b` (test.puml:L8) | $n < $k | $n' = $n + $k<br>$m' = 0 |
+| 2 | `tau` | `b --> a` (test.puml:L9) | $m = 0 | $n' = $n |
 
 - after step 0: a (n@0)
 - after step 1: b (n@1, m@1)
@@ -98,9 +98,9 @@ Obligation: ∀ n@0 k#1 n@1 m@1. "$_0 = 0"(n@0) ∧ "$_0 < $_1"(n@0, k#1) ∧ "$
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| next | `a --> a` (test.puml:L11) | $n > 0 | @eq(n', n) |
+| next | `a --> a` (test.puml:L11) | $n > 0 | $n' = $n |
 
-Obligation: ∀ n@0 k#1 n@1 m@1 n@2. "$_0 = 0"(n@0) ∧ "$_0 < $_1"(n@0, k#1) ∧ "$_0 = $_1 + $_2"(n@1, n@0, k#1) ∧ "$_0 = 0"(m@1) ∧ "$_0 = 0"(m@1) ∧ n@2 = n@1 → ∃ n'. "$_0 > 0"(n@2) ∧ n' = n@2
+Obligation: ∀ n@0 k#1 n@1 m@1 n@2. "$_0 = 0"(n@0) ∧ "$_0 < $_1"(n@0, k#1) ∧ "$_0 = $_1 + $_2"(n@1, n@0, k#1) ∧ "$_0 = 0"(m@1) ∧ "$_0 = 0"(m@1) ∧ "$_0 = $_1"(n@2, n@1) → ∃ n'. "$_0 > 0"(n@2) ∧ "$_0 = $_1"(n', n@2)
 
 ## Prompt
 

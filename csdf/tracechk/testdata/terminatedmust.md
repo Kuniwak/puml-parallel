@@ -17,8 +17,8 @@ the clauses along it can all hold.
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> a` (test.puml:L6) |  | $n' = 0 |
-| 1 | `x` | `a --> b` (test.puml:L7) | true | $n' = $n + 1 |
-| 2 | `✓` | `b --> [*]` (test.puml:L8) | true | true |
+| 1 | `x` | `a --> b` (test.puml:L7) |  | $n' = $n + 1 |
+| 2 | `✓` | `b --> [*]` (test.puml:L8) |  |  |
 
 - after step 0: a (n@0)
 - after step 1: b (n@1)
@@ -46,7 +46,7 @@ their obligations, are not listed.
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| next | `a --> b` (test.puml:L7) | true | $n' = $n + 1 |
+| next | `a --> b` (test.puml:L7) |  | $n' = $n + 1 |
 
 Obligation: ∀ n@0. "$_0 = 0"(n@0) → ∃ n'. "$_0 = $_1 + 1"(n', n@0)
 
@@ -57,14 +57,14 @@ Obligation: ∀ n@0. "$_0 = 0"(n@0) → ∃ n'. "$_0 = $_1 + 1"(n', n@0)
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
 | 0 | (start) | `[*] --> a` (test.puml:L6) |  | $n' = 0 |
-| 1 | `x` | `a --> b` (test.puml:L7) | true | $n' = $n + 1 |
+| 1 | `x` | `a --> b` (test.puml:L7) |  | $n' = $n + 1 |
 
 - after step 0: a (n@0)
 - after step 1: b (n@1)
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| next | `b --> [*]` (test.puml:L8) | true | true |
+| next | `b --> [*]` (test.puml:L8) |  |  |
 
 Obligation: true
 

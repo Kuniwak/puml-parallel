@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -98,7 +99,7 @@ func TestFilesOfAClauseFreeDiagramAreSettledStructurally(t *testing.T) {
 				// Execute
 				settled := map[string]bool{}
 				for _, tr := range traces {
-					violated, err := tracechk.Run(mode, d, []tracechk.Trace{tr}, io.Discard)
+					violated, err := tracechk.Run(mode, d, []tracechk.Trace{tr}, io.Discard, core.AsWritten)
 					if err != nil {
 						t.Fatal(err)
 					}

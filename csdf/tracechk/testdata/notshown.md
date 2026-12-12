@@ -52,7 +52,7 @@ edges disabled.
 
 | edge out of the reached state, which must be disabled | transition | guard | post |
 |-------------------------------------------------------|------------|-------|------|
-| `q` | `A --> B` (test.puml:L6) | $n = 0 | true |
+| `q` | `A --> B` (test.puml:L6) | $n = 0 |  |
 
 Obligation: ∃ n@0. "$_0 = 0"(n@0) ∧ ¬"$_0 = 0"(n@0)
 

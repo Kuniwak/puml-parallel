@@ -28,11 +28,11 @@ func WithRefusals(t Trace) error {
 
 // Run checks every trace against d under mode, writes the report of
 // each to w in order, and says whether the results go against mode
-// (Mode.Violated).
-func Run(mode Mode, d *core.Diagram, traces []Trace, w io.Writer) (violated bool, err error) {
+// (Mode.Violated), its clauses written by spell, as the glue of d spells them.
+func Run(mode Mode, d *core.Diagram, traces []Trace, w io.Writer, spell core.Spell) (violated bool, err error) {
 	results := CheckAll(mode, d, traces)
 	for _, result := range results {
-		if err := WriteMarkdown(w, d, result, mode); err != nil {
+		if err := WriteMarkdown(w, d, result, mode, spell); err != nil {
 			return false, fmt.Errorf("tracechk.Run: %w", err)
 		}
 	}

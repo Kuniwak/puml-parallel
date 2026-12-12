@@ -10,6 +10,8 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -109,26 +111,29 @@ func NewMainFunc(accept tracechk.Accept, advice string, violation func(tracechk.
 			return nil
 		}
 
-		diagram, err := toolglue.ReadBytesLifted(opts.Glue, inout, opts.Diagram)
-		if err != nil {
-			return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
-		}
-
-		traces := make([]tracechk.Trace, 0, len(opts.Traces))
-		for _, input := range opts.Traces {
-			trace, err := tracechk.ReadTrace(input.Name, bytes.NewReader(input.Bytes))
-			if err != nil {
-				return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
-			}
-			if err := accept(trace); err != nil {
-				return fmt.Errorf("%s; %s", err.Error(), advice)
-			}
-			traces = append(traces, trace)
-		}
-
 		// Every trace is reported, and the exit status is the verdict on top of
 		// the reports: a run that fails still has to say where each trace failed.
-		violated, err := tracechk.Run(opts.Mode, diagram, traces, inout.Stdout)
+		var violated bool
+		err := toolglue.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
+			diagram, err := coreio.ReadBytes(opts.Diagram.Name, bytes.NewReader(opts.Diagram.Bytes), lift)
+			if err != nil {
+				return err
+			}
+			traces := make([]tracechk.Trace, 0, len(opts.Traces))
+			for _, input := range opts.Traces {
+				trace, err := tracechk.ReadTrace(input.Name, bytes.NewReader(input.Bytes))
+				if err != nil {
+					return err
+				}
+				if err := accept(trace); err != nil {
+					return fmt.Errorf("%s; %s", err.Error(), advice)
+				}
+				traces = append(traces, trace)
+			}
+
+			violated, err = tracechk.Run(opts.Mode, diagram, traces, inout.Stdout, spell)
+			return err
+		})
 		if err != nil {
 			return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 		}

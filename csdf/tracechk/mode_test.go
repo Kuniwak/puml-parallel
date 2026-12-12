@@ -151,7 +151,7 @@ func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
 	traces := [][]string{{"p"}, {"p", "q"}, {"q"}, {"p", "q", "p"}, {"q", "p"}}
 	run := func(t *testing.T, mode tracechk.Mode, d *core.Diagram, tr tracechk.Trace) bool {
 		t.Helper()
-		violated, err := tracechk.Run(mode, d, []tracechk.Trace{tr}, io.Discard)
+		violated, err := tracechk.Run(mode, d, []tracechk.Trace{tr}, io.Discard, core.AsWritten)
 		if err != nil {
 			t.Fatal(err)
 		}
