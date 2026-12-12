@@ -25,8 +25,8 @@ Options
 
 It takes `--max-states` and `--jobs`, with csdfirbmc's defaults
 (`--jobs` 1, `--max-states` csdfirbmc's), and `--por`, `--symmetry`,
-`--stats`, `--checkpoint`, `--checkpoint-every` and `--resume`
-(Dumps and resumption).
+`--stats`, and, planned (#515, 2.1), `--checkpoint`,
+`--checkpoint-every` and `--resume` (Dumps and resumption).
 
 It refuses with exit 2, never exploring, an option it does not take: one
 it does not support yet, one it does not plan to take, or the option of
@@ -93,8 +93,7 @@ A dump holds
   time a dump is written, written and never read by the driver.
 
 A dump is MessagePack, alike in every language, as every language a
-driver may be written in has a library of it (docs/DRIVERS.md, Appendix
-A); it runs no code when read. A dump holds no float: a value that is
+driver may be written in has a library of it (docs/DRIVERS.md, Appendix A. Libraries of a prover's language); it runs no code when read. A dump holds no float: a value that is
 one is held as the bits of its IEEE 754 binary64 in an integer, as
 Lean's library decodes no float. Its size and the time of writing and
 reading a large walk are to be measured in Go and in Python, to confirm
