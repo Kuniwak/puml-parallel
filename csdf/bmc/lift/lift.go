@@ -37,6 +37,9 @@ func Glued(raw []byte, data *checks.Data, r shrink.Reductions, given gluelaunch.
 	if err != nil {
 		return nil, err
 	}
+	if err := d.RequireLanguage(); err != nil {
+		return nil, err
+	}
 	g := gluelaunch.NewLazy(given, d.Language, data.Raw, data.NamesProperties(), env, stderr)
 	defer func() { err = errors.Join(err, g.Close()) }()
 	return lift(raw, d, data, r, shrink.PropertiesOf(data, g))

@@ -867,6 +867,21 @@ func (d *Diagram) atsIn(c clause.And) error {
 // language of a CSDF).
 var ErrClauseWithoutLanguage = errors.New("the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)")
 
+// RequireLanguage refuses d with ErrClauseWithoutLanguage when it holds a guard or a
+// post but records no language; a diagram of events alone gives a glue
+// nothing to read and need record none.
+func (d *Diagram) RequireLanguage() error {
+	if d.Language != nil {
+		return nil
+	}
+	for _, c := range d.clauses() {
+		if len(c.Conjuncts) > 0 {
+			return ErrClauseWithoutLanguage
+		}
+	}
+	return nil
+}
+
 // clauses are every guard and post of d.
 func (d *Diagram) clauses() []clause.And {
 	fs := []clause.And{d.InitPost}
