@@ -20,14 +20,14 @@ import (
 // args give it, asking the parts of m with ctx; stdin is the driver's
 // standard input.
 func Main(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer, m model.Model) int {
-	if givesWitness(args) {
+	if gives(args, "witness") {
 		return mainWitness(ctx, args, stdout, stderr, m)
 	}
 	return mainCheck(ctx, args, stdout, stderr, m)
 }
 
-// givesWitness says args give --witness before the end of the options.
-func givesWitness(args []string) bool {
+// gives says args give the option name before the end of the options.
+func gives(args []string, option string) bool {
 	for _, a := range args {
 		if a == "--" {
 			return false
@@ -36,7 +36,7 @@ func givesWitness(args []string) bool {
 			continue
 		}
 		name, _, _ := strings.Cut(strings.TrimPrefix(a[1:], "-"), "=")
-		if name == "witness" {
+		if name == option {
 			return true
 		}
 	}

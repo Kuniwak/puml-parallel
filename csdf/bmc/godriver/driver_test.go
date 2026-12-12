@@ -40,11 +40,11 @@ func TestMainSelectsTheWitnessSearchByWitnessInAnyFormBeforeTheEndOfTheOptions(t
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := givesWitness(tc.args)
+			got := gives(tc.args, "witness")
 
 			// Verify
 			if got != tc.want {
-				t.Errorf("givesWitness(%q) = %t, want %t", tc.args, got, tc.want)
+				t.Errorf("gives(%q, \"witness\") = %t, want %t", tc.args, got, tc.want)
 			}
 		})
 	}
