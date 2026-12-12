@@ -568,8 +568,8 @@ docs/PYTHON_MODEL.md); `decide`, `apply`, `ghosts`, `invariants` and
 updates, invariants or the environment tell no IDs apart: no code of
 them reads one, so `--symmetry` asks nothing of them. A tool sends
 `checks` before any request of evaluation, to every glue whose hello
-supports it: the atoms may read the types by `type_values`, and the
-types and initial values come from no other place.
+supports it: the atoms may enumerate a type's values, and the types
+and initial values come from no other place.
 
 #### The obligation tools
 
