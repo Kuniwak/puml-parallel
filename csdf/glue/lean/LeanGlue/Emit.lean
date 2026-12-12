@@ -38,9 +38,14 @@ def opt (v : PyVal) (key : String) : Option PyVal :=
   | some .null => none
   | o => o
 
-/-- The items of the field key of v, none when it has none. -/
-def list (v : PyVal) (key : String) : Py (Array PyVal) :=
-  match opt v key with
+/-- The items of the field key of v. -/
+def list (v : PyVal) (key : String) : Py (Array PyVal) := do (← v.item key).items
+
+/-- The items of the key of the checks data, none when it is left out, as
+every key but csdf-checks and types may be (docs/GLUE_COMMANDS.md, Checks
+data and checks code). -/
+def given (checks : PyVal) (key : String) : Py (Array PyVal) :=
+  match opt checks key with
   | some l => l.items
   | none => pure #[]
 
@@ -58,7 +63,8 @@ structure Model where
   sets : PyVal
   env : Array String
 
-/-- The variables of the control state c. -/
+/-- The variables of the control state c, none when the diagram's JSON
+gives it none. -/
 def Model.varsOf (m : Model) (c : String) : Array String :=
   ((m.vars.find? (·.1 == c)).map (·.2)).getD #[]
 
@@ -91,7 +97,8 @@ def holds (m : Model) (s c : String) : Emit (List String) := do
   let vars := m.varsOf c
   let mut out := [s!"{s}.csdf_control = {lit}", s!"{s}.csdf_vars.length = {vars.size}", s!"{s}.csdf_ghosts = []"]
   for h : i in [0:vars.size] do
-    let t := ((m.types.find? (·.1 == vars[i])).map (·.2)).getD ""
+    let some (_, t) := m.types.find? (·.1 == vars[i])
+      | ExceptT.lift (throw (.malformed s!"the variable {vars[i]} has no type"))
     out := out ++ [s!"{nth s i} ∈ {← typeSet m t}"]
   return out
 
@@ -167,7 +174,9 @@ def edge (m : Model) (e : PyVal) : Emit String := do
   let mut binders := #[]
   if channel != "tau" then
     let lit ← name channel
-    let ts ← list m.channels channel
+    let ts ← match m.channels.get? channel with
+      | some ts => ts.items
+      | none => pure #[]
     let fields ← list e "fields"
     let mut values := #[]
     for h : i in [0:fields.size] do
@@ -196,16 +205,20 @@ def ends (d : PyVal) : Emit String := do
 /-- The model module of the diagram d with the checks data, importing
 defs, the modules of DEFS. -/
 def module (d checks : PyVal) (defs : List String) : Emit String := do
-  if !(opt d "language").any (fun l => equal ((l.get? "name").getD .null) (.str "lean")) then
+  -- A diagram recording no language has none (core.DiagramDoc).
+  let language ← match opt d "language" with
+    | some l => pure (some (← strField l "name"))
+    | none => pure none
+  if language != some "lean" then
     throw "the diagram is not written in lean"
   let mode ← strField d "post_mode"
   if mode != "predicate" then refused s!"the post mode {mode}"
   if !(← list d "families").isEmpty then refused "a promoted diagram"
   if !(← list d "assumes").isEmpty then refused "an assume note"
-  if !(← list checks "ghosts").isEmpty then refused "a ghost"
+  if !(← given checks "ghosts").isEmpty then refused "a ghost"
   let mut vars := []
   let mut types := []
-  let declared := (opt d "vars").getD (obj [])
+  let declared ← d.item "vars"
   for c in ← declared.items do
     let c ← str c
     let mut names := #[]
@@ -214,10 +227,8 @@ def module (d checks : PyVal) (defs : List String) : Emit String := do
       names := names.push n
       types := (n, ← strField v "type") :: types
     vars := (c, names) :: vars
-  let env := ((← list checks "environment").toList.filterMap fun
-    | .str f => some f
-    | _ => none).toArray.qsort (· < ·)
-  let m : Model := { vars, types, channels := (opt d "channels").getD (obj []), sets := (opt checks "types").getD (obj []), env }
+  let env := (← ((← given checks "environment").mapM str : Py _)).qsort (· < ·)
+  let m : Model := { vars, types, channels := ← d.item "channels", sets := ← checks.item "types", env }
   let init ← init m d
   let trans ← (← list d "edges").toList.mapM (edge m)
   let ends ← ends d
