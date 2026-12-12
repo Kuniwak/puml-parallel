@@ -358,8 +358,7 @@ cmd/difftest        the differential test (Differential test)
 The user builds what they run with the language's own tools, with the
 toolchain and flags they choose (an optimisation, a smaller WebAssembly
 module, `cmd/wasm` built with `GOOS=js GOARCH=wasm`, a Python model run in
-Pyodide). No glue builds a model: how a model is built and where it runs
-is the user's to choose, not a glue's, so the protocol has no `build`:
+Pyodide):
 
 ```console
 $ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
@@ -968,7 +967,7 @@ docs/GLUE_COMMANDS.md:
   no tool reads DEFS still.
 - :259, csdfglue-ja and csdfglue-en "none; a DEFS is refused": holds of
   their own DEFS; their stubs are DEFS of the target language.
-- Definitions: csdfiremit, for `emit` alone, names the file
+- Definitions: csdfiremit, for `emit`, names the file
   of the convention as DEFS (The file of the convention), and every
   `csdfglue-NAME` takes `--convention`, printing the name of the file of
   its convention or nothing and exiting 0 without serving; a glue that
@@ -1165,8 +1164,7 @@ Consequences
 
 - The bounded model checker, the animation, the differential test and
   the lints of a diagram agree, as they read one model.
-- A user builds a model as they build any program of the language; no
-  glue builds it.
+- A user builds a model as they build any program of the language.
 - A diagram's page and its REPL are built from its model: a change of the
   diagram rebuilds them.
 - An animation takes any value the user enters, received or left open; a

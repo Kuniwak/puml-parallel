@@ -187,7 +187,7 @@ skipped and the lookup goes on with the next entry, so a diagram starts
 only a `csdfglue-*` the user installed. That glue never reads the file
 of its convention by itself (Definitions), so a checkout from elsewhere
 runs none of its definitions by starting a default glue.
-`csdfiremit`, for `emit` alone, names the file of the
+`csdfiremit`, for `emit`, names the file of the
 convention to the glue as DEFS, which the glue carries into the package
 without running it; the user's own `go build` and the model built run
 it, as `make` in a checkout does (docs/COMPILED_MODEL.md, The generated
@@ -294,8 +294,8 @@ csdf/compile does (docs/GO_GLUE.md, Compilation), and keeps the
 result under `$CSDF_CACHE/csdfglue-go`; the tools neither build nor cache
 anything of a glue.
 
-This holds: no glue builds a model; the user builds it
-(docs/COMPILED_MODEL.md, The generated package).
+This holds: the user builds a model (docs/COMPILED_MODEL.md, The
+generated package).
 
 A glue may answer through a language model, such as a natural-language
 glue backed by an `llm` command evaluating prose atoms to animate a
@@ -349,8 +349,8 @@ no DEFS. Below, "without DEFS" means a glue given no DEFS.
 
 Every `csdfglue-NAME` takes `--convention`, printing the name of the
 file of its convention, or nothing when it has none, and exiting 0,
-serving nothing and loading no file. `csdfiremit`, for `emit` alone
-and only when the command line of `-evaluator` is a
+serving nothing and loading no file. `csdfiremit`, for `emit` and only
+when the command line of `-evaluator` is a
 command's name with no argument, asks it, and names the file found in
 the current directory to the glue as DEFS; a glue refusing
 `--convention` as unknown has, to csdfiremit, no file of the convention
@@ -1053,16 +1053,13 @@ How today's Go code meets this:
 - csdf/bmc/witness is the witness search: its visitor answers the edges
   a state takes and its folder the first trace to each edge and end.
 
-### Web forms
+### Web pages
 
-No glue has a web form, and the protocol has no `web`. A page runs the
-model, not a glue: the user builds the animation driver of the emitted
+A page runs the model: the user builds the animation driver of the emitted
 model (docs/COMPILED_MODEL.md, Drivers) for the browser, as they choose
 (Go built with `GOOS=js GOARCH=wasm`, a Python model in Pyodide, or any
 other way), and csdfreplweb takes the built worker by `-model-worker
-DIR`; the page's worker answers the model protocol. How a model is built
-and where it runs is the user's to choose, not a glue's.
-The page stays files a static host such as GitHub Pages serves, with no
+DIR`; the page's worker answers the model protocol. The page stays files a static host such as GitHub Pages serves, with no
 server of the tool's.
 
 **The HTTP bridge.** `csdfbridge-http` is a command of its own wrapping any
@@ -1114,7 +1111,7 @@ DEFS (Default glues, Definitions). A `csdfglue-NAME` started with no
 argument has no DEFS, as the removed spelling: `-evaluator-go` read no
 definitions, and neither does `-evaluator go=csdfglue-go`; definitions
 are named, as `-evaluator 'go=csdfglue-go csdf-defs.go'`. `emit`
-through `csdfiremit` alone names `csdf-defs.go` to the glue as
+through `csdfiremit` names `csdf-defs.go` to the glue as
 DEFS when it is in the current directory (docs/COMPILED_MODEL.md, The
 generated package).
 
@@ -1221,7 +1218,7 @@ increments each a failing test first and one commit:
 8. The web page runs the model: the animation driver, which the user
    builds for the browser as they choose, given to csdfreplweb by
    `-model-worker DIR` (docs/COMPILED_MODEL.md), after the compiled
-   `emit` of step 6; no glue has a web form. Step 7 adds `--checkpoint`,
+   `emit` of step 6. Step 7 adds `--checkpoint`,
    `--checkpoint-every` and `--resume`.
 9. The special cases removed from the tools: one option set declaring
    the repeatable `-evaluator` and `-prover` shared by every tool, the
