@@ -77,7 +77,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 		"edge-2.json": traceJSON("a", "c"),
 		"edge-3.json": traceJSON("b", "d"),
 		"edge-4.json": traceJSON("a", "c", "✓"),
-		"edge-5.json": traceJSON("a", "c", "put?1!b"),
+		"edge-5.json": traceJSON("a", "c", `put?1!"b"`),
 		"end-s4.json": traceJSON("a", "c", "✓"),
 	}
 	allOrder := []string{"start.json", "edge-0.json", "edge-1.json", "edge-2.json", "edge-3.json", "edge-4.json", "edge-5.json", "end-s4.json"}
@@ -268,7 +268,7 @@ func TestSearchGivesAWitnessOfAGuardItemAfterτTheEventThatFollows(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, item := range []GuardItem{{0, 0, "leaf", true}, {2, 0, "leaf", false}} {
+	for _, item := range []GuardItem{{Edge: 0, Conjunct: 0, Leaf: "leaf", Value: true}, {Edge: 2, Conjunct: 0, Leaf: "leaf", Value: false}} {
 		if got := w.Guards[item]; got == nil || !cmp.Equal(got.Events, []string{"a"}) {
 			t.Errorf("the witness of %v = %v, want a", item, got)
 		}

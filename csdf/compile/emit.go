@@ -201,6 +201,6 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	os.Exit(godriver.Main(context.Background(), os.Args[1:], os.Stdout, os.Stderr, m))
+	os.Exit(godriver.Main(context.Background(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr, m))
 }
 `

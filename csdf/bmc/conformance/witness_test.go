@@ -2,6 +2,8 @@ package conformance
 
 import (
 	"bytes"
+	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +13,8 @@ import (
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/driver/guardjudge"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/guard"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
@@ -197,4 +201,58 @@ func TestTheWitnessSearchOfABuiltModelWhoseGuardReadsAMissingEntryAfterTrueConju
 	if _, err := os.ReadFile(filepath.Join(out, "guard-0-1-leaf-true.json")); err != nil {
 		t.Errorf("no witness of m[k] = 0 true: %v; stderr: %s", err, stderr.String())
 	}
+}
+
+func TestTheGuardJudgeOfABuiltModelFindsEachGuardItemCoveredByItsWitness(t *testing.T) {
+	// Setup: the witnesses of a model receiving values, its events
+	// written as literals of the Go glue and read back by its guard judge.
+	c := caseOf(t, "printer_retry")
+	dir, exe := emittedBuilt(t, emittingBuilder(goCommand(t)), c)
+	out := t.TempDir()
+	witness := exec.Command(exe, "--witness", out)
+	witness.Dir = dir
+	var list, stderr bytes.Buffer
+	witness.Stdout, witness.Stderr = &list, &stderr
+	if err := witness.Run(); err != nil {
+		t.Fatalf("the witness search: %v: %s", err, stderr.String())
+	}
+	judge := exec.Command(exe, "--guard-traces", "-")
+	judge.Dir = dir
+	var judged bytes.Buffer
+	judge.Stdin, judge.Stdout, judge.Stderr = &list, &judged, &stderr
+
+	// Execute
+	err := judge.Run()
+
+	// Verify
+	if err != nil {
+		t.Fatalf("the guard judge: %v: %s", err, stderr.String())
+	}
+	witnessed := 0
+	for line := range strings.Lines(judged.String()) {
+		var j guardjudge.Judged
+		if err := json.Unmarshal([]byte(line), &j); err != nil {
+			t.Fatal(err)
+		}
+		var e, c int
+		var leaf, v string
+		if _, err := fmt.Sscanf(filepath.Base(j.Trace), "guard-%d-%d-%s", &e, &c, &leaf); err != nil {
+			continue
+		}
+		leaf, v = splitLast(strings.TrimSuffix(leaf, ".json"))
+		want := guard.Item{Edge: e, Conjunct: c, Leaf: strings.ReplaceAll(leaf, "-", "/"), Value: v == "true"}
+		witnessed++
+		if j.Runs == 0 || !slices.Contains(slices.Concat(j.All, j.Some), want) {
+			t.Errorf("%s: %+v, want it to cover %+v", j.Trace, j, want)
+		}
+	}
+	if witnessed == 0 {
+		t.Errorf("no witness of a guard item judged: %s", judged.String())
+	}
+}
+
+// splitLast is s split at its last "-".
+func splitLast(s string) (string, string) {
+	i := strings.LastIndex(s, "-")
+	return s[:i], s[i+1:]
 }
