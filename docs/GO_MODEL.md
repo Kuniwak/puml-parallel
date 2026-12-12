@@ -167,6 +167,9 @@ package bmc  // csdf/bmc/driver/bmc
 type Options struct {
 	MaxStates       int
 	Jobs            int
+	POR             bool                               // --por
+	Symmetry        bool                               // --symmetry
+	Stats           bool                               // --stats
 	Checkpoint      string                             // planned
 	CheckpointEvery time.Duration                      // planned
 	Resume          *dump.Dump                         // planned; read by the entry point, nil for a fresh walk
