@@ -8,7 +8,7 @@ import (
 )
 
 // DefineRequest asks a proof glue for the definition of a constant of an
-// obligation skeleton (docs/GLUE_PROTOCOL.md, Proving with atoms):
+// obligation skeleton (docs/GLUE_PROTOCOL.md, Proof definitions):
 // exactly one of Atom, Function and Type is the entity defined, Name the
 // constant the skeleton declares, and Params the names of its parameters.
 // Target, when set, is the prover the definition is for.

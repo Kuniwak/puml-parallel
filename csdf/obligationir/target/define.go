@@ -12,8 +12,7 @@ import (
 
 // Ask is the definer that asks a proof glue: Define, with the define
 // request, of each atom, function and type of the environment once; one
-// Define answers null for stays declared (docs/GLUE_PROTOCOL.md,
-// Proving with atoms); and AskDefs once for the files of DEFS
+// Define answers null for stays declared; and AskDefs once for the files of DEFS
 // (docs/GLUE_PROTOCOL.md, Proof definitions). Both are required.
 type Ask struct {
 	Define  func(protocol.DefineRequest) (*string, error)

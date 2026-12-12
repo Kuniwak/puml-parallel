@@ -10,7 +10,7 @@ import (
 
 // ProverDataVersion is the version of the checks data the obligation
 // tools read until docs/PROOF_MODEL.md step 2 (#529): its types give each
-// type a DOMAIN (docs/GLUE_PROTOCOL.md, The obligation tools).
+// type a DOMAIN.
 const ProverDataVersion = 1
 
 var proverDataKeys = []string{"csdf-checks", "types", "symmetric", "ghosts", "invariants", "environment"}
