@@ -959,8 +959,9 @@ changes what the model is (#515, step 1.5b).
 
 A driver is a component that adds a capability to an emitted model and
 gives the model an interface to communicate through: bounded model
-checking, the witness search, judging guards and animation are each a
-driver. A model is driven by any driver of its language: the drivers
+checking, the witness search, judging guards, animation and judging
+membership are each a driver, and the differential test a driver of
+drivers. A model is driven by any driver of its language: the drivers
 are many, and a user may write one. Every driver reads the model of
 Emitted models, its three parts and those of its further parts it
 chooses, each of which every model gives.
@@ -998,6 +999,8 @@ the Go function that reads it.
 | witness search | main, standard streams and files | `--witness DIR`, `--max-states`, `--jobs` | trace JSONs under DIR, their paths as a TSV of the column `path` on stdout, warnings on stderr | 0 written, 2 the search failed | none language-neutral (#690); a Go test of the coverage only |
 | animation (planned) | a main over its standard streams, or WebAssembly over a Web Worker's messages | none | the model protocol, a JSON message per line or per worker message (docs/COMPILED_MODEL.md, Drivers) | 2 an option it does not take (as every main); none otherwise: a failed request is answered by an error message | the order of the edges only |
 | guard judge (#687) | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
+| judge (planned) | main, standard streams: a child process over one batch | none | the judge's protocol, a JSON message per line: whether an initial state, a transition, an end or an input tuple is a member of the model (docs/COMPILED_MODEL.md, Differential test) | 2 an option it does not take (as every main); none otherwise: a failed request is answered by an error message | none (#690) |
+| differential test (planned) | main, standard streams, driving two drivers each as a child process | `--mode eq` or `--mode subset`, `--left CMD` (an animation), `--right CMD` (an animation in eq, a judge in subset), `--max-states`, `--jobs` | a JSON report on stdout: agreement, or the first initial state, transition, end or input tuple only one model has, with the trace to it | 0 agree, 1 a difference, 2 could not compare (among them two models of diagrams differing but for their clauses, or a driver of the wrong kind for the mode) | none (#690) |
 
 The guard judge is the interface #687 adds; an emitted model of a
 version without it refuses `--guard-traces` as an option it does not
@@ -1107,6 +1110,12 @@ How today's Go code meets this:
   messages (docs/COMPILED_MODEL.md, Drivers); neither exists yet.
 - csdf/bmc/witness is the witness search: its visitor answers the edges
   a state takes and its folder the first trace to each edge and end.
+- The judge, planned, is the main `cmd/judge` of the emitted module,
+  answering membership through the model's `LabelledTransitions` with
+  the sources a transition's values give. The differential test,
+  planned, is the command `csdfdifftest` of this repository, written
+  once in Go over csdf/bmc/bfs, driving the two mains by the model
+  protocol and the judge's (docs/COMPILED_MODEL.md, Differential test).
 
 ### Web pages
 

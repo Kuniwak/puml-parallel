@@ -333,68 +333,11 @@ DEFS: the prover does when it reads the skeleton.
 
 ### Differential test
 
-Transitional: docs/COMPILED_MODEL.md (Differential test) replaces the
-comparison below, of a guard, a post, a function and a type by `guard`,
-`post`, `apply` and TYPES of an evaluation glue against `value` and
-`#eval`, by comparing two models: the program model a glue of a
-programming language emits and the proof model the prover exports,
-compared state by state. The mapping of values onto `val` below is kept;
-a set, an instance and a map of keys other than strings, which have no
-constructor of `val`, are refused. The test is `cmd/difftest` of the
-program model's module, `--proof CMD` the command line of the proof
-model answering the model protocol, with `--max-states` and `--jobs`.
-
-A proof glue's definitions are tested against an evaluation glue on
-sample values. The test takes two diagrams equal but for their clauses,
-one with clauses in the evaluation glue's language and one in the proof
-glue's, such as two representations csdfswitch prints, and pairs:
-
-- guards and posts by edge, each clause whole, not conjunct by conjunct:
-  representations need not have as many conjuncts
-  (docs/REPRESENTATIONS.md, Clauses across representations);
-- functions by name, each declared in both diagrams with the same arity,
-  their texts free to differ;
-- types by name;
-- next-state posts by edge, as clauses are, each compared once per
-  distinct atom however many edges hold it.
-
-Equality is checked on the parsed diagram the checker reads (the JSON
-model), ignoring the clauses only. Two diagrams are equal but for their
-clauses when, after each guard and post is set aside:
-
-- their structure is equal: the same states, transitions, events,
-  variables and directives, in the same order;
-
-The test refuses two diagrams that differ otherwise, naming the first
-place where they differ, and refuses a function or type named in one
-diagram and not the other, or a function whose arities differ, naming it.
-Functions are equal when they have the same names and arities; their
-order does not matter, since they are paired by name.
-
-For each pair, the tool takes values of its arguments' kinds (the
-samples of TYPES, docs/GO_GLUE.md), writes each as a term of `val` by a
-fixed mapping of the tool from VALUE to the constructors the skeleton
-defines, and compares, leaving natural-language representations out:
-
-- of a guard, `guard` of the evaluation glue with `value` (Isabelle, by
-  its code generator) or `#eval` (Lean) of the definition applied to the
-  same values; a prover with no evaluator would need code extraction;
-- of a post, per list of values before the step, the set `post` of
-  the evaluation glue gives with the set of values after the step the
-  definition allows;
-- of a function, `apply` of the evaluation glue with `value` or `#eval`
-  of the definition applied to the same values;
-- of a type, membership by the evaluation glue's TYPES with the truth of
-  the definition, on the type's own samples and on the samples of the
-  other types as candidates for non-members;
-- of a next-state function, per list of values before the step, the set
-  of records the evaluation glue returns with the set of partial maps
-  the definition gives (docs/NEXT_STATE_FUNCTIONS.md, Proofs).
-
-The values after the step are drawn from the samples of TYPES too, and the
-two sets are compared within that range. A sample the prover cannot
-evaluate is skipped and reported, not an error. The two must agree on
-every other sample. Agreement on samples is a test, not a proof.
+Replaced by docs/COMPILED_MODEL.md (Differential test): two models of a
+diagram, an enumerator against an enumerator or against a judge, are
+compared by the driver combinator `csdfdifftest`. No clause is paired
+with another, no glue is asked to evaluate one, and no value is mapped
+onto `val`.
 
 
 Versioning

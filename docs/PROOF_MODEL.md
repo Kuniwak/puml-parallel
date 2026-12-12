@@ -121,6 +121,17 @@ library, not generated per diagram. Functionality: an open environment
 makes a proof a claim about every environment, as the obligation tools
 state today.
 
+Revised (2026-12-12, docs/COMPILED_MODEL.md, Differential test): the
+universal value `val` is to be removed. It was needed while the state
+variables had no types and the tools spelled builtins and literals in
+the prover; types are now DEFS's (#606) and atoms the glue's (#428). The
+state of a diagram's model is a type the glue writes of the diagram,
+of its variables' types in DEFS, which encodes its values to the wire
+form of the model protocol and decodes them; `csdf_reach` is stated
+over any type of states. The membership of `Init`, `T` and `Ends` is
+decidable, a function the prover runs, so that the model answers as a
+judge.
+
 ### Types
 
 A type of the model is defined by DEFS, written as the prover writes a
@@ -242,8 +253,11 @@ Implementation order
 10. The shapes in step with #515 step 1.5: promotion, `∃` and
     `any_value`, the builtins, next-state-func posts and input functions
     (docs/NEXT_STATE_FUNCTIONS.md, revised by #651).
-11. Joined with #515 steps 5.1 and 5.2: the definitions of step 3
-    exported and tested against the Go model.
+11. Joined with #515 steps 5.1 and 5.2: `val` removed and the
+    membership made decidable (The model, Revised); the judge of each
+    proof glue's model, tested against the Go model by `csdfdifftest
+    --mode subset`; the soundness of a model of next-state functions in
+    a prover's own language stated by `obligation`.
 
 Depends on #606 (types in DEFS) and #600 (#515 step 1.5).
 

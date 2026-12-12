@@ -27,9 +27,8 @@ Other users of the same transitions evaluate clauses another way:
 - csdftracechk and csdfe2e are decided to evaluate guards and posts
   through a glue of `evaluation` (docs/TRACECHK_EVALUATION.md,
   docs/E2E_ADAPTER.md);
-- the differential test of a proof glue's definitions asks an evaluation
-  glue of one clause at a time (docs/GLUE_CAPABILITIES.md, Differential
-  test).
+- the differential test of a proof glue's definitions was to ask an
+  evaluation glue of one clause at a time.
 
 The model lacked two things every user needs: the values of a type,
 which `spec.UseTypes` gave through a variable of the process until step
@@ -143,10 +142,6 @@ func ChooserOf(m Core) Chooser
 // Own are m's own sources: Sources{m.Inputs, ChooserOf(m)}.
 func Own(m Core) Sources
 
-// ErrUnbounded is what Inputs or Values answers of a set it cannot
-// enumerate, a proof model's (Differential test).
-var ErrUnbounded = errors.New("unbounded")
-
 // Transitions are the pairs of LabelledTransitions of m's own sources,
 // without their edges.
 func Transitions(ctx context.Context, m Core, s State) ([]Transition, error)
@@ -161,7 +156,7 @@ functions' sample, its chooser (`ChooserOf`) the product of `Values` of
 the names' types; the chooser is not a part, so a model cannot choose
 otherwise than its values say. An animation gives sources of the values its user entered
 (Drivers, The animation); the differential test gives one model's to
-another (Differential test). The guard and the post decide whether a
+another (Differential test, eq). The guard and the post decide whether a
 step is taken with the values given; the model refuses no value for
 being outside a sample. `Transitions` is derived, so a model cannot give
 two answers that disagree.
@@ -236,8 +231,8 @@ chooser's of each edge with chosen names, both asked at the state.
 Asking and sending these tables at every state is slow beside a model in
 process; it is accepted, as a remote model serves the differential test
 and a model of another language, not the speed of a search. So a model
-of a language this repository has no driver of, a proof model exported
-by Isabelle among them, is read by every driver here. `hello` of a
+of a language this repository has no driver of is read by every driver
+here. `hello` of a
 remote model reports its runtime, which `Remote` gives a dump (Dumps and
 resumption).
 
@@ -259,7 +254,6 @@ class Transport:
 def remote(t: Transport) -> Model: ...
 def chooser_of(m: Model) -> Chooser: ...
 def own(m: Model) -> Sources: ...
-class Unbounded(Exception): ...                         # ErrUnbounded
 ```
 
 Rationale. Consistency: the bounded model checker, the animation, the
@@ -352,7 +346,7 @@ csdfmodel/types     the values of each type, importing nothing of the definition
 cmd/bmc             the bounded model checker
 cmd/anim            the animation over the standard streams
 cmd/wasm            the animation in a Web Worker
-cmd/difftest        the differential test (Differential test)
+cmd/judge           the judge (Differential test)
 ```
 
 The user builds what they run with the language's own tools, with the
@@ -573,25 +567,14 @@ func Run(ctx context.Context, m model.Model, o Options) (report.Report, error)
 package anim // csdf/bmc/driver/anim
 func Serve(ctx context.Context, m model.Model, t model.Transport) error
 
-package difftest // csdf/bmc/driver/difftest
-type Options struct {
-	MaxStates int             // the states of the program model explored; required, > 0
-	Jobs      int             // states expanded at once; required, > 0
-	Env       map[string]bool // given to both models; nil gives none
-}
-func Run(ctx context.Context, program, proof model.Model, o Options) (report.Difference, error)
+package judge // csdf/bmc/driver/judge
+func Serve(ctx context.Context, m model.Model, t model.Transport) error
 ```
 
 ```python
 def run(stop: Callable[[], bool], m: Model, o: Options) -> Report: ...      # csdfbmc.driver.bmc
 def serve(stop: Callable[[], bool], m: Model, t: Transport) -> None: ...    # csdfbmc.driver.anim
-
-@dataclass(frozen=True)
-class Options:                                                              # csdfbmc.driver.difftest
-    max_states: int            # required, > 0
-    jobs: int                  # required, > 0
-    env: dict[str, bool]       # {} gives none
-def run(stop: Callable[[], bool], program: Model, proof: Model, o: Options) -> Difference: ...
+def serve(stop: Callable[[], bool], m: Model, t: Transport) -> None: ...    # csdfbmc.driver.judge
 ```
 
 The libraries' options have no defaults: a `Jobs` or `MaxStates` of 0
@@ -605,8 +588,10 @@ option a driver does not take as Drivers says, and calls the driver:
 `cmd/bmc` calls `bmc.Run` and prints the report; `cmd/anim` calls
 `anim.Serve` over a transport of its standard streams, a message per
 line; `cmd/wasm` calls it over a transport of a Web Worker's messages;
-`cmd/difftest` calls `difftest.Run` with its own model as `program` and
-`model.Remote` of the command `--proof CMD` names as `proof`.
+`cmd/judge` calls `judge.Serve` over a transport of its standard
+streams. The differential test is no main of a model's module: it is a
+command of this repository, `csdfdifftest`, driving two of these mains
+(Differential test).
 
 The library function is the capability; the main or the transport
 around it is the driver's interface, which each driver chooses as
@@ -621,7 +606,7 @@ another language implements.
 transports:
 
 ```
-{"id": N, "op": "hello"}  -> {"id": N, "identity", "runtime", "schema", "edges", "removed"}
+{"id": N, "op": "hello"}  -> {"id": N, "driver": "animation", "identity", "runtime", "schema", "edges", "removed"}
 {"id": N, "op": "initial"}                     -> {"id": N, "states": [STATE, ...]}
 {"id": N, "op": "transitions", "state": STATE} -> {"id": N, "transitions": [LABELLED, ...]}
 {"id": N, "op": "transitions", "state": STATE,
@@ -648,10 +633,8 @@ answering the user's table of a channel named and `m.Inputs` of any
 other, and a chooser answering the user's table of an edge named and
 `ChooserOf(m)` of any other, so the model is given no source missing.
 
-A request that fails is answered `{"id": N, "error": MESSAGE}`, with
-`"code": "unbounded"` when the part answered `ErrUnbounded` (Python:
-`Unbounded`); `model.Remote` gives that answer back as `ErrUnbounded`
-(`Unbounded`), any other as an error of its message.
+A request that fails is answered `{"id": N, "error": MESSAGE}`;
+`model.Remote` gives it back as an error of its message.
 Each request
 runs with a context (Go) or stop token (Python) that `cancel` ends.
 
@@ -685,79 +668,117 @@ function of a model.
 
 ### Differential test
 
-A proof glue's definitions are tested against a glue of a programming
-language by comparing two models of the same diagram: the program model,
-the `emit` of the evaluation glue, and the proof model, the `emit` of the
-proof glue, its definitions made a program by the prover (Isabelle's code
-export, Lean's compiler) answering the model protocol, read through
-`model.Remote`. `cmd/difftest` runs `difftest.Run` over the two.
+Two models of one diagram are tested against each other by a driver
+combinator, the differential test: a driver of no language, which runs
+two drivers of models, each a process of its own, and compares their
+answers. Neither model need be a prover's: a model whose posts are
+next-state functions (an enumerator) and a model whose posts are
+predicates (a judge) are tested alike, whatever their languages. A
+representation of a diagram (docs/REPRESENTATIONS.md) is tested against
+another by emitting the model of each, as `csdfswitch -representation`
+prints it.
 
-The program model samples and the proof model does not. The driver
-explores the states the program model reaches breadth first, with the
-program model's own sources, and at each reached state s checks:
+A model is driven in the test by one of two drivers:
 
-- **(a) agreement on the sample**: with the program model's sources given
-  to both, the transitions are equal:
-  `proof.LabelledTransitions(s, Own(program))` =
-  `program.LabelledTransitions(s, Own(program))`; and
-  `proof.Broken(s)` = `program.Broken(s)`; at the start, the initial
-  states are equal.
-- **(b) inclusion**: `program.LabelledTransitions(s, Own(program))` ⊆
-  `proof.LabelledTransitions(s, Own(proof))`, the proof model with its own
-  unsampled sources.
+- an **enumerator** is the animation (Drivers, The animation): it gives
+  the initial states, the input tuples of a channel at a state, and the
+  transitions of a state with the sources it is given;
+- a **judge** answers whether a state, a transition or an input tuple is
+  a member of the model: of its initial states, of its relation of
+  transitions, of the states an end edge leaves, of the tuples its input
+  function admits at a state. It enumerates nothing, so a model whose
+  types are infinite, a prover's among them, is a judge as written.
+  Every enumerator has a judge as well: a transition `(s, e, s')` is a
+  member when the transitions of s, with the sources holding the values
+  of e and those s' gives the names the step leaves open, hold it. The
+  emitted module of every language provides one (`cmd/judge`); a proof
+  glue's module provides a judge alone.
 
-A proof model's own sources are unsampled: its `Inputs` answers every
-tuple the input function's definition admits, and its `Values` every
-value of a type, so `ChooserOf(proof)` chooses among all of them. They
-are enumerated only of a finite type or of a set given as a list
-(`set xs`); of anything else (a type with infinitely many values, a set
-given by a predicate) the proof model answers `model.ErrUnbounded`. A
-Lean model follows the same rule.
+The test has two modes, named by `--mode`:
 
-The differential test, not the model, degrades (b), one channel or one
-edge at a time, never the whole state. At a state s it builds the
-sources (b) gives the proof model:
+- **eq**, an enumerator against an enumerator, two models of next-state
+  functions: the initial states are equal, and at each state the left
+  model reaches, the input tuples of each channel are equal, and the
+  transitions are equal with the left model's sources given to both,
+  the end edges' `✓` among them;
+- **subset**, an enumerator against a judge, a model of next-state
+  functions against a model of predicates: every initial state, every
+  transition, every state an end edge leaves and every input tuple the
+  enumerator gives at a state it reaches is a member by the judge.
 
-- per channel with received fields, it asks `proof.Inputs(s, c)`; where
-  that answers `ErrUnbounded`, the inputter answers the program model's
-  `program.Inputs(s, c)` instead;
-- per edge with chosen names, it asks `ChooserOf(proof)(s, e)`; where
-  that answers `ErrUnbounded`, the chooser answers the program model's
-  `ChooserOf(program)(s, e)` instead;
+Neither mode compares `Broken`: the invariants are of the checks data,
+not of the diagram's clauses, and the model of csdfir holds no checks
+(#665). Two models whose diagram differs but in its clauses share the
+checks data.
 
-and gives those `Sources`, every table filled, to
-`proof.LabelledTransitions`. An edge whose channel or choice fell back
-is so checked within the samples, which (a) already implies, the rest
-left to the proof; every other edge is checked as written. No part takes
-a missing source to mean the model's own: a `Sources` is complete.
+Subset is soundness: what the enumerator does, the predicate allows,
+`(e, x') ∈ post-func x ⟹ post e x x'` of each edge. Its converse is not
+tested: a next-state function may choose some of the values a predicate
+allows, as an implementation narrows a specification, and a predicate's
+set may be infinite where the enumerator gives a list. So a finding of
+a bounded model checker or an animation over the enumerator is a run of
+the judge's model too, while a property proved of the judge's model is
+not shown by the enumerator to be reachable. Judges are not tested
+against each other: a judge enumerates nothing to compare.
 
-Values cross by the mapping of docs/GLUE_CAPABILITIES.md, Differential
-test, one to one onto the constructors of the skeleton's `val`: an
-integer to `ValInt`, a truth value to `ValBool`, a float to `ValFloat`
-(its sign, odd significand and exponent canonical), a string to
-`ValString`, a tuple to `ValArray`, a map of string keys to `ValDict`
-(its keys sorted, each once). A set, an instance and a map of keys other
-than strings have no constructor: the differential test refuses a
-diagram whose states or events hold one, naming the value's type.
+The test explores the states the left model, an enumerator, reaches
+breadth first (`--max-states`, `--jobs`, as cliflag gives them), asking
+the right model of each, and stops at the first state where the two
+disagree, reporting the initial state, transition or tuple only one
+model has, and the trace to it, the edge of each named by its index. It
+first refuses two models whose diagrams differ but for their clauses:
+the signature (`bmcir.Signature`) and the edges, each its index,
+source, target and event, are equal, the first that differs named.
 
-**An Isabelle proof model.** Isabelle's `export_code` exports `fun`,
-`primrec` and `datatype` over executable types; it does not export,
-without further code equations or a refinement, a constant with no
-definition, `SOME` and `THE`, a quantifier over an infinite type, or a
-set comprehension other than a list. CSP-Prover's types of processes are
-not expected to be executable, so what is exported is the transition
-relation of the diagram over `val` (its initial states, inputter,
-chooser and transitioner as functions), not CSP-Prover's semantics of
-processes. It is exported to SML and run by Poly/ML or MLton, not inside
-Isabelle: `isabelle ML_process` passes no standard input through and
-starts its heap of HOL in seconds, too slow for a model's process. A main
-of SML around the exported code answers the model protocol, and every
-driver reads it through `model.Remote`. Whether a skeleton and DEFS of
-today export so is to be shown first on one small diagram (Open
-questions).
+Values cross in the wire form, as every message of the model protocol
+does (Values, states and events across languages): the types a model's
+state holds encode their values to it and decode them from it, which
+the animation and the judge require of every model, a prover's among
+them, and two values are equal when their wire forms are.
 
-The first state where (a) or (b) fails is reported with the transitions
-only one model has, and the trace to it.
+**The judge** answers over its standard streams, a message per line, a
+batch of the test's at a time:
+
+```
+{"id": N, "op": "hello"}                                -> {"id": N, "driver": "judge", "identity", "runtime", "schema", "edges"}
+{"id": N, "op": "initial", "state": STATE}              -> {"id": N, "member": BOOL}
+{"id": N, "op": "transition", "state": STATE, "transition": LABELLED}
+                                                        -> {"id": N, "member": BOOL}
+{"id": N, "op": "end", "state": STATE}                  -> {"id": N, "member": BOOL}
+{"id": N, "op": "inputs", "state": STATE, "channel": C, "tuple": [VALUE, ...]}
+                                                        -> {"id": N, "member": BOOL}
+```
+
+A failed request is answered as the animation answers one. The
+animation's `hello` answers `"driver": "animation"`; `csdfdifftest`
+asks `hello` of both drivers first and refuses, with exit 2, a driver
+whose `driver` is not the one its mode takes at that side. A main
+refuses with exit 2 an option it does not take, as every main; it takes
+none.
+
+**A prover's judge.** A proof glue's `emit` writes the membership of
+`Init`, `T` and `Ends` and of the input functions' sets as functions to
+truth values its prover runs: Isabelle's exported to SML by its code
+generator and run by Poly/ML or MLton, Lean's compiled. So the DEFS of a
+proof glue define a type, a guard and a post as functions deciding
+membership, from which the sets of docs/PROOF_MODEL.md are built, and a
+main around them answers the judge's protocol. What a prover cannot
+decide (a quantifier over an infinite type, a choice) is refused by
+`emit`, naming it, as an unhandled shape is.
+
+When the enumerator and the judge are of one language, the language
+of a prover, soundness is a theorem rather than a test: the proof glue's
+`obligation` states it, over every value rather than a sample
+(docs/PROOF_MODEL.md, Obligations).
+
+Rationale. Consistency: the test is a driver as any other, composed of
+the drivers a model has already (the animation and the judge) rather
+than a second interface of the model, and any two models are tested
+alike, whatever language each is of. A prover gives a judge, the
+membership its definitions decide, and no enumeration it would have
+for the test alone. Maintainability: one combinator, written once,
+outside every language's package. Functionality: a Python model of
+predicates tests a Go model as Isabelle's does.
 
 This replaces asking an evaluation glue of one clause at a time. Once
 csdfirbmc's Python walk is replaced by Python's compiled `emit`, no tool
@@ -776,10 +797,11 @@ excludes it, in either of two ways:
   code), in Isabelle/ML, or exported by Isabelle's code generator to SML,
   OCaml, Haskell or Scala, is a program with a main answering the model
   protocol on its standard streams. Every driver of this repository reads
-  it through `model.Remote`; the differential test does so already. Such
-  a model gives every part of `Model`: `Identity` computed as `emit`
-  computes it or unique to the model (The model), `Schema`, `Values` and
-  `Inputs` (or `ErrUnbounded`, Differential test), and the rest.
+  it through `model.Remote`. Such a model gives every part of `Model`:
+  `Identity` computed as `emit` computes it or unique to the model (The
+  model), `Schema`, `Values`, `Inputs` and the rest, each a finite list,
+  so a model of a prover's infinite types is a judge only (Differential
+  test).
 - **A driver of its own.** A driver written in Lean, OCaml, Haskell or
   SML is a driver as any other (Drivers in docs/GLUE_COMMANDS.md): the
   conformance suite holds of it. It provides:
@@ -796,8 +818,8 @@ excludes it, in either of two ways:
 What each language has of these libraries is in Appendix A.
 
 For Isabelle the target is decided: code exported to SML, run by Poly/ML
-or MLton and read through `model.Remote` (Differential test, An Isabelle
-proof model). No driver of Isabelle is written now; one in SML, catching
+or MLton behind the judge's main (Differential test, A prover's judge).
+No driver of Isabelle is written now; one in SML, catching
 signals by Poly/ML's `Signal.signal`, stays possible.
 
 The encoding of a dump has a library in each of these languages
@@ -941,11 +963,11 @@ walk, so a user extends a walk without starting again.
 Open questions
 --------------
 
-1. A spike, before the differential test is built: export one small
-   diagram's transition relation over `val` to SML (Differential test,
-   An Isabelle proof model), run it with Poly/ML or MLton behind a main
-   answering the model protocol, and find which definitions of the
-   skeleton and DEFS of today need code equations or a refinement.
+1. A spike, before a prover's judge is built: export one small
+   diagram's membership of `Init`, `T` and `Ends` to SML (Differential
+   test, A prover's judge), run it with Poly/ML or MLton behind the
+   judge's main, and find which definitions of the proof model and
+   DEFS need code equations; and compile the same of Lean.
 
 Revisions
 ---------
@@ -1016,13 +1038,9 @@ docs/GLUE_CAPABILITIES.md:
   glues of natural language provide `emit`.
 - :310-361, Differential test: the comparison of a guard, a post, a
   function and a type by `guard`, `post`, `apply` and TYPES of an
-  evaluation glue against `value` and `#eval` is replaced by comparing two
-  models (Differential test); its mapping of values onto `val` is kept,
-  and a set, an instance and a map of non-string keys are refused. The
-  test is `cmd/difftest` of the program model's module, `--proof CMD`
-  the command line of the proof model answering the model protocol,
-  with `--max-states` and `--jobs` as cliflag gives them; its
-  usage and README say so.
+  evaluation glue against `value` and `#eval`, and its mapping of values
+  onto `val`, are replaced by the driver combinator `csdfdifftest`
+  (Differential test).
 
 docs/GO_GLUE.md:
 
@@ -1163,9 +1181,10 @@ Implementation order
    its own builds removed.
 7. The stubs ahead of time; then the oracle, `Validate`, `Memo`, the
    annex of answers and `--forget-answers`.
-8. The differential test of two models, after the spike (Open
-   question 1); then
-   the evaluation requests removed.
+8. The differential test: the judge of every emitted module and
+   `csdfdifftest` in both modes, Go against Go first; a prover's judge
+   after the spike (Open question 1); then the evaluation requests
+   removed.
 
 
 Consequences
