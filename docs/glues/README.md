@@ -429,10 +429,11 @@ user's definition: `atom_Waste_0 v = Waste v`. A name defined by DEFS is
 the user's; a name of the skeleton is the tool's, under the prefix
 `csdf_` (`csdf_atom_`, `csdf_fn_`, `csdf_type_`, `csdf_state_`,
 `csdf_field_`, `csdf_v_`, and the `csdf_*` predicates), spelt by the obligation tools, and DEFS defines no name beginning
-`csdf_`. The value type and the builtins keep their names (`val`, `Val`,
-and the others the base theory defines): they are reserved, DEFS uses them
-and defines none of them; `Csdf_Value` and `CsdfValue` are reserved as
-names of theories. So the two never meet. A function or type `define`
+`csdf_`. Today's obligation tools also reserve the value type and the
+builtins of their base theory (`val`, `Val`, and the others it defines),
+which DEFS uses and defines none of, and `Csdf_Value` and `CsdfValue` as
+names of theories; that is a rule of those tools, not of the glue
+contract (#512). So the two never meet. A function or type `define`
 leaves undefined stays declared under its `TODO(csdf)` marker.
 
 Rationale. Consistency: DEFS of every glue is a file of its language as
