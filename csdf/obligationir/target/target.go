@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irjson"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 )
 
 type Name string
@@ -131,7 +132,7 @@ func leanLayout(module string, csp bool) layout {
 	return layout{base: lean.BaseModule, baseText: lean.Base(), ext: ".lean", obligation: module, noun: "module", name: leanModuleName,
 		build: func(imports []string) (string, string) {
 			roots := append(append([]string{lean.BaseModule}, imports...), module)
-			return "lakefile.toml", lean.Lakefile(roots, csp)
+			return "lakefile.toml", proofmodel.Lakefile(roots, csp)
 		}}
 }
 

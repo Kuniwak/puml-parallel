@@ -1,4 +1,4 @@
-package lean
+package proofmodel
 
 import (
 	"strconv"
