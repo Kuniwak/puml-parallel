@@ -479,7 +479,10 @@ type AppDoc struct {
 }
 
 // MarshalJSON writes f with its kind.
-func (f FormulaDoc) MarshalJSON() ([]byte, error) {
+func (f FormulaDoc) MarshalJSON() ([]byte, error) { return marshalTagged("conjunct", f.variants()) }
+
+// variants are the kinds of conjunct f may be, the one it is set.
+func (f FormulaDoc) variants() []variant {
 	variants := []variant{
 		{"atom", f.Atom != nil, f.Atom}, {"builtin", f.Builtin != nil, f.Builtin}, {"exists", f.Exists != nil, f.Exists},
 		{"any_value", f.AnyValue != nil, f.AnyValue},
@@ -487,7 +490,7 @@ func (f FormulaDoc) MarshalJSON() ([]byte, error) {
 	for _, op := range clause.PromoteOps {
 		variants = append(variants, variant{string(op), f.isPromote(op), f.Promote})
 	}
-	return marshalTagged("conjunct", variants)
+	return variants
 }
 
 // isPromote says whether f is the next-state term op.
@@ -529,11 +532,47 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 }
 
 // MarshalJSON writes t with its kind.
-func (t TermDoc) MarshalJSON() ([]byte, error) {
-	return marshalTagged("term", []variant{
+func (t TermDoc) MarshalJSON() ([]byte, error) { return marshalTagged("term", t.variants()) }
+
+// TermKind is the kind the diagram JSON writes t of ("free", "lit", ...).
+func TermKind(t clause.Term) string { return kindOf(termDoc(t).variants()) }
+
+// FormulaKind is the kind the diagram JSON writes the conjunct f of
+// ("atom", "builtin", "any_value", ...), "" for a formula that is no
+// conjunct.
+func FormulaKind(f clause.Formula) string {
+	var d FormulaDoc
+	switch f := f.(type) {
+	case clause.Atom:
+		d.Atom = &AtomDoc{}
+	case clause.Builtin:
+		d.Builtin = &BuiltinDoc{}
+	case clause.Exists:
+		d.Exists = &ExistsDoc{}
+	case clause.AnyValue:
+		d.AnyValue = &AnyValueDoc{}
+	case clause.Promote:
+		d.Promote = &PromoteDoc{Op: f.Op}
+	}
+	return kindOf(d.variants())
+}
+
+// kindOf is the kind of the variant set, "" when none is.
+func kindOf(variants []variant) string {
+	for _, v := range variants {
+		if v.set {
+			return v.kind
+		}
+	}
+	return ""
+}
+
+// variants are the kinds of term t may be, the one it is set.
+func (t TermDoc) variants() []variant {
+	return []variant{
 		{"free", t.Free != nil, t.Free}, {"bound", t.Bound != nil, t.Bound}, {"index", t.Index != nil, t.Index},
 		{"field", t.Field != nil, t.Field}, {"app", t.App != nil, t.App}, {"lit", t.Lit != nil, t.Lit},
-	})
+	}
 }
 
 // UnmarshalJSON reads a term of the kind it names, with the fields of that

@@ -5,7 +5,7 @@
 signature CSDF_PROTOCOL =
 sig
   type session
-  val session: Csdf_Markers.construct list -> (string * string) list -> session
+  val session: Csdf_Markers.construct list -> (string * string) list -> (string * string) list -> session
   val answer: session -> string -> session * string
 end;
 
@@ -17,11 +17,13 @@ open Csdf_Json;
 val protocol = 3;
 val language = "isabelle";
 
-(* A session: the construct table, the files of DEFS by their names, and
-   whether hello has been answered. *)
-type session = {constructs: Csdf_Markers.construct list, files: (string * string) list, greeted: bool};
+(* A session: the construct table, the files of DEFS and those of the base
+   library of the model (csdf/proofmodel) by their names, and whether
+   hello has been answered. *)
+type session = {constructs: Csdf_Markers.construct list, files: (string * string) list,
+  library: (string * string) list, greeted: bool};
 
-fun session constructs files = {constructs = constructs, files = files, greeted = false};
+fun session constructs files library = {constructs = constructs, files = files, library = library, greeted = false};
 
 (* A request the glue refuses: its message, said after "malformed request: ". *)
 exception Malformed of string;
@@ -116,13 +118,13 @@ fun define r =
     end);
 
 fun hello () =
-  Dict [("language", Str language), ("protocol", Int protocol), ("provides", List [Str "proof", Str "rendering"]),
+  Dict [("language", Str language), ("protocol", Int protocol), ("provides", List [Str "proof", Str "rendering", Str "emit"]),
     ("markers", Str "2"), ("reads", List [Str "1", Str "2"]), ("supports", List [Str "lift"])];
 
 fun handle_request (s: session) r =
   let val op_ = the_default Null (get r "op") in
     if equal (op_, Str "hello") then
-      if equal (the_default Null (get r "protocol"), Int protocol) then ({constructs = #constructs s, files = #files s, greeted = true}, hello ())
+      if equal (the_default Null (get r "protocol"), Int protocol) then ({constructs = #constructs s, files = #files s, library = #library s, greeted = true}, hello ())
       else (s, error ("this glue speaks protocol " ^ string_of_int protocol ^ ", not " ^
         (case get r "protocol" of SOME v => repr v | NONE => "1")))
     else if not (#greeted s) then (s, error "say hello first: the protocol is agreed on by hello")
@@ -131,6 +133,10 @@ fun handle_request (s: session) r =
         (case op_ of
           Str "define" => define r
         | Str "defs" => Dict [("files", Dict (map (fn (name, text) => (name, Str text)) (#files s)))]
+        | Str "emit" =>
+            (Dict [("files", Dict (map (fn (name, text) => (name, Str text))
+              (Csdf_Emit.emit (#library s) (map fst (#files s)) (field r "diagram") (field r "checks"))))]
+              handle Csdf_Emit.Refused msg => error msg)
         | Str "lift" =>
             let val atom = field r "atom" in
               (lift_answer (Csdf_Markers.lift (context ()) (#constructs s) atom)
