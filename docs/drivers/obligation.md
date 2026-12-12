@@ -2,8 +2,8 @@ Obligation
 ==========
 
 Writes a proof obligation over a proof glue's model: the theorem stated
-over the binding's initial states and transition relation, with the
-build files the prover's own tool reads.
+over the binding's initial states, transitions, termination ↓ and
+inputs, with the build files the prover's own tool reads.
 
 
 Outputs it reads

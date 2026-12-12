@@ -46,7 +46,7 @@ provides:
 | Service | Requests |
 |---|---|
 | `evaluation` | `guard`, `post` (Evaluation) |
-| `rendering` | `render`, and `lift` of every marker |
+| `rendering` | `render`; and `lift`, which it supports (Rendering constructs) |
 | `emit` | `emit` |
 
 A glue says what it provides and supports in its answer to hello:
@@ -102,6 +102,10 @@ It may support these, each listed in `supports`:
 | `{"op": "invariants", "envs": [BINDING, ...]}` | `{"results": [[NAME, ...], ...]}`: per binding of a state, the invariants it breaks, in order |
 | `{"op": "symmetric", "atom": ATOM, "params": [INDEX, ...], "maps": [INDEX, ...], "groups": [[ID, ...], ...]}` | `{"symmetric": true}` or `{"symmetric": false, "why": MESSAGE}`: whether the atom tells apart two IDs of a group, which the arguments `params` range over and the arguments `maps` are keyed by |
 | `{"op": "module_symmetric", "names": [NAME, ...], "maps": [NAME, ...], "groups": [[ID, ...], ...]}` | as `symmetric`, of the checks code |
+| `checks` | the checks code (The checks request) |
+| `lint`, `lint_function` | whether an atom is of the glue's language (Lint) |
+| `lift`, `term` | the form of an atom and the value of a term (Lifting atoms) |
+| `boundaries` | the truth structure of a guard (Boundaries) |
 
 FUNCTION is an atom's function, its text with each hole written `$_N`.
 A BINDING is `{NAME: VALUE, ...}`: the ghosts and the state's
@@ -127,7 +131,6 @@ refused with exit 2.
 - A glue whose hello reports a language other than the one it was given
   for is refused with exit 2, naming both; so is one that fails before
   it answers hello, naming its command line.
-- A proof glue has no default glue.
 
 No tool knows a language by name; it knows the protocol.
 
@@ -194,11 +197,12 @@ Glue settings
 
 A glue's settings are its own, given in its command line, never
 environment variables: a variable would seem to act on a glue given
-otherwise, which does not read it. What the PATH chooses, such as the
-interpreter or compiler a glue runs, takes no setting. The one
+otherwise, which does not read it. The interpreter or compiler a glue
+runs is such a setting, an option of the glue (`--python`, `--go`). The one
 environment variable a tool or a glue reads is `CSDF_CACHE`: the root
 under which every command keeping a cache keeps it, in a directory named
 after the command, by default the user's cache directory.
+
 
 Definitions
 -----------
@@ -206,7 +210,7 @@ Definitions
 Every glue is run as
 
 ```
-csdfglue-NAME [DEFS...]
+csdfglue-NAME [OPTION...] [DEFS...]
 ```
 
 DEFS being files in the glue's language, written by the user, that the
@@ -219,9 +223,10 @@ or saying it read none. A glue providing no service that reads
 definitions refuses any DEFS.
 
 A glue reading definitions has a file of its convention, named in its
-help, such as `csdf-defs.py` or `CsdfDefs.thy`. A glue never reads that
-file by itself: its DEFS are the files given as its arguments, and a
-glue started with no argument has none.
+help, such as `csdf-defs.py` or `CsdfDefs.thy`, which a tool asks it by
+`--convention`. A glue never reads that file by itself: its DEFS are the
+files given as its arguments, and a glue started with no argument has
+none.
 
 Rationale. A glue runs no definitions the user did not name to it, so
 no tool starting a glue can run a checkout's code unseen, and no consent
@@ -235,8 +240,8 @@ Proof definitions
 
 A proof glue's `emit` writes the model's binding in the prover's
 language (docs/MODEL.md, One model): a theory or module holding the
-initial states as a set and the transitions as a relation, and, with
-them, its definitions and DEFS. That theory is the binding; a driver
+initial states, the transitions, termination ↓ and the inputs as sets
+and relations, and, with them, its definitions and DEFS. That theory is the binding; a driver
 reading it asks the glue nothing more.
 
 - DEFS of a proof glue is a theory or module of its own, imports
@@ -346,10 +351,12 @@ them back (docs/NO_BUILTIN_SYNTAX.md):
 -> {"atom": ATOM}
 ```
 
-`primed` says, per argument of the form, whether it is a value after the
-step; the glue copies it into the ATOM it answers. A glue providing
-`rendering` answers `lift` of every atom whose text is a marker, or a
-conjunction of markers and other atoms, and lists `lift` in `supports`.
+FORM is a construct as Lifting atoms writes it; how a glue spells it as
+a marker is the glue's own, which no tool reads. `primed` says, per
+argument of the form, whether it is a value after the step; the glue
+copies it into the ATOM it answers. A glue providing `rendering` lists
+`lift` in `supports` and answers it of every atom whose text is a marker,
+or a conjunction of markers and other atoms.
 
 
 Lifting atoms
@@ -553,8 +560,7 @@ answer. It wraps a glue command and is a glue of the wrapped glue's
 language, answering hello with that glue's language and services; it is
 not named `csdfglue-NAME` and is never a default glue. It serves the
 protocol of the glue it runs, or relays each request to a URL where a
-backend is hosted. Authentication and CORS are its own settings; no tool
-and no other glue knows of them.
+backend is hosted.
 
 
 Versioning
