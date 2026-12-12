@@ -2,8 +2,9 @@ The proof model
 ===============
 
 Status: decided (2026-12-10, #529).
-Implemented: the base libraries (csdf/proofmodel) and the reference
-glue's `emit` of step 2. The rest is planned and lands in the steps of
+Implemented: the base libraries (csdf/proofmodel), the reference
+glue's `emit` of step 2, the Isabelle glue's of step 3 and the Lean
+glue's of step 4. The rest is planned and lands in the steps of
 Implementation order; the obligation tools work as README.md and
 docs/GLUE_COMMANDS.md (Proof definitions) describe until then. This is a
 design record.

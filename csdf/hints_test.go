@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -66,6 +67,27 @@ func TestPlainBindsTheHintLinesToTheEdgeRightAfterTheirRun(t *testing.T) {
 	}
 }
 
+// A state variable of a hint may be a field of an instance, m.v, as
+// promotion names it (docs/NEXT_STATE_FUNCTIONS.md, Hints under
+// promotion); a hole stays a name.
+func TestPlainReadsAHintedFieldOfAnInstance(t *testing.T) {
+	// Execute
+	d, err := parseAccepting(hinted("' CSDF-HINT-UNCHANGED stocks.n\n' CSDF-HINT-COPIES M.stocks.n ← stocks.m\n' CSDF-HINT-READS stocks.k: $x\n"))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Hints{
+		Unchanged: []Var{"stocks.n"}, UnchangedLine: 9,
+		Copies: []Copy{{To: "M.stocks.n", From: "stocks.m"}}, CopiesLine: 10,
+		Reads: []Read{{Key: "stocks.k", Holes: []Var{"x"}}}, ReadsLine: 11,
+	}
+	if diff := cmp.Diff(want, d.Edges[0].Hints); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
+
 func TestPlainRefusesHintLinesItCannotBind(t *testing.T) {
 	cases := map[string]struct{ source, want string }{
 		"a run followed by a blank line": {
@@ -120,6 +142,14 @@ func TestPlainRefusesHintLinesItCannotBind(t *testing.T) {
 			source: hinted("' CSDF-HINT-READS $total\n"),
 			want:   "the CSDF-HINT-READS line at line 9: \"$total\" is no key k: $x …",
 		},
+		"a field of no instance": {
+			source: hinted("' CSDF-HINT-UNCHANGED stocks.\n"),
+			want:   "the CSDF-HINT-UNCHANGED line at line 9: \"\" is not an identifier",
+		},
+		"a hole that is a field": {
+			source: hinted("' CSDF-HINT-READS total: $stocks.n\n"),
+			want:   "the CSDF-HINT-READS line at line 9: \"stocks.n\" is not an identifier",
+		},
 		"a hole with no $": {
 			source: hinted("' CSDF-HINT-READS total: last\n"),
 			want:   "the CSDF-HINT-READS line at line 9: \"last\" is no hole $x",
@@ -155,5 +185,64 @@ func TestEdgeHintsReadsBackTheHintsWritten(t *testing.T) {
 	}
 	if diff := cmp.Diff(want, d.Edges[0].Hints); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
+
+func TestParseHintVarReadsANameOrAFieldOfAnInstance(t *testing.T) {
+	cases := map[string]struct{ given, want, wantErr string }{
+		"a name":             {given: "n", want: "n"},
+		"a field":            {given: "cs.n", want: "cs.n"},
+		"a field of a field": {given: "M.cs.n", want: "M.cs.n"},
+		"an empty field":     {given: "cs.", wantErr: `"" is not an identifier`},
+		"an empty map":       {given: ".n", wantErr: `"" is not an identifier`},
+		"no name":            {given: "a b", wantErr: `"a b" is not an identifier`},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := ParseHintVar(c.given)
+
+			// Assert
+			if c.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+					t.Errorf("error = %v, want it to contain %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil || string(got) != c.want {
+				t.Errorf("ParseHintVar(%q) = %q, %v; want %q", c.given, got, err, c.want)
+			}
+		})
+	}
+}
+
+func TestHintsRenamedRenamesEachStateVariableAndKeepsTheHoles(t *testing.T) {
+	h := Hints{Unchanged: []Var{"n"}, UnchangedLine: 3, Copies: []Copy{{To: "n", From: "m"}}, CopiesLine: 4, Reads: []Read{{Key: "k", Holes: []Var{"n"}}}, ReadsLine: 5}
+	up := func(v Var) (Var, error) { return "x" + v, nil }
+
+	// Execute
+	got, err := h.Renamed(up)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Hints{Unchanged: []Var{"xn"}, UnchangedLine: 3, Copies: []Copy{{To: "xn", From: "xm"}}, CopiesLine: 4, Reads: []Read{{Key: "xk", Holes: []Var{"n"}}}, ReadsLine: 5}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
+
+func TestHintsRenamedFailsWithTheFirstRefusal(t *testing.T) {
+	h := Hints{Unchanged: []Var{"n"}, UnchangedLine: 3, Reads: []Read{{Key: "k"}}, ReadsLine: 4}
+	refuse := func(v Var) (Var, error) { return "", fmt.Errorf("no %s", v) }
+
+	// Execute
+	_, err := h.Renamed(refuse)
+
+	// Assert
+	want := "the CSDF-HINT-UNCHANGED line at line 3: no n"
+	if err == nil || err.Error() != want {
+		t.Errorf("error = %v, want %q", err, want)
 	}
 }

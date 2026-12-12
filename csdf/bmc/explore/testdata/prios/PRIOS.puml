@@ -1,4 +1,5 @@
 @startuml PRIOS
+' CSDF-LANGUAGE python 2
 ' An input function, Jobs of prios_checks.py, gives the job of a start
 ' from the state before it and, for its priority, each value of the type
 ' Prio (type_values); the lane, which it does not give, ranges over its
@@ -8,9 +9,9 @@ state "idle" as idle
 idle : n ; N
 idle : load ; N
 
-[*] --> idle : $n' == 0 ∧ $load' == 0
+[*] --> idle : $n' == 0 and $load' == 0
 
-idle --> idle : start?job?prio?lane ; $job > $n and $lane != "c" ; $n' == $job ∧ $load' == $load + $prio
+idle --> idle : start?job?prio?lane ; $job > $n and $lane != "c" ; $n' == $job and $load' == $load + $prio
 note as channels
   channel start : N.Prio.Lane
 end note

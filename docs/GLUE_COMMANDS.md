@@ -187,7 +187,7 @@ skipped and the lookup goes on with the next entry, so a diagram starts
 only a `csdfglue-*` the user installed. That glue never reads the file
 of its convention by itself (Definitions), so a checkout from elsewhere
 runs none of its definitions by starting a default glue.
-`csdfiremit`, for `emit` and `build` alone, names the file of the
+`csdfiremit`, for `emit`, names the file of the
 convention to the glue as DEFS, which the glue carries into the package
 without running it; the user's own `go build` and the model built run
 it, as `make` in a checkout does (docs/COMPILED_MODEL.md, The generated
@@ -215,8 +215,8 @@ records it:
 |---|---|---|---|
 | `csdfglue-python` | `python` | evaluation, rendering, checks | yes |
 | `csdfglue-go` | `go` | evaluation, rendering, checks, emit | yes |
-| `csdfglue-isabelle` | `isabelle` | proof, rendering | no |
-| `csdfglue-lean` | `lean` | proof, rendering | yes |
+| `csdfglue-isabelle` | `isabelle` | proof, rendering, emit | no |
+| `csdfglue-lean` | `lean` | proof, rendering, emit | yes |
 | `csdfglue-ja` | `ja` | rendering | yes |
 | `csdfglue-en` | `en` | rendering | yes |
 
@@ -294,9 +294,8 @@ csdf/compile does (docs/GO_GLUE.md, Compilation), and keeps the
 result under `$CSDF_CACHE/csdfglue-go`; the tools neither build nor cache
 anything of a glue.
 
-This holds: a glue's `build` makes the default build of a model, and
-otherwise the user builds it (docs/COMPILED_MODEL.md, The generated
-package).
+This holds: the user builds a model (docs/COMPILED_MODEL.md, The
+generated package).
 
 A glue may answer through a language model, such as a natural-language
 glue backed by an `llm` command evaluating prose atoms to animate a
@@ -350,8 +349,8 @@ no DEFS. Below, "without DEFS" means a glue given no DEFS.
 
 Every `csdfglue-NAME` takes `--convention`, printing the name of the
 file of its convention, or nothing when it has none, and exiting 0,
-serving nothing and loading no file. `csdfiremit`, for `emit` and
-`build` alone and only when the command line of `-evaluator` is a
+serving nothing and loading no file. `csdfiremit`, for `emit`, and only
+when the command line of `-evaluator` is a
 command's name with no argument, asks it, and names the file found in
 the current directory to the glue as DEFS; a glue refusing
 `--convention` as unknown has, to csdfiremit, no file of the convention
@@ -721,9 +720,10 @@ program running it:
 ```
 
 A proof glue provides `emit` too, answering the model theory or module
-(docs/PROOF_MODEL.md, The model): csdfglue-isabelle-noprover and
-csdfglue-lean-noprover do, for the shapes of its step 2, and refuse the
-others by name; csdfglue-isabelle and csdfglue-lean are planned to.
+(docs/PROOF_MODEL.md, The model): csdfglue-isabelle-noprover,
+csdfglue-lean-noprover, csdfglue-isabelle and csdfglue-lean do, for the
+shapes of its step 2, and refuse the others by name, csdfglue-isabelle and
+csdfglue-lean answering as their reference glue does, byte for byte.
 
 The glue writes source only; the user builds it with the language's own
 tools, outside puml-parallel, and runs it. The model is read by a driver,
@@ -731,9 +731,8 @@ a native package of the language that explores the model and prints
 csdfirbmc's JSON report, taking csdfirbmc's options of the exploration. A
 state costs no request, and no tool knows the language.
 
-The glue writes source only, and the user builds it; a glue may also
-provide `build`, the default build of fixed toolchain and flags
-(docs/COMPILED_MODEL.md, The generated package).
+The glue writes source only, and the user builds it, with the toolchain
+and flags they choose (docs/COMPILED_MODEL.md, The generated package).
 
 The files are the model compiled into a native package of the language:
 the diagram's transitions (its edges, guards, posts, start and end
@@ -920,12 +919,11 @@ $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model printer.json checks.js
 $ (cd model && go build -o check .) && ./model/check
 ```
 
-From docs/COMPILED_MODEL.md the module has a main per driver, and
-`csdfiremit` also asks the default build or stubs ahead of time:
+From docs/COMPILED_MODEL.md the module has a main per driver, which the
+user builds; `csdfiremit` also asks for stubs ahead of time:
 
 ```console
 $ (cd model && go build -o bmc ./cmd/bmc) && ./model/bmc
-$ csdfiremit -evaluator 'csdfglue-go defs.go' --build bmc anim wasm -o model printer.json checks.json
 $ csdfiremit -evaluator csdfglue-ja --aot go -o model printer.json checks.json
 ```
 
@@ -1074,15 +1072,13 @@ How today's Go code meets this:
   takes none of csdfirbmc's options, `--max-states` and `--jobs`
   included: it explores no state space.
 
-### Web forms
+### Web pages
 
-No glue has a web form, and the protocol has no `web`. A page runs the
-model, not a glue: the user builds the animation driver of the emitted
+A page runs the model: the user builds the animation driver of the emitted
 model (docs/COMPILED_MODEL.md, Drivers) for the browser, as they choose
 (Go built with `GOOS=js GOARCH=wasm`, a Python model in Pyodide, or any
 other way), and csdfreplweb takes the built worker by `-model-worker
-DIR`; the page's worker answers the model protocol. How a model is built
-and where it runs is the user's to choose, not a glue's.
+DIR`; the page's worker answers the model protocol.
 The page stays files a static host such as GitHub Pages serves, with no
 server of the tool's.
 
@@ -1134,8 +1130,8 @@ A replacement `-evaluator LANG=CMD` is left out when CMD is
 DEFS (Default glues, Definitions). A `csdfglue-NAME` started with no
 argument has no DEFS, as the removed spelling: `-evaluator-go` read no
 definitions, and neither does `-evaluator go=csdfglue-go`; definitions
-are named, as `-evaluator 'go=csdfglue-go csdf-defs.go'`. `emit` and
-`build` through `csdfiremit` alone name `csdf-defs.go` to the glue as
+are named, as `-evaluator 'go=csdfglue-go csdf-defs.go'`. `emit`
+through `csdfiremit` names `csdf-defs.go` to the glue as
 DEFS when it is in the current directory (docs/COMPILED_MODEL.md, The
 generated package).
 
@@ -1242,7 +1238,7 @@ increments each a failing test first and one commit:
 8. The web page runs the model: the animation driver, which the user
    builds for the browser as they choose, given to csdfreplweb by
    `-model-worker DIR` (docs/COMPILED_MODEL.md), after the compiled
-   `emit` of step 6; no glue has a web form. Step 7 adds `--checkpoint`,
+   `emit` of step 6. Step 7 adds `--checkpoint`,
    `--checkpoint-every` and `--resume`.
 9. The special cases removed from the tools: one option set declaring
    the repeatable `-evaluator` and `-prover` shared by every tool, the
@@ -1275,8 +1271,8 @@ Consequences
   a language is added by shipping a command.
 - A run whose glues are on the PATH and that needs no definitions names
   no glue; naming one is needed for a glue of another command or for
-  definitions, which a glue reads only when named, `emit` and `build`
-  through `csdfiremit` aside.
+  definitions, which a glue reads only when named, `emit` through
+  `csdfiremit` aside.
 - A pipeline is predictable from its command line, the languages its
   diagrams record and the `csdfglue-*` commands on the PATH, not from
   its command line alone (Default glues).
@@ -1284,7 +1280,7 @@ Consequences
   CSDF from elsewhere runs a `csdfglue-*` installed on the PATH; the
   tool starts no command of another name, and the glue never reads the
   file of its convention by itself. `csdfiremit` names the file of the
-  convention to it for `emit` and `build`, which carry it into the
+  convention to it for `emit`, which carries it into the
   package unrun (docs/COMPILED_MODEL.md, The generated package).
 - A glue's settings are its own; a tool's usage lists none of them.
 - Every composition and every evaluation crosses a process boundary,
@@ -1308,7 +1304,7 @@ Consequences
   A model just in time is meant for the animation and small bounds
   (docs/COMPILED_MODEL.md, Constructors and the oracle).
 - A web page runs the worker of the model the user built, which
-  `-model-worker DIR` names; no glue runs in the page.
+  `-model-worker DIR` names.
 - **Security**: a backend served by csdfbridge-http evaluates the
   requests of any page that reaches it, with the user's DEFS; whom it
   answers is the bridge's authentication and CORS settings.

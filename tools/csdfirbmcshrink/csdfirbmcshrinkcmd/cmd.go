@@ -163,6 +163,9 @@ func run(opts *Options, inout *cli.ProcInout) (err error) {
 	if err != nil {
 		return fmt.Errorf("the standard input: %w", err)
 	}
+	if err := d.RequireLanguage(); err != nil {
+		return fmt.Errorf("the standard input: %w", err)
+	}
 	data, dataRaw, err := toolinput.ReadChecksDataRaw(opts.Checks)
 	if err != nil {
 		return err

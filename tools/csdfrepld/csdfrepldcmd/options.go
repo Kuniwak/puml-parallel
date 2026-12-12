@@ -51,8 +51,8 @@ Examples:
 
 With -checks and a glue, value prompts suggest the values the clauses admit,
 as csdfirbmc reads them, statevar -pick enters one, and values csdfirbmc does
-not admit are refused. Without -checks, values a builtin of the guard or
-the post (@eq, @ne, ...) is false of are refused; atoms are not evaluated.
+not admit are refused. Without -checks, values a construct of the guard
+or the post (eq, ne, ...) is false of are refused; atoms are not evaluated.
 `, repldsock.SocketEnv, repldsock.SocketName, repldsock.SocketName)
 		}
 

@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE go 2
 ' A map the start empties, a visible edge that receives a key, and a tau
 ' edge whose guard an ∃ of a type reads, under an assumption. The map is of
 ' a map type, and a memo of the type any constrains nothing.

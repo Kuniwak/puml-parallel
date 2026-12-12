@@ -858,11 +858,12 @@ func generatePromoted(t *testing.T, source string, includes map[string]string) (
 
 func TestTheStubsOfAnEdgeAPromotionMadeAreNamedAfterItsChannel(t *testing.T) {
 	src, err := generatePromoted(t, library, map[string]string{"MEMBER.puml": `@startuml MEMBER
+' CSDF-LANGUAGE go 2
 state "none" as memNone
 state "active" as memActive
 memActive : checkouts ; Nat
 [*] --> memNone
-memNone --> memActive : OPEN ; ; @eq(checkouts', 0)
+memNone --> memActive : OPEN ; ; csdfbuiltin.Eq($checkouts', csdfbuiltin.Int(0))
 memActive --> memNone : CLOSE ; $checkouts is none
 ' CSDF-POST-MODE predicate
 @enduml
@@ -878,11 +879,12 @@ memActive --> memNone : CLOSE ; $checkouts is none
 
 func TestAnEdgeAPromotionMadeIsSaidByWhereItsLocalEdgeWasDrawn(t *testing.T) {
 	_, err := generatePromoted(t, library, map[string]string{"MEMBER.puml": `@startuml MEMBER
+' CSDF-LANGUAGE go 2
 state "none" as memNone
 state "active" as memActive
 memActive : checkouts ; Nat
 [*] --> memNone
-memNone --> memActive : OPEN ; ; @ne(checkouts', 1)
+memNone --> memActive : OPEN ; ; csdfbuiltin.Ne($checkouts', csdfbuiltin.Int(1))
 ' CSDF-POST-MODE predicate
 @enduml
 `})
@@ -890,7 +892,7 @@ memNone --> memActive : OPEN ; ; @ne(checkouts', 1)
 	if err == nil {
 		t.Fatal("want an error, got none")
 	}
-	if want := "MEMBER.puml:L6: "; !strings.Contains(err.Error(), want) {
+	if want := "MEMBER.puml:L7: "; !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q in %q", want, err.Error())
 	}
 }

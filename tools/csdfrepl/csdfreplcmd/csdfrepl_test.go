@@ -216,7 +216,7 @@ s0 : count ; count
 state "Done" as s1
 s1 : result ; result
 [*] --> s0 : $count' = 0
-s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) ∧ $count >= 0 ; $result' is done
+s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) && $count >= 0 ; $result' is done
 note as channels
   channel insert : coin
 end note
@@ -474,8 +474,8 @@ func TestRunPrintsEachConjunctAGlueLiftsOnALineOfItsOwnWrittenBackAsTheDiagramSp
 state "Open" as s0
 s0 : m ; m
 s0 : k ; k
-[*] --> s0 : csdfbuiltin.Empty($m') ∧ csdfbuiltin.Eq($k', csdfbuiltin.Int(0))
-s0 --> s0 : put?x ; csdfbuiltin.Notin($m, $x) && csdfbuiltin.Ne($x, $k) ; csdfbuiltin.Update($m', $m, $x, csdfbuiltin.Int(1)) ∧ csdfbuiltin.Eq($k', $x)
+[*] --> s0 : csdfbuiltin.Empty($m') && csdfbuiltin.Eq($k', csdfbuiltin.Int(0))
+s0 --> s0 : put?x ; csdfbuiltin.Notin($m, $x) && csdfbuiltin.Ne($x, $k) ; csdfbuiltin.Update($m', $m, $x, csdfbuiltin.Int(1)) && csdfbuiltin.Eq($k', $x)
 note as channels
   channel put : x
 end note
@@ -757,7 +757,7 @@ func TestRunPrintsAConjunctAsItsGlueWroteItInPlaceOfItsSpell(t *testing.T) {
 
 func TestRunRefusesValuesNamingTheConjunctFalseByItsPlace(t *testing.T) {
 	// Setup
-	path := writeDiagram(t, "@startuml\nstate \"a\" as a\na : x ; Nat\na : y ; Nat\n[*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($y', csdfbuiltin.Int(0))\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\n@enduml\n")
+	path := writeDiagram(t, "@startuml\nstate \"a\" as a\na : x ; Nat\na : y ; Nat\n[*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0)) && csdfbuiltin.Eq($y', csdfbuiltin.Int(0))\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\n@enduml\n")
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[0, 1]\n"))
 	spy.Env = glueEnv

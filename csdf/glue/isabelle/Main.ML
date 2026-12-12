@@ -4,8 +4,9 @@
    (isabelle.Run) listens there and copies its standard streams to and
    from it, as isabelle ML_process does not give the ML process its
    standard input. $CSDF_GLUE_HOME is the directory of the construct
-   table, and $CSDF_GLUE_DEFS, when set, the path of DEFS, a theory of its
-   own the glue answers defs with under its file name. *)
+   table and, under library, of the base library of the model emit
+   answers with; $CSDF_GLUE_DEFS, when set, is the path of DEFS, a theory
+   of its own the glue answers defs with under its file name. *)
 
 structure Isabelle_Glue =
 struct
@@ -115,8 +116,14 @@ fun main () =
             end);
     val constructs =
       Csdf_Markers.read_constructs (Csdf_Json.loads (read_file (OS.Path.concat (home, "constructs.json"))));
+    val library_dir = OS.Path.concat (home, "library");
+    val library =
+      let
+        val dir = OS.FileSys.openDir library_dir;
+        fun names () = (case OS.FileSys.readDir dir of NONE => [] | SOME n => n :: names ());
+      in map (fn n => (n, read_file (OS.Path.concat (library_dir, n)))) (names ()) before OS.FileSys.closeDir dir end;
   in
-    loop (Csdf_Protocol.session constructs files);
+    loop (Csdf_Protocol.session constructs files library);
     Socket.close (#sock connection);
     stop 0
   end;

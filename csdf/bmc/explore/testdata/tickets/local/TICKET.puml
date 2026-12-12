@@ -1,4 +1,5 @@
 @startuml TICKET
+' CSDF-LANGUAGE python 2
 ' One ticket: none is the start, where no such ticket exists; a ticket
 ' filed is closed and stays so.
 state "none" as ticketNone

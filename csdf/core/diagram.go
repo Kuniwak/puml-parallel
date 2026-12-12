@@ -6,6 +6,7 @@ package core
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -796,15 +797,15 @@ func (sc scope) apart(c clause.And, fns []string) error {
 func BindersApartFrom(c clause.And, taken func(name string) string) error {
 	for _, h := range clause.BinderHints(c) {
 		if what := taken(h); what != "" {
-			return fmt.Errorf("@exists binds %s, which is %s; give it another name", h, what)
+			return fmt.Errorf("the construct `exists` binds %s, which is %s; give it another name", h, what)
 		}
 	}
 	return nil
 }
 
-// AtsWellFormed reports, as an error, an @at of an entry of a family's map
+// AtsWellFormed reports, as an error, a construct `at` of an entry of a family's map
 // at a state that is none of the family's, or at its start state, which is
-// absence (said with @notin).
+// absence (said with the construct `notin`).
 func (d *Diagram) AtsWellFormed() error {
 	if err := d.atsIn(d.InitPost); err != nil {
 		return fmt.Errorf("the start edge: %w", err)
@@ -850,12 +851,32 @@ func (d *Diagram) atsIn(c clause.And) error {
 					if m.Primed {
 						prime = "'"
 					}
-					return fmt.Errorf("@at(%s%s[…], %s), but %s is no state of the family of %s", m.Name, prime, strings.Join(f.States, ", "), s, m.Name)
+					return fmt.Errorf("the construct `at` of %s%s[…] names %s, but %s is no state of the family of %s", m.Name, prime, strings.Join(f.States, ", "), s, m.Name)
 				}
 				if s == fam.Init {
-					return fmt.Errorf("%s is the start state of the family of %s, which is absence; say @notin", s, m.Name)
+					return fmt.Errorf("%s is the start state of the family of %s, which is absence; say the construct `notin`", s, m.Name)
 				}
 			}
+		}
+	}
+	return nil
+}
+
+// ErrClauseWithoutLanguage refuses a clause of a diagram recording no language: every
+// diagram a glue reads records its glue's (docs/NO_BUILTIN_SYNTAX.md, The
+// language of a CSDF).
+var ErrClauseWithoutLanguage = errors.New("the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)")
+
+// RequireLanguage refuses d with ErrClauseWithoutLanguage when it holds a guard or a
+// post but records no language; a diagram of events alone gives a glue
+// nothing to read and need record none.
+func (d *Diagram) RequireLanguage() error {
+	if d.Language != nil {
+		return nil
+	}
+	for _, c := range d.clauses() {
+		if len(c.Conjuncts) > 0 {
+			return ErrClauseWithoutLanguage
 		}
 	}
 	return nil

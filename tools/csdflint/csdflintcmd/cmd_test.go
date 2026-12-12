@@ -350,7 +350,7 @@ func TestNewMainFuncWritesThePostAndItsAnyValueAsTheDiagramSpellsThem(t *testing
 				`state "s0" as s0`,
 				"s0 : n ; Nat",
 				"s0 : m ; Nat",
-				"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
+				"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) && csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
 				testCase.Edge,
 				"' CSDF-POST-MODE predicate\n@enduml",
 				"",

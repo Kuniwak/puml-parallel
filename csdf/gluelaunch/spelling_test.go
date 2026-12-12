@@ -36,7 +36,7 @@ func TestWithSpellingLiftsByTheLanguageRecorded(t *testing.T) {
 		wantErr  string
 	}{
 		"go, refused without its glue, as every language": {source: "csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", recorded: &core.Language{Name: "go", Version: "2"}, wantErr: "go 2"},
-		"no language, as written":                         {source: "$n' == 0", recorded: nil, want: "$n' == 0"},
+		"no language, refused":                            {source: "$n' == 0", recorded: nil, wantErr: "records no language"},
 		"another language, refused without it":            {source: "csdfbuiltin.eq($n', 0)", recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "python 2"},
 	}
 	for name, tt := range tests {
@@ -84,7 +84,7 @@ func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *
 		// wantErr is what the error says; "" for none.
 		wantErr string
 	}{
-		"a diagram of no language":                                      {recorded: nil},
+		"a diagram of no language, refused without asking a glue":       {recorded: nil, wantErr: "records no language"},
 		"a diagram of the Python glue":                                  {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "rendering"},
 		"a diagram of a language no glue given reports, by its default": {recorded: &core.Language{Name: "ja", Version: "2"}, wantErr: "csdfglue-ja"},
 	}

@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE go 2
 ' Every name here is legal CSDF and illegal as a prover identifier: state ids and
 ' variables that spell keywords ("init", "step", "and", "def") or a name the
 ' generator declares itself, ids with non-ASCII letters, an event with

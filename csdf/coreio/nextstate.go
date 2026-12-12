@@ -84,8 +84,10 @@ func elaboratePosts(init string, initLine int, initPost *clause.And, initHints *
 // wrote (docs/NEXT_STATE_FUNCTIONS.md, Promotion), read back, with the
 // hints bound to e: the local names its body binds rebuilt from the family
 // of its map among families; a body omitted stays omitted, the identity,
-// and a remove is as it is; the hints are judged in the names of the
-// family. A term of no family's map is refused, naming e.
+// and a remove is as it is; the hints, naming each field v of the instance
+// m.v (docs/NEXT_STATE_FUNCTIONS.md, Hints under promotion), are judged in
+// the names of the family and kept as m.v. A term of no family's map is
+// refused, naming e, and so is a hint naming no field of the instance.
 func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, hints csdf.Hints) (clause.And, core.Hints, error) {
 	edge := fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name())
 	m, ok := t.Map.(clause.Free)
@@ -102,12 +104,22 @@ func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, 
 		return e.Post, core.Hints{}, nil
 	}
 	t.Locals = f.Locals(t.Source, t.Target)
+	local, err := hints.Renamed(func(x csdf.Var) (csdf.Var, error) {
+		v, ok := core.FieldName(f.Map, string(x))
+		if !ok {
+			return "", fmt.Errorf("%s is no field %s of the instance the edge moves", x, core.FieldOf(f.Map)("v"))
+		}
+		return csdf.Var(v), nil
+	})
+	if err != nil {
+		return clause.And{}, core.Hints{}, fmt.Errorf("%s: %w", edge, err)
+	}
 	at := Ends{Edge: edge, Src: f.Vars[t.Source], Dst: f.Vars[t.Target]}
-	h, err := checkPost(t.Body, at, hints, false)
+	h, err := checkPost(t.Body, at, local, false)
 	if err != nil {
 		return clause.And{}, core.Hints{}, err
 	}
-	return clause.And{Conjuncts: []clause.Formula{t}}, h, nil
+	return clause.And{Conjuncts: []clause.Formula{t}}, h.Renamed(core.FieldOf(f.Map), core.Same), nil
 }
 
 // Ends are what an edge's hints are judged against: Edge, naming the

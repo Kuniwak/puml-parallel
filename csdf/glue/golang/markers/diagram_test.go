@@ -2,7 +2,6 @@ package markers_test
 
 import (
 	"bytes"
-	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -21,8 +20,8 @@ import (
 )
 
 // diagramsWithBuiltins are the diagram JSONs of the walk's tests and of the
-// examples that record no language: their builtins and ∃ are the tools'
-// syntax.
+// examples recording no language or Python's, lifted: their builtins and ∃
+// are the tools' syntax (markerstest.Unrecorded).
 func diagramsWithBuiltins(t *testing.T) []string {
 	t.Helper()
 	var out []string
@@ -35,7 +34,7 @@ func diagramsWithBuiltins(t *testing.T) []string {
 			if checks.IsData(read(t, p)) {
 				continue
 			}
-			if diagramOf(t, read(t, p)).Language == nil {
+			if l := diagramOf(t, read(t, p)).Language; l == nil || l.Name == "python" {
 				out = append(out, p)
 			}
 		}
@@ -86,7 +85,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 	for _, path := range diagramsWithBuiltins(t) {
 		t.Run(path, func(t *testing.T) {
 			// Setup
-			data := read(t, path)
+			data := markerstest.UnrecordedFile(t, path)
 			marked := markerstest.Marked(t, data)
 
 			// Execute
@@ -113,7 +112,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 
 func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 	// Setup
-	data := read(t, "../../../bmc/explore/testdata/BOUND.json")
+	data := markerstest.UnrecordedFile(t, "../../../bmc/explore/testdata/BOUND.json")
 
 	// Execute
 	got, err := markers.Lifted(bytes.NewReader(data))
@@ -307,14 +306,15 @@ func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 	}
 }
 
-func TestLiftRecordedRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
+func TestLiftRecordedRefusesAClauseOfADiagramRecordingNoLanguage(t *testing.T) {
 	tests := map[string]struct {
 		text    string
 		wantErr bool
 	}{
 		"a marker of the Go glue (representative value)":      {text: "csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", wantErr: true},
 		"a marker of the Python glue (representative value)":  {text: "csdfbuiltin.eq($n', 0)", wantErr: true},
-		"an atom of no glue's markers (representative value)": {text: "$n' == 0"},
+		"an atom of no glue's markers (representative value)": {text: "$n' == 0", wantErr: true},
+		"no clause (boundary value)":                          {text: ""},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -384,21 +384,5 @@ func TestGlueAnswersALiftWithItsConjunctsEachLiftingBackToTheConjunctInItsPlace(
 	}
 	if !reflect.DeepEqual(got.Conjuncts[1], inner) {
 		t.Errorf("the second conjunct is %+v; want the inner atom %+v as it is", got.Conjuncts[1], inner)
-	}
-}
-
-func TestLiftRecordedShowsAClauseOfADiagramRecordingNoLanguageAsWritten(t *testing.T) {
-	// Setup
-	f := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text("p")}}, clause.Atom{Parts: []clause.Part{clause.Text("q")}}}}
-	lift := markers.LiftRecorded(core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
-		return clause.And{}, errors.New("no other glue")
-	}))
-
-	// Execute
-	got, err := lift(f, core.RolePost, nil)
-
-	// Assert
-	if err != nil || !reflect.DeepEqual(got, core.LiftedAsWritten(f)) {
-		t.Errorf("got %+v, %v; want %+v", got, err, core.LiftedAsWritten(f))
 	}
 }
