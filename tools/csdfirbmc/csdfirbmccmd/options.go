@@ -75,7 +75,7 @@ The checks data, a JSON object (told from a checks module by its content,
 as a diagram's JSON is from its text, not by its name), names the types,
 the symmetric types, the ghosts, the invariants and the environment, each
 function it names given by the DEFS of the glue and asked of it with the
-checks request (docs/GLUE_PROTOCOL.md, Checks data and checks code): a
+checks request (docs/glues/README.md, Checks data and checks code): a
 type by the function giving its values, a ghost's initial value by the
 function giving it:
 
@@ -119,7 +119,7 @@ to testers.
 
 "csdfirbmc go [-cache DIR] [next] <diagram.json> <defs-dir>
 <module-dir> [checker options]", experimental, compiles atoms written in Go
-(docs/GO_GLUE.md) with the walk into one executable and runs it; it needs
+(docs/glues/go.md) with the walk into one executable and runs it; it needs
 go on the PATH and takes --max-states, --all, --json, --cone,
 --por, --symmetry and --stats. With next, it answers as csdfirbmc next does, taking --initial, or
 --state and --edge.

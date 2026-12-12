@@ -33,7 +33,7 @@ func NewParseOptionsFunc(g gluelaunch.BundledGlue) cli.ParseOptionsFunc[*Options
 			fmt.Fprintf(w, `Usage: %[1]s [options] [DEFS...]
 
 Runs the glue of the language %[2]s, speaking the evaluator protocol
-(docs/GLUE_CAPABILITIES.md): one JSON request per line on standard input, one
+(docs/glues/capabilities.md): one JSON request per line on standard input, one
 JSON answer per line on standard output. A tool starts it as the command
 line of its %[4]s.
 

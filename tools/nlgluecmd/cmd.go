@@ -1,5 +1,5 @@
 // Package nlgluecmd is the commands csdfglue-ja and csdfglue-en, the
-// natural-language glues (csdf/glue/nl, docs/GLUE_PROTOCOL.md).
+// natural-language glues (csdf/glue/nl, docs/glues/README.md).
 package nlgluecmd
 
 import (
@@ -48,7 +48,7 @@ func NewParseOptionsFunc(language string) cli.ParseOptionsFunc[*Options] {
 			fmt.Fprintf(w, `Usage: %[1]s [options]
 
 Runs the glue of the language %[2]s, speaking the evaluator protocol
-(docs/GLUE_CAPABILITIES.md): one JSON request per line on standard input, one
+(docs/glues/capabilities.md): one JSON request per line on standard input, one
 JSON answer per line on standard output. A tool starts it as the command
 line of its -evaluator.
 

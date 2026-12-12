@@ -54,7 +54,7 @@ Protocol), the posts of a diagram in the post mode next-state-func:
   the names of the diagram to their values after the step.
 
 A glue may provide the service rendering (docs/NO_BUILTIN_SYNTAX.md,
-docs/GLUE_CAPABILITIES.md): its hello adds "provides": ["evaluation",
+docs/glues/capabilities.md): its hello adds "provides": ["evaluation",
 "rendering"], "markers": VERSION, the version of the marker spellings it
 renders, and "reads": [VERSION, ...], those it lifts, and it answers:
 
@@ -81,7 +81,7 @@ without walking any state (csdflint, given a glue):
   (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue).
 
 Another is optional, for selecting tests of a guard, which reads the atom
-without values too (docs/GLUE_PROTOCOL.md, Boundaries):
+without values too (docs/glues/README.md, Boundaries):
 
 - {"op": "boundaries", "atom": ATOM, "role": "guard" | "post"} -> {"tree":
   TREE} or {"tree": null}: the atom's truth structure, its leaves its
@@ -121,7 +121,7 @@ nothing observed.
   ...}}, ...], "invariants": [{"name": NAME, "reads": READS}, ...],
   "environment": {FUNCTION: "function", ...}}: the checks data
   (csdfbmc.checks_data) to a glue whose DEFS give its code, the types and
-  the ghosts' initial values among it (docs/GLUE_PROTOCOL.md, Checks data
+  the ghosts' initial values among it (docs/glues/README.md, Checks data
   and checks code), before any request of evaluation. A DOMAIN here is of
   the grammar of csdfbmc.checks_data (domain_of), the values of the type's
   function. The glue refuses a function its DEFS do not define, and then
@@ -519,7 +519,7 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
     inputs(function, values) gives the valuations an input function
     returns of one list of values, or is NO_INPUTS, and boundaries(atom,
     role) is the TREE of the atom's conditions and their boundary points
-    for selecting tests (docs/GLUE_PROTOCOL.md, Boundaries), None when it
+    for selecting tests (docs/glues/README.md, Boundaries), None when it
     gives none, or is NO_BOUNDARIES. With rendering, the
     glue provides rendering too: its hello says so with the marker versions,
     and it answers render and lift. hello comes first, and a request before

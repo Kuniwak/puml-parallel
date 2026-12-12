@@ -36,7 +36,7 @@ def loading_message(e: BaseException) -> str:
 def add_inputs(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("diagram", help="the diagram as JSON (csdfpromote -format json's output)")
     ap.add_argument("checks", help="the checks data, a JSON file told by its content, its functions given by the DEFS of the glue "
-                    "(docs/GLUE_PROTOCOL.md, Checks data and checks code); or the Python module holding TYPES (the values of the "
+                    "(docs/glues/README.md, Checks data and checks code); or the Python module holding TYPES (the values of the "
                     "types the diagram declares) and, when wanted, ENVIRONMENT, GHOSTS and INVARIANTS")
     glue = ap.add_mutually_exclusive_group()
     glue.add_argument("--evaluator", metavar="LANG=CMD", action="append",
@@ -52,7 +52,7 @@ _LANGUAGE = re.compile(r"[a-z0-9][a-z0-9-]*")
 def evaluators(words: list[str]) -> dict[str, str]:
     """The command lines --evaluator gives, by language, each word LANG=CMD:
     a word with no language, a language not of the grammar and a language
-    given twice are refused (docs/GLUE_PROTOCOL.md, Naming a glue)."""
+    given twice are refused (docs/glues/README.md, Naming a glue)."""
     given: dict[str, str] = {}
     for word in words:
         language, sep, line = word.partition("=")
