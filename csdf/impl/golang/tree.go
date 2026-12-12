@@ -25,6 +25,8 @@ type TreeOptions struct {
 	Formal map[string]FormalTree
 	// Main, when not nil, gives the program a function main (Options.Main).
 	Main *Main
+	// Spell writes a clause as its glue spells it (Options.Spell); required.
+	Spell core.Spell
 }
 
 // FormalTree is a formal twin of a composition tree, and what reads its
@@ -44,7 +46,7 @@ func GenerateTree(expr compexpr.Expr, load coreio.Loader, opts TreeOptions) ([]b
 	if opts.Name == "" {
 		return nil, fmt.Errorf("golang.GenerateTree: %w", ErrNoName)
 	}
-	t := &treeBuilder{pr: &program{stubs: &stubs{}}, load: load, formal: opts.Formal, byPath: map[string]*process{}, refers: map[*compexpr.ReferExpr]*process{}}
+	t := &treeBuilder{pr: &program{stubs: &stubs{spell: opts.Spell}}, load: load, formal: opts.Formal, byPath: map[string]*process{}, refers: map[*compexpr.ReferExpr]*process{}}
 	twins := map[string]compexpr.Expr{}
 	for lang, f := range opts.Formal {
 		twins[lang] = f.Expr

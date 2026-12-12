@@ -31,6 +31,8 @@ type Source struct {
 type SourceOptions struct {
 	Package string
 	Main    *Main
+	// Spell writes a clause as its glue spells it (Options.Spell); required.
+	Spell core.Spell
 }
 
 // GenerateSource is the program of the diagram src holds (Generate), the
@@ -58,7 +60,7 @@ func GenerateSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, [
 	if name == "" {
 		name = NameOfFile(src.Path)
 	}
-	out, err := Generate(diagram, Options{Package: opts.Package, Name: name, Formal: formal, Main: opts.Main})
+	out, err := Generate(diagram, Options{Package: opts.Package, Name: name, Formal: formal, Main: opts.Main, Spell: opts.Spell})
 	return out, warnings, err
 }
 
@@ -77,7 +79,7 @@ func GenerateTreeSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byt
 	if err != nil {
 		return nil, err
 	}
-	return GenerateTree(expr, coreio.FileLoader(src.Base, lift), TreeOptions{Package: opts.Package, Name: NameOfFile(src.Path), Formal: formal, Main: opts.Main})
+	return GenerateTree(expr, coreio.FileLoader(src.Base, lift), TreeOptions{Package: opts.Package, Name: NameOfFile(src.Path), Formal: formal, Main: opts.Main, Spell: opts.Spell})
 }
 
 // ReadDiagram reads the diagram raw holds, the expansion of a promoted

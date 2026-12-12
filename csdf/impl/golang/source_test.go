@@ -34,7 +34,7 @@ func TestGenerateSource(t *testing.T) {
 			src := Source{Path: c.file, Base: "testdata", Bytes: readFile(t, c.file), Formal: c.formal}
 
 			// Execute
-			out, _, err := GenerateSource(src, SourceOptions{Package: "main"}, coreio.NoLift)
+			out, _, err := GenerateSource(src, SourceOptions{Package: "main", Spell: goSpell}, coreio.NoLift)
 
 			// Assert
 			if c.wantErrPrefix != "" {
@@ -53,7 +53,7 @@ func TestGenerateTreeSourceNamesTheProgramAfterItsFile(t *testing.T) {
 	src := Source{Path: "testdata/clocks.json", Base: "testdata", Bytes: readFile(t, "testdata/clocks.json"), Formal: map[string]string{"go": "testdata/clocks_go.json"}}
 
 	// Execute
-	out, err := GenerateTreeSource(src, SourceOptions{Package: "main"}, coreio.NoLift)
+	out, err := GenerateTreeSource(src, SourceOptions{Package: "main", Spell: goSpell}, coreio.NoLift)
 
 	// Assert
 	assertContainsAll(t, out, err, []string{"func StartClocks() *Party {", "go runClock(p0)", "return count < 2"})

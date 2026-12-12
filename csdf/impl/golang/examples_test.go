@@ -40,7 +40,7 @@ func exampleTree(t *testing.T, dir string) (compexpr.Expr, coreio.Loader) {
 func runExample(t *testing.T, dir, driver string) string {
 	t.Helper()
 	expr, load := exampleTree(t, dir)
-	src, err := GenerateTree(expr, load, TreeOptions{Package: "main", Name: "System", Formal: map[string]FormalTree{"go": {Expr: expr, Load: load}}})
+	src, err := GenerateTree(expr, load, TreeOptions{Package: "main", Name: "System", Formal: map[string]FormalTree{"go": {Expr: expr, Load: load}}, Spell: goSpell})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,8 @@ func TestTheProgramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing.T) {
 	expr, load := exampleTree(t, "sort")
 	src, err := GenerateTree(expr, load, TreeOptions{
 		Package: "main", Name: "System", Formal: map[string]FormalTree{"go": {Expr: expr, Load: load}},
-		Main: &Main{Outputs: []string{"out"}},
+		Main:  &Main{Outputs: []string{"out"}},
+		Spell: goSpell,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -223,7 +224,7 @@ func TestAMainIsRefused(t *testing.T) {
 			expr, load := exampleTree(t, "sort")
 
 			// Execute
-			_, err := GenerateTree(expr, load, TreeOptions{Package: c.pkg, Name: "System", Main: &Main{Outputs: c.outputs}})
+			_, err := GenerateTree(expr, load, TreeOptions{Package: c.pkg, Name: "System", Main: &Main{Outputs: c.outputs}, Spell: goSpell})
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -254,7 +255,7 @@ func TestTheProgramOfTheTutorialRunsOnTheConsoleAsItSays(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			src, err := GenerateTree(expr, coreio.FileLoader(dir, goLift), TreeOptions{Package: "main", Name: "system", Main: &Main{Outputs: c.outputs}})
+			src, err := GenerateTree(expr, coreio.FileLoader(dir, goLift), TreeOptions{Package: "main", Name: "system", Main: &Main{Outputs: c.outputs}, Spell: goSpell})
 			if err != nil {
 				t.Fatal(err)
 			}

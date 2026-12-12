@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -46,9 +47,11 @@ type stubs struct {
 	// qualified says whether a stub is named after the process of its
 	// first call too, for a program of several processes.
 	qualified bool
-	list      []*stub
-	byKey     map[string]*stub
-	names     map[string]bool
+	// spell writes a clause as the glue of its diagram spells it.
+	spell core.Spell
+	list  []*stub
+	byKey map[string]*stub
+	names map[string]bool
 }
 
 // result is a value a post stub gives: the variable name after the step,
@@ -115,7 +118,11 @@ func (sc *scope) postStub(a clause.Atom) (string, []result, error) {
 			continue
 		}
 		if readsAfter(t) {
-			return "", nil, fmt.Errorf("the atom %s reads a value after the step other than a state variable", printed(a))
+			text, err := sc.g.stubs.shown(clause.And{Conjuncts: []clause.Formula{a}}, core.RolePost, sc.g.d.Language)
+			if err != nil {
+				return "", nil, err
+			}
+			return "", nil, fmt.Errorf("the atom %s reads a value after the step other than a state variable", text)
 		}
 		e, err := sc.term(t)
 		if err != nil {
@@ -150,21 +157,22 @@ func (ss *stubs) of(fn string, c call, a clause.Atom, want *stub) (*stub, error)
 		return st, nil
 	}
 	want.calls = []call{c}
-	text, err := clause.Print(a)
+	role := core.RolePost
+	if want.guard {
+		role = core.RoleGuard
+	}
+	text, err := ss.shown(clause.And{Conjuncts: []clause.Formula{a}}, role, c.p.d.Language)
 	if err != nil {
 		return nil, err
 	}
 	want.text = text
-	role := "post"
-	if want.guard {
-		role = "guard"
-	}
+	prefix := string(role)
 	if ss.qualified {
-		role += c.p.name
+		prefix += c.p.name
 	}
-	want.name = role + c.at.tag()
+	want.name = prefix + c.at.tag()
 	for n := 2; ss.names[want.name]; n++ {
-		want.name = fmt.Sprintf("%s%s_%d", role, c.at.tag(), n)
+		want.name = fmt.Sprintf("%s%s_%d", prefix, c.at.tag(), n)
 	}
 	if ss.byKey == nil {
 		ss.byKey, ss.names = map[string]*stub{}, map[string]bool{}
@@ -198,15 +206,48 @@ func paramName(t clause.Term, i int) string {
 	return fmt.Sprintf("arg%d", i)
 }
 
-func (ss *stubs) write(b *strings.Builder) {
+func (ss *stubs) write(b *strings.Builder) error {
 	for _, st := range ss.list {
-		st.write(b, ss.qualified)
+		if err := st.write(b, ss); err != nil {
+			return err
+		}
 	}
+	return nil
+}
+
+// spelled is f, of the role role in a diagram recording lang, as the glue
+// of that diagram spells it: the text of each conjunct it writes.
+func (ss *stubs) spelled(f clause.And, role core.Role, lang *core.Language) ([]string, error) {
+	written, err := ss.spell(f, role, lang)
+	if err != nil {
+		return nil, err
+	}
+	texts := make([]string, len(written.Conjuncts))
+	for i, c := range written.Conjuncts {
+		texts[i], err = clause.WrittenText(clause.And{Conjuncts: []clause.Formula{c}})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return texts, nil
+}
+
+// shown is f as spelled gives it, for an error: the text of its one
+// conjunct, else the text of each on a line of its own.
+func (ss *stubs) shown(f clause.And, role core.Role, lang *core.Language) (string, error) {
+	texts, err := ss.spelled(f, role, lang)
+	if err != nil {
+		return "", err
+	}
+	if len(texts) == 1 {
+		return texts[0], nil
+	}
+	return "\n\t" + strings.Join(texts, "\n\t") + "\n", nil
 }
 
 // write writes st, saying the process of each line its comment names when
-// qualified.
-func (st *stub) write(b *strings.Builder, qualified bool) {
+// ss is qualified, the clauses of the twins spelled by ss.
+func (st *stub) write(b *strings.Builder, ss *stubs) error {
 	role := "post"
 	if st.guard {
 		role = "guard"
@@ -217,10 +258,14 @@ func (st *stub) write(b *strings.Builder, qualified bool) {
 		for _, c := range st.calls {
 			for _, o := range c.p.others {
 				where := c.at.String()
-				if qualified {
+				if ss.qualified {
 					where += " of " + c.p.name
 				}
-				fmt.Fprintf(b, "//\t%s, %s: %s\n", where, o.lang, o.clause(c.at, st.guard))
+				texts, err := o.clause(c.at, st.guard, ss)
+				if err != nil {
+					return err
+				}
+				writeTwinClause(b, where+", "+o.lang+":", texts)
 			}
 		}
 	} else {
@@ -235,9 +280,24 @@ func (st *stub) write(b *strings.Builder, qualified bool) {
 	}
 	if st.body != "" {
 		fmt.Fprintf(b, " {\n\t%s\n}\n\n", st.body)
-		return
+		return nil
 	}
 	fmt.Fprintf(b, " {\n\tpanic(%s)\n}\n\n", strconv.Quote("unimplemented: "+st.text))
+	return nil
+}
+
+// writeTwinClause writes the comment line head, then the text of the one
+// conjunct of a twin's clause on it, or of each of several on a line of
+// its own below it, joined by no connective.
+func writeTwinClause(b *strings.Builder, head string, texts []string) {
+	if len(texts) == 1 {
+		fmt.Fprintf(b, "//\t%s %s\n", head, texts[0])
+		return
+	}
+	fmt.Fprintf(b, "//\t%s\n", head)
+	for _, t := range texts {
+		fmt.Fprintf(b, "//\t\t%s\n", t)
+	}
 }
 
 func paramList(ps []param) string {
@@ -301,17 +361,17 @@ func goPostValue(a clause.Atom, args []clause.Term, names []string) (string, boo
 	return strings.TrimSpace(e), true
 }
 
-// clause is the guard, or else the post, of the edge of v at, as the twin
-// writes it.
-func (v version) clause(at site, guard bool) string {
+// clause is the guard, or else the post, of the edge of v at, as the glue
+// of the twin spells it by ss: the text of each conjunct.
+func (v version) clause(at site, guard bool, ss *stubs) ([]string, error) {
 	if at.edge < 0 {
-		return printed(v.d.InitPost)
+		return ss.spelled(v.d.InitPost, core.RolePost, v.d.Language)
 	}
 	e := v.d.Edges[at.edge]
 	if guard {
-		return printed(e.Guard)
+		return ss.spelled(e.Guard, core.RoleGuard, v.d.Language)
 	}
-	return printed(e.Post)
+	return ss.spelled(e.Post, core.RolePost, v.d.Language)
 }
 
 // hasOthers says whether a process calling st has a formal twin in another

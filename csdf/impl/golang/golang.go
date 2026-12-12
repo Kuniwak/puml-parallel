@@ -42,6 +42,9 @@ type Options struct {
 	// Main, when not nil, gives the program a function main, which plays
 	// its environment on the console (RunConsole).
 	Main *Main
+	// Spell writes a clause of the diagram, or of a twin, as the glue of
+	// its language spells it, wherever the program shows one; required.
+	Spell core.Spell
 }
 
 // Main is the function main of a program, which starts it and plays its
@@ -65,7 +68,7 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 	named := *d
 	named.Name = opts.Name
 	d = &named
-	pr := &program{stubs: &stubs{}}
+	pr := &program{stubs: &stubs{spell: opts.Spell}}
 	g, err := pr.process(d, opts.Formal)
 	if err != nil {
 		return nil, fmt.Errorf("golang.Generate: %w", err)
@@ -221,7 +224,9 @@ func (pr *program) source(pkg, title, start string, console bool) ([]byte, error
 			return nil, err
 		}
 	}
-	pr.stubs.write(&b)
+	if err := pr.stubs.write(&b); err != nil {
+		return nil, err
+	}
 	b.WriteString(decls)
 	src, err := format.Source([]byte(b.String()))
 	if err != nil {
@@ -343,7 +348,11 @@ func (g *process) run(b *strings.Builder) error {
 	sc := g.newScope(start, "", nil)
 	conds, effects := splitPost(g.d.InitPost)
 	if len(conds.Conjuncts) > 0 {
-		return lineError{at: start, err: fmt.Errorf("the post of the start edge says %s of no value after the step", printed(conds))}
+		text, err := g.stubs.shown(conds, core.RolePost, g.d.Language)
+		if err != nil {
+			return lineError{at: start, err: err}
+		}
+		return lineError{at: start, err: fmt.Errorf("the post of the start edge says %s of no value after the step", text)}
 	}
 	stmts, init, err := g.next(sc, g.d.Init, effects)
 	if err != nil {

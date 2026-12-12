@@ -22,9 +22,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		src := golang.Source{Path: opts.Path, Base: opts.Base, Bytes: opts.Bytes, Formal: opts.Formal}
-		sourceOpts := golang.SourceOptions{Package: opts.Package, Main: mainOf(opts)}
 		var out []byte
-		err := toolglue.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
+		err := toolglue.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
+			sourceOpts := golang.SourceOptions{Package: opts.Package, Main: mainOf(opts), Spell: spell}
 			if opts.Tree {
 				var err error
 				out, err = golang.GenerateTreeSource(src, sourceOpts, lift)

@@ -157,7 +157,7 @@ func (sc *scope) presentField(fd clause.Field) ([]string, error) {
 func (sc *scope) exists(ex clause.Exists) (string, error) {
 	t := types.Named(ex.Type)
 	if strings.Contains(ex.Type, "⇸") || t.IsAny() {
-		return "", fmt.Errorf("%s ranges over %s, whose values the program is not given; it is not translated", printed(ex), ex.Type)
+		return "", fmt.Errorf("the construct `exists` over %s ranges over values the program is not given; it is not translated", ex.Type)
 	}
 	name := sc.boundName(ex.Hint)
 	sc.bound = append(sc.bound, boundVar{name: name, typ: t})
@@ -323,7 +323,7 @@ func (sc *scope) bareCondition(f clause.Formula) (string, error) {
 	}
 	b, ok := f.(clause.Builtin)
 	if !ok {
-		return "", fmt.Errorf("the conjunct %s is not translated yet", printed(f))
+		return "", fmt.Errorf("the conjunct %s is not translated yet", construct(f))
 	}
 	args, err := sc.terms(b.Args)
 	if err != nil {
@@ -343,7 +343,7 @@ func (sc *scope) bareCondition(f clause.Formula) (string, error) {
 	case clause.OpAt:
 		return fmt.Sprintf("At(%s, %s)", args[0], quoted.List(b.States)), nil
 	}
-	return "", fmt.Errorf("the builtin %s is not translated yet", printed(f))
+	return "", fmt.Errorf("the construct `%s` is not translated yet", b.Op)
 }
 
 // effects are the values post gives the state variables after the step,
@@ -383,7 +383,7 @@ func (sc *scope) effects(post clause.And) (string, map[string]string, error) {
 		}
 		b, ok := c.(clause.Builtin)
 		if !ok {
-			return "", nil, fmt.Errorf("the conjunct %s is not translated yet", printed(c))
+			return "", nil, fmt.Errorf("the conjunct %s is not translated yet", construct(c))
 		}
 		v, e, err := sc.effect(b, w)
 		if err != nil {
@@ -412,7 +412,7 @@ func (sc *scope) effects(post clause.And) (string, map[string]string, error) {
 // that value; a builtin that writes an entry of a map, or frames it, is
 // recorded in w instead, and gives no variable.
 func (sc *scope) effect(b clause.Builtin, w writes) (string, string, error) {
-	notYet := fmt.Errorf("the conjunct %s is not translated yet", printed(b))
+	notYet := fmt.Errorf("the construct `%s` is not translated yet", b.Op)
 	switch b.Op {
 	case clause.OpEq:
 		for i, a := range b.Args {
@@ -439,7 +439,7 @@ func (sc *scope) effect(b clause.Builtin, w writes) (string, string, error) {
 		if ix, ok := b.Args[0].(clause.Index); ok {
 			if f, ok := ix.Map.(clause.Free); ok && f.Primed {
 				if len(b.States) != 1 {
-					return "", "", fmt.Errorf("%s puts an instance at one of several states, which is not translated yet", printed(b))
+					return "", "", fmt.Errorf("the construct `%s` puts an instance at one of several states, which is not translated yet", b.Op)
 				}
 				return "", "", w.setState(f.Name, ix.Key, b.States[0])
 			}
@@ -694,12 +694,16 @@ func (sc *scope) kept(v string, key clause.Term, fam *core.FamilyStates, name st
 	return "", fmt.Errorf("the variable %s of an instance of %s' is given no value, and the guard does not say the instance holds it before the step; choosing one is not implemented yet", name, v)
 }
 
-func printed(f clause.Formula) string {
-	s, err := clause.Print(f)
-	if err != nil {
-		return fmt.Sprintf("%#v", f)
+// construct names the construct f is, for an error, without writing it:
+// a builtin by its operator, an ∃ by the type it ranges over.
+func construct(f clause.Formula) string {
+	switch c := f.(type) {
+	case clause.Builtin:
+		return fmt.Sprintf("the construct `%s`", c.Op)
+	case clause.Exists:
+		return fmt.Sprintf("the construct `exists` over %s", c.Type)
 	}
-	return s
+	return fmt.Sprintf("of the kind %T", f)
 }
 
 // goType is t as a Go type: a named type by its name, which the program

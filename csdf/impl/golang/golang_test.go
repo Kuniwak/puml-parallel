@@ -37,7 +37,7 @@ func runWith(t *testing.T, source string, formal map[string]string, driver strin
 			t.Fatal(err)
 		}
 	}
-	src, err := Generate(d, Options{Package: "main", Name: d.Name, Formal: twins})
+	src, err := Generate(d, Options{Package: "main", Name: d.Name, Formal: twins, Spell: goSpell})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "vending", Name: d.Name})
+	src, err := Generate(d, Options{Package: "vending", Name: d.Name, Spell: goSpell})
 
 	if err != nil {
 		t.Fatal(err)
@@ -236,7 +236,7 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{Package: "main", Name: d.Name})
+	src, err := Generate(d, Options{Package: "main", Name: d.Name, Spell: goSpell})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +301,7 @@ func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": python}})
+	src, err := Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": python}, Spell: goSpell})
 
 	if err != nil {
 		t.Fatal(err)
@@ -332,7 +332,7 @@ func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": other}})
+	_, err = Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": other}, Spell: goSpell})
 
 	if want := "the python twin is not the same diagram: the diagram has 2 edges, the python twin 1"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
@@ -382,7 +382,7 @@ func runTree(t *testing.T, tree string, diagrams map[string]string, driver strin
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := GenerateTree(expr, sourcesLoader(t, diagrams), TreeOptions{Package: "main", Name: "System"})
+	src, err := GenerateTree(expr, sourcesLoader(t, diagrams), TreeOptions{Package: "main", Name: "System", Spell: goSpell})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -486,7 +486,7 @@ func TestTheStubsOfATreeOfSeveralDiagramsAreNamedAfterTheirProcesses(t *testing.
 		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; the light is green\n' CSDF-POST-MODE predicate\n@enduml\n"
 	}
 
-	src, err := GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": diagram("Alice"), "b.puml": diagram("Bob")}), TreeOptions{Package: "lights", Name: "Lights"})
+	src, err := GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": diagram("Alice"), "b.puml": diagram("Bob")}), TreeOptions{Package: "lights", Name: "Lights", Spell: goSpell})
 
 	if err != nil {
 		t.Fatal(err)
@@ -509,7 +509,7 @@ func TestAHiddenFieldNoProcessFixesOfAnyIsRefusedAsNotImplemented(t *testing.T) 
 	}
 	a := "@startuml A\nstate \"s\" as s\n[*] --> s\ns --> s : pick?n\n\nnote as channels\n  channel pick : any\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
-	_, err = GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": a}), TreeOptions{Package: "a", Name: "A"})
+	_, err = GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": a}), TreeOptions{Package: "a", Name: "A", Spell: goSpell})
 
 	if want := "the hidden channel pick: its field 1, which no process under the hiding fixes, is of any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
@@ -527,7 +527,7 @@ func TestATwinTreeOfAnotherShapeIsRefused(t *testing.T) {
 	}
 	load := sourcesLoader(t, map[string]string{"clock.puml": clock})
 
-	_, err = GenerateTree(expr, load, TreeOptions{Package: "main", Name: "System", Formal: map[string]FormalTree{"python": {Expr: twin, Load: load}}})
+	_, err = GenerateTree(expr, load, TreeOptions{Package: "main", Name: "System", Formal: map[string]FormalTree{"python": {Expr: twin, Load: load}}, Spell: goSpell})
 
 	if want := "the python twin tree is not the same tree: an INTERFACE_PARALLEL synchronises on tick here, on nothing in the python twin tree"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
@@ -552,7 +552,7 @@ func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
 		"a_py.puml": diagram("Alice", "LIGHT == GREEN"), "b_py.puml": diagram("Bob", "light() == GREEN"),
 	})
 
-	src, err := GenerateTree(expr, load, TreeOptions{Package: "lights", Name: "Lights", Formal: map[string]FormalTree{"python": {Expr: twin, Load: load}}})
+	src, err := GenerateTree(expr, load, TreeOptions{Package: "lights", Name: "Lights", Formal: map[string]FormalTree{"python": {Expr: twin, Load: load}}, Spell: goSpell})
 
 	if err != nil {
 		t.Fatal(err)
@@ -650,24 +650,25 @@ func main() {
 }
 
 func TestAnAtomReadingAnEntryIsAStubOfItsValueCalledOnlyWhenTheMapHasIt(t *testing.T) {
-	d, err := step2test.Read("test.puml", strings.NewReader(`@startuml Scores
+	d, err := step2test.ReadBytes("test.puml", strings.NewReader(`@startuml Scores
+' CSDF-LANGUAGE go 2
 state "r" as r
 r : m ; Key ⇸ Score
 [*] --> r : @empty(m')
-r --> r : pass?k ; ${m[k]} is enough ; @frame(m', m)
+r --> r : pass?k ; csdfbuiltin.Let($score >= 5, $score, csdfbuiltin.Index($m, $k)) ; @frame(m', m)
 
 note as channels
   channel pass : Key
 end note
 ' CSDF-POST-MODE predicate
 @enduml
-`))
+`), goLift)
 
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "scores", Name: d.Name})
+	src, err := Generate(d, Options{Package: "scores", Name: d.Name, Spell: goSpell})
 
 	if err != nil {
 		t.Fatal(err)
@@ -675,7 +676,7 @@ end note
 	for _, want := range []string{
 		"return Has(s.m, k) && guardPass(s.m[k])",
 		`func guardPass(arg0 Score) bool {
-	panic("unimplemented: ${m[k]} is enough")
+	panic("unimplemented: csdfbuiltin.Let($score >= 5, $score, csdfbuiltin.Index($m, $k))")
 }`,
 	} {
 		if !strings.Contains(string(src), want) {
@@ -692,7 +693,7 @@ func runPromoted(t *testing.T, name, source string, includes map[string]string, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{Package: "main", Name: name})
+	src, err := Generate(d, Options{Package: "main", Name: name, Spell: goSpell})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -853,7 +854,7 @@ func generatePromoted(t *testing.T, source string, includes map[string]string) (
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Generate(d, Options{Package: "library", Name: "Library"})
+	return Generate(d, Options{Package: "library", Name: "Library", Spell: goSpell})
 }
 
 func TestTheStubsOfAnEdgeAPromotionMadeAreNamedAfterItsChannel(t *testing.T) {
@@ -864,7 +865,7 @@ state "active" as memActive
 memActive : checkouts ; Nat
 [*] --> memNone
 memNone --> memActive : OPEN ; ; csdfbuiltin.Eq($checkouts', csdfbuiltin.Int(0))
-memActive --> memNone : CLOSE ; $checkouts is none
+memActive --> memNone : CLOSE ; $checkouts == 0
 ' CSDF-POST-MODE predicate
 @enduml
 `})
@@ -945,9 +946,9 @@ end note
 		t.Fatal(err)
 	}
 
-	_, err = Generate(d, Options{Package: "pick", Name: d.Name})
+	_, err = Generate(d, Options{Package: "pick", Name: d.Name, Spell: goSpell})
 
-	if want := "test.puml:L4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "test.puml:L4: the construct `exists` over any ranges over values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q, got %v", want, err)
 	}
 }
@@ -958,7 +959,7 @@ func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T)
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "clock", Name: "wall clock"})
+	src, err := Generate(d, Options{Package: "clock", Name: "wall clock", Spell: goSpell})
 
 	if err != nil {
 		t.Fatal(err)
@@ -978,8 +979,8 @@ func TestAProgramWithNoNameIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, errDiagram := Generate(d, Options{Package: "clock"})
-	_, errTree := GenerateTree(expr, sourcesLoader(t, map[string]string{}), TreeOptions{Package: "clock"})
+	_, errDiagram := Generate(d, Options{Package: "clock", Spell: goSpell})
+	_, errTree := GenerateTree(expr, sourcesLoader(t, map[string]string{}), TreeOptions{Package: "clock", Spell: goSpell})
 
 	for _, err := range []error{errDiagram, errTree} {
 		if want := "no name to name the program after"; err == nil || !strings.Contains(err.Error(), want) {
@@ -994,7 +995,7 @@ func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{Package: "main", Name: d.Name, Main: &Main{}})
+	src, err := Generate(d, Options{Package: "main", Name: d.Name, Main: &Main{}, Spell: goSpell})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1034,7 +1035,7 @@ func TestAStubIsNamedAfterTheChannelOfItsEdgeWhereverTheEdgeWasDrawn(t *testing.
 			}
 
 			// Execute
-			src, err := Generate(d, Options{Package: "clock", Name: d.Name})
+			src, err := Generate(d, Options{Package: "clock", Name: d.Name, Spell: goSpell})
 
 			// Assert
 			if err != nil {
