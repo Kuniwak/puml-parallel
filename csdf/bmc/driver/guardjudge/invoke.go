@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
 // InvokeError is Invoke's error of a model that failed (Failed), Why its
@@ -24,16 +26,15 @@ func (e *InvokeError) Error() string { return e.Why }
 
 // Invoke runs the guard judge of the built model argv names, its
 // environment env, over the traces at names, each within maxRuns runs: it
-// gives the model the trace list on its standard input by --guard-traces -
-// and --max-runs, and reads the line it prints of each trace (Judged, as
+// gives the model the trace list (tracechk.WriteTraceListTSV) on its
+// standard input by --guard-traces - and --max-runs, and reads the line it prints of each trace (Judged, as
 // Run prints it) by the trace's name. A model that fails, a trace of more
 // runs than maxRuns among the failures, or that prints no line of a trace
 // or a line not of a trace, is an *InvokeError.
 func Invoke(ctx context.Context, argv, env []string, maxRuns int, names []string) (map[string]Judged, error) {
 	var list bytes.Buffer
-	list.WriteString("path\n")
-	for _, n := range names {
-		list.WriteString(n + "\n")
+	if err := tracechk.WriteTraceListTSV(&list, names); err != nil {
+		return nil, fmt.Errorf("guardjudge.Invoke: %w", err)
 	}
 	var stdout, stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, argv[0], slices.Concat(argv[1:], []string{"--guard-traces", "-", "--max-runs", strconv.Itoa(maxRuns)})...)
