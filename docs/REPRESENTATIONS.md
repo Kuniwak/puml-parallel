@@ -134,8 +134,7 @@ segment left out is missing.
 
 That the representations agree is tested by differential testing, not
 checked by the parser: each evaluable representation's glue evaluates
-the guards and posts on the same states and the results are compared
-(docs/GLUE_PROTOCOL.md, Differential test). Natural-language
+the guards and posts on the same states and the results are compared. Natural-language
 representations are not compared.
 
 

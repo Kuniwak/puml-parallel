@@ -992,7 +992,7 @@ livelock free the obligation is already discharged, so only a note is emitted in
 Given a proof glue with `-prover LANG=COMMAND`, `csdflivelockfree`,
 `csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
 definition of each atom, function and type of the environment (the `define` request of
-docs/GLUE_PROTOCOL.md, Proving with atoms), and write `definition`/`def` in place of
+docs/GLUE_PROTOCOL.md, Proof definitions), and write `definition`/`def` in place of
 `consts`/`opaque` and its `TODO(csdf)` marker; a constant the glue answers `null` for stays
 declared. It asks the glue for its DEFS too (`defs`), and writes them beside the base
 theory, the obligation importing them. The glue has to provide `proof` and read the
@@ -2423,11 +2423,6 @@ at in the REPL; an instance is written `{"at": STATE, "fields": {…}}`. The
 exit status is 1 when something was found, 2 when the inputs could not be
 read.
 
-From the major release (docs/COMPILED_MODEL.md, Drivers) the REPL family
-asks the animation driver of the emitted model, which `-model CMD`
-names, in place of `csdfirbmc next`; the Go form `csdfirbmc go ... next`
-goes with `csdfirbmc go`.
-
 `csdfirbmc shapes <diagram.json> [<checks.py>]` prints what the clauses, written in Python,
 reveal of the values of the diagram's types: the attributes they read
 (`$x['a']['b']`, and builtin terms such as `$x.a`), the keys of the dicts a
@@ -2773,11 +2768,6 @@ change the walk it was written for, and is refused for others; a glue
 that reads its atoms otherwise is not told. A checkpoint is a Python
 pickle, which runs code as it is read: take up only those you wrote.
 
-The emitted model's driver writes a dump in MessagePack, which runs no
-code when read and is the same in every language
-(docs/COMPILED_MODEL.md, Dumps and resumption); csdfirbmc's checkpoint
-becomes that dump when Python's `emit` is compiled.
-
 SIGINT (^C) or SIGTERM stops a walk, breadth-first or random, in the
 middle of the state or walk it is taking, however long that takes, and
 leaves that one out: it reports what it found until then, its first line saying `(stopped by
@@ -2901,10 +2891,6 @@ The environment is csdfirbmc's: the checks give every function of it, so
 the prompt suggests what csdfirbmc walks with the same checks, and a replay
 walks the environment its report was made in.
 
-From the major release (docs/COMPILED_MODEL.md, Drivers) csdfrepl starts
-the built model `-model CMD` names, in place of `-checks` reaching
-`csdfirbmc next`.
-
 ```console
 $ csdfrepl -checks examples/csdfirbmc/printer_formal_defs.py \
     -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" examples/csdfirbmc/printer_formal.puml
@@ -2984,22 +2970,12 @@ must be a Python module: `-evaluator` is refused, for a browser starts no
 command. Without the network, the page says it cannot suggest and takes typed
 values.
 
-From the major release (docs/COMPILED_MODEL.md, Drivers) the page runs
-the built model's worker that `-model-worker DIR` names, in place of
-`csdfirbmc next` in Pyodide; `-pyodide` is removed
-(docs/GLUE_PROTOCOL.md, Migration).
-
 ```console
 $ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
     -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" \
     examples/csdfirbmc/printer_formal.puml > printer.html
 ```
 
-From the major release, `-go-defs`, `-go-module`, `-go-cache`,
-`-pyodide`, `-prose-evaluator` and `-prose-evaluator-module` are removed:
-the page takes its glues by `-evaluator`, repeatable, as every tool does,
-and runs the model's worker the user builds, given by `-model-worker DIR`,
-so it stays files a static host serves ([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md)).
 With `-go-defs DIR` and `-go-module FILE|DIR` instead, the page suggests values
 with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directory of the
 definitions, and the checks data (a file) or the directory of the checks
@@ -3303,7 +3279,9 @@ standard error. Run `csdfreplcmd help` for the full command list.
 - [Composition Tree](docs/COMPOSITION_TREE.md) - The JSON format read by `csdfcompplantuml`
 - [Promotion](docs/PROMOTION.md) - The directives read by `csdfpromote`
 - [CSPm](docs/CSPM.md) - The fragment of CSPm read by `cspmparse` and `cspmcsdf`
-- [Glue commands](docs/GLUE_PROTOCOL.md) - How a tool names a glue, from the major release
+- [Glue protocol](docs/GLUE_PROTOCOL.md) - The requests between the tools and a glue, and how a tool names one
+- [Model](docs/MODEL.md) - The semantics of a diagram's model
+- [Drivers](docs/DRIVERS.md) - What a driver of a model is, and its records
 - [Glossary](docs/GLOSSARY.md) - Term definitions
 
 ## License

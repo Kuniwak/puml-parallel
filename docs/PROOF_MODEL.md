@@ -15,7 +15,7 @@ Context
 
 A diagram's meaning is written three times today:
 
-- the compiled model (docs/COMPILED_MODEL.md), whose state is
+- the compiled model (docs/MODEL.md), whose state is
   csdf/bmc/model `State`: the control state, the values of the
   variables and the ghosts;
 - csdf/obligationir's per-diagram datatype, one constructor per control
@@ -224,8 +224,7 @@ bridge is a separate step. Consistency: both provers get it together.
 Implementation order
 --------------------
 
-1. This record, and the notes in docs/GLUE_PROTOCOL.md and
-   docs/COMPILED_MODEL.md.
+1. This record, and the notes in docs/GLUE_PROTOCOL.md.
 2. The base library of each prover, checked by the prover, and the
    reference Go glue's `emit` for the plain shapes (formula guards and
    posts, end edges, types, ghosts, the environment), every other shape

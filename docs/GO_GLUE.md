@@ -18,11 +18,10 @@ of the evaluator protocol, the checks module split into the checks data and
 functions of the definitions, and `csdfirbmc go` removed
 (docs/GLUE_PROTOCOL.md); the sections below describe the release before it.
 The walk of `csdfirbmc go` is already removed (#515, step 1.8): a diagram
-is walked by the model `csdfiremit` emits (docs/GLUE_PROTOCOL.md,
-Migration), and `csdfirbmc go` answers `next` only.
+is walked by the model `csdfiremit` emits (docs/GLUE_PROTOCOL.md, Emitted models), and `csdfirbmc go` answers `next` only.
 
 The language is named `go`. It provides evaluation, and answers `lift` and `term`
-at compile time (docs/GLUE_PROTOCOL.md, The Go glue). It spells the
+at compile time. It spells the
 constructs as markers (Markers below).
 
 
@@ -539,7 +538,7 @@ For an emitted model, the declaration is the user's assertion: the pass
 `csdfirbmcshrink -symmetry` annotates it without judging it, and the emitted model
 renames by that annotation and reads no source. A wrong declaration
 makes `--symmetry` unsound, so judge it first with `csdflint -checks
-CHECKS` (docs/GLUE_PROTOCOL.md, step 7), which asks the glue
+CHECKS`, which asks the glue
 `-evaluator` gives over the protocol: an atom by `symmetric`, the checks
 code by `module_symmetric` when the checks data names a function, and a
 function of the environment by trying it, through `apply` and `decide`,
@@ -690,13 +689,12 @@ looks built. `compile.Builder.Build` gives the executable's path.
 ### The executable
 
 Transitional: the executable and its `next` are removed by the major
-release with `csdfirbmc go` (docs/GLUE_PROTOCOL.md, Migration); what
-`next` answers, the animation driver of the emitted model answers
-(docs/COMPILED_MODEL.md, Drivers).
+release with `csdfirbmc go`; what
+`next` answers, the animation driver of the emitted model answers.
 
 The executable walks no diagram: its walk is removed (#515, step 1.8),
 and any arguments but `next`'s are refused with the exit status 2 and the
-route of the emitted model (docs/GLUE_PROTOCOL.md, Migration).
+route of the emitted model.
 
 It answers what a REPL asks at a value prompt, as `csdfirbmc next`
 does:
@@ -734,8 +732,7 @@ status passed through: it answers what `csdfirbmc next` answers. Without
 `next` it is refused before it builds, with the exit status 2: the walk
 `csdfirbmc go DIAGRAM DEFS-DIR MODULE` ran is removed (#515, step 1.8);
 `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM
-checks.json`, then `go build` in DIR, builds the program that walks it
-(docs/GLUE_PROTOCOL.md, Migration). It builds with the go command `-go` names,
+checks.json`, then `go build` in DIR, builds the program that walks it It builds with the go command `-go` names,
 else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another.
 A compile error of an atom names where its edge was first drawn, as the
@@ -752,7 +749,7 @@ glue, its checks given by checks.json.
 
 Transitional: this build is removed by the major release with
 `-go-defs`; the page runs `cmd/wasm` of the emitted model instead, the
-user's build (docs/COMPILED_MODEL.md, The generated package).
+user's build.
 
 With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
 csdfirbmc go next), the build is WebAssembly for a web page
@@ -774,8 +771,8 @@ where Go keeps it since Go 1.24, older than the Go go.mod requires.
 
 From the major release csdfreplweb takes the glue by `-evaluator` alone
 and the page runs the animation driver the user builds with `GOOS=js
-GOARCH=wasm`, given by `-model-worker DIR` (docs/GLUE_PROTOCOL.md, Web
-forms). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
+GOARCH=wasm`, given by `-model-worker DIR`
+(docs/GLUE_PROTOCOL.md). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
 kept where `-go-cache` says, else where `csdfirbmc go` keeps its executables
 (`gluelaunch.GoCache`). Its page runs it in the Web Worker that runs the
 engine, its `wasm_exec.js` in a global of its own, so that its `Go` and
@@ -831,8 +828,7 @@ refused. It answers:
   csdf/bmc/model, calling the atoms and DEFS directly: the package
   `csdfmodel`, whose `New` gives the model, with the definitions in
   `csdfmodel/defs`, the checks data as code in `csdfmodel/checks` and the
-  types in `csdfmodel/types` (docs/COMPILED_MODEL.md, The generated
-  package). Each edge's guard and post, and the start post, are a Go
+  types in `csdfmodel/types`. Each edge's guard and post, and the start post, are a Go
   function of the values of a step (`emitted.Step`), and the runtime
   csdf/bmc/emitted assembles the parts of the model of them and of the
   checks module; the module holds neither the diagram's JSON nor the
@@ -851,7 +847,7 @@ refused. It answers:
   trace covering each edge and each end under DIR (README, Finding
   witnesses); the guard judge, selected by `--guard-traces LIST`,
   replays the traces listed and prints the guard items each covers, for
-  `csdfircover traces -model` (docs/GLUE_PROTOCOL.md, Drivers), taking
+  `csdfircover traces -model` (docs/DRIVERS.md), taking
   `--max-runs` and neither `--max-states` nor `--jobs`. Every
   other option of csdfirbmc a driver refuses with exit 2, naming the
   option and saying that the driver does not support it yet, that it
@@ -861,9 +857,7 @@ refused. It answers:
   driver; a driver writes no progress to stdout. Its reports are tested against the conformance suite
   (csdf/bmc/conformance). `csdfiremit -evaluator 'go=csdfglue-go DEFS.go'
   -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
-  From docs/COMPILED_MODEL.md the drivers take `--checkpoint`,
-  `--checkpoint-every` and `--resume` (Dumps and resumption), which leave
-  the options they do not plan to take; csdfglue-go takes
+  csdfglue-go takes
   `--convention`, printing `csdf-defs.go`.
 
 It builds with the go on the PATH, and keeps what it

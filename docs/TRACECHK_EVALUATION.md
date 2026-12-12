@@ -38,7 +38,7 @@ state with the values of its variables, and whether one of them is
 stable and refuses the event (§6). The two tools share that computation
 as one package; csdftracechk adds no semantics.
 
-Revised by docs/COMPILED_MODEL.md: the diagram side is computed of the
+The diagram side is computed of the
 core of the model emitted of the diagram (its initial states and its
 transitioner, τ among the events), not through a glue of `evaluation`;
 the computation is still the one csdfe2e shares.
