@@ -997,11 +997,7 @@ the Go function that reads it.
 | bounded model checker | main, standard streams | csdfirbmc's options of the exploration (`--max-states`, `--jobs`, ...) | csdfirbmc's JSON report on stdout | 0 nothing found, 1 a deadlock or a broken invariant, 2 could not explore | csdf/bmc/conformance: a report expected per case |
 | witness search | main, standard streams and files | `--witness DIR`, `--max-states`, `--jobs` | trace JSONs under DIR, their paths as a TSV of the column `path` on stdout, warnings on stderr | 0 written, 2 the search failed | none language-neutral (#690); a Go test of the coverage only |
 | animation (planned) | a main over its standard streams, or WebAssembly over a Web Worker's messages | none | the model protocol, a JSON message per line or per worker message (docs/COMPILED_MODEL.md, Drivers) | 2 an option it does not take (as every main); none otherwise: a failed request is answered by an error message | the order of the edges only |
-| guard judge (#687) | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
-
-The guard judge is the interface #687 adds; an emitted model of a
-version without it refuses `--guard-traces` as an option it does not
-know.
+| guard judge | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N`; a field of a trace's event read as a literal of the model's glue language, a name as any value | a JSON line per trace on stdout, in order | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
 
 A driver whose interface is a main takes options of its own, apart from
 the model: `--max-states` of the breadth-first driver, `--witness DIR`
