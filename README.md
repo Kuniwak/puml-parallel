@@ -1794,8 +1794,8 @@ $ cat rows.jsonl my-criterion.jsonl \
 covers included.
 
 `csdfircover` makes this input from a diagram as `csdfpromote -format json`
-prints it (CSDF-IR) and traces as `csdffailurechk` reads them, the `refuse`
-column optional: `universe`
+prints it (CSDF-IR) and traces as `csdffailurechk` reads them, their
+`refusals` optional: `universe`
 prints the coverage items, `traces` the items each trace covers. The
 criterion `edge` names an edge as `src --> dst : label (<file>:L<n>, …)`,
 each place it was drawn, in order (or `(#<i>)`, its index, for an edge drawn
@@ -1807,7 +1807,7 @@ trace covers an end edge only by taking it, as its last event, `✓`. `universe`
 event a stable state has no edge for, as `state refuses event`: an event per
 shape, spelled and sorted as `csdfevents -fields` and `csdftranstable` spell
 and sort them, then `✓` for a stable state with no end edge, as the default
-alphabet of `csdfrefusals` holds it. A refusal the trace states in its `refuse` column covers `S refuses e` when one of its events
+alphabet of `csdfrefusals` holds it. A refusal the trace states in its `refusals` covers `S refuses e` when one of its events
 is performed by the edges of `e` (as `csdftracechk` matches a trace event) and `S`, a stable state the diagram may be in after its prefix
 (`tau` edges after the last event followed), has no edge for any of them;
 every run makes it there when `S` is the only stable state there. A refusal
@@ -1828,12 +1828,33 @@ one condition); a conjunct the glue does not read is one leaf, and so is
 one that is not an atom, not asked of the glue and warned of on stderr. A
 leaf is covered true (false) when it is true (false) and
 determines the guard (masking MC/DC). A glue without `boundaries` is
-refused with exit status 2. `traces` does not judge these items yet.
+refused with exit status 2.
+
+`traces` judges these items given `-model CMD`, the command line of the
+model of the diagram `csdfiremit` built (see [Bounded model
+checking](#bounded-model-checking)); without it no trace covers a `guard`
+item. The model replays each trace, by its guard judge (`--guard-traces`),
+and gives the value of each leaf at each state a run reaches. An event's
+field is a literal of the model's glue: with the Go glue `put?1` is the
+integer 1, `put?"1"` the string "1", `Tup(1, 2)`, `SetOf(1)` and
+`Dict("k", 1)` a tuple, a set and a map, `None` null, and a name such as
+`put?n` any value; values are compared by their content. A run here is
+one of the model, its clauses evaluated: the `tau` steps before each
+event, and also each run going on by `tau` steps after the last event. A
+leaf true is covered only by the edge a run takes; a leaf false also by an
+edge out of a state a run reaches, taken or not, for each tuple of the
+values its event may receive. An item every run covers counts for the
+trace; one only some runs cover, among them one only a run going on past
+the last event covers, is warned of on stderr, and so is a trace no run of
+the model performs. A trace of more runs than `-max-runs` (default 1000),
+which counts those going on too, ends `traces` with exit status 2 saying
+so, never judging a trace in part: raise the bound.
 
 ```console
 $ csdfpromote -format json d.puml > d.json
 $ csdfircover universe -evaluator 'python=csdfglue-python defs.py' d.json > u.jsonl
-$ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe u.jsonl -weights w.json
+$ csdfircover traces d.json t/*.json | csdfcoverselect -universe u.jsonl -weights w.json
+$ csdfircover traces -model ./model/check d.json t/*.json | csdfcoverselect -universe u.jsonl
 ```
 
 ### Coverage by local diagram
@@ -1893,14 +1914,15 @@ true is the trace taking the edge, and that of a leaf false the trace
 reaching the state, each going on past `tau` as an edge's does.
 
 ```console
-$ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
+$ ./model/check --witness w --max-states 100000 \
+  | csdfircover traces -model ./model/check d.json -traces - \
   | csdfcoverselect -universe u.jsonl
 ```
 
 The witnesses cover the `edge`, `start-end` and `guard` items; they state
-no refusal. `csdfircover traces` judges them with every guard true, so a
-trace may have several runs there, and does not judge `guard` items yet
-(#552).
+no refusal. `csdfircover traces` judges the `edge` and `start-end` items
+with every guard true, so a trace may have several runs there, and the
+`guard` items by the model given by `-model`.
 
 ## Refinement
 
@@ -2061,8 +2083,10 @@ the input functions it is asked of with its DEFS, built with the `go` on the PAT
 kept under `$CSDF_CACHE/csdfglue-go`. It also answers `emit` with a Go
 module of the diagram's model that `go build` builds in its directory,
 whose program explores the model with `--max-states` and `--jobs`
-and prints csdfirbmc's JSON report, or with `--witness DIR` writes
-witnesses (see [Finding witnesses](#finding-witnesses)), refusing every other option
+and prints csdfirbmc's JSON report, with `--witness DIR` writes
+witnesses (see [Finding witnesses](#finding-witnesses)), or with
+`--guard-traces LIST` and `--max-runs N` judges the guard items of traces
+for `csdfircover traces -model` (see [Selecting test cases](#selecting-test-cases)), refusing every other option
 (docs/GO_GLUE.md, The command csdfglue-go):
 
 ```console
