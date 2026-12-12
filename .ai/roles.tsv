@@ -187,6 +187,10 @@ tools/csdfirbmcshrink	main of csdfirbmcshrink, wiring its command package to the
 tools/csdfirbmcshrink/csdfirbmcshrinkcmd	command csdfirbmcshrink: shrinks a diagram for BMC by the reductions the checks data decides
 tools/csdfircover	main of csdfircover, wiring its command package to the process
 tools/csdfircover/csdfircovercmd	command csdfircover: prints coverage items of a diagram or of each trace
+tools/csdfdeadlockfree	main of csdfdeadlockfree, wiring its command package to the process
+tools/csdfdeadlockfree/csdfdeadlockfreecmd	command csdfdeadlockfree: writes the deadlock-freedom obligation of a diagram via its proof glue
+tools/csdfinvariant	main of csdfinvariant, wiring its command package to the process
+tools/csdfinvariant/csdfinvariantcmd	command csdfinvariant: writes the invariant obligations of a diagram via its proof glue
 tools/csdfiremit	main of csdfiremit, wiring its command package to the process
 tools/csdfiremit/csdfiremitcmd	command csdfiremit: writes the model files of a diagram via its language's glue
 tools/csdflint	main of csdflint, wiring its command package to the process

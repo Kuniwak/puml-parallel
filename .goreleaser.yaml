@@ -719,6 +719,36 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
+  - id: csdfdeadlockfree
+    main: ./tools/csdfdeadlockfree/main.go
+    binary: csdfdeadlockfree
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
+  - id: csdfinvariant
+    main: ./tools/csdfinvariant/main.go
+    binary: csdfinvariant
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
 archives:
   - id: default
     format_overrides:
@@ -772,6 +802,8 @@ archives:
       - csdfglue-lean-noprover
       - csdfglue-go
       - csdfiremit
+      - csdfdeadlockfree
+      - csdfinvariant
       - csdfimpl
     files:
       - README.md
