@@ -20,7 +20,7 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 	}
 
 	// Execute
-	atoms, err := AtomsOf(bytes.NewReader(data))
+	atoms, err := AtomsOf(bytes.NewReader(markerstest.Unrecorded(t, data)))
 
 	// Assert
 	if err != nil {

@@ -553,9 +553,9 @@ func framedChoices(ev *evaluator, a assignment, x string, fs []frame, mentioned 
 				choices[i] = c.Set(k, e.v)
 			}
 		case !hasState && hasFields:
-			return nil, fmt.Errorf("%s: the post gives fields of %s'[%v] but not its state; say @at(%s'[…], STATE)", where, x, k, x)
+			return nil, fmt.Errorf("%s: the post gives fields of %s'[%v] but not its state; say its state by the construct `at` of %s'[…], as its glue writes it", where, x, k, x)
 		case !hasState:
-			return nil, fmt.Errorf("%s: the post leaves %s'[%v] unconstrained; say @notin(…, %s') or @at(%s'[…], STATE)", where, x, k, x, x)
+			return nil, fmt.Errorf("%s: the post leaves %s'[%v] unconstrained; say by the construct `notin` that it is no key of %s', or by `at` its state, as its glue writes them", where, x, k, x)
 		default:
 			own, err := ownFields(m, x, k, st.state, where)
 			if err != nil {

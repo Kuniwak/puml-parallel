@@ -494,7 +494,7 @@ func (pl *planner) shapeOf(e *edge, p, t string, d protocol.Domain, determined [
 				continue
 			}
 			if !listable(parts[n]) {
-				return nil, &FieldError{Edge: e.describe(), Field: where, Reason: fmt.Sprintf("has the part %s determined by nothing, though its type %s is an on_demand_record; let an equality of the guard determine it, @eq(%s[\"%s\"], …), or give the part a type that lists its values, such as record(…)",
+				return nil, &FieldError{Edge: e.describe(), Field: where, Reason: fmt.Sprintf("has the part %s determined by nothing, though its type %s is an on_demand_record; let an equality of the guard determine it, the construct `eq` of %s[\"%s\"], as its glue writes it, or give the part a type that lists its values, such as record(…)",
 					n, t, where, n)}
 			}
 			out.ranging = append(out.ranging, ranging{path: path{k}, values: *parts[n].Values})
@@ -872,7 +872,7 @@ func conjunctKind(guard []formula, s step) string {
 // dead says whether no value of the fields e receives passes the guard
 // from the state holding vars, told before they range by the leading
 // steps that test a field against a map of the state, which no step
-// before fails with an error (p.tests): @at(m[f], …), whose entries are
+// before fails with an error (p.tests): the construct `at` of m[f], whose entries are
 // instances at none of its states, f ∈ m, of whose keys f has no value,
 // f ∉ m, of whose keys f has every value. An input function whose inputs
 // read the fields would be asked before a step deeper than their levels,

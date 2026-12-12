@@ -1,4 +1,5 @@
 @startuml SPEC
+' CSDF-LANGUAGE go 2
 state "SPEC" as s0
 state "a -> STOP" as s1
 state "b -> STOP" as s2

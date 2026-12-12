@@ -31,9 +31,9 @@ func TestParseReadsAnAtomWithNameHoles(t *testing.T) {
 			text: `\$x`,
 			want: and(atom(Text("$x"))),
 		},
-		"conjuncts are separated by ∧": {
+		"a ∧ is the atom's text, its glue reading the conjunction": {
 			text: "$x > 0 ∧ $y > 0",
-			want: and(atom(hole(pre("x")), Text(" > 0")), atom(hole(pre("y")), Text(" > 0"))),
+			want: and(atom(hole(pre("x")), Text(" > 0 ∧ "), hole(pre("y")), Text(" > 0"))),
 		},
 		"an escaped ∧ is text": {
 			text: `a \∧ b`,
@@ -283,7 +283,6 @@ func TestParseRefusesAToolWordFollowedByAParenthesisAtTheHeadOfAConjunct(t *test
 	tests := map[string]string{
 		"a builtin":                   "@eq(x, y)",
 		"∃":                           "@exists(v : T) ($v > 0)",
-		"a builtin after a conjunct":  "$x > 0 ∧ @in(k, m)",
 		"a word no builtin is now":    "@empty(m')",
 		"a builtin written by a tool": "@inputs(Jobs | n | job)",
 	}

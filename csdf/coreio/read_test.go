@@ -177,7 +177,7 @@ s --> t : a ; ; @exists(n : N) (@eq(m', n))
 ' CSDF-POST-MODE predicate
 @enduml
 `,
-			want: "@exists binds n, which is a state variable of s; give it another name",
+			want: "the construct `exists` binds n, which is a state variable of s; give it another name",
 		},
 		{
 			name: "an ∃ binding a state variable of the target",
@@ -191,7 +191,7 @@ s --> t : a ; ; @exists(m : N) (@eq(n, m))
 ' CSDF-POST-MODE predicate
 @enduml
 `,
-			want: "@exists binds m, which is a state variable of t; give it another name",
+			want: "the construct `exists` binds m, which is a state variable of t; give it another name",
 		},
 		{
 			name: "an ∃ binding a field of the event",
@@ -208,7 +208,7 @@ end note
 ' CSDF-POST-MODE predicate
 @enduml
 `,
-			want: "@exists binds k, which is a field of the event; give it another name",
+			want: "the construct `exists` binds k, which is a field of the event; give it another name",
 		},
 		{
 			name: "an ∃ binding an environment function",
@@ -222,7 +222,7 @@ s --> t : a ; ; @exists(f : N) (@eq(m', f(n)))
 ' CSDF-POST-MODE predicate
 @enduml
 `,
-			want: "@exists binds f, which is an environment function; give it another name",
+			want: "the construct `exists` binds f, which is an environment function; give it another name",
 		},
 		{
 			name: "an ∃ binding a state variable on the start edge",
@@ -233,7 +233,7 @@ s : n ; N
 ' CSDF-POST-MODE predicate
 @enduml
 `,
-			want: "@exists binds n, which is a state variable of s; give it another name",
+			want: "the construct `exists` binds n, which is a state variable of s; give it another name",
 		},
 		{
 			name: "an edge whose ∃ binds a field, named by its line and event",
@@ -248,7 +248,7 @@ end note
 ' CSDF-POST-MODE predicate
 @enduml
 `,
-			want: "test.puml:L5: s --> s : c?k: @exists binds k",
+			want: "test.puml:L5: s --> s : c?k: the construct `exists` binds k",
 		},
 		{
 			name: "an ∃ binding a reserved word",

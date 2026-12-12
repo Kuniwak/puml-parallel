@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE go 2
 ' Its only "a" edge is guarded by a predicate nobody has formalised, so whether
 ' the edge fires is unknown - and must stay unknown in the generated theory.
 state "p" as p

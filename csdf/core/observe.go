@@ -143,7 +143,7 @@ func viewStates(m clause.Free, key clause.Term, o *Observation, names []string) 
 	for _, n := range names {
 		states, ok := o.View(n)
 		if !ok {
-			return nil, fmt.Errorf("@at(%s[%s], %s) reads %s, which the local diagram of %s does not declare as a view; it reads only its views (%s); add ' CSDF-OBSERVE <view> = %s to it", termName(m), entryKey(key), strings.Join(names, ", "), n, m.Name, viewNames(o), n)
+			return nil, fmt.Errorf("the construct `at` of %s[%s] and %s reads %s, which the local diagram of %s does not declare as a view; it reads only its views (%s); add ' CSDF-OBSERVE <view> = %s to it", termName(m), entryKey(key), strings.Join(names, ", "), n, m.Name, viewNames(o), n)
 		}
 		for _, s := range states {
 			if !slices.Contains(out, s) {

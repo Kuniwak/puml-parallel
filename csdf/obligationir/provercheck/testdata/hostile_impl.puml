@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE go 2
 ' The same hostile names on the other side, plus an end edge so the encoding's
 ' guarded SKIP is covered too.
 state "init" as init

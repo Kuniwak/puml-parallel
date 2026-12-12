@@ -1,25 +1,21 @@
 package rendering
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // LiftRecorded reads the markers of a clause f of role in a diagram
-// recording the language recorded by byLanguage. A diagram recording no
-// language holds no marker and is read as written; an atom shaped as a
-// marker there, its text holding csdfbuiltin., is refused, for its
-// language is not recorded.
+// recording the language recorded by byLanguage. A clause of a diagram
+// recording no language is refused with core.ErrClauseWithoutLanguage, as an *Error; a
+// diagram of events alone holds none and records no language.
 func LiftRecorded(byLanguage core.Lift) core.Lift {
 	return func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
 		if recorded != nil {
 			return byLanguage(f, role, recorded)
 		}
-		if MarkerShaped(f) {
-			return core.Lifted{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", MarkerPrefix)
+		if len(f.Conjuncts) > 0 {
+			return core.Lifted{}, &Error{Err: core.ErrClauseWithoutLanguage}
 		}
 		return core.LiftedAsWritten(f), nil
 	}
@@ -36,27 +32,4 @@ func SpellRecorded(byLanguage core.Spell) core.Spell {
 		}
 		return byLanguage(f, role, recorded)
 	}
-}
-
-// MarkerPrefix starts the markers of every glue: the name of its marker
-// package.
-const MarkerPrefix = "csdfbuiltin."
-
-// MarkerShaped says whether an atom of f holds MarkerPrefix in its text.
-func MarkerShaped(f clause.And) bool {
-	for _, c := range f.Conjuncts {
-		switch c := c.(type) {
-		case clause.And:
-			if MarkerShaped(c) {
-				return true
-			}
-		case clause.Atom:
-			for _, p := range c.Parts {
-				if t, ok := p.(clause.Text); ok && strings.Contains(string(t), MarkerPrefix) {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
