@@ -816,66 +816,6 @@ next` and the WebAssembly of `gocheck.Host` stay until the animation
 driver replaces them. The conformance suite takes its expected reports
 from the emitted models alone.
 
-The model is the labelled transition system of the diagram, given as
-three parts:
-
-- **initial states**: the states the diagram starts in, the start edge's
-  post applied and the ghosts at their initial values;
-- **the transitioner**: given a state, the pairs of an event and the
-  state after it, τ and ✓ among the events; an edge receiving fields
-  contributes a pair for each tuple of their values the inputter gives,
-  the pairs of all tuples flattened into one answer, and an event
-  carries the values of the fields the model chooses (`!x`);
-- **the inputter**: given a state and a channel, the tuples of values of
-  the fields it receives, as the input functions of today answer them.
-
-A state shows its control state, its variables and its ghosts, which the
-report prints. After ✓ a state has no pair and is not a deadlock; a
-deadlock is a state with no τ pair, no ✓ pair and no other pair.
-
-Each part answers a list in a language for bounded model checking, its
-order the order of exploration, and a set in a language for proof, which
-may be infinite. Every part, each further part included, answers alike
-when asked from several threads at once, as a driver asks it of the
-states it expands at once. Further parts follow; a model that has nothing of one
-gives it empty rather than leaving it out, so a driver reads every part
-of every model and never asks whether a model has one:
-
-- **the state space**: the type of the states, for a language that
-  declares it;
-  From docs/COMPILED_MODEL.md the state space is a part of every model,
-  whatever its language: the schema of the states and the values of
-  each type (`Schema`, `Values`).
-- **the alphabet**: the events the model may engage in, by channel and
-  fields, the channels it names those the inputter is asked of;
-- **edge labels**: the edge of the diagram's IR each pair of the
-  transitioner comes from, by its index, with each edge's variables read
-  and written, its ghost updates and
-  whether it is a self-loop, and the symmetric types and their
-  permutation of a state, the material from which the driver decides
-  partial-order reduction, symmetry and the statistics of edges, and
-  from which a witness search, selecting the transitions of an edge,
-  tells the edges apart. The semantics observes events only, so this part
-  is material for the driver, not a part of the meaning;
-- **invariants**: predicates over a state, from the checks data and DEFS;
-  none broken of checks data giving none;
-- **beyond the sample**: for a stuck state, whether an edge or ✓ is
-  enabled by a value of a received field outside the inputter's sample,
-  from which the driver tells a sample's bound from a deadlock; none
-  enabled of a model with no sample;
-- **removed**: the variables each pass over the diagram removed from it,
-  by the pass's name, which the report says; none of a diagram no pass
-  changed.
-- **independent**: the maps whose instances move independently in each
-  control state, as the pass `csdfirbmcshrink -por` annotates the diagram, which a
-  driver's `--por` reduces by; none of a diagram it did not annotate.
-- **symmetric**: the representative of the renamings of a state, by the
-  symmetry the pass `csdfirbmcshrink -symmetry` annotates the diagram with, which a
-  driver's `--symmetry` stores a state by; none of a diagram it did not
-  annotate. The annotation is the declaration of `SYMMETRIC` as written,
-  unjudged: a wrong one makes `--symmetry` unsound, and `csdflint
-  -checks` judges it (step 7).
-
 A driver refuses with exit 2, never exploring, an option it does not
 take: one it does not support yet, one it does not plan to take, or the
 option of another driver (Drivers); no option is dropped silently. The
@@ -954,6 +894,182 @@ which observes events only. The environment is fixed by `emit`, every
 function of it given in DEFS or in the checks' `ENVIRONMENT`, so the same
 checks data means the same with every tool, and no option of a driver
 changes what the model is (#515, step 1.5b).
+
+### csdfbmcir
+
+Bounded model checking reads csdfbmcir: a diagram's csdfir with the
+checks data checked of it, one JSON object (`csdf/bmc/bmcir`).
+
+```json
+{"csdf-bmcir": 1, "diagram": <csdfir>, "checks": <checks data>}
+```
+
+Each part is read as its own format is: `diagram` as csdfir, `checks` as
+the checks data (docs/GLUE_COMMANDS.md, Checks data and checks code). The
+checks data is no annotation of the csdfir, since a tool reading csdfir
+works alike without annotations, and the checks data means something.
+
+The checks read only the diagram's signature: its channels with the
+types of their fields, and its states with their variables and the
+variables' types, never its transitions. `bmcir.Signature` is the SHA-256
+of it. csdfbmcir does not record it, as it follows from the diagram: a
+model and checks emitted of diagrams of one signature fit together, and a
+driver refuses a model and checks of two (#665). Tools reading csdfbmcir
+are named `csdfbmcir<purpose>`.
+
+`csdfirbmclift CHECKS < DIAGRAM.json` writes the csdfbmcir: the one place
+the checks data enters. It refuses checks data whose ghosts update on an
+event that is neither a channel of the diagram nor tau
+(`bmcir.Fit`), and shrinks the diagram by the reductions `-cone`, `-por`
+and `-symmetry` choose, as `csdfirbmcshrink` does; with none it writes
+the diagram as it reads it. `csdfirbmcshrink` stays until the emit and
+the drivers read csdfbmcir (#665).
+
+### The generated package
+
+**The IR read.** `emit` reads the diagram's IR with `post_mode`, a
+required field, and chooses the mode of each post by it alone, never by
+the shape of a clause. In next-state-function mode an edge's post is,
+until S0′ of docs/NEXT_STATE_FUNCTIONS.md, the internal `apply` (its
+atom, `out` keys and hints); from S0′ it is the edge's atom itself,
+called as a transition function, and the hints are data of the edge
+(#651). An omitted post is
+the identity on the target's variables (`core.Diagram.Identity`), which
+`emit` writes as code and for which no stub is generated. The composed
+terms (`join`, `promote`, `create`, `remove`), functions of the glue's
+language over posts returning lists of states, arrive with S2′ and S6′
+of docs/NEXT_STATE_FUNCTIONS.md; until then, writing the transitions as
+code refuses an edge holding one, by its shape, as it refuses every edge
+of a shape not yet written (docs/GLUE_COMMANDS.md, Implementation order,
+step 6).
+
+**The file of the convention.** A glue never reads the file of its
+convention by itself; started with no argument it has no DEFS
+(docs/GLUE_COMMANDS.md, Definitions). `emit` does not run
+DEFS: it carries DEFS and the data of the checks into the package, and
+the user runs DEFS by their own `go build` and by the model built, as
+one runs `make` in a checkout. Instead, when no DEFS is given for
+`emit`, that is when the command line of `-evaluator` is a command's name
+alone, with no argument (or no `-evaluator` is given and the default
+glue is started), `csdfiremit`:
+
+1. asks the glue's command, as it is named, with the option
+   `--convention` alone: `csdfglue-NAME --convention` prints the name of
+   the file of its convention (`csdf-defs.go`), or nothing when it has
+   none, as a glue of natural language, and exits 0, serving nothing and
+   loading no file;
+2. looks for a file of that name in the current directory, by its name
+   alone, neither reading nor parsing it; a name there that is not a
+   regular file, or that cannot be looked at, stops csdfiremit with exit 2;
+3. starts the glue once, with the file's path as its DEFS argument when
+   there is one, and sends it `emit`.
+
+When the command line of `-evaluator` holds any argument, DEFS or an
+option of the glue, csdfiremit asks no `--convention` and starts it as
+given. A glue refusing `--convention` as an option it does not know, exiting
+2 with the message its language's parser of options gives of an unknown
+option naming it (Go's `flag provided but not defined: -convention`,
+Python's argparse `unrecognized arguments: --convention`), is taken as
+having no file of the convention, and csdfiremit says so on standard
+error:
+
+```
+csdfiremit: DEFS: none (csdfglue-x does not answer --convention; no file of the convention was included)
+```
+
+Any other failure of `--convention`, another status or no exit by a
+signal, stops csdfiremit with exit 2, its message naming the command and
+followed by the glue's standard error.
+
+So that nothing goes in unseen, csdfiremit, which named the files,
+prints each on standard error:
+
+```
+csdfiremit: DEFS: ./csdf-defs.go (the file of csdfglue-go's convention)
+```
+
+`emit --aot` of a glue of natural language carries no DEFS.
+
+Rationale. The glue never reads its file by itself; the tool names it
+as the user would. `--convention` is an option of the command,
+not a request of the protocol, so hello and its versions are unchanged,
+and its answer changes nothing. Starting the command twice, once to ask
+and once to serve, costs one process start, which an emit or a build,
+one explicit act each run, need not avoid; DEFS given skip the question.
+
+### Stubs ahead of time
+
+A model of natural language compiled ahead of time is stubs, which the
+user's coding agent fills in. The tool never updates stubs: each
+`emit --aot LANG` writes a complete set for the current diagram into a
+new directory, and never writes into a directory that exists.
+
+- **Where.** Under the directory `-o` names, `stubs/vN/`, N one more than
+  the greatest there (`v1` first). It holds the stubs as a package of the
+  DEFS of LANG (`package defs` of Go) in `csdf_stubs.go` (or
+  `csdf_stubs.py`), and the stubbed diagram: the same diagram with each
+  prose atom replaced by the call of its stub, a diagram of LANG.
+- **The previous version.** The file starts with a header naming the
+  version before it, when there is one, for the agent to read as
+  reference:
+
+  ```go
+  // Code generated by csdfglue-ja emit --aot; fill in every function.
+  // Diagram: printer.puml (sha256 3f2a...)
+  // Previous version: ../v2/csdf_stubs.go
+  ```
+
+- **Filled files.** `emit` reads no stub file and writes none but those
+  of the new version; a version once written is the user's.
+
+There is no migration and no merge: the agent fills the new version,
+using the previous one. When it is filled, LANG's `emit` compiles the
+stubbed diagram with `stubs/vN` as its DEFS, as any other.
+
+A stub is a function per prose atom, named by its role, the line of its
+edge and the atom's place among the clause's prose atoms from 1, its text
+and line in a comment, its parameters the atom's holes, its body a panic:
+
+```go
+// printer.puml:123, post, atom 1 (next-state-function mode)
+// next(n) = {n + 1}
+func PostL123_1(n *value.Value) []map[string]*value.Value {
+	panic("unimplemented: printer.puml:123")
+}
+
+// printer.puml:130, post, atom 1 (predicate mode)
+// n' > n
+func PostL130_1(n, n_ *value.Value) bool { panic("unimplemented: printer.puml:130") }
+
+// printer.puml:123, guard, atom 1
+// n < 3
+func GuardL123_1(n *value.Value) bool { panic("unimplemented: printer.puml:123") }
+```
+
+Names need be unique and readable within one version only. Two edges
+from different files on one line (an `!include`) are told apart by the
+included file's base name after the line (`PostL12_door_1`); a start
+edge's line is its own. Parameters and results are `*value.Value`, as
+every function of the DEFS is (docs/GO_GLUE.md). A guard's stub returns
+`bool`; an input function's (`InputsL40_1`) returns
+`[][]*value.Value`, the tuples of the fields. A post's stub has the
+shape of its edge's `post_mode`:
+
+- in next-state-function mode it returns the set of records after the
+  step, `[]map[string]*value.Value` (Python: `list[dict]`), each record
+  keyed by the variables of the edge's target, until S3′ of
+  docs/NEXT_STATE_FUNCTIONS.md, from which it returns a slice of the
+  state type generated for the edge's target, the Go glue's
+  `type S0 struct { … }` (#651);
+- in predicate mode it is a predicate of the values before and after the
+  step, its parameters the atom's holes with the primed ones after
+  (`n_` for `n'`), and returns `bool`.
+
+An omitted post has no stub (The generated package, The IR read).
+
+Rationale. Maintainability: the tool has no logic of merging, and a file
+the user filled is never at risk. Functionality: the agent sees both the
+diagram's current clauses and its own earlier answers.
 
 ### Drivers
 
