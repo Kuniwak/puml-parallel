@@ -77,6 +77,6 @@ func NewObligationMainFunc(kind proofmodel.Kind) cli.MainFunc[*ObligationOptions
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		return Obligation(opts.Prover, kind, []toolinput.FileInput{opts.Input}, inout)
+		return Obligation(opts.Prover, kind, "", []toolinput.FileInput{opts.Input}, inout)
 	}
 }

@@ -48,7 +48,7 @@ func TestObligationWritesDEFSTheModelAndTheTheoremTheProofGlueAnswers(t *testing
 			}
 
 			// Execute
-			err := toolprover.Obligation(o, proofmodel.KindDeadlockFree, []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_"+prover+".puml"))}, cli.SpyProcInout().New(t.Context()))
+			err := toolprover.Obligation(o, proofmodel.KindDeadlockFree, "", []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_"+prover+".puml"))}, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -86,7 +86,7 @@ func TestObligationRefusesWhatItCannotRun(t *testing.T) {
 			}
 
 			// Execute
-			err := toolprover.Obligation(o, proofmodel.KindDeadlockFree, []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_isabelle.puml"))}, cli.SpyProcInout().New(t.Context()))
+			err := toolprover.Obligation(o, proofmodel.KindDeadlockFree, "", []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_isabelle.puml"))}, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			var exit *tools.ExitStatusError

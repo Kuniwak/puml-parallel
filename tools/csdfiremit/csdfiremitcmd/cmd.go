@@ -156,7 +156,7 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return err
 	}
-	files, err := c.Emit(diagram, checksData)
+	files, err := c.Emit(diagram, checksData, "")
 	if err != nil {
 		return errors.Join(err, closeGlue())
 	}

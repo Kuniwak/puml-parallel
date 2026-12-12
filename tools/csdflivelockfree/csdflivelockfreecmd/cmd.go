@@ -25,7 +25,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		if opts.Target == "" {
-			return toolprover.Obligation(opts.Prover, proofmodel.KindLivelockFree, []toolinput.FileInput{opts.Input}, inout)
+			return toolprover.Obligation(opts.Prover, proofmodel.KindLivelockFree, "", []toolinput.FileInput{opts.Input}, inout)
 		}
 		// Compile the proof obligation to the selected target and exit 0. Livelock
 		// freedom depends on the environment - the atoms, functions and types - which

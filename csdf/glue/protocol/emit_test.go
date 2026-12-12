@@ -33,7 +33,7 @@ func TestEmitAsksTheGlueForTheFilesOfTheModel(t *testing.T) {
 			defer c.Close()
 
 			// Execute
-			got, err := c.Emit([]byte(`{"states": []}`), []byte(`{"csdf-checks": 2, "types": {}}`))
+			got, err := c.Emit([]byte(`{"states": []}`), []byte(`{"csdf-checks": 2, "types": {}}`), "")
 
 			// Verify
 			if tc.wantErr != "" {
@@ -61,7 +61,7 @@ func TestEmitSaysAGlueEndedWithoutAnswering(t *testing.T) {
 	defer c.Close()
 
 	// Execute
-	_, err = c.Emit([]byte(`{}`), []byte(`{}`))
+	_, err = c.Emit([]byte(`{}`), []byte(`{}`), "")
 
 	// Verify
 	if err == nil || !strings.Contains(err.Error(), "protocol.Client.Emit") {

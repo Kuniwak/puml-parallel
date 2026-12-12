@@ -258,15 +258,16 @@ func ValidateObligationOptions(o ProverOptions) error {
 }
 
 // Obligation writes under o.Out, a directory new or empty, the obligation
-// of kind over the diagrams of inputs (docs/PROOF_MODEL.md, Tools) with
-// the checks data o.Checks, as the one proof glue -prover gives answers it:
-// its DEFS (defs), the model emit writes of each diagram, read through the
-// glue's markers, and the theorem and the file building it all
-// (obligation). Nothing is built. A glue that cannot start, that does not
+// of kind, in mode for a refinement, over the diagrams of inputs, one for
+// each of proofmodel.Theories(kind) (docs/PROOF_MODEL.md, Tools), with the
+// checks data o.Checks, as the one proof glue -prover gives answers it:
+// its DEFS (defs), the model emit writes of each diagram in its theory,
+// read through the glue's markers, and the theorems and the file building
+// it all (obligation). Nothing is built. A glue that cannot start, that does not
 // provide proof and emit or that refuses a request, checks data a BMC
 // refuses and a directory not new or empty are refused with exit status 2.
-func Obligation(o ProverOptions, kind proofmodel.Kind, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
-	if err := obligation(o, kind, inputs, inout); err != nil {
+func Obligation(o ProverOptions, kind proofmodel.Kind, mode proofmodel.Mode, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
+	if err := obligation(o, kind, mode, inputs, inout); err != nil {
 		var exit *tools.ExitStatusError
 		if errors.As(err, &exit) {
 			return err
@@ -276,7 +277,7 @@ func Obligation(o ProverOptions, kind proofmodel.Kind, inputs []toolinput.FileIn
 	return nil
 }
 
-func obligation(o ProverOptions, kind proofmodel.Kind, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
+func obligation(o ProverOptions, kind proofmodel.Kind, mode proofmodel.Mode, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
 	data, err := os.ReadFile(o.Checks)
 	if err != nil {
 		return err
@@ -294,7 +295,7 @@ func obligation(o ProverOptions, kind proofmodel.Kind, inputs []toolinput.FileIn
 	if err != nil {
 		return err
 	}
-	files, err := obligationFiles(c, kind, inputs, data, lift)
+	files, err := obligationFiles(c, kind, mode, inputs, data, lift)
 	if err = errors.Join(err, c.Close()); err != nil {
 		return err
 	}
@@ -305,10 +306,15 @@ func obligation(o ProverOptions, kind proofmodel.Kind, inputs []toolinput.FileIn
 }
 
 // obligationFiles are the files c answers emit of each diagram of inputs,
-// read by lift, and the obligation of kind over them, with the checks data.
-func obligationFiles(c *protocol.Client, kind proofmodel.Kind, inputs []toolinput.FileInput, data []byte, lift coreio.Lift) (map[string][]byte, error) {
+// read by lift, in its theory, and the obligation of kind, in mode, over
+// them, with the checks data.
+func obligationFiles(c *protocol.Client, kind proofmodel.Kind, mode proofmodel.Mode, inputs []toolinput.FileInput, data []byte, lift coreio.Lift) (map[string][]byte, error) {
 	if err := c.RequireServices("emit"); err != nil {
 		return nil, err
+	}
+	theories := proofmodel.Theories(kind)
+	if len(inputs) != len(theories) {
+		return nil, fmt.Errorf("an obligation of %s takes %d diagram(s), not %d", kind, len(theories), len(inputs))
 	}
 	files := map[string][]byte{}
 	diagrams := make([][]byte, len(inputs))
@@ -324,13 +330,13 @@ func obligationFiles(c *protocol.Client, kind proofmodel.Kind, inputs []toolinpu
 		if diagrams[i], err = json.Marshal(doc); err != nil {
 			return nil, err
 		}
-		emitted, err := c.Emit(diagrams[i], data)
+		emitted, err := c.Emit(diagrams[i], data, theories[i])
 		if err != nil {
 			return nil, err
 		}
 		maps.Copy(files, emitted)
 	}
-	theorem, err := c.Obligation(protocol.ObligationRequest{Kind: string(kind), Diagrams: diagrams, Checks: data})
+	theorem, err := c.Obligation(protocol.ObligationRequest{Kind: string(kind), Mode: string(mode), Diagrams: diagrams, Checks: data})
 	if err != nil {
 		return nil, err
 	}

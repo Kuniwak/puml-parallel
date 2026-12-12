@@ -9,15 +9,19 @@ import (
 
 // Emit asks the glue for the files of the model of diagram, as csdfpromote
 // -format json prints it, with the checks data checks (docs/GLUE_COMMANDS.md,
-// Emitted models): each by its slash-separated path inside the model's
+// Emitted models), in the theory theory a proof glue writes it in, the
+// glue's own for "": each by its slash-separated path inside the model's
 // directory, another path refused. A glue not providing
 // emit is refused before it is asked; an error is a glue that answered with
 // one, or did not answer.
-func (c *Client) Emit(diagram, checks []byte) (map[string][]byte, error) {
+func (c *Client) Emit(diagram, checks []byte, theory string) (map[string][]byte, error) {
 	if err := c.RequireServices("emit"); err != nil {
 		return nil, fmt.Errorf("protocol.Client.Emit: %w", err)
 	}
 	request := map[string]any{"op": OpEmit, "diagram": json.RawMessage(diagram), "checks": json.RawMessage(checks)}
+	if theory != "" {
+		request["theory"] = theory
+	}
 	files, err := c.files(request)
 	if err != nil {
 		return nil, fmt.Errorf("protocol.Client.Emit: %w", err)
@@ -26,10 +30,12 @@ func (c *Client) Emit(diagram, checks []byte) (map[string][]byte, error) {
 }
 
 // ObligationRequest is an obligation a proof glue is asked to state
-// (docs/PROOF_MODEL.md, Obligations): its kind, the diagrams, as
-// csdfpromote -format json prints them, and the checks data.
+// (docs/PROOF_MODEL.md, Obligations): its kind, its mode for a refinement,
+// "" for none, the diagrams, as csdfpromote -format json prints them, and
+// the checks data.
 type ObligationRequest struct {
 	Kind     string
+	Mode     string
 	Diagrams [][]byte
 	Checks   []byte
 }
@@ -48,6 +54,9 @@ func (c *Client) Obligation(r ObligationRequest) (map[string][]byte, error) {
 		diagrams[i] = d
 	}
 	request := map[string]any{"op": OpObligation, "kind": r.Kind, "diagrams": diagrams, "checks": json.RawMessage(r.Checks)}
+	if r.Mode != "" {
+		request["mode"] = r.Mode
+	}
 	files, err := c.files(request)
 	if err != nil {
 		return nil, fmt.Errorf("protocol.Client.Obligation: %w", err)
