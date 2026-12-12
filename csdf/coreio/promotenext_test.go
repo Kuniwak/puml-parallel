@@ -334,8 +334,6 @@ func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
 	}
 }
 
-// A controller's next-state functions, its start's among them, return its
-// own variables; an omitted post stays the identity.
 // A promoted edge's hints name the fields of the moving instance m.v,
 // judged as the local edge's are and kept so (docs/NEXT_STATE_FUNCTIONS.md,
 // Hints under promotion).
@@ -357,11 +355,11 @@ func TestElaborateTermJudgesTheHintsAsFieldsOfTheInstance(t *testing.T) {
 		},
 		"a local name": {
 			hints:   csdf.Hints{Unchanged: []csdf.Var{"n"}, UnchangedLine: 8},
-			wantErr: "line 9: running --> running : TICK?k: the CSDF-HINT-UNCHANGED line at line 8 names n, which is no field cs.v of the instance the edge moves",
+			wantErr: "line 9: running --> running : TICK?k: the CSDF-HINT-UNCHANGED line at line 8: n is no field cs.v of the instance the edge moves",
 		},
 		"a field of another map": {
 			hints:   csdf.Hints{Reads: []csdf.Read{{Key: "ks.n"}}, ReadsLine: 7},
-			wantErr: "the CSDF-HINT-READS line at line 7 names ks.n, which is no field cs.v",
+			wantErr: "the CSDF-HINT-READS line at line 7: ks.n is no field cs.v",
 		},
 	}
 	for name, tt := range tests {
@@ -386,6 +384,8 @@ func TestElaborateTermJudgesTheHintsAsFieldsOfTheInstance(t *testing.T) {
 	}
 }
 
+// A controller's next-state functions, its start's among them, return its
+// own variables; an omitted post stays the identity.
 func TestElaborateControllerBindsTheKeysToTheVariablesOfItsTargetMode(t *testing.T) {
 	// Setup
 	c := clause.Free{Name: "c"}

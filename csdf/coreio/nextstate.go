@@ -3,7 +3,6 @@ package coreio
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -105,7 +104,13 @@ func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, 
 		return e.Post, core.Hints{}, nil
 	}
 	t.Locals = f.Locals(t.Source, t.Target)
-	local, err := fieldsOf(f.Map, hints)
+	local, err := hints.Renamed(func(x csdf.Var) (csdf.Var, error) {
+		v, ok := core.FieldName(f.Map, string(x))
+		if !ok {
+			return "", fmt.Errorf("%s is no field %s of the instance the edge moves", x, core.FieldOf(f.Map)("v"))
+		}
+		return csdf.Var(v), nil
+	})
 	if err != nil {
 		return clause.And{}, core.Hints{}, fmt.Errorf("%s: %w", edge, err)
 	}
@@ -115,31 +120,6 @@ func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, 
 		return clause.And{}, core.Hints{}, err
 	}
 	return clause.And{Conjuncts: []clause.Formula{t}}, h.Renamed(core.FieldOf(f.Map), core.Same), nil
-}
-
-// fieldsOf are hints with each state variable m.v named v, refused when
-// one names no field of the instance of the map m.
-func fieldsOf(m string, hints csdf.Hints) (csdf.Hints, error) {
-	var err error
-	field := func(marker string, line int, x csdf.Var) csdf.Var {
-		v, ok := strings.CutPrefix(string(x), core.FieldOf(m)(""))
-		if !ok && err == nil {
-			err = fmt.Errorf("the %s line at line %d names %s, which is no field %s.v of the instance the edge moves", marker, line, x, m)
-		}
-		return csdf.Var(v)
-	}
-	out := hints
-	out.Unchanged, out.Copies, out.Reads = nil, nil, nil
-	for _, x := range hints.Unchanged {
-		out.Unchanged = append(out.Unchanged, field(cst.UnchangedMarker, hints.UnchangedLine, x))
-	}
-	for _, c := range hints.Copies {
-		out.Copies = append(out.Copies, csdf.Copy{To: field(cst.CopiesMarker, hints.CopiesLine, c.To), From: field(cst.CopiesMarker, hints.CopiesLine, c.From)})
-	}
-	for _, r := range hints.Reads {
-		out.Reads = append(out.Reads, csdf.Read{Key: string(field(cst.ReadsMarker, hints.ReadsLine, csdf.Var(r.Key))), Holes: r.Holes})
-	}
-	return out, err
 }
 
 // Ends are what an edge's hints are judged against: Edge, naming the

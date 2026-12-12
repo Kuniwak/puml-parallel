@@ -720,12 +720,11 @@ type move struct {
 // before (S6′ of #512).
 func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 	e := Edge{Src: mode, Dst: mode, Event: ev, Guard: guard, Post: post}
+	var hints []Hints
 	for _, m := range moves {
-		h := m.e.Hints.Renamed(FieldOf(m.f.Map), Same)
-		e.Hints.Unchanged = append(e.Hints.Unchanged, h.Unchanged...)
-		e.Hints.Copies = append(e.Hints.Copies, h.Copies...)
-		e.Hints.Reads = append(e.Hints.Reads, h.Reads...)
+		hints = append(hints, m.e.Hints.Renamed(FieldOf(m.f.Map), Same))
 	}
+	e.Hints = Joined(hints...)
 	for _, m := range moves {
 		parallel := 0
 		for _, l := range m.f.Local.Edges[:m.index] {

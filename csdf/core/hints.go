@@ -1,6 +1,9 @@
 package core
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Hints are the author's statements about an edge's post in
 // next-state-func mode, read from the edge's hint lines
@@ -57,6 +60,27 @@ func (h Hints) Renamed(v, hole func(string) string) Hints {
 // (docs/NEXT_STATE_FUNCTIONS.md, Hints under promotion).
 func FieldOf(m string) func(string) string {
 	return func(v string) string { return m + "." + v }
+}
+
+// FieldName is v when x is FieldOf(m)(v), naming a field v of an instance
+// of the map m; ok is false when x names no field of m.
+func FieldName(m, x string) (v string, ok bool) {
+	v, ok = strings.CutPrefix(x, FieldOf(m)(""))
+	if !ok || v == "" {
+		return "", false
+	}
+	return v, true
+}
+
+// Joined are the hints of each of hs, in order.
+func Joined(hs ...Hints) Hints {
+	var out Hints
+	for _, h := range hs {
+		out.Unchanged = append(out.Unchanged, h.Unchanged...)
+		out.Copies = append(out.Copies, h.Copies...)
+		out.Reads = append(out.Reads, h.Reads...)
+	}
+	return out
 }
 
 // Same is the renaming that keeps every name.
