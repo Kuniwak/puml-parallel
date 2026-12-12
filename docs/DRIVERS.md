@@ -40,8 +40,7 @@ Emitted models). Whether a driver needs a main, a WebAssembly export or
 a server is the driver's own business: it provides its entry point and,
 where its language needs one, its own build step taking the model, such
 as `<driver> build model/` for a language that needs the model's import
-path at build time. Today's Go emit still writes the main of the Go
-drivers into the emitted module (#694).
+path at build time (docs/GO_MODEL.md, Emit, says where Go stands).
 
 **Drivers know their language.** A driver is a package of one language,
 written against that language's binding of the model, so it may know
