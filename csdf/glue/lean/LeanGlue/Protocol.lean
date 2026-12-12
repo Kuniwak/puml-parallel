@@ -1,3 +1,4 @@
+import LeanGlue.Emit
 import LeanGlue.Markers
 import LeanGlue.Messages
 import LeanGlue.Wire
@@ -148,12 +149,13 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
       let shown := match r.get? "protocol" with | some v => v.repr | none => "1"
       return (s, .ok (obj [("error", .str s!"this glue speaks protocol {protocol}, not {shown}")]))
     return ({ s with greeted := true }, .ok (obj [
-      ("language", .str language), ("protocol", .int protocol), ("provides", .list #[.str "proof", .str "rendering"]),
+      ("language", .str language), ("protocol", .int protocol), ("provides", .list #[.str "proof", .str "rendering", .str "emit"]),
       ("markers", .str "2"), ("reads", .list #[.str "1", .str "2"]), ("supports", .list #[.str "lift", .str "lint", .str "lint_function"])]))
   if !s.greeted then
     return (s, .ok (obj [("error", .str "say hello first: the protocol is agreed on by hello")]))
   match op with
   | .str "define" => return (s, define r)
+  | .str "emit" => return (s, do Emit.answer (← field r "diagram") (← field r "checks") (s.defs.map (·.1)))
   | .str "defs" => return (s, .ok (obj [("files", obj (s.defs.map fun (name, text) => (name, .str text)))]))
   | .str "render" => return (s, do return obj [("atom", ← Markers.render (← field r "form") (← field r "primed"))])
   | .str "lift" =>

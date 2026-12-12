@@ -1,5 +1,5 @@
 {"error": "say hello first: the protocol is agreed on by hello"}
-{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering", "emit"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}

@@ -216,7 +216,7 @@ records it:
 | `csdfglue-python` | `python` | evaluation, rendering, checks | yes |
 | `csdfglue-go` | `go` | evaluation, rendering, checks, emit | yes |
 | `csdfglue-isabelle` | `isabelle` | proof, rendering, emit | no |
-| `csdfglue-lean` | `lean` | proof, rendering | yes |
+| `csdfglue-lean` | `lean` | proof, rendering, emit | yes |
 | `csdfglue-ja` | `ja` | rendering | yes |
 | `csdfglue-en` | `en` | rendering | yes |
 
@@ -722,10 +722,9 @@ program running it:
 
 A proof glue provides `emit` too, answering the model theory or module
 (docs/PROOF_MODEL.md, The model): csdfglue-isabelle-noprover,
-csdfglue-lean-noprover and csdfglue-isabelle do, for the shapes of its
-step 2, and refuse the others by name, csdfglue-isabelle answering as
-csdfglue-isabelle-noprover does, byte for byte; csdfglue-lean is planned
-to.
+csdfglue-lean-noprover, csdfglue-isabelle and csdfglue-lean do, for the
+shapes of its step 2, and refuse the others by name, csdfglue-isabelle and
+csdfglue-lean answering as their reference glue does, byte for byte.
 
 The glue writes source only; the user builds it with the language's own
 tools, outside puml-parallel, and runs it. The model is read by a driver,

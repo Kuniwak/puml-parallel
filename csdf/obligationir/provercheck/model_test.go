@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 )
 
@@ -43,10 +42,10 @@ func modelLibrary(t *testing.T) obligation {
 	t.Helper()
 	o := obligation{name: "model_library", theory: modelCheckTheory, parent: "HOL", isaSrc: modelCheckIsabelle, leanSrc: modelCheckLean}
 	var err error
-	if o.isaFiles, err = proofmodel.Library(target.NameIsabelle); err != nil {
+	if o.isaFiles, err = proofmodel.Library(proofmodel.ProverIsabelle); err != nil {
 		t.Fatalf("proofmodel.Library(isabelle) error = %v", err)
 	}
-	if o.leanFiles, err = proofmodel.Library(target.NameLean); err != nil {
+	if o.leanFiles, err = proofmodel.Library(proofmodel.ProverLean); err != nil {
 		t.Fatalf("proofmodel.Library(lean) error = %v", err)
 	}
 	return o
