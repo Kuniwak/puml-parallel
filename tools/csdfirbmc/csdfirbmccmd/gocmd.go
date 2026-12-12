@@ -21,14 +21,13 @@ const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> 
 
 Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks data, a
-file (docs/GLUE_COMMANDS.md, Checks data and checks code), each function it
+file (docs/GLUE_PROTOCOL.md, Checks data and checks code), each function it
 names an exported function of the definitions reading the names of its
 parameters, or the checks module, a directory (package module), into one
 executable, or finds it already built, and answers with it what
 csdfirbmc next answers, taking (--initial | --state JSON --edge N).
 
-The walk of a diagram is removed: walk the model csdfiremit emits
-(docs/GLUE_COMMANDS.md, Migration).
+The walk of a diagram is removed: walk the model csdfiremit emits.
 
   -go CMD       the go command that builds it (default: $CSDFBMC_GO, else
                 go on the PATH)

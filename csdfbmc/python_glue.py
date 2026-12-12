@@ -184,7 +184,7 @@ class Glue:
 
     def atom_boundaries(self, atom: dict, role: str) -> dict | None:
         """The TREE of the atom's conditions, a guard's, and values of its
-        arguments on and just off their boundaries (docs/GLUE_COMMANDS.md,
+        arguments on and just off their boundaries (docs/GLUE_PROTOCOL.md,
         Boundaries); None for a post, which is no decision, and for an atom
         that is not Python of the pure subset, which the glue does not read."""
         if role not in ("guard", "post"):

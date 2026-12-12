@@ -22,8 +22,8 @@ import (
 )
 
 // ProverOptions name the proof glue an obligation tool asks for the
-// definitions of the environment (docs/GLUE_CAPABILITIES.md, Proving with
-// atoms): -prover LANG=CMD the command line of the glue of the target's
+// definitions of the environment (docs/GLUE_PROTOCOL.md, Proof
+// definitions): -prover LANG=CMD the command line of the glue of the target's
 // language.
 type ProverOptions struct {
 	// Line is the command line of the proof glue of the target, the one
@@ -44,7 +44,7 @@ type ProverOptions struct {
 // tool's usage.
 const ProverUsage = `With -target isabelle or lean the tool writes the skeleton under -o DIR, a
 directory new or empty, refusing any other with exit 1, as three theories, or
-modules (docs/GLUE_COMMANDS.md, Proof definitions):
+modules:
 
   the base theory   Csdf_Value.thy (Lean CsdfValue.lean): the value type, what
                     a map is and the builtins every obligation defines, the
@@ -77,7 +77,7 @@ constants, into the constructs the @ builtins give, so the obligation is that
 of the same diagram written with them; a marker it cannot lift exits 2.
 
 Given -checks FILE with -target isabelle or lean, the tool reads the checks
-data (docs/GLUE_COMMANDS.md, Checks data and checks code) and defines the
+data (docs/GLUE_PROTOCOL.md, Checks data and checks code) and defines the
 predicate csdf_type_<name> of each type whose every value the data lists, by
 those values, and asks the proof glue of no such type; a type of a sample, of
 an on_demand_record or of values no literal writes stays declared, or is asked
@@ -192,7 +192,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	}
 	defs, err := c.Defs()
 	if err != nil {
-		err = fmt.Errorf("defs is a request every proof glue has to answer (docs/GLUE_COMMANDS.md, Proof definitions); the %s glue did not: %w", c.Language(), err)
+		err = fmt.Errorf("defs is a request every proof glue has to answer; the %s glue did not: %w", c.Language(), err)
 		return &tools.ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
 	}
 	lift := coreio.NoLift

@@ -27,7 +27,7 @@ var unknownConvention = []string{
 }
 
 // AskConvention is the name the glue command prints for --convention, ""
-// for none (docs/COMPILED_MODEL.md, The file of the convention). A glue
+// for none. A glue
 // exiting 2 with its parser's message of an unknown --convention is
 // ErrConventionRefused; any other failure is an error carrying its
 // standard error.
@@ -71,7 +71,7 @@ func (g GivenGlues) CommandAlone(language string, env func(string) string) (comm
 
 // WithConvention is given with the file of the convention of the glue of
 // the diagram recording recorded, nil for none, named to it as DEFS, for
-// emit and build (docs/COMPILED_MODEL.md, The file of the convention).
+// emit and build.
 // When the glue's command line is its command alone (CommandAlone), the
 // command is asked --convention (AskConvention), and the file of that name
 // in the current directory becomes its argument. note says what was

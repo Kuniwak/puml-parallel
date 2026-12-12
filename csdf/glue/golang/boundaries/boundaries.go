@@ -1,5 +1,5 @@
 // Package boundaries is the truth structure of a guard atom of the Go
-// glue (docs/GLUE_COMMANDS.md, Boundaries), shared by the glue, which
+// glue (docs/GLUE_PROTOCOL.md, Boundaries), shared by the glue, which
 // answers it, and the compiler, which emits the value of each of its
 // leaves.
 package boundaries
@@ -39,7 +39,7 @@ type Point struct {
 	On  []any `json:"on"`
 }
 
-// Of is the TREE of a guard atom (docs/GLUE_COMMANDS.md,
+// Of is the TREE of a guard atom (docs/GLUE_PROTOCOL.md,
 // Boundaries), nil for a post, which is no decision, and for an atom that
 // is no Go expression: ||, && and ! are the tree, a membership In(x,
 // Tup(c, d)) of literals the || of Eq(x, c) and Eq(x, d), any other

@@ -1,5 +1,5 @@
 // Package lean is the Lean glue, the program csdfglue-lean runs
-// (docs/GLUE_COMMANDS.md, Proof definitions): a proof glue written in Lean
+// (docs/GLUE_PROTOCOL.md, Proof definitions): a proof glue written in Lean
 // 4, in this directory, that `lake build` writes to .lake/build/bin/leanglue.
 // It answers defs, define and render as the reference glue
 // csdfglue-lean-noprover (csdf/glue/noprover) answers them, byte for byte
@@ -15,7 +15,7 @@
 package lean
 
 // Convention is the name of the file of the Lean glue's convention
-// (docs/GLUE_COMMANDS.md, Definitions).
+// (docs/GLUE_PROTOCOL.md, Definitions).
 const Convention = "CsdfDefs.lean"
 
 // Command is the name csdfglue-lean finds the Lean glue by on the PATH.

@@ -44,7 +44,7 @@ func ReadTrace(name string, r io.Reader) (Trace, error) {
 
 // errNotJSON is the error of an input not starting as a trace JSON does,
 // such as a trace TSV of an earlier release.
-var errNotJSON = errors.New(`not a trace JSON, which starts with "{": a trace TSV is no longer read; convert it to a trace JSON with csdftraceconv (docs/GLUE_COMMANDS.md, Migration)`)
+var errNotJSON = errors.New(`not a trace JSON, which starts with "{": a trace TSV is no longer read; convert it to a trace JSON with csdftraceconv`)
 
 // readTrace reads r as ReadJSON does, refusing with errNotJSON an input
 // whose first byte other than white space is not "{".
