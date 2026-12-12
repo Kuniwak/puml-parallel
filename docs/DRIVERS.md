@@ -40,6 +40,7 @@ The sections come in that order, each a heading of its own.
 
 A record lists no arguments or options: those are the driver's `-h`.
 
+
 Rationale
 ---------
 
