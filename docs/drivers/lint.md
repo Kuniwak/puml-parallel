@@ -1,18 +1,13 @@
 Lint
 ====
 
-Judges a model without exploring it, such as bounding its states by the
-product of the sizes of its variables' types, to warn of a state space
-too large to explore.
+Judges a model without exploring it, and reports what it finds.
 
 
 Outputs it reads
 ----------------
 
-| Output | Definition |
-|---|---|
-| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the values exploration would draw |
-| `edges` | per edge index, the control state it leaves, its event pattern, and the file and line it was drawn at |
+None beyond the model.
 
 
 Operations on values
@@ -24,13 +19,13 @@ None.
 Formats
 -------
 
-Findings as csdflint writes them.
+Its findings, each a rule, a level (`ERROR` or `WARN`) and a message.
 
 
 Errors
 ------
 
-It exits 2 given an option it does not take, naming it.
+It exits 2 when the model fails.
 
 
 Rationale

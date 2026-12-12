@@ -31,7 +31,12 @@ Each driver has a record under docs/drivers/, of these sections:
   language and reading one back;
 - **Formats**: what it writes for other programs to read;
 - **Errors**: what it refuses and how it fails;
+- where the driver has them, **Modes** (the ways it compares or runs),
+  **Findings** (what it reports and when) and **Dumps** (what it keeps of
+  a walk to take it up again);
 - **Rationale**.
+
+The sections come in that order, each a heading of its own.
 
 A record lists no arguments or options: those are the driver's `-h`.
 

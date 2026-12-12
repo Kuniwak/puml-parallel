@@ -11,7 +11,7 @@ Outputs it reads
 
 | Output | Definition |
 |---|---|
-| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the values exploration draws: a received value only from `inputs(s, c) ∩ sample(T)`, and a value the post leaves open only from the sample of its type |
+| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the values exploration draws. A received value is drawn only from `inputs(s, c) ∩ sample(T)`, and a value the post leaves open only from the sample of its type |
 | `edges` | per edge index, the control state it leaves, its event pattern, and the file and line it was drawn at |
 
 
@@ -25,17 +25,16 @@ of the glue's language, for the traces.
 Formats
 -------
 
-A trace JSON (README, Trace checking) per edge and end edge reached,
-under the directory it is given; their paths on standard output as a TSV
-of the column `path`; what has no trace, as warnings on standard error.
+A trace is a JSON object `{"version": 3, "steps": [STEP, ...]}`, each STEP `{"event": EVENT}`, EVENT a visible event written `c` or `c.v` with `v` a literal of the glue's language, and last, if the trace ends, `{"end": true}` for ✓. One trace per edge and end edge reached, each a file under the
+directory it writes; their paths on standard output, one per line under
+the header `path`; what has no trace, as warnings on standard error.
 Exit status 0 when written, 2 when the search failed.
 
 
 Errors
 ------
 
-It exits 2 given an option it does not take, naming it, or a directory
-it cannot write, and when the model fails.
+It exits 2 given a directory it cannot write, and when the model fails.
 
 
 Rationale
