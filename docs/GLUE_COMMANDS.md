@@ -919,8 +919,8 @@ $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model printer.json checks.js
 $ (cd model && go build -o check .) && ./model/check
 ```
 
-From docs/COMPILED_MODEL.md the module has a main per driver, and
-The user builds it; `csdfiremit` also asks stubs ahead of time:
+From docs/COMPILED_MODEL.md the module has a main per driver, which the
+user builds; `csdfiremit` also asks for stubs ahead of time:
 
 ```console
 $ (cd model && go build -o bmc ./cmd/bmc) && ./model/bmc

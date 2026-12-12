@@ -370,12 +370,12 @@ $ csdfiremit -evaluator csdfglue-ja --aot go -o model printer.json checks.json
 **The file of the convention.** A glue never reads the file of its
 convention by itself; started with no argument it has no DEFS
 (docs/GLUE_COMMANDS.md, Definitions). `emit` does not run
-DEFS: they carry DEFS and the data of the checks into the package, and
-the user runs them by their own `go build` and by the model built, as
-one runs `make` in a checkout. Instead `csdfiremit`, for `emit`, when no DEFS is
-given, that is when the command line of `-evaluator` is a command's name
+DEFS: it carries DEFS and the data of the checks into the package, and
+the user runs DEFS by their own `go build` and by the model built, as
+one runs `make` in a checkout. Instead, when no DEFS is given for
+`emit`, that is when the command line of `-evaluator` is a command's name
 alone, with no argument (or no `-evaluator` is given and the default
-glue is started):
+glue is started), `csdfiremit`:
 
 1. asks the glue's command, as it is named, with the option
    `--convention` alone: `csdfglue-NAME --convention` prints the name of
@@ -656,7 +656,7 @@ unchanged.
 **Where the built artifact is.** csdfrepl, csdfrepld and csdfreplcmd take
 `-model CMD`, the command line of a built `cmd/anim`, which they start;
 csdfreplweb takes `-model-worker DIR`, the directory of a built
-`cmd/wasm` (the default build's `wasm` target writes one), its files
+`cmd/wasm` the user builds (with `GOOS=js GOARCH=wasm` for Go), its files
 bundled into the page unread, its entry `worker.js`:
 
 ```console
@@ -1165,8 +1165,8 @@ Consequences
 
 - The bounded model checker, the animation, the differential test and
   the lints of a diagram agree, as they read one model.
-- A user builds a model as they build any program of the language; the
-  default build is a convenience, not a requirement.
+- A user builds a model as they build any program of the language; no
+  glue builds it.
 - A diagram's page and its REPL are built from its model: a change of the
   diagram rebuilds them.
 - An animation takes any value the user enters, received or left open; a
