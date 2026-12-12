@@ -357,33 +357,22 @@ cmd/difftest        the differential test (Differential test)
 
 The user builds what they run with the language's own tools, with the
 toolchain and flags they choose (an optimisation, a smaller WebAssembly
-module). For convenience a glue provides the optional service `build`,
-the default build: a fixed toolchain and fixed flags, its own and named
-in its documentation, building the targets asked of the emitted module,
-`wasm` among them (Go with `GOOS=js GOARCH=wasm` and its `wasm_exec.js`;
-Python as the package and a loader of Pyodide):
-
-```
-{"op": "build", "diagram": IR, "checks": CHECKS, "targets": ["bmc", "anim", "wasm", ...]}
--> {"files": {PATH: {"text": TEXT} | {"base64": DATA}, ...}}
-```
-
-A file of text is given as `text`, a file of bytes, such as an executable
-or a WebAssembly module, as `base64`:
+module, `cmd/wasm` built with `GOOS=js GOARCH=wasm`, a Python model run in
+Pyodide). No glue builds a model: how a model is built and where it runs
+is the user's to choose, not a glue's, so the protocol has no `build`:
 
 ```console
 $ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
 $ (cd model && go build -o bmc ./cmd/bmc) && ./model/bmc
-$ csdfiremit -evaluator 'csdfglue-go defs.go' --build bmc anim wasm -o model printer.json checks.json
 $ csdfiremit -evaluator csdfglue-ja --aot go -o model printer.json checks.json
 ```
 
 **The file of the convention.** A glue never reads the file of its
 convention by itself; started with no argument it has no DEFS
-(docs/GLUE_COMMANDS.md, Definitions). Neither `emit` nor `build` runs
+(docs/GLUE_COMMANDS.md, Definitions). `emit` does not run
 DEFS: they carry DEFS and the data of the checks into the package, and
 the user runs them by their own `go build` and by the model built, as
-one runs `make` in a checkout. Instead `csdfiremit`, for `emit` and for `--build` alike, when no DEFS is
+one runs `make` in a checkout. Instead `csdfiremit`, for `emit`, when no DEFS is
 given, that is when the command line of `-evaluator` is a command's name
 alone, with no argument (or no `-evaluator` is given and the default
 glue is started):
@@ -397,7 +386,7 @@ glue is started):
    alone, neither reading nor parsing it; a name there that is not a
    regular file, or that cannot be looked at, stops csdfiremit with exit 2;
 3. starts the glue once, with the file's path as its DEFS argument when
-   there is one, and sends it `emit` or `build`.
+   there is one, and sends it `emit`.
 
 When the command line of `-evaluator` holds any argument, DEFS or an
 option of the glue, csdfiremit asks no `--convention` and starts it as
@@ -963,13 +952,12 @@ docs/GLUE_COMMANDS.md:
 - :83-91, the csdfreplweb example: `-model-worker DIR` added, the
   `-evaluator` of the language of the clauses kept for the lift.
 - Security, "That glue never reads the file of its convention by
-  itself": holds of the glue; `emit` and `build` through csdfiremit
-  carry the file of the convention as named DEFS (The file of the
+  itself": holds of the glue; `emit` through csdfiremit
+  carries the file of the convention as named DEFS (The file of the
   convention), and running the model built runs it, as `go build` or
   `make` in a checkout does.
 - :230-231, "the tools neither build nor cache anything of a glue":
-  holds; a glue's `build` makes the default build, and the user builds
-  otherwise.
+  holds; the user builds the model emitted.
 - :233-239, "Its model and command are its own options or environment
   (`csdfglue-ja --llm CMD`); the tools know none": the language model of
   a model just in time is `CSDF_LLM`, read by the generated main.
@@ -980,7 +968,7 @@ docs/GLUE_COMMANDS.md:
   no tool reads DEFS still.
 - :259, csdfglue-ja and csdfglue-en "none; a DEFS is refused": holds of
   their own DEFS; their stubs are DEFS of the target language.
-- Definitions: csdfiremit, for `emit` and `build` alone, names the file
+- Definitions: csdfiremit, for `emit` alone, names the file
   of the convention as DEFS (The file of the convention), and every
   `csdfglue-NAME` takes `--convention`, printing the name of the file of
   its convention or nothing and exiting 0 without serving; a glue that
@@ -988,27 +976,25 @@ docs/GLUE_COMMANDS.md:
 - :529-531, "A glue of rendering only, such as csdfglue-ja and
   csdfglue-en, neither lifts nor evaluates": they provide `emit`, just in
   time and ahead of time.
-- :552-553, "The glue writes source only; the user builds it": holds, and
-  a glue may also provide `build`, the default build.
+- :552-553, "The glue writes source only; the user builds it": holds.
 - :618-619 and :784-787, the state space "for a language that declares
   it", "the fixed `State`": the schema and `Values` are parts
   of every model.
 - :658-662: the REPL family no longer asks `guard`, `post` and `inputs`;
   once Python's `emit` is compiled no tool asks them.
 - :682-685, the console of `csdfiremit`: `go build ./cmd/bmc`, and
-  `--build TARGET...` and `--aot LANG` shown (The generated package).
+  `--aot LANG` shown (The generated package).
 - :727-728, and docs/GO_GLUE.md:765-767: `--checkpoint`,
   `--checkpoint-every` and `--resume` leave the options the Go drivers do
   not plan to take.
 - :842-855: csdfbridge-http relays the model protocol.
 - Migration, "neither does `-evaluator go=csdfglue-go`": holds of every
-  request but `emit` and `build` through csdfiremit, which name
+  request but `emit` through csdfiremit, which names
   `csdf-defs.go` as DEFS (The file of the convention).
 - :937-938, step 8: the model's worker and the animation driver, after
   the compiled `emit` of step 6; step 7 adds the dump's options.
 - Consequences, "the glue never reads the file of its convention by
-  itself": holds of the glue; csdfiremit names it to the glue for `emit`
-  and `build`.
+  itself": holds of the glue; csdfiremit names it to the glue for `emit`.
 - :975-976 and :984-985, Consequences: evaluation no longer crosses a
   process boundary for a model; a model just in time is meant for the
   animation and small bounds.
@@ -1017,7 +1003,7 @@ docs/GLUE_CAPABILITIES.md:
 
 - :17-22, the table of services: `evaluation` removed once Python's
   `emit` is compiled; `emit` (with `--aot LANG` of a glue of natural
-  language) and `build` added.
+  language) added.
 - :23, "Japanese and English (natural language, no evaluation)": the
   glues of natural language provide `emit`.
 - :310-361, Differential test: the comparison of a guard, a post, a
@@ -1039,7 +1025,7 @@ docs/GO_GLUE.md:
 - :671-698, WebAssembly by `gocheck.Host`: removed by the major release
   with `-go-defs`; replaced by `cmd/wasm`.
 - :769, "`csdfiremit -evaluator 'csdfglue-go DEFS.go' -o DIR DIAGRAM
-  CHECKS` sends it": and with `--build TARGET...`, `build`.
+  CHECKS` sends it": holds.
 
 docs/TRACECHK_EVALUATION.md:31-37 and docs/E2E_ADAPTER.md:40-41: the
 diagram side is computed of the model's core, not through a glue of
@@ -1165,8 +1151,8 @@ Implementation order
    conformance cases above.
 5. The model protocol, `anim.Serve`, `model.Remote`, and the REPL
    family's `-model CMD`.
-6. `build` of a glue; csdfreplweb's `-model-worker DIR`, its own builds
-   removed.
+6. csdfreplweb's `-model-worker DIR`, taking the worker the user builds;
+   its own builds removed.
 7. The stubs ahead of time; then the oracle, `Validate`, `Memo`, the
    annex of answers and `--forget-answers`.
 8. The differential test of two models, after the spike (Open
