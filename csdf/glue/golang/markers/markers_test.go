@@ -1,4 +1,4 @@
-package gomarkers_test
+package markers_test
 
 import (
 	"bytes"
@@ -11,13 +11,13 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms/formstest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/google/go-cmp/cmp"
 )
 
 // sharedForms is the file of the forms both the Python and the Go glue
 // round-trip (csdfbmc/tests/test_marker_forms.py).
-const sharedForms = "../../csdfbmc/tests/marker_forms.json"
+const sharedForms = "../../../../csdfbmc/tests/marker_forms.json"
 
 type sharedForm struct {
 	Name     string     `json:"name"`
@@ -45,11 +45,11 @@ func TestEverySharedFormLiftsFromItsRendering(t *testing.T) {
 	for _, c := range readSharedForms(t) {
 		t.Run(c.Name, func(t *testing.T) {
 			// Execute
-			source, err := gomarkers.Render(c.Form)
+			source, err := markers.Render(c.Form)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, ok, err := gomarkers.Lift(source, c.Primed)
+			got, ok, err := markers.Lift(source, c.Primed)
 
 			// Assert
 			if err != nil || !ok || !formstest.Same(t, c.Form, got) {
@@ -65,7 +65,7 @@ func skeleton(source string) []any {
 	out := []any{}
 	for _, m := range regexp.MustCompile(`csdfbuiltin\.([A-Za-z]+)\(|\b_([0-9]+)\b`).FindAllStringSubmatch(source, -1) {
 		if m[1] != "" {
-			if c, ok := gomarkers.ConstructBySpelling(m[1]); ok {
+			if c, ok := markers.ConstructBySpelling(m[1]); ok {
 				out = append(out, c.Name)
 			}
 			continue
@@ -79,7 +79,7 @@ func TestEverySharedFormRendersToTheSkeletonThePythonGlueRendersTo(t *testing.T)
 	for _, c := range readSharedForms(t) {
 		t.Run(c.Name, func(t *testing.T) {
 			// Execute
-			source, err := gomarkers.Render(c.Form)
+			source, err := markers.Render(c.Form)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -96,7 +96,7 @@ func TestTheSharedFormsHoldEveryConstruct(t *testing.T) {
 	// Execute
 	seen := map[string]bool{}
 	for _, c := range readSharedForms(t) {
-		source, err := gomarkers.Render(c.Form)
+		source, err := markers.Render(c.Form)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -106,7 +106,7 @@ func TestTheSharedFormsHoldEveryConstruct(t *testing.T) {
 	}
 
 	// Assert
-	for _, c := range gomarkers.Constructs {
+	for _, c := range markers.Constructs {
 		if !seen[c.Spelling] {
 			t.Errorf("no shared form renders the construct %s", c.Name)
 		}
@@ -147,7 +147,7 @@ func TestAMarkerLiftsToTheConstructItSpells(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, ok, err := gomarkers.Lift(spelled(tt.text), tt.primed)
+			got, ok, err := markers.Lift(spelled(tt.text), tt.primed)
 
 			// Assert
 			if err != nil || !ok || !formstest.Same(t, tt.want, got) {
@@ -173,7 +173,7 @@ func TestAConstructRendersAsItsMarker(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := gomarkers.Render(tt.form)
+			got, err := markers.Render(tt.form)
 
 			// Assert
 			if err != nil {
@@ -201,8 +201,8 @@ func TestAnIndexAndAFieldAreSpelledWhereATermStands(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := gomarkers.Render(tt.form)
-			lifted, ok, lerr := gomarkers.Lift(spelled(tt.text), []bool{false, false, false})
+			got, err := markers.Render(tt.form)
+			lifted, ok, lerr := markers.Lift(spelled(tt.text), []bool{false, false, false})
 
 			// Assert
 			if err != nil || got != spelled(tt.text) {
@@ -217,7 +217,7 @@ func TestAnIndexAndAFieldAreSpelledWhereATermStands(t *testing.T) {
 
 func TestATermConstructRenderedAsAConjunctIsAnErrorSayingSo(t *testing.T) {
 	// Execute
-	_, err := gomarkers.Render(forms.Form{"index": map[string]any{"map": arg(0), "key": arg(1)}})
+	_, err := markers.Render(forms.Form{"index": map[string]any{"map": arg(0), "key": arg(1)}})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the construct index is a TERM, which does not stand as a conjunct") {
@@ -245,7 +245,7 @@ func TestAConjunctionOfNoMarkerLiftsToItsConjuncts(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, ok, err := gomarkers.Lift(spelled(tt.text), []bool{false})
+			got, ok, err := markers.Lift(spelled(tt.text), []bool{false})
 
 			// Assert
 			if err != nil || !ok {
@@ -270,7 +270,7 @@ func TestAnAtomThatIsNoMarkerIsNotLifted(t *testing.T) {
 	for name, text := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, ok, err := gomarkers.Lift(spelled(text), []bool{false})
+			got, ok, err := markers.Lift(spelled(text), []bool{false})
 
 			// Assert
 			if err != nil || ok {
@@ -301,10 +301,10 @@ func TestACallOfTheMarkerPackageOfNoMarkersShapeIsAnError(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, _, err := gomarkers.Lift(spelled(tt.text), []bool{false})
+			_, _, err := markers.Lift(spelled(tt.text), []bool{false})
 
 			// Assert
-			var me *gomarkers.MarkerError
+			var me *markers.MarkerError
 			if !errors.As(err, &me) || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("got %v, want a MarkerError saying %q", err, tt.want)
 			}
@@ -326,7 +326,7 @@ func TestSplitIsTheInverseOfSource(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			text, holes := gomarkers.Split(gomarkers.Source(tt.text, tt.holes))
+			text, holes := markers.Split(markers.Source(tt.text, tt.holes))
 
 			// Assert
 			if d := cmp.Diff(tt, struct {

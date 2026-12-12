@@ -17,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
 // newModel is emitted.New of d, mod and the identity "id", which t
@@ -54,8 +55,8 @@ func counter() emitted.Diagram {
 					}
 					return [][]*value.Value{{fields[0]}}, nil
 				},
-				Guard: func(_ emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {
-					return [][]*bool{{new(!value.Equal(fields[0], vars[0]))}}, nil
+				Guard: func(_ emitted.Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error) {
+					return []guardtree.Conjunct{guardtree.EvaluatedOf(new(!value.Equal(fields[0], vars[0])))}, nil
 				}, Label: model.Edge{Channel: "set", Fields: []model.Field{{Name: "v"}}, SelfLoop: true}},
 			{Src: "counting", Dst: "counted", Channel: "stop", Chosen: count,
 				Step: func(_ emitted.Calls, vars, _ []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {
@@ -64,8 +65,8 @@ func counter() emitted.Diagram {
 					}
 					return chosen, nil
 				},
-				Guard: func(_ emitted.Calls, vars, _ []*value.Value) ([][]*bool, error) {
-					return [][]*bool{{new(value.Equal(vars[0], value.Int(1)))}}, nil
+				Guard: func(_ emitted.Calls, vars, _ []*value.Value) ([]guardtree.Conjunct, error) {
+					return []guardtree.Conjunct{guardtree.EvaluatedOf(new(value.Equal(vars[0], value.Int(1))))}, nil
 				}, Label: model.Edge{Channel: "stop"}},
 			{Src: "waiting", Dst: "done", Channel: "jump", Fields: []model.Field{{Name: "v"}}, Received: []model.Typed{{Name: "v", Type: "Count"}},
 				Step: func(_ emitted.Calls, _, fields []*value.Value, _ [][]*value.Value) ([][]*value.Value, error) {
@@ -74,8 +75,8 @@ func counter() emitted.Diagram {
 					}
 					return [][]*value.Value{{}}, nil
 				},
-				Guard: func(_ emitted.Calls, _, fields []*value.Value) ([][]*bool, error) {
-					return [][]*bool{{new(value.Equal(fields[0], value.Int(2)))}}, nil
+				Guard: func(_ emitted.Calls, _, fields []*value.Value) ([]guardtree.Conjunct, error) {
+					return []guardtree.Conjunct{guardtree.EvaluatedOf(new(value.Equal(fields[0], value.Int(2))))}, nil
 				}, Label: model.Edge{Channel: "jump", Fields: []model.Field{{Name: "v"}}}},
 		},
 		Ends:    []string{"counted", "done"},
@@ -549,11 +550,11 @@ func TestLeavesAreThoseOfTheGuardOfAnEdgeTakenOrNotOfTheReceivedValuesGiven(t *t
 		s        model.State
 		edge     int
 		received []*value.Value
-		want     [][]*bool
+		want     []guardtree.Conjunct
 	}{
-		"an edge its guard enables":  {state("counting", 0, 0), 0, []*value.Value{value.Int(1)}, [][]*bool{{new(true)}}},
-		"an edge its guard disables": {state("counting", 0, 0), 0, []*value.Value{value.Int(0)}, [][]*bool{{new(false)}}},
-		"an edge receiving nothing":  {state("counting", 0, 0), 1, nil, [][]*bool{{new(false)}}},
+		"an edge its guard enables":  {state("counting", 0, 0), 0, []*value.Value{value.Int(1)}, []guardtree.Conjunct{guardtree.EvaluatedOf(new(true))}},
+		"an edge its guard disables": {state("counting", 0, 0), 0, []*value.Value{value.Int(0)}, []guardtree.Conjunct{guardtree.EvaluatedOf(new(false))}},
+		"an edge receiving nothing":  {state("counting", 0, 0), 1, nil, []guardtree.Conjunct{guardtree.EvaluatedOf(new(false))}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Setup

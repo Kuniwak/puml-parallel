@@ -1,4 +1,5 @@
 @startuml Counter
+' CSDF-LANGUAGE en 2
 ' A counter written as one state holding the state variable count.
 state "Counting" as s
 s : count ; Nat

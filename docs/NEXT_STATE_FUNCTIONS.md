@@ -513,12 +513,12 @@ already means. Every join below, and the dropping of duplicates, uses it.
   give (Fields), and the receiver's guard and post read it.
 - **Order of evaluation.** Each next-state function stays one function,
   and no post gives a field another reads, so posts are not ordered among
-  themselves. Open (#651): the field-level order of the revision of
-  2026-12-06 ordered posts by the keys of `CSDF-HINT-READS`, which now
-  name state variables only; a sent field naming no state variable is now
-  bound by an equation of the sender's guard (Fields), so the order, and
-  the refusal of a cycle of fields with exit 2, would move to the guards'
-  equations. `CSDF-HINT-READS` stays a hint for optimisation (Q1) and is
+  themselves. A sent field naming no state variable is bound by an
+  equation of the sender's guard (Fields); the guard is text of the glue's
+  language (docs/NO_BUILTIN_SYNTAX.md), so the order its equations are
+  evaluated in, and what a cycle among them does, are that language's,
+  not CSDF's (decided 2026-12-11). A glue's lint may check them.
+  `CSDF-HINT-READS` sets no order: it stays a hint for optimisation (Q1) and is
   checked on every call: two calls whose declared holes agree but whose
   values of the variable differ prove it wrong, and the check stops with
   the violation, naming the edge and the hint.
@@ -994,8 +994,9 @@ Consequences
   - S3′. A post returns the list of states after the step, of the types
     generated from the diagram into the generated code, each glue
     rendering them its own way (Next-state functions, Its types); the
-    naming rule of the glues generating named types settled; `transform`
-    answers that list; sent fields are not returned.
+    naming rule of the glues generating named types settled; no
+    `transform` request, emitted code calling the post directly
+    (decided 2026-12-11); sent fields are not returned.
   - S4′. Emit and the checker evaluate a post as such a function; a
     precondition breach stops the check with the trace (reusing #647's
     breach commits).

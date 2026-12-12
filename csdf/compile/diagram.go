@@ -9,12 +9,12 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 )
 
 // AtomsOf are the atoms of the diagram data, as csdfpromote -format json
 // prints it and explore.Load reads it, its markers lifted
-// (gomarkers.Diagram), in the order of its clauses: the
+// (markers.Diagram), in the order of its clauses: the
 // start edge's, then each edge's guard and post, each at the position its
 // edge was first drawn at (core.First), which a //line directive names.
 func AtomsOf(source io.Reader) ([]Atom, error) {
@@ -22,7 +22,7 @@ func AtomsOf(source io.Reader) ([]Atom, error) {
 	if err != nil {
 		return nil, fmt.Errorf("compile.AtomsOf: %w", err)
 	}
-	d, err := gomarkers.Diagram(bytes.NewReader(data))
+	d, err := markers.Diagram(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("compile.AtomsOf: %w", err)
 	}
@@ -85,11 +85,11 @@ func (in Input) at() string { return At(in.File, in.Line) }
 
 // InputsOf are the input functions of the diagram data, each once, in the
 // order of the edges whose guards hold them, its markers lifted
-// (gomarkers.Diagram) as AtomsOf reads it. An input function given two numbers of inputs, on edges from
+// (markers.Diagram) as AtomsOf reads it. An input function given two numbers of inputs, on edges from
 // states of two numbers of variables, is refused: a Go function takes one
 // number of arguments.
 func InputsOf(source io.Reader) ([]Input, error) {
-	d, err := gomarkers.Diagram(source)
+	d, err := markers.Diagram(source)
 	if err != nil {
 		return nil, fmt.Errorf("compile.InputsOf: %w", err)
 	}

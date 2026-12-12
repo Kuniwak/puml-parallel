@@ -21,7 +21,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		Expected *Options
 	}
 
-	diagram := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : coins ; coins\n[*] --> a\na --> b : insert?coin ; ; $coins' holds only $coin\nb --> a : reset\nnote as channels\n  channel insert : coin\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
+	diagram := "@startuml\n' CSDF-LANGUAGE en 2\nstate \"a\" as a\nstate \"b\" as b\nb : coins ; coins\n[*] --> a\na --> b : insert?coin ; ; $coins' holds only $coin\nb --> a : reset\nnote as channels\n  channel insert : coin\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]testCase{
 		"-h (representative value)": {

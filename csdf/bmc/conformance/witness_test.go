@@ -97,7 +97,7 @@ func TestTheGuardDriverGivesALeafABuiltModelShortCircuitsPastAsNotEvaluated(t *t
 	if err != nil {
 		t.Fatalf("the probe: %v: %s", err, stderr.String())
 	}
-	if want := `[{"edge":0,"leaves":[[true,null]]}]` + "\n"; string(out) != want {
+	if want := `[{"edge":0,"leaves":[{"status":"evaluated","leaves":[true,null]}]}]` + "\n"; string(out) != want {
 		t.Errorf("the leaves = %s, want %s", out, want)
 	}
 }
@@ -114,11 +114,12 @@ import (
 	"csdfgo/csdfmodel"
 
 	"` + pumlparallel.ModulePath + `/csdf/bmc/guard"
+	"` + pumlparallel.ModulePath + `/csdf/guardtree"
 )
 
 type leaves struct {
 	Edge   int       ` + "`json:\"edge\"`" + `
-	Leaves [][]*bool ` + "`json:\"leaves\"`" + `
+	Leaves []guardtree.Conjunct ` + "`json:\"leaves\"`" + `
 }
 
 func main() {
@@ -172,5 +173,28 @@ func TestTheWitnessesOfABuiltModelCoverItsGuardItems(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "the guard item of edge #0 (go), conjunct 0, or.1 true has no witness") {
 		t.Errorf("stderr = %q, want Unread true without a witness", stderr.String())
+	}
+}
+
+func TestTheWitnessSearchOfABuiltModelWhoseGuardReadsAMissingEntryAfterTrueConjunctsCompletes(t *testing.T) {
+	// Setup: n = 0 && m[k] = 0, m holding k1 alone, so the guard at k2
+	// fails reading m[k2] after n = 0 true.
+	c := caseOf(t, "guard_missing")
+	dir, exe := emittedBuilt(t, emittingBuilder(goCommand(t)), c)
+	out := t.TempDir()
+	cmd := exec.Command(exe, "--witness", out)
+	cmd.Dir = dir
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	// Execute
+	err := cmd.Run()
+
+	// Verify
+	if err != nil {
+		t.Fatalf("the emitted model: %v: %s", err, stderr.String())
+	}
+	if _, err := os.ReadFile(filepath.Join(out, "guard-0-1-leaf-true.json")); err != nil {
+		t.Errorf("no witness of m[k] = 0 true: %v; stderr: %s", err, stderr.String())
 	}
 }

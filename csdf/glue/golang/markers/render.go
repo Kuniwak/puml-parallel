@@ -1,4 +1,4 @@
-package gomarkers
+package markers
 
 import (
 	"encoding/json"
@@ -19,7 +19,7 @@ import (
 func Render(form any) (string, error) {
 	name, args, err := forms.OnlyKey(form)
 	if err != nil {
-		return "", fmt.Errorf("gomarkers.Render: %w", err)
+		return "", fmt.Errorf("markers.Render: %w", err)
 	}
 	switch name {
 	case forms.And:
@@ -39,7 +39,7 @@ func Render(form any) (string, error) {
 	}
 	c, ok := ConstructByName(string(name))
 	if ok && c.Term {
-		return "", fmt.Errorf("gomarkers.Render: the construct %s is a TERM, which does not stand as a conjunct", name)
+		return "", fmt.Errorf("markers.Render: the construct %s is a TERM, which does not stand as a conjunct", name)
 	}
 	if !ok {
 		var names []string
@@ -48,7 +48,7 @@ func Render(form any) (string, error) {
 				names = append(names, c.Name)
 			}
 		}
-		return "", fmt.Errorf("gomarkers.Render: no construct %q; the constructs are %s", name, strings.Join(names, ", "))
+		return "", fmt.Errorf("markers.Render: no construct %q; the constructs are %s", name, strings.Join(names, ", "))
 	}
 	return call(c, args, form)
 }
@@ -65,10 +65,10 @@ func call(c Construct, args any, form any) (string, error) {
 	} else {
 		obj, ok := args.(map[string]any)
 		if !ok {
-			return "", fmt.Errorf("gomarkers.Render: the construct %s takes an object of %s, not %v", name, strings.Join(c.Fields, ", "), args)
+			return "", fmt.Errorf("markers.Render: the construct %s takes an object of %s, not %v", name, strings.Join(c.Fields, ", "), args)
 		}
 		if as, err = c.row.Arguments(func(f string) (any, bool) { a, ok := obj[f]; return a, ok }); err != nil {
-			return "", fmt.Errorf("gomarkers.Render: %w: %v", err, args)
+			return "", fmt.Errorf("markers.Render: %w: %v", err, args)
 		}
 	}
 	if fixed, ok := c.bindingsAt(); ok && len(as) == fixed+1 {
@@ -78,7 +78,7 @@ func call(c Construct, args any, form any) (string, error) {
 	}
 	shapes, ok := c.shapes(len(as))
 	if !ok {
-		return "", fmt.Errorf("gomarkers.Render: the construct %s takes no %d arguments: %v", name, len(as), form)
+		return "", fmt.Errorf("markers.Render: the construct %s takes no %d arguments: %v", name, len(as), form)
 	}
 	written := make([]string, len(as))
 	for i, a := range as {
@@ -100,7 +100,7 @@ func flatBindings(as []any, fixed int) ([]any, error) {
 	for _, b := range bs {
 		obj, ok := b.(map[string]any)
 		if !ok {
-			return nil, fmt.Errorf("gomarkers.Render: a binding is an object of hole, primed and term, not %v", b)
+			return nil, fmt.Errorf("markers.Render: a binding is an object of hole, primed and term, not %v", b)
 		}
 		out = append(out, obj["hole"], obj["term"])
 	}
@@ -114,7 +114,7 @@ func renderArg(s Shape, a any) (string, error) {
 	case ShapeString:
 		str, ok := a.(string)
 		if !ok {
-			return "", fmt.Errorf("gomarkers.Render: %v is not a name, which a marker writes as a string", a)
+			return "", fmt.Errorf("markers.Render: %v is not a name, which a marker writes as a string", a)
 		}
 		return strconv.Quote(str), nil
 	case ShapeHole:
@@ -133,7 +133,7 @@ func renderArg(s Shape, a any) (string, error) {
 				return "", err
 			}
 			if len(pair) != 2 {
-				return "", fmt.Errorf("gomarkers.Render: %v is not a pair", p)
+				return "", fmt.Errorf("markers.Render: %v is not a pair", p)
 			}
 			if written[i], err = namesOf(p); err != nil {
 				return "", err
@@ -143,7 +143,7 @@ func renderArg(s Shape, a any) (string, error) {
 	case ShapeForm:
 		return Render(a)
 	}
-	return "", fmt.Errorf("gomarkers.Render: no shape %q", s)
+	return "", fmt.Errorf("markers.Render: no shape %q", s)
 }
 
 func namesOf(a any) (string, error) {
@@ -188,7 +188,7 @@ func loose(source string) bool {
 func term(t any) (string, error) {
 	kind, v, err := forms.OnlyKey(t)
 	if err != nil {
-		return "", fmt.Errorf("gomarkers.Render: %w", err)
+		return "", fmt.Errorf("markers.Render: %w", err)
 	}
 	switch kind {
 	case forms.Arg:
@@ -208,7 +208,7 @@ func term(t any) (string, error) {
 		}
 		return source, nil
 	}
-	return "", fmt.Errorf("gomarkers.Render: a term is an arg, a value, an index, a field or a term, not %v", t)
+	return "", fmt.Errorf("markers.Render: a term is an arg, a value, an index, a field or a term, not %v", t)
 }
 
 func literalSource(v any) (string, error) {
@@ -219,12 +219,12 @@ func literalSource(v any) (string, error) {
 		if clause.IsFloatText(string(v)) {
 			f, err := v.Float64()
 			if err != nil {
-				return "", fmt.Errorf("gomarkers.Render: %w", err)
+				return "", fmt.Errorf("markers.Render: %w", err)
 			}
 			return Package + ".Float(" + clause.CanonicalFloat(f) + ")", nil
 		}
 		if _, err := v.Int64(); err != nil {
-			return "", fmt.Errorf("gomarkers.Render: %s has no literal in the markers: an integer is of 64 bits", v)
+			return "", fmt.Errorf("markers.Render: %s has no literal in the markers: an integer is of 64 bits", v)
 		}
 		return Package + ".Int(" + string(v) + ")", nil
 	case int:
@@ -262,7 +262,7 @@ func literalSource(v any) (string, error) {
 		}
 		return Package + ".Dict(" + strings.Join(written, ", ") + ")", nil
 	}
-	return "", fmt.Errorf("gomarkers.Render: %v has no literal in the markers: a literal is an integer, a float, a string, a truth value, or a tuple or a map of literals", v)
+	return "", fmt.Errorf("markers.Render: %v has no literal in the markers: a literal is an integer, a float, a string, a truth value, or a tuple or a map of literals", v)
 }
 
 func holeOf(i any) (string, error) {
@@ -282,20 +282,20 @@ func Index(i any) (int, error) {
 		n = i
 	case float64:
 		if i != float64(int(i)) {
-			return 0, fmt.Errorf("gomarkers: %v is not the index of an argument", i)
+			return 0, fmt.Errorf("markers: %v is not the index of an argument", i)
 		}
 		n = int(i)
 	case json.Number:
 		m, err := strconv.Atoi(string(i))
 		if err != nil {
-			return 0, fmt.Errorf("gomarkers: %v is not the index of an argument", i)
+			return 0, fmt.Errorf("markers: %v is not the index of an argument", i)
 		}
 		n = m
 	default:
-		return 0, fmt.Errorf("gomarkers: %v is not the index of an argument", i)
+		return 0, fmt.Errorf("markers: %v is not the index of an argument", i)
 	}
 	if n < 0 {
-		return 0, fmt.Errorf("gomarkers: %d is not the index of an argument", n)
+		return 0, fmt.Errorf("markers: %d is not the index of an argument", n)
 	}
 	return n, nil
 }
@@ -303,7 +303,7 @@ func Index(i any) (int, error) {
 func atomSource(a any) (string, error) {
 	obj, ok := a.(map[string]any)
 	if !ok {
-		return "", fmt.Errorf("gomarkers.Render: an atom is an object of text and holes, not %v", a)
+		return "", fmt.Errorf("markers.Render: an atom is an object of text and holes, not %v", a)
 	}
 	text, err := texts(obj["text"])
 	if err != nil {
@@ -314,7 +314,7 @@ func atomSource(a any) (string, error) {
 		return "", err
 	}
 	if len(text) != len(hs)+1 {
-		return "", fmt.Errorf("gomarkers.Render: an atom has one piece of text more than holes: %v", a)
+		return "", fmt.Errorf("markers.Render: an atom has one piece of text more than holes: %v", a)
 	}
 	holes := make([]int, len(hs))
 	for i, h := range hs {
@@ -334,20 +334,20 @@ func texts(x any) ([]string, error) {
 		for i, e := range x {
 			s, ok := e.(string)
 			if !ok {
-				return nil, fmt.Errorf("gomarkers.Render: the text of an atom is strings, not %v", x)
+				return nil, fmt.Errorf("markers.Render: the text of an atom is strings, not %v", x)
 			}
 			out[i] = s
 		}
 		return out, nil
 	}
-	return nil, fmt.Errorf("gomarkers.Render: the text of an atom is strings, not %v", x)
+	return nil, fmt.Errorf("markers.Render: the text of an atom is strings, not %v", x)
 }
 
 // list is x, a list of a form, as a []any.
 func list(x any) ([]any, error) {
 	v := reflect.ValueOf(x)
 	if x == nil || v.Kind() != reflect.Slice {
-		return nil, fmt.Errorf("gomarkers.Render: the arguments of a construct are a list, not %v", x)
+		return nil, fmt.Errorf("markers.Render: the arguments of a construct are a list, not %v", x)
 	}
 	out := make([]any, v.Len())
 	for i := range out {

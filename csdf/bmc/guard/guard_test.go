@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model/modeltest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
 // put is s0 -put?x!y-> s1, s0 -go-> s1 and s1 -back-> s0, its guards of a
@@ -25,8 +26,8 @@ func put() *inputs {
 			{Src: "s1", Channel: "back"},
 		},
 		Pairs: map[string][]modeltest.Pair{"s0": {{Edge: 1, Next: "s1"}}, "s1": {{Edge: 2, Next: "s0"}}},
-		Guards: func(_ context.Context, _ model.State, edge int, received []*value.Value) ([][]*bool, error) {
-			return [][]*bool{{new(edge == 1 || len(received) > 0 && value.Equal(received[0], value.Int(1))), nil}}, nil
+		Guards: func(_ context.Context, _ model.State, edge int, received []*value.Value) ([]guardtree.Conjunct, error) {
+			return []guardtree.Conjunct{guardtree.EvaluatedOf(new(edge == 1 || len(received) > 0 && value.Equal(received[0], value.Int(1))), nil)}, nil
 		},
 	}, tuples: [][]*value.Value{{value.Int(0)}, {value.Int(1)}}}
 }
@@ -60,7 +61,7 @@ func TestTakenIsTheLeavesOfTheEdgeThePairTakesOfItsReceivedValues(t *testing.T) 
 	if err != nil || !ok {
 		t.Fatalf("Taken = %v, %v", ok, err)
 	}
-	want := guard.Leaves{Edge: 0, Received: []*value.Value{value.Int(1)}, Values: [][]*bool{{new(true), nil}}}
+	want := guard.Leaves{Edge: 0, Received: []*value.Value{value.Int(1)}, Values: []guardtree.Conjunct{guardtree.EvaluatedOf(new(true), nil)}}
 	if diff := cmp.Diff(want, got, cmp.Comparer(value.Equal)); diff != "" {
 		t.Errorf("Taken (-want +got):\n%s", diff)
 	}
@@ -85,9 +86,9 @@ func TestOutIsTheLeavesOfEachEdgeOutOfTheStatePerTupleOfItsInputs(t *testing.T) 
 		t.Fatal(err)
 	}
 	want := []guard.Leaves{
-		{Edge: 0, Received: []*value.Value{value.Int(0)}, Values: [][]*bool{{new(false), nil}}},
-		{Edge: 0, Received: []*value.Value{value.Int(1)}, Values: [][]*bool{{new(true), nil}}},
-		{Edge: 1, Received: []*value.Value{}, Values: [][]*bool{{new(true), nil}}},
+		{Edge: 0, Received: []*value.Value{value.Int(0)}, Values: []guardtree.Conjunct{guardtree.EvaluatedOf(new(false), nil)}},
+		{Edge: 0, Received: []*value.Value{value.Int(1)}, Values: []guardtree.Conjunct{guardtree.EvaluatedOf(new(true), nil)}},
+		{Edge: 1, Received: []*value.Value{}, Values: []guardtree.Conjunct{guardtree.EvaluatedOf(new(true), nil)}},
 	}
 	if diff := cmp.Diff(want, got, cmp.Comparer(value.Equal)); diff != "" {
 		t.Errorf("Out (-want +got):\n%s", diff)

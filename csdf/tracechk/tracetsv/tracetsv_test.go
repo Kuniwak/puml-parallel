@@ -17,6 +17,8 @@ func TestReadTSV(t *testing.T) {
 		Input string
 		// Want is the trace; nil when an error is wanted.
 		Want *tracechk.Trace
+		// WantDropped is whether a guard cell is dropped.
+		WantDropped bool
 	}
 
 	testCases := map[string]testCase{
@@ -60,35 +62,15 @@ func TestReadTSV(t *testing.T) {
 				Refusals: []tracechk.Refusal{{After: 1, Events: []string{"✓"}}},
 			},
 		},
-		"a guard column gives per event each step up to it, the edge taken and those not taken": {
-			Input: versionRow + "event\tguard\na\t0=TF,T;2=F 1=-\n✓\t✓;3=T\n",
-			Want: &tracechk.Trace{
-				Events: []string{"a", "✓"},
-				Guards: [][]tracechk.GuardStep{
-					{
-						{Taken: &tracechk.EdgeGuard{Edge: 0, Values: [][]*bool{{tv, fv}, {tv}}}, Untaken: []tracechk.EdgeGuard{{Edge: 2, Values: [][]*bool{{fv}}}}},
-						{Taken: &tracechk.EdgeGuard{Edge: 1, Values: [][]*bool{}}},
-					},
-					{{Untaken: []tracechk.EdgeGuard{{Edge: 3, Values: [][]*bool{{tv}}}}}},
-				},
-			},
+		"a guard column is read and dropped, a trace recording events alone": {
+			Input:       versionRow + "event\trefuse\tguard\na\t\t0=TF,T;2=F 1=-\n\tc\t\n✓\t\t✓;3=T\n",
+			Want:        &tracechk.Trace{Events: []string{"a", "✓"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"c"}}}},
+			WantDropped: true,
 		},
-		"an empty guard cell gives no values of its event": {
-			Input: versionRow + "event\trefuse\tguard\na\t\t\n\tc\t\nb\t\t0=F\n",
-			Want: &tracechk.Trace{
-				Events:   []string{"a", "b"},
-				Refusals: []tracechk.Refusal{{After: 1, Events: []string{"c"}}},
-				Guards:   [][]tracechk.GuardStep{nil, {{Taken: &tracechk.EdgeGuard{Edge: 0, Values: [][]*bool{{fv}}}}}},
-			},
+		"a guard column of empty cells drops nothing": {
+			Input: versionRow + "event\tguard\na\t\n",
+			Want:  &tracechk.Trace{Events: []string{"a"}},
 		},
-		"a guard on a row of no event":           {Input: versionRow + "event\trefuse\tguard\n\tc\t0=T\n"},
-		"a leaf neither T nor F":                 {Input: versionRow + "event\tguard\na\t0=Tx\n"},
-		"a conjunct of no leaf":                  {Input: versionRow + "event\tguard\na\t0=T,\n"},
-		"two spaces between steps in guard":      {Input: versionRow + "event\tguard\na\t0=T  0=T\n"},
-		"an edge of no index":                    {Input: versionRow + "event\tguard\na\tT\n"},
-		"a negative edge index":                  {Input: versionRow + "event\tguard\na\t-1=T\n"},
-		"an end edge not taken":                  {Input: versionRow + "event\tguard\na\t0=T;✓\n"},
-		"an empty edge after ;":                  {Input: versionRow + "event\tguard\na\t0=T;\n"},
 		"✓ before another event":                 {Input: versionRow + "event\n✓\na\n"},
 		"[*] is not the spelling of termination": {Input: versionRow + "event\n[*]\n"},
 		"[*] in refuse":                          {Input: versionRow + "event\trefuse\na\t[*]\n"},
@@ -114,7 +96,7 @@ func TestReadTSV(t *testing.T) {
 			r := strings.NewReader(testCase.Input)
 
 			// Execute
-			got, err := Read(r)
+			got, dropped, err := Read(r)
 
 			// Verify
 			if testCase.Want == nil {
@@ -128,6 +110,9 @@ func TestReadTSV(t *testing.T) {
 			}
 			if diff := cmp.Diff(*testCase.Want, got); diff != "" {
 				t.Error(diff)
+			}
+			if dropped != testCase.WantDropped {
+				t.Errorf("dropped = %v, want %v", dropped, testCase.WantDropped)
 			}
 		})
 	}
@@ -169,7 +154,7 @@ func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
 			r := strings.NewReader(tc.Input)
 
 			// Execute
-			_, err := Read(r)
+			_, _, err := Read(r)
 
 			// Verify
 			if diff := cmp.Diff(tc.Want, fmt.Sprint(err)); diff != "" {
@@ -178,8 +163,3 @@ func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
 		})
 	}
 }
-
-// tv and fv are a leaf true and a leaf false; nil is a leaf not evaluated.
-var tv, fv = new(bool), new(bool)
-
-func init() { *tv = true }

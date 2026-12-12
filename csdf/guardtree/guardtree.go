@@ -47,38 +47,110 @@ func LeafPaths(t Tree) []string {
 	return paths
 }
 
-// Decide is the value of a guard, the conjunction of trees, its leaves
-// valued by values (values[i] those of trees[i] in the order of LeafPaths),
-// and per leaf whether it determines the value under masking MC/DC: every
-// and above it has its other operands true, and every or above it false.
-// A value nil is a leaf not evaluated, as || and && short-circuit: it
-// determines nothing, and an and or an or holding one is of the value its
-// other operands decide alone. An error is a guard its values leave of no
-// value, a tree of no kind or of more than one, or values not one per
-// leaf.
-func Decide(trees []Tree, values [][]*bool) (bool, [][]bool, error) {
-	if len(values) != len(trees) {
-		return false, nil, fmt.Errorf("guardtree.Decide: values for %d conjuncts, not %d", len(values), len(trees))
+// ConjunctStatus is how far a guard evaluated a conjunct of it; the zero
+// status is none, which Decide refuses.
+type ConjunctStatus int
+
+const (
+	// NotEvaluated is a conjunct the guard did not reach, as after a false
+	// one: its leaves are of no value and determine nothing.
+	NotEvaluated ConjunctStatus = iota + 1
+	// Failed is a conjunct that failed before any value of its leaves, as
+	// reading what is missing fails a test: false, its leaves determining
+	// nothing.
+	Failed
+	// Evaluated is a conjunct whose leaves have values, one per leaf.
+	Evaluated
+)
+
+// statusNames are the names of the statuses, as text writes them.
+var statusNames = map[ConjunctStatus]string{NotEvaluated: "not-evaluated", Failed: "failed", Evaluated: "evaluated"}
+
+// String is the name of s: "not-evaluated", "failed" or "evaluated".
+func (s ConjunctStatus) String() string {
+	if name, ok := statusNames[s]; ok {
+		return name
 	}
-	var flat []*bool
+	return fmt.Sprintf("ConjunctStatus(%d)", int(s))
+}
+
+// MarshalText is the name of s; a status of none is an error.
+func (s ConjunctStatus) MarshalText() ([]byte, error) {
+	name, ok := statusNames[s]
+	if !ok {
+		return nil, fmt.Errorf("guardtree: no status %d", int(s))
+	}
+	return []byte(name), nil
+}
+
+// UnmarshalText reads a status by its name, refusing any other text.
+func (s *ConjunctStatus) UnmarshalText(text []byte) error {
+	for status, name := range statusNames {
+		if name == string(text) {
+			*s = status
+			return nil
+		}
+	}
+	return fmt.Errorf("guardtree: no status named %q", text)
+}
+
+// Conjunct is the evaluation of a conjunct of a guard: its Status and, of
+// one Evaluated, the value of each of its leaves in the order of
+// LeafPaths, nil of a leaf not evaluated, as || and && short-circuit.
+type Conjunct struct {
+	Status ConjunctStatus `json:"status"`
+	Leaves []*bool        `json:"leaves"`
+}
+
+// EvaluatedOf is the conjunct Evaluated whose leaves are of leaves.
+func EvaluatedOf(leaves ...*bool) Conjunct { return Conjunct{Status: Evaluated, Leaves: leaves} }
+
+// Decide is the value of a guard, the conjunction of trees, its conjuncts
+// evaluated as conjuncts say (conjuncts[i] that of trees[i]), and per leaf
+// whether it determines the value under masking MC/DC: every and above it
+// has its other operands true, and every or above it false. A leaf of no
+// value, of a conjunct NotEvaluated or nil in one Evaluated, determines
+// nothing, and an and or an or holding one is of the value its other
+// operands decide alone. A conjunct Failed is false, its leaves
+// determining nothing. An error is a guard its conjuncts leave of no
+// value, a tree of no kind or of more than one, a conjunct of no status,
+// or one Evaluated
+// whose leaves are not one per leaf of its tree.
+func Decide(trees []Tree, conjuncts []Conjunct) (bool, [][]bool, error) {
+	if len(conjuncts) != len(trees) {
+		return false, nil, fmt.Errorf("guardtree.Decide: %d conjuncts evaluated, but the guard has %d", len(conjuncts), len(trees))
+	}
+	nodes := make([]node, len(trees))
 	for i, t := range trees {
 		if err := t.valid(); err != nil {
 			return false, nil, fmt.Errorf("guardtree.Decide: conjunct %d: %w", i, err)
 		}
-		if n := len(LeafPaths(t)); n != len(values[i]) {
-			return false, nil, fmt.Errorf("guardtree.Decide: conjunct %d has %d leaves, but %d values", i, n, len(values[i]))
+		n := len(LeafPaths(t))
+		switch c := conjuncts[i]; c.Status {
+		case NotEvaluated:
+			nodes[i], _ = evaluate(t, make([]*bool, n))
+		case Failed:
+			unvalued, _ := evaluate(t, make([]*bool, n))
+			nodes[i] = node{kind: failedNode, known: true, subs: []node{unvalued}}
+		case Evaluated:
+			if n != len(c.Leaves) {
+				return false, nil, fmt.Errorf("guardtree.Decide: conjunct %d has %d leaves, but %d values", i, n, len(c.Leaves))
+			}
+			nodes[i], _ = evaluate(t, c.Leaves)
+		default:
+			return false, nil, fmt.Errorf("guardtree.Decide: conjunct %d of no status %d", i, c.Status)
 		}
-		flat = append(flat, values[i]...)
 	}
-	n, _ := evaluate(Tree{And: trees}, flat)
+	n := combine(andNode, nodes)
 	if !n.known {
 		return false, nil, errors.New("guardtree.Decide: leaves not evaluated leave the guard of no value")
 	}
-	deter := make([]bool, 0, len(flat))
+	var deter []bool
 	n.mark(true, &deter)
-	out := make([][]bool, len(values))
-	for i, vs := range values {
-		out[i], deter = deter[:len(vs)], deter[len(vs):]
+	out := make([][]bool, len(trees))
+	for i, t := range trees {
+		k := len(LeafPaths(t))
+		out[i], deter = deter[:k], deter[k:]
 	}
 	return n.value, out, nil
 }
@@ -106,13 +178,25 @@ func (t Tree) valid() error {
 	return nil
 }
 
-// node is a tree evaluated: its value, whether its leaves decide one
-// (known), and its operands evaluated.
+// nodeKind is the kind of a node.
+type nodeKind int
+
+const (
+	leafNode nodeKind = iota
+	orNode
+	andNode
+	notNode
+	// failedNode is a conjunct Failed: false, its one operand its tree of
+	// no leaf valued.
+	failedNode
+)
+
+// node is a tree evaluated: its kind, its value, whether its leaves
+// decide one (known), and its operands evaluated.
 type node struct {
+	kind  nodeKind
 	value bool
 	known bool
-	leaf  bool
-	op    string // "or", "and" or "not"
 	subs  []node
 }
 
@@ -120,7 +204,7 @@ type node struct {
 // order, and the values of flat its leaves leave.
 func evaluate(t Tree, flat []*bool) (node, []*bool) {
 	if t.Leaf {
-		n := node{known: flat[0] != nil, leaf: true}
+		n := node{kind: leafNode, known: flat[0] != nil}
 		if n.known {
 			n.value = *flat[0]
 		}
@@ -128,46 +212,56 @@ func evaluate(t Tree, flat []*bool) (node, []*bool) {
 	}
 	if t.Not != nil {
 		sub, rest := evaluate(*t.Not, flat)
-		return node{value: !sub.value, known: sub.known, op: "not", subs: []node{sub}}, rest
+		return node{kind: notNode, value: !sub.value, known: sub.known, subs: []node{sub}}, rest
 	}
-	// An operand of value absorbing decides and or or alone.
-	op, operands, absorbing := "and", t.And, false
+	kind, operands := andNode, t.And
 	if t.Or != nil {
-		op, operands, absorbing = "or", t.Or, true
+		kind, operands = orNode, t.Or
 	}
-	n := node{op: op, value: !absorbing, known: true}
+	subs := make([]node, len(operands))
+	for i, o := range operands {
+		subs[i], flat = evaluate(o, flat)
+	}
+	return combine(kind, subs), flat
+}
+
+// combine is the and or the or, kind, of subs: an operand of value
+// absorbing, true of or, decides it alone.
+func combine(kind nodeKind, subs []node) node {
+	absorbing := kind == orNode
+	n := node{kind: kind, value: !absorbing, known: true, subs: subs}
 	absorbed := false
-	for _, o := range operands {
-		var sub node
-		sub, flat = evaluate(o, flat)
-		n.subs = append(n.subs, sub)
+	for _, sub := range subs {
 		n.known = n.known && sub.known
 		absorbed = absorbed || sub.absorbs(absorbing)
 	}
 	if absorbed {
 		n.value, n.known = absorbing, true
 	}
-	return n, flat
+	return n
 }
 
 // absorbs says whether n is known to be of the value absorbing.
 func (n node) absorbs(absorbing bool) bool { return n.known && n.value == absorbing }
 
 // mark appends to deter, per leaf of n in order, whether it determines the
-// guard, unmasked saying whether n does; a node of no known value
-// determines nothing.
+// guard, unmasked saying whether n does; a node of no known value, and
+// the leaves of a failed conjunct, determine nothing.
 func (n node) mark(unmasked bool, deter *[]bool) {
 	unmasked = unmasked && n.known
-	if n.leaf {
+	switch n.kind {
+	case leafNode:
 		*deter = append(*deter, unmasked)
-		return
-	}
-	// An operand of and is masked by another false one, of or by another
-	// true one; that of not by none.
-	absorbing := n.op == "or"
-	for i, sub := range n.subs {
-		masked := slices.ContainsFunc(slices.Delete(slices.Clone(n.subs), i, i+1), func(o node) bool { return o.absorbs(absorbing) })
-		sub.mark(unmasked && !masked, deter)
+	case failedNode, notNode:
+		n.subs[0].mark(unmasked && n.kind == notNode, deter)
+	default:
+		// An operand of and is masked by another false one, of or by
+		// another true one.
+		absorbing := n.kind == orNode
+		for i, sub := range n.subs {
+			masked := slices.ContainsFunc(slices.Delete(slices.Clone(n.subs), i, i+1), func(o node) bool { return o.absorbs(absorbing) })
+			sub.mark(unmasked && !masked, deter)
+		}
 	}
 }
 
@@ -183,36 +277,41 @@ func And(operands ...Tree) Tree { return Tree{And: operands} }
 // Not is the negation of t.
 func Not(t Tree) Tree { return Tree{Not: &t} }
 
-// Determination is a leaf that determines a guard (Decide): its conjunct,
-// its path (LeafPaths) and its value.
-type Determination struct {
+// Item is an item of the guard criterion of a guard (csdf/ircover): that
+// the leaf Leaf (LeafPaths) of its conjunct Conjunct takes Value and
+// determines the guard under masking MC/DC (Decide).
+type Item struct {
 	Conjunct int
 	Leaf     string
 	Value    bool
 }
 
-// Determined are the leaves that determine the guard, the conjunction of
-// trees, its leaves valued by values as Decide takes them, but for a
-// conjunct not evaluated, nil or missing after a false one, taken as a
-// leaf not evaluated per leaf.
-func Determined(trees []Tree, values [][]*bool) ([]Determination, error) {
-	padded := make([][]*bool, len(trees))
+// Items are the items of the guard, the conjunction of trees: per
+// conjunct in order, per leaf of it in the order of LeafPaths, true
+// before false.
+func Items(trees []Tree) []Item {
+	var out []Item
 	for c, t := range trees {
-		if c < len(values) && values[c] != nil {
-			padded[c] = values[c]
-			continue
+		for _, p := range LeafPaths(t) {
+			out = append(out, Item{c, p, true}, Item{c, p, false})
 		}
-		padded[c] = make([]*bool, len(LeafPaths(t)))
 	}
-	_, deter, err := Decide(trees, padded)
+	return out
+}
+
+// Determined are the items of the guard, the conjunction of trees, that
+// its conjuncts, as a model's Leaves gives them, cover: each leaf
+// determining it, with its value (Decide).
+func Determined(trees []Tree, conjuncts []Conjunct) ([]Item, error) {
+	_, deter, err := Decide(trees, conjuncts)
 	if err != nil {
 		return nil, fmt.Errorf("guardtree.Determined: %w", err)
 	}
-	var out []Determination
+	var out []Item
 	for c, t := range trees {
 		for k, p := range LeafPaths(t) {
 			if deter[c][k] {
-				out = append(out, Determination{Conjunct: c, Leaf: p, Value: *padded[c][k]})
+				out = append(out, Item{Conjunct: c, Leaf: p, Value: *conjuncts[c].Leaves[k]})
 			}
 		}
 	}

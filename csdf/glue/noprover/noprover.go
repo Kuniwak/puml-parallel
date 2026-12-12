@@ -22,7 +22,7 @@
 // DEFS; the prover reads it as a theory of its own.
 //
 // It renders each construct as an application of the skeleton's csdf_*
-// constant and lifts exactly those applications back (csdf/bmc/provermarkers),
+// constant and lifts exactly those applications back (csdf/glue/provermarkers),
 // so that a CSDF written in the prover's language is read by the obligation
 // tools as the @ constructs are.
 package noprover
@@ -35,7 +35,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/provermarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"

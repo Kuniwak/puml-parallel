@@ -25,14 +25,12 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 Checks whether each trace is a trace of the Composable State Diagram, and
 writes a Markdown report to standard output. A trace is a trace JSON, one
 per file: {"version": 3, "steps": [...]}, each step {"event": E} of a
-visible event E in order, and {"end": true}, ✓, last if the trace ends. A
-step may carry "guard", the values of the guards of the steps of a run up
-to it, which is read and not used. An unknown field is refused, and so is
-a trace TSV of an earlier release, which csdftraceconv writes as a trace
-JSON. The internal event "tau" cannot appear. A trace may state
-"refusals" too, as csdffailurechk reads them, but one that states a
-refusal is refused: refusals make failures, which are csdffailurechk's to
-check.
+visible event E in order, and {"end": true}, ✓, last if the trace ends. An
+unknown field is refused, "guard" among them, and so is a trace TSV of an
+earlier release, which csdftraceconv writes as a trace JSON. The internal
+event "tau" cannot appear. A trace may state "refusals" too, as
+csdffailurechk reads them, but one that states a refusal is refused:
+refusals make failures, which are csdffailurechk's to check.
 
 An end edge q --> [*] is an edge from q on termination, written ✓ in a
 trace, after which nothing happens: q, which has no other edge out,

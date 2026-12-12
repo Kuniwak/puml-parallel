@@ -15,8 +15,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/boundaries"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/goboundaries"
 )
 
 // ShapeError is a part of a diagram of a shape the transitions written
@@ -794,7 +794,7 @@ type condition struct {
 	errs   bool
 	pre    []read
 	leaves string
-	tree   *goboundaries.Tree
+	tree   *boundaries.Tree
 }
 
 // read is what a condition reads that may be missing, an entry of a map,
@@ -855,7 +855,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if err != nil {
 				return condition{}, err
 			}
-			return condition{expr: fmt.Sprintf("%s(%s)", guard, w.seen(terms)), errs: true, leaves: fmt.Sprintf("%s(%s)", leaves, w.seen(terms)), tree: goboundaries.Of(wire, "guard")}, nil
+			return condition{expr: fmt.Sprintf("%s(%s)", guard, w.seen(terms)), errs: true, leaves: fmt.Sprintf("%s(%s)", leaves, w.seen(terms)), tree: boundaries.Of(wire, "guard")}, nil
 		}
 		return condition{}, fmt.Errorf("compile: internal error: %s: a post's atom of the definitions not written as an assignment", at.where)
 	case clause.Builtin:
@@ -1141,8 +1141,6 @@ func shapeOf(c clause.Formula, at place) error {
 		return at.refuse("∃", "")
 	case clause.AnyValue:
 		return at.refuse("any_value", "")
-	case clause.Apply:
-		return at.refuse("@apply, a next-state function", awaitsApply)
 	}
 	return at.refuse(fmt.Sprintf("the conjunct %T", c), "")
 }
@@ -1219,9 +1217,9 @@ func (w *transitionsWriter) guardConditions(sc stepScope, at place, e core.Edge)
 // name, its source holding vars and its event fields: per conjunct of its
 // guard in order, the values of its leaves, an atom of the definitions'
 // by its leaves (GeneratedAtoms.Leaves), any other conjunct one leaf. It
-// evaluates the conjuncts as the step does, stopping at the first false,
-// so that the conjuncts after it, and a conjunct reading what is
-// missing, are left nil, not evaluated. It gives the Go expression of the
+// evaluates the conjuncts as the step does, stopping at the first false
+// or at a conjunct reading what is missing, which is Failed
+// (guardtree.ConjunctStatus), the conjuncts after it NotEvaluated. It gives the Go expression of the
 // truth structures of the conjuncts, whose leaves those are (goTrees).
 func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) (string, error) {
 	conds, err := w.guardConditions(scopeOf(vars, fields, nil), at, e)
@@ -1230,29 +1228,33 @@ func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, var
 	}
 	l := &lines{b: b}
 	b.WriteString("\n")
-	l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {", name)
+	l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error) {", name)
 	l.depth++
-	l.line("out := make([][]*bool, %d)", len(conds))
+	l.line("out := make([]guardtree.Conjunct, %d)", len(conds))
+	l.line("for i := range out {")
+	l.line("\tout[i].Status = guardtree.NotEvaluated")
+	l.line("}")
+	w.usesTrees = true
 	for i, cond := range conds {
-		l.reads(cond.pre, "return out, nil")
+		l.reads(cond.pre, fmt.Sprintf("out[%d] = guardtree.Conjunct{Status: guardtree.Failed}\n\treturn out, nil", i))
 		switch {
 		case cond.leaves != "":
 			l.line("held%d, leaves%d, err := %s", i, i, cond.leaves)
 			l.line("if err != nil {")
 			l.line("\treturn nil, err")
 			l.line("}")
-			l.line("out[%d] = leaves%d", i, i)
+			l.line("out[%d] = guardtree.EvaluatedOf(leaves%d...)", i, i)
 			l.line("if !held%d {", i)
 		case cond.errs:
 			l.line("leaf%d, err := %s", i, cond.expr)
 			l.line("if err != nil {")
 			l.line("\treturn nil, err")
 			l.line("}")
-			l.line("out[%d] = []*bool{&leaf%d}", i, i)
+			l.line("out[%d] = guardtree.EvaluatedOf(&leaf%d)", i, i)
 			l.line("if !leaf%d {", i)
 		default:
 			l.line("leaf%d := %s", i, cond.expr)
-			l.line("out[%d] = []*bool{&leaf%d}", i, i)
+			l.line("out[%d] = guardtree.EvaluatedOf(&leaf%d)", i, i)
 			l.line("if !leaf%d {", i)
 		}
 		l.line("\treturn out, nil")
@@ -1266,7 +1268,7 @@ func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, var
 
 // goTrees is the Go expression of the truth structures of conds, the
 // conjuncts of a guard, in order: an atom of the definitions' as the Go
-// glue answers it (goboundaries.Of), any other conjunct one leaf; nil of
+// glue answers it (boundaries.Of), any other conjunct one leaf; nil of
 // none.
 func (w *transitionsWriter) goTrees(conds []condition) string {
 	if len(conds) == 0 {
@@ -1284,7 +1286,7 @@ func (w *transitionsWriter) goTrees(conds []condition) string {
 }
 
 // goTree is the Go expression of t as a guardtree.Tree.
-func goTree(t goboundaries.Tree) string {
+func goTree(t boundaries.Tree) string {
 	if t.Leaf != nil {
 		return "guardtree.Leaf()"
 	}

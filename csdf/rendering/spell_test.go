@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
@@ -34,10 +34,10 @@ func TestSpellWithWritesEachConjunctBackAsItsGlueSpellsIt(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			l := gomarkers.Glue{}.Language()
+			l := markers.Glue{}.Language()
 
 			// Execute
-			got, err := rendering.SpellWith(gomarkers.Glue{})(f, core.RolePost, &l)
+			got, err := rendering.SpellWith(markers.Glue{})(f, core.RolePost, &l)
 
 			// Assert
 			if err != nil {
@@ -60,8 +60,8 @@ func TestSpellWithWritesEachConjunctBackAsItsGlueSpellsIt(t *testing.T) {
 
 func TestSpellWithRefusesALanguageOrAVersionOtherThanItsGlues(t *testing.T) {
 	tests := map[string]*core.Language{
-		"another language": {Name: "python", Version: gomarkers.Markers},
-		"another version":  {Name: gomarkers.Language, Version: "1"},
+		"another language": {Name: "python", Version: markers.Markers},
+		"another version":  {Name: markers.Language, Version: "1"},
 	}
 	for name, recorded := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -72,7 +72,7 @@ func TestSpellWithRefusesALanguageOrAVersionOtherThanItsGlues(t *testing.T) {
 			}
 
 			// Execute
-			_, err = rendering.SpellWith(gomarkers.Glue{})(f, core.RolePost, recorded)
+			_, err = rendering.SpellWith(markers.Glue{})(f, core.RolePost, recorded)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), recorded.Name) {
@@ -89,14 +89,14 @@ func TestSpellWithWritesALetBackAsALet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	l := gomarkers.Glue{}.Language()
-	lifted, err := rendering.LiftWith(gomarkers.Glue{})(f, core.RoleGuard, &l)
+	l := markers.Glue{}.Language()
+	lifted, err := rendering.LiftWith(markers.Glue{})(f, core.RoleGuard, &l)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := rendering.SpellWith(gomarkers.Glue{})(lifted.Clause, core.RoleGuard, &l)
+	got, err := rendering.SpellWith(markers.Glue{})(lifted.Clause, core.RoleGuard, &l)
 
 	// Assert
 	if err != nil {

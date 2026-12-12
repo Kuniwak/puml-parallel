@@ -8,7 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -23,7 +23,7 @@ func TestMarkRefusesAClauseItsGlueDoesNotReadBackNamingItsPlace(t *testing.T) {
 	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"}, Guard: guard}}}
 
 	// Execute
-	_, err = rendering.Mark(d, gomarkers.Glue{})
+	_, err = rendering.Mark(d, markers.Glue{})
 
 	// Assert
 	var ce *rendering.ClauseError
@@ -44,7 +44,7 @@ func TestLiftDiagramReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRec
 		language *core.Language
 		want     int
 	}{
-		"a diagram recording the glue's language (representative value)":    {&core.Language{Name: gomarkers.Language, Version: gomarkers.Markers}, 2},
+		"a diagram recording the glue's language (representative value)":    {&core.Language{Name: markers.Language, Version: markers.Markers}, 2},
 		"a diagram recording no language, read as written (boundary value)": {nil, 1},
 	}
 	for name, tt := range tests {
@@ -62,7 +62,7 @@ func TestLiftDiagramReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRec
 				Init: "a", InitPost: post, Language: tt.language}
 
 			// Execute
-			got, err := rendering.LiftDiagram(d, gomarkers.Glue{})
+			got, err := rendering.LiftDiagram(d, markers.Glue{})
 
 			// Assert
 			if err != nil {
@@ -114,20 +114,6 @@ func TestWriteClause(t *testing.T) {
 			exists(clause.Hole{Term: primed}, clause.Text(` == len("?k") + `), clause.Hole{Term: clause.Bound{Index: 0}}),
 			`csdfbuiltin.Exists("Nat", ?k2, $x' == len("?k") + ?k2)`,
 		},
-		"an apply, as the plain atom of its post, no marker of its own": {
-			clause.And{Conjuncts: []clause.Formula{clause.Apply{
-				Post: clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: x}, clause.Text(")")}},
-				Out:  []clause.Output{{Var: primed, Key: "x"}},
-			}}},
-			"Step($x)",
-		},
-		"an apply nested in a generated term, as the plain atom of its post": {
-			clause.And{Conjuncts: []clause.Formula{clause.Exists{Hint: "k", Type: "Nat", Body: clause.And{Conjuncts: []clause.Formula{clause.Apply{
-				Post: clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Bound{Index: 0}}, clause.Text(")")}},
-				Out:  []clause.Output{{Var: primed, Key: "x"}},
-			}}}}}},
-			`csdfbuiltin.Exists("Nat", ?k, Step(?k))`,
-		},
 		"an any value, as its marker": {
 			clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}},
 			`csdfbuiltin.AnyValue($n', "N")`,
@@ -136,7 +122,7 @@ func TestWriteClause(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rendering.WriteClause(gomarkers.Glue{}, tt.f, core.RolePost)
+			got, err := rendering.WriteClause(markers.Glue{}, tt.f, core.RolePost)
 
 			// Assert
 			if err != nil {
@@ -157,7 +143,7 @@ func TestWriteClause(t *testing.T) {
 // an atom of its language, binding nothing: a glue that binds otherwise
 // once only the bound holes are cut.
 type forgetfulGlue struct {
-	gomarkers.Glue
+	markers.Glue
 	lifts *int
 }
 
@@ -178,7 +164,7 @@ func TestLiftWithRefusesAGlueBindingOtherwiseOnceOnlyTheBoundHolesAreCut(t *test
 	g := forgetfulGlue{lifts: new(int)}
 
 	// Execute
-	_, err = rendering.LiftWith(g)(f, core.RolePost, &core.Language{Name: "go", Version: gomarkers.Markers})
+	_, err = rendering.LiftWith(g)(f, core.RolePost, &core.Language{Name: "go", Version: markers.Markers})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the glue is wrong") {

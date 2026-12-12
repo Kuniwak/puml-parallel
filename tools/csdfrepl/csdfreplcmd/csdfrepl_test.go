@@ -660,6 +660,7 @@ func waitFor(t *testing.T, stdout *cli.LockedBuffer, want string) {
 
 func TestRunReplaysAFindingBeforeTheFirstPrompt(t *testing.T) {
 	path := writeDiagram(t, `@startuml
+' CSDF-LANGUAGE python 2
 state "counting" as a
 a : n ; n
 state "stopped" as b
@@ -670,11 +671,11 @@ a --> b : stop ; $n = 0
 @enduml
 `)
 	replay := animation.Replay{Initial: []byte(`[2]`), Steps: []animation.ReplayStep{
-		{Event: "dec", Src: "a", Dst: "a", Drawn: []core.PositionDoc{{File: path, Line: 6}}, Values: []byte(`[1]`)},
-		{Event: "dec", Src: "a", Dst: "a", Drawn: []core.PositionDoc{{File: path, Line: 6}}, Values: []byte(`[0]`)},
-		{Event: "stop", Src: "a", Dst: "b", Drawn: []core.PositionDoc{{File: path, Line: 7}}, Values: []byte(`[]`)},
+		{Event: "dec", Src: "a", Dst: "a", Drawn: []core.PositionDoc{{File: path, Line: 7}}, Values: []byte(`[1]`)},
+		{Event: "dec", Src: "a", Dst: "a", Drawn: []core.PositionDoc{{File: path, Line: 7}}, Values: []byte(`[0]`)},
+		{Event: "stop", Src: "a", Dst: "b", Drawn: []core.PositionDoc{{File: path, Line: 8}}, Values: []byte(`[]`)},
 	}}
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	spy.Stdin = cli.StubStdin(strings.NewReader("t\nh\n"))
 
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Replay: &replay, Suggesters: animation.NoSuggesters})
@@ -706,6 +707,7 @@ func (s stubSuggester) Next(animation.State, int) ([]animation.Suggestion, error
 
 func TestRunShowsSuggestionsAndTakesOneWithHash(t *testing.T) {
 	path := writeDiagram(t, `@startuml
+' CSDF-LANGUAGE python 2
 state "counting" as a
 a : n ; n
 state "stopped" as b
@@ -719,7 +721,7 @@ a --> b : stop ; $n = 0
 		initial: []animation.Suggestion{{Values: []byte(`[2]`)}},
 		next:    []animation.Suggestion{{Values: []byte(`[1]`)}},
 	}
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	spy.Stdin = cli.StubStdin(strings.NewReader("#0\ns 0\n#9\n#0\nl\n"))
 
 	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: func(*core.Diagram) (animation.Suggester, func(), error) { return sg, animation.NoCleanup, nil }})

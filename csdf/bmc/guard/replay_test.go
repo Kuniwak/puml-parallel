@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model/modeltest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
 // forked is s0 -τ-> s1 -a-> s2 and s0 -a-> s3, ending at s3, with s1 -b->
@@ -24,15 +25,15 @@ func forked() *modeltest.Graph {
 			"s1": {{Edge: 1, Next: "s2"}},
 			"s3": {modeltest.End},
 		},
-		Guards: func(_ context.Context, _ model.State, edge int, _ []*value.Value) ([][]*bool, error) {
-			return [][]*bool{{new(edge != 3)}}, nil
+		Guards: func(_ context.Context, _ model.State, edge int, _ []*value.Value) ([]guardtree.Conjunct, error) {
+			return []guardtree.Conjunct{guardtree.EvaluatedOf(new(edge != 3))}, nil
 		},
 	}
 }
 
 // leaves are the leaves of the edge, of one leaf true but of b.
 func leaves(edge int) guard.Leaves {
-	return guard.Leaves{Edge: edge, Received: []*value.Value{}, Values: [][]*bool{{new(edge != 3)}}}
+	return guard.Leaves{Edge: edge, Received: []*value.Value{}, Values: []guardtree.Conjunct{guardtree.EvaluatedOf(new(edge != 3))}}
 }
 
 func TestReplayIsEveryRunPerformingTheTraceEachStepWithTheLeavesOfTheEdgesOutOfItsState(t *testing.T) {

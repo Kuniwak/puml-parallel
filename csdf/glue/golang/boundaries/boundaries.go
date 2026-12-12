@@ -1,8 +1,8 @@
-// Package goboundaries is the truth structure of a guard atom of the Go
+// Package boundaries is the truth structure of a guard atom of the Go
 // glue (docs/GLUE_COMMANDS.md, Boundaries), shared by the glue, which
 // answers it, and the compiler, which emits the value of each of its
 // leaves.
-package goboundaries
+package boundaries
 
 import (
 	"go/ast"
@@ -13,7 +13,7 @@ import (
 	"strconv"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 )
 
 // Tree is a TREE of the boundaries request: exactly one of Or, And, Not
@@ -51,7 +51,7 @@ func Of(atom clause.AtomWire, role string) *Tree {
 	if role != "guard" {
 		return nil
 	}
-	source := gomarkers.Source(atom.Text, atom.Holes)
+	source := markers.Source(atom.Text, atom.Holes)
 	e, err := parser.ParseExpr(source)
 	if err != nil {
 		return nil
@@ -121,7 +121,7 @@ func (b boundary) text(e ast.Expr) string { return b.source[e.Pos()-1 : e.End()-
 
 // leaf is the leaf of the source, its points those of the comparison it is.
 func (b boundary) leaf(source string) Tree {
-	text, holes := gomarkers.Split(source)
+	text, holes := markers.Split(source)
 	l := Leaf{Atom: clause.AtomWire{Text: text, Holes: holes, Primed: b.primed}}
 	if e, err := parser.ParseExpr(source); err == nil {
 		l.Points = b.points(e)

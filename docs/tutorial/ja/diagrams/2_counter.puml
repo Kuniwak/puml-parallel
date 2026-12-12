@@ -1,4 +1,5 @@
 @startuml カウンター
+' CSDF-LANGUAGE ja 2
 ' 状態変数「カウント数」を持つ一つの状態で書いたカウンター。
 state "カウント中" as s
 s : カウント数 ; Nat

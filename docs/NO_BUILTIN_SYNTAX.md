@@ -15,19 +15,19 @@ partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 2,
-csdf/gomarkers) and its marker package (csdf/csdfbuiltin), and
+csdf/glue/golang/markers) and its marker package (csdf/csdfbuiltin), and
 csdfirbmc go next and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 2, reading version 1, csdf/glue/nl and csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
-(marker version 2, csdf/bmc/provermarkers), answered by
+(marker version 2, csdf/glue/provermarkers), answered by
 csdfglue-PROVER-noprover; the `and` of a conjunction holding a marker in the
 Python, Go and proof glues' render and lift; and csdflivelockfree and
 csdfrefinement lifting them through the glue -prover names. Not yet:
 
 - the web page's engine reading the Go glue's markers by its table, the
-  package csdf/gomarkers, in-process (docs/GLUE_COMMANDS.md, step 8),
+  package csdf/glue/golang/markers, in-process (docs/GLUE_COMMANDS.md, step 8),
   where every tool asks csdfglue-go;
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfirbmc and the emitted models reading the constructs that have no
@@ -1245,6 +1245,15 @@ the behaviour it prepares:
     comparing it with the clause as the tool read it alone, no longer
     with the clause read again through the glue; then the code reading a clause as one opaque atom for lack
     of a glue removed, as a structural increment.
+    A diagram holding no guard and no post records no language and is
+    read by every tool: it gives a glue nothing to read (decided
+    2026-12-11). Done: csdflint -rewrite records the glue's language in a
+    diagram holding a clause, a marker written or not; the examples
+    record theirs; every tool lifting a diagram through the lift options
+    (tools/toolglue) refuses, with exit 2, a clause of a diagram recording
+    no language: csdflint, csdfdecorate, csdfimpl, csdflivelockfree,
+    csdfrefinement, csdfrepl, csdfrepld, csdfreplweb, csdftranstable,
+    csdftutor and the trace checkers.
     The messages that still quote the `@` syntax are rewritten then:
     csdf/bmc/explore (plan.go, types.go, solve.go) and csdfbmc/formula.py
     suggesting `@eq`, `@at` and `@notin`; csdf/core (observe.go,
@@ -1268,9 +1277,11 @@ Consequences
   version, which the directive records.
 - Every tool that reads clause structure names a glue, natural-language
   diagrams included.
-- A glue that wants the tools' analyses provides `rendering`. A glue
-  without it still evaluates, with every atom opaque, and cannot be used
-  to compose.
+- Every glue provides `rendering`: from the major release a diagram
+  holding a clause records its language and is read through its glue's
+  `lift`, so a glue without `rendering` reads no such diagram. Every glue
+  of the repository provides it (Go, Python, the natural-language and the
+  proof glues).
 - The tools still never parse an atom's text; the glue does.
 - A post no longer reads as a plain formula: a variable it does not name
   is kept, not free. Every tool that shows a post shows what it keeps.

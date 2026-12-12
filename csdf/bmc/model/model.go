@@ -141,13 +141,17 @@ type Labels interface {
 	Leaves() Leaves
 }
 
-// Leaves are the values of the leaves of the guard of the edge of index
-// edge out of s, of an event receiving received, a value per received
-// field in order (Inputs): per conjunct of the guard in order, the value
-// of each of its leaves in the order of guardtree.LeafPaths, nil of a
-// leaf the guard does not evaluate, as || and && short-circuit. An edge
-// not out of s is an error.
-type Leaves func(ctx context.Context, s State, edge int, received []*value.Value) ([][]*bool, error)
+// Leaves are the evaluations of the conjuncts of the guard of the edge of
+// index edge out of s, of an event receiving received, a value per
+// received field in order (Inputs): one per conjunct of the guard in
+// order (Edge.Guard), of a status (guardtree.ConjunctStatus):
+// NotEvaluated, as after a false one; Failed, as one reading what is
+// missing fails the guard false, of no value of its leaves; Evaluated,
+// of the value of each of its leaves in the order of
+// guardtree.LeafPaths, nil of a leaf the guard does not evaluate, as ||
+// and && short-circuit. Its readers refuse any other shape
+// (guardtree.Decide). An edge not out of s is an error.
+type Leaves func(ctx context.Context, s State, edge int, received []*value.Value) ([]guardtree.Conjunct, error)
 
 // Representative is the one state a model stores each renaming of s by
 // (Labels.Symmetric).
@@ -289,6 +293,23 @@ func (e Edge) FieldIndex(name string) (int, bool) {
 type Field struct {
 	Name string
 	Send bool
+}
+
+// Receives is whether e's event receives a field.
+func (e Edge) Receives() bool {
+	return slices.ContainsFunc(e.Fields, func(f Field) bool { return !f.Send })
+}
+
+// Received are the values among fields, one per field of e's event in
+// order, of the fields it receives, in order: what Leaves and Inputs take.
+func (e Edge) Received(fields []*value.Value) []*value.Value {
+	out := []*value.Value{}
+	for i, f := range e.Fields {
+		if !f.Send {
+			out = append(out, fields[i])
+		}
+	}
+	return out
 }
 
 // Event is the event of a step on channel as taken, as csdfirbmc writes

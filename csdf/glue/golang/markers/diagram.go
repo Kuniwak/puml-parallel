@@ -1,4 +1,4 @@
-package gomarkers
+package markers
 
 import (
 	"bytes"
@@ -56,19 +56,19 @@ func (g Glue) Lift(atom clause.AtomWire, role core.Role, _ string) (rendering.Li
 func Lifted(source io.Reader) ([]byte, error) {
 	diagram, err := io.ReadAll(source)
 	if err != nil {
-		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
+		return nil, fmt.Errorf("markers.Lifted: %w", err)
 	}
 	doc, err := core.ReadDiagramDoc(bytes.NewReader(diagram))
 	if err != nil {
-		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
+		return nil, fmt.Errorf("markers.Lifted: %w", err)
 	}
 	if l := doc.Language; l != nil && (l.Name != Language || l.Version != Markers) {
-		return nil, fmt.Errorf("gomarkers.Lifted: the diagram records the language %s %s, but the Go glue reads %s, marker version %s; %s",
+		return nil, fmt.Errorf("markers.Lifted: the diagram records the language %s %s, but the Go glue reads %s, marker version %s; %s",
 			l.Name, l.Version, Language, Markers, readWith(*l))
 	}
 	out, err := rendering.Lifted(bytes.NewReader(diagram), Glue{})
 	if err != nil {
-		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
+		return nil, fmt.Errorf("markers.Lifted: %w", err)
 	}
 	return out, nil
 }
@@ -91,15 +91,15 @@ func readWith(l core.Language) string {
 func Diagram(source io.Reader) (*core.Diagram, error) {
 	data, err := io.ReadAll(source)
 	if err != nil {
-		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
+		return nil, fmt.Errorf("markers.Diagram: %w", err)
 	}
 	lifted, err := Lifted(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
+		return nil, fmt.Errorf("markers.Diagram: %w", err)
 	}
 	d, err := core.ReadDiagram(bytes.NewReader(lifted))
 	if err != nil {
-		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
+		return nil, fmt.Errorf("markers.Diagram: %w", err)
 	}
 	return d, nil
 }

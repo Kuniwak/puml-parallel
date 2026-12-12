@@ -303,27 +303,12 @@ func TestReadOfWriteIsTheDiagram(t *testing.T) {
 	}
 }
 
-// hintedApply is Step($v) keeping v unchanged.
-func hintedApply(v string) clause.Apply {
-	return clause.Apply{
-		Post:      clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Free{Name: v}}, clause.Text(")")}},
-		Out:       []clause.Output{{Var: clause.Free{Name: v, Primed: true}, Key: v}},
-		Unchanged: []clause.Term{clause.Free{Name: v}},
-	}
-}
-
 func TestWriteRefuses(t *testing.T) {
 	cases := []struct {
 		name string
 		d    *core.Diagram
 		want string
 	}{
-		{
-			name: "two applies holding hints in one post, which a composition gives, not written yet",
-			d: &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "a", PostMode: core.PostModeNextStateFunc,
-				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c"}, Post: clause.And{Conjuncts: []clause.Formula{hintedApply("n"), hintedApply("m")}}}}},
-			want: "a --> a : c: the hints of 2 next-state functions on one edge are not written yet",
-		},
 		{
 			name: "a label holding a line break, which a state name cannot write",
 			d:    &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Init: "a", Labels: map[string]string{"a": "x\ny"}},
@@ -482,7 +467,7 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 
 func TestReadOfWriteKeepsTheHintsOfAnEdge(t *testing.T) {
 	// Setup
-	d, err := readNextStateFuncs(strings.Replace(hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS r: $count $last, total:\n"),
+	d, err := readNextStateFuncs(strings.Replace(hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS last: $count $last, total:\n"),
 		"[*] --> idle : Start()\n", "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n", 1))
 	if err != nil {
 		t.Fatal(err)
@@ -499,7 +484,7 @@ func TestReadOfWriteKeepsTheHintsOfAnEdge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read(%q): %v", text, err)
 	}
-	const lines = "' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last ← count\n' CSDF-HINT-READS r: $count $last, total:\nbusy --> idle : finish!r ; ; Finish($total, $last, $count)\n"
+	const lines = "' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last ← count\n' CSDF-HINT-READS last: $count $last, total:\nbusy --> idle : finish!r ; ; Finish($total, $last, $count)\n"
 	if !strings.Contains(text, lines) || !strings.Contains(text, "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n") {
 		t.Errorf("Write = %q, want the hint lines before their edges", text)
 	}
@@ -509,13 +494,16 @@ func TestReadOfWriteKeepsTheHintsOfAnEdge(t *testing.T) {
 	if diff := cmp.Diff(d.Edges[0].Post, got.Edges[0].Post); diff != "" {
 		t.Errorf("the post (-want +got):\n%s", diff)
 	}
+	if diff := cmp.Diff(d.InitHints, got.InitHints); diff != "" {
+		t.Errorf("the start edge's hints (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(d.Edges[0].Hints, got.Edges[0].Hints); diff != "" {
+		t.Errorf("the hints (-want +got):\n%s", diff)
+	}
 }
 
 func TestWriteRecordsThePostModeLast(t *testing.T) {
-	step := clause.And{Conjuncts: []clause.Formula{clause.Apply{
-		Post: clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Free{Name: "n"}}, clause.Text(")")}},
-		Out:  []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}},
-	}}}
+	step := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Free{Name: "n"}}, clause.Text(")")}}}}
 	cases := map[string]struct {
 		mode core.PostMode
 		post clause.And

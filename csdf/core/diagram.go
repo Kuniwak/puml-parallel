@@ -80,11 +80,13 @@ func (e Event) SameShape(o Event) bool {
 // of a promoted diagram, the moves of local edges it is made of: one for an
 // edge of a family alone, one per target for a sync, none for a
 // hand-written edge; like Drawn, they are outside the meaning of the edge,
-// for a reader that shows the local diagrams.
+// for a reader that shows the local diagrams. Hints are the author's hints
+// on the post (Hints), the zero Hints for none.
 type Edge struct {
 	Src, Dst    string
 	Event       Event
 	Guard, Post clause.And
+	Hints       Hints
 	Drawn       []Position
 	Moves       []Move
 }
@@ -202,6 +204,8 @@ type Diagram struct {
 	Channels map[string][]types.Type
 	Init     string
 	InitPost clause.And
+	// InitHints are the hints on the start edge's post, as Edge.Hints.
+	InitHints Hints
 	// InitDrawn are the positions the start edge was drawn at, as
 	// Edge.Drawn are.
 	InitDrawn []Position

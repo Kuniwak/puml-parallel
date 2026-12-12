@@ -1,4 +1,5 @@
 @startuml Counter with a maximum
+' CSDF-LANGUAGE en 2
 ' 2_counter.puml with a guard that refuses tap once count reaches 10: the
 ' guard reads count before the step.
 state "Counting" as s

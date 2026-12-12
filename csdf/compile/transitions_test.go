@@ -14,8 +14,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -31,7 +31,7 @@ func caseDiagram(t *testing.T, name string) (*core.Diagram, GeneratedAtoms) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := gomarkers.Diagram(bytes.NewReader(raw))
+	d, err := markers.Diagram(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,14 +139,14 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
 		}},
 		"the leaves of each conjunct of each guard, an atom's by its leaves, another's one, up to the first false": {diagram: "ending", usesDefs: true, want: []string{
-			"func guard0(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {",
-			"out := make([][]*bool, 1)",
+			"func guard0(c emitted.Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error) {",
+			"out := make([]guardtree.Conjunct, 1)",
 			"held0, leaves0, err := defs.CsdfLeaves0([]*value.Value{vars[0]})",
-			"out[0] = leaves0",
+			"out[0] = guardtree.EvaluatedOf(leaves0...)",
 			"if !held0 {",
-			"func guard1(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {",
+			"func guard1(c emitted.Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error) {",
 			"leaf0 := value.Equal(vars[0], value.Int(2))",
-			"out[0] = []*bool{&leaf0}",
+			"out[0] = guardtree.EvaluatedOf(&leaf0)",
 			"if !leaf0 {",
 			"Step: edge0, Guard: guard0,",
 		}},
@@ -158,7 +158,7 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 		}},
 		"a function of the environment one leaf": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`leaf0, err := c.Decide("Allowed($_0)", fields[0])`,
-			"out[0] = []*bool{&leaf0}",
+			"out[0] = guardtree.EvaluatedOf(&leaf0)",
 		}},
 	}
 	for name, tc := range tests {
@@ -202,8 +202,6 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 	}{
 		"posts read as next-state functions": {"", func(d *core.Diagram) { d.PostMode = core.PostModeNextStateFunc },
 			ShapeError{Where: "the diagram", Shape: "a post read as a next-state function (CSDF-POST-MODE next-state-func)", Awaits: awaitsApply}},
-		"@apply": {"", func(d *core.Diagram) { d.Edges[0].Post = and(clause.Apply{}) },
-			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@apply, a next-state function", Awaits: awaitsApply}},
 		"∃": {"", func(d *core.Diagram) { d.InitPost = and(clause.Exists{Type: "Count", Body: and()}) },
 			ShapeError{Where: "the start edge", Drawn: drawn(12), Shape: "∃"}},
 		"@hide": {"", func(d *core.Diagram) { d.Edges[1].Guard = and(clause.Builtin{Op: "hide"}) },

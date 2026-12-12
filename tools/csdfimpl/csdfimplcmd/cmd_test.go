@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
@@ -19,9 +18,8 @@ const (
 
 func TestMainPrintsTheProgram(t *testing.T) {
 	cases := map[string]struct {
-		args   []string
-		goGlue bool
-		want   []string
+		args []string
+		want []string
 	}{
 		"of the diagram in the package given": {
 			args: []string{"-lang", "go", "-package", "clock", shared + "clock.puml"},
@@ -36,22 +34,19 @@ func TestMainPrintsTheProgram(t *testing.T) {
 			want: []string{"func StartClocks() *Party {", "go runClock(p0)", "go runCounter(p1)", "return count < 2"},
 		},
 		"with a main playing the environment on the console, -output its outputs": {
-			args:   []string{"-lang", "go", "-tree", "-main", "-output", "out", "-formal", "go=" + examples + "sort/sort.json", examples + "sort/sort.json"},
-			goGlue: true,
-			want:   []string{"func main() {", "RunConsole(StartSort(), os.Stdin, os.Stdout, os.Stderr", "Decoder[Nat]()", `[]string{"out"}`},
+			args: []string{"-lang", "go", "-tree", "-main", "-output", "out", "-formal", "go=" + examples + "sort/sort.json", examples + "sort/sort.json"},
+			want: []string{"func main() {", "RunConsole(StartSort(), os.Stdin, os.Stdout, os.Stderr", "Decoder[Nat]()", `[]string{"out"}`},
 		},
 		"of a promoted diagram named after its file": {
-			args:   []string{"-lang", "go", shared + "library.puml"},
-			goGlue: true,
-			want:   []string{"func StartLibrary() *Party {", "type Member = map[string]any"},
+			args: []string{"-lang", "go", shared + "library.puml"},
+			want: []string{"func StartLibrary() *Party {", "type Member = map[string]any"},
 		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-			spy := cli.SpyProcInout()
-			spy.Env = gluetest.EnvIfGlue(c.goGlue, glueEnv)
+			spy := gluetest.Spy(glueEnv)
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -71,9 +66,8 @@ func TestMainPrintsTheProgram(t *testing.T) {
 
 func TestMainRefuses(t *testing.T) {
 	cases := map[string]struct {
-		args   []string
-		goGlue bool
-		want   string
+		args []string
+		want string
 	}{
 		"a language it does not generate": {
 			args: []string{"-lang", "occam", shared + "clock.puml"},
@@ -84,17 +78,15 @@ func TestMainRefuses(t *testing.T) {
 			want: shared + "counter_go.puml is already the formal twin in go",
 		},
 		"a clause it translates no program of, saying its line": {
-			args:   []string{"-lang", "go", "testdata/member.puml"},
-			goGlue: true,
-			want:   "testdata/member.puml:L6: the conjunct @in(id, members') is not translated yet",
+			args: []string{"-lang", "go", "testdata/member.puml"},
+			want: "testdata/member.puml:L6: the conjunct @in(id, members') is not translated yet",
 		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-			spy := cli.SpyProcInout()
-			spy.Env = gluetest.EnvIfGlue(c.goGlue, glueEnv)
+			spy := gluetest.Spy(glueEnv)
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
