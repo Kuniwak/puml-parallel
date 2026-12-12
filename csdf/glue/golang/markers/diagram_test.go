@@ -54,13 +54,6 @@ func read(t *testing.T, path string) []byte {
 	return data
 }
 
-// corpus is the diagram JSON at path recording no language
-// (markerstest.Unrecorded).
-func corpus(t *testing.T, path string) []byte {
-	t.Helper()
-	return markerstest.Unrecorded(t, read(t, path))
-}
-
 func diagramOf(t *testing.T, data []byte) *core.Diagram {
 	t.Helper()
 	d, err := core.ReadDiagram(bytes.NewReader(data))
@@ -92,7 +85,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 	for _, path := range diagramsWithBuiltins(t) {
 		t.Run(path, func(t *testing.T) {
 			// Setup
-			data := corpus(t, path)
+			data := markerstest.UnrecordedFile(t, path)
 			marked := markerstest.Marked(t, data)
 
 			// Execute
@@ -119,7 +112,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 
 func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 	// Setup
-	data := corpus(t, "../../../bmc/explore/testdata/BOUND.json")
+	data := markerstest.UnrecordedFile(t, "../../../bmc/explore/testdata/BOUND.json")
 
 	// Execute
 	got, err := markers.Lifted(bytes.NewReader(data))

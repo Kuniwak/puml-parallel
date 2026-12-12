@@ -5,6 +5,7 @@ package markerstest
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -89,4 +90,14 @@ func Unrecorded(t testing.TB, data []byte) []byte {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// UnrecordedFile is Unrecorded of the diagram JSON at path.
+func UnrecordedFile(t testing.TB, path string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Unrecorded(t, data)
 }
