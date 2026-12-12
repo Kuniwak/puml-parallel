@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	toolsgluetest "github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
@@ -47,7 +48,7 @@ func TestObligationWritesDEFSTheModelAndTheTheoremTheProofGlueAnswers(t *testing
 			}
 
 			// Execute
-			err := toolprover.Obligation(o, "deadlock-free", []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_"+prover+".puml"))}, cli.SpyProcInout().New(t.Context()))
+			err := toolprover.Obligation(o, proofmodel.KindDeadlockFree, []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_"+prover+".puml"))}, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -85,12 +86,45 @@ func TestObligationRefusesWhatItCannotRun(t *testing.T) {
 			}
 
 			// Execute
-			err := toolprover.Obligation(o, "deadlock-free", []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_isabelle.puml"))}, cli.SpyProcInout().New(t.Context()))
+			err := toolprover.Obligation(o, proofmodel.KindDeadlockFree, []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_isabelle.puml"))}, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			var exit *tools.ExitStatusError
 			if !errors.As(err, &exit) || exit.Status != 2 || !strings.Contains(exit.Message, tt.want) {
 				t.Errorf("want exit 2 saying %q, got %v", tt.want, err)
+			}
+		})
+	}
+}
+
+func TestValidateObligationOptionsRefusesWhatAnObligationCannotRunWith(t *testing.T) {
+	tests := map[string]struct {
+		provers []string
+		checks  string
+		out     string
+		want    string
+	}{
+		"no proof glue":   {checks: "c.json", out: "d", want: "not 0"},
+		"two proof glues": {provers: []string{"isabelle=a", "lean=b"}, checks: "c.json", out: "d", want: "not 2"},
+		"no checks data":  {provers: []string{"isabelle=a"}, out: "d", want: "-checks FILE"},
+		"no directory":    {provers: []string{"isabelle=a"}, checks: "c.json", want: "-o DIR"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			o := toolprover.ProverOptions{Checks: tt.checks, Out: tt.out}
+			for _, p := range tt.provers {
+				if err := o.Provers.Give(p); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			// Execute
+			err := toolprover.ValidateObligationOptions(o)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("err = %v; want one saying %q", err, tt.want)
 			}
 		})
 	}

@@ -19,7 +19,9 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glues lifting the markers of a diagram's language.
-	Glue   gluelaunch.GivenGlues
+	Glue gluelaunch.GivenGlues
+	// Target is the target -target selects, "" for the obligation over
+	// the proof model, -prover given and -target not.
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
 	Prover toolprover.ProverOptions
@@ -37,8 +39,16 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			w := flags.Output()
 			io.WriteString(w, `Usage: csdflivelockfree [options] [file.puml|file.png]
 
-Compiles a livelock-freedom proof obligation for a Composable State Diagram to
-the target selected by -target and exits 0:
+Given -prover LANG=CMD and no -target, writes the obligation over the proof
+model (docs/PROOF_MODEL.md): the diagram, written in the proof glue's
+language, is livelock free, wf_on (Collect reach) tau^-1, as the proof glue
+answers it, under -o DIR, a directory new or empty, with the checks data of
+-checks FILE (csdf-checks 2): the glue's DEFS (defs), the model emit writes,
+and the theorem Csdf_Obligation with the file building them (obligation).
+Nothing is built.
+
+Otherwise compiles a livelock-freedom proof obligation for a Composable State
+Diagram to the target selected by -target and exits 0:
 
   ir-json   a prover-agnostic JSON obligation IR (default)
   isabelle  an Isabelle/HOL proof-obligation skeleton
@@ -89,6 +99,7 @@ Examples:
   $ csdflivelockfree < path/to/file.puml
   $ csdfparallel a.puml b.puml | csdflivelockfree -
   $ csdflivelockfree -target isabelle -o obligation path/to/file.puml
+  $ csdflivelockfree -prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -checks checks.json -o obligation file.puml
 
 See examples/csdflivelockfree/ for a diagram, the commands run on it and what they print.
 `)
@@ -120,11 +131,19 @@ See examples/csdflivelockfree/ for a diagram, the commands run on it and what th
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		if err := target.Validate(target.Name(tgt)); err != nil {
-			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
-		}
-		if err := toolprover.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
-			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
+		if !tools.FlagGiven(flags, "target") && len(prover.Provers) > 0 {
+			// The obligation over the proof model (docs/PROOF_MODEL.md, Tools).
+			tgt = ""
+			if err := toolprover.ValidateObligationOptions(prover); err != nil {
+				return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
+			}
+		} else {
+			if err := target.Validate(target.Name(tgt)); err != nil {
+				return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
+			}
+			if err := toolprover.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
+				return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
+			}
 		}
 
 		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)

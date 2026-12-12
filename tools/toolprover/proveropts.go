@@ -19,6 +19,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
@@ -240,6 +241,22 @@ func (p Prover) LiftOr(t target.Name, other coreio.Lift) coreio.Lift {
 	}
 }
 
+// ValidateObligationOptions refuses the prover options an obligation over
+// the proof model (Obligation) could not run with: it takes the one proof
+// glue of the diagrams' language, the checks data and the directory it
+// writes under.
+func ValidateObligationOptions(o ProverOptions) error {
+	switch {
+	case len(o.Provers) != 1:
+		return fmt.Errorf("give the one proof glue of the diagrams' language by -prover LANG=CMD, not %d", len(o.Provers))
+	case o.Checks == "":
+		return errors.New("give the checks data by -checks FILE (docs/GLUE_COMMANDS.md, Checks data and checks code)")
+	case o.Out == "":
+		return errors.New("give the directory the obligation is written under by -o DIR, a directory new or empty")
+	}
+	return nil
+}
+
 // Obligation writes under o.Out, a directory new or empty, the obligation
 // of kind over the diagrams of inputs (docs/PROOF_MODEL.md, Tools) with
 // the checks data o.Checks, as the one proof glue -prover gives answers it:
@@ -248,7 +265,7 @@ func (p Prover) LiftOr(t target.Name, other coreio.Lift) coreio.Lift {
 // (obligation). Nothing is built. A glue that cannot start, that does not
 // provide proof and emit or that refuses a request, checks data a BMC
 // refuses and a directory not new or empty are refused with exit status 2.
-func Obligation(o ProverOptions, kind string, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
+func Obligation(o ProverOptions, kind proofmodel.Kind, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
 	if err := obligation(o, kind, inputs, inout); err != nil {
 		var exit *tools.ExitStatusError
 		if errors.As(err, &exit) {
@@ -259,7 +276,7 @@ func Obligation(o ProverOptions, kind string, inputs []toolinput.FileInput, inou
 	return nil
 }
 
-func obligation(o ProverOptions, kind string, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
+func obligation(o ProverOptions, kind proofmodel.Kind, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
 	data, err := os.ReadFile(o.Checks)
 	if err != nil {
 		return err
@@ -269,9 +286,6 @@ func obligation(o ProverOptions, kind string, inputs []toolinput.FileInput, inou
 	}
 	if err := outdir.NewOrEmpty(o.Out); err != nil {
 		return fmt.Errorf("-o %w", err)
-	}
-	if len(o.Provers) != 1 {
-		return fmt.Errorf("give the one proof glue of the diagrams' language by -prover LANG=CMD, not %d", len(o.Provers))
 	}
 	var lang, line string
 	for lang, line = range o.Provers {
@@ -292,7 +306,7 @@ func obligation(o ProverOptions, kind string, inputs []toolinput.FileInput, inou
 
 // obligationFiles are the files c answers emit of each diagram of inputs,
 // read by lift, and the obligation of kind over them, with the checks data.
-func obligationFiles(c *protocol.Client, kind string, inputs []toolinput.FileInput, data []byte, lift coreio.Lift) (map[string][]byte, error) {
+func obligationFiles(c *protocol.Client, kind proofmodel.Kind, inputs []toolinput.FileInput, data []byte, lift coreio.Lift) (map[string][]byte, error) {
 	if err := c.RequireServices("emit"); err != nil {
 		return nil, err
 	}
@@ -316,7 +330,7 @@ func obligationFiles(c *protocol.Client, kind string, inputs []toolinput.FileInp
 		}
 		maps.Copy(files, emitted)
 	}
-	theorem, err := c.Obligation(protocol.ObligationRequest{Kind: kind, Diagrams: diagrams, Checks: data})
+	theorem, err := c.Obligation(protocol.ObligationRequest{Kind: string(kind), Diagrams: diagrams, Checks: data})
 	if err != nil {
 		return nil, err
 	}
