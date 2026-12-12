@@ -8,7 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers/gomarkerstest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers/markerstest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
@@ -133,7 +133,7 @@ func markedHiddenDiagram(t *testing.T) (path, td string) {
 		t.Fatal(err)
 	}
 	path = filepath.Join(t.TempDir(), "d.json")
-	if err := os.WriteFile(path, gomarkerstest.Marked(t, data), 0o600); err != nil {
+	if err := os.WriteFile(path, markerstest.Marked(t, data), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return path, td

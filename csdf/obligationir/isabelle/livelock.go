@@ -76,7 +76,7 @@ func Quotable(s string) bool {
 }
 
 // QuotedLiteral is Literal writing its strings, keys included, by String,
-// as the markers of the proof glue do (csdf/bmc/provermarkers).
+// as the markers of the proof glue do (csdf/glue/provermarkers).
 var QuotedLiteral = quotedLiteral()
 
 func quotedLiteral() obligationir.LiteralSpeller {

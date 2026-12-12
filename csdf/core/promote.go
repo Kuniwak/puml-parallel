@@ -93,6 +93,7 @@ type Promotion struct {
 	Channels   map[string][]types.Type
 	Init       string
 	InitPost   clause.And
+	InitHints  Hints
 	Edges      []Edge
 	Families   []Family
 	Syncs      []Sync
@@ -185,7 +186,7 @@ func Promote(p Promotion) (*Diagram, []Warning, error) {
 	if err := CheckInitPost(p.PostMode, p.Vars, p.Init, given); err != nil {
 		return nil, nil, fmt.Errorf("core.Promote: %w", err)
 	}
-	out.InitPost = given
+	out.InitPost, out.InitHints = given, p.InitHints
 	if p.PostMode != PostModeNextStateFunc {
 		out.InitPost = Conj(clause.And{Conjuncts: start}, given)
 	}
@@ -531,8 +532,14 @@ func controllerVars(p Promotion, maps []string) error {
 // startPost is the part of the post of the global start edge that gives
 // the start mode's controller variables their values; the rest may only
 // say that maps are empty (docs/CLAUSE_DESIGN.md): every map starts
-// empty, the instances being at their start states.
+// empty, the instances being at their start states. In next-state-func
+// mode it is the whole post, the controller's next-state function.
 func startPost(p Promotion, maps []string) (clause.And, error) {
+	if p.PostMode == PostModeNextStateFunc {
+		// The controller's next-state function, an atom returning its own
+		// variables (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
+		return clause.Normalize(p.InitPost), nil
+	}
 	refuse := fmt.Errorf("the post of the global start edge says only @empty(m') of its maps, which start empty, and gives the start mode's own variables their values")
 	var own []clause.Formula
 	for _, c := range clause.Normalize(p.InitPost).Conjuncts {
@@ -705,9 +712,20 @@ type move struct {
 
 // madeOf is the self-loop on mode of ev, guard and post that moves make:
 // its Moves, and drawn where the local edges of its moves were, in the
-// order of the moves, each position once (Merged).
-func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
+// order of the moves, each position once (Merged); its hints are those of
+// the one local edge holding any (OneHints), in the local names until S2′
+// of #512 names them m.v.
+func madeOf(mode string, ev Event, guard, post clause.And, moves []move) (Edge, error) {
 	e := Edge{Src: mode, Dst: mode, Event: ev, Guard: guard, Post: post}
+	var hs []Hints
+	for _, m := range moves {
+		hs = append(hs, m.e.Hints)
+	}
+	hints, err := OneHints(hs...)
+	if err != nil {
+		return Edge{}, fmt.Errorf("%s: %w", ev.Channel, err)
+	}
+	e.Hints = hints
 	for _, m := range moves {
 		parallel := 0
 		for _, l := range m.f.Local.Edges[:m.index] {
@@ -722,7 +740,7 @@ func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 		}
 		e.Moves = append(e.Moves, mv)
 	}
-	return e
+	return e, nil
 }
 
 // Move is one instance's part in an edge of a promoted diagram: the local
@@ -780,7 +798,7 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 		if err != nil {
 			return Edge{}, err
 		}
-		return madeOf(mode, Event{Channel: Tau}, g, Conj(q, Unchanged(p.Vars[mode])), []move{m}), nil
+		return madeOf(mode, Event{Channel: Tau}, g, Conj(q, Unchanged(p.Vars[mode])), []move{m})
 	}
 	fields, pins, err := carried(m)
 	if err != nil {
@@ -794,7 +812,7 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 	if !nextState {
 		post = Conj(post, Unchanged(p.Vars[mode]))
 	}
-	return madeOf(mode, ev, Conj(pins, guard), post, []move{m}), nil
+	return madeOf(mode, ev, Conj(pins, guard), post, []move{m})
 }
 
 // StateVarNames are the names of the state variables of the promoted
@@ -852,26 +870,15 @@ func carried(m move) ([]Field, clause.And, error) {
 			bound[fl.Name] = true
 		}
 	}
-	given := map[string]bool{} // by the next-state function
-	for _, a := range clause.Applies(m.e.Post) {
-		for _, o := range a.Out {
-			if v, ok := o.Var.(clause.Free); ok && !v.Primed {
-				bound[v.Name], given[v.Name] = true, true
-			}
-		}
-	}
 	var fields []Field
 	var pins []clause.Formula
 	for _, fl := range m.e.Event.Fields {
-		// A field the next-state function gives stays sent: the term gives
-		// it, and the reader binds it so (docs/NEXT_STATE_FUNCTIONS.md,
-		// Promotion).
-		fields = append(fields, Field{Name: fl.Name, Send: fl.Send && given[fl.Name]})
+		fields = append(fields, Field{Name: fl.Name})
 		switch {
 		case fl.Send && !vars[fl.Name] && !bound[fl.Name]:
 			// As in the local diagram's own expansion: a send names a value
 			// the step has bound.
-			return nil, clause.And{}, fmt.Errorf("%s sends %s, which is bound neither by its instance, nor by the event, nor by its next-state function", m.e.Event.Channel, fl.Name)
+			return nil, clause.And{}, fmt.Errorf("%s sends %s, which is bound neither by its instance nor by the event", m.e.Event.Channel, fl.Name)
 		case fl.Send && vars[fl.Name]:
 			instance := clause.Index{Map: clause.Free{Name: m.f.Map}, Key: clause.Free{Name: m.id}}
 			pins = append(pins, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: fl.Name}, clause.Field{Of: instance, Name: fl.Name}}})
@@ -973,9 +980,13 @@ func promoteSync(p Promotion, s Sync, mode string, ch channelTypes) ([]Edge, err
 		if err := ch.declareEvent(Event{Channel: s.Event, Fields: merged}, keys, c); err != nil {
 			return nil, err
 		}
-		out = append(out, madeOf(mode, Event{Channel: s.Event, Fields: merged},
+		e, err := madeOf(mode, Event{Channel: s.Event, Fields: merged},
 			Conj(append([]clause.And{{Conjuncts: distinct}, s.Guard, guard}, pins...)...),
-			Conj(post, Unchanged(p.Vars[mode])), c))
+			Conj(post, Unchanged(p.Vars[mode])), c)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, e)
 	}
 	return out, nil
 }

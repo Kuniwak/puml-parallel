@@ -18,7 +18,7 @@ import (
 
 // DiagramJSONVersion is the version of the shape DiagramDoc writes; a
 // reader refuses another.
-const DiagramJSONVersion = 7
+const DiagramJSONVersion = 8
 
 // DiagramDoc is a diagram in JSON, for a program such as csdfirbmc: its
 // states in order, the labels of those labelled apart from their IDs, and
@@ -37,24 +37,30 @@ const DiagramJSONVersion = 7
 // version 7, what the diagram held but its document dropped: the
 // diagram's own observation, the blocks and labels of each family, and the
 // hint of each ∃, so that a diagram read back from its document is the
-// diagram.
+// diagram; version 8, the hints of each edge and of the start edge
+// (HintsDoc) in place of the apply conjunct, a post in next-state-func
+// mode being the edge's atom (docs/NEXT_STATE_FUNCTIONS.md, No internal
+// form).
 type DiagramDoc struct {
 	Version int `json:"version"`
 	// PostMode is how the diagram's posts read, predicate or
 	// next-state-func, always written (Diagram.PostMode).
-	PostMode  string              `json:"post_mode"`
-	Name      string              `json:"name"`
-	States    []string            `json:"states"`
-	Labels    map[string]string   `json:"labels"`
-	Vars      map[string][]VarDoc `json:"vars"`
-	Channels  map[string][]string `json:"channels"`
-	Init      string              `json:"init"`
-	InitPost  []FormulaDoc        `json:"init_post"`
-	InitDrawn []PositionDoc       `json:"init_drawn"`
-	Edges     []EdgeDoc           `json:"edges"`
-	Ends      []EndDoc            `json:"ends"`
-	Assumes   []AssumptionDoc     `json:"assumes"`
-	Families  []FamilyDoc         `json:"families"`
+	PostMode string              `json:"post_mode"`
+	Name     string              `json:"name"`
+	States   []string            `json:"states"`
+	Labels   map[string]string   `json:"labels"`
+	Vars     map[string][]VarDoc `json:"vars"`
+	Channels map[string][]string `json:"channels"`
+	Init     string              `json:"init"`
+	InitPost []FormulaDoc        `json:"init_post"`
+	// InitHints are the hints of the start edge, left out when it holds
+	// none, as Hints of an edge are.
+	InitHints *HintsDoc       `json:"init_hints,omitempty"`
+	InitDrawn []PositionDoc   `json:"init_drawn"`
+	Edges     []EdgeDoc       `json:"edges"`
+	Ends      []EndDoc        `json:"ends"`
+	Assumes   []AssumptionDoc `json:"assumes"`
+	Families  []FamilyDoc     `json:"families"`
 	// Observes is the diagram's observation, as FamilyDoc.Observes is a
 	// family's, left out when it declares none (Diagram.Observes).
 	Observes *[]ObservableDoc `json:"observes,omitempty"`
@@ -205,14 +211,69 @@ func readVars(s string, docs []VarDoc, vars map[string][]string, ts map[string]t
 // the fields (Event.Label) for a reader of the JSON; a reader in Go refuses
 // one that is not.
 type EdgeDoc struct {
-	Src     string        `json:"src"`
-	Dst     string        `json:"dst"`
-	Channel string        `json:"channel"`
-	Fields  []FieldDoc    `json:"fields"`
-	Label   string        `json:"label"`
-	Guard   []FormulaDoc  `json:"guard"`
-	Post    []FormulaDoc  `json:"post"`
-	Drawn   []PositionDoc `json:"drawn"`
+	Src     string       `json:"src"`
+	Dst     string       `json:"dst"`
+	Channel string       `json:"channel"`
+	Fields  []FieldDoc   `json:"fields"`
+	Label   string       `json:"label"`
+	Guard   []FormulaDoc `json:"guard"`
+	Post    []FormulaDoc `json:"post"`
+	// Hints are the hints on the post, left out when it holds none
+	// (Edge.Hints).
+	Hints *HintsDoc     `json:"hints,omitempty"`
+	Drawn []PositionDoc `json:"drawn"`
+}
+
+// HintsDoc are the hints on an edge's post (Hints), each list empty when
+// it holds none.
+type HintsDoc struct {
+	Unchanged []string      `json:"unchanged"`
+	Copies    []HintCopyDoc `json:"copies"`
+	Reads     []HintReadDoc `json:"reads"`
+}
+
+// HintCopyDoc says To after the step is From before it (HintCopy).
+type HintCopyDoc struct {
+	To   string `json:"to"`
+	From string `json:"from"`
+}
+
+// HintReadDoc says the state variable Key after the step reads the holes
+// Holes only (HintRead).
+type HintReadDoc struct {
+	Key   string   `json:"key"`
+	Holes []string `json:"holes"`
+}
+
+// hintsDoc is h as a HintsDoc, nil when it holds none.
+func hintsDoc(h Hints) *HintsDoc {
+	if h.IsEmpty() {
+		return nil
+	}
+	doc := HintsDoc{Unchanged: append([]string{}, h.Unchanged...), Copies: []HintCopyDoc{}, Reads: []HintReadDoc{}}
+	for _, c := range h.Copies {
+		doc.Copies = append(doc.Copies, HintCopyDoc{To: c.To, From: c.From})
+	}
+	for _, rd := range h.Reads {
+		doc.Reads = append(doc.Reads, HintReadDoc{Key: rd.Key, Holes: append([]string{}, rd.Holes...)})
+	}
+	return &doc
+}
+
+// hints are the hints doc says, none when doc is nil.
+func (doc *HintsDoc) hints() Hints {
+	var h Hints
+	if doc == nil {
+		return h
+	}
+	h.Unchanged = append(h.Unchanged, doc.Unchanged...)
+	for _, c := range doc.Copies {
+		h.Copies = append(h.Copies, HintCopy{To: c.To, From: c.From})
+	}
+	for _, rd := range doc.Reads {
+		h.Reads = append(h.Reads, HintRead{Key: rd.Key, Holes: append([]string(nil), rd.Holes...)})
+	}
+	return h
 }
 
 // PositionDoc is where a reader read an edge (Position): the file, as it
@@ -269,7 +330,6 @@ type FormulaDoc struct {
 	Builtin  *BuiltinDoc
 	Exists   *ExistsDoc
 	AnyValue *AnyValueDoc
-	Apply    *ApplyDoc
 	Promote  *PromoteDoc
 }
 
@@ -285,35 +345,6 @@ type PromoteDoc struct {
 	Source string           `json:"source,omitempty"`
 	Target string           `json:"target,omitempty"`
 	Locals []string         `json:"locals"`
-}
-
-// ApplyDoc is an apply (clause.Apply): Post the atom of the edge's post,
-// Out the variable after the step each key of a returned record binds, and
-// the edge's hints.
-type ApplyDoc struct {
-	Post      AtomDoc     `json:"post"`
-	Out       []OutputDoc `json:"out"`
-	Unchanged []TermDoc   `json:"unchanged"`
-	Copies    []CopyDoc   `json:"copies"`
-	Reads     []ReadDoc   `json:"reads"`
-}
-
-// OutputDoc binds the value at Key to the variable Var (clause.Output).
-type OutputDoc struct {
-	Var TermDoc `json:"var"`
-	Key string  `json:"key"`
-}
-
-// CopyDoc says To after the step is From before it (clause.Copy).
-type CopyDoc struct {
-	To   TermDoc `json:"to"`
-	From TermDoc `json:"from"`
-}
-
-// ReadDoc says the value at Key reads the holes Holes only (clause.Read).
-type ReadDoc struct {
-	Key   string    `json:"key"`
-	Holes []TermDoc `json:"holes"`
 }
 
 // AnyValueDoc is an any_value: the variable after the step Var takes any value of
@@ -451,7 +482,7 @@ type AppDoc struct {
 func (f FormulaDoc) MarshalJSON() ([]byte, error) {
 	variants := []variant{
 		{"atom", f.Atom != nil, f.Atom}, {"builtin", f.Builtin != nil, f.Builtin}, {"exists", f.Exists != nil, f.Exists},
-		{"any_value", f.AnyValue != nil, f.AnyValue}, {"apply", f.Apply != nil, f.Apply},
+		{"any_value", f.AnyValue != nil, f.AnyValue},
 	}
 	for _, op := range clause.PromoteOps {
 		variants = append(variants, variant{string(op), f.isPromote(op), f.Promote})
@@ -471,9 +502,8 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 	var b BuiltinDoc
 	var e ExistsDoc
 	var y AnyValueDoc
-	var p ApplyDoc
 	var n PromoteDoc
-	variants := []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p}}
+	variants := []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}}
 	for _, op := range clause.PromoteOps {
 		variants = append(variants, variant{string(op), true, &n})
 	}
@@ -489,8 +519,6 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 		f.Builtin = &b
 	case "any_value":
 		f.AnyValue = &y
-	case "apply":
-		f.Apply = &p
 	case "exists":
 		f.Exists = &e
 	default:
@@ -705,7 +733,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 	doc := DiagramDoc{
 		Version: DiagramJSONVersion, PostMode: d.PostMode.String(), Name: d.Name, States: append([]string{}, d.States...),
 		Labels: map[string]string{}, Vars: map[string][]VarDoc{}, Channels: map[string][]string{},
-		Init: d.Init, InitDrawn: PositionDocsOf(d.InitDrawn),
+		Init: d.Init, InitHints: hintsDoc(d.InitHints), InitDrawn: PositionDocsOf(d.InitDrawn),
 		Edges: []EdgeDoc{}, Ends: []EndDoc{}, Assumes: []AssumptionDoc{}, Families: []FamilyDoc{},
 		Observes: observableDocs(d.Observes), Language: d.Language, Annotations: maps.Clone(d.Annotations),
 	}
@@ -741,7 +769,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		return DiagramDoc{}, fmt.Errorf("the start edge: %w", err)
 	}
 	for _, e := range d.Edges {
-		ed := EdgeDoc{Src: e.Src, Dst: e.Dst, Channel: e.Event.Channel, Fields: []FieldDoc{}, Label: e.Event.Label(), Drawn: PositionDocsOf(e.Drawn)}
+		ed := EdgeDoc{Src: e.Src, Dst: e.Dst, Channel: e.Event.Channel, Fields: []FieldDoc{}, Label: e.Event.Label(), Hints: hintsDoc(e.Hints), Drawn: PositionDocsOf(e.Drawn)}
 		for _, f := range e.Event.Fields {
 			ed.Fields = append(ed.Fields, FieldDoc{Dir: f.Dir(), Name: f.Name})
 		}
@@ -809,8 +837,9 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 	if d.InitPost, err = formulaOfDocs(doc.InitPost); err != nil {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}
+	d.InitHints = doc.InitHints.hints()
 	for _, ed := range doc.Edges {
-		e := Edge{Src: ed.Src, Dst: ed.Dst, Event: Event{Channel: ed.Channel}, Drawn: PositionsOf(ed.Drawn)}
+		e := Edge{Src: ed.Src, Dst: ed.Dst, Event: Event{Channel: ed.Channel}, Hints: ed.Hints.hints(), Drawn: PositionsOf(ed.Drawn)}
 		for _, fd := range ed.Fields {
 			f, err := fieldOfDir(fd.Dir, fd.Name)
 			if err != nil {
@@ -889,12 +918,6 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 				return nil, err
 			}
 			out = append(out, FormulaDoc{Atom: &a})
-		case clause.Apply:
-			p, err := applyDoc(c)
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, FormulaDoc{Apply: &p})
 		case clause.Builtin:
 			out = append(out, FormulaDoc{Builtin: builtinDoc(c)})
 		case clause.Exists:
@@ -930,25 +953,6 @@ func atomDoc(a clause.Atom) (AtomDoc, error) {
 		Pieces: clause.Pieces(a), Holes: w.Holes, Hints: hintsOf(a), Args: termDocs(terms),
 		Text: w.Text, Primed: w.Primed, Function: fn.Name,
 	}, nil
-}
-
-// applyDoc is the document of f, every list written, empty or not.
-func applyDoc(f clause.Apply) (ApplyDoc, error) {
-	post, err := atomDoc(f.Post)
-	if err != nil {
-		return ApplyDoc{}, err
-	}
-	doc := ApplyDoc{Post: post, Out: []OutputDoc{}, Unchanged: termDocs(f.Unchanged), Copies: []CopyDoc{}, Reads: []ReadDoc{}}
-	for _, o := range f.Out {
-		doc.Out = append(doc.Out, OutputDoc{Var: termDoc(o.Var), Key: o.Key})
-	}
-	for _, c := range f.Copies {
-		doc.Copies = append(doc.Copies, CopyDoc{To: termDoc(c.To), From: termDoc(c.From)})
-	}
-	for _, r := range f.Reads {
-		doc.Reads = append(doc.Reads, ReadDoc{Key: r.Key, Holes: termDocs(r.Holes)})
-	}
-	return doc, nil
 }
 
 // hintsOf are the hints of the holes of a in order, nil when none has one.
@@ -1018,8 +1022,6 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 	switch {
 	case doc.Atom != nil:
 		return doc.Atom.atom()
-	case doc.Apply != nil:
-		return doc.Apply.apply()
 	case doc.Builtin != nil:
 		args, err := termsOfDocs(doc.Builtin.Args)
 		if err != nil {
@@ -1078,44 +1080,6 @@ func (doc AtomDoc) atom() (clause.Atom, error) {
 			fn.Name, doc.Text, doc.Primed, doc.Function)
 	}
 	return withHints(a, doc.Hints)
-}
-
-// apply is the apply doc is, in normal form.
-func (doc ApplyDoc) apply() (clause.Formula, error) {
-	post, err := doc.Post.atom()
-	if err != nil {
-		return nil, err
-	}
-	f := clause.Apply{Post: post}
-	if f.Unchanged, err = termsOfDocs(doc.Unchanged); err != nil {
-		return nil, err
-	}
-	for _, o := range doc.Out {
-		v, err := o.Var.term()
-		if err != nil {
-			return nil, err
-		}
-		f.Out = append(f.Out, clause.Output{Var: v, Key: o.Key})
-	}
-	for _, c := range doc.Copies {
-		to, err := c.To.term()
-		if err != nil {
-			return nil, err
-		}
-		from, err := c.From.term()
-		if err != nil {
-			return nil, err
-		}
-		f.Copies = append(f.Copies, clause.Copy{To: to, From: from})
-	}
-	for _, r := range doc.Reads {
-		holes, err := termsOfDocs(r.Holes)
-		if err != nil {
-			return nil, err
-		}
-		f.Reads = append(f.Reads, clause.Read{Key: r.Key, Holes: holes})
-	}
-	return clause.Normalize(f).Conjuncts[0], nil
 }
 
 func termDocs(ts []clause.Term) []TermDoc {

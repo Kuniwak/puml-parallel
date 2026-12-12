@@ -1,7 +1,5 @@
 package clause
 
-import "fmt"
-
 // Formula is a clause: a conjunction of atoms, builtins and ∃.
 type Formula interface{ isFormula() }
 
@@ -52,92 +50,10 @@ type AnyValue struct {
 	Type string
 }
 
-// Apply is an edge's post in next-state-func mode
-// (docs/NEXT_STATE_FUNCTIONS.md, Its internal form): Post, the author's
-// atom, whose holes are what it reads; Out, the name after the step each key
-// of a returned record binds; and the edge's hints. Only the parser writes
-// it, from the post and the edge's hint lines, and it has no marker
-// (docs/NO_BUILTIN_SYNTAX.md, Constructs). Its names are renamed by
-// substitution; its keys, text of the glue, never are.
-type Apply struct {
-	Post      Atom
-	Out       []Output
-	Unchanged []Term
-	Copies    []Copy
-	Reads     []Read
-}
-
-// Output binds the value a returned record holds at Key to Var: a primed
-// Free, a state variable after the step, or an unprimed one, a sent field
-// of the event naming no state variable.
-type Output struct {
-	Var Term
-	Key string
-}
-
-// Copy says every returned state holds as To the value From had before the
-// step.
-type Copy struct{ To, From Term }
-
-// Read says the value at Key depends on the holes Holes and no other.
-type Read struct {
-	Key   string
-	Holes []Term
-}
-
 func (AnyValue) isFormula() {}
-func (Apply) isFormula()    {}
 func (And) isFormula()      {}
 func (Exists) isFormula()   {}
 func (Atom) isFormula()     {}
-
-// Applies are the applies among the conjuncts of c, in order.
-func Applies(c And) []Apply {
-	var out []Apply
-	for _, f := range Flat(c) {
-		if a, ok := f.(Apply); ok {
-			out = append(out, a)
-		}
-	}
-	return out
-}
-
-// HintedApplies are the applies of post holding hints, at its top or in
-// the body of a next-state term, in order: those whose hints are the
-// directive lines of post's edge (docs/NEXT_STATE_FUNCTIONS.md, Its
-// internal form).
-func HintedApplies(post And) []Apply {
-	var out []Apply
-	for _, c := range Flat(post) {
-		applies := Applies(AndOf(c))
-		if t, ok := c.(Promote); ok {
-			applies = Applies(t.Body)
-		}
-		for _, a := range applies {
-			if a.Hinted() {
-				out = append(out, a)
-			}
-		}
-	}
-	return out
-}
-
-// OneHintedApply is the one apply of post holding hints (HintedApplies),
-// ok false when it holds none. Two or more, which a composition gives,
-// are an error: their hints are not written as one edge's lines yet.
-func OneHintedApply(post And) (a Apply, ok bool, err error) {
-	hinted := HintedApplies(post)
-	switch len(hinted) {
-	case 0:
-		return Apply{}, false, nil
-	case 1:
-		return hinted[0], true, nil
-	}
-	return Apply{}, false, fmt.Errorf("the hints of %d next-state functions on one edge are not written yet", len(hinted))
-}
-
-// Hinted says whether a holds a hint.
-func (a Apply) Hinted() bool { return len(a.Unchanged) > 0 || len(a.Copies) > 0 || len(a.Reads) > 0 }
 
 // Flat are the conjuncts of c, those of a nested And in their place.
 func Flat(c And) []Formula {

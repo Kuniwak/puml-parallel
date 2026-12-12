@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -24,8 +24,8 @@ func liftedEdgePost(t *testing.T, text string) (*core.Diagram, error) {
 	}
 	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")},
 		Init: "a", InitPost: start, Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "GO"}, Post: post}},
-		Language: &core.Language{Name: gomarkers.Language, Version: gomarkers.Markers}}
-	return rendering.LiftDiagram(d, gomarkers.Glue{})
+		Language: &core.Language{Name: markers.Language, Version: markers.Markers}}
+	return rendering.LiftDiagram(d, markers.Glue{})
 }
 
 func TestLiftDiagramReadsAnAnyValueAsTheVariableAfterTheStepRangingOverTheType(t *testing.T) {

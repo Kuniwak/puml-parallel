@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
 )
 
@@ -59,7 +59,7 @@ func (b Builder) emittedFiles(ctx context.Context, in EmitInputs) (map[string][]
 	if err != nil {
 		return nil, err
 	}
-	d, err := gomarkers.Diagram(bytes.NewReader(in.Diagram))
+	d, err := markers.Diagram(bytes.NewReader(in.Diagram))
 	if err != nil {
 		return nil, err
 	}
@@ -126,6 +126,9 @@ func modelSource(modulePath string, code transitionsCode) ([]byte, error) {
 	}
 	if code.usesCore {
 		packages = append(packages, corePackage)
+	}
+	if code.usesGuardTrees {
+		packages = append(packages, guardtreePackage)
 	}
 	for _, p := range packages {
 		fmt.Fprintf(&b, "\t\"%s%s\"\n", modulePath, p)

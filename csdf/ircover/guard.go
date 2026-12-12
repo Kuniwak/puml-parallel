@@ -15,16 +15,12 @@ func GuardKey(edge cover.Key, conjunct int, path string, v bool) cover.Key {
 }
 
 // guardKeys are the guard items of the edge named by edge, trees the truth
-// structures of the conjuncts of its guard: GuardKey true, then false, for
-// each leaf of each.
+// structures of the conjuncts of its guard, in the order of
+// guardtree.Items.
 func guardKeys(edge cover.Key, trees []guardtree.Tree) []cover.Key {
 	var keys []cover.Key
-	for i, t := range trees {
-		for _, p := range guardtree.LeafPaths(t) {
-			for _, v := range []bool{true, false} {
-				keys = append(keys, GuardKey(edge, i, p, v))
-			}
-		}
+	for _, g := range guardtree.Items(trees) {
+		keys = append(keys, GuardKey(edge, g.Conjunct, g.Leaf, g.Value))
 	}
 	return keys
 }

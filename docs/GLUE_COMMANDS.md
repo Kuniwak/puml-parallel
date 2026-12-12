@@ -20,7 +20,7 @@ in one of several ways, and some ways are of one language only:
   (removed from the composing tools and the tools lifting a diagram, step
   9; csdfreplweb's and csdfirbmc's remain);
 - `-evaluator-go`, the Go glue's marker table in-process
-  (csdf/gomarkers), and the in-process lift of every diagram recording
+  (csdf/glue/golang/markers), and the in-process lift of every diagram recording
   `CSDF-LANGUAGE go` with no option at all;
 - `-prover CMD`, a proof glue (`-prover-module MODULE` ran
   csdfbmc.prover_glue, and went with it, csdfglue-isabelle-noprover and
@@ -1236,7 +1236,7 @@ increments each a failing test first and one commit:
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
    in-process lift of `go` (done: the tools lift a diagram recording
    `go` through csdfglue-go; the web page's engine, step 8, still
-   reads csdf/gomarkers) removed; `csdfirbmc go` removed. Gate: the
+   reads csdf/glue/golang/markers) removed; `csdfirbmc go` removed. Gate: the
    in-process paths are not removed until step 7 is done. Each glue's
    `--convention` (Definitions) changes no tool and may land before.
 10. csdfbridge-http, the bridge.

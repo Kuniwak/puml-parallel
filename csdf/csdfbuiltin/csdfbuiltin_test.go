@@ -7,7 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/csdfbuiltin"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 )
 
 func m(kvs ...*value.Value) *value.Value { return spec.Dict(kvs...) }
@@ -103,7 +103,7 @@ func TestAMarkerOnlyTheToolsEvaluatePanicsWithAValueError(t *testing.T) {
 }
 
 func TestEveryConstructHasAFunctionTestedAsTheTableSaysItIsEvaluated(t *testing.T) {
-	for _, c := range gomarkers.Constructs {
+	for _, c := range markers.Constructs {
 		t.Run(c.Name, func(t *testing.T) {
 			// Execute
 			_, inEvaluated := evaluated[c.Spelling]

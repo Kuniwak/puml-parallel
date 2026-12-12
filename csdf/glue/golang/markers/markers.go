@@ -1,4 +1,4 @@
-// Package gomarkers is the markers of the Go glue, version 2
+// Package markers is the markers of the Go glue, version 2
 // (docs/NO_BUILTIN_SYNTAX.md): each construct is spelled as a call of the
 // marker package, csdfbuiltin.Name(...), its arguments in the order of the
 // construct. Render and Lift are a static table, a function of the
@@ -36,7 +36,7 @@
 // The sources here are Go expressions with each hole the name _N, N the
 // index of the argument it reads, as the Go glue reads an atom
 // (docs/GO_GLUE.md, Atoms).
-package gomarkers
+package markers
 
 import (
 	"fmt"
@@ -115,7 +115,7 @@ func constructsOf(rows []constructs.Row) []Construct {
 	for i, r := range rows {
 		spelling, ok := r.Spellings[Language]
 		if !ok {
-			panic(fmt.Sprintf("gomarkers: the table of the constructs spells %s in no Go", r.Name))
+			panic(fmt.Sprintf("markers: the table of the constructs spells %s in no Go", r.Name))
 		}
 		shapes := make([]Shape, len(r.Shapes))
 		for j, sh := range r.Shapes {

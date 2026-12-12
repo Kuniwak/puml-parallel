@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
@@ -38,10 +38,10 @@ func TestRewriteClauseSpellsOnlyAClauseToRewrite(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			l := gomarkers.Glue{}.Language()
+			l := markers.Glue{}.Language()
 
 			// Execute
-			got, ok, err := rendering.RewriteClause(gomarkers.Glue{}, gomarkers.Markers, f, core.RolePost, &l, tt.deprecated, tt.migrating)
+			got, ok, err := rendering.RewriteClause(markers.Glue{}, markers.Markers, f, core.RolePost, &l, tt.deprecated, tt.migrating)
 
 			// Assert
 			if err != nil {
@@ -63,7 +63,7 @@ func TestRewriteClauseRefusesADiagramRecordingAnotherLanguage(t *testing.T) {
 	python := core.Language{Name: "python", Version: "1"}
 
 	// Execute
-	_, _, err = rendering.RewriteClause(gomarkers.Glue{}, python.Version, f, core.RolePost, &python, false, true)
+	_, _, err = rendering.RewriteClause(markers.Glue{}, python.Version, f, core.RolePost, &python, false, true)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the diagram records the language python, but the glue given reads go") {

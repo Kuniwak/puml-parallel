@@ -3,6 +3,7 @@ package emitted_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -16,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
 // newModel is emitted.New of d, mod and the identity "id", which t
@@ -53,8 +55,8 @@ func counter() emitted.Diagram {
 					}
 					return [][]*value.Value{{fields[0]}}, nil
 				},
-				Guard: func(_ emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {
-					return [][]*bool{{new(!value.Equal(fields[0], vars[0]))}}, nil
+				Guard: func(_ emitted.Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error) {
+					return []guardtree.Conjunct{guardtree.EvaluatedOf(new(!value.Equal(fields[0], vars[0])))}, nil
 				}, Label: model.Edge{Channel: "set", Fields: []model.Field{{Name: "v"}}, SelfLoop: true}},
 			{Src: "counting", Dst: "counted", Channel: "stop", Chosen: count,
 				Step: func(_ emitted.Calls, vars, _ []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {
@@ -63,8 +65,8 @@ func counter() emitted.Diagram {
 					}
 					return chosen, nil
 				},
-				Guard: func(_ emitted.Calls, vars, _ []*value.Value) ([][]*bool, error) {
-					return [][]*bool{{new(value.Equal(vars[0], value.Int(1)))}}, nil
+				Guard: func(_ emitted.Calls, vars, _ []*value.Value) ([]guardtree.Conjunct, error) {
+					return []guardtree.Conjunct{guardtree.EvaluatedOf(new(value.Equal(vars[0], value.Int(1))))}, nil
 				}, Label: model.Edge{Channel: "stop"}},
 			{Src: "waiting", Dst: "done", Channel: "jump", Fields: []model.Field{{Name: "v"}}, Received: []model.Typed{{Name: "v", Type: "Count"}},
 				Step: func(_ emitted.Calls, _, fields []*value.Value, _ [][]*value.Value) ([][]*value.Value, error) {
@@ -73,8 +75,8 @@ func counter() emitted.Diagram {
 					}
 					return [][]*value.Value{{}}, nil
 				},
-				Guard: func(_ emitted.Calls, _, fields []*value.Value) ([][]*bool, error) {
-					return [][]*bool{{new(value.Equal(fields[0], value.Int(2)))}}, nil
+				Guard: func(_ emitted.Calls, _, fields []*value.Value) ([]guardtree.Conjunct, error) {
+					return []guardtree.Conjunct{guardtree.EvaluatedOf(new(value.Equal(fields[0], value.Int(2))))}, nil
 				}, Label: model.Edge{Channel: "jump", Fields: []model.Field{{Name: "v"}}}},
 		},
 		Ends:    []string{"counted", "done"},
@@ -121,7 +123,7 @@ func TestInitialAreTheStartsOfTheStartPostWithTheGhostsInitial(t *testing.T) {
 	}
 }
 
-func TestLabelledTransitionsTakeEachEdgeOfTheValuesTheSourcesGiveEachWithTheLeavesOfItsGuard(t *testing.T) {
+func TestLabelledTransitionsTakeEachEdgeOfTheValuesTheSourcesGive(t *testing.T) {
 	given := model.Sources{
 		Inputs: func(context.Context, model.State, string) ([][]*value.Value, error) {
 			return [][]*value.Value{{value.Int(2)}}, nil
@@ -137,16 +139,16 @@ func TestLabelledTransitionsTakeEachEdgeOfTheValuesTheSourcesGiveEachWithTheLeav
 		want []model.Labelled
 	}{
 		"the model's own sources, the guard dropping the value of n": {state("counting", 0, 0), own, []model.Labelled{
-			{Transition: model.Transition{Event: "set(v=1)", Next: state("counting", 1, 1)}, Edge: 0, Values: []*value.Value{value.Int(1)}, Guard: [][]*bool{{new(true)}}},
+			{Transition: model.Transition{Event: "set(v=1)", Next: state("counting", 1, 1)}, Edge: 0, Values: []*value.Value{value.Int(1)}},
 		}},
 		"a post leaving n open, of the chooser": {state("counting", 1, 0), own, []model.Labelled{
-			{Transition: model.Transition{Event: "set(v=0)", Next: state("counting", 0, 1)}, Edge: 0, Values: []*value.Value{value.Int(0)}, Guard: [][]*bool{{new(true)}}},
-			{Transition: model.Transition{Event: "stop", Next: state("counted", 0, 0)}, Edge: 1, Values: []*value.Value{}, Guard: [][]*bool{{new(true)}}},
-			{Transition: model.Transition{Event: "stop", Next: state("counted", 1, 0)}, Edge: 1, Values: []*value.Value{}, Guard: [][]*bool{{new(true)}}},
+			{Transition: model.Transition{Event: "set(v=0)", Next: state("counting", 0, 1)}, Edge: 0, Values: []*value.Value{value.Int(0)}},
+			{Transition: model.Transition{Event: "stop", Next: state("counted", 0, 0)}, Edge: 1, Values: []*value.Value{}},
+			{Transition: model.Transition{Event: "stop", Next: state("counted", 1, 0)}, Edge: 1, Values: []*value.Value{}},
 		}},
 		"sources given, beyond the sample": {state("counting", 1, 0), func(model.Model) model.Sources { return given }, []model.Labelled{
-			{Transition: model.Transition{Event: "set(v=2)", Next: state("counting", 2, 1)}, Edge: 0, Values: []*value.Value{value.Int(2)}, Guard: [][]*bool{{new(true)}}},
-			{Transition: model.Transition{Event: "stop", Next: state("counted", 7, 0)}, Edge: 1, Values: []*value.Value{}, Guard: [][]*bool{{new(true)}}},
+			{Transition: model.Transition{Event: "set(v=2)", Next: state("counting", 2, 1)}, Edge: 0, Values: []*value.Value{value.Int(2)}},
+			{Transition: model.Transition{Event: "stop", Next: state("counted", 7, 0)}, Edge: 1, Values: []*value.Value{}},
 		}},
 		"an end edge, as ✓": {state("counted", 1, 0), own, []model.Labelled{
 			{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1},
@@ -169,38 +171,6 @@ func TestLabelledTransitionsTakeEachEdgeOfTheValuesTheSourcesGiveEachWithTheLeav
 				t.Errorf("LabelledTransitions (-want +got):\n%s", diff)
 			}
 		})
-	}
-}
-
-func TestLabelledTransitionsEvaluateNoGuardLeavesOfAnEdgeNotTaken(t *testing.T) {
-	// Setup
-	d := counter()
-	d.Edges[1].Guard = func(emitted.Calls, []*value.Value, []*value.Value) ([][]*bool, error) {
-		return nil, errors.New("a leaf the guard would not evaluate")
-	}
-	m := newModel(t, d, module())
-
-	// Execute
-	_, err := m.LabelledTransitions(t.Context(), state("counting", 0, 0), model.Own(m))
-
-	// Verify
-	if err != nil {
-		t.Errorf("LabelledTransitions error = %v, want the leaves of stop, not taken at n = 0, not evaluated", err)
-	}
-}
-
-func TestLabelledTransitionsRefuseATakenEdgeGivingNoGuardLeaves(t *testing.T) {
-	// Setup
-	d := counter()
-	d.Edges[0].Guard = nil
-	m := newModel(t, d, module())
-
-	// Execute
-	_, err := m.LabelledTransitions(t.Context(), state("counting", 0, 0), model.Own(m))
-
-	// Verify
-	if err == nil {
-		t.Error("LabelledTransitions error = nil, want an edge of no Guard refused")
 	}
 }
 
@@ -377,6 +347,9 @@ func TestLabelsAreTheEdgesAndWhatWasRemoved(t *testing.T) {
 	// Verify
 	if len(edges) != 3 || edges[0].Channel != "set" || !edges[0].SelfLoop {
 		t.Errorf("Edges = %v, want the labels of the three edges", edges)
+	}
+	if got := []string{edges[0].Src, edges[1].Src, edges[2].Src}; !cmp.Equal(got, []string{"counting", "counting", "waiting"}) {
+		t.Errorf("the sources of Edges = %q, want those of the diagram", got)
 	}
 	if diff := cmp.Diff(map[string][]string{"cone": {"k"}}, removed); diff != "" {
 		t.Errorf("Removed (-want +got):\n%s", diff)
@@ -569,5 +542,60 @@ func TestADefinitionSeesAnInstanceAsItsFamilyShowsIt(t *testing.T) {
 	want := value.Map(value.Entry{Key: value.String("a"), Val: value.Instance(value.Map(), []string{"on"}, []string{"on"})})
 	if len(got) != 1 || !value.Equal(got[0], want) {
 		t.Errorf("Seen = %v, want %v", got, want)
+	}
+}
+
+func TestLeavesAreThoseOfTheGuardOfAnEdgeTakenOrNotOfTheReceivedValuesGiven(t *testing.T) {
+	for name, c := range map[string]struct {
+		s        model.State
+		edge     int
+		received []*value.Value
+		want     []guardtree.Conjunct
+	}{
+		"an edge its guard enables":  {state("counting", 0, 0), 0, []*value.Value{value.Int(1)}, []guardtree.Conjunct{guardtree.EvaluatedOf(new(true))}},
+		"an edge its guard disables": {state("counting", 0, 0), 0, []*value.Value{value.Int(0)}, []guardtree.Conjunct{guardtree.EvaluatedOf(new(false))}},
+		"an edge receiving nothing":  {state("counting", 0, 0), 1, nil, []guardtree.Conjunct{guardtree.EvaluatedOf(new(false))}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			leaves := newCounter(t).Leaves()
+
+			// Execute
+			got, err := leaves(t.Context(), c.s, c.edge, c.received)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Errorf("Leaves (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestLeavesRefuseAnEdgeNotOutOfTheStateOrValuesNotOnePerReceivedField(t *testing.T) {
+	for name, c := range map[string]struct {
+		s        model.State
+		edge     int
+		received []*value.Value
+		want     string
+	}{
+		"an edge out of another state": {state("counting", 0, 0), 2, []*value.Value{value.Int(2)}, "the edge 2 is out of waiting, not counting"},
+		"no edge of the index":         {state("counting", 0, 0), 3, nil, "no edge 3"},
+		"too few values":               {state("counting", 0, 0), 0, nil, "the edge 0 receives 1 fields, but 0 values are given"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			leaves := newCounter(t).Leaves()
+
+			// Execute
+			_, err := leaves(t.Context(), c.s, c.edge, c.received)
+
+			// Verify
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("Leaves error = %v, want one holding %q", err, c.want)
+			}
+		})
 	}
 }
