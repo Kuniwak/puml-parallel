@@ -12,9 +12,11 @@ Outputs it reads
 
 | Output | Definition |
 |---|---|
-| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives, the candidates it suggests |
+| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives |
 | `edges` | per edge index, the control state it leaves, its event pattern, and the file and line it was drawn at |
 | `json` | per type, writing a value as JSON and reading it back |
+
+`sample` gives the candidates it suggests.
 
 
 Operations on values

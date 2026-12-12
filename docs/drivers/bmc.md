@@ -12,7 +12,7 @@ Outputs it reads
 
 | Output | Definition |
 |---|---|
-| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives. Exploration draws a value received on `c` only from `inputs(s, c) ∩ sample(T)`, `T` the type of `c`'s value, and a value the post leaves open only from `sample(T)`, `T` its variable's type |
+| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives |
 | `broken` | `broken(s)`, the names of the invariants of the checks data that the state `s` breaks, in the order of the checks data |
 | `witness` | `witness(s)`, of a state with no step within the sample: some step `s −e,a→ s'` taking a value outside the sample, received or left open by the post, if any |
 | `edges` | per edge index, the control state it leaves, its event pattern, and the file and line it was drawn at |
@@ -20,6 +20,10 @@ Outputs it reads
 | `independent` | per control state, the maps whose instances move independently, the edges moving one, and the received value naming the instance |
 | `symmetric` | `symmetric(s)`, the representative of the renamings of `s` by the IDs of the types the checks data declares symmetric |
 | `counting` | per edge, how much work the model did at it as it was asked |
+
+Exploration draws a value received on `c` only from
+`inputs(s, c) ∩ sample(T)`, `T` the type of `c`'s value, and a value the
+post leaves open only from `sample(T)`, `T` its variable's type.
 
 A symmetric declaration is the user's assertion: a wrong one makes the
 reduction by `symmetric` unsound.
@@ -59,6 +63,7 @@ STAT  = {"edge": TEXT, "index": INDEX, COUNT: N, ...}
   those each pass removed, and `reductions` the reductions used.
 - `stats`, present only with `counting`, gives per edge each count
   `counting` keeps, by its name.
+
 Exit status 0 when it found nothing, 1 when it found any finding, 2 when
 it could not explore.
 

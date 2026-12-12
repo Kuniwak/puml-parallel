@@ -11,8 +11,12 @@ Outputs it reads
 
 | Output | Definition |
 |---|---|
-| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives. Exploration draws a value received on `c` only from `inputs(s, c) ∩ sample(T)`, `T` the type of `c`'s value, and a value the post leaves open only from `sample(T)`, `T` its variable's type |
+| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives |
 | `edges` | per edge index, the control state it leaves, its event pattern, and the file and line it was drawn at |
+
+Exploration draws a value received on `c` only from
+`inputs(s, c) ∩ sample(T)`, `T` the type of `c`'s value, and a value the
+post leaves open only from `sample(T)`, `T` its variable's type.
 
 
 Operations on values

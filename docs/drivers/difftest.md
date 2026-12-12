@@ -14,9 +14,12 @@ Outputs it reads
 
 | Output | Definition |
 |---|---|
-| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives; the program binding draws its values from it |
-| `json` | per type, writing a value as JSON and reading it back, so that values cross between the bindings |
+| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives |
+| `json` | per type, writing a value as JSON and reading it back |
 | `judge` | a membership-only binding: given an initial state, a transition, an end or an input value, whether it belongs to the model, enumerating nothing; the model's posts given as predicates |
+
+The program binding draws its values from `sample`, and values cross
+between the bindings by `json`.
 
 The other binding is either a second program binding, or a binding
 emitted with `judge` in `with`.
