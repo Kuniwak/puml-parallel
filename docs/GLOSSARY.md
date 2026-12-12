@@ -52,8 +52,8 @@ Refer to docs/glues/README.md and docs/glues/capabilities.md.
 Model
 -----
 A diagram's labelled transition system as a package of one language, written
-by a glue's `emit`: its parts, values, states and events, and the model
-protocol, specified language-neutrally with a binding per language.
+by a glue's `emit`: its parts, their errors and its identity, specified
+language-neutrally with a binding per language.
 Refer to docs/models/README.md.
 
 Driver

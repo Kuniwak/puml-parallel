@@ -16,6 +16,7 @@ Files in this directory
 | witness search | witness.md |
 | guard judge | guard-judge.md |
 | animation (planned) | animation.md |
+| model server (planned) | model-server.md |
 | differential test (planned) | difftest.md |
 
 
@@ -118,6 +119,9 @@ Rationale
 ---------
 ```
 
+Parts of the model it reads also names the operations on values the
+driver needs of the binding (docs/models/README.md, Values, states and events).
+
 Every section but Further is required; one that has nothing to say says
 so ("None."). A Further section, as many as needed, each named by its
 topic, holds what fits no other section, such as a dump's format and
@@ -190,8 +194,8 @@ model of its language has its drivers written by its author against that
 language's binding, each documenting its interface as Documenting a
 driver says; they are best published to the language's package
 registry. A model of a language with no driver of its own is read by
-every driver here as a remote model over the model protocol
-(docs/models/README.md, The model protocol).
+every driver here as a remote model, behind a model server
+(docs/drivers/model-server.md).
 
 
 Drivers of a prover's language

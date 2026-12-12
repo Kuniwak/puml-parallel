@@ -452,6 +452,26 @@ vocabulary, and a new request `obligation` with the theorem and the
 build files; the skeleton is then the glue's, not the obligation tools',
 and `-target`, `ir-json` and obligationirc go at the major release.
 
+### Values
+
+Wherever a request or an answer carries a value, the protocol writes it
+as VALUE, JSON, and every glue and tool reads and writes it alike:
+
+| Value | Encoding |
+|---|---|
+| null | `null` |
+| a truth value | `true`, `false` |
+| an integer, of any size | a JSON number with no point and no exponent: `1`, `-123456789012345678901234567890` |
+| a float | a JSON number with a point or an exponent, the shortest that reads back to the same binary64: `1.0`, `0.5`, `1e+16` |
+| a string | a JSON string of UTF-8, escaped only where JSON must escape (not `<`, `>` and `&`) |
+| a tuple | `{"tuple": [VALUE, ...]}` |
+| a set | `{"set": [VALUE, ...]}`, its elements in the order the set was built |
+| a map | `{"map": [[KEY, VALUE], ...]}`, its entries in the order the map was built |
+| an instance of a promoted family | `{"instance": {"fields": [[NAME, VALUE], ...], "at": [VIEW, ...], "views": [VIEW, ...]}}`, its fields, the views it is at and every view of its family, `at` and `views` each sorted (docs/PROMOTION.md, Observations) |
+
+A number with a point or an exponent is read as a float, any other as an
+integer. A string that is not UTF-8 is no value and is refused.
+
 ### Checks data and checks code
 
 The checks module is split in two.
@@ -524,7 +544,7 @@ checks request), which the tools read as csdf-checks 1 read `types`:
 the grammar is unchanged, moved from the data to the answer. The values
 are written as the language writes them; a
 glue answers them as the evaluator protocol writes a VALUE
-(docs/models/README.md, Values, states and events). A sample is a bound of exploration, which only
+(Values). A sample is a bound of exploration, which only
 BMC and the animation walk; a prover glue's DEFS gives a type its values
 and no sample (docs/PROOF_MODEL.md, Types). What the helpers refuse (a sample with
 no value beyond it, a record or partial map of records never listed, a
@@ -560,7 +580,7 @@ DOMAIN = {"values": [VALUE, ...]}
 
 - `types` gives each type of the data the DOMAIN its function gives,
   written by the glue; VALUE is a value as the evaluator protocol writes
-  it (docs/models/README.md, Values, states and events). `{"type": TYPE}` is the domain of another
+  it (Values). `{"type": TYPE}` is the domain of another
   type of `types`, the same values; a TYPE `types` does not give and
   types referring to themselves in a cycle are refused. A record's
   fields are a list, in the order they are written. `size` null is every
@@ -951,7 +971,7 @@ A page runs the model: the user builds the animation
 (docs/drivers/animation.md) of the emitted model for the browser, as
 they choose (a WebAssembly build, a Python model in Pyodide, or any
 other way), and csdfreplweb takes the built worker by `-model-worker
-DIR`; the page's worker answers the model protocol.
+DIR`; the page's worker answers the animation's messages.
 The page stays files a static host such as GitHub Pages serves, with no
 server of the tool's.
 
@@ -975,10 +995,10 @@ tool and no other glue knows of them.
 requests of any page that reaches it, with the user's DEFS; whom it
 answers is the bridge's authentication and CORS settings.
 
-csdfbridge-http relays only the glue protocol, never the model
-protocol (docs/models/README.md, The model protocol). A model over HTTP is a
-driver's choice of its own interface (docs/drivers/README.md, What a driver
-is).
+csdfbridge-http relays only the glue protocol, never a driver's
+messages. A model over HTTP is a driver's choice of its own interface
+(docs/drivers/README.md, What a driver is), such as a model server's
+(docs/drivers/model-server.md).
 
 Rationale. Maintainability and the Unix philosophy (CONTRIBUTING.md):
 a model reached over HTTP is solved by combining what exists, a driver

@@ -17,7 +17,10 @@ Interface
 Parts of the model it reads
 ---------------------------
 
-Core, and `edges` to tell the edges apart.
+Core, and `edges` to tell the edges apart. Of the binding's operations
+on values (docs/models/README.md, Values, states and events) it needs equality and hashing,
+to deduplicate states, and writing a value as a literal of the glue's
+language, for its traces.
 
 
 Options and refusals

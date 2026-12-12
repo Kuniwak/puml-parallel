@@ -20,7 +20,9 @@ Parts of the model it reads
 ---------------------------
 
 Core, `edges` and `leaves` (docs/models/README.md, The parts). It refuses a
-model whose `leaves` is none.
+model whose `leaves` is none. Of the binding's operations on values
+(docs/models/README.md, Values, states and events) it needs reading a literal of
+the glue's language back as a value, for a trace's events, and equality.
 
 
 Options and refusals

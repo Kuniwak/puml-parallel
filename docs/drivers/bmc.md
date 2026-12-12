@@ -21,7 +21,10 @@ Parts of the model it reads
 It reads every part of core and checked (docs/models/README.md), `edges` for a
 finding's source line and `--stats`, `removed` for the report,
 `independent` for `--por`, `symmetric` for `--symmetry`, `counting` for
-`--stats`, and `identity` for a dump.
+`--stats`, and `identity` for a dump. Of the binding's operations on
+values (docs/models/README.md, Values, states and events) it needs equality and hashing, to
+deduplicate states, and writing a value as a literal of the glue's
+language, for its report, and writing and reading a value of a dump.
 
 
 Options and refusals

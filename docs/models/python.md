@@ -12,6 +12,13 @@ csdfglue-python has no `emit` yet: its emit, its binding `csdfbmc.model`
 protocol, and its checkpoint is a pickle, replaced by the dump
 (docs/drivers/bmc.md, Further: Dumps and resumption).
 
+**Values.** The operations on values the drivers need
+(docs/models/README.md, Values, states and events), planned with the
+binding: equality and hashing as Python's `==` and `hash` of a value of
+csdfbmc; writing a Python literal as `repr`; reading one back by
+`ast.literal_eval`; reading and writing VALUE (docs/glues/README.md,
+Values) as the protocol's codec does today.
+
 **TypeValues.** The name the generator puts in the scope of the
 definitions and the atoms is `type_values("T")`. A Python glue's
 `type_values` reads the types of its session, given by the `checks`
@@ -21,7 +28,15 @@ The drivers, planned:
 
 ```python
 def run(stop: Callable[[], bool], m: Model, o: Options) -> Report: ...      # csdfbmc.driver.bmc
+Receive = Callable[[Callable[[], bool]], bytes]                             # csdfbmc.driver.wire
+Send = Callable[[Callable[[], bool], bytes], None]
+@dataclass(frozen=True)
+class Transport:
+    receive: Receive
+    send: Send
+def remote(t: Transport) -> Model: ...
 def serve(stop: Callable[[], bool], m: Model, t: Transport) -> None: ...    # csdfbmc.driver.anim
+def serve(stop: Callable[[], bool], m: Model, t: Transport) -> None: ...    # csdfbmc.driver.server
 
 @dataclass(frozen=True)
 class Options:                                                              # csdfbmc.driver.difftest

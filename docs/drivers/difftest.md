@@ -5,8 +5,8 @@ Tests a proof glue's definitions against a glue of a programming
 language by comparing two models of the same diagram: the program model,
 the `emit` of the evaluation glue, and the proof model, the `emit` of the
 proof glue, its definitions made a program by the prover (Isabelle's code
-export, Lean's compiler) answering the model protocol, read as a remote
-model (docs/models/README.md, The model protocol).
+export, Lean's compiler) behind a model server, read as a remote model
+(docs/drivers/model-server.md, Further: Remote models).
 
 
 Interface
@@ -22,7 +22,10 @@ Parts of the model it reads
 
 Of both models: core, and `broken`. Of the proof model, read as a
 remote model: `inputs` and `values`, each of which may answer
-`unbounded`.
+`unbounded`. Of the binding's operations on values
+(docs/models/README.md, Values, states and events) it needs equality and hashing,
+to compare the models' states and deduplicate them, and writing a value
+as a literal of the glue's language, for its report.
 
 
 Options and refusals
@@ -78,7 +81,7 @@ The differential test, not the model, degrades (b), one channel or one
 edge at a time, never the whole state. At a state s it builds the
 sources (b) gives the proof model:
 
-- per channel with received fields, it asks the proof model's `inputs`;
+- per channel receiving a value, it asks the proof model's `inputs`;
   where that answers `unbounded`, the inputter answers the program
   model's instead;
 - per edge with chosen names, it asks the proof model's own chooser;
@@ -104,15 +107,16 @@ so what is exported is the transition relation of the diagram over `val`
 not CSP-Prover's semantics of processes. It is exported to SML and run by
 Poly/ML or MLton, not inside Isabelle: `isabelle ML_process` passes no
 standard input through and starts its heap of HOL in seconds, too slow
-for a model's process. A main of SML around the exported code answers
-the model protocol. Whether a skeleton and DEFS of today export so is to
+for a model's process. A main of SML around the exported code is its
+model server. Whether a skeleton and DEFS of today export so is to
 be shown first on one small diagram (#515, 5.1).
 
 
 Rationale
 ---------
 
-Consistency: the two models are read through the one model protocol,
+Consistency: the two models are read through the one set of a model
+server's messages,
 so the proof model is a model as any other. A proof model need not
 sample, so (b) checks the program model's steps against all the proof
 model admits, falling back to the sample only one channel or edge at a

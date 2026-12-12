@@ -11,9 +11,9 @@ The tools fix the meaning of the structure of a clause (the constructs,
 conjunction `and` among them) themselves; a glue spells and recognises the constructs
 (docs/NO_BUILTIN_SYNTAX.md), and a tool never parses an atom's text.
 
-The requests below extend the evaluator protocol 3 (csdfbmc/protocol.py):
-one JSON request per line, one JSON answer per line, ATOM and VALUE as
-there, any request answerable with {"error": MESSAGE}.
+The requests below extend the evaluator protocol 3: one JSON request
+per line, one JSON answer per line, ATOM as there and VALUE as
+docs/glues/README.md, Values, writes it, any request answerable with {"error": MESSAGE}.
 
 
 Services

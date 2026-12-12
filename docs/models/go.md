@@ -11,11 +11,26 @@ The binding
 -----------
 
 csdf/bmc/model is the Go binding (docs/models/README.md, Language bindings, Go).
-Not yet in it: the remote model (`Remote`, `Transport`) and
+Not yet in it:
 `PreconditionError` (#515, 3.1), the place an edge was drawn
 (`core.Edge.Drawn`), and the alphabet as a part of its own, the channels
 and fields read today from the edge labels (`Model.Edges`). csdf/bmc/oracle
 is planned with the model just in time (#515, 4.2).
+
+
+Values
+------
+
+The operations on values the drivers need (docs/models/README.md,
+Values, states and events) are those of csdf/bmc/value:
+
+| Operation | Go |
+|---|---|
+| equality | `value.Equal`, `value.State.Equal` |
+| hashing | `(*value.Value).Hash`, `value.State.Hash` |
+| writing a Go literal | `value.GoLiteral` |
+| reading a Go literal back | `value.ParseGoLiteral` |
+| reading and writing VALUE (docs/glues/README.md, Values) | `value.FromWire`, `value.ToWire` |
 
 
 Emit
@@ -158,8 +173,8 @@ at once from as many goroutines, folds the answers one at a time in the
 order met, and expands every state it added, also when `--max-states`
 stops it.
 
-Planned (#515): the dump and resumption, the animation and the
-differential test.
+Planned (#515): the dump and resumption, the animation, the model
+server and the differential test.
 
 ```go
 package bmc  // csdf/bmc/driver/bmc
@@ -176,8 +191,17 @@ type Options struct {
 }
 func Run(ctx context.Context, m model.Model, o Options) (report.Report, error)
 
+package wire // csdf/bmc/driver/wire, planned: the messages of the animation and the model server
+type Receive func(ctx context.Context) ([]byte, error)
+type Send func(ctx context.Context, msg []byte) error
+type Transport struct { Receive Receive; Send Send }
+func Remote(t Transport) model.Model // a remote model (docs/drivers/model-server.md, Further: Remote models)
+
 package anim // csdf/bmc/driver/anim, planned
-func Serve(ctx context.Context, m model.Model, t model.Transport) error
+func Serve(ctx context.Context, m model.Model, t wire.Transport) error
+
+package server // csdf/bmc/driver/server, planned
+func Serve(ctx context.Context, m model.Model, t wire.Transport) error
 
 package difftest // csdf/bmc/driver/difftest, planned
 type Options struct {
