@@ -606,7 +606,7 @@ another language implements.
 transports:
 
 ```
-{"id": N, "op": "hello"}  -> {"id": N, "identity", "runtime", "schema", "edges", "removed"}
+{"id": N, "op": "hello"}  -> {"id": N, "driver": "animation", "identity", "runtime", "schema", "edges", "removed"}
 {"id": N, "op": "initial"}                     -> {"id": N, "states": [STATE, ...]}
 {"id": N, "op": "transitions", "state": STATE} -> {"id": N, "transitions": [LABELLED, ...]}
 {"id": N, "op": "transitions", "state": STATE,
@@ -699,11 +699,17 @@ The test has two modes, named by `--mode`:
 - **eq**, an enumerator against an enumerator, two models of next-state
   functions: the initial states are equal, and at each state the left
   model reaches, the input tuples of each channel are equal, and the
-  transitions are equal with the left model's sources given to both;
+  transitions are equal with the left model's sources given to both,
+  the end edges' `✓` among them;
 - **subset**, an enumerator against a judge, a model of next-state
   functions against a model of predicates: every initial state, every
   transition, every state an end edge leaves and every input tuple the
   enumerator gives at a state it reaches is a member by the judge.
+
+Neither mode compares `Broken`: the invariants are of the checks data,
+not of the diagram's clauses, and the model of csdfir holds no checks
+(#665). Two models whose diagram differs but in its clauses share the
+checks data.
 
 Subset is soundness: what the enumerator does, the predicate allows,
 `(e, x') ∈ post-func x ⟹ post e x x'` of each edge. Its converse is not
@@ -734,7 +740,7 @@ them, and two values are equal when their wire forms are.
 batch of the test's at a time:
 
 ```
-{"id": N, "op": "hello"}                                -> {"id": N, "identity", "runtime", "schema", "edges"}
+{"id": N, "op": "hello"}                                -> {"id": N, "driver": "judge", "identity", "runtime", "schema", "edges"}
 {"id": N, "op": "initial", "state": STATE}              -> {"id": N, "member": BOOL}
 {"id": N, "op": "transition", "state": STATE, "transition": LABELLED}
                                                         -> {"id": N, "member": BOOL}
@@ -743,7 +749,10 @@ batch of the test's at a time:
                                                         -> {"id": N, "member": BOOL}
 ```
 
-A failed request is answered as the animation answers one. A main
+A failed request is answered as the animation answers one. The
+animation's `hello` answers `"driver": "animation"`; `csdfdifftest`
+asks `hello` of both drivers first and refuses, with exit 2, a driver
+whose `driver` is not the one its mode takes at that side. A main
 refuses with exit 2 an option it does not take, as every main; it takes
 none.
 
