@@ -8,12 +8,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcoverselect/csdfcoverselectcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdeadlockfree/csdfdeadlockfreecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdffailurechk/csdffailurechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfglue-go/csdfgluegocmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfinvariant/csdfinvariantcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmclift/csdfirbmcliftcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmcshrink/csdfirbmcshrinkcmd"
@@ -153,6 +155,16 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdflivelockfree",
 			Summary: "Compiles a livelock-freedom proof obligation as JSON IR, Isabelle/HOL, or Lean 4.",
 			Run:     tools.NewCommandFunc(csdflivelockfreecmd.NewParseOptionsFunc(), csdflivelockfreecmd.NewMainFunc()),
+		},
+		{
+			Name:    csdfdeadlockfreecmd.Name,
+			Summary: csdfdeadlockfreecmd.Summary,
+			Run:     tools.NewCommandFunc(csdfdeadlockfreecmd.NewParseOptionsFunc(), csdfdeadlockfreecmd.NewMainFunc()),
+		},
+		{
+			Name:    csdfinvariantcmd.Name,
+			Summary: csdfinvariantcmd.Summary,
+			Run:     tools.NewCommandFunc(csdfinvariantcmd.NewParseOptionsFunc(), csdfinvariantcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdftracechk",

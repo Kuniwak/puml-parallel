@@ -1,0 +1,10 @@
+@startuml
+' CSDF-LANGUAGE isabelle 2
+' The countdown of testdata/livelock.puml in the proof glue's language:
+' n counts down from 10 by tau while it is positive.
+state "a" as a
+a: n ; Nat
+[*] --> a : $n' = ValInt 10
+a --> a : tau ; Pos $n ; Dec $n $n'
+' CSDF-POST-MODE predicate
+@enduml

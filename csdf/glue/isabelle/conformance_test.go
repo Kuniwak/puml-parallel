@@ -41,6 +41,7 @@ func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing
 		{name: "render", as: glueconformance.ErrorsOnly},
 		{name: "lift", as: glueconformance.ErrorsOnly},
 		{name: "emit", defs: []string{"CsdfDefs.thy"}, as: glueconformance.Verbatim, service: "emit"},
+		{name: "obligation", defs: []string{"CsdfDefs.thy"}, as: glueconformance.Verbatim},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

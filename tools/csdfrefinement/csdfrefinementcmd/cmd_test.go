@@ -204,3 +204,40 @@ func TestNewMainFuncVersion(t *testing.T) {
 
 // command is the command under test.
 func command() cli.CommandFunc { return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()) }
+
+func TestNewMainFuncWritesTheRefinementOverTheProofModelGivenAProofGlueAndNoTarget(t *testing.T) {
+	// Setup
+	dir := filepath.Join(t.TempDir(), "obligation")
+	checks := filepath.Join(t.TempDir(), "checks.json")
+	if err := os.WriteFile(checks, []byte(`{"csdf-checks": 2, "types": {"Count": "CountValues"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	counter := filepath.Join("..", "..", "toolobligation", "testdata", "counter_isabelle.puml")
+	args := slices.Concat([]string{"-m", "fd"}, obligationtest.ProverGlue(t, "isabelle"), []string{"-checks", checks, "-o", dir, counter, counter})
+
+	// Execute
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", args...)
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("exit %d: %s", exitStatus, spy.Stderr.String())
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "Csdf_Obligation.thy"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"theorem refines_f: \"csdf_failures_refine Spec.csdf_init Spec.csdf_trans Spec.csdf_ends Impl.csdf_init Impl.csdf_trans Impl.csdf_ends\"",
+		"theorem spec_livelock_free:",
+		"theorem impl_livelock_free:",
+	} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("the obligation lacks %q:\n%s", want, got)
+		}
+	}
+	for _, model := range []string{"Csdf_Spec.thy", "Csdf_Impl.thy"} {
+		if _, err := os.Stat(filepath.Join(dir, model)); err != nil {
+			t.Errorf("no model %s: %v", model, err)
+		}
+	}
+}

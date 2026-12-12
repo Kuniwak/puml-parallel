@@ -9,31 +9,35 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
-// ModelTheory is the name of the theory, or module, Emit writes the
-// diagram's model in (docs/PROOF_MODEL.md, The model).
-const ModelTheory = "Csdf_Diagram"
+// The theories, or modules, Emit writes a diagram's model in
+// (docs/PROOF_MODEL.md, The model): ModelTheory that of the one diagram of
+// an obligation, SpecTheory and ImplTheory those of the Spec and the Impl
+// of a refinement.
+const (
+	ModelTheory = "Csdf_Diagram"
+	SpecTheory  = "Csdf_Spec"
+	ImplTheory  = "Csdf_Impl"
+)
 
 // Emit is the model of d with the checks data, in prover, by file name:
-// the base library (Library) and the theory ModelTheory, importing it and
-// DEFS, the theories of the files defs names, in the order of their
-// names. A diagram of another language and a prover of no proof glue are
-// errors, and a shape Emit does not translate an *UntranslatedError.
-func Emit(d *core.Diagram, data *checks.Data, prover Prover, defs []string) (map[string]string, error) {
+// the base library (Library) and the theory theory, one of ModelTheory,
+// SpecTheory and ImplTheory, importing it and DEFS, the theories of the
+// files defs names, in the order of their names. A diagram of another
+// language, a prover of no proof glue and another theory are errors, and
+// a shape Emit does not translate an *UntranslatedError.
+func Emit(d *core.Diagram, theory string, data *checks.Data, prover Prover, defs []string) (map[string]string, error) {
 	sp, ok := spellings[prover]
 	if !ok {
 		return nil, fmt.Errorf("proofmodel.Emit: no proof glue of %q", prover)
 	}
-	if d.Language == nil || d.Language.Name != string(prover) {
-		return nil, fmt.Errorf("the diagram is not written in %s", prover)
+	if theory != ModelTheory && theory != SpecTheory && theory != ImplTheory {
+		return nil, fmt.Errorf("no model theory %q: give %s, %s or %s", theory, ModelTheory, SpecTheory, ImplTheory)
 	}
-	imports := []string{sp.library}
-	for _, f := range slices.Sorted(slices.Values(defs)) {
-		imports = append(imports, strings.TrimSuffix(f, sp.ext))
-	}
-	text, err := emitModel(d, data, sp, imports)
+	p, err := modelParts(d, data, prover, sp)
 	if err != nil {
 		return nil, err
 	}
@@ -41,8 +45,19 @@ func Emit(d *core.Diagram, data *checks.Data, prover Prover, defs []string) (map
 	if err != nil {
 		return nil, err
 	}
-	files[ModelTheory+sp.ext] = text
+	imports := append([]string{sp.library}, sortedImports(defs, sp.ext)...)
+	files[theory+sp.ext] = sp.file(theory, imports, p.env, p.init, p.trans, p.ends)
 	return files, nil
+}
+
+// sortedImports are the theories of the files defs names, in the order of
+// their names.
+func sortedImports(defs []string, ext string) []string {
+	var out []string
+	for _, f := range slices.Sorted(slices.Values(defs)) {
+		out = append(out, strings.TrimSuffix(f, ext))
+	}
+	return out
 }
 
 // spelling is how a prover writes the parts of a model; the rest of emit
@@ -51,10 +66,11 @@ type spelling struct {
 	// ext is the extension of a theory's file, library the theory of the
 	// base library of the model (csdf/proofmodel).
 	ext, library string
-	// file is the text of the model theory: its imports, the functions of
-	// the environment by their types, and the definitions of the initial
-	// states, the transitions and the states an end edge leaves.
-	file func(imports, env []string, init, trans, ends string) string
+	// file is the text of the model theory named theory: its imports, the
+	// functions of the environment by their types, and the definitions of
+	// the initial states, the transitions and the states an end edge
+	// leaves.
+	file func(theory string, imports, env []string, init, trans, ends string) string
 	// str is a string literal; control, vars and ghosts of a state named
 	// s; event the event of a channel and its fields; tau the event tau.
 	str      func(string) string
@@ -72,6 +88,17 @@ type spelling struct {
 	and     string
 	or      string
 	falsity string
+	// ref is the definition name of the model theory theory applied to
+	// the functions of the environment env, as an obligation reads it.
+	ref func(theory, name string, env []string) string
+	// obligation is the text of the theory ObligationTheory of the
+	// theorems over the model theories theories, the functions of the
+	// environment of the types env.
+	obligation func(theories, env []string, theorems []theorem) string
+	// build is the name and the text of the file building the obligation
+	// with the base library, DEFS, the theories defs, and the model
+	// theories theories.
+	build func(defs, theories []string) (string, string)
 }
 
 // spellings are the spellings of the provers of a proof glue.
@@ -80,9 +107,9 @@ var spellings = map[Prover]spelling{ProverIsabelle: isabelleSpelling, ProverLean
 var isabelleSpelling = spelling{
 	ext:     ".thy",
 	library: "Csdf_Model",
-	file: func(imports, env []string, init, trans, ends string) string {
+	file: func(theory string, imports, env []string, init, trans, ends string) string {
 		var b strings.Builder
-		b.WriteString("theory " + ModelTheory + "\n  imports " + strings.Join(imports, " ") + "\nbegin\n\n")
+		b.WriteString("theory " + theory + "\n  imports " + strings.Join(imports, " ") + "\nbegin\n\n")
 		b.WriteString("locale csdf_diagram")
 		for k, t := range env {
 			if k == 0 {
@@ -114,27 +141,63 @@ var isabelleSpelling = spelling{
 	and:     " \\<and> ",
 	or:      " \\<or> ",
 	falsity: "False",
+	ref: func(theory, name string, _ []string) string {
+		if theory == ModelTheory {
+			return name
+		}
+		return isabelleQualifier(theory) + "." + name
+	},
+	obligation: func(theories, env []string, theorems []theorem) string {
+		var b strings.Builder
+		b.WriteString("theory " + ObligationTheory + "\n  imports " + strings.Join(theories, " ") + "\nbegin\n\n")
+		if len(theories) == 1 {
+			b.WriteString("context csdf_diagram\n")
+		} else {
+			// The locale of a refinement: the locales of its models, of
+			// the one environment, each by its qualifier.
+			b.WriteString("locale csdf_refinement =")
+			for i, m := range theories {
+				if i > 0 {
+					b.WriteString(" +")
+				}
+				b.WriteString(" " + isabelleQualifier(m) + ": " + m + ".csdf_diagram")
+				for k := range env {
+					b.WriteString(" " + envName(k))
+				}
+			}
+			b.WriteString("\n")
+		}
+		b.WriteString("begin\n\n")
+		for _, t := range theorems {
+			b.WriteString("theorem " + t.name + ": \"" + strings.Join(append([]string{t.predicate}, t.args...), " ") + "\"\n  oops\n\n")
+		}
+		b.WriteString("end\n\nend\n")
+		return b.String()
+	},
+	build: func(_, _ []string) (string, string) {
+		return "ROOT", isabelle.Root(ObligationTheory, "HOL", ObligationTheory)
+	},
 }
 
 var leanSpelling = spelling{
 	ext:     ".lean",
-	library: "CsdfModel",
-	file: func(imports, env []string, init, trans, ends string) string {
+	library: LeanModelModule,
+	file: func(theory string, imports, env []string, init, trans, ends string) string {
 		var b strings.Builder
 		for _, m := range imports {
 			b.WriteString("import " + m + "\n")
 		}
-		b.WriteString("\nset_option linter.style.nameCheck false\n\nnamespace " + ModelTheory + "\n\n")
+		b.WriteString("\nset_option linter.style.nameCheck false\n\nnamespace " + theory + "\n\n")
 		for k, t := range env {
 			b.WriteString("variable (" + envName(k) + " : " + t + ")\n")
 		}
 		if len(env) > 0 {
 			b.WriteString("\n")
 		}
-		b.WriteString("def csdf_init : Set csdf_state := fun s => " + init + "\n\n")
-		b.WriteString("def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := fun (s, e, s') => " + trans + "\n\n")
-		b.WriteString("def csdf_ends : Set csdf_state := fun s => " + ends + "\n\n")
-		b.WriteString("end " + ModelTheory + "\n")
+		b.WriteString("def csdf_init : Set csdf_state := " + leanFun("s", init) + "\n\n")
+		b.WriteString("def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := " + leanFun("(s, e, s')", trans) + "\n\n")
+		b.WriteString("def csdf_ends : Set csdf_state := " + leanFun("s", ends) + "\n\n")
+		b.WriteString("end " + theory + "\n")
 		return b.String()
 	},
 	str:      strconv.Quote,
@@ -152,7 +215,50 @@ var leanSpelling = spelling{
 	and:     " ∧ ",
 	or:      " ∨ ",
 	falsity: "False",
+	ref: func(theory, name string, env []string) string {
+		if len(env) == 0 {
+			return theory + "." + name
+		}
+		return "(" + strings.Join(append([]string{theory + "." + name}, env...), " ") + ")"
+	},
+	obligation: func(theories, env []string, theorems []theorem) string {
+		var b strings.Builder
+		for _, m := range theories {
+			b.WriteString("import " + m + "\n")
+		}
+		b.WriteString("\nset_option linter.style.nameCheck false\n\nnamespace " + ObligationTheory + "\n\n")
+		for k, t := range env {
+			b.WriteString("variable (" + envName(k) + " : " + t + ")\n")
+		}
+		if len(env) > 0 {
+			b.WriteString("\n")
+		}
+		for _, t := range theorems {
+			b.WriteString("theorem " + t.name + " : " + strings.Join(append([]string{t.predicate}, t.args...), " ") + " := by\n  sorry\n\n")
+		}
+		b.WriteString("end " + ObligationTheory + "\n")
+		return b.String()
+	},
+	build: func(defs, theories []string) (string, string) {
+		roots := append(append(append([]string{LeanValueModule, LeanModelModule}, defs...), theories...), ObligationTheory)
+		return "lakefile.toml", Lakefile(roots, false)
+	},
 }
+
+// leanFun is the Lean function of the parameter param whose body is body,
+// binding nothing when body is False, which reads no parameter, so Lean
+// warns of no unused variable.
+func leanFun(param, body string) string {
+	if body == "False" {
+		return "fun _ => False"
+	}
+	return "fun " + param + " => " + body
+}
+
+// isabelleQualifier is the qualifier an Isabelle obligation of a
+// refinement names the locale of the model theory theory by: Spec of
+// SpecTheory, Impl of ImplTheory.
+func isabelleQualifier(theory string) string { return strings.TrimPrefix(theory, "Csdf_") }
 
 // envName is the name of the k-th function of the environment, in the
 // order of the checks data's functions.
@@ -179,18 +285,29 @@ type model struct {
 	arity []int
 }
 
-// emitModel is the text of the model theory of d with data, spelt by sp,
-// importing imports. A shape it does not translate is refused by name.
-func emitModel(d *core.Diagram, data *checks.Data, sp spelling, imports []string) (string, error) {
+// parts are the definitions of a model: the texts of its initial states,
+// its transitions and the states an end edge leaves, and the types of the
+// functions of its environment, in their order.
+type parts struct {
+	init, trans, ends string
+	env               []string
+}
+
+// modelParts are the definitions of the model of d, a diagram of prover,
+// with data, spelt by sp. A shape it does not translate is refused by name.
+func modelParts(d *core.Diagram, data *checks.Data, prover Prover, sp spelling) (parts, error) {
+	if d.Language == nil || d.Language.Name != string(prover) {
+		return parts{}, fmt.Errorf("the diagram is not written in %s", prover)
+	}
 	switch {
 	case d.PostMode != core.PostModePredicate:
-		return "", refused("the post mode " + d.PostMode.String())
+		return parts{}, refused("the post mode " + d.PostMode.String())
 	case len(d.Families) > 0:
-		return "", refused("a promoted diagram")
+		return parts{}, refused("a promoted diagram")
 	case len(d.Assumes) > 0:
-		return "", refused("an assume note")
+		return parts{}, refused("an assume note")
 	case len(data.Ghosts) > 0:
-		return "", refused("a ghost")
+		return parts{}, refused("a ghost")
 	}
 	m := &model{d: d, data: data, sp: sp, env: map[string]int{}}
 	names := make([]string, 0, len(data.Environment))
@@ -204,25 +321,25 @@ func emitModel(d *core.Diagram, data *checks.Data, sp spelling, imports []string
 	}
 	init, err := m.init()
 	if err != nil {
-		return "", err
+		return parts{}, err
 	}
 	var edges []string
 	for _, e := range d.Edges {
 		t, err := m.edge(e)
 		if err != nil {
-			return "", err
+			return parts{}, err
 		}
 		edges = append(edges, t)
 	}
 	ends, err := m.ends()
 	if err != nil {
-		return "", err
+		return parts{}, err
 	}
 	env := make([]string, len(m.arity))
 	for k, n := range m.arity {
 		env[k] = sp.envType(n)
 	}
-	return sp.file(imports, env, init, m.or(edges), ends), nil
+	return parts{init: init, trans: m.or(edges), ends: ends, env: env}, nil
 }
 
 func (m *model) and(parts []string) string { return strings.Join(parts, m.sp.and) }

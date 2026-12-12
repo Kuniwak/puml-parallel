@@ -10,7 +10,8 @@ import (
 
 // The theory, and module, reading the base library of the proof glues
 // (docs/PROOF_MODEL.md, The model): a state reached by a step from an
-// initial state is reached, proved of csdf_reach alone.
+// initial state is reached, proved of csdf_reach alone, and a model of an
+// initial state has the empty trace.
 const (
 	modelCheckTheory   = "Csdf_Model_Check"
 	modelCheckIsabelle = `theory Csdf_Model_Check
@@ -21,6 +22,9 @@ lemma csdf_reach_by_one_step:
   "s \<in> Init \<Longrightarrow> (s, e, s') \<in> T \<Longrightarrow> csdf_reach Init T s'"
   by (meson csdf_reach.intros)
 
+lemma csdf_traces_start: "s \<in> Init \<Longrightarrow> [] \<in> csdf_traces Init T Ends"
+  by (auto simp: csdf_traces_def intro: csdf_path_nil)
+
 end
 `
 	modelCheckLean = `import CsdfModel
@@ -29,7 +33,12 @@ theorem csdf_reach_by_one_step {Init : Set csdf_state} {T : Set (csdf_state × c
     {s s' : csdf_state} {e : csdf_event} (h : s ∈ Init) (t : (s, e, s') ∈ T) : csdf_reach Init T s' :=
   .csdf_reach_step (.csdf_reach_init h) t
 
+theorem csdf_traces_start {Init : Set csdf_state} {T : Set (csdf_state × csdf_event × csdf_state)}
+    {Ends : Set csdf_state} {s : csdf_state} (h : s ∈ Init) : [] ∈ csdf_traces Init T Ends :=
+  Or.inl ⟨s, h, s, .csdf_path_nil⟩
+
 #print axioms csdf_reach_by_one_step
+#print axioms csdf_traces_start
 `
 	// falseOfTheModel is a claim the library refutes: a state reached is
 	// an initial one, false of any step to a state not initial.

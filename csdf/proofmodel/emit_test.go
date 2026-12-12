@@ -32,6 +32,8 @@ func counter(prover proofmodel.Prover, post clause.Formula) *core.Diagram {
 var (
 	dec     = clause.Atom{Parts: []clause.Part{clause.Text("Dec "), clause.Hole{Term: clause.Free{Name: "n"}}, clause.Text(" "), clause.Hole{Term: clause.Free{Name: "n", Primed: true}}}}
 	counted = &checks.Data{Types: map[string]string{"Count": "CountValues"}}
+	// allowedAtom reads n by the function Allowed $_0 of the environment.
+	allowedAtom = clause.Atom{Parts: []clause.Part{clause.Text("Allowed "), clause.Hole{Term: clause.Free{Name: "n", Primed: true}}}}
 )
 
 func TestEmitWritesTheModelBesideTheBaseLibrary(t *testing.T) {
@@ -49,13 +51,13 @@ func TestEmitWritesTheModelBesideTheBaseLibrary(t *testing.T) {
 			"import CsdfModel\nimport CsdfDefs\n",
 			"s.csdf_vars[0]! ∈ CountValues ∧ ((s.csdf_vars[0]!) = three)",
 			"e = csdf_event.Csdf_Tau ∧ (Dec (s.csdf_vars[0]!) (s'.csdf_vars[0]!))",
-			"def csdf_ends : Set csdf_state := fun s => False",
+			"def csdf_ends : Set csdf_state := fun _ => False",
 		}},
 	}
 	for prover, tt := range tests {
 		t.Run(string(prover), func(t *testing.T) {
 			// Execute
-			files, err := proofmodel.Emit(counter(prover, dec), counted, prover, []string{tt.defs})
+			files, err := proofmodel.Emit(counter(prover, dec), proofmodel.ModelTheory, counted, prover, []string{tt.defs})
 
 			// Assert
 			if err != nil {
@@ -105,7 +107,7 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := proofmodel.Emit(tt.d, tt.data, proofmodel.ProverIsabelle, nil)
+			_, err := proofmodel.Emit(tt.d, proofmodel.ModelTheory, tt.data, proofmodel.ProverIsabelle, nil)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -117,7 +119,7 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 
 func TestEmitRefusesAShapeItDoesNotTranslateByAnUntranslatedError(t *testing.T) {
 	// Execute
-	_, err := proofmodel.Emit(counter(proofmodel.ProverIsabelle, clause.Exists{Type: "Count"}), counted, proofmodel.ProverIsabelle, nil)
+	_, err := proofmodel.Emit(counter(proofmodel.ProverIsabelle, clause.Exists{Type: "Count"}), proofmodel.ModelTheory, counted, proofmodel.ProverIsabelle, nil)
 
 	// Assert
 	var u *proofmodel.UntranslatedError
@@ -132,7 +134,7 @@ func TestEmitWritesEachHoleOfAnAtomReadingOneVariableTwiceAsTheVariable(t *testi
 	same := clause.Atom{Parts: []clause.Part{clause.Text("Same "), n, clause.Text(" "), n}}
 
 	// Execute
-	files, err := proofmodel.Emit(counter(proofmodel.ProverIsabelle, same), counted, proofmodel.ProverIsabelle, nil)
+	files, err := proofmodel.Emit(counter(proofmodel.ProverIsabelle, same), proofmodel.ModelTheory, counted, proofmodel.ProverIsabelle, nil)
 
 	// Assert
 	if err != nil {

@@ -43,6 +43,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -545,8 +546,12 @@ func runLean(t *testing.T, leanDir string, files map[string]string, module, src 
 		}
 	}
 	sort.Strings(order)
-	if _, ok := files[lean.BaseModule+".lean"]; ok {
-		order = append([]string{lean.BaseModule}, order...)
+	for _, first := range []string{proofmodel.LeanModelModule, lean.BaseModule} {
+		if i := slices.Index(order, first); i >= 0 {
+			order = append([]string{first}, slices.Delete(order, i, i+1)...)
+		} else if _, ok := files[first+".lean"]; ok {
+			order = append([]string{first}, order...)
+		}
 	}
 	if err := os.WriteFile(filepath.Join(dir, module+".lean"), []byte(src), 0o644); err != nil {
 		t.Fatalf("WriteFile(%q) error = %v", module, err)

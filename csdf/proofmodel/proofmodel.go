@@ -32,6 +32,10 @@ var leanText string
 // DEFS, the model and the obligations import.
 const LeanValueModule = "CsdfValue"
 
+// LeanModelModule is the name of the Lean base library of the model,
+// which the model and the obligations import.
+const LeanModelModule = "CsdfModel"
+
 // leanValueText is the Lean base module of values, CsdfValue.lean: the
 // modules of Mathlib the model of the builtins rests on, each the narrowest
 // that defines what it uses; Val, the type of every value, a float as pure
@@ -55,7 +59,7 @@ func Library(prover Prover) (map[string]string, error) {
 	case ProverIsabelle:
 		return map[string]string{isabelle.BaseTheory + ".thy": isabelle.Base(), "Csdf_Model.thy": isabelleText}, nil
 	case ProverLean:
-		return map[string]string{LeanValueModule + ".lean": leanValueText, "CsdfModel.lean": leanText}, nil
+		return map[string]string{LeanValueModule + ".lean": leanValueText, LeanModelModule + ".lean": leanText}, nil
 	}
 	return nil, fmt.Errorf("proofmodel.Library: no proof glue of %q", prover)
 }
