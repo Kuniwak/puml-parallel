@@ -12,7 +12,7 @@ import (
 const anyType = "any"
 
 // errAnyType is a value of the type any ranged over.
-var errAnyType = errors.New("the type any constrains nothing and has no values to range over; let a clause give the value (@eq(n', 0)), or declare a type that TYPES gives")
+var errAnyType = errors.New("the type any constrains nothing and has no values to range over; let a clause give the value (the construct `eq`, as its glue writes it), or declare a type that TYPES gives")
 
 // UnlistableError is the values of an on_demand_record ranged over, which
 // are never listed.

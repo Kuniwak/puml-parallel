@@ -8,7 +8,7 @@ instance holds only while the instance exists. A value is never defaulted.
 
 A post is solved, not searched: the values after the step come from what
 determines them - an equality builtin with a value after the step on one
-side (Q5), @empty, @update, @frame with @at and @notin for its keys, and
+side (Q5), the constructs empty, update, frame with at and notin for its keys, and
 the values a post atom allows - and only a variable nothing in the post
 constrains ranges over its type in TYPES (refused without one). An
 instance @at puts at a local state holds exactly that state's variables,
@@ -447,8 +447,8 @@ def _assemble(ev: Evaluator, a: dict, names, frames, mentioned, types, where, fa
                 continue
             if state is None:
                 if fields:
-                    raise PostError(f"{where}: the post gives fields of {x}'[{k!r}] but not its state; say @at({x}'[…], STATE)")
-                raise PostError(f"{where}: the post leaves {x}'[{k!r}] unconstrained; say @notin(…, {x}') or @at({x}'[…], STATE)")
+                    raise PostError(f"{where}: the post gives fields of {x}'[{k!r}] but not its state; say its state by the construct `at` of {x}'[…], as its glue writes it")
+                raise PostError(f"{where}: the post leaves {x}'[{k!r}] unconstrained; say by the construct `notin` that it is no key of {x}', or by `at` its state, as its glue writes them")
             own = _own_fields(families, x, k, state, where)
             stray = [n for n in fields if n not in own]
             if stray:

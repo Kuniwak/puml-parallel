@@ -1,4 +1,5 @@
 @startuml MODES
+' CSDF-LANGUAGE ja 2
 ' Two maps and two operating modes. members is driven in both, reviews only
 ' while running: the <<promote>> block is what says where a family moves, so
 ' reviews is held still in 縮退中. The mode-switching edges are hand-written; the

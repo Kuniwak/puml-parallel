@@ -374,14 +374,14 @@ func TestWellFormedRefusesADiagramBreakingARule(t *testing.T) {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
 				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Post: coretest.MustParse(t, "@at(m'[k], gone)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
-			want: "s0 --> s0 : c: @at(m'[…], gone), but gone is no state of the family of m",
+			want: "s0 --> s0 : c: the construct `at` of m'[…] names gone, but gone is no state of the family of m",
 		},
 		"an @at of an entry at the start state of its family": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0",
 				InitPost: clause.And{Conjuncts: []clause.Formula{clause.Exists{Hint: "k", Type: "K", Body: clause.And{Conjuncts: []clause.Formula{
 					clause.Builtin{Op: clause.OpAt, Args: []clause.Term{clause.Index{Map: clause.Free{Name: "m", Primed: true}, Key: clause.Bound{Index: 0}}}, States: []string{"none"}}}}}}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
-			want: "the start edge: none is the start state of the family of m, which is absence; say @notin",
+			want: "the start edge: none is the start state of the family of m, which is absence; say the construct `notin`",
 		},
 		"a guard reading a name nothing binds": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0",
@@ -401,19 +401,19 @@ func TestWellFormedRefusesADiagramBreakingARule(t *testing.T) {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
 				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[k], gone)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
-			want: "s0 --> s0 : c: @at(m[…], gone), but gone is no state of the family of m",
+			want: "s0 --> s0 : c: the construct `at` of m[…] names gone, but gone is no state of the family of m",
 		},
 		"an @at over several states, one of them no state of its family": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
 				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[k], open, gone)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
-			want: "s0 --> s0 : c: @at(m[…], open, gone), but gone is no state of the family of m",
+			want: "s0 --> s0 : c: the construct `at` of m[…] names open, gone, but gone is no state of the family of m",
 		},
 		"an @at over several states, one of them the start state of its family": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
 				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[k], open, none)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
-			want: "s0 --> s0 : c: none is the start state of the family of m, which is absence; say @notin",
+			want: "s0 --> s0 : c: none is the start state of the family of m, which is absence; say the construct `notin`",
 		},
 	}
 	for name, tt := range tests {

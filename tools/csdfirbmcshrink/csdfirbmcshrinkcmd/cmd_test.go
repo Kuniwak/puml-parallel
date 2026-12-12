@@ -57,6 +57,10 @@ func TestCsdfirbmcshrink(t *testing.T) {
 			checks: `{"csdf-checks": 2, "types": {"L": "Lamps"}, "symmetric": ["L"], "invariants": [{"name": "i", "holds": "First"}]}`,
 			want:   []string{`"csdfirbmcshrink":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"],"fields":[],"maps":[]}}`},
 		},
+		"a diagram holding a clause but recording no language": {
+			diagram: "../../csdfiremit/csdfiremitcmd/testdata/nolanguage.json", args: []string{"-cone"}, checks: noProperty, wantStatus: 2,
+			want: []string{"the diagram holds a clause but records no language"},
+		},
 		"no reduction": {
 			diagram: "../../../csdf/bmc/explore/testdata/TICKETS.json", checks: noProperty, wantStatus: 2,
 			want: []string{"give -cone, -por or -symmetry"},

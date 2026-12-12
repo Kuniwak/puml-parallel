@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE go 2
 state "a" as a
 a: n ; Nat
 [*] --> a : $n' = 10

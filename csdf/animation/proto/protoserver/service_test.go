@@ -24,7 +24,7 @@ s0 : count ; count
 state "Done" as s1
 s1 : result ; result
 [*] --> s0 : $count' = 0
-s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) ∧ $count >= 0 ; $result' is done
+s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) && $count >= 0 ; $result' is done
 note as channels
   channel insert : coin
 end note
@@ -246,6 +246,7 @@ state "Run" as run {
 // promotionLocal is the item: its start post says nothing, so promotion
 // drops it with a warning.
 const promotionLocal = `@startuml item
+' CSDF-LANGUAGE go 2
 state "none" as itNone
 state "made" as itMade
 itMade : n ; n
