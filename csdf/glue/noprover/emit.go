@@ -1,6 +1,7 @@
 package noprover
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -25,7 +26,7 @@ func (g *Glue) emit(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, err := core.ReadDiagram(strings.NewReader(pyvalue.Dumps(diagram)))
+	d, err := readDiagram(diagram)
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
@@ -33,7 +34,50 @@ func (g *Glue) emit(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
-	files, err := proofmodel.Emit(d, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files)))
+	return filesAnswer(proofmodel.Emit(d, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
+}
+
+// obligation answers the theorem of the request's kind over the models of
+// its diagrams with the checks data (docs/PROOF_MODEL.md, Obligations) as
+// proofmodel.Obligation writes it; what Obligation refuses is an error
+// answered.
+func (g *Glue) obligation(r *pyvalue.Object) (*pyvalue.Object, error) {
+	kind, err := pyprotocol.Field(r, "kind")
+	if err != nil {
+		return nil, err
+	}
+	diagrams, err := pyprotocol.Field(r, "diagrams")
+	if err != nil {
+		return nil, err
+	}
+	data, err := pyprotocol.Field(r, "checks")
+	if err != nil {
+		return nil, err
+	}
+	k, ok := kind.(string)
+	list, isList := diagrams.(pyvalue.List)
+	if !ok || !isList {
+		return nil, fmt.Errorf("malformed request: %s", pyvalue.Dumps(r))
+	}
+	ds := make([]*core.Diagram, len(list))
+	for i, diagram := range list {
+		if ds[i], err = readDiagram(diagram); err != nil {
+			return pyvalue.Obj("error", err.Error()), nil
+		}
+	}
+	c, err := checks.ReadData(strings.NewReader(pyvalue.Dumps(data)))
+	if err != nil {
+		return pyvalue.Obj("error", err.Error()), nil
+	}
+	return filesAnswer(proofmodel.Obligation(proofmodel.Kind(k), ds, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
+}
+
+func readDiagram(diagram any) (*core.Diagram, error) {
+	return core.ReadDiagram(strings.NewReader(pyvalue.Dumps(diagram)))
+}
+
+// filesAnswer is the answer of files by name, or of the error err.
+func filesAnswer(files map[string]string, err error) (*pyvalue.Object, error) {
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
