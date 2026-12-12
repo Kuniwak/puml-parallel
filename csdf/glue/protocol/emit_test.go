@@ -1,6 +1,7 @@
 package protocol_test
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -106,5 +107,56 @@ func TestObligationAsksAProofGlueForTheFilesOfTheTheorem(t *testing.T) {
 				t.Errorf("files (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+// echoing is a fake glue providing provides that answers a request holding
+// want with a file, any other with an error.
+func echoing(provides, want string) *exec.Cmd {
+	return bmcgluetest.FakeThen(`{"language": "fake", "protocol": 3, "provides": [`+provides+`]}`,
+		`while read line; do case "$line" in *"$2"*) printf '%s\n' '{"files": {"ok": ""}}';; *) printf '%s\n' '{"error": "not sent"}';; esac; done`, want)
+}
+
+func TestEmitSendsTheTheoryItIsGivenAndNoneForNone(t *testing.T) {
+	tests := map[string]struct {
+		theory, want string
+	}{
+		"a theory": {"Csdf_Spec", `"theory":"Csdf_Spec"`},
+		"none":     {"", `"op":"emit"}`},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			c, err := protocol.Start(echoing(`"emit"`, tc.want))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+
+			// Execute
+			_, err = c.Emit([]byte(`{}`), []byte(`{}`), tc.theory)
+
+			// Verify
+			if err != nil {
+				t.Errorf("the request lacks %s: %v", tc.want, err)
+			}
+		})
+	}
+}
+
+func TestObligationSendsTheModeItIsGiven(t *testing.T) {
+	// Setup
+	c, err := protocol.Start(echoing(`"proof"`, `"mode":"stable-failure"`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Execute
+	_, err = c.Obligation(protocol.ObligationRequest{Kind: "refinement", Mode: "stable-failure", Diagrams: [][]byte{[]byte(`{}`), []byte(`{}`)}, Checks: []byte(`{}`)})
+
+	// Verify
+	if err != nil {
+		t.Errorf("the request lacks the mode: %v", err)
 	}
 }
