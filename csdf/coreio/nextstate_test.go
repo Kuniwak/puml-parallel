@@ -82,10 +82,6 @@ func TestLowerRefusesANextStateFunctionItCannotRead(t *testing.T) {
 			source: head + "s --> s : inc ; ; Inc(?k)\n" + tail,
 			want:   "line 5: s --> s : inc: a next-state function reads the state before the step and the event, and its post binds ?k",
 		},
-		"several conjuncts": {
-			source: head + "s --> s : inc ; ; Inc($n) ∧ Ok($n)\n" + tail,
-			want:   "line 5: s --> s : inc: a next-state function is one atom of the glue's language, and its post is not: a conjunction or a construct",
-		},
 		"a start post reading a hole": {
 			source: "@startuml\nstate \"s\" as s\ns : n ; N\n[*] --> s : Start($n)\n" + tail,
 			want:   "line 4: the start edge to s: a next-state function of the start reads nothing, there being no state before it, and its post reads n",

@@ -135,7 +135,7 @@ func (p *parser) clause() (Syntax, error) {
 			return Syntax{}, err
 		}
 		cs = append(cs, c)
-		if !p.hasPrefix(conjSep) {
+		if !p.hasPrefix(conjSep) || !p.step2 {
 			return Syntax{Conjuncts: cs}, nil
 		}
 		p.pos += len([]rune(conjSep))
@@ -381,7 +381,7 @@ func (p *parser) atom() (SynConjunct, error) {
 	var parts []SynPart
 	var text []rune
 	depth := 0
-	for !p.atEnd() && !p.hasPrefix(conjSep) && !(depth == 0 && p.closesBody()) {
+	for !p.atEnd() && !(p.step2 && p.hasPrefix(conjSep)) && !(depth == 0 && p.closesBody()) {
 		r := p.peek()
 		if p.body > 0 && r == '(' {
 			depth++
