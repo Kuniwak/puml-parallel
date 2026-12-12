@@ -15,8 +15,8 @@ answers; an atom written in either glue means the same.
 
 From the major release the Go glue is the command `csdfglue-go [DEFS.go...]`
 of the evaluator protocol, the checks module split into the checks data and
-functions of the definitions, and `csdfirbmc go` removed
-(docs/GLUE_PROTOCOL.md); the sections below describe the release before it.
+functions of the definitions, and `csdfirbmc go` removed;
+the sections below describe the release before it.
 The walk of `csdfirbmc go` is already removed (#515, step 1.8): a diagram
 is walked by the model `csdfiremit` emits (docs/GLUE_PROTOCOL.md, Emitted models), and `csdfirbmc go` answers `next` only.
 
@@ -732,7 +732,7 @@ status passed through: it answers what `csdfirbmc next` answers. Without
 `next` it is refused before it builds, with the exit status 2: the walk
 `csdfirbmc go DIAGRAM DEFS-DIR MODULE` ran is removed (#515, step 1.8);
 `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM
-checks.json`, then `go build` in DIR, builds the program that walks it It builds with the go command `-go` names,
+checks.json`, then `go build` in DIR, builds the program that walks it. It builds with the go command `-go` names,
 else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another.
 A compile error of an atom names where its edge was first drawn, as the
@@ -771,8 +771,7 @@ where Go keeps it since Go 1.24, older than the Go go.mod requires.
 
 From the major release csdfreplweb takes the glue by `-evaluator` alone
 and the page runs the animation driver the user builds with `GOOS=js
-GOARCH=wasm`, given by `-model-worker DIR`
-(docs/GLUE_PROTOCOL.md). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
+GOARCH=wasm`, given by `-model-worker DIR`. Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
 kept where `-go-cache` says, else where `csdfirbmc go` keeps its executables
 (`gluelaunch.GoCache`). Its page runs it in the Web Worker that runs the
 engine, its `wasm_exec.js` in a global of its own, so that its `Go` and

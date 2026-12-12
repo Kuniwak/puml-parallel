@@ -105,7 +105,7 @@ That syntax costs:
   composing tool writes, and readers meet them as if they were the
   author's.
 
-docs/GLUE_PROTOCOL.md said a glue handles atoms only. That was the
+The glue protocol once said a glue handles atoms only. That was the
 scope of the needs so far, not a principle: a glue is the point where the
 tools are extended to a language (P8), and it can as well spell the
 constructs the tools need.

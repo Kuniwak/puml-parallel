@@ -2,8 +2,7 @@ E2E adapter
 ===========
 
 Status: decided (2026-12-04).
-Not implemented: `csdfe2e` lands after the major release of
-docs/GLUE_PROTOCOL.md, as a minor release of its own (Implementation
+Not implemented: `csdfe2e` lands after the major release, as a minor release of its own (Implementation
 order). This is a design record.
 
 
@@ -177,6 +176,6 @@ silent.
 Implementation order
 --------------------
 
-1. The major release of docs/GLUE_PROTOCOL.md, which gives `-evaluator`.
+1. The major release, which gives `-evaluator`.
 2. `csdfe2e` with protocol 1, the case format and the output above, as a
    minor release.
