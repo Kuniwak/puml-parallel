@@ -51,9 +51,8 @@ Refer to docs/GLUE_PROTOCOL.md.
 
 Model
 -----
-A diagram's labelled transition system as a package of one language, written
-by a glue's `emit`: its parts, their errors and its identity, specified
-language-neutrally with a binding per language.
+A diagram's labelled transition system, specified language-neutrally; a
+glue's `emit` writes one binding of it.
 Refer to docs/MODEL.md.
 
 Driver
