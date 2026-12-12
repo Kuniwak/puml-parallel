@@ -19,16 +19,35 @@ Interface
 Parts of the model it reads
 ---------------------------
 
-Core, `edges` and `leaves`. It refuses a model whose `leaves` is none.
-Of the binding's operations on values it needs reading a literal of the
-glue's language back as a value, for a trace's events, and equality.
+The model (docs/MODEL.md), the output `edges` of the bounded model
+checker (docs/drivers/bmc.md, Outputs it reads), and its own output
+below. Of the binding's operations on values it needs reading a literal
+of the glue's language back as a value, for a trace's events, and
+equality.
+
+
+Outputs it reads
+----------------
+
+| Output | Definition |
+|---|---|
+| `leaves` | `leaves(s, e, v)`, the evaluation of the guard of the edge `e` out of the state `s`, taken or not, of the received value `v` (none when the edge receives none): one conjunct per conjunct of the guard, in order, each `not-evaluated` (as after a false one), `failed` (as one reading what is missing), or `evaluated` with a truth value per leaf of its truth structure as the `boundaries` request answers it (docs/GLUE_PROTOCOL.md, Boundaries), none of a leaf the guard does not evaluate |
+
+
+Errors
+------
+
+It exits 2 given an option it does not take (its usage), a model emitted
+without `edges` or `leaves`, naming the output, a trace it cannot read,
+naming it, a trace exceeding `--max-runs`, naming it, or an edge not out
+of the state; and when the model fails.
 
 
 Formats
 -------
 
 It reads the traces of the trace list LIST (`-` for standard input). A
-field of a trace's event is read as a literal of the model's glue
+value of a trace's event is read as a literal of the model's glue
 language, and a name as any value. It replays each trace over the model
 and prints a JSON line per trace, in order, `{"trace", "runs", "all",
 "some"}`, each item `{"edge", "conjunct", "leaf", "value"}`: `all` the

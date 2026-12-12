@@ -17,9 +17,19 @@ Interface
 Parts of the model it reads
 ---------------------------
 
-Core, and `edges` to tell the edges apart. Of the binding's operations
-on values it needs equality and hashing, to deduplicate states, and
-writing a value as a literal of the glue's language, for its traces.
+The model (docs/MODEL.md), and the outputs `sample` and `edges` of the
+bounded model checker (docs/drivers/bmc.md, Outputs it reads). Of the
+binding's operations on values it needs equality and hashing, to
+deduplicate states, and writing a value as a literal of the glue's
+language, for its traces.
+
+
+Errors
+------
+
+It exits 2 given an option it does not take (its usage), a model emitted
+without `sample` or `edges`, naming the output, or a DIR it cannot
+write; and when the model fails.
 
 
 Formats

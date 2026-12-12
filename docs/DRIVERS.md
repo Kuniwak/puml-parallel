@@ -3,7 +3,8 @@ Drivers
 
 A guideline for writing a driver, not a specification. A driver depends
 only on the model specification (docs/MODEL.md), through its language's
-binding; nothing here prescribes what a driver does. Each driver of this
+binding, and on the outputs of `emit` it reads beside the model, which
+its record specifies; nothing here prescribes what a driver does. Each driver of this
 repository records its own interface under docs/drivers/.
 
 
@@ -75,7 +76,7 @@ values it needs, and why. The interface, not the library
 function, is what a driver of another language implements to be called
 alike. It is written without regard to language: what depends on the
 model's language is stated as a rule of the language, never as a
-function of an implementation (a field of a trace is read as a literal
+function of an implementation (a value of a trace's event is read as a literal
 of the model's glue language, not by naming the function that reads it).
 
 A driver of this repository is recorded in docs/drivers/DRIVER.md:
@@ -96,6 +97,12 @@ Interface
 Parts of the model it reads
 ---------------------------
 
+Outputs it reads
+----------------
+
+Errors
+------
+
 Formats
 -------
 
@@ -109,10 +116,13 @@ Rationale
 Parts of the model it reads also names the operations on values the
 driver needs of the binding (docs/MODEL.md, Values, states and events).
 
-Every section but Further is required; one that has nothing to say says
+Outputs it reads defines each output of `emit` the driver reads beside
+the model, by the name `emit`'s `with` gives it, unless another driver's
+record defines it already; Errors lists the errors the driver gives.
+
+Every section but Outputs it reads and Further is required; one that has nothing to say says
 so ("None."). A Further section, as many as needed, each named by its
-topic, holds what fits no other section, such as a dump's format and
-resumption; it comes after Formats and before Rationale.
+topic, holds what fits no other section; it comes after Formats and before Rationale.
 
 
 Recommendations
@@ -191,30 +201,5 @@ other. One claiming the bounded model checker's interface
 
 - the options of the bounded model checker, with their names, values and
   refusals, exit 2 for one it does not take;
-- csdfirbmc's JSON report on standard output and its exit status;
-- the dump, in its encoding, its identity and runtime warned of as the
-  record says, and annexes written unread;
-- SIGINT and SIGTERM stopping it at the boundary of a batch with the
-  report, and with `--checkpoint` the dump; where the language or its
-  platform cannot catch a signal, `--checkpoint-every` alone, said in
-  its usage.
+- csdfirbmc's JSON report on standard output and its exit status.
 
-What each language has of these libraries is in Appendix A. A driver in
-SML may catch signals by Poly/ML's `Signal.signal`.
-
-
-Appendix A. Libraries of a prover's language
---------------------------------------------
-
-What each language has of these, as far as checked on 2026-12-07;
-"unverified" marks an entry not confirmed against the library's own
-documentation:
-
-| Need | Lean 4 | Isabelle/ML, SML | OCaml | Haskell |
-|---|---|---|---|---|
-| JSON | `Lean.Json` in core | Isabelle's `JSON` of Pure, inside Isabelle only (unverified); SML/NJ Library JSON (unverified) | Yojson | aeson |
-| MessagePack | ln-messagepack, third party, decoding of floats unsupported, not on Reservoir | ML-MessagePack (tkob/mlmsgpack), tested on MLton, MLKit, Poly/ML, SML# | msgpck | msgpack (Hackage) |
-| Protocol Buffers | none found | none found | ocaml-protoc (unverified) | proto-lens (unverified) |
-| gzip, for compressed JSON | none found | none found | camlzip, decompress (unverified) | zlib (unverified) |
-| Signals | `Std.Internal.IO.Async.Signal` (internal, may change) | Poly/ML `Signal.signal` (SIGINT, SIGTERM; untested under `isabelle ML_process`); none in the Basis | `Sys.signal` (standard library) | `System.Posix.Signals` of `unix` (not on Windows) |
-| Standard streams, processes | `IO.getStdin`, `IO.Process` | Basis `TextIO`; Isabelle/ML runs in Isabelle's process | standard library | `base`, `process` |

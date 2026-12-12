@@ -14,20 +14,44 @@ Interface
 |---|---|---|---|---|
 | main, standard streams | the built model's main, `-h` | csdfirbmc's JSON report on stdout | 0 nothing found, 1 a deadlock or a broken invariant, 2 could not explore | the conformance suite: a report expected per case |
 
-A precondition error of the model (docs/MODEL.md, Preconditions) stops
-the exploration with exit 2, naming the edge's line, the hint, the key
-and the state, with the trace to the state.
-
 
 Parts of the model it reads
 ---------------------------
 
-Every part of core and checked, `edges` for a finding's source line and
-`--stats`, `removed` for the report, `independent` for `--por`,
-`symmetric` for `--symmetry`, and `counting` for `--stats`. Of the
-binding's operations on values it needs equality and hashing, to
-deduplicate states, and writing a value as a literal of the glue's
-language, for its report.
+The model (docs/MODEL.md) and the outputs below. Of the binding's
+operations on values it needs equality and hashing, to deduplicate
+states, and writing a value as a literal of the glue's language, for its
+report.
+
+
+Outputs it reads
+----------------
+
+Each is emitted when `emit`'s `with` names it (docs/GLUE_PROTOCOL.md,
+Emitted models).
+
+| Output | Definition | Read for |
+|---|---|---|
+| `sample` | `sample(T) ⊆ values(T)`, finite: the values of the type `T` the exploration draws, as `TYPES` gives them; `inputs` is read within it | every exploration |
+| `broken` | `broken(s)`, the names of the invariants of the checks data broken at the state `s`, in the order of the checks data | every exploration |
+| `witness` | `witness(s)`, of a state with no step within the sample, the first step a received value outside the sample enables; none when none does | telling a sample's bound from a deadlock |
+| `edges` | per edge index, the control state it leaves, its channel and the form of its event, and the file and line it was drawn at, those of its local edge for an edge read from an `!include` | a finding's source line and `--stats` |
+| `removed` | per pass over the diagram (`csdfirbmcshrink -cone`), the variables it removed | the report |
+| `independent` | the maps whose instances move independently in each control state, with the edges that move one and the received value naming the instance, as `csdfirbmcshrink -por` annotates the diagram | `--por` |
+| `symmetric` | the representative of the renamings of a state by the IDs of the types `SYMMETRIC` declares, as `csdfirbmcshrink -symmetry` annotates the diagram | `--symmetry` |
+| `counting` | the model counting what each edge takes as it is asked (each value tried and offered to the guard, the conjuncts evaluated, the guard held, each state after the step checked), and what it counted | `--stats` |
+
+A `SYMMETRIC` declaration is the user's assertion; a wrong one makes
+`--symmetry` unsound, and `csdflint -checks` judges it.
+
+
+Errors
+------
+
+It exits 2, never exploring, given an option it does not take (its
+usage), `--por`, `--symmetry` or `--stats` of a model emitted without the
+output each reads, naming the output; and with the trace so far when the
+model fails.
 
 
 Formats
@@ -35,15 +59,6 @@ Formats
 
 Its report is csdfirbmc's JSON report, on standard output, and its exit
 status csdfirbmc's.
-
-
-Further: Lint
--------------
-
-A lint of the state space reads core and does not explore: the product
-of the sizes of the values of the variables' types bounds the states. A
-lint that explores is a driver of a traversal, a visitor and a folder
-(docs/DRIVERS.md, Traversal, visitors and folders), as this one is.
 
 
 Rationale
