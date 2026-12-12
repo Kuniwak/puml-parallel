@@ -23,7 +23,7 @@ Parts of the model it reads
 Of both models: core, and `broken`. Of the proof model, read as a
 remote model: `inputs` and `values`, each of which may answer
 `unbounded`. Of the binding's operations on values
-(docs/models/README.md, Values, states and events) it needs equality and hashing,
+(docs/MODEL.md, Values, states and events) it needs equality and hashing,
 to compare the models' states and deduplicate them, and writing a value
 as a literal of the glue's language, for its report.
 
@@ -125,4 +125,4 @@ sample, so (b) checks the program model's steps against all the proof
 model admits, falling back to the sample only one channel or edge at a
 time. Maintainability: once the differential test compares models, no
 tool asks a glue to evaluate one clause at a time over the protocol
-(docs/glues/README.md, Emitted models).
+(docs/GLUE_PROTOCOL.md, Emitted models).

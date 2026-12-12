@@ -10,7 +10,7 @@ import (
 
 // The identifiers a formula's symbols become in a prover. Each category has a
 // prefix of its own under csdf_, the prefix of every name of the skeleton, so
-// that no name a user's definitions give meets one (docs/glues/README.md,
+// that no name a user's definitions give meets one (docs/GLUE_PROTOCOL.md,
 // Proof definitions); no prefix begins another, and none meets the vocabulary
 // a back end declares itself (step, init, reachable, St_, assume_); the name
 // after it is Mangled, which is injective, so no two symbols meet.

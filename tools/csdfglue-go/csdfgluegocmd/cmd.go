@@ -1,5 +1,5 @@
 // Package csdfgluegocmd is the command csdfglue-go, the glue of atoms
-// written in Go (csdf/glue/golang, docs/glues/README.md).
+// written in Go (csdf/glue/golang, docs/GLUE_PROTOCOL.md).
 package csdfgluegocmd
 
 import (
@@ -49,7 +49,7 @@ answers their evaluation by the program built, built again of every atom
 asked before when it is asked of a new one. DEFS that do not compile are
 refused with exit 2 before hello is answered.
 
-It answers emit (docs/glues/README.md, Emitted models) by the files of a
+It answers emit (docs/GLUE_PROTOCOL.md, Emitted models) by the files of a
 Go module: the diagram's model, compiled of its atoms, DEFS and the checks
 data, explored by the Go driver, which takes csdfirbmc's --max-states and
 --jobs and prints csdfirbmc's JSON report, and refuses with exit 2 every

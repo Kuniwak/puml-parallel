@@ -2,7 +2,7 @@ Natural-language glues
 ======================
 
 Implementation notes: how the glues of natural language, csdfglue-ja and
-csdfglue-en, meet the glue protocol (docs/glues/README.md). The protocol
+csdfglue-en, meet the glue protocol (docs/GLUE_PROTOCOL.md). The protocol
 decides; this file describes the code.
 
 

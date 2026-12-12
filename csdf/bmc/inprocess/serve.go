@@ -38,7 +38,7 @@ type Served interface {
 // apply, ghosts and invariants, answered {"results": ...}, and checks,
 // answered summary, what the checks module the evaluator was built of
 // gives (the answer to checks carrying the checks data,
-// docs/glues/README.md). It answers {"error": MESSAGE} when side cannot
+// docs/GLUE_PROTOCOL.md). It answers {"error": MESSAGE} when side cannot
 // answer or the request is none of these; the error it gives is of reading
 // in or writing out.
 func Serve(in io.Reader, out io.Writer, side Served, summary checks.Summary) error {

@@ -1,7 +1,7 @@
 Glue capabilities
 =================
 
-The services part of the glue protocol (docs/glues/README.md),
+The services part of the glue protocol (docs/GLUE_PROTOCOL.md),
 normative as the protocol is.
 
 A glue gives the meaning of the atoms of one clause language
@@ -13,7 +13,7 @@ conjunction `and` among them) themselves; a glue spells and recognises the const
 
 The requests below extend the evaluator protocol 3: one JSON request
 per line, one JSON answer per line, ATOM as there and VALUE as
-docs/glues/README.md, Values, writes it, any request answerable with {"error": MESSAGE}.
+docs/GLUE_PROTOCOL.md, Values, writes it, any request answerable with {"error": MESSAGE}.
 
 
 Services
@@ -24,7 +24,7 @@ Services
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
 | `proof` | `define`, `defs` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
 | `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
-| `emit` | `emit`, with `--aot LANG` of a glue of natural language (docs/glues/README.md, Emitted models) | Go, Python; Japanese and English |
+| `emit` | `emit`, with `--aot LANG` of a glue of natural language (docs/GLUE_PROTOCOL.md, Emitted models) | Go, Python; Japanese and English |
 
 Transitional: `evaluation` is removed once Python's `emit` is compiled,
 as then no tool asks a glue to evaluate (docs/drivers/difftest.md). The glues of natural language evaluate no request,
@@ -43,7 +43,7 @@ A glue declares the services it provides in the answer to hello:
 `language` is the clause language whose atoms the glue reads, spelled in
 lowercase: `"python"`, `"go"`, `"isabelle"`, `"lean"`; from the major
 release a word matching `[a-z0-9][a-z0-9-]*`, which names the glue's
-default command `csdfglue-LANG` (docs/glues/README.md, Default glues).
+default command `csdfglue-LANG` (docs/GLUE_PROTOCOL.md, Default glues).
 `provides` absent means `["evaluation"]`. `markers` is the version of
 the marker spellings a glue providing `rendering` renders, and `reads`
 the versions it lifts, `markers` among them; both are required with
@@ -238,7 +238,7 @@ uninterpreted constant under a `TODO(csdf)` marker, and define the type of
 values (`val` in Isabelle, `Val` in Lean). A proof glue fills those
 constants. This is today's contract of the `define` request for the
 obligation tools' skeleton, which #512 and #529 remove: `val` is not part
-of the glue contract (docs/glues/README.md, Proof definitions).
+of the glue contract (docs/GLUE_PROTOCOL.md, Proof definitions).
 
 ```
 {"op": "define", "target": LANGUAGE,
@@ -305,9 +305,9 @@ in the prover's language; of a function with its call, the function of
 that name applied to `params`; and of a type with `null`. It answers
 `defs` with DEFS verbatim, a theory or module of its own under its base
 name, `{}` when it has none (none given,
-docs/glues/README.md, Definitions); the skeleton imports
+docs/GLUE_PROTOCOL.md, Definitions); the skeleton imports
 it, and it imports the base theory of the value type and the builtins
-(docs/glues/README.md, Proof definitions). csdfglue-isabelle answers no `lint`,
+(docs/GLUE_PROTOCOL.md, Proof definitions). csdfglue-isabelle answers no `lint`,
 though a marker it lifts has to parse as a term of Isabelle; csdfglue-lean answers `lint` by parsing an atom as a term of
 Lean under the syntax DEFS declares, not of the modules it imports,
 without elaborating it. To run none of the code of DEFS, it elaborates
@@ -400,5 +400,5 @@ in `supports`: an obligation tool given a proof glue asks it once before
 writing anything, and refuses a glue that answers it with an error, exit
 status 2. A proof glue answering `prelude` and not `defs` breaks, and a
 DEFS with no header is not a theory, so `defs` lands in the major
-release (docs/glues/README.md, Proof definitions); the other requests
+release (docs/GLUE_PROTOCOL.md, Proof definitions); the other requests
 here land in minor releases.

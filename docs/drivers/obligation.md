@@ -15,7 +15,7 @@ To be decided with its implementation (#693).
 Parts of the model it reads
 ---------------------------
 
-The emitted theory `Csdf_Diagram`, `Init` and `T` (docs/models/README.md,
+The emitted theory `Csdf_Diagram`, `Init` and `T` (docs/MODEL.md,
 Language bindings, Isabelle and Lean). It generates the uniform state
 type a proof needs (#512).
 
@@ -36,4 +36,4 @@ Rationale
 ---------
 
 Consistency: as every driver, it owns its entry point and build step
-(docs/drivers/README.md, What a driver is).
+(docs/DRIVERS.md, What a driver is).

@@ -2,18 +2,18 @@ Python model
 ============
 
 Implementation notes: how the Python code meets the model specification
-(docs/models/README.md), the driver guideline (docs/drivers/README.md) and `emit`'s
-obligations (docs/glues/README.md, Emitted models). The specifications
+(docs/MODEL.md), the driver guideline (docs/DRIVERS.md) and `emit`'s
+obligations (docs/GLUE_PROTOCOL.md, Emitted models). The specifications
 decide; this file describes the code.
 
 csdfglue-python has no `emit` yet: its emit, its binding `csdfbmc.model`
-(docs/models/README.md, Language bindings, Python) and its drivers are planned
+(docs/MODEL.md, Language bindings, Python) and its drivers are planned
 (#515, 6.1). Until then csdfirbmc walks a Python diagram over the
 protocol, and its checkpoint is a pickle, replaced by the dump
 (docs/drivers/bmc.md, Further: Dumps and resumption).
 
 **Values.** The operations on values the drivers need
-(docs/models/README.md, Values, states and events) are named when the
+(docs/MODEL.md, Values, states and events) are named when the
 Python binding is built (#515, 6.1).
 
 **TypeValues.** The name the generator puts in the scope of the
@@ -52,7 +52,7 @@ token. A dump is read and written by `csdfbmc.dump`, its runtime
 Types in DEFS
 -------------
 
-The helpers of csdfbmc.values build a DOMAIN (docs/glues/README.md,
+The helpers of csdfbmc.values build a DOMAIN (docs/GLUE_PROTOCOL.md,
 Types in DEFS):
 
 | DOMAIN | Python |

@@ -3,7 +3,7 @@ E2E adapter
 
 Status: decided (2026-12-04).
 Not implemented: `csdfe2e` lands after the major release of
-docs/glues/README.md, as a minor release of its own (Implementation
+docs/GLUE_PROTOCOL.md, as a minor release of its own (Implementation
 order). This is a design record.
 
 
@@ -38,10 +38,10 @@ Decision
   a mock) is the adapter's.
 
 The tool evaluates the diagram's guards and posts through the glues given
-by `-evaluator LANG=CMD`, as every tool does (docs/glues/README.md).
+by `-evaluator LANG=CMD`, as every tool does (docs/GLUE_PROTOCOL.md).
 
 From the major release the guards and posts are evaluated by
-the model emitted of the diagram (docs/models/README.md), its core (initial states and
+the model emitted of the diagram (docs/MODEL.md), its core (initial states and
 transitioner), not through a glue of `evaluation`; csdftracechk shares
 the computation.
 
@@ -137,7 +137,7 @@ cannot be made finite is refused with exit 2, never approximated. The
 second offer fails only when the implementation performs a forbidden
 event, since a stable diagram may refuse it; catching such an event is
 its purpose. Cases are written by hand or come from any generator, such
-as a glue's `boundaries` request (docs/glues/README.md).
+as a glue's `boundaries` request (docs/GLUE_PROTOCOL.md).
 
 ### Output
 
@@ -177,6 +177,6 @@ silent.
 Implementation order
 --------------------
 
-1. The major release of docs/glues/README.md, which gives `-evaluator`.
+1. The major release of docs/GLUE_PROTOCOL.md, which gives `-evaluator`.
 2. `csdfe2e` with protocol 1, the case format and the output above, as a
    minor release.

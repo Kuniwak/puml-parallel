@@ -11,7 +11,7 @@ import (
 // DefineTypes is the definer defining the predicate of each type of types
 // as holding of exactly its values, each the canonical text of a literal,
 // and asking other of every other constant and of DEFS: the types of
-// the checks data (docs/glues/README.md, Checks data and checks code).
+// the checks data (docs/GLUE_PROTOCOL.md, Checks data and checks code).
 func DefineTypes(types map[string][]string, other Definer) Definer {
 	return typesDefiner{types: types, other: other}
 }

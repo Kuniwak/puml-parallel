@@ -20,7 +20,7 @@ Parts of the model it reads
 
 Every part a message asks: core and checked, `edges`, `removed` and
 `identity`. Of the binding's operations on values it needs reading and
-writing a value as VALUE (docs/glues/README.md, Values) and writing one
+writing a value as VALUE (docs/GLUE_PROTOCOL.md, Values) and writing one
 as a literal of the glue's language.
 
 
@@ -52,7 +52,7 @@ of a worker, alike over every transport, each request carrying an
 {"id": N, "op": "cancel", "of": M}             -> M answers {"id": M, "error": "cancelled", "code": "cancelled"}
 ```
 
-- VALUE is a value as the glue protocol writes it (docs/glues/README.md,
+- VALUE is a value as the glue protocol writes it (docs/GLUE_PROTOCOL.md,
   Values); STATE is `[CONTROL, VALUE, ...]`, the control state, the
   variables and the ghosts in the order of the schema; LABELLED is
   `{"edge": INDEX, "event": EVENT, "value": VALUE, "next": STATE}`,
@@ -66,7 +66,7 @@ of a worker, alike over every transport, each request carrying an
   each channel and edge named, the values given, and the model's own of
   the others, so the model is given no source missing.
 - A request that fails is answered with the error the part gave
-  (docs/models/README.md, The parts), its kind as `code`:
+  (docs/MODEL.md, The parts), its kind as `code`:
 
   ```
   {"id": N, "error": MESSAGE, "code": "failed"}

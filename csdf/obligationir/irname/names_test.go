@@ -62,7 +62,7 @@ func TestTheIdentifiersOfTwoKindsNeverMeet(t *testing.T) {
 
 // TestTheSkeletonsNamesAreUnderTheCsdfPrefix holds every name of the
 // skeleton to the prefix csdf_, so that no name a user's definitions give
-// meets one (docs/glues/README.md, Proof definitions).
+// meets one (docs/GLUE_PROTOCOL.md, Proof definitions).
 func TestTheSkeletonsNamesAreUnderTheCsdfPrefix(t *testing.T) {
 	testCases := map[string]struct {
 		Name func(string) string

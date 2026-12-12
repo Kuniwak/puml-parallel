@@ -18,7 +18,7 @@ Parts of the model it reads
 ---------------------------
 
 Core, and `edges` to tell the edges apart. Of the binding's operations
-on values (docs/models/README.md, Values, states and events) it needs equality and hashing,
+on values (docs/MODEL.md, Values, states and events) it needs equality and hashing,
 to deduplicate states, and writing a value as a literal of the glue's
 language, for its traces.
 
@@ -45,6 +45,6 @@ Rationale
 
 Maintainability: it reuses the bounded model checker's breadth-first
 traversal with its own visitor, the edges a state takes, and its own
-folder, the first trace to each edge and end (docs/drivers/README.md,
+folder, the first trace to each edge and end (docs/DRIVERS.md,
 Traversal, visitors and folders), so it adds no traversal of its own.
 Breadth first, each trace is a shortest one.

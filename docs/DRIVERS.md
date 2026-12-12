@@ -2,7 +2,7 @@ Drivers
 =======
 
 A guideline for writing a driver, not a specification. A driver depends
-only on the model specification (docs/models/README.md), through its language's
+only on the model specification (docs/MODEL.md), through its language's
 binding; nothing here prescribes what a driver does. Each driver of this
 repository records its own interface under docs/drivers/.
 
@@ -49,7 +49,7 @@ would keep the process, and so its caches, across requests, which one
 batch over the standard streams does not. A driver in a page
 communicates by WebAssembly, as the animation does in a Web Worker.
 
-**Entry points.** `emit` writes only the model (docs/glues/README.md,
+**Entry points.** `emit` writes only the model (docs/GLUE_PROTOCOL.md,
 Emitted models). Whether a driver needs a main, a WebAssembly export or
 a server is the driver's own business: it provides its entry point and,
 where its language needs one, its own build step taking the model, such
@@ -121,7 +121,7 @@ Rationale
 ```
 
 Parts of the model it reads also names the operations on values the
-driver needs of the binding (docs/models/README.md, Values, states and events).
+driver needs of the binding (docs/MODEL.md, Values, states and events).
 
 Every section but Further is required; one that has nothing to say says
 so ("None."). A Further section, as many as needed, each named by its

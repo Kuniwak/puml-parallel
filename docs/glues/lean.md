@@ -2,7 +2,7 @@ Lean glue
 =========
 
 Implementation notes: how the Lean glue, csdfglue-lean, meets the glue
-protocol (docs/glues/README.md). The protocol decides; this file
+protocol (docs/GLUE_PROTOCOL.md). The protocol decides; this file
 describes the code.
 
 

@@ -1,5 +1,5 @@
 """Every example whose checks module is split into checks data and DEFS
-walks to the same results with either (docs/glues/README.md, Checks data
+walks to the same results with either (docs/GLUE_PROTOCOL.md, Checks data
 and checks code)."""
 import io
 import os

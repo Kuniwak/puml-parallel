@@ -64,7 +64,7 @@ func (p place) errorf(format string, args ...any) error {
 }
 
 // awaitsApply is the step the shapes of next-state functions are written
-// by (docs/glues/README.md, Emitted models, The IR read): the IR of #531 gives them, but
+// by (docs/GLUE_PROTOCOL.md, Emitted models, The IR read): the IR of #531 gives them, but
 // neither the walk nor the code written evaluates apply until S4 of #512.
 const awaitsApply = "S4 of #512 (evaluating apply)"
 

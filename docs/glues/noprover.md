@@ -2,7 +2,7 @@ Proof glues without a prover
 ============================
 
 Implementation notes: how csdfglue-isabelle-noprover and csdfglue-lean-
-noprover meet the glue protocol (docs/glues/README.md). The protocol
+noprover meet the glue protocol (docs/GLUE_PROTOCOL.md). The protocol
 decides; this file describes the code.
 
 

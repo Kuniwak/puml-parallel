@@ -10,7 +10,7 @@ import (
 )
 
 // ReadChecksData reads the checks data of the file at path
-// (docs/glues/README.md, Checks data and checks code), told from a checks
+// (docs/GLUE_PROTOCOL.md, Checks data and checks code), told from a checks
 // module by its content as a diagram's JSON is from its text
 // (coreio.LooksLikeJSON); a checks module, which only csdfirbmc reads, is
 // refused.

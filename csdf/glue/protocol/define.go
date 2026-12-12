@@ -52,7 +52,7 @@ func (c *Client) Define(r DefineRequest) (*string, error) {
 }
 
 // Defs returns the files of a proof glue's DEFS by their names, each a
-// theory or a module the skeleton imports (docs/glues/README.md, Proof
+// theory or a module the skeleton imports (docs/GLUE_PROTOCOL.md, Proof
 // definitions): none without DEFS. An error is a glue that answered with
 // one, or did not answer.
 func (c *Client) Defs() (map[string]string, error) {

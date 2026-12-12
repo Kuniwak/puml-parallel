@@ -1,5 +1,5 @@
 // Package nlgluecmd is the commands csdfglue-ja and csdfglue-en, the
-// natural-language glues (csdf/glue/nl, docs/glues/README.md).
+// natural-language glues (csdf/glue/nl, docs/GLUE_PROTOCOL.md).
 package nlgluecmd
 
 import (

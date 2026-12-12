@@ -331,7 +331,7 @@ of TYPES, as the checker enumerates them today (its samples, where TYPES
 gives a sample): `TypeValues("T")` for the Go glue and `type_values("T")` for the Python
 glue. Today they live in csdf/bmc/spec and csdfbmc/values.py, reading a
 table of the process; the target is a generated package (Go) or module
-(Python) of types in an emitted model (docs/glues/README.md, Emitted
+(Python) of types in an emitted model (docs/GLUE_PROTOCOL.md, Emitted
 models, where how the definitions reach it is an open question). It is a function of the glue's
 language, usable inside next-state functions and input functions, not a builtin of
 CSDF. TYPES stays the one source of the values of a type: the range of a
@@ -342,7 +342,7 @@ next-state function that leaves `z` free over `T` returns one state per value of
 
 The helper reads the TYPES of the checks data the glue compiled, or, when
 it evaluates over the protocol, today, as the `checks` request gives it
-(open, docs/glues/README.md, Emitted models). In
+(open, docs/GLUE_PROTOCOL.md, Emitted models). In
 both glues it raises, as Python names the kinds:
 
 | case | kind |

@@ -75,7 +75,7 @@ The checks data, a JSON object (told from a checks module by its content,
 as a diagram's JSON is from its text, not by its name), names the types,
 the symmetric types, the ghosts, the invariants and the environment, each
 function it names given by the DEFS of the glue and asked of it with the
-checks request (docs/glues/README.md, Checks data and checks code): a
+checks request (docs/GLUE_PROTOCOL.md, Checks data and checks code): a
 type by the function giving its values, a ghost's initial value by the
 function giving it:
 

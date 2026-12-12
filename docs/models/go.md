@@ -2,15 +2,15 @@ Go model
 ========
 
 Implementation notes: how the Go code meets the model specification
-(docs/models/README.md), the driver guideline (docs/drivers/README.md) and `emit`'s
-obligations (docs/glues/README.md, Emitted models). The specifications
+(docs/MODEL.md), the driver guideline (docs/DRIVERS.md) and `emit`'s
+obligations (docs/GLUE_PROTOCOL.md, Emitted models). The specifications
 decide; this file describes the code.
 
 
 The binding
 -----------
 
-csdf/bmc/model is the Go binding (docs/models/README.md, Language bindings, Go).
+csdf/bmc/model is the Go binding (docs/MODEL.md, Language bindings, Go).
 Not yet in it: `Inputs` and `Inputter` giving one value per event
 (#700), which today give a tuple of the received fields per input
 (`[][]*value.Value`); `PreconditionError` (#515, 3.1), the place an edge was drawn
@@ -22,7 +22,7 @@ is planned with the model just in time (#515, 4.2).
 Values
 ------
 
-The operations on values the drivers need (docs/models/README.md,
+The operations on values the drivers need (docs/MODEL.md,
 Values, states and events) are those of csdf/bmc/value:
 
 | Operation | Go |
@@ -31,7 +31,7 @@ Values, states and events) are those of csdf/bmc/value:
 | hashing | `(*value.Value).Hash`, `value.State.Hash` |
 | writing a Go literal | `value.GoLiteral` |
 | reading a Go literal back | `value.ParseGoLiteral` |
-| reading and writing VALUE (docs/glues/README.md, Values) | `value.FromWire`, `value.ToWire` |
+| reading and writing VALUE (docs/GLUE_PROTOCOL.md, Values) | `value.FromWire`, `value.ToWire` |
 
 
 Emit
@@ -128,7 +128,7 @@ takes every checks module as written, and the Go checks module is
 replaced by the checks data, so a constraint on its layout would be one
 on a form that goes.
 
-`csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused (docs/glues/README.md,
+`csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused (docs/GLUE_PROTOCOL.md,
 Migration). `csdfirbmc go next` and the WebAssembly of `gocheck.Host`
 stay until the animation replaces them (#515, 3.1 and 3.2). The
 conformance suite takes its expected reports from the emitted models.
@@ -254,7 +254,7 @@ Types in DEFS
 -------------
 
 The helpers of package csdf/bmc/checks build a DOMAIN
-(docs/glues/README.md, Types in DEFS; docs/glues/go.md, TYPES):
+(docs/GLUE_PROTOCOL.md, Types in DEFS; docs/glues/go.md, TYPES):
 
 | DOMAIN | Go |
 | --- | --- |

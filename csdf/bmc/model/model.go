@@ -1,5 +1,5 @@
 // Package model is the state-transition model of a diagram as a driver
-// reads it (docs/glues/README.md, Emitted models): the labelled
+// reads it (docs/GLUE_PROTOCOL.md, Emitted models): the labelled
 // transition system of the diagram given as three parts, its initial
 // states, its transitioner and its inputter, and the further parts, each
 // of which every model gives, empty when it has nothing of it. Go
@@ -70,7 +70,7 @@ type Model interface {
 	Checked
 	Labels
 	// Identity names what the model is made of, so that a dump is taken
-	// up only by its model (docs/models/README.md, Identity).
+	// up only by its model (docs/MODEL.md, Identity).
 	Identity() string
 }
 

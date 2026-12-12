@@ -19,7 +19,7 @@ func ValidLanguage(language string) error {
 }
 
 // Lines are the command lines of glues by their language, as the words
-// LANG=CMD of -evaluator and -prover give them (docs/glues/README.md,
+// LANG=CMD of -evaluator and -prover give them (docs/GLUE_PROTOCOL.md,
 // Naming a glue).
 type Lines map[string]string
 

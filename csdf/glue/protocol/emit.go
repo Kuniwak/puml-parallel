@@ -8,7 +8,7 @@ import (
 )
 
 // Emit asks the glue for the files of the model of diagram, as csdfpromote
-// -format json prints it, with the checks data checks (docs/glues/README.md,
+// -format json prints it, with the checks data checks (docs/GLUE_PROTOCOL.md,
 // Emitted models): each by its slash-separated path inside the model's
 // directory, another path refused. A glue not providing
 // emit is refused before it is asked; an error is a glue that answered with

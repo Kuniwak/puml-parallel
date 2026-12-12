@@ -21,7 +21,7 @@ func DeclareCheckerOptions(flags *flag.FlagSet, checker *bmc.Checker) {
 // DeclareChecksOptions declares -checks on flags, the checks csdfirbmc
 // reads besides a glue.
 func DeclareChecksOptions(flags *flag.FlagSet, checks *string) {
-	flags.StringVar(checks, "checks", "", "the checks csdfirbmc reads: checks data (checks.json, docs/glues/README.md), told from a checks module (TYPES, GHOSTS, INVARIANTS) by its content; with a glue, the value prompt suggests the values the clauses admit")
+	flags.StringVar(checks, "checks", "", "the checks csdfirbmc reads: checks data (checks.json, docs/GLUE_PROTOCOL.md), told from a checks module (TYPES, GHOSTS, INVARIANTS) by its content; with a glue, the value prompt suggests the values the clauses admit")
 }
 
 // ErrChecksNeedGlue refuses checks given to a page with no glue module,

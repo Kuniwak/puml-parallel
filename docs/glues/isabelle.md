@@ -2,7 +2,7 @@ Isabelle glue
 =============
 
 Implementation notes: how the Isabelle glue, csdfglue-isabelle, meets
-the glue protocol (docs/glues/README.md). The protocol decides; this
+the glue protocol (docs/GLUE_PROTOCOL.md). The protocol decides; this
 file describes the code.
 
 

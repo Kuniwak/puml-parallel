@@ -4,7 +4,7 @@ Bounded model checker
 Explores the states a model reaches breadth first, within a bound, and
 reports the deadlocks and the broken invariants it finds, each with its
 shortest trace, as csdfirbmc does. It claims csdfirbmc's report
-interface (docs/drivers/README.md, Recommendations).
+interface (docs/DRIVERS.md, Recommendations).
 
 
 Interface
@@ -18,11 +18,11 @@ Interface
 Parts of the model it reads
 ---------------------------
 
-It reads every part of core and checked (docs/models/README.md), `edges` for a
+It reads every part of core and checked (docs/MODEL.md), `edges` for a
 finding's source line and `--stats`, `removed` for the report,
 `independent` for `--por`, `symmetric` for `--symmetry`, `counting` for
 `--stats`, and `identity` for a dump. Of the binding's operations on
-values (docs/models/README.md, Values, states and events) it needs equality and hashing, to
+values (docs/MODEL.md, Values, states and events) it needs equality and hashing, to
 deduplicate states, and writing a value as a literal of the glue's
 language, for its report, and writing and reading a value of a dump.
 
@@ -59,7 +59,7 @@ option and says which.
 - `--witness DIR` is the witness search's (docs/drivers/witness.md), and
   `--guard-traces` the guard judge's (docs/drivers/guard-judge.md).
 
-A precondition error of the model (docs/models/README.md, Preconditions) stops
+A precondition error of the model (docs/MODEL.md, Preconditions) stops
 the exploration with exit 2, naming the edge's line, the hint, the key
 and the state, with the trace to the state.
 
@@ -108,7 +108,7 @@ A dump holds
   time a dump is written, written and never read by the driver.
 
 A dump is MessagePack, alike in every language, as every language a
-driver may be written in has a library of it (docs/drivers/README.md,
+driver may be written in has a library of it (docs/DRIVERS.md,
 Appendix A. Libraries of a prover's language); it runs no code when
 read. A dump holds no float: a value that is
 one is held as the bits of its IEEE 754 binary64 in an integer, as
@@ -131,7 +131,7 @@ with a warning on standard error naming the two runtimes: a runtime
 changes no option of the traversal.
 
 **A model just in time.** Its answers go round the dump through the
-entry point that constructs the model (docs/models/README.md, The oracle), not
+entry point that constructs the model (docs/MODEL.md, The oracle), not
 the driver:
 
 1. With `--resume FILE`, the entry point reads FILE before it
@@ -177,7 +177,7 @@ Further: Lint
 A lint of the state space reads core and does not explore: the product
 of the sizes of the values of the variables' types bounds the states. A
 lint that explores is a driver of a traversal, a visitor and a folder
-(docs/drivers/README.md, Traversal, visitors and folders), as this one is.
+(docs/DRIVERS.md, Traversal, visitors and folders), as this one is.
 
 
 Rationale

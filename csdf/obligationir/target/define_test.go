@@ -226,7 +226,7 @@ var errFailed = errors.New("the definer failed")
 
 // TestCompileWritesTheBaseTheoryDEFSAndTheObligationImportingThem holds a
 // prover's skeleton to its three theories, or modules, and the file
-// building them (docs/glues/README.md, Proof definitions): the base
+// building them (docs/GLUE_PROTOCOL.md, Proof definitions): the base
 // theory holds the value type and the builtins of maps, the same for
 // every diagram; DEFS is written verbatim; the obligation imports both and
 // declares neither the value type nor the builtins of maps.

@@ -12,7 +12,7 @@ import (
 
 // GlueRawOptions are the glue options as the flags hold them: every glue
 // is named by -evaluator, the Go glue csdfglue-go and the Python glue
-// csdfglue-python as any other (docs/glues/README.md, Naming a glue).
+// csdfglue-python as any other (docs/GLUE_PROTOCOL.md, Naming a glue).
 type GlueRawOptions struct {
 	Glues gluelaunch.GivenGlues
 }

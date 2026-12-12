@@ -18,8 +18,8 @@ Parts of the model it reads
 
 Core and checked, `edges` and `removed`, which `hello` answers, and
 `identity`; it builds the sources itself (Formats). Of the binding's
-operations on values (docs/models/README.md, Values, states and events)
-it needs reading and writing a value as VALUE (docs/glues/README.md,
+operations on values (docs/MODEL.md, Values, states and events)
+it needs reading and writing a value as VALUE (docs/GLUE_PROTOCOL.md,
 Values), writing one as a literal of the glue's language, and equality.
 
 

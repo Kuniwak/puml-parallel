@@ -51,7 +51,7 @@ $ csdfparallel [-evaluator LANG=CMD...] [--sync channel1;channel2;...] <file1.pu
   else `csdfglue-LANG` on the PATH for the language the operands record. One is
   required: `csdfparallel`, `csdfhide` and `csdfpromote` exit 2 without one.
   `-evaluator-go`, `-evaluator-module` and `-python` are removed
-  ([docs/glues/README.md](./docs/glues/README.md)): `-evaluator
+  ([docs/GLUE_PROTOCOL.md](./docs/GLUE_PROTOCOL.md)): `-evaluator
   go=csdfglue-go`, `-evaluator 'python=csdfglue-python DEFS'` and
   `-evaluator ja=csdfglue-ja` in their place, the interpreter of
   `csdfglue-python` the `python3` on the PATH.
@@ -999,7 +999,7 @@ theory, the obligation importing them. The glue has to provide `proof` and read 
 target's language, or the tool refuses to start with exit status 2.
 The proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`, and
 `csdfglue-isabelle-noprover` and `csdfglue-lean-noprover`
-([docs/glues/README.md](docs/glues/README.md), Proof definitions). Each takes at most one
+([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md), Proof definitions). Each takes at most one
 DEFS, a theory (Lean: a module) of its own written by the user, header included, such as
 `CsdfDefs.thy` (`theory CsdfDefs imports Csdf_Value "HOL-Library.FSet" begin … end`) or `CsdfDefs.lean`
 (`import CsdfValue` among its imports), and answers `defs` with it verbatim under its file
@@ -1039,7 +1039,7 @@ $ export PATH=$PWD/csdf/glue/lean/.lake/build/bin:$PATH
 $ csdflivelockfree -target lean -prover 'lean=csdfglue-lean CsdfDefs.lean' -o obligation a.puml
 ```
 
-Given the checks data with `-checks checks.json` ([docs/glues/README.md](docs/glues/README.md),
+Given the checks data with `-checks checks.json` ([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md),
 Checks data and checks code), the same tools define, for `-target isabelle` or `lean`, the
 predicate `csdf_type_<T>` of each type whose every value the data lists as holding of
 exactly those values, `(v = ValInt 0) ∨ (v = ValInt 1)`, and ask the proof glue of no such
@@ -1820,7 +1820,7 @@ the exit status, 0. Events are [looked up](#looking-up-events); `traces` takes `
 `csdffailurechk` does.
 
 Given a glue answering `boundaries` (`-evaluator`,
-see [Boundaries](docs/glues/README.md#boundaries)), `universe` also lists
+see [Boundaries](docs/GLUE_PROTOCOL.md#boundaries)), `universe` also lists
 `guard`: each leaf of the truth structure of each conjunct of each guard,
 true and false, as `edge / conjunct <i> / <path> : true|false`, `path` the
 steps `or.<i>`, `and.<i>` and `not` to the leaf (`leaf` for a conjunct of
@@ -2072,7 +2072,7 @@ the user cache directory, so nothing has to be checked out. From the major
 release a glue is a command (`csdfglue-python`, `csdfglue-go`, …) given by
 `--evaluator`, the checks module is a JSON file of data with its functions
 in the glue's definitions, and `csdfirbmc go` is removed
-([docs/glues/README.md](docs/glues/README.md)). The walk of `csdfirbmc go`
+([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md)). The walk of `csdfirbmc go`
 is removed already: `csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused, and a
 diagram in Go is walked by its emitted model, `csdfiremit -evaluator
 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build`
@@ -2100,7 +2100,7 @@ states: 2830
 `csdfiremit -evaluator LANG=CMD -o DIR DIAGRAM CHECKS` asks the glue CMD,
 whose language is the diagram's (a diagram recording none is read in it),
 for that model and writes its files under DIR, new or
-empty; the files are built with the language's own tools (docs/glues/README.md,
+empty; the files are built with the language's own tools (docs/GLUE_PROTOCOL.md,
 Emitted models):
 
 ```console
@@ -2165,7 +2165,7 @@ Go function calls `spec.At`, and `type_values("T")`, the values of the type
 T as the checker enumerates them (its sample, where the type gives one),
 as a Go function calls `TypeValues("T")`. `type_values` reads the types
 the DEFS give, of the functions the checks data the `checks` request
-carried names (docs/glues/README.md, Types in DEFS); beside a checks
+carried names (docs/GLUE_PROTOCOL.md, Types in DEFS); beside a checks
 module it is refused, as the module gives the glue no type; its errors
 are those of
 docs/NEXT_STATE_FUNCTIONS.md. `at` and `type_values` are the names the
@@ -2987,7 +2987,7 @@ values.
 From the major release (docs/drivers/animation.md) the page runs
 the built animation's worker that `-model-worker DIR` names, in place of
 `csdfirbmc next` in Pyodide; `-pyodide` is removed
-(docs/glues/README.md, Migration).
+(docs/GLUE_PROTOCOL.md, Migration).
 
 ```console
 $ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
@@ -2999,7 +2999,7 @@ From the major release, `-go-defs`, `-go-module`, `-go-cache`,
 `-pyodide`, `-prose-evaluator` and `-prose-evaluator-module` are removed:
 the page takes its glues by `-evaluator`, repeatable, as every tool does,
 and runs the model's worker the user builds, given by `-model-worker DIR`,
-so it stays files a static host serves ([docs/glues/README.md](docs/glues/README.md)).
+so it stays files a static host serves ([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md)).
 With `-go-defs DIR` and `-go-module FILE|DIR` instead, the page suggests values
 with the Go glue ([docs/glues/go.md](docs/glues/go.md)): the directory of the
 definitions, and the checks data (a file) or the directory of the checks
@@ -3303,7 +3303,7 @@ standard error. Run `csdfreplcmd help` for the full command list.
 - [Composition Tree](docs/COMPOSITION_TREE.md) - The JSON format read by `csdfcompplantuml`
 - [Promotion](docs/PROMOTION.md) - The directives read by `csdfpromote`
 - [CSPm](docs/CSPM.md) - The fragment of CSPm read by `cspmparse` and `cspmcsdf`
-- [Glue commands](docs/glues/README.md) - How a tool names a glue, from the major release
+- [Glue commands](docs/GLUE_PROTOCOL.md) - How a tool names a glue, from the major release
 - [Glossary](docs/GLOSSARY.md) - Term definitions
 
 ## License

@@ -3,14 +3,14 @@ Model
 
 The model specification: what an emitted model is, its parts, what they
 mean and which errors each gives, and its identity. A glue's `emit`
-writes a model (docs/glues/README.md, Emitted models); a driver reads
-one (docs/drivers/README.md). Neither depends on the other's
+writes a model (docs/GLUE_PROTOCOL.md, Emitted models); a driver reads
+one (docs/DRIVERS.md). Neither depends on the other's
 implementation, only on this specification. A model has no wire
 protocol of its own: a model reached by another process or language is
 served by a driver (docs/drivers/model-server.md).
 
 `emit` writes only the model, never a main or a driver; each driver
-provides its own entry point (docs/drivers/README.md, What a driver is).
+provides its own entry point (docs/DRIVERS.md, What a driver is).
 
 Everything but Language bindings is language-neutral. A language binding
 is this specification written as the types of one language; a model
@@ -174,7 +174,7 @@ Values, states and events
 represent it as it likes: as a type the DEFS define, a type of its
 language, or a type built into CSDF. A language binding provides the
 operations on values a driver needs; each driver's record says which it
-needs (docs/drivers/README.md, Documenting a driver), among them
+needs (docs/DRIVERS.md, Documenting a driver), among them
 equality and hashing, writing a value as a literal of the glue's
 language, and reading such a literal back.
 
@@ -213,7 +213,7 @@ the guard, in order, each of a status:
 - `failed`, as one reading what is missing fails the guard false: of no
   value of its leaves;
 - `evaluated`: a truth value per leaf of its truth structure, as the
-  `boundaries` request answers it (docs/glues/README.md, Boundaries),
+  `boundaries` request answers it (docs/GLUE_PROTOCOL.md, Boundaries),
   none of a leaf the guard does not evaluate, as `||` and `&&`
   short-circuit.
 
