@@ -41,8 +41,7 @@ def opt (v : PyVal) (key : String) : Option PyVal :=
 /-- The items of the field key of v. -/
 def list (v : PyVal) (key : String) : Py (Array PyVal) := do (← v.item key).items
 
-/-- The items of the key of the checks data, none when it is left out, as
-every key but csdf-checks and types may be. -/
+/-- The items of the key of the checks data, none when it is left out. -/
 def given (checks : PyVal) (key : String) : Py (Array PyVal) :=
   match opt checks key with
   | some l => l.items
