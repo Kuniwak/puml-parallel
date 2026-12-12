@@ -47,7 +47,6 @@ provides:
 |---|---|
 | `evaluation` | `guard`, `post` (Evaluation) |
 | `rendering` | `render`, and `lift` of every marker |
-| `proof` | `emit` of a proof binding (Proof definitions) |
 | `emit` | `emit` |
 
 A glue says what it provides and supports in its answer to hello:
@@ -61,7 +60,9 @@ A glue says what it provides and supports in its answer to hello:
 
 - `language` is the clause language whose atoms the glue reads (Naming a
   glue).
-- `provides` lists the services; absent, it means `["evaluation"]`.
+- `provides` lists the services; absent, it means `["evaluation"]`. A
+  proof glue provides `emit`, which writes a proof binding (Proof
+  definitions).
 - `supports` lists the optional requests the glue answers.
 - `markers` is the version of the marker spellings a glue providing
   `rendering` renders, and `reads` the versions it lifts, `markers` among
@@ -103,51 +104,36 @@ It may support these, each listed in `supports`:
 | `{"op": "module_symmetric", "names": [NAME, ...], "maps": [NAME, ...], "groups": [[ID, ...], ...]}` | as `symmetric`, of the checks code |
 
 FUNCTION is an atom's function, its text with each hole written `$_N`.
-A BINDING is `{NAME: VALUE, ...}`: the ghosts and the state's variables,
-and on a step the event's value too. `symmetric` and `module_symmetric`
-may add `fields`, `scalar_fields`, `valued`, `records` and `scalars`,
-narrowing what may hold an ID; a field left out is taken at its safe
-side.
+A BINDING is `{NAME: VALUE, ...}`: the ghosts and the state's
+variables, and on a step the event's value under the name the edge
+binds it to.
 
 
 Naming a glue
 -------------
 
-Besides its default glue (Default glues), a tool is given a glue in
-exactly two ways:
+A tool is given at most one glue per language, each a command line;
+a language with none given is served by its default glue (Default
+glues). A language, wherever it is read (a `CSDF-LANGUAGE` directive, a
+glue's hello), is a word matching `[a-z0-9][a-z0-9-]*`; any other is
+refused with exit 2.
 
-- `-evaluator LANG=CMD`: the glue of the language LANG that a tool
-  renders, lifts and evaluates atoms through and asks the checks of;
-- `-prover LANG=CMD`: the proof glue of LANG whose binding an obligation
-  reads.
-
-LANG is a language and CMD a command line, split into words as a shell
-splits them but without a shell. A language, wherever it is read (a
-`CSDF-LANGUAGE` directive, a glue's hello, `-prose LANG`, `-target`, the
-LANG of these options), is a word matching `[a-z0-9][a-z0-9-]*`; any
-other is refused with exit 2.
-
-- A word without `=` is refused with exit 2.
-- Each option may be given once per language; one LANG given twice to
-  one option is refused with exit 2, naming it.
-- A tool uses, for a diagram, the glue given for the language the
-  diagram records, and for a prose version, the glue given for the
-  language that version records.
+- A tool uses, for a diagram, the glue of the language the diagram
+  records, and for a prose version, the glue of the language that
+  version records.
 - A tool starts a glue when the run first needs its language, keeps it
   to the end of the run, and starts none for a language the run does not
   need.
-- A glue whose hello reports a language other than its LANG is refused
-  with exit 2, naming both; so is one that fails before it answers
-  hello, naming its command line.
-- `-prover` chooses by the language of the target. A `-prover` given only
-  for a language the run does not use is refused with exit 2. `-prover`
-  has no default glue.
+- A glue whose hello reports a language other than the one it was given
+  for is refused with exit 2, naming both; so is one that fails before
+  it answers hello, naming its command line.
+- A proof glue has no default glue.
 
 No tool knows a language by name; it knows the protocol.
 
-Rationale. A glue's language is the user's to say: written beside the
-glue, a mismatch is refused, and a tool starts only the glues the run
-needs instead of starting every glue to learn its language.
+Rationale. A glue's language is the user's to say: a glue reporting
+another is refused, and a tool starts only the glues the run needs
+instead of starting every glue to learn its language.
 
 
 Default glues
@@ -155,7 +141,7 @@ Default glues
 
 The default glue of a language LANG is the command `csdfglue-LANG` found
 on the PATH, started with no argument. A tool starts it for a language
-the run needs that no glue given to `-evaluator` serves. A default glue
+the run needs that no glue given serves. A default glue
 whose command is not found, that fails before it answers hello, or whose
 hello reports another language is refused with exit 2, naming the
 language and the command.
@@ -175,10 +161,9 @@ the commands it runs by the same rule, and loads no file of the current
 directory but the DEFS it is given, so a checkout from elsewhere runs
 none of its code by starting a default glue.
 
-Rationale. A wrapper giving every bundled glue by a repeated
-`-evaluator` would start every glue on every run and fail where one is
-not installed; the default starts the glue of a language only when a
-diagram records it.
+Rationale. Giving every bundled glue explicitly would start every glue
+on every run and fail where one is not installed; the default starts the
+glue of a language only when a diagram records it.
 
 
 Bundled glues
@@ -187,16 +172,16 @@ Bundled glues
 Each bundled glue is a command `csdfglue-NAME`, NAME the `language` of
 its hello, but for the two that need no prover:
 
-| Command | Language | `provides` | `supports` |
-|---|---|---|---|
-| `csdfglue-python` | `python` | evaluation, rendering | symmetric, lint, lint_function, boundaries, inputs, lift, checks, decide, apply, ghosts, invariants, module_symmetric |
-| `csdfglue-go` | `go` | evaluation, rendering, emit | lift, lint, lint_function, boundaries, inputs, transform, checks, decide, apply, ghosts, invariants, symmetric, module_symmetric |
-| `csdfglue-isabelle` | `isabelle` | proof, rendering, emit | lift |
-| `csdfglue-lean` | `lean` | proof, rendering, emit | lift, lint, lint_function |
-| `csdfglue-isabelle-noprover` | `isabelle` | proof, rendering, emit | lift |
-| `csdfglue-lean-noprover` | `lean` | proof, rendering, emit | lift |
-| `csdfglue-ja` | `ja` | rendering | lift, lint, lint_function |
-| `csdfglue-en` | `en` | rendering | lift, lint, lint_function |
+| Command | Language | Services |
+|---|---|---|
+| `csdfglue-python` | `python` | evaluation, rendering, emit |
+| `csdfglue-go` | `go` | evaluation, rendering, emit |
+| `csdfglue-isabelle` | `isabelle` | rendering, emit |
+| `csdfglue-lean` | `lean` | rendering, emit |
+| `csdfglue-isabelle-noprover` | `isabelle` | rendering, emit |
+| `csdfglue-lean-noprover` | `lean` | rendering, emit |
+| `csdfglue-ja` | `ja` | rendering, emit |
+| `csdfglue-en` | `en` | rendering, emit |
 
 `csdfglue-isabelle-noprover` and `csdfglue-lean-noprover` emit as the
 glue of their prover does and render and lift the markers by their
@@ -207,18 +192,13 @@ spelling alone, reading nothing with the prover. Their names are not
 Glue settings
 -------------
 
-A glue's settings are its own options, given in the CMD that
-`-evaluator` or `-prover` names. They are never options of a tool and
-never environment variables: a variable would seem to act on a glue
-given otherwise, which does not read it. What the PATH chooses, such as
-the interpreter or compiler a glue runs, takes no setting.
-
-The one environment variable a tool or a glue reads is `CSDF_CACHE`: the
-root under which every command keeping a cache keeps it, in a directory
-named after the command, by default the user's cache directory. The Lean
-toolchain csdfglue-lean reads atoms under is its option, by default the
-one it was built with.
-
+A glue's settings are its own, given in its command line, never
+environment variables: a variable would seem to act on a glue given
+otherwise, which does not read it. What the PATH chooses, such as the
+interpreter or compiler a glue runs, takes no setting. The one
+environment variable a tool or a glue reads is `CSDF_CACHE`: the root
+under which every command keeping a cache keeps it, in a directory named
+after the command, by default the user's cache directory.
 
 Definitions
 -----------
@@ -308,15 +288,9 @@ The **checks data** is one JSON file, of no language:
 
 ### Types in DEFS
 
-A type has a predicate and a sample, apart, both functions of the DEFS
-named by the glue's convention, one pair per type:
-
-- the **predicate** says whether a value belongs to the type, `values(T)`
-  of docs/MODEL.md;
-- the **sample** is a finite list of the type's values. A value of the
-  sample the predicate refuses is an error.
-
-A received field is always given by an input function.
+A type is its predicate: a function of the DEFS, named by the glue's
+convention, saying whether a value belongs to the type, `values(T)` of
+docs/MODEL.md. A received value is always given by an input function.
 
 ### The environment
 
@@ -492,10 +466,9 @@ A term of a construct may be an atom of the glue's language: a lifted
 stands where a truth stands. A tool sees it as an opaque term over the
 atom's arguments, passes it through a composition, a hiding, a promotion
 and a lift as it passes an atom; the glue evaluates it by `term`; an
-obligation binding defines it as a constant of its arguments. No form tells a call of a function of DEFS from
-any other expression of the language.
-
-A glue of natural language renders no term of another language.
+obligation binding defines it as a constant of its arguments. No form
+tells a call of a function of DEFS from any other expression of the
+language.
 
 Rationale. No new form is added, and an atom in value position is
 handled as one in predicate position, by every tool and glue alike.
@@ -504,17 +477,20 @@ handled as one in predicate position, by every tool and glue alike.
 Emitted models
 --------------
 
-A glue providing `emit` writes the diagram's model (docs/MODEL.md) as
-source of its language, plus the separate outputs the request lists:
+A glue providing `emit` writes the diagram's model (docs/MODEL.md),
+plus the separate outputs the request lists. A glue of a programming
+language or of a prover writes source of its language; a glue of natural
+language writes source in the language of the driver that reads it
+(Models of natural language):
 
 ```
 {"op": "emit", "diagram": IR, "checks": CHECKS, "with": [OUTPUT, ...], "aot": LANG}
 -> {"files": {PATH: TEXT, ...}}
 ```
 
-- The model is the binding of docs/MODEL.md in the glue's language: the
-  diagram's transitions, its input functions and its types,
-  written as code calling the atoms and DEFS directly. Nothing of the
+- The model is a binding of docs/MODEL.md: the diagram's transitions,
+  its input functions and its types, written as code calling the atoms
+  and DEFS directly. Nothing of the
   diagram or of the checks data is read or interpreted when the model
   runs.
 - `aot`, optional, asks a glue of natural language for stubs (Models of
@@ -543,8 +519,9 @@ never interprets one.
 A glue of natural language providing `emit` writes a model in one of two
 ways:
 
-- **just in time**: a model built of an oracle (docs/MODEL.md, The
-  oracle), asking it each guard and post;
+- **just in time**: a model in the language of the driver reading it,
+  built of an oracle (docs/MODEL.md, The oracle), asking it each guard
+  and post;
 - **ahead of time**: with `"aot": LANG` in the request, stubs in the
   language LANG for the user's coding agent to fill, each a function per
   prose atom whose body fails until filled.
