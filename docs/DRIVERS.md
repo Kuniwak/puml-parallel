@@ -133,8 +133,8 @@ an obligation of drivers claiming it.
 - **csdfirbmc's report interface.** A driver claiming csdfirbmc's
   interface, its options of the exploration and its JSON report, takes
   those options with csdfirbmc's names, values and defaults, and is
-  bound by that interface: it passes the conformance suite
-  (csdf/bmc/conformance), and refuses with exit 2, never exploring, each
+  bound by that interface: it passes the conformance suite, models and
+  the reports expected of them kept in this repository, and refuses with exit 2, never exploring, each
   option of csdfirbmc it does not take, naming it and saying that it does
   not support it yet, that it does not plan to take it, or that it is
   the option of another driver.

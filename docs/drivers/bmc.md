@@ -12,7 +12,7 @@ Interface
 
 | Transport | Arguments | Output | Exit status | Conformance cases |
 |---|---|---|---|---|
-| main, standard streams | csdfirbmc's options of the exploration (`--max-states`, `--jobs`, ...) | csdfirbmc's JSON report on stdout | 0 nothing found, 1 a deadlock or a broken invariant, 2 could not explore | csdf/bmc/conformance: a report expected per case |
+| main, standard streams | csdfirbmc's options of the exploration (`--max-states`, `--jobs`, ...) | csdfirbmc's JSON report on stdout | 0 nothing found, 1 a deadlock or a broken invariant, 2 could not explore | the conformance suite: a report expected per case |
 
 It reads every part of core and checked (docs/MODEL.md), `edges` for a
 finding's source line and `--stats`, `removed` for the report,
@@ -144,7 +144,7 @@ The driver knows neither the oracle nor `CSDF_LLM`. A model just in time
 may answer one key differently on two runs, so the case of `--jobs N`
 and `--jobs M` below does not apply to it.
 
-The conformance suite (csdf/bmc/conformance) gains, per language:
+The conformance suite gains, per language:
 
 | Case | Expected |
 |---|---|

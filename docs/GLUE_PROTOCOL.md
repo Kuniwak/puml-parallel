@@ -163,11 +163,10 @@ it, as `make` in a checkout does (The file of the convention).
 
 Nothing else of the current directory runs: a glue looks up the commands
 it runs (the interpreter, `go`, the Lean glue) by the same rule of the
-PATH, skipping an entry that is not absolute; csdfglue-python runs its
-interpreter isolated from the current directory (Python's `-I`, which
-adds `-P`, leaving the current directory off `sys.path`, to the `-E -s`
-the launcher gives today, csdfbmc/embed.go), so neither a module there
-nor the user's site directory is imported, and a
+PATH, skipping an entry that is not absolute; a glue runs its
+interpreter, if any, isolated from the current directory and from the
+user's site directory (docs/PYTHON_MODEL.md, Paths and flags), so
+neither a module there nor the user's own modules are imported, and a
 DEFS imports no file of the directory (a definition of another file is
 another DEFS, given as an argument); csdfglue-go builds in its cache
 directory, outside any module or workspace of the current directory
@@ -255,10 +254,10 @@ command keeps its cache under, and `LEAN_SYSROOT`, Lean's own:
 | Variable | Read by | Meaning |
 |---|---|---|
 | `LEAN_SYSROOT` | the Lean glue | the toolchain whose Init it parses atoms under; default the one it was built with |
-| `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the user cache directory (Go's `os.UserCacheDir`) |
+| `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the platform's per-user cache directory |
 
-csdfglue-go compiles the atoms it is asked of with its definitions, as
-csdf/compile does (docs/GO_GLUE.md, Compilation), and keeps the
+csdfglue-go compiles the atoms it is asked of with its definitions
+(docs/GO_GLUE.md, Compilation), and keeps the
 result under `$CSDF_CACHE/csdfglue-go`; the tools neither build nor cache
 anything of a glue.
 
@@ -383,8 +382,8 @@ A skeleton is three theories, or modules, written as files under one
 directory:
 
 - **the base theory**, `Csdf_Value.thy` (Lean `CsdfValue.lean`): the
-  value type (`val`, `Val`), the definitions of csdf/obligationir's
-  ValPrelude and the builtins of maps written into every obligation,
+  value type (`val`, `Val`), the definitions every obligation's
+  skeleton relies on and the builtins of maps written into every obligation,
   `csdf_in` and `csdf_index` among them, with their lemmas. Its text
   depends on the target alone;
 - **DEFS**, the files `defs` answers, unread, each importing the base
@@ -550,7 +549,7 @@ DOMAIN = {"values": [VALUE, ...]}
 
 - `types` gives each type of the data the DOMAIN its function gives,
   written by the glue; VALUE is a value as the evaluator protocol writes
-  it (csdfbmc/protocol.py). `{"type": TYPE}` is the domain of another
+  it (docs/MODEL.md, Values, states and events). `{"type": TYPE}` is the domain of another
   type of `types`, the same values; a TYPE `types` does not give and
   types referring to themselves in a cycle are refused. A record's
   fields are a list, in the order they are written. `size` null is every
@@ -768,8 +767,7 @@ option of a driver changes what the model is.
 ### csdfbmcir
 
 Bounded model checking reads csdfbmcir, the input to `emit`: a diagram's
-csdfir with the checks data checked of it, one JSON object
-(`csdf/bmc/bmcir`).
+csdfir with the checks data checked of it, one JSON object.
 
 ```json
 {"csdf-bmcir": 1, "diagram": <csdfir>, "checks": <checks data>}

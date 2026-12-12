@@ -35,3 +35,12 @@ of 0 is refused as an error. Concurrent parts run in threads, behind a
 lock where they share state. The signals SIGINT and SIGTERM set the stop
 token. A dump is read and written by `csdfbmc.dump`, its runtime
 `sys.version` and the platform.
+
+
+Paths and flags
+---------------
+
+csdfglue-python runs its interpreter with `-I`, which adds `-P` and
+leaves the current directory off `sys.path`, to the `-E -s` the launcher
+gives (csdfbmc/embed.go). The evaluator protocol's VALUE is written by
+csdfbmc/protocol.py.

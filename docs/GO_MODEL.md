@@ -224,3 +224,14 @@ starts (docs/GLUE_CAPABILITIES.md, Checking a lift), with the samples of
 the compiled checks module's TYPES. The Go glue is the command
 csdfglue-go, which answers these requests over the protocol, compiling
 and caching on its own (docs/GLUE_PROTOCOL.md).
+
+
+Paths
+-----
+
+- The conformance suite is csdf/bmc/conformance.
+- csdfbmcir is read and written by csdf/bmc/bmcir (`bmcir.Signature`,
+  `bmcir.Fit`).
+- The default root of `CSDF_CACHE` is Go's `os.UserCacheDir`.
+- csdfglue-go compiles as csdf/compile does.
+- The base theory's definitions are csdf/obligationir's `ValPrelude`.
