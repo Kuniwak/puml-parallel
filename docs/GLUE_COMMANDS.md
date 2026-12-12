@@ -980,7 +980,8 @@ guard judge is of many traces, runs as a child or separate process over
 its standard streams, and may run over a Unix domain socket; the socket would keep the
 process, and so its caches, across requests, which one batch over the
 standard streams does not. A driver in a page communicates by
-WebAssembly, as the animation does in csdfreplweb.
+WebAssembly: csdfreplweb runs the walk (csdf/bmc/gocheck) by WebAssembly
+today, and the planned animation driver will too.
 
 A driver's interface (its transport, its arguments, the formats of its
 messages and its output, and its exit statuses) is part of the driver's
