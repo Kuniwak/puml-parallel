@@ -43,7 +43,7 @@ func ParseDefsOptions(flags *flag.FlagSet, args []string) (*DefsOptions, error) 
 // Convention is the name of the file of a glue's convention
 // (docs/GLUE_PROTOCOL.md, Definitions), "" for a glue reading no
 // definitions. The glue does not read it: csdfiremit finds it by
-// --convention and names it to the glue as DEFS (docs/COMPILED_MODEL.md).
+// --convention and names it to the glue as DEFS.
 type Convention string
 
 // Print prints c to w when asked, by -convention, saying the glue is
