@@ -11,6 +11,10 @@ sig
      the base library's, library, and the model theory importing it and
      the theories of the files of DEFS, defs. *)
   val emit: (string * string) list -> string list -> Csdf_Json.value -> Csdf_Json.value -> (string * string) list
+  (* The files of the theorem of the kind over the models of the diagrams
+     with the checks data, by name (docs/PROOF_MODEL.md, Obligations), as
+     csdfglue-isabelle-noprover writes them (csdf/proofmodel, Obligation). *)
+  val obligation: Csdf_Json.value -> Csdf_Json.value -> Csdf_Json.value -> (string * string) list
 end;
 
 structure Csdf_Emit: CSDF_EMIT =
@@ -233,7 +237,10 @@ fun theory imports arities init trans ends =
 
 fun nonempty d k = not (null (items (the_default Null (get d k))));
 
-fun emit library defs diagram checks =
+(* The definitions of the model of the diagram with the checks data: its
+   initial states, transitions and the states an end edge leaves, and the
+   arities of the functions of its environment. *)
+fun model_parts diagram checks =
   let
     val language = (case get diagram "language" of SOME l => the_default Null (get l "name") | NONE => Null);
     val _ = if equal (language, Str "isabelle") then () else raise Refused "the diagram is not written in isabelle";
@@ -249,8 +256,41 @@ fun emit library defs diagram checks =
     val i = init m;
     val trans = disj (map (edge m) (items (the_default Null (get diagram "edges"))));
     val e = ends m;
+  in (i, trans, e, map (count "$_") env) end;
+
+fun emit library defs diagram checks =
+  let
+    val (i, trans, e, arities) = model_parts diagram checks;
     val imports = "Csdf_Model" :: map (unsuffix ".thy") (sort_strings defs);
-    val model = (model_theory ^ ".thy", theory imports (map (count "$_") env) i trans e);
+    val model = (model_theory ^ ".thy", theory imports arities i trans e);
   in sort (string_ord o apply2 fst) (model :: library) end;
 
+val obligation_theory = "Csdf_Obligation";
+
+(* The theorems of the kind over the model: each its name and statement. *)
+fun theorems kind checks =
+  (case kind of
+    "invariant" =>
+      (case items (the_default Null (get checks "invariants")) of
+        [] => raise Refused "the checks data gives no invariant"
+      | invs => map_index (fn (i, inv) =>
+          ("invariant_" ^ string_of_int i, "csdf_invariant csdf_init csdf_trans " ^ text (item inv "holds"))) invs)
+  | "deadlock-free" => [("deadlock_free", "csdf_deadlock_free csdf_init csdf_trans csdf_ends")]
+  | "livelock-free" => [("livelock_free", "csdf_livelock_free csdf_init csdf_trans")]
+  | _ => raise Refused ("no kind of obligation " ^ go_quote kind));
+
+fun obligation kind_value diagrams_value checks =
+  let
+    val kind = text kind_value;
+    val diagrams = items diagrams_value;
+    val _ = if length diagrams = 1 then ()
+      else raise Refused ("an obligation of " ^ kind ^ " takes 1 diagram(s), not " ^ string_of_int (length diagrams));
+    val _ = map (fn d => model_parts d checks) diagrams;
+    val thms = theorems kind checks;
+    val text =
+      "theory " ^ obligation_theory ^ "\n  imports " ^ model_theory ^ "\nbegin\n\ncontext csdf_diagram\nbegin\n\n" ^
+      String.concat (map (fn (n, st) => "theorem " ^ n ^ ": \"" ^ st ^ "\"\n  oops\n\n") thms) ^
+      "end\n\nend\n";
+    val root = "session " ^ obligation_theory ^ " = HOL +\n  sessions\n    \"HOL-Library\"\n  theories\n    " ^ obligation_theory ^ "\n";
+  in [(obligation_theory ^ ".thy", text), ("ROOT", root)] end;
 end;

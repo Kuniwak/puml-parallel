@@ -137,6 +137,10 @@ fun handle_request (s: session) r =
             (Dict [("files", Dict (map (fn (name, text) => (name, Str text))
               (Csdf_Emit.emit (#library s) (map fst (#files s)) (field r "diagram") (field r "checks"))))]
               handle Csdf_Emit.Refused msg => error msg)
+        | Str "obligation" =>
+            (Dict [("files", Dict (map (fn (name, text) => (name, Str text))
+              (Csdf_Emit.obligation (field r "kind") (field r "diagrams") (field r "checks"))))]
+              handle Csdf_Emit.Refused msg => error msg)
         | Str "lift" =>
             let val atom = field r "atom" in
               (lift_answer (Csdf_Markers.lift (context ()) (#constructs s) atom)
