@@ -10,10 +10,10 @@ namespace LeanGlue.Emit
 open PyVal
 
 /-- The base module of values, CsdfValue, as the skeleton writes it. -/
-private def valueText : String := include_str "../../../obligationir/lean/CsdfValue.lean"
+def valueText : String := include_str "../../../obligationir/lean/CsdfValue.lean"
 
 /-- The base library of the model, CsdfModel. -/
-private def modelText : String := include_str "../../../proofmodel/CsdfModel.lean"
+def modelText : String := include_str "../../../proofmodel/CsdfModel.lean"
 
 /-- The module the model is written in. -/
 def modelModule : String := "Csdf_Diagram"
