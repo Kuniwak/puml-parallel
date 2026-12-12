@@ -349,7 +349,7 @@ no DEFS. Below, "without DEFS" means a glue given no DEFS.
 
 Every `csdfglue-NAME` takes `--convention`, printing the name of the
 file of its convention, or nothing when it has none, and exiting 0,
-serving nothing and loading no file. `csdfiremit`, for `emit` and only
+serving nothing and loading no file. `csdfiremit`, for `emit`, and only
 when the command line of `-evaluator` is a
 command's name with no argument, asks it, and names the file found in
 the current directory to the glue as DEFS; a glue refusing
@@ -1059,7 +1059,8 @@ A page runs the model: the user builds the animation driver of the emitted
 model (docs/COMPILED_MODEL.md, Drivers) for the browser, as they choose
 (Go built with `GOOS=js GOARCH=wasm`, a Python model in Pyodide, or any
 other way), and csdfreplweb takes the built worker by `-model-worker
-DIR`; the page's worker answers the model protocol. The page stays files a static host such as GitHub Pages serves, with no
+DIR`; the page's worker answers the model protocol.
+The page stays files a static host such as GitHub Pages serves, with no
 server of the tool's.
 
 **The HTTP bridge.** `csdfbridge-http` is a command of its own wrapping any
@@ -1284,7 +1285,7 @@ Consequences
   A model just in time is meant for the animation and small bounds
   (docs/COMPILED_MODEL.md, Constructors and the oracle).
 - A web page runs the worker of the model the user built, which
-  `-model-worker DIR` names; no glue runs in the page.
+  `-model-worker DIR` names.
 - **Security**: a backend served by csdfbridge-http evaluates the
   requests of any page that reaches it, with the user's DEFS; whom it
   answers is the bridge's authentication and CORS settings.
