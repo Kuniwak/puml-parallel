@@ -1,4 +1,4 @@
-{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering", "emit"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
 {"error": "the atom 'csdf_eq $0 (Val.ValInt ١٢)' does not read as Lean: expected token"}
 {"lifted": {"eq": [{"arg": 0}, {"value": "A"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"A\")"], "holes": [0], "primed": [false, true, false]}]}
 {"lifted": {"eq": [{"arg": 0}, {"value": "\n"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"\\x0a\")"], "holes": [0], "primed": [false, true, false]}]}

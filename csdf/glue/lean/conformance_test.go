@@ -26,7 +26,7 @@ const (
 
 // provides are the services the Lean glue provides; a case of a service
 // is asked of it once the service is among them.
-var provides = []string{"proof", "rendering"}
+var provides = []string{"proof", "rendering", "emit"}
 
 // offered is the hello of the Lean glue: the services it provides and the
 // requests it supports, lint and lint_function among them, which only the

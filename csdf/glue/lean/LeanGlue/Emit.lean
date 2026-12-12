@@ -1,0 +1,245 @@
+import LeanGlue.Py
+
+/-! emit of a proof glue (docs/PROOF_MODEL.md, What a proof glue
+receives): the model of a diagram with its checks data, written as the
+reference glue writes it (csdf/proofmodel, Emit), beside the base library
+of the model, and a shape it does not translate refused by the same name. -/
+
+namespace LeanGlue.Emit
+
+open PyVal
+
+/-- The base module of values, CsdfValue, as the skeleton writes it. -/
+private def valueText : String := include_str "../../../obligationir/lean/CsdfValue.lean"
+
+/-- The base library of the model, CsdfModel. -/
+private def modelText : String := include_str "../../../proofmodel/CsdfModel.lean"
+
+/-- The module the model is written in. -/
+def modelModule : String := "Csdf_Diagram"
+
+/-- Reading a request, an error of which is answered as the reference glue
+answers it: the text of the error. -/
+abbrev Emit := ExceptT String Py
+
+/-- The error of a shape emit does not translate, named by shape. -/
+def refused (shape : String) : Emit α :=
+  throw s!"emit does not translate {shape} yet (docs/PROOF_MODEL.md, Implementation order)"
+
+/-- The string of v, a malformed request when it is none. -/
+def str (v : PyVal) : Py String :=
+  match v with
+  | .str s => pure s
+  | _ => throw (.malformed s!"{v.repr} is no string")
+
+/-- The field key of the object v, none when it has none or it is null. -/
+def opt (v : PyVal) (key : String) : Option PyVal :=
+  match v.get? key with
+  | some .null => none
+  | o => o
+
+/-- The items of the field key of v, none when it has none. -/
+def list (v : PyVal) (key : String) : Py (Array PyVal) :=
+  match opt v key with
+  | some l => l.items
+  | none => pure #[]
+
+/-- The string of the field key of v. -/
+def strField (v : PyVal) (key : String) : Py String := do str (← v.item key)
+
+/-- The names a model reads: the variables of each state, the type of each
+variable and the types of the fields of each channel, of the diagram's
+JSON, with the sets of the types and the functions of the environment, in
+the order of their names, of the checks data. -/
+structure Model where
+  vars : List (String × Array String)
+  types : List (String × String)
+  channels : PyVal
+  sets : PyVal
+  env : Array String
+
+/-- The variables of the control state c. -/
+def Model.varsOf (m : Model) (c : String) : Array String :=
+  ((m.vars.find? (·.1 == c)).map (·.2)).getD #[]
+
+def conj (parts : List String) : String := " ∧ ".intercalate parts
+
+def disj : List String → String
+  | [] => "False"
+  | ps => " ∨ ".intercalate (ps.map fun p => s!"({p})")
+
+/-- The string literal of a name of the diagram, refused when it holds a
+character a literal could not hold alike in every prover. -/
+def name (n : String) : Emit String := do
+  if n.any fun c => c.toNat < 0x20 || c.toNat > 0x7e || c == '\'' || c == '"' || c == '\\' then
+    refused s!"the name \"{n}\""
+  return s!"\"{n}\""
+
+/-- The DEFS name of the set of values of the type t. -/
+def typeSet (m : Model) (t : String) : Emit String := do
+  if t.contains '⇸' then refused s!"the map type {t}"
+  match opt m.sets t with
+  | some v => str v
+  | none => throw s!"the checks data gives no type {t}"
+
+def nth (s : String) (i : Nat) : String := s!"{s}.csdf_vars[{i}]!"
+
+/-- What the state named s holds at the control state c: c, its variables
+of their types, and no ghost. -/
+def holds (m : Model) (s c : String) : Emit (List String) := do
+  let lit ← name c
+  let vars := m.varsOf c
+  let mut out := [s!"{s}.csdf_control = {lit}", s!"{s}.csdf_vars.length = {vars.size}", s!"{s}.csdf_ghosts = []"]
+  for h : i in [0:vars.size] do
+    let t := ((m.types.find? (·.1 == vars[i])).map (·.2)).getD ""
+    out := out ++ [s!"{nth s i} ∈ {← typeSet m t}"]
+  return out
+
+/-- What the free variables of a clause read: the variables of the control
+state pre before the step at the state named before, those of post after
+it at after, and the fields bound. -/
+structure Scope where
+  pre : String := ""
+  post : String := ""
+  fields : List (String × String) := []
+  before : String := ""
+  after : String := ""
+
+def ref (m : Model) (sc : Scope) (free : PyVal) : Emit String := do
+  let n ← strField free "name"
+  let primed := (opt free "primed").any (equal · (.bool true))
+  if !primed then
+    if let some b := sc.fields.find? (·.1 == n) then return b.2
+  let (state, s) := if primed then (sc.post, sc.after) else (sc.pre, sc.before)
+  if let some i := (m.varsOf state).findIdx? (· == n) then return nth s i
+  if primed then throw s!"the variable {n}' is not held after the step"
+  throw s!"the variable {n} is not held before the step"
+
+/-- The argument of args a hole reads. -/
+def argument (args : Array String) (hole : PyVal) : Py String :=
+  match hole with
+  | .int k => match args[k.toNat]? with
+    | some a => pure a
+    | none => throw (.malformed s!"no argument {k}")
+  | v => throw (.malformed s!"{v.repr} is no index of an argument")
+
+/-- The text of an atom, each hole the value its argument reads, or the
+application of the function of the environment it is. -/
+def atom (m : Model) (sc : Scope) (a : PyVal) : Emit String := do
+  let fn ← strField a "function"
+  let mut args := #[]
+  for t in ← (← a.item "args").items do
+    let kind ← strField t "kind"
+    if kind != "free" then refused s!"the term {kind}"
+    args := args.push s!"({← ref m sc t})"
+  if let some k := m.env.findIdx? (· == fn) then
+    return "(" ++ " ".intercalate (s!"csdf_env_{k}" :: args.toList) ++ ")"
+  let text ← a.item "text"
+  let mut out ← str (← text.index 0)
+  let holes ← (← a.item "holes").items
+  for h : i in [0:holes.size] do
+    out := out ++ (← argument args holes[i]) ++ (← str (← text.index (i + 1)))
+  return s!"({out})"
+
+/-- The formulas of the conjuncts of a clause. -/
+def clauses (m : Model) (sc : Scope) (conjuncts : Array PyVal) : Emit (List String) :=
+  conjuncts.toList.mapM fun c => do
+    match ← strField c "kind" with
+    | "atom" => atom m sc c
+    | "builtin" => refused s!"the builtin {← strField c "op"}"
+    | "exists" => refused "an ∃"
+    | kind => refused s!"the construct {kind}"
+
+def init (m : Model) (d : PyVal) : Emit String := do
+  let c ← strField d "init"
+  let parts ← holds m "s" c
+  let post ← clauses m { post := c, after := "s" } (← list d "init_post")
+  return conj (parts ++ post)
+
+def edge (m : Model) (e : PyVal) : Emit String := do
+  let src ← strField e "src"
+  let dst ← strField e "dst"
+  let pre ← holds m "s" src
+  let post ← holds m "s'" dst
+  let mut sc : Scope := { pre := src, post := dst, before := "s", after := "s'" }
+  let channel ← strField e "channel"
+  let mut event := "csdf_event.Csdf_Tau"
+  let mut binders := #[]
+  if channel != "tau" then
+    let lit ← name channel
+    let ts ← list m.channels channel
+    let fields ← list e "fields"
+    let mut values := #[]
+    for h : i in [0:fields.size] do
+      let f := fields[i]
+      let n ← strField f "name"
+      if (← strField f "dir") == "!" then
+        values := values.push (← ref m { pre := src, before := "s" } (obj [("name", .str n)]))
+        continue
+      let some t := ts[i]? | throw s!"the channel {channel} declares no type of its field {i + 1}"
+      let typed ← typeSet m (← str t)
+      let b := s!"csdf_f_{i}"
+      sc := { sc with fields := (n, b) :: sc.fields }
+      values := values.push b
+      binders := binders.push (b, typed)
+    event := s!"csdf_event.Csdf_Event {lit} [{", ".intercalate values.toList}]"
+  let guard ← clauses m sc (← list e "guard")
+  let effect ← clauses m sc (← list e "post")
+  let body := binders.foldr (fun (b, values) body => s!"(∃ {b} ∈ {values}, {body})")
+    (conj ([s!"e = {event}"] ++ guard ++ effect))
+  return conj (pre ++ post ++ [body])
+
+def ends (d : PyVal) : Emit String := do
+  let parts ← (← list d "ends").toList.mapM fun e => do return s!"s.csdf_control = {← name (← strField e "src")}"
+  return disj parts
+
+/-- The model module of the diagram d with the checks data, importing
+defs, the modules of DEFS. -/
+def module (d checks : PyVal) (defs : List String) : Emit String := do
+  if !(opt d "language").any (fun l => equal ((l.get? "name").getD .null) (.str "lean")) then
+    throw "the diagram is not written in lean"
+  let mode ← strField d "post_mode"
+  if mode != "predicate" then refused s!"the post mode {mode}"
+  if !(← list d "families").isEmpty then refused "a promoted diagram"
+  if !(← list d "assumes").isEmpty then refused "an assume note"
+  if !(← list checks "ghosts").isEmpty then refused "a ghost"
+  let mut vars := []
+  let mut types := []
+  let declared := (opt d "vars").getD (obj [])
+  for c in ← declared.items do
+    let c ← str c
+    let mut names := #[]
+    for v in ← (← declared.item c).items do
+      let n ← strField v "name"
+      names := names.push n
+      types := (n, ← strField v "type") :: types
+    vars := (c, names) :: vars
+  let env := ((← list checks "environment").toList.filterMap fun
+    | .str f => some f
+    | _ => none).toArray.qsort (· < ·)
+  let m : Model := { vars, types, channels := (opt d "channels").getD (obj []), sets := (opt checks "types").getD (obj []), env }
+  let init ← init m d
+  let trans ← (← list d "edges").toList.mapM (edge m)
+  let ends ← ends d
+  let imports := "CsdfModel" :: (defs.map fun f => ((f.dropSuffix? ".lean").map (·.toString)).getD f).mergeSort (· ≤ ·)
+  let variables := env.toList.zipIdx.map fun (f, k) =>
+    s!"variable (csdf_env_{k} : {String.join (List.replicate (holeCount f) "Val → ")}Prop)\n"
+  return String.join (imports.map (s!"import {·}\n")) ++ s!"\nset_option linter.style.nameCheck false\n\nnamespace {modelModule}\n\n"
+    ++ String.join variables ++ (if env.isEmpty then "" else "\n")
+    ++ s!"def csdf_init : Set csdf_state := fun s => {init}\n\n"
+    ++ s!"def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := fun (s, e, s') => {disj trans}\n\n"
+    ++ s!"def csdf_ends : Set csdf_state := fun s => {ends}\n\n"
+    ++ s!"end {modelModule}\n"
+where
+  /-- The number of holes of a function of the environment: of $_ in its name. -/
+  holeCount (f : String) : Nat := (f.splitOn "$_").length - 1
+
+/-- The answer to emit: the base library and the model of the diagram with
+the checks data, importing defs, by file name; an error answered with its
+text. -/
+def answer (d checks : PyVal) (defs : List String) : Py PyVal := do
+  match ← (module d checks defs).run with
+  | .error e => return obj [("error", .str e)]
+  | .ok text => return obj [("files", obj [("CsdfModel.lean", .str modelText), ("CsdfValue.lean", .str valueText), (modelModule ++ ".lean", .str text)])]
+
+end LeanGlue.Emit
