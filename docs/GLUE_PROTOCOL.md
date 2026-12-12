@@ -356,13 +356,9 @@ in its role:
 -> {"ok": true} | {"ok": false, "why": MESSAGE}
 ```
 
-csdflint asks it of every atom through the glue of the language a file
-records, and says the atoms are not checked (`atom-language-unchecked`)
-of a glue not supporting it. `lint_function` is `lint` of a next-state
-function (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue), asked of
-every post of a diagram in the post mode next-state-func; a glue
-supporting `lint` but not `lint_function` leaves the posts unchecked
-(`function-language-unchecked`).
+`lint_function` is `lint` of a next-state function
+(docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue), with the role
+`post`.
 
 
 Rendering constructs
