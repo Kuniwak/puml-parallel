@@ -32,17 +32,17 @@ func readInput(t *testing.T, path string) toolinput.FileInput {
 }
 
 func TestObligationWritesDEFSTheModelAndTheTheoremTheProofGlueAnswers(t *testing.T) {
-	tests := map[string][]string{
-		"isabelle": {"CsdfDefs.thy", "Csdf_Diagram.thy", "Csdf_Model.thy", "Csdf_Obligation.thy", "Csdf_Value.thy", "ROOT"},
-		"lean":     {"CsdfDefs.lean", "CsdfModel.lean", "CsdfValue.lean", "Csdf_Diagram.lean", "Csdf_Obligation.lean", "lakefile.toml"},
+	tests := map[string]struct {
+		defs string
+		want []string
+	}{
+		"isabelle": {"CsdfDefs.thy", []string{"CsdfDefs.thy", "Csdf_Diagram.thy", "Csdf_Model.thy", "Csdf_Obligation.thy", "Csdf_Value.thy", "ROOT"}},
+		"lean":     {"CsdfDefs.lean", []string{"CsdfDefs.lean", "CsdfModel.lean", "CsdfValue.lean", "Csdf_Diagram.lean", "Csdf_Obligation.lean", "lakefile.toml"}},
 	}
-	for prover, want := range tests {
+	for prover, tc := range tests {
 		t.Run(prover, func(t *testing.T) {
 			// Setup
-			defs := emitCase(prover, "CsdfDefs.thy")
-			if prover == "lean" {
-				defs = emitCase(prover, "CsdfDefs.lean")
-			}
+			defs := emitCase(prover, tc.defs)
 			o := toolprover.ProverOptions{Out: filepath.Join(t.TempDir(), "out"), Checks: writeChecks(t, `{"csdf-checks": 2, "types": {"Count": "CountValues"}}`)}
 			if err := o.Provers.Give(prover + "=" + toolsgluetest.Built(t, "csdfglue-"+prover+"-noprover") + " " + defs); err != nil {
 				t.Fatal(err)
@@ -63,8 +63,8 @@ func TestObligationWritesDEFSTheModelAndTheTheoremTheProofGlueAnswers(t *testing
 			for _, e := range entries {
 				got = append(got, e.Name())
 			}
-			if !slices.Equal(got, want) {
-				t.Errorf("files = %v; want %v", got, want)
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("files = %v; want %v", got, tc.want)
 			}
 		})
 	}
