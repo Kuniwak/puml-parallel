@@ -257,11 +257,10 @@ any theory does, and no glue or tool parses it to move its imports.
 Proofs
 ------
 
-Writing a proof obligation is a driver (docs/DRIVERS.md) over a proof
-glue's emitted model, the model's binding in the prover's language
-(docs/MODEL.md, One model). The glue gives the model and the
-definitions; the obligation's theorem and its build files are the
-driver's.
+Writing a proof obligation is a driver (docs/drivers/obligation.md) over
+a proof glue's emitted model. The glue gives the model and the
+definitions; the theorem and its build files are the driver's. No value
+type is part of the glue contract.
 
 
 Checks data and checks code
@@ -503,7 +502,7 @@ A glue providing `emit` writes the diagram's model (docs/MODEL.md) as
 source of its language, plus the separate outputs the request lists:
 
 ```
-{"op": "emit", "diagram": IR, "checks": CHECKS, "with": [OUTPUT, ...]}
+{"op": "emit", "diagram": IR, "checks": CHECKS, "with": [OUTPUT, ...], "aot": LANG}
 -> {"files": {PATH: TEXT, ...}}
 ```
 
@@ -512,6 +511,8 @@ source of its language, plus the separate outputs the request lists:
   written as code calling the atoms and DEFS directly. Nothing of the
   diagram or of the checks data is read or interpreted when the model
   runs.
+- `aot`, optional, asks a glue of natural language for stubs (Models of
+  natural language).
 - `with` names the outputs to write beside the model. The outputs that
   exist are those the driver records define (docs/DRIVERS.md); `checks`
   is the checks data the outputs reading it need. A glue refuses, naming
@@ -530,6 +531,34 @@ next-state-function mode, of functions of the glue's language; an
 omitted post, the identity on the target's variables; and end edges. A
 glue that cannot write a shape refuses the request, naming the shape; it
 never interprets one.
+
+### Models of natural language
+
+A glue of natural language providing `emit` writes a model in one of two
+ways:
+
+- **just in time**: a model built of an oracle (docs/MODEL.md, The
+  oracle), asking it each guard and post;
+- **ahead of time**: with `"aot": LANG` in the request, stubs in the
+  language LANG for the user's coding agent to fill, each a function per
+  prose atom whose body fails until filled.
+
+Ahead of time, `emit` never updates stubs: each request writes a
+complete set for the current diagram into a new directory `stubs/vN/`, N
+one more than the greatest there, and never writes into a directory that
+exists. The set is a package of DEFS of LANG and the stubbed diagram, the
+diagram with each prose atom replaced by the call of its stub. Its
+header names the previous version, if any, for the agent to read. A
+stub is named by its role, the line of its edge and the atom's place
+among the clause's prose atoms, carries the atom's text and line in a
+comment, takes the atom's holes as parameters, and has the shape of its
+edge's post mode. Once filled, LANG's `emit` emits the stubbed diagram
+with `stubs/vN` as its DEFS.
+
+Rationale. The tool has no logic of merging, and a file the user filled
+is never at risk; the agent sees both the current clauses and its own
+earlier answers.
+
 
 csdfiremit sends `emit` to the glue of the diagram's language and writes
 the files under a directory.

@@ -130,6 +130,26 @@ version). What a driver records of a model, such as a dump
 of a walk, is taken up only by a model of the same identity.
 
 
+The oracle
+----------
+
+A model whose atoms no compiler reads, such as one of natural language,
+may be built of an oracle, the function its guards and posts are asked
+through:
+
+```
+oracle(prompt, schema) → answer
+```
+
+The prompt is the clause's text with the values of its holes. The
+schema is `{"type": "boolean"}` of a guard, and of a post the object of
+the variables it writes, by their types. An answer the schema does not
+admit is an error of the call. The key of a question is the canonical
+JSON (RFC 8785) of the array `[prompt, schema]` in UTF-8, the same bytes
+in every binding. Who builds the oracle and how it reaches a language
+model is the business of the driver or entry point providing it.
+
+
 One model
 ---------
 

@@ -50,6 +50,17 @@ csdfirbmc's JSON report on standard output. Exit status 0 when it found
 nothing, 1 when it found any finding above, 2 when it could not explore.
 
 
+Dumps
+-----
+
+On SIGINT or SIGTERM it stops at the boundary of a batch of the
+breadth-first order and prints the report of what it found; asked to, it
+writes a dump of its walk, the same encoding in every language, carrying
+the model's identity. A later run takes up a dump only of a model of the
+same identity, and only with the same options changing what states are
+met or what is counted; a bound raised takes a truncated walk further.
+
+
 Errors
 ------
 
