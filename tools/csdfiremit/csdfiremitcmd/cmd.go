@@ -62,7 +62,7 @@ providing emit, is the one -evaluator gives for it, else csdfglue-LANG on
 the PATH; a DIAGRAM recording no language takes the one glue given.
 When the glue's command line is its command alone, csdfiremit asks it
 --convention and names the file of that name in the current directory,
-if any, to it as DEFS, saying so on standard error (docs/COMPILED_MODEL.md,
+if any, to it as DEFS, saying so on standard error (docs/GLUE_PROTOCOL.md,
 The file of the convention). A
 glue given of another language only, a glue whose hello reports another
 language, checks data csdfirbmc refuses and a DIR

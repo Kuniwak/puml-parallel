@@ -69,7 +69,7 @@ for the output feeds a selector and one odd trace should not stop the
 pipeline.
 
 With -model, the command line of a built model of the diagram (an
-emitted model's executable, docs/COMPILED_MODEL.md, Drivers), the guard
+emitted model's executable, docs/drivers/guard-judge.md), the guard
 items csdfircover universe lists with a glue are judged too: the model
 replays each trace (its guard judge, --guard-traces) and gives the value
 of each leaf of the guard of each edge out of each state a run reaches.
