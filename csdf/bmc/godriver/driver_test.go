@@ -15,7 +15,7 @@ import (
 
 func run(t *testing.T, args []string, m model.Model) (int, string, string) {
 	var stdout, stderr bytes.Buffer
-	status := Main(t.Context(), args, &stdout, &stderr, m)
+	status := Main(t.Context(), args, strings.NewReader(""), &stdout, &stderr, m)
 	return status, stdout.String(), stderr.String()
 }
 

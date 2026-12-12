@@ -17,8 +17,9 @@ import (
 
 // Main explores m by the driver args select, the witness search when they
 // give --witness, the bounded model checker otherwise, with the options
-// args give it, asking the parts of m with ctx.
-func Main(ctx context.Context, args []string, stdout, stderr io.Writer, m model.Model) int {
+// args give it, asking the parts of m with ctx; stdin is the driver's
+// standard input.
+func Main(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer, m model.Model) int {
 	if givesWitness(args) {
 		return mainWitness(ctx, args, stdout, stderr, m)
 	}
