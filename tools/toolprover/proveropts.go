@@ -44,7 +44,7 @@ type ProverOptions struct {
 // tool's usage.
 const ProverUsage = `With -target isabelle or lean the tool writes the skeleton under -o DIR, a
 directory new or empty, refusing any other with exit 1, as three theories, or
-modules (docs/GLUE_PROTOCOL.md, Proof definitions):
+modules:
 
   the base theory   Csdf_Value.thy (Lean CsdfValue.lean): the value type, what
                     a map is and the builtins every obligation defines, the
@@ -192,7 +192,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	}
 	defs, err := c.Defs()
 	if err != nil {
-		err = fmt.Errorf("defs is a request every proof glue has to answer (docs/GLUE_PROTOCOL.md, Proof definitions); the %s glue did not: %w", c.Language(), err)
+		err = fmt.Errorf("defs is a request every proof glue has to answer; the %s glue did not: %w", c.Language(), err)
 		return &tools.ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
 	}
 	lift := coreio.NoLift
