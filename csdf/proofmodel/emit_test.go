@@ -51,7 +51,7 @@ func TestEmitWritesTheModelBesideTheBaseLibrary(t *testing.T) {
 			"import CsdfModel\nimport CsdfDefs\n",
 			"s.csdf_vars[0]! ∈ CountValues ∧ ((s.csdf_vars[0]!) = three)",
 			"e = csdf_event.Csdf_Tau ∧ (Dec (s.csdf_vars[0]!) (s'.csdf_vars[0]!))",
-			"def csdf_ends : Set csdf_state := fun s => False",
+			"def csdf_ends : Set csdf_state := fun _ => False",
 		}},
 	}
 	for prover, tt := range tests {

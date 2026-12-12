@@ -260,6 +260,12 @@ def variables (env : Array String) : String :=
 def defsModules (defs : List String) : List String :=
   (defs.map fun f => ((f.dropSuffix? ".lean").map (·.toString)).getD f).mergeSort (· ≤ ·)
 
+/-- The function of the parameter param whose body is body, binding
+nothing when body is False, which reads no parameter, so Lean warns of no
+unused variable. -/
+def leanFun (param body : String) : String :=
+  if body == "False" then "fun _ => False" else s!"fun {param} => {body}"
+
 /-- The model module named theory of the diagram d with the checks data,
 importing defs, the modules of DEFS. -/
 def module (theory : String) (d checks : PyVal) (defs : List String) : Emit String := do
@@ -269,9 +275,9 @@ def module (theory : String) (d checks : PyVal) (defs : List String) : Emit Stri
   let imports := "CsdfModel" :: defsModules defs
   return String.join (imports.map (s!"import {·}\n")) ++ s!"\nset_option linter.style.nameCheck false\n\nnamespace {theory}\n\n"
     ++ variables p.env
-    ++ s!"def csdf_init : Set csdf_state := fun s => {p.init}\n\n"
-    ++ s!"def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := fun (s, e, s') => {p.trans}\n\n"
-    ++ s!"def csdf_ends : Set csdf_state := fun s => {p.ends}\n\n"
+    ++ s!"def csdf_init : Set csdf_state := {leanFun "s" p.init}\n\n"
+    ++ s!"def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := {leanFun "(s, e, s')" p.trans}\n\n"
+    ++ s!"def csdf_ends : Set csdf_state := {leanFun "s" p.ends}\n\n"
     ++ s!"end {theory}\n"
 
 /-- The string field key of the request r, default when r has none. -/

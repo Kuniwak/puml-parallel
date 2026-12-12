@@ -194,9 +194,9 @@ var leanSpelling = spelling{
 		if len(env) > 0 {
 			b.WriteString("\n")
 		}
-		b.WriteString("def csdf_init : Set csdf_state := fun s => " + init + "\n\n")
-		b.WriteString("def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := fun (s, e, s') => " + trans + "\n\n")
-		b.WriteString("def csdf_ends : Set csdf_state := fun s => " + ends + "\n\n")
+		b.WriteString("def csdf_init : Set csdf_state := " + leanFun("s", init) + "\n\n")
+		b.WriteString("def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := " + leanFun("(s, e, s')", trans) + "\n\n")
+		b.WriteString("def csdf_ends : Set csdf_state := " + leanFun("s", ends) + "\n\n")
 		b.WriteString("end " + theory + "\n")
 		return b.String()
 	},
@@ -243,6 +243,16 @@ var leanSpelling = spelling{
 		roots := append(append(append([]string{LeanValueModule, LeanModelModule}, defs...), theories...), ObligationTheory)
 		return "lakefile.toml", Lakefile(roots, false)
 	},
+}
+
+// leanFun is the Lean function of the parameter param whose body is body,
+// binding nothing when body is False, which reads no parameter, so Lean
+// warns of no unused variable.
+func leanFun(param, body string) string {
+	if body == "False" {
+		return "fun _ => False"
+	}
+	return "fun " + param + " => " + body
 }
 
 // isabelleQualifier is the qualifier an Isabelle obligation of a
