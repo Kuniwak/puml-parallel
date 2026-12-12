@@ -107,6 +107,7 @@ csdf/obligationir/target	dispatch of the obligation IR to a prover backend by ta
 csdf/optmap	conversion between nil and empty as the spelling of a map holding nothing
 csdf/outdir	writes the files of a tool's -o directory
 csdf/proofmodel	the proof glues' model of a diagram, written per prover over their fixed base library
+csdf/proofobligation	asks a proof glue for the files of an obligation over the proof model
 csdf/proverenv	which provers a test environment requires
 csdf/pumlline	shapes a global diagram writes inside the text of a PlantUML element
 csdf/quoted	writes names as Go string literals
@@ -258,7 +259,8 @@ tools/pumllayoutsync/pumllayoutsynccmd	command pumllayoutsync: (beta) checks a p
 tools/repldsock	path of the csdfrepld Unix socket shared by the daemon and its client
 tools/toolglue	options naming the glue a tool reads and writes constructs through (evaluator, lift, checks), and the starting of it
 tools/toolinput	reading of the inputs a tool is given: files its arguments and flags name or stdin, traces, checks data, alphabet
-tools/toolprover	options naming the proof glue of an obligation tool, and the running of it
+tools/toolobligation	the command of a tool writing one obligation over the proof model through its proof glue
+tools/toolprover	the proof glue an obligation tool asks, named by its options
 tools/toolsdoc	documentation of a catalog of CLI tools
 tools/toolsdoc/toolsdoctest	stub command functions for testing a tool catalog
 tools/tracechkcli	command line shared by csdftracechk/csdffailurechk

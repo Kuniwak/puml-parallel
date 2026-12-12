@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolobligation"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -25,7 +26,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		if opts.Target == "" {
-			return toolprover.Obligation(opts.Prover, proofmodel.KindRefinement, proofmodel.Mode(opts.Mode), []toolinput.FileInput{opts.Spec, opts.Impl}, inout)
+			return toolobligation.Obligation(opts.Prover, proofmodel.KindRefinement, proofmodel.Mode(opts.Mode), []toolinput.FileInput{opts.Spec, opts.Impl}, inout)
 		}
 		// Compile the proof obligation to the selected target and exit 0. Whether
 		// the refinement holds depends on the environment - the atoms, functions

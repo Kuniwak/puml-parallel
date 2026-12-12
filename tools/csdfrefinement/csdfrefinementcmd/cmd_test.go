@@ -212,7 +212,7 @@ func TestNewMainFuncWritesTheRefinementOverTheProofModelGivenAProofGlueAndNoTarg
 	if err := os.WriteFile(checks, []byte(`{"csdf-checks": 2, "types": {"Count": "CountValues"}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	counter := filepath.Join("..", "..", "toolprover", "testdata", "counter_isabelle.puml")
+	counter := filepath.Join("..", "..", "toolobligation", "testdata", "counter_isabelle.puml")
 	args := slices.Concat([]string{"-m", "fd"}, obligationtest.ProverGlue(t, "isabelle"), []string{"-checks", checks, "-o", dir, counter, counter})
 
 	// Execute

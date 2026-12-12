@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolobligation"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 )
 
@@ -134,7 +135,7 @@ See examples/csdflivelockfree/ for a diagram, the commands run on it and what th
 		if !tools.FlagGiven(flags, "target") && len(prover.Provers) > 0 {
 			// The obligation over the proof model (docs/PROOF_MODEL.md, Tools).
 			tgt = ""
-			if err := toolprover.ValidateObligationOptions(prover); err != nil {
+			if err := toolobligation.ValidateObligationOptions(prover); err != nil {
 				return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
 			}
 		} else {

@@ -7,7 +7,7 @@ package csdfinvariantcmd
 import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
-	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolobligation"
 )
 
 // Name is the command's name.
@@ -38,11 +38,11 @@ Example:
 `
 
 // NewParseOptionsFunc parses the command's options.
-func NewParseOptionsFunc() cli.ParseOptionsFunc[*toolprover.ObligationOptions] {
-	return toolprover.NewParseObligationOptionsFunc(Name, usage)
+func NewParseOptionsFunc() cli.ParseOptionsFunc[*toolobligation.ObligationOptions] {
+	return toolobligation.NewParseObligationOptionsFunc(Name, usage)
 }
 
 // NewMainFunc writes the obligations.
-func NewMainFunc() cli.MainFunc[*toolprover.ObligationOptions] {
-	return toolprover.NewObligationMainFunc(proofmodel.KindInvariant)
+func NewMainFunc() cli.MainFunc[*toolobligation.ObligationOptions] {
+	return toolobligation.NewObligationMainFunc(proofmodel.KindInvariant)
 }

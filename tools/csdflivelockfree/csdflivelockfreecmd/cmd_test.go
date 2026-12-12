@@ -308,7 +308,7 @@ func TestNewMainFuncWritesTheObligationOverTheProofModelGivenAProofGlueAndNoTarg
 	if err := os.WriteFile(checks, []byte(`{"csdf-checks": 2, "types": {"Count": "CountValues"}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	args := slices.Concat(obligationtest.ProverGlue(t, "isabelle"), []string{"-checks", checks, "-o", dir, filepath.Join("..", "..", "toolprover", "testdata", "counter_isabelle.puml")})
+	args := slices.Concat(obligationtest.ProverGlue(t, "isabelle"), []string{"-checks", checks, "-o", dir, filepath.Join("..", "..", "toolobligation", "testdata", "counter_isabelle.puml")})
 
 	// Execute
 	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", args...)

@@ -14,6 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolobligation"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 )
 
@@ -196,7 +197,7 @@ Examples:
 		if !tools.FlagGiven(flags, "target") && len(prover.Provers) > 0 {
 			// The obligation over the proof model (docs/PROOF_MODEL.md, Tools).
 			tgt = ""
-			if err := toolprover.ValidateObligationOptions(prover); err != nil {
+			if err := toolobligation.ValidateObligationOptions(prover); err != nil {
 				return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
 			}
 		} else {

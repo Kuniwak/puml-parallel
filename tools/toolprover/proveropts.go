@@ -3,13 +3,9 @@
 package toolprover
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
-	"maps"
-	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
@@ -19,7 +15,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
@@ -185,7 +180,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	if o.Line == "" {
 		return f(Prover{Define: target.NoDefinitions, Lift: coreio.NoLift})
 	}
-	c, defs, lift, err := startProofGlue(o.Line, string(t), "the target", inout)
+	c, defs, lift, err := StartProofGlue(o.Line, string(t), "the target", inout)
 	if err != nil {
 		return err
 	}
@@ -196,12 +191,12 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	return errors.Join(err, c.Close())
 }
 
-// startProofGlue starts the proof glue of the command line line, of the
+// StartProofGlue starts the proof glue of the command line line, of the
 // language lang, the language of what (in the errors), asking it for its
 // DEFS and, when it provides rendering, how it lifts a marker. A glue that
 // cannot start, that does not provide proof, that reads another language
 // or that does not answer defs is refused with exit status 2, stopped.
-func startProofGlue(line, lang, what string, inout *cli.ProcInout) (*protocol.Client, map[string]string, coreio.Lift, error) {
+func StartProofGlue(line, lang, what string, inout *cli.ProcInout) (*protocol.Client, map[string]string, coreio.Lift, error) {
 	c, err := toolglue.StartGlue(toolglue.GlueOptions{Line: line, LineFlag: "-prover"}, inout)
 	if err != nil {
 		return nil, nil, nil, &tools.ExitStatusError{Status: 2, Message: err.Error()}
@@ -239,107 +234,4 @@ func (p Prover) LiftOr(t target.Name, other coreio.Lift) coreio.Lift {
 		}
 		return other(f, role, l)
 	}
-}
-
-// ValidateObligationOptions refuses the prover options an obligation over
-// the proof model (Obligation) could not run with: it takes the one proof
-// glue of the diagrams' language, the checks data and the directory it
-// writes under.
-func ValidateObligationOptions(o ProverOptions) error {
-	switch {
-	case len(o.Provers) != 1:
-		return fmt.Errorf("give the one proof glue of the diagrams' language by -prover LANG=CMD, not %d", len(o.Provers))
-	case o.Checks == "":
-		return errors.New("give the checks data by -checks FILE (docs/GLUE_COMMANDS.md, Checks data and checks code)")
-	case o.Out == "":
-		return errors.New("give the directory the obligation is written under by -o DIR, a directory new or empty")
-	}
-	return nil
-}
-
-// Obligation writes under o.Out, a directory new or empty, the obligation
-// of kind, in mode for a refinement, over the diagrams of inputs, one for
-// each of proofmodel.Theories(kind) (docs/PROOF_MODEL.md, Tools), with the
-// checks data o.Checks, as the one proof glue -prover gives answers it:
-// its DEFS (defs), the model emit writes of each diagram in its theory,
-// read through the glue's markers, and the theorems and the file building
-// it all (obligation). Nothing is built. A glue that cannot start, that does not
-// provide proof and emit or that refuses a request, checks data a BMC
-// refuses and a directory not new or empty are refused with exit status 2.
-func Obligation(o ProverOptions, kind proofmodel.Kind, mode proofmodel.Mode, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
-	if err := obligation(o, kind, mode, inputs, inout); err != nil {
-		var exit *tools.ExitStatusError
-		if errors.As(err, &exit) {
-			return err
-		}
-		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-	}
-	return nil
-}
-
-func obligation(o ProverOptions, kind proofmodel.Kind, mode proofmodel.Mode, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
-	data, err := os.ReadFile(o.Checks)
-	if err != nil {
-		return err
-	}
-	if _, err := checks.ReadData(bytes.NewReader(data)); err != nil {
-		return fmt.Errorf("-checks %s: %w", o.Checks, err)
-	}
-	if err := outdir.NewOrEmpty(o.Out); err != nil {
-		return fmt.Errorf("-o %w", err)
-	}
-	var lang, line string
-	for lang, line = range o.Provers {
-	}
-	c, defs, lift, err := startProofGlue(line, lang, "the language of -prover", inout)
-	if err != nil {
-		return err
-	}
-	files, err := obligationFiles(c, kind, mode, inputs, data, lift)
-	if err = errors.Join(err, c.Close()); err != nil {
-		return err
-	}
-	for name, text := range defs {
-		files[name] = []byte(text)
-	}
-	return outdir.WriteFiles(o.Out, files)
-}
-
-// obligationFiles are the files c answers emit of each diagram of inputs,
-// read by lift, in its theory, and the obligation of kind, in mode, over
-// them, with the checks data.
-func obligationFiles(c *protocol.Client, kind proofmodel.Kind, mode proofmodel.Mode, inputs []toolinput.FileInput, data []byte, lift coreio.Lift) (map[string][]byte, error) {
-	if err := c.RequireServices("emit"); err != nil {
-		return nil, err
-	}
-	theories := proofmodel.Theories(kind)
-	if len(inputs) != len(theories) {
-		return nil, fmt.Errorf("an obligation of %s takes %d diagram(s), not %d", kind, len(theories), len(inputs))
-	}
-	files := map[string][]byte{}
-	diagrams := make([][]byte, len(inputs))
-	for i, in := range inputs {
-		d, err := coreio.ReadBytes(in.Name, bytes.NewReader(in.Bytes), lift)
-		if err != nil {
-			return nil, err
-		}
-		doc, err := core.DiagramDocOf(d)
-		if err != nil {
-			return nil, err
-		}
-		if diagrams[i], err = json.Marshal(doc); err != nil {
-			return nil, err
-		}
-		emitted, err := c.Emit(diagrams[i], data, theories[i])
-		if err != nil {
-			return nil, err
-		}
-		maps.Copy(files, emitted)
-	}
-	theorem, err := c.Obligation(protocol.ObligationRequest{Kind: string(kind), Mode: string(mode), Diagrams: diagrams, Checks: data})
-	if err != nil {
-		return nil, err
-	}
-	maps.Copy(files, theorem)
-	return files, nil
 }

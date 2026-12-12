@@ -1,4 +1,4 @@
-package toolprover
+package toolobligation
 
 import (
 	"errors"
@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -17,7 +18,7 @@ import (
 // data, the directory written under, and the diagram.
 type ObligationOptions struct {
 	Common *tools.CommonOptions
-	Prover ProverOptions
+	Prover toolprover.ProverOptions
 	Input  toolinput.FileInput
 }
 

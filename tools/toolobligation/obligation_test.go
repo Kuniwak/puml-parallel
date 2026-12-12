@@ -1,4 +1,4 @@
-package toolprover_test
+package toolobligation_test
 
 import (
 	"errors"
@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	toolsgluetest "github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolobligation"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 )
 
@@ -48,7 +49,7 @@ func TestObligationWritesDEFSTheModelAndTheTheoremTheProofGlueAnswers(t *testing
 			}
 
 			// Execute
-			err := toolprover.Obligation(o, proofmodel.KindDeadlockFree, "", []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_"+prover+".puml"))}, cli.SpyProcInout().New(t.Context()))
+			err := toolobligation.Obligation(o, proofmodel.KindDeadlockFree, "", []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_"+prover+".puml"))}, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -86,7 +87,7 @@ func TestObligationRefusesWhatItCannotRun(t *testing.T) {
 			}
 
 			// Execute
-			err := toolprover.Obligation(o, proofmodel.KindDeadlockFree, "", []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_isabelle.puml"))}, cli.SpyProcInout().New(t.Context()))
+			err := toolobligation.Obligation(o, proofmodel.KindDeadlockFree, "", []toolinput.FileInput{readInput(t, filepath.Join("testdata", "counter_isabelle.puml"))}, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			var exit *tools.ExitStatusError
@@ -120,7 +121,7 @@ func TestValidateObligationOptionsRefusesWhatAnObligationCannotRunWith(t *testin
 			}
 
 			// Execute
-			err := toolprover.ValidateObligationOptions(o)
+			err := toolobligation.ValidateObligationOptions(o)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -128,4 +129,14 @@ func TestValidateObligationOptionsRefusesWhatAnObligationCannotRunWith(t *testin
 			}
 		})
 	}
+}
+
+// writeChecks is the path of a new file of the checks data text.
+func writeChecks(t *testing.T, text string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "checks.json")
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
 }
