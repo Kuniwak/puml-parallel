@@ -79,3 +79,37 @@ func TestReplayRefusesMoreRunsThanItsBound(t *testing.T) {
 		t.Errorf("err = %v, want ErrTooManyRuns", err)
 	}
 }
+
+func TestReplayMatchesAnEventByTheValuesOfItsFields(t *testing.T) {
+	// Setup
+	g := &modeltest.Graph{
+		Starts: []string{"s0"},
+		Labels: []model.Edge{{Src: "s0", Channel: "put", Fields: []model.Field{{Name: "v", Send: true}}}},
+		Pairs: map[string][]modeltest.Pair{
+			"s0": {{Edge: 0, Values: []*value.Value{value.String("1")}, Next: "s1"}, {Edge: 0, Values: []*value.Value{value.Int(1)}, Next: "s2"}},
+		},
+		Guards: func(context.Context, model.State, int, []*value.Value) ([]guardtree.Conjunct, error) { return nil, nil },
+	}
+	tests := map[string]struct {
+		event string
+		want  int
+	}{
+		"the string":           {event: `put!"1"`, want: 1},
+		"the integer":          {event: `put!1`, want: 1},
+		"a name, of any value": {event: `put!v`, want: 2},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := guard.Replay(t.Context(), g, []string{tc.event}, 10)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != tc.want {
+				t.Errorf("Replay gives %d runs, want %d", len(got), tc.want)
+			}
+		})
+	}
+}

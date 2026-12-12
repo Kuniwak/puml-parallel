@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Step is a step of a run at the state it leaves: the leaves of each edge
@@ -35,9 +36,9 @@ type partial struct {
 
 // Replay are the runs of m performing events, a trace's (lts.Tick for
 // ✓): from each initial state, the steps of τ before each event, none
-// revisiting a state between two events, then a step whose event, as a
-// trace writes it (model.TraceEvent), is the event, of m's own sources;
-// none after the last event. Each run ends with the step at the state
+// revisiting a state between two events, then a step performing the event
+// as the Go glue reads it (model.TracedEvent), of m's own sources; none
+// after the last event. An event the Go glue cannot read is an error. Each run ends with the step at the state
 // after its last event, unless it ends in ✓. More than maxRuns runs of a
 // prefix are ErrTooManyRuns; a model giving no leaves is ErrNoLeaves.
 func Replay(ctx context.Context, m model.Model, events []string, maxRuns int) ([]Run, error) {
@@ -48,12 +49,20 @@ func Replay(ctx context.Context, m model.Model, events []string, maxRuns int) ([
 	if err != nil {
 		return nil, fmt.Errorf("guard.Replay: %w", err)
 	}
+	traced := make([]model.TracedEvent, len(events))
+	for i, e := range events {
+		t, err := model.ParseTracedEvent(e)
+		if err != nil {
+			return nil, fmt.Errorf("guard.Replay: event %d: %w", i+1, err)
+		}
+		traced[i] = t
+	}
 	r := replay{ctx: ctx, m: m, edges: m.Edges(), max: maxRuns}
 	runs := make([]partial, len(initial))
 	for i, s := range initial {
 		runs[i] = partial{at: s}
 	}
-	for i, e := range events {
+	for i, e := range traced {
 		var next []partial
 		for _, p := range runs {
 			if err := r.perform(p.steps, p.at, e, []value.State{p.at.Key()}, &next); err != nil {
@@ -86,7 +95,7 @@ type replay struct {
 
 // perform appends to next the runs of steps, at s, performing event after
 // steps of τ to states not in seen.
-func (r replay) perform(steps Run, s model.State, event string, seen []value.State, next *[]partial) error {
+func (r replay) perform(steps Run, s model.State, event model.TracedEvent, seen []value.State, next *[]partial) error {
 	ls, err := r.m.LabelledTransitions(r.ctx, s, model.Own(r.m))
 	if err != nil {
 		return err
@@ -96,11 +105,8 @@ func (r replay) perform(steps Run, s model.State, event string, seen []value.Sta
 		return err
 	}
 	for _, l := range ls {
-		e, err := model.TraceEvent(r.edges, l)
-		if err != nil {
-			return err
-		}
-		if e != event && e != "" {
+		performs, tau := event.Matches(r.edges, l), l.Edge >= 0 && r.edges[l.Edge].Channel == core.Tau
+		if !performs && !tau {
 			continue
 		}
 		step := Step{Out: out}
@@ -110,7 +116,7 @@ func (r replay) perform(steps Run, s model.State, event string, seen []value.Sta
 			step.Taken = &taken
 		}
 		after := append(slices.Clip(steps), step)
-		if e == event {
+		if performs {
 			if len(*next) == r.max {
 				return fmt.Errorf("%w: more than %d", ErrTooManyRuns, r.max)
 			}
