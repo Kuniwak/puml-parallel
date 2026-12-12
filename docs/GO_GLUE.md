@@ -752,8 +752,7 @@ glue, its checks given by checks.json.
 
 Transitional: this build is removed by the major release with
 `-go-defs`; the page runs `cmd/wasm` of the emitted model instead, the
-user's build or the `wasm` target of csdfglue-go's `build`
-(docs/COMPILED_MODEL.md, The generated package).
+user's build (docs/COMPILED_MODEL.md, The generated package).
 
 With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
 csdfirbmc go next), the build is WebAssembly for a web page
@@ -861,8 +860,7 @@ refused. It answers:
   -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
   From docs/COMPILED_MODEL.md the drivers take `--checkpoint`,
   `--checkpoint-every` and `--resume` (Dumps and resumption), which leave
-  the options they do not plan to take; csdfglue-go provides `build`
-  too, which `csdfiremit --build TARGET...` sends; and csdfglue-go takes
+  the options they do not plan to take; csdfglue-go takes
   `--convention`, printing `csdf-defs.go`.
 
 It builds with the go on the PATH, and keeps what it
