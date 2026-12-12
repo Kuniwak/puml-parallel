@@ -997,7 +997,21 @@ the Go function that reads it.
 | bounded model checker | main, standard streams | csdfirbmc's options of the exploration (`--max-states`, `--jobs`, ...) | csdfirbmc's JSON report on stdout | 0 nothing found, 1 a deadlock or a broken invariant, 2 could not explore | csdf/bmc/conformance: a report expected per case |
 | witness search | main, standard streams and files | `--witness DIR`, `--max-states`, `--jobs` | trace JSONs under DIR, their paths as a TSV of the column `path` on stdout, warnings on stderr | 0 written, 2 the search failed | none language-neutral (#690); a Go test of the coverage only |
 | animation (planned) | a main over its standard streams, or WebAssembly over a Web Worker's messages | none | the model protocol, a JSON message per line or per worker message (docs/COMPILED_MODEL.md, Drivers) | 2 an option it does not take (as every main); none otherwise: a failed request is answered by an error message | the order of the edges only |
-| guard judge | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N`; a field of a trace's event read as a literal of the model's glue language, a name as any value | a JSON line per trace on stdout, in order | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
+| guard judge | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout, in order (The guard judge, below) | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
+
+The guard judge reads the traces of the trace list `--guard-traces LIST`
+(`-` for standard input). A field of a trace's event is read as a
+literal of the model's glue language, and a name as any value. It
+replays each trace over the model and prints a JSON line per trace, in
+order, `{"trace", "runs", "all", "some"}`, each item `{"edge",
+"conjunct", "leaf", "value"}`: `all` the items every run covers, `some`
+those only some runs cover, a run going on by τ past the trace's last
+event counting toward `some` alone. `--max-runs` (default 1000) bounds
+the runs of every prefix of a trace and of the whole trace with the runs
+going on past its end; a trace exceeding it is refused with exit 2,
+naming the trace, never judged in part. It takes none of csdfirbmc's
+options, `--max-states` and `--jobs` included: it explores no state
+space.
 
 A driver whose interface is a main takes options of its own, apart from
 the model: `--max-states` of the breadth-first driver, `--witness DIR`
@@ -1107,21 +1121,9 @@ How today's Go code meets this:
 - csdf/bmc/witness is the witness search: its visitor answers the edges
   a state takes and its folder the first trace to each edge and end.
 - csdf/bmc/driver/guardjudge is the guard judge, explored by no
-  traversal: it reads the traces of a trace list, `--guard-traces LIST`
-  (`-` for standard input), replays each over the model (csdf/bmc/guard,
-  `Replay`), and prints a JSON line per trace in order,
-  `{"trace", "runs", "all", "some"}`, each item `{"edge", "conjunct",
-  "leaf", "value"}`: those every run covers and those only some do, a run
-  going on by τ past the trace's last event counting toward `some` alone.
-  It reads an event's field as a literal of the Go glue
-  (`value.ParseGoLiteral`), a name as any value, and compares values by
-  `value.Equal`. `--max-runs` (default 1000) bounds the runs of every
-  prefix of a trace: a trace more runs of whose first k events, for any
-  k, or of the whole of which with those going on past its end, the
-  model performs is refused with exit 2, naming the trace, never judged
-  in part; the intermediate runs are what can grow. It
-  takes none of csdfirbmc's options, `--max-states` and `--jobs`
-  included: it explores no state space.
+  traversal: it replays a trace by `guard.Replay` (csdf/bmc/guard),
+  reads a field as the Go glue's literal by `value.ParseGoLiteral`, and
+  compares values by `value.Equal`.
 
 ### Web pages
 
