@@ -17,10 +17,11 @@ import (
 var update = flag.Bool("update", false, "write testdata/lint/*.answers and testdata/lift/lexer.answers from the Lean glue (csdfglue-lean-noprover writes testdata/conformance/lean.answers and testdata/lift/lift.answers, csdf/glue/noprover)")
 
 const (
-	conformance = "testdata/conformance"
-	liftData    = "testdata/lift"
-	lintData    = "testdata/lint"
-	emitData    = "testdata/emit"
+	conformance    = "testdata/conformance"
+	liftData       = "testdata/lift"
+	lintData       = "testdata/lint"
+	emitData       = "testdata/emit"
+	obligationData = "testdata/obligation"
 )
 
 // offered is the hello of the Lean glue: the services it provides and the
@@ -43,6 +44,7 @@ func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) 
 		{name: "conformance", requests: filepath.Join(conformance, "lean.jsonl"), defs: []string{filepath.Join(conformance, "CsdfDefs.lean")}, as: glueconformance.Verbatim},
 		{name: "lift", requests: filepath.Join(liftData, "lift.jsonl"), as: glueconformance.ErrorsOnly},
 		{name: "emit", requests: filepath.Join(emitData, "emit.jsonl"), defs: []string{filepath.Join(emitData, "CsdfDefs.lean")}, as: glueconformance.Verbatim},
+		{name: "obligation", requests: filepath.Join(obligationData, "obligation.jsonl"), defs: []string{filepath.Join(obligationData, "CsdfDefs.lean")}, as: glueconformance.Verbatim},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

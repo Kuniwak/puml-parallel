@@ -210,6 +210,7 @@ structure Parts where
   trans : String
   ends : String
   env : Array String
+  deriving Inhabited
 
 def parts (d checks : PyVal) : Emit Parts := do
   -- A diagram recording no language has none (core.DiagramDoc).
@@ -273,3 +274,56 @@ def answer (d checks : PyVal) (defs : List String) : Py PyVal := do
   match ← (module d checks defs).run with
   | .error e => return obj [("error", .str e)]
   | .ok text => return obj [("files", obj [("CsdfModel.lean", .str modelText), ("CsdfValue.lean", .str valueText), (modelModule ++ ".lean", .str text)])]
+
+/-- The module the theorem of an obligation is written in. -/
+def obligationModule : String := "Csdf_Obligation"
+
+/-- The definition name of the model of p in the module theory, applied to
+the functions of the environment its text calls, as emit writes a call. -/
+def Parts.ref (p : Parts) (theory name text : String) : String :=
+  let env := (List.range p.env.size).filterMap fun k =>
+    let f := s!"csdf_env_{k}"
+    if (text.splitOn s!"({f} ").length > 1 || (text.splitOn s!"({f})").length > 1 then some f else none
+  if env.isEmpty then s!"{theory}.{name}" else "(" ++ " ".intercalate (s!"{theory}.{name}" :: env) ++ ")"
+
+/-- The theorems of kind over the model of p: each its name and statement. -/
+def theorems (kind : String) (checks : PyVal) (p : Parts) : Emit (List (String × String)) := do
+  let i := p.ref modelModule "csdf_init" p.init
+  let t := p.ref modelModule "csdf_trans" p.trans
+  let e := p.ref modelModule "csdf_ends" p.ends
+  match kind with
+  | "invariant" =>
+    let invs ← given checks "invariants"
+    if invs.isEmpty then throw "the checks data gives no invariant"
+    invs.toList.zipIdx.mapM fun (inv, k) => do
+      return (s!"invariant_{k}", s!"csdf_invariant {i} {t} {← strField inv "holds"}")
+  | "deadlock-free" => return [("deadlock_free", s!"csdf_deadlock_free {i} {t} {e}")]
+  | "livelock-free" => return [("livelock_free", s!"csdf_livelock_free {i} {t}")]
+  | k => throw s!"no kind of obligation \"{k}\""
+
+/-- The files of the theorem of kind over the models of the diagrams ds
+with the checks data, and the lakefile building them with defs, the files
+of DEFS. -/
+def obligation (kind : String) (ds : Array PyVal) (checks : PyVal) (defs : List String) : Emit (List (String × String)) := do
+  if ds.size != 1 then throw s!"an obligation of {kind} takes 1 diagram(s), not {ds.size}"
+  let ps ← ds.toList.mapM (parts · checks)
+  let p := ps.head!
+  let thms ← theorems kind checks p
+  let text := s!"import {modelModule}\n\nset_option linter.style.nameCheck false\n\nnamespace {obligationModule}\n\n"
+    ++ variables p.env
+    ++ String.join (thms.map fun (n, st) => s!"theorem {n} : {st} := by\n  sorry\n\n")
+    ++ s!"end {obligationModule}\n"
+  let roots := ["CsdfValue", "CsdfModel"] ++ defsModules defs ++ [modelModule, obligationModule]
+  let lakefile := "name = \"csdf_obligation\"\ndefaultTargets = [\"CsdfObligation\"]\n\n"
+    ++ "[[require]]\nname = \"mathlib\"\nscope = \"leanprover-community\"\n\n"
+    ++ "[[lean_lib]]\nname = \"CsdfObligation\"\nroots = [" ++ ", ".intercalate (roots.map (s!"\"{·}\"")) ++ "]\n"
+  return [(obligationModule ++ ".lean", text), ("lakefile.toml", lakefile)]
+
+/-- The answer to obligation: the files of the theorem; an error answered
+with its text. -/
+def obligationAnswer (kind : String) (ds : Array PyVal) (checks : PyVal) (defs : List String) : Py PyVal := do
+  match ← (obligation kind ds checks defs).run with
+  | .error e => return obj [("error", .str e)]
+  | .ok files => return obj [("files", obj (files.map fun (n, t) => (n, .str t)))]
+
+end LeanGlue.Emit
