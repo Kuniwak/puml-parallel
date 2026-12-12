@@ -191,7 +191,7 @@ type Options struct {
 }
 func Run(ctx context.Context, m model.Model, o Options) (report.Report, error)
 
-package wire // csdf/bmc/driver/wire, planned: the messages of the animation and the model server
+package wire // csdf/bmc/driver/wire, planned: the model server's messages
 type Receive func(ctx context.Context) ([]byte, error)
 type Send func(ctx context.Context, msg []byte) error
 type Transport struct { Receive Receive; Send Send }

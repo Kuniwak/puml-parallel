@@ -13,11 +13,8 @@ protocol, and its checkpoint is a pickle, replaced by the dump
 (docs/drivers/bmc.md, Further: Dumps and resumption).
 
 **Values.** The operations on values the drivers need
-(docs/models/README.md, Values, states and events), planned with the
-binding: equality and hashing as Python's `==` and `hash` of a value of
-csdfbmc; writing a Python literal as `repr`; reading one back by
-`ast.literal_eval`; reading and writing VALUE (docs/glues/README.md,
-Values) as the protocol's codec does today.
+(docs/models/README.md, Values, states and events) are named when the
+Python binding is built (#515, 6.1).
 
 **TypeValues.** The name the generator puts in the scope of the
 definitions and the atoms is `type_values("T")`. A Python glue's

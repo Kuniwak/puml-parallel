@@ -971,7 +971,7 @@ A page runs the model: the user builds the animation
 (docs/drivers/animation.md) of the emitted model for the browser, as
 they choose (a WebAssembly build, a Python model in Pyodide, or any
 other way), and csdfreplweb takes the built worker by `-model-worker
-DIR`; the page's worker answers the animation's messages.
+DIR`; the page's worker answers the model server's messages.
 The page stays files a static host such as GitHub Pages serves, with no
 server of the tool's.
 
