@@ -235,3 +235,21 @@ Paths
 - The default root of `CSDF_CACHE` is Go's `os.UserCacheDir`.
 - csdfglue-go compiles as csdf/compile does.
 - The base theory's definitions are csdf/obligationir's `ValPrelude`.
+
+
+Types in DEFS
+-------------
+
+The helpers of package csdf/bmc/checks build a DOMAIN
+(docs/GLUE_PROTOCOL.md, Types in DEFS; docs/GO_GLUE.md, TYPES):
+
+| DOMAIN | Go |
+| --- | --- |
+| the values listed | `checks.Listed(Str("a"), Str("b"))` |
+| a sample of values and those beyond it | `checks.Sample(values, beyond)` |
+| records of fields, in order | `checks.Record(checks.Field{...}, ...)` |
+| records never listed | `checks.OnDemandRecord(...)` |
+| partial maps of at most n keys | `checks.PartialMap(ks, vs, n)`, n `-1` for every size |
+
+What they refuse is in docs/GO_GLUE.md, The checks module. The key of
+`environment` is written by `clause.FunctionOf`.

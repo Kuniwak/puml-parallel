@@ -475,10 +475,11 @@ the checks module now, the REPL family by `-checks FILE`:
 - `symmetric` names types of `types`; another is refused.
 - `ghosts` and `invariants` keep their order. An update, an invariant and
   a function of the environment given by code is named by FUNCTION; the
-  names it reads are the names of that function's parameters, as a
-  Python function's are today.
-- `environment` is keyed by the function of an atom (`clause.FunctionOf`:
-  its text with each hole written `$_N`). `true` and `false` give it that
+  names it reads are the names of that function's parameters.
+- `environment` is keyed by the function of an atom: its text with each
+  hole written `$_N`, N the place, from 0, of the argument the hole
+  reads, the arguments being the distinct terms its holes read in order
+  of first appearance (docs/CLAUSE_DESIGN.md, P15). `true` and `false` give it that
   value, and `decide` or `apply` names the
   function of the DEFS that decides it as an atom or applies it as a term.
   An `apply` gives the value of an atom in value position (Atoms in value
@@ -487,7 +488,7 @@ the checks module now, the REPL family by `-checks FILE`:
   `guard`.
   A function is given here or defined in the DEFS of the glue (the AOT
   stubs directory is DEFS too), the key left out; `null` is refused when
-  the data is read, as `None` in a checks module is. Changing a value
+  the data is read. Changing a value
   means emitting the model again.
 - Every key is optional but `csdf-checks` and `types`; an unknown key is
   refused.
@@ -495,16 +496,16 @@ the checks module now, the REPL family by `-checks FILE`:
 #### Types in DEFS
 
 A DOMAIN is what a type's function gives, built by the helpers of the
-glue's language: the values of csdfbmc.values in Python, of package
-csdf/bmc/checks in Go (docs/GO_GLUE.md, TYPES):
+glue's language (docs/GO_MODEL.md, docs/PYTHON_MODEL.md, Types in DEFS).
+Every language's helpers build the same five kinds:
 
-| DOMAIN | Python | Go |
-| --- | --- | --- |
-| the values listed | `("a", "b")` | `checks.Listed(Str("a"), Str("b"))` |
-| a sample of values and those beyond it | `sample(values, beyond)` | `checks.Sample(values, beyond)` |
-| records of fields, in order | `record(x=XS, y=YS)` | `checks.Record(checks.Field{...}, ...)` |
-| records never listed | `on_demand_record(x=XS, y=YS)` | `checks.OnDemandRecord(...)` |
-| partial maps of at most n keys | `partial_map(KS, VS, n)` | `checks.PartialMap(ks, vs, n)`, n `-1` for every size |
+| DOMAIN |
+| --- |
+| the values listed |
+| a sample of values and those beyond it |
+| records of fields, in order |
+| records never listed |
+| partial maps of at most n keys, or of every size |
 
 A type built of another calls that type's function, so it has the
 other's values. The glue answers each type as a DOMAIN of JSON (The
@@ -512,12 +513,11 @@ checks request), which the tools read as csdf-checks 1 read `types`:
 the grammar is unchanged, moved from the data to the answer. The values
 are written as the language writes them; a
 glue answers them as the evaluator protocol writes a VALUE
-(csdfbmc/protocol.py). A sample is a bound of exploration, which only
+(docs/MODEL.md, Values, states and events). A sample is a bound of exploration, which only
 BMC and the animation walk; a prover glue's DEFS gives a type its values
-and no sample (docs/PROOF_MODEL.md, Types). What the helpers refuse
-(docs/GO_GLUE.md, The checks module: a sample with no value beyond it,
-a record or partial map of an on_demand_record, the type `any`, ...) is
-refused when the glue answers `checks`.
+and no sample (docs/PROOF_MODEL.md, Types). What the helpers refuse (a sample with
+no value beyond it, a record or partial map of records never listed, a
+type of any value, ...) is refused when the glue answers `checks`.
 
 Rationale. Consistency: every value a diagram takes from outside is
 defined in DEFS, in the language that reads it, as the functions of the
