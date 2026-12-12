@@ -557,7 +557,6 @@ backend is hosted. Authentication and CORS are its own settings; no tool
 and no other glue knows of them.
 
 
-
 Versioning
 ----------
 
