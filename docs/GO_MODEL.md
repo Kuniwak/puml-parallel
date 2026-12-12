@@ -253,3 +253,22 @@ The helpers of package csdf/bmc/checks build a DOMAIN
 
 What they refuse is in docs/GO_GLUE.md, The checks module. The key of
 `environment` is written by `clause.FunctionOf`.
+
+Bundled glues
+-------------
+
+Where the glues of docs/GLUE_PROTOCOL.md, Bundled glues, live:
+
+- csdfglue-python runs csdfbmc.python_glue; csdfglue-ja and csdfglue-en
+  are csdf/glue/nl, written in Go, answering as csdfbmc.nl_glue does.
+- The Isabelle glue is csdf/glue/isabelle; its supported releases are
+  `isabelle.Releases`, and it reads atoms by `Syntax.tokenize` and
+  `Syntax.parse_term`.
+- The Lean glue is csdf/glue/lean, lexing by `Lean.Parser.tokenFn`; build
+  it with `lake build` in csdf/glue/lean and put
+  `.lake/build/bin/leanglue` on the PATH as `leanglue`.
+- csdfglue-isabelle-noprover and csdfglue-lean-noprover are
+  csdf/glue/noprover.
+- The skeleton's names are spelt by csdf/obligationir (spell.go, after
+  `Mangled`); the base theory holds its `ValPrelude`.
+- The REPL's session protocol is csdf/animation/proto.

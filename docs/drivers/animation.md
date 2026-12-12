@@ -52,8 +52,7 @@ session is its history, writes no dump; `cancel` stops a long request.
 The animation reads the label and the clauses of an edge of the diagram
 it displays, by the edge's index: its reading of the diagram and the
 model's IR list the edges in one order, which a case of the conformance
-suite holds. csdf/animation/proto, the protocol of the sessions, is
-unchanged.
+suite holds. The protocol of the REPL's sessions is unchanged.
 
 
 Further: Where the built artifact is

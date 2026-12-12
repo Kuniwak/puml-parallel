@@ -192,39 +192,37 @@ the glue of the language a file records, given or its default, with no
 glue named; of a glue answering no, or of none found, it says the atoms
 are not checked (`atom-language-unchecked`).
 
-csdfbmc.python_glue is csdfglue-python, running the Python sources the
-binary carries. csdfglue-isabelle runs the Isabelle glue, written in
-Isabelle/ML (csdf/glue/isabelle), which the binary carries too and runs
-on the heap of HOL, by `$CSDF_ISABELLE`, else `isabelle` on the PATH. It
-asks that isabelle its release (`isabelle getenv -b ISABELLE_IDENTIFIER`)
-and runs only on one of isabelle.Releases, by the tool the row names
-(`ML_process` on Isabelle2025-2); another release is refused with exit 2
-before hello, naming it. The CI tests the glue on every row. It reads an atom with Isabelle's own inner syntax
-(Syntax.tokenize, Syntax.parse_term). It renders as csdfglue-isabelle-noprover
-renders, byte for byte, and lifts every FORM back to itself, as
-it does; an atom it refuses, it refuses too, though in words of its own.
-csdfglue-lean runs the Lean glue, a program of Lean 4
-(csdf/glue/lean) answering every request as csdfglue-lean-noprover
-answers it, byte for byte, but for `lint`, which it alone answers and
-lists in hello, and `lift`: it cuts an atom into tokens with Lean's own
-lexer (Lean.Parser.tokenFn), in Init alone whatever DEFS holds, and lifts every
-FORM back to itself as csdfglue-lean-noprover does; an atom it refuses,
-it refuses too, in words of its own, but for a spelling Lean reads
-otherwise, such as a string's escapes, which it reads as Lean does. A command of DEFS that does not parse makes `lint`
-answer an error naming DEFS. The binary cannot carry it, so `go install`
-and a release give only the command that runs it: build it with `lake
-build` in csdf/glue/lean of a checkout, on the toolchain its
-`lean-toolchain` pins, and put `.lake/build/bin/leanglue` on the PATH as
-`leanglue`. csdfglue-ja and
-csdfglue-en are written in Go (csdf/glue/nl) and need no Python; they
-answer every request as csdfbmc.nl_glue answers it, byte for byte. A
+csdfglue-python runs the Python glue the binary carries. csdfglue-isabelle
+runs the Isabelle glue, written in Isabelle/ML, which the binary carries
+too and runs on the heap of HOL, by `$CSDF_ISABELLE`, else `isabelle` on
+the PATH. It asks that isabelle its release (`isabelle getenv -b
+ISABELLE_IDENTIFIER`) and runs only on a release it supports, by the
+tool that release needs (`ML_process` on Isabelle2025-2); another release
+is refused with exit 2 before hello, naming it. The CI tests the glue on
+every supported release. It reads an atom with Isabelle's own inner
+syntax. It renders as csdfglue-isabelle-noprover renders, byte for byte,
+and lifts every FORM back to itself, as it does; an atom it refuses, it
+refuses too, though in words of its own. csdfglue-lean runs the Lean
+glue, a program of Lean 4 answering every request as
+csdfglue-lean-noprover answers it, byte for byte, but for `lint`, which
+it alone answers and lists in hello, and `lift`: it cuts an atom into
+tokens with Lean's own lexer, in Init alone whatever DEFS holds, and
+lifts every FORM back to itself as csdfglue-lean-noprover does; an atom
+it refuses, it refuses too, in words of its own, but for a spelling Lean
+reads otherwise, such as a string's escapes, which it reads as Lean
+does. A command of DEFS that does not parse makes `lint` answer an error
+naming DEFS. The binary cannot carry it, so an installation gives only
+the command that runs it: build the Lean glue from a checkout on the
+toolchain it pins and put its `leanglue` on the PATH (docs/GO_MODEL.md,
+Paths). csdfglue-ja and csdfglue-en need no Python; they answer every
+request as the Python glue of natural language answers it, byte for
+byte. A
 glue of a third party is a command speaking the protocol, named by the
 same convention, and is given to the tools as the bundled ones are:
 
 `csdfglue-isabelle-noprover [DEFS]` and `csdfglue-lean-noprover [DEFS]` are
 the proof glues that need no prover, one command for each prover as
-csdfglue-ja and csdfglue-en are for their languages, both written in Go
-(csdf/glue/noprover): each answers defs and define as the glue of its
+csdfglue-ja and csdfglue-en are for their languages, both carried by the binary: each answers defs and define as the glue of its
 prover does, and renders and lifts the markers by their spelling alone,
 reading nothing with the prover; they are the reference those glues are
 tested against, writing their conformance answers. Their names are not
@@ -415,10 +413,9 @@ parameter. A constant of the skeleton is thus defined by calling the
 user's definition: `atom_Waste_0 v = Waste v`. A name defined by DEFS is
 the user's; a name of the skeleton is the tool's, under the prefix
 `csdf_` (`csdf_atom_`, `csdf_fn_`, `csdf_type_`, `csdf_state_`,
-`csdf_field_`, `csdf_v_`, and the `csdf_*` predicates), Mangled after it
-(csdf/obligationir, spell.go), and DEFS defines no name beginning
+`csdf_field_`, `csdf_v_`, and the `csdf_*` predicates), spelt by the obligation tools, and DEFS defines no name beginning
 `csdf_`. The value type and the builtins keep their names (`val`, `Val`,
-and the others ValPrelude defines): they are reserved, DEFS uses them
+and the others the base theory defines): they are reserved, DEFS uses them
 and defines none of them; `Csdf_Value` and `CsdfValue` are reserved as
 names of theories. So the two never meet. A function or type `define`
 leaves undefined stays declared under its `TODO(csdf)` marker.
@@ -433,12 +430,12 @@ builtins it read before. The answer of `defs` has the shape of the
 answer of `emit`, files by path, and the directory the shape of
 csdfiremit's output. Maintainability: no glue and no tool parses DEFS to
 move its imports; the base theory is fixed text per target, so the split
-moves no spelling out of csdf/obligationir.
+moves no spelling out of the obligation tools.
 
 Planned (docs/PROOF_MODEL.md, #529): a proof glue answers `emit`, as a
 program glue does, with the model theory in its base library's
 vocabulary, and a new request `obligation` with the theorem and the
-build files; the skeleton is then the glue's, not csdf/obligationir's,
+build files; the skeleton is then the glue's, not the obligation tools',
 and `-target`, `ir-json` and obligationirc go at the major release.
 
 ### Checks data and checks code
