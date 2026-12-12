@@ -11,12 +11,6 @@ The binding
 -----------
 
 csdf/bmc/model is the Go binding (docs/MODEL.md, Language bindings, Go).
-Not yet in it: `Inputs` and `Inputter` giving one value per event
-(#700), which today give a tuple of the received fields per input
-(`[][]*value.Value`); `PreconditionError` (#515, 3.1), the place an edge was drawn
-(`core.Edge.Drawn`), and the alphabet as a part of its own, the channels
-and fields read today from the edge labels (`Model.Edges`). csdf/bmc/oracle
-is planned with the model just in time (#515, 4.2).
 
 
 Values
@@ -51,11 +45,6 @@ csdfmodel/types     the values of each type, importing nothing of the definition
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model printer.json checks.json
 $ (cd model && go build -o check .) && ./model/check
 ```
-
-Today's emit also writes a root `main.go` calling `godriver.Main` of
-csdf/bmc/godriver, so the module builds the Go drivers' program; the
-specification has `emit` write the model alone and each driver its own
-entry point and build step (#694).
 
 The Go `emit` writes the transitions as code, edge shape by edge shape:
 the package `csdfmodel` holds each edge's guard and post, and the start
@@ -174,67 +163,6 @@ at once from as many goroutines, folds the answers one at a time in the
 order met, and expands every state it added, also when `--max-states`
 stops it.
 
-Planned (#515): the dump and resumption, the animation, the model
-server and the differential test.
-
-```go
-package bmc  // csdf/bmc/driver/bmc
-type Options struct {
-	MaxStates       int
-	Jobs            int
-	POR             bool                               // --por
-	Symmetry        bool                               // --symmetry
-	Stats           bool                               // --stats
-	Checkpoint      string                             // planned
-	CheckpointEvery time.Duration                      // planned
-	Resume          *dump.Dump                         // planned; read by the entry point, nil for a fresh walk
-	Annex           map[string]func() ([]byte, error) // planned; further sections of each dump written, by name
-}
-func Run(ctx context.Context, m model.Model, o Options) (report.Report, error)
-
-package wire // csdf/bmc/driver/wire, planned: the model server's messages
-type Receive func(ctx context.Context) ([]byte, error)
-type Send func(ctx context.Context, msg []byte) error
-type Transport struct { Receive Receive; Send Send }
-func Remote(t Transport) model.Model // a remote model (docs/drivers/model-server.md, Further: Remote models)
-
-package anim // csdf/bmc/driver/anim, planned
-func Serve(ctx context.Context, m model.Model, t wire.Transport) error
-
-package server // csdf/bmc/driver/server, planned
-func Serve(ctx context.Context, m model.Model, t wire.Transport) error
-
-package difftest // csdf/bmc/driver/difftest, planned
-type Options struct {
-	MaxStates int // the states of the program model explored; required, > 0
-	Jobs      int // states expanded at once; required, > 0
-}
-func Run(ctx context.Context, program, proof model.Model, o Options) (report.Difference, error)
-
-package dump // csdf/bmc/dump, planned
-type Dump struct {
-	Format, Driver string
-	Identity       string            // the model's
-	Runtime        string            // runtime.Version() and GOOS/GOARCH
-	Options        map[string]string // those that change the traversal
-	States         []model.State
-	Steps          []Step            // per state, its parent and event
-	Frontier       []int
-	Expanded       int
-	Truncated      bool
-	Folded         []byte            // the folder's Save
-	Annex          map[string][]byte // further sections, by name, unread by the driver
-}
-func Read(r io.Reader) (*Dump, error)
-func Write(w io.Writer, d *Dump) error
-```
-
-A folder saving and restoring its answer has `Save() ([]byte, error)` and
-`Restore([]byte) error`. The signals stopping the bounded model checker
-are those of `signal.NotifyContext` with `os.Interrupt` and
-`syscall.SIGTERM`; on Windows only `os.Interrupt` arrives. The animation
-for a Web Worker is built with `GOOS=js GOARCH=wasm`.
-
 
 Paths
 -----
@@ -283,8 +211,7 @@ Stubs
 
 Parameters and results are `*value.Value`, as every function of the DEFS
 is (docs/glues/go.md); a guard returns `bool`, an input function
-(`InputsL40_1`) `[]*value.Value`, one value per event (#700), today
-`[][]*value.Value`, a tuple of the fields per input, until #700 lands; a post in next-state-function mode
+(`InputsL40_1`) `[][]*value.Value`; a post in next-state-function mode
 `[]map[string]*value.Value`, from S3′ a slice of the generated state
 type (`type S0 struct { … }`, #651); a primed hole is a parameter `n_`
 for `n'`. The body panics:
