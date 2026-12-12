@@ -19,7 +19,7 @@ const (
 
 // The directory of the model of an emitted module, under the module, and
 // the import paths of it and of its packages: the definitions and the
-// checks data as code (docs/GO_MODEL.md, Emit).
+// checks data as code (docs/models/go.md, Emit).
 const (
 	modelPackageDir  = "csdfmodel"
 	checksPackageDir = "checks"

@@ -3,7 +3,7 @@ No builtin syntax
 
 Status: decided (2026-12-02, revised 2026-12-04: Clause structure, Holes,
 Posts, Controller posts, Display; revised 2026-12-06: default glues, from
-docs/GLUE_PROTOCOL.md; the kept row of Display). This is a design record. Step 3 is
+docs/glues/README.md; the kept row of Display). This is a design record. Step 3 is
 implemented: the parser refuses the `@` constructs, naming `csdflint
 -rewrite`, which alone reads the grammar of step 2 (csdf.ParseStep2) and
 writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
@@ -35,7 +35,7 @@ csdfrefinement lifting them through the glue -prover names. Not yet:
   csdfirbmc refuses with exit 2 and an emit refuses by its shape
   (`compile.ShapeError`);
 - the 2026-12-04 revision from item 4 of the Implementation order, below;
-- the glue commands of docs/GLUE_PROTOCOL.md, from the major release.
+- the glue commands of docs/glues/README.md, from the major release.
 
 Directives that stay the tools' syntax:
 
@@ -82,8 +82,8 @@ in, so the global diagram's clauses are of the language the global diagram
 records.
 
 `-evaluator-go`, which named the Go glue's table in-process, is removed
-(docs/GLUE_PROTOCOL.md, Naming a glue). From the major release, a tool names a glue only by `-evaluator LANG=CMD` and
-`-prover LANG=CMD`, and lifts no language in-process (docs/GLUE_PROTOCOL.md).
+(docs/glues/README.md, Naming a glue). From the major release, a tool names a glue only by `-evaluator LANG=CMD` and
+`-prover LANG=CMD`, and lifts no language in-process (docs/glues/README.md).
 
 Context
 -------
@@ -106,7 +106,7 @@ That syntax costs:
   composing tool writes, and readers meet them as if they were the
   author's.
 
-docs/GLUE_CAPABILITIES.md said a glue handles atoms only. That was the
+docs/glues/capabilities.md said a glue handles atoms only. That was the
 scope of the needs so far, not a principle: a glue is the point where the
 tools are extended to a language (P8), and it can as well spell the
 constructs the tools need.
@@ -132,11 +132,11 @@ Every composition needs a glue. csdfparallel, csdfhide and csdfpromote
 take one always. Until the major release (Migration steps 1 to 4) it is
 given explicitly, and there is no implicit default. From the major
 release it is the glue given, or else the default glue of the language
-the operands record, `csdfglue-LANG` on the PATH (docs/GLUE_PROTOCOL.md,
+the operands record, `csdfglue-LANG` on the PATH (docs/glues/README.md,
 Default glues). Whether a step needs a glue does not depend on the
 diagram; which glue serves it depends on the command line, the language
 the diagram records and the commands on the PATH
-(docs/GLUE_PROTOCOL.md, Default glues).
+(docs/glues/README.md, Default glues).
 
 ### What stays CSDF structure
 
@@ -350,7 +350,7 @@ A glue replaces every hole of an atom, `$x`, `$x'` and a bound `?x` in
 its scope alike,
 by a placeholder identifier of its language before parsing the atom with
 its own parser (as the Go glue reads argument N as `_N`,
-docs/GO_GLUE.md), so `?j` in the examples of Markers is a well-formed
+docs/glues/go.md), so `?j` in the examples of Markers is a well-formed
 argument of the marker.
 
 ### Binders
@@ -532,7 +532,7 @@ Until the major release, the user passes a glue to every tool that needs
 one, on each invocation, by an explicit option, and no tool chooses a
 glue. From the major release, a tool uses the glue given for a language,
 else that language's default glue, `csdfglue-LANG` on the PATH
-(docs/GLUE_PROTOCOL.md, Default glues). A CSDF records the language
+(docs/glues/README.md, Default glues). A CSDF records the language
 of the glue that rendered its markers (The language of a CSDF, below), and
 a later tool given a glue of another language refuses it with exit 2.
 
@@ -552,7 +552,7 @@ clause holding no bracket under a natural-language glue.
 
 ### Proof glues
 
-A proof glue (Isabelle, Lean; docs/GLUE_CAPABILITIES.md, Proving with
+A proof glue (Isabelle, Lean; docs/glues/capabilities.md, Proving with
 atoms) provides `rendering` like any glue, for a CSDF whose atoms are
 written in the prover's language. Its markers are applications of fixed
 constants of the prover named after the skeleton's own, `csdf_eq`,
@@ -599,7 +599,7 @@ proof glue; the two must give the same obligations up to the atoms.
 ### Requests
 
 A new service, `rendering`, extends the evaluator protocol 3
-(csdfbmc/protocol.py) in the manner of docs/GLUE_CAPABILITIES.md:
+(csdfbmc/protocol.py) in the manner of docs/glues/capabilities.md:
 
 ```
 {"op": "render", "form": FORM, "role": "guard" | "post", "primed": [BOOL, ...]}
@@ -611,7 +611,7 @@ A new service, `rendering`, extends the evaluator protocol 3
 
 `conjuncts` are the top-level conjuncts of FORM, nested `and` flattened,
 in FORM's order, each written in the glue's language as an ATOM over the
-lifted atom's arguments, as an inner ATOM is (docs/GLUE_CAPABILITIES.md);
+lifted atom's arguments, as an inner ATOM is (docs/glues/capabilities.md);
 a FORM that is no `and` has one. Each, lifted again, is the conjunct of
 FORM in its place: the glue's obligation, checked by a round trip
 (Soundness). A display tool shows them
@@ -631,7 +631,7 @@ it answers.
 providing `rendering` takes on the obligation to answer `lift` of every
 atom whose text is a marker, or a conjunction of markers and other atoms,
 with the form it spells. It may still lift other atoms, under the checks
-of docs/GLUE_CAPABILITIES.md (Checking a lift); lifting other atoms stays
+of docs/glues/capabilities.md (Checking a lift); lifting other atoms stays
 paused (docs/NEXT_STATE_FUNCTIONS.md, Consequences).
 
 ATOM is that of protocol 3, `{"text", "holes", "primed"}`. FORM extends
@@ -725,7 +725,7 @@ tool generates one, and when csdflint converts an author's diagram
   library function is not called for it. Where an evaluation glue can
   evaluate a marker (`eq`, `in`, `at`, …), the checker tests at start, on
   the samples of TYPES, that the glue's `guard` and `post` of the marker
-  agree with the construct's meaning (docs/GLUE_CAPABILITIES.md, Checking
+  agree with the construct's meaning (docs/glues/capabilities.md, Checking
   a lift). The constructs only the tools can evaluate (`inputs` and
   `promote_inputs` until S7′, `join`, `promote`, `create`, `remove`) raise
   in the glue's library.
@@ -808,7 +808,7 @@ holes as its reads, nothing determined.
   csdfcompplantuml, csdfslice), the provers' front ends (csdflivelockfree,
   csdfrefinement, obligationirc) and csdfirbmc require a glue by the same
   options as the composing tools, given or the default glue of the
-  language (docs/GLUE_PROTOCOL.md, Default glues), and refuse with exit 2
+  language (docs/glues/README.md, Default glues), and refuse with exit 2
   a diagram whose language has neither, and a diagram recording no
   language. A marker is lifted only when it is exactly a template's
   rendering. csdfparse, csdfcstinclude, csdfsort, pumllayoutsvg, pumllayout,
@@ -826,12 +826,12 @@ holes as its reads, nothing determined.
   `-evaluator LANG=CMD` and a proof glue by `-prover LANG=CMD`, each repeatable and
   chosen by the LANG it is given for, its hello checked against it (a
   prose version's glue among them), the default glue `csdfglue-LANG`
-  serving a language no `-evaluator` given serves (docs/GLUE_PROTOCOL.md, Default glues), and nothing
+  serving a language no `-evaluator` given serves (docs/glues/README.md, Default glues), and nothing
   else: `-prose-evaluator`,
   `-prose-evaluator-module`, `-evaluator-go`, `-evaluator-module`,
   `-prover-module`, `-python` and the in-process lift
   of a diagram recording `go` are removed, a diagram recording `go` being
-  lifted through `-evaluator go=csdfglue-go` (docs/GLUE_PROTOCOL.md).
+  lifted through `-evaluator go=csdfglue-go` (docs/glues/README.md).
 - **Proof skeletons** (csdf/obligationir) are built from the lifted tree,
   so `csdf_at`, the map lemmas and the next-state sets are what they are
   today.
@@ -841,7 +841,7 @@ table in the Go glue's tool, a function of the construct and its
 arguments only, not by the compiled model: composition runs before the
 model is compiled, and needs no compilation. The same table is compiled
 into the checker, which lifts markers at compile time as it answers
-`lift` today (docs/GO_MODEL.md, The Go glue).
+`lift` today (docs/models/go.md, The Go glue).
 
 ### Posts
 
@@ -951,7 +951,7 @@ line:
 ```
 
 with NAME the `language` of the glue's hello, a word matching
-`[a-z0-9][a-z0-9-]*` from the major release (docs/GLUE_PROTOCOL.md,
+`[a-z0-9][a-z0-9-]*` from the major release (docs/glues/README.md,
 Default glues), and VERSION the version of
 its marker spellings. The glue's hello gives `"markers": VERSION`, the
 version it renders, and `"reads": [VERSION, ...]`, the versions it can
@@ -976,7 +976,7 @@ the glue a tool is given reads it, which may split its conjunctions, and
 nothing in it is read as a marker. From the major release, the
 directive is required in every CSDF a glue reads, holding a marker or
 not: a tool that needs a glue refuses with exit 2 a CSDF recording no
-language, which has no default glue (docs/GLUE_PROTOCOL.md, Default
+language, which has no default glue (docs/glues/README.md, Default
 glues), saying to record it by `csdflint -rewrite` with the glue given
 by `-evaluator`, which writes the directive whether or not it writes a
 marker.
@@ -1033,7 +1033,7 @@ release" in these documents is step 5:
    character a glue reads (so a natural-language atom may hold it), and
    refuses `${term}`, naming the csdflint mode (decided by the maintainer,
    2026-12-11); every tool that reads clause structure (Tools) requires a glue,
-   given or the default glue of the language (docs/GLUE_PROTOCOL.md),
+   given or the default glue of the language (docs/glues/README.md),
    and refuses with exit 2 without one, and a diagram recording no
    language; a post keeps every variable it
    does not hold (Posts), and csdflint's `implicit-keep` warns of each one
@@ -1138,7 +1138,7 @@ the behaviour it prepares:
      every session; csdfreplweb keeps the checker options;
    - Done: the `-python` of csdfrefinement and csdflivelockfree is
      declared with the lift options, for `-evaluator-module`, both since
-     removed (docs/GLUE_PROTOCOL.md, Naming a glue); the prover
+     removed (docs/glues/README.md, Naming a glue); the prover
      options' `-prover-module` went with csdfbmc.prover_glue.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
    tree reading it, then csdflint skipping a disabled rule on the next

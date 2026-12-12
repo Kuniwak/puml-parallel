@@ -7,7 +7,7 @@ import (
 )
 
 // domainWire is a Domain as a DOMAIN of the checks answer
-// (docs/GLUE_PROTOCOL.md, The checks request), one key given.
+// (docs/glues/README.md, The checks request), one key given.
 type domainWire struct {
 	Values         *[]json.RawMessage `json:"values,omitempty"`
 	Sample         *sampleWire        `json:"sample,omitempty"`

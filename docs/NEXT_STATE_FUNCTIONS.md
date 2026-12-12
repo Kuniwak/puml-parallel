@@ -60,7 +60,7 @@ tools (`@eq`, `@in`, `@ne`, `@notin`, `@at`, `@update`, `@frame`, `@empty`,
 learn the first, a restricted first-order language of the tools' own, to
 write a post the tools can walk efficiently: `@eq(n', $n + 1)` determines
 `n'`, an atom saying the same is opaque unless the glue lifts it
-(docs/GLUE_CAPABILITIES.md, Lifting atoms).
+(docs/glues/capabilities.md, Lifting atoms).
 
 The goal is that an author writes clauses in the glue's language only. The
 builtins are to be deprecated later; removing them is a major release.
@@ -310,7 +310,7 @@ document:
   a named type per state, with one typed field per state variable, and one
   per channel's event, with one typed field per field: for
   `state "hoge" as s0` holding `foo : Int` and `bar : Bool`, Go's
-  `type S0 struct { Foo int; Bar bool }` (docs/GO_GLUE.md, Next-state
+  `type S0 struct { Foo int; Bar bool }` (docs/glues/go.md, Next-state
   functions). A state is thus not a record keyed by strings: a missing or
   extra variable in what a post returns is a static type error.
 - A proof glue, Isabelle or Lean, may keep one generic state, a map from
@@ -331,7 +331,7 @@ of TYPES, as the checker enumerates them today (its samples, where TYPES
 gives a sample): `TypeValues("T")` for the Go glue and `type_values("T")` for the Python
 glue. Today they live in csdf/bmc/spec and csdfbmc/values.py, reading a
 table of the process; the target is a generated package (Go) or module
-(Python) of types in an emitted model (docs/GLUE_PROTOCOL.md, Emitted
+(Python) of types in an emitted model (docs/glues/README.md, Emitted
 models, where how the definitions reach it is an open question). It is a function of the glue's
 language, usable inside next-state functions and input functions, not a builtin of
 CSDF. TYPES stays the one source of the values of a type: the range of a
@@ -342,7 +342,7 @@ next-state function that leaves `z` free over `T` returns one state per value of
 
 The helper reads the TYPES of the checks data the glue compiled, or, when
 it evaluates over the protocol, today, as the `checks` request gives it
-(open, docs/GLUE_PROTOCOL.md, Emitted models). In
+(open, docs/glues/README.md, Emitted models). In
 both glues it raises, as Python names the kinds:
 
 | case | kind |
@@ -431,7 +431,7 @@ What a map holds and what reads it are those of predicate mode
   a controller's next-state function, reads an instance only through its
   observation obs(s, x) (docs/CLAUSE_DESIGN.md, Semantic ground, What each
   kind of operator must satisfy): the glue receives it as the instance of
-  the fields its family observes, with its views (docs/GO_GLUE.md,
+  the fields its family observes, with its views (docs/glues/go.md,
   Values), whether or not the post is a next-state function.
 - k is the instance ID, a received field `?id` of the generated edge, as
   in predicate mode; a generated edge carries `id ∈ dom m` in its guard,
@@ -749,7 +749,7 @@ from one of three sources:
    next-state function reads, which variables it returns unchanged on every path, and which
    it returns as a copy of another. The result is part of the compiled
    code and joins the key of the compile cache, as a lift does
-   (docs/GO_MODEL.md, The Go glue).
+   (docs/models/go.md, The Go glue).
 3. **Hints of the author**, `unchanged`, `copies` and `reads` bound to an edge,
    checked by
    the checker on every call it makes: an output differing from what was
@@ -824,7 +824,7 @@ its `holes`. A result is, per call, the list of states the post returns
 target's state variables, as the diagram writes them, to their values
 after the step: the wire form of a state, whatever type the glue
 generates for it. csdfglue-go answers it, compiling each next-state function
-when first asked of it (docs/GO_GLUE.md, Next-state functions); an
+when first asked of it (docs/glues/go.md, Next-state functions); an
 emitted Go model calls them directly and makes no request. A request for the result of a glue's pass (`analysis`) is deferred until
 a measured model needs it; until then the hints and the guards' free
 names are what the optimisations read.
@@ -854,7 +854,7 @@ however it is written.
 
 `define` gives T's body; the set may be infinite, which provers handle,
 while the checker sees the finite list the glue returns. The differential
-test (docs/GLUE_CAPABILITIES.md, Differential test) evaluates the post on
+test (docs/glues/capabilities.md, Differential test) evaluates the post on
 the same samples before the step through each evaluable
 representation's glue, Isabelle by its code generator (`value`) and Lean
 by `#eval`, and compares the results; a prover with no evaluator would
@@ -1129,7 +1129,7 @@ rules judges a post as a next-state function:
 
 A glue says whether it reads a next-state post by the optional request
 `lint_function`, listed in hello's `supports`
-(docs/GLUE_CAPABILITIES.md):
+(docs/glues/capabilities.md):
 
 ```
 {"op": "lint_function", "atom": ATOM, "role": "post"}

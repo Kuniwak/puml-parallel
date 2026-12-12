@@ -1,6 +1,6 @@
 (* The Isabelle glue's main loop: it answers the requests read from the
    connection to 127.0.0.1:$CSDF_GLUE_PORT, one JSON line each, on the same
-   connection (docs/GLUE_PROTOCOL.md, Proof definitions). The launcher
+   connection (docs/glues/README.md, Proof definitions). The launcher
    (isabelle.Run) listens there and copies its standard streams to and
    from it, as isabelle ML_process does not give the ML process its
    standard input. $CSDF_GLUE_HOME is the directory of the construct

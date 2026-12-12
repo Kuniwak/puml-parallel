@@ -1,5 +1,5 @@
 // Package inprocess is the Side of csdf/bmc/explore that a compiled Go
-// glue answers by (docs/GO_GLUE.md): its atoms as Go functions and its
+// glue answers by (docs/glues/go.md): its atoms as Go functions and its
 // checks module as a checks.Module, in the walk's own process.
 package inprocess
 
@@ -89,7 +89,7 @@ func (e *MissingInputError) Error() string {
 // and is asked from several goroutines at once, so the atoms, the input
 // functions and the functions of the definitions module calls must be
 // safe for concurrent use, as functions of their arguments alone are
-// (docs/GO_GLUE.md).
+// (docs/glues/go.md).
 type Side struct {
 	atoms  Atoms
 	module checks.Module

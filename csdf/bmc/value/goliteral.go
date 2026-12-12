@@ -13,7 +13,7 @@ import (
 )
 
 // GoLiteral is v as the Go glue spells a literal of it
-// (docs/GO_GLUE.md, Literals and constructors): an integer, a float, a
+// (docs/glues/go.md, Literals and constructors): an integer, a float, a
 // string and a truth value as Go writes their literals, a float always
 // with a point or an exponent; null None; a tuple, a set and a map by the
 // constructors Tup, SetOf and Dict of csdf/bmc/spec, a set and a map in

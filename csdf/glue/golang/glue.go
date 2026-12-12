@@ -1,4 +1,4 @@
-// Package golang is csdfglue-go (docs/GLUE_PROTOCOL.md): the Go glue
+// Package golang is csdfglue-go (docs/glues/README.md): the Go glue
 // speaking the evaluator protocol (csdfbmc/protocol.py). It renders and
 // lifts the constructs as the markers of csdf/glue/golang/markers in its own
 // process, answers lint by parsing the atom (compile.Lint), and answers
@@ -31,7 +31,7 @@ import (
 )
 
 // Convention is the name of the file of the Go glue's convention
-// (docs/GLUE_PROTOCOL.md, Definitions).
+// (docs/glues/README.md, Definitions).
 const Convention = "csdf-defs.go"
 
 // Protocol is the version of the evaluator protocol the glue speaks.
@@ -340,7 +340,7 @@ func (g *Glue) atomSymmetric(r request) ([]byte, error) {
 // of the checks data and of the definitions whose functions it names
 // (inprocess.Parsed.TellsApart), as the in-process walk reads it. Checks
 // data naming no function tells no IDs apart, as it has no code
-// (docs/GLUE_PROTOCOL.md, Checks data and checks code).
+// (docs/glues/README.md, Checks data and checks code).
 func (g *Glue) moduleSymmetric(r request) ([]byte, error) {
 	if g.checks == nil {
 		return nil, fmt.Errorf("%s asks about the checks; send checks first, carrying the checks data", r.Op)

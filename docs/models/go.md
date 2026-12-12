@@ -2,15 +2,15 @@ Go model
 ========
 
 Implementation notes: how the Go code meets the model specification
-(docs/MODEL.md), the driver guideline (docs/DRIVERS.md) and `emit`'s
-obligations (docs/GLUE_PROTOCOL.md, Emitted models). The specifications
+(docs/models/README.md), the driver guideline (docs/drivers/README.md) and `emit`'s
+obligations (docs/glues/README.md, Emitted models). The specifications
 decide; this file describes the code.
 
 
 The binding
 -----------
 
-csdf/bmc/model is the Go binding (docs/MODEL.md, Language bindings, Go).
+csdf/bmc/model is the Go binding (docs/models/README.md, Language bindings, Go).
 Not yet in it: the remote model (`Remote`, `Transport`) and
 `PreconditionError` (#515, 3.1), the place an edge was drawn
 (`core.Edge.Drawn`), and the alphabet as a part of its own, the channels
@@ -51,7 +51,7 @@ checks data and the values of each type are code too: the checks
 module's `Module` builds its domains, ghosts, invariants and environment
 of Go literals and calls of the definitions, and `TypeValues` returns
 tuples built by Go calls, neither decoding JSON nor holding a variable of
-the package (docs/GO_GLUE.md, Checks data as code). The identity is in
+the package (docs/glues/go.md, Checks data as code). The identity is in
 `csdfmodel/identity.go`.
 
 The shapes written are an edge of received fields, each of the values
@@ -112,7 +112,7 @@ takes every checks module as written, and the Go checks module is
 replaced by the checks data, so a constraint on its layout would be one
 on a form that goes.
 
-`csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused (docs/GLUE_PROTOCOL.md,
+`csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused (docs/glues/README.md,
 Migration). `csdfirbmc go next` and the WebAssembly of `gocheck.Host`
 stay until the animation replaces them (#515, 3.1 and 3.2). The
 conformance suite takes its expected reports from the emitted models.
@@ -215,15 +215,15 @@ The Go glue
 -----------
 
 The Go glue answers `lift` and `term` at compile time
-(docs/GO_GLUE.md, Compilation): the compiler asks them of each atom, writes
+(docs/glues/go.md, Compilation): the compiler asks them of each atom, writes
 the lifted form and a function per `{"term": ...}` into the generated
 code, with no request at run time. The answer depends only on the atom's
 text and role, so it is part of the generated files and joins the key of
 the compile cache with them. The compiled checker tests each lift when it
-starts (docs/GLUE_CAPABILITIES.md, Checking a lift), with the samples of
+starts (docs/glues/capabilities.md, Checking a lift), with the samples of
 the compiled checks module's TYPES. The Go glue is the command
 csdfglue-go, which answers these requests over the protocol, compiling
-and caching on its own (docs/GLUE_PROTOCOL.md).
+and caching on its own (docs/glues/README.md).
 
 
 Paths
@@ -241,7 +241,7 @@ Types in DEFS
 -------------
 
 The helpers of package csdf/bmc/checks build a DOMAIN
-(docs/GLUE_PROTOCOL.md, Types in DEFS; docs/GO_GLUE.md, TYPES):
+(docs/glues/README.md, Types in DEFS; docs/glues/go.md, TYPES):
 
 | DOMAIN | Go |
 | --- | --- |
@@ -253,13 +253,13 @@ The helpers of package csdf/bmc/checks build a DOMAIN
 
 The name enumerating a type is `TypeValues("T")` (Emit, TypeValues).
 
-What they refuse is in docs/GO_GLUE.md, The checks module. The key of
+What they refuse is in docs/glues/go.md, The checks module. The key of
 `environment` is written by `clause.FunctionOf`.
 
 Bundled glues
 -------------
 
-Where the glues of docs/GLUE_PROTOCOL.md, Bundled glues, live:
+Where the glues of docs/glues/README.md, Bundled glues, live:
 
 - csdfglue-python runs csdfbmc.python_glue; csdfglue-ja and csdfglue-en
   are csdf/glue/nl, written in Go, answering as csdfbmc.nl_glue does.
@@ -288,7 +288,7 @@ Stubs
 ```
 
 Parameters and results are `*value.Value`, as every function of the DEFS
-is (docs/GO_GLUE.md); a guard returns `bool`, an input function
+is (docs/glues/go.md); a guard returns `bool`, an input function
 (`InputsL40_1`) `[][]*value.Value`; a post in next-state-function mode
 `[]map[string]*value.Value`, from S3′ a slice of the generated state
 type (`type S0 struct { … }`, #651); a primed hole is a parameter `n_`

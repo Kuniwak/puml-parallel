@@ -66,7 +66,7 @@ var (
 // csdfpromote -format json prints it, which says where each atom was drawn,
 // as a compile error of an atom names it; the directory of the definitions
 // (package defs); and Module, the directory of the checks module (package
-// module) or the file of the checks data (docs/GLUE_PROTOCOL.md, Checks
+// module) or the file of the checks data (docs/glues/README.md, Checks
 // data and checks code), each function it names a function of the
 // definitions.
 type Inputs struct {

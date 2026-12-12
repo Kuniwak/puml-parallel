@@ -1,5 +1,5 @@
 // Package emitted is the runtime of an emitted model whose transitions
-// are code (docs/GO_MODEL.md, Emit): the generated
+// are code (docs/models/go.md, Emit): the generated
 // package writes each edge's guard and post as a Go function of the
 // values of a step, and New assembles the parts of a model.Model of them
 // and of the checks module, so that what every model does alike (taking

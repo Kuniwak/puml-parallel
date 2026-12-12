@@ -1,7 +1,7 @@
 package protocol
 
 // Op is the request a line of the evaluator protocol makes, its field op
-// (csdfbmc/protocol.py, docs/GLUE_CAPABILITIES.md).
+// (csdfbmc/protocol.py, docs/glues/capabilities.md).
 type Op string
 
 // The requests of the protocol.

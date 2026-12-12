@@ -3,7 +3,7 @@ Animation (planned)
 
 Lets a user step through a model, entering any value of a field's type
 and of a value a step leaves open, not only those a sample gives. It
-answers the model protocol (docs/MODEL.md, The model protocol) for the
+answers the model protocol (docs/models/README.md, The model protocol) for the
 REPL family and the web page.
 
 
@@ -32,7 +32,7 @@ value a user enters for being outside a sample.
 Formats
 -------
 
-The model protocol (docs/MODEL.md, The model protocol), a JSON message
+The model protocol (docs/models/README.md, The model protocol), a JSON message
 per line over its standard streams or per message of a Web Worker,
 alike over both transports. `transitions` with neither `inputs` nor `choices` is what csdfreplweb's "select" shows,
 the transitions of the sample. With them it is what "detail" does, the

@@ -6,7 +6,7 @@ language by comparing two models of the same diagram: the program model,
 the `emit` of the evaluation glue, and the proof model, the `emit` of the
 proof glue, its definitions made a program by the prover (Isabelle's code
 export, Lean's compiler) answering the model protocol, read as a remote
-model (docs/MODEL.md, The model protocol).
+model (docs/models/README.md, The model protocol).
 
 
 Interface
@@ -37,7 +37,7 @@ naming the value's type.
 Formats
 -------
 
-Values cross by the mapping of docs/GLUE_CAPABILITIES.md, Differential
+Values cross by the mapping of docs/glues/capabilities.md, Differential
 test, one to one onto the constructors of the skeleton's `val`: an
 integer to `ValInt`, a truth value to `ValBool`, a float to `ValFloat`
 (its sign, odd significand and exponent canonical), a string to
@@ -118,4 +118,4 @@ sample, so (b) checks the program model's steps against all the proof
 model admits, falling back to the sample only one channel or edge at a
 time. Maintainability: once the differential test compares models, no
 tool asks a glue to evaluate one clause at a time over the protocol
-(docs/GLUE_PROTOCOL.md, Emitted models).
+(docs/glues/README.md, Emitted models).

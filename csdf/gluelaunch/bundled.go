@@ -8,11 +8,11 @@ import (
 )
 
 // BundledGlue is a glue written in Python that a release bundles as a
-// command of its own (docs/GLUE_PROTOCOL.md, Bundled glues): Name the
+// command of its own (docs/glues/README.md, Bundled glues): Name the
 // command, Language the language of its hello, and Module and Args the
 // module of the package it runs and the arguments put before its DEFS,
 // and Convention the name of the file of its convention
-// (docs/GLUE_PROTOCOL.md, Definitions). Summary is the line csdfhelp says
+// (docs/glues/README.md, Definitions). Summary is the line csdfhelp says
 // it in, Definitions says what its DEFS are, Option the option of a tool
 // it is given by, and Example a command line giving it, for its usage.
 type BundledGlue struct {

@@ -42,7 +42,7 @@ def opt (v : PyVal) (key : String) : Option PyVal :=
 def list (v : PyVal) (key : String) : Py (Array PyVal) := do (← v.item key).items
 
 /-- The items of the key of the checks data, none when it is left out, as
-every key but csdf-checks and types may be (docs/GLUE_PROTOCOL.md, Checks
+every key but csdf-checks and types may be (docs/glues/README.md, Checks
 data and checks code). -/
 def given (checks : PyVal) (key : String) : Py (Array PyVal) :=
   match opt checks key with

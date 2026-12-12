@@ -31,7 +31,7 @@ type defsFunction struct {
 // checksDataModule is the package module of the checks data raw, read from
 // file, of the module path of the checker: its Module is the data written
 // as code, each FUNCTION it names the function of that name of defs,
-// called with the values of its parameters' names (docs/GLUE_PROTOCOL.md, Checks
+// called with the values of its parameters' names (docs/glues/README.md, Checks
 // data and checks code). Data that checks.ReadData refuses, and a FUNCTION
 // that is no exported function of defs of named parameters, each
 // *value.Value, giving a bool where a truth value is wanted and a

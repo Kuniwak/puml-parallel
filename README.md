@@ -51,7 +51,7 @@ $ csdfparallel [-evaluator LANG=CMD...] [--sync channel1;channel2;...] <file1.pu
   else `csdfglue-LANG` on the PATH for the language the operands record. One is
   required: `csdfparallel`, `csdfhide` and `csdfpromote` exit 2 without one.
   `-evaluator-go`, `-evaluator-module` and `-python` are removed
-  ([docs/GLUE_PROTOCOL.md](./docs/GLUE_PROTOCOL.md)): `-evaluator
+  ([docs/glues/README.md](./docs/glues/README.md)): `-evaluator
   go=csdfglue-go`, `-evaluator 'python=csdfglue-python DEFS'` and
   `-evaluator ja=csdfglue-ja` in their place, the interpreter of
   `csdfglue-python` the `python3` on the PATH.
@@ -771,7 +771,7 @@ definitions give, the go glue parses the atom as its compiler would, without
 compiling it, so not its names, and the en and ja glues check only the
 brackets and the characters standing for holes, and the lean glue parses
 the atom as a term of Lean under the syntax its DEFS declares, running
-none of its code, without elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
+none of its code, without elaborating it (docs/glues/capabilities.md). Of a glue that does not answer
 `lint`, such as csdfglue-isabelle, csdflint still lifts the markers through it and runs every
 other rule, and the rule `atom-language-unchecked` says, once per file holding
 atoms, that they are not checked; so it does of a language recorded whose
@@ -795,7 +795,7 @@ The rules are:
 | --- | --- | --- |
 | `syntax-error` | `ERROR` | a file the reader refuses, at the line it stopped, or at the line of the edge whose clause it refused |
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
-| `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/GLUE_CAPABILITIES.md) |
+| `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/glues/capabilities.md) |
 | `atom-language-unchecked` | `HINT` | of a file recording a language whose glue does not answer `lint` or is not found, once per file at its first atom: the atoms are not checked against the language, and why; of no edge, so no line disables it |
 | `function-language-unchecked` | `HINT` | with a glue answering `lint` but not `lint_function` only, once per file in the post mode next-state-func at its first post: the next-state functions are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
@@ -992,14 +992,14 @@ livelock free the obligation is already discharged, so only a note is emitted in
 Given a proof glue with `-prover LANG=COMMAND`, `csdflivelockfree`,
 `csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
 definition of each atom, function and type of the environment (the `define` request of
-docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
+docs/glues/capabilities.md, Proving with atoms), and write `definition`/`def` in place of
 `consts`/`opaque` and its `TODO(csdf)` marker; a constant the glue answers `null` for stays
 declared. It asks the glue for its DEFS too (`defs`), and writes them beside the base
 theory, the obligation importing them. The glue has to provide `proof` and read the
 target's language, or the tool refuses to start with exit status 2.
 The proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`, and
 `csdfglue-isabelle-noprover` and `csdfglue-lean-noprover`
-([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md), Proof definitions). Each takes at most one
+([docs/glues/README.md](docs/glues/README.md), Proof definitions). Each takes at most one
 DEFS, a theory (Lean: a module) of its own written by the user, header included, such as
 `CsdfDefs.thy` (`theory CsdfDefs imports Csdf_Value "HOL-Library.FSet" begin … end`) or `CsdfDefs.lean`
 (`import CsdfValue` among its imports), and answers `defs` with it verbatim under its file
@@ -1039,7 +1039,7 @@ $ export PATH=$PWD/csdf/glue/lean/.lake/build/bin:$PATH
 $ csdflivelockfree -target lean -prover 'lean=csdfglue-lean CsdfDefs.lean' -o obligation a.puml
 ```
 
-Given the checks data with `-checks checks.json` ([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md),
+Given the checks data with `-checks checks.json` ([docs/glues/README.md](docs/glues/README.md),
 Checks data and checks code), the same tools define, for `-target isabelle` or `lean`, the
 predicate `csdf_type_<T>` of each type whose every value the data lists as holding of
 exactly those values, `(v = ValInt 0) ∨ (v = ValInt 1)`, and ask the proof glue of no such
@@ -1820,7 +1820,7 @@ the exit status, 0. Events are [looked up](#looking-up-events); `traces` takes `
 `csdffailurechk` does.
 
 Given a glue answering `boundaries` (`-evaluator`,
-see [Boundaries](docs/GLUE_PROTOCOL.md#boundaries)), `universe` also lists
+see [Boundaries](docs/glues/README.md#boundaries)), `universe` also lists
 `guard`: each leaf of the truth structure of each conjunct of each guard,
 true and false, as `edge / conjunct <i> / <path> : true|false`, `path` the
 steps `or.<i>`, `and.<i>` and `not` to the leaf (`leaf` for a conjunct of
@@ -1897,7 +1897,7 @@ TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
 An event is written as `csdftracechk` reads it, `channel?v!w`, with the
 value of each field as a literal of the Go glue: `put?1!"b"`, a string
 quoted, a tuple, a set and a map by `Tup`, `SetOf` and `Dict`, null `None`
-(docs/GO_GLUE.md, Literals and constructors). A value an event cannot
+(docs/glues/go.md, Literals and constructors). A value an event cannot
 hold, holding `?` or `!`, or of no such literal, a record or an instance,
 is refused with exit status 2. An edge no explored state takes and a `tau`
 edge neither a visible event nor `✓` follows are warned of on stderr, the
@@ -2072,12 +2072,12 @@ the user cache directory, so nothing has to be checked out. From the major
 release a glue is a command (`csdfglue-python`, `csdfglue-go`, …) given by
 `--evaluator`, the checks module is a JSON file of data with its functions
 in the glue's definitions, and `csdfirbmc go` is removed
-([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md)). The walk of `csdfirbmc go`
+([docs/glues/README.md](docs/glues/README.md)). The walk of `csdfirbmc go`
 is removed already: `csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused, and a
 diagram in Go is walked by its emitted model, `csdfiremit -evaluator
 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build`
 in DIR (below). `csdfirbmc go next`
-(docs/GO_GLUE.md) builds with the `go` on the PATH, or the one named by
+(docs/glues/go.md) builds with the `go` on the PATH, or the one named by
 `-go` or `$CSDFBMC_GO` in the same way. `csdfglue-go [DEFS.go...]` is the
 Go glue as a command of the evaluator protocol: it renders and lifts the Go
 markers, answers `checks` with the checks data, and compiles the atoms and
@@ -2089,7 +2089,7 @@ and prints csdfirbmc's JSON report, with `--witness DIR` writes
 witnesses (see [Finding witnesses](#finding-witnesses)), or with
 `--guard-traces LIST` and `--max-runs N` judges the guard items of traces
 for `csdfircover traces -model` (see [Selecting test cases](#selecting-test-cases)), refusing every other option
-(docs/GO_GLUE.md, The command csdfglue-go):
+(docs/glues/go.md, The command csdfglue-go):
 
 ```console
 $ csdfirbmc examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json \
@@ -2100,7 +2100,7 @@ states: 2830
 `csdfiremit -evaluator LANG=CMD -o DIR DIAGRAM CHECKS` asks the glue CMD,
 whose language is the diagram's (a diagram recording none is read in it),
 for that model and writes its files under DIR, new or
-empty; the files are built with the language's own tools (docs/GLUE_PROTOCOL.md,
+empty; the files are built with the language's own tools (docs/glues/README.md,
 Emitted models):
 
 ```console
@@ -2165,7 +2165,7 @@ Go function calls `spec.At`, and `type_values("T")`, the values of the type
 T as the checker enumerates them (its sample, where the type gives one),
 as a Go function calls `TypeValues("T")`. `type_values` reads the types
 the DEFS give, of the functions the checks data the `checks` request
-carried names (docs/GLUE_PROTOCOL.md, Types in DEFS); beside a checks
+carried names (docs/glues/README.md, Types in DEFS); beside a checks
 module it is refused, as the module gives the glue no type; its errors
 are those of
 docs/NEXT_STATE_FUNCTIONS.md. `at` and `type_values` are the names the
@@ -2415,7 +2415,7 @@ value prompt — the values the clauses admit for the start state, or after the
 N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
 `csdfrepld -checks` use; `csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json>
 <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)`
-answers the same of atoms written in Go (docs/GO_GLUE.md). `--json` prints the same as JSON, and under every
+answers the same of atoms written in Go (docs/glues/go.md). `--json` prints the same as JSON, and under every
 finding a `replay`: the initial values and, per step, the edge taken (event,
 source, destination, where it was drawn) and the values of the state it leads to, which
 `csdfrepl -replay` and `csdfreplcmd replay` walk so the finding can be looked
@@ -2987,7 +2987,7 @@ values.
 From the major release (docs/drivers/animation.md) the page runs
 the built animation's worker that `-model-worker DIR` names, in place of
 `csdfirbmc next` in Pyodide; `-pyodide` is removed
-(docs/GLUE_PROTOCOL.md, Migration).
+(docs/glues/README.md, Migration).
 
 ```console
 $ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
@@ -2999,9 +2999,9 @@ From the major release, `-go-defs`, `-go-module`, `-go-cache`,
 `-pyodide`, `-prose-evaluator` and `-prose-evaluator-module` are removed:
 the page takes its glues by `-evaluator`, repeatable, as every tool does,
 and runs the model's worker the user builds, given by `-model-worker DIR`,
-so it stays files a static host serves ([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md)).
+so it stays files a static host serves ([docs/glues/README.md](docs/glues/README.md)).
 With `-go-defs DIR` and `-go-module FILE|DIR` instead, the page suggests values
-with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directory of the
+with the Go glue ([docs/glues/go.md](docs/glues/go.md)): the directory of the
 definitions, and the checks data (a file) or the directory of the checks
 module, as `csdfirbmc go` takes `<defs-dir> (<checks.json> | <module-dir>)`. `csdfreplweb` compiles the atoms of the diagram with them to
 WebAssembly, with the go command `-go` names (else `$CSDFBMC_GO`, else the go
@@ -3303,7 +3303,7 @@ standard error. Run `csdfreplcmd help` for the full command list.
 - [Composition Tree](docs/COMPOSITION_TREE.md) - The JSON format read by `csdfcompplantuml`
 - [Promotion](docs/PROMOTION.md) - The directives read by `csdfpromote`
 - [CSPm](docs/CSPM.md) - The fragment of CSPm read by `cspmparse` and `cspmcsdf`
-- [Glue commands](docs/GLUE_PROTOCOL.md) - How a tool names a glue, from the major release
+- [Glue commands](docs/glues/README.md) - How a tool names a glue, from the major release
 - [Glossary](docs/GLOSSARY.md) - Term definitions
 
 ## License

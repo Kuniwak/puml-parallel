@@ -50,7 +50,7 @@ class Glue:
 
     def __init__(self, defs: list[str]):
         # Its functions tell where an instance is by the at atoms use, as a Go
-        # function does by spec.At (docs/GO_GLUE.md).
+        # function does by spec.At (docs/glues/go.md).
         # They and the atoms enumerate a type of TYPES by type_values, as Go
         # ones do by TypeValues: the types of the checks data the checks
         # request carried to this glue, none before.
@@ -184,7 +184,7 @@ class Glue:
 
     def atom_boundaries(self, atom: dict, role: str) -> dict | None:
         """The TREE of the atom's conditions, a guard's, and values of its
-        arguments on and just off their boundaries (docs/GLUE_PROTOCOL.md,
+        arguments on and just off their boundaries (docs/glues/README.md,
         Boundaries); None for a post, which is no decision, and for an atom
         that is not Python of the pure subset, which the glue does not read."""
         if role not in ("guard", "post"):

@@ -21,7 +21,7 @@ func (m Module) TypeValues(name string) (*value.Value, *spec.Error) {
 // name, as the walk enumerates them; it panics with the TypeError of an
 // on_demand_record. The generated TypeValues of the definitions calls it
 // of the domain the definitions' function of the type gives
-// (docs/GO_GLUE.md, TypeValues).
+// (docs/glues/go.md, TypeValues).
 func TypeValuesOf(name string, d Domain) *value.Value {
 	vs, err := typeValues(name, d)
 	if err != nil {

@@ -42,6 +42,6 @@ Rationale
 
 Maintainability: it reuses the bounded model checker's breadth-first
 traversal with its own visitor, the edges a state takes, and its own
-folder, the first trace to each edge and end (docs/DRIVERS.md,
+folder, the first trace to each edge and end (docs/drivers/README.md,
 Traversal, visitors and folders), so it adds no traversal of its own.
 Breadth first, each trace is a shortest one.

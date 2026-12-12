@@ -4,12 +4,12 @@ Model
 The model specification: what an emitted model is, its parts and what
 they mean, how its values, states and events are encoded, the model
 protocol, and its identity. A glue's `emit` writes a model
-(docs/GLUE_PROTOCOL.md, Emitted models); a driver reads one
-(docs/DRIVERS.md). Neither depends on the other's implementation, only
+(docs/glues/README.md, Emitted models); a driver reads one
+(docs/drivers/README.md). Neither depends on the other's implementation, only
 on this specification.
 
 `emit` writes only the model, never a main or a driver; each driver
-provides its own entry point (docs/DRIVERS.md, What a driver is).
+provides its own entry point (docs/drivers/README.md, What a driver is).
 
 Everything but Language bindings is language-neutral. A language binding
 is this specification written as the types of one language; a model
@@ -206,7 +206,7 @@ the guard, in order, each of a status:
 - `failed`, as one reading what is missing fails the guard false: of no
   value of its leaves;
 - `evaluated`: a truth value per leaf of its truth structure, as the
-  `boundaries` request answers it (docs/GLUE_PROTOCOL.md, Boundaries),
+  `boundaries` request answers it (docs/glues/README.md, Boundaries),
   none of a leaf the guard does not evaluate, as `||` and `&&`
   short-circuit.
 
@@ -370,8 +370,8 @@ A binding writes the parts as the language's types; a part asked
 concurrently and cancelled is written as the language does each. An
 emitted model of the language implements the binding's model and is
 constructed by its package's constructor; the language notes say what
-of a binding is implemented today (docs/GO_MODEL.md,
-docs/PYTHON_MODEL.md).
+of a binding is implemented today (docs/models/go.md,
+docs/models/python.md).
 
 ### Go
 

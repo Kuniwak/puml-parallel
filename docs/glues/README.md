@@ -3,8 +3,8 @@ Glue protocol
 
 The glue protocol specification: naming and starting a glue, the
 requests and their answers, and `emit`'s request, answer and obligations
-(Emitted models). docs/GLUE_CAPABILITIES.md is the services part of the
-protocol; docs/MODEL.md specifies the model `emit` writes.
+(Emitted models). docs/glues/capabilities.md is the services part of the
+protocol; docs/models/README.md specifies the model `emit` writes.
 
 Every part applies from the major release (docs/NO_BUILTIN_SYNTAX.md,
 Migration).
@@ -165,7 +165,7 @@ Nothing else of the current directory runs: a glue looks up the commands
 it runs (the interpreter, `go`, the Lean glue) by the same rule of the
 PATH, skipping an entry that is not absolute; a glue runs its
 interpreter, if any, isolated from the current directory and from the
-user's site directory (docs/PYTHON_MODEL.md, Paths and flags), so
+user's site directory (docs/models/python.md, Paths and flags), so
 neither a module there nor the user's own modules are imported, and a
 DEFS imports no file of the directory (a definition of another file is
 another DEFS, given as an argument); csdfglue-go builds in its cache
@@ -187,7 +187,7 @@ records it:
 | `csdfglue-ja` | `ja` | rendering | yes |
 | `csdfglue-en` | `en` | rendering | yes |
 
-csdflint asks `lint` of every atom (docs/GLUE_CAPABILITIES.md), through
+csdflint asks `lint` of every atom (docs/glues/capabilities.md), through
 the glue of the language a file records, given or its default, with no
 glue named; of a glue answering no, or of none found, it says the atoms
 are not checked (`atom-language-unchecked`).
@@ -213,7 +213,7 @@ reads otherwise, such as a string's escapes, which it reads as Lean
 does. A command of DEFS that does not parse makes `lint` answer an error
 naming DEFS. The binary cannot carry it, so an installation gives only
 the command that runs it: build the Lean glue from a checkout on the
-toolchain it pins and put its `leanglue` on the PATH (docs/GO_MODEL.md,
+toolchain it pins and put its `leanglue` on the PATH (docs/models/go.md,
 Paths). csdfglue-ja and csdfglue-en need no Python; they answer every
 request as the Python glue of natural language answers it, byte for
 byte. A
@@ -255,7 +255,7 @@ command keeps its cache under, and `LEAN_SYSROOT`, Lean's own:
 | `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the platform's per-user cache directory |
 
 csdfglue-go compiles the atoms it is asked of with its definitions
-(docs/GO_GLUE.md, Compilation), and keeps the
+(docs/glues/go.md, Compilation), and keeps the
 result under `$CSDF_CACHE/csdfglue-go`; the tools neither build nor cache
 anything of a glue.
 
@@ -271,7 +271,7 @@ tools know none.
 
 A model of natural language evaluated just in time is the exception: its
 language model is `CSDF_LLM`, read by the entry point that constructs
-the model, which no tool knows either (docs/MODEL.md, The oracle).
+the model, which no tool knows either (docs/models/README.md, The oracle).
 
 ### Definitions
 
@@ -493,7 +493,7 @@ the checks module now, the REPL family by `-checks FILE`:
 #### Types in DEFS
 
 A DOMAIN is what a type's function gives, built by the helpers of the
-glue's language (docs/GO_MODEL.md, docs/PYTHON_MODEL.md, Types in DEFS).
+glue's language (docs/models/go.md, docs/models/python.md, Types in DEFS).
 Every language's helpers build the same five kinds:
 
 | DOMAIN |
@@ -510,7 +510,7 @@ checks request), which the tools read as csdf-checks 1 read `types`:
 the grammar is unchanged, moved from the data to the answer. The values
 are written as the language writes them; a
 glue answers them as the evaluator protocol writes a VALUE
-(docs/MODEL.md, Values, states and events). A sample is a bound of exploration, which only
+(docs/models/README.md, Values, states and events). A sample is a bound of exploration, which only
 BMC and the animation walk; a prover glue's DEFS gives a type its values
 and no sample (docs/PROOF_MODEL.md, Types). What the helpers refuse (a sample with
 no value beyond it, a record or partial map of records never listed, a
@@ -546,7 +546,7 @@ DOMAIN = {"values": [VALUE, ...]}
 
 - `types` gives each type of the data the DOMAIN its function gives,
   written by the glue; VALUE is a value as the evaluator protocol writes
-  it (docs/MODEL.md, Values, states and events). `{"type": TYPE}` is the domain of another
+  it (docs/models/README.md, Values, states and events). `{"type": TYPE}` is the domain of another
   type of `types`, the same values; a TYPE `types` does not give and
   types referring to themselves in a cycle are refused. A record's
   fields are a list, in the order they are written. `size` null is every
@@ -562,8 +562,8 @@ answer, never from the data. The glue refuses a FUNCTION its DEFS does
 not define, and a type's or a ghost's function that does not give a
 DOMAIN or a value. The name the generator puts in the scope of the
 definitions (Emitted models) enumerates the type the data's FUNCTION for
-T gives, spelt as each language's notes say (docs/GO_MODEL.md,
-docs/PYTHON_MODEL.md); `decide`, `apply`, `ghosts`, `invariants` and
+T gives, spelt as each language's notes say (docs/models/go.md,
+docs/models/python.md); `decide`, `apply`, `ghosts`, `invariants` and
 `module_symmetric` are answered as today. Checks naming no function of
 updates, invariants or the environment tell no IDs apart: no code of
 them reads one, so `--symmetry` asks nothing of them. A tool sends
@@ -635,7 +635,7 @@ on the language.
 ### Atoms in value position
 
 A term of a construct may be an atom of the glue's language: a lifted
-`{"term": ATOM}` (docs/GLUE_CAPABILITIES.md, Lifting) stands where a value
+`{"term": ATOM}` (docs/glues/capabilities.md, Lifting) stands where a value
 stands, as an `{"atom": ATOM}` stands where a truth stands. A glue of
 evaluation whose `lift` answers such a term, and every tool reading what
 it lifts, accept it in value position as they accept an atom in predicate
@@ -660,7 +660,7 @@ language, which a natural language has no expression for.
 
 Through `emit`, csdfglue-ja and csdfglue-en give a model just in time,
 evaluated through a language model, and stubs ahead of time
-(docs/MODEL.md, The oracle; Stubs ahead of time); they still evaluate no request of the protocol.
+(docs/models/README.md, The oracle; Stubs ahead of time); they still evaluate no request of the protocol.
 
 Rationale. Consistency: no new form is added, and an atom in value
 position is handled as an atom in predicate position is, by every tool
@@ -685,15 +685,15 @@ writes the files under a directory.
 
 The files are the model alone: a package of the glue's language
 conforming to that language's binding of the model specification
-(docs/MODEL.md, Language bindings), and never a main or a driver.
+(docs/models/README.md, Language bindings), and never a main or a driver.
 Whether a driver needs a main, a WebAssembly export or a server is the
 driver's own business: it provides its entry point and, where its
 language needs one, its own build step taking the model
-(docs/DRIVERS.md, What a driver is; docs/GO_MODEL.md, Emit, says where
+(docs/drivers/README.md, What a driver is; docs/models/go.md, Emit, says where
 Go stands). The glue writes source only; the user builds
 it with the language's own tools and the toolchain and flags they
 choose, outside puml-parallel, and a driver of the language reads the
-model built (docs/DRIVERS.md). A state costs no request, and no tool
+model built (docs/drivers/README.md). A state costs no request, and no tool
 knows the language.
 
 A proof glue provides `emit` too, answering the model theory or module
@@ -717,16 +717,16 @@ csdfglue-lean answering as their reference glue does, byte for byte.
   depend on the types, the model on both. The definitions and the atoms
   reach them by a name the generator puts in their scope, which no
   definition defines and which takes no argument, spelt alike in every
-  language as far as the language allows (docs/GO_MODEL.md,
-  docs/PYTHON_MODEL.md);
+  language as far as the language allows (docs/models/go.md,
+  docs/models/python.md);
 - every value of a step not fixed by the state comes from the sources the
-  transitioner is given (docs/MODEL.md, Core), so a field a guard's
+  transitioner is given (docs/models/README.md, Core), so a field a guard's
   equality determines is drawn of the inputter as any other and the
   guard decides;
 - the environment is fixed by `emit`, every function of it given in DEFS
   or in the checks' `ENVIRONMENT`;
 - the model's identity is the SHA-256 of what it is made of
-  (docs/MODEL.md, Identity);
+  (docs/models/README.md, Identity);
 - a shape of the diagram the glue does not yet write as code is refused
   by name rather than interpreted.
 
@@ -795,7 +795,7 @@ diagram by the reductions `-cone`, `-por` and `-symmetry` choose, as
 
 **The file of the convention.** A glue never reads the file of its
 convention by itself; started with no argument it has no DEFS
-(docs/GLUE_PROTOCOL.md, Definitions). `emit` does not run
+(docs/glues/README.md, Definitions). `emit` does not run
 DEFS: it carries DEFS and the data of the checks into the package, and
 the user runs DEFS by their own `go build` and by the model built, as
 one runs `make` in a checkout. Instead, when no DEFS is given for
@@ -818,7 +818,7 @@ When the command line of `-evaluator` holds any argument, DEFS or an
 option of the glue, csdfiremit asks no `--convention` and starts it as
 given. A glue refusing `--convention` as an option it does not know, exiting
 2 with the message its language's parser of options gives of an unknown
-option naming it (docs/GO_MODEL.md, docs/PYTHON_MODEL.md), is taken as
+option naming it (docs/models/go.md, docs/models/python.md), is taken as
 having no file of the convention, and csdfiremit says so on standard
 error:
 
@@ -855,8 +855,8 @@ new directory, and never writes into a directory that exists.
 
 - **Where.** Under the directory `-o` names, `stubs/vN/`, N one more than
   the greatest there (`v1` first). It holds the stubs as DEFS of LANG, one
-  file named as LANG's notes say (docs/GO_MODEL.md,
-  docs/PYTHON_MODEL.md, Stubs), and the stubbed diagram: the same diagram with each
+  file named as LANG's notes say (docs/models/go.md,
+  docs/models/python.md, Stubs), and the stubbed diagram: the same diagram with each
   prose atom replaced by the call of its stub, a diagram of LANG.
 - **The previous version.** The file starts with a header naming the
   version before it, when there is one, for the agent to read as
@@ -873,7 +873,7 @@ stubbed diagram with `stubs/vN` as its DEFS, as any other.
 A stub is a function per prose atom, named by its role, the line of its
 edge and the atom's place among the clause's prose atoms from 1, its text
 and line in a comment, its parameters the atom's holes, its body failing as unimplemented,
-naming the line (docs/GO_MODEL.md, Stubs).
+naming the line (docs/models/go.md, Stubs).
 
 Names need be unique and readable within one version only. Two edges
 from different files on one line (an `!include`) are told apart by the
@@ -908,7 +908,7 @@ all of it from the declared types (`"annotations": {"csdfirbmcshrink":
 exit 2 and why, only a declaration that says no groups (a type TYPES does
 not declare, an on_demand_record, values not all strings, types
 overlapping). The emitted model carries that annotation alone and renames
-by it (docs/MODEL.md, Labels).
+by it (docs/models/README.md, Labels).
 
 A wrong declaration, one under which anything tells two IDs apart, makes
 a reduction by it unsound: it may miss a deadlock or a broken invariant.
@@ -962,8 +962,8 @@ requests of any page that reaches it, with the user's DEFS; whom it
 answers is the bridge's authentication and CORS settings.
 
 csdfbridge-http relays only the glue protocol, never the model
-protocol (docs/MODEL.md, The model protocol). A model over HTTP is a
-driver's choice of its own interface (docs/DRIVERS.md, What a driver
+protocol (docs/models/README.md, The model protocol). A model over HTTP is a
+driver's choice of its own interface (docs/drivers/README.md, What a driver
 is).
 
 Rationale. Maintainability and the Unix philosophy (CONTRIBUTING.md):

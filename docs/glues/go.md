@@ -16,13 +16,13 @@ answers; an atom written in either glue means the same.
 From the major release the Go glue is the command `csdfglue-go [DEFS.go...]`
 of the evaluator protocol, the checks module split into the checks data and
 functions of the definitions, and `csdfirbmc go` removed
-(docs/GLUE_PROTOCOL.md); the sections below describe the release before it.
+(docs/glues/README.md); the sections below describe the release before it.
 The walk of `csdfirbmc go` is already removed (#515, step 1.8): a diagram
-is walked by the model `csdfiremit` emits (docs/GLUE_PROTOCOL.md,
+is walked by the model `csdfiremit` emits (docs/glues/README.md,
 Migration), and `csdfirbmc go` answers `next` only.
 
 The language is named `go`. It provides evaluation, and answers `lift` and `term`
-at compile time (docs/GO_MODEL.md, The Go glue). It spells the
+at compile time (docs/models/go.md, The Go glue). It spells the
 constructs as markers (Markers below).
 
 
@@ -343,7 +343,7 @@ input function is pure and deterministic, as an atom is.
 enumerates them (its sample, where the type gives one), as
 `type_values("T")` of csdfbmc.python_glue is: of the DOMAIN the function
 of the definitions that the checks data names for T gives
-(docs/GLUE_PROTOCOL.md, Types in DEFS). A function of the definitions,
+(docs/glues/README.md, Types in DEFS). A function of the definitions,
 an input function or an atom, calls it to enumerate a type:
 
 ```go
@@ -377,7 +377,7 @@ From the major release the checks module is split: its data (the names
 of the functions giving `Types` and the initial values, `Symmetric`, the
 truths of `Environment`) is the checks data, a JSON file, and its
 functions, the types and the initial values among them, are of the
-definitions, named by it (docs/GLUE_PROTOCOL.md, Checks data and checks
+definitions, named by it (docs/glues/README.md, Checks data and checks
 code).
 
 The checks module is Go source files of one package, `module`, with the
@@ -539,7 +539,7 @@ For an emitted model, the declaration is the user's assertion: the pass
 `csdfirbmcshrink -symmetry` annotates it without judging it, and the emitted model
 renames by that annotation and reads no source. A wrong declaration
 makes `--symmetry` unsound, so judge it first with `csdflint -checks
-CHECKS` (docs/GLUE_PROTOCOL.md, Symmetry declarations), which asks the glue
+CHECKS` (docs/glues/README.md, Symmetry declarations), which asks the glue
 `-evaluator` gives over the protocol: an atom by `symmetric`, the checks
 code by `module_symmetric` when the checks data names a function, and a
 function of the environment by trying it, through `apply` and `decide`,
@@ -690,13 +690,13 @@ looks built. `compile.Builder.Build` gives the executable's path.
 ### The executable
 
 Transitional: the executable and its `next` are removed by the major
-release with `csdfirbmc go` (docs/GLUE_PROTOCOL.md, Migration); what
+release with `csdfirbmc go` (docs/glues/README.md, Migration); what
 `next` answers, the animation driver of the emitted model answers
 (docs/drivers/animation.md).
 
 The executable walks no diagram: its walk is removed (#515, step 1.8),
 and any arguments but `next`'s are refused with the exit status 2 and the
-route of the emitted model (docs/GLUE_PROTOCOL.md, Migration).
+route of the emitted model (docs/glues/README.md, Migration).
 
 It answers what a REPL asks at a value prompt, as `csdfirbmc next`
 does:
@@ -723,7 +723,7 @@ reads no file and starts no process (`explore.Initial`, `explore.Next`);
 `inprocess.WriteCandidates` writes the answer.
 
 `csdfirbmc go`, experimental and removed from the major release
-(docs/GLUE_PROTOCOL.md), compiles (or finds) the executable and runs it:
+(docs/glues/README.md), compiles (or finds) the executable and runs it:
 
 ```
 csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)
@@ -735,12 +735,12 @@ status passed through: it answers what `csdfirbmc next` answers. Without
 `csdfirbmc go DIAGRAM DEFS-DIR MODULE` ran is removed (#515, step 1.8);
 `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM
 checks.json`, then `go build` in DIR, builds the program that walks it
-(docs/GLUE_PROTOCOL.md, Migration). It builds with the go command `-go` names,
+(docs/glues/README.md, Migration). It builds with the go command `-go` names,
 else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another.
 A compile error of an atom names where its edge was first drawn, as the
 diagram's `drawn` records it. In place of the directory of the checks module it takes
-the checks data, a file (docs/GLUE_PROTOCOL.md, Checks data and checks
+the checks data, a file (docs/glues/README.md, Checks data and checks
 code): the compiler writes the package module of it, each function the data
 names an exported function of the definitions of parameters typed
 `*value.Value`, which are the names it reads, giving `bool` for an invariant
@@ -790,7 +790,7 @@ The command csdfglue-go
 -----------------------
 
 `csdfglue-go [DEFS.go...]` (package csdf/glue/golang) is the Go glue as a
-command of the evaluator protocol (docs/GLUE_PROTOCOL.md). DEFS are Go
+command of the evaluator protocol (docs/glues/README.md). DEFS are Go
 files of the package `defs`, as the definitions above; a directory is
 refused. It answers:
 
@@ -823,19 +823,19 @@ refused. It answers:
   running. A request of no values is answered with no results, building
   nothing;
 - `emit` of a diagram, its markers lifted as `csdfpromote -format json`
-  prints it, and the checks data (docs/GLUE_PROTOCOL.md, Emitted models),
+  prints it, and the checks data (docs/glues/README.md, Emitted models),
   by the files of a Go module (`compile.Builder.Emit`): the atoms and
   input functions of the diagram compiled with DEFS and the checks data,
   the diagram's transitions compiled into code implementing
   csdf/bmc/model, calling the atoms and DEFS directly: the package
   `csdfmodel`, whose `New` gives the model, with the definitions in
   `csdfmodel/defs`, the checks data as code in `csdfmodel/checks` and the
-  types in `csdfmodel/types` (docs/GO_MODEL.md, Emit). Each edge's guard and post, and the start post, are a Go
+  types in `csdfmodel/types` (docs/models/go.md, Emit). Each edge's guard and post, and the start post, are a Go
   function of the values of a step (`emitted.Step`), and the runtime
   csdf/bmc/emitted assembles the parts of the model of them and of the
   checks module; the module holds neither the diagram's JSON nor the
   checks data's. A diagram of a shape not written as code yet is refused
-  by a `compile.ShapeError` (docs/GLUE_PROTOCOL.md, Emitted models).
+  by a `compile.ShapeError` (docs/glues/README.md, Emitted models).
   A main program gives that model to the Go
   drivers (csdf/bmc/godriver), each the breadth-first traversal
   (csdf/bmc/bfs) with a visitor and a folder of its own. The module

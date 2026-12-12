@@ -2,7 +2,7 @@ Drivers
 =======
 
 A guideline for writing a driver, not a specification. A driver depends
-only on the model specification (docs/MODEL.md), through its language's
+only on the model specification (docs/models/README.md), through its language's
 binding; nothing here prescribes what a driver does. Each driver of this
 repository records its own interface under docs/drivers/.
 
@@ -35,12 +35,12 @@ would keep the process, and so its caches, across requests, which one
 batch over the standard streams does not. A driver in a page
 communicates by WebAssembly, as the animation does in a Web Worker.
 
-**Entry points.** `emit` writes only the model (docs/GLUE_PROTOCOL.md,
+**Entry points.** `emit` writes only the model (docs/glues/README.md,
 Emitted models). Whether a driver needs a main, a WebAssembly export or
 a server is the driver's own business: it provides its entry point and,
 where its language needs one, its own build step taking the model, such
 as `<driver> build model/` for a language that needs the model's import
-path at build time (docs/GO_MODEL.md, Emit, says where Go stands).
+path at build time (docs/models/go.md, Emit, says where Go stands).
 
 **Drivers know their language.** A driver is a package of one language,
 written against that language's binding of the model, so it may know
@@ -186,7 +186,7 @@ language's binding, each documenting its interface as Documenting a
 driver says; they are best published to the language's package
 registry. A model of a language with no driver of its own is read by
 every driver here as a remote model over the model protocol
-(docs/MODEL.md, The model protocol).
+(docs/models/README.md, The model protocol).
 
 
 Drivers of a prover's language

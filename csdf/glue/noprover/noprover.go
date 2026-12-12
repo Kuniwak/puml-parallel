@@ -1,5 +1,5 @@
 // Package noprover is the proof glue of a prover that needs no prover,
-// csdfglue-PROVER-noprover (docs/GLUE_PROTOCOL.md, Proof definitions): it provides
+// csdfglue-PROVER-noprover (docs/glues/README.md, Proof definitions): it provides
 // proof and rendering, as the glues csdfglue-isabelle and csdfglue-lean do,
 // but reads nothing in the prover's language. It is the reference those
 // glues are tested against: it writes the conformance answers
@@ -42,7 +42,7 @@ import (
 )
 
 // Convention is the name of the file of the convention of the glue of
-// prover (docs/GLUE_PROTOCOL.md, Definitions): a theory of its own,
+// prover (docs/glues/README.md, Definitions): a theory of its own,
 // CsdfDefs, in a file of the prover. A prover of no proof glue is an
 // error.
 func Convention(prover target.Name) (string, error) {

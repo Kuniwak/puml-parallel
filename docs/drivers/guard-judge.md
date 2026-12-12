@@ -19,7 +19,7 @@ Interface
 Parts of the model it reads
 ---------------------------
 
-Core, `edges` and `leaves` (docs/MODEL.md, The parts). It refuses a
+Core, `edges` and `leaves` (docs/models/README.md, The parts). It refuses a
 model whose `leaves` is none.
 
 

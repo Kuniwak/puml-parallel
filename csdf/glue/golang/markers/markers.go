@@ -35,7 +35,7 @@
 //
 // The sources here are Go expressions with each hole the name _N, N the
 // index of the argument it reads, as the Go glue reads an atom
-// (docs/GO_GLUE.md, Atoms).
+// (docs/glues/go.md, Atoms).
 package markers
 
 import (

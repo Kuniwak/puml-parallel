@@ -3,7 +3,7 @@ Trace checking with an evaluator
 
 Status: decided (2026-12-04).
 Not implemented: applies from the major release, after step 8 of
-docs/GLUE_PROTOCOL.md (the shared `-evaluator`). This is a design record.
+docs/glues/README.md (the shared `-evaluator`). This is a design record.
 
 
 Context
@@ -39,7 +39,7 @@ stable and refuses the event (§6). The two tools share that computation
 as one package; csdftracechk adds no semantics.
 
 From the major release the diagram side is computed of the
-core of the model (docs/MODEL.md) emitted of the diagram (its initial states and its
+core of the model (docs/models/README.md) emitted of the diagram (its initial states and its
 transitioner, τ among the events), not through a glue of `evaluation`;
 the computation is still the one csdfe2e shares.
 
@@ -60,7 +60,7 @@ glue, csdftracechk behaves as it does now.
 
 A trace may have a second column, `fields`, beside `event`: a JSON array
 of the event's field values in the channel's order, each a VALUE of the
-glue protocol (docs/GLUE_CAPABILITIES.md), as the `fields` of csdfe2e's
+glue protocol (docs/glues/capabilities.md), as the `fields` of csdfe2e's
 EVENT. The column may be absent, and the single-column traces of today
 are read as before.
 
