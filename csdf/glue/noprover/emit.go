@@ -34,11 +34,11 @@ func (g *Glue) emit(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
-	theory, err := optionalString(r, "theory", proofmodel.ModelTheory)
+	theory, err := pyprotocol.OptionalString(r, "theory", proofmodel.ModelTheory)
 	if err != nil {
 		return nil, err
 	}
-	return filesAnswer(proofmodel.Emit(d, theory, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
+	return pyprotocol.FilesAnswer(proofmodel.Emit(d, theory, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
 }
 
 // obligation answers the theorems of the request's kind, in its mode for
@@ -73,39 +73,13 @@ func (g *Glue) obligation(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
-	mode, err := optionalString(r, "mode", "")
+	mode, err := pyprotocol.OptionalString(r, "mode", "")
 	if err != nil {
 		return nil, err
 	}
-	return filesAnswer(proofmodel.Obligation(proofmodel.Kind(k), proofmodel.Mode(mode), ds, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
-}
-
-// optionalString is the string field name of r, def when r has none; a
-// field not a string is a malformed request.
-func optionalString(r *pyvalue.Object, name, def string) (string, error) {
-	v, ok := r.Get(name)
-	if !ok {
-		return def, nil
-	}
-	s, ok := v.(string)
-	if !ok {
-		return "", fmt.Errorf("malformed request: %s", pyvalue.Dumps(r))
-	}
-	return s, nil
+	return pyprotocol.FilesAnswer(proofmodel.Obligation(proofmodel.Kind(k), proofmodel.Mode(mode), ds, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
 }
 
 func readDiagram(diagram any) (*core.Diagram, error) {
 	return core.ReadDiagram(strings.NewReader(pyvalue.Dumps(diagram)))
-}
-
-// filesAnswer is the answer of files by name, or of the error err.
-func filesAnswer(files map[string]string, err error) (*pyvalue.Object, error) {
-	if err != nil {
-		return pyvalue.Obj("error", err.Error()), nil
-	}
-	answer := &pyvalue.Object{}
-	for _, name := range slices.Sorted(maps.Keys(files)) {
-		answer.Set(name, files[name])
-	}
-	return pyvalue.Obj("files", answer), nil
 }
