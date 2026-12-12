@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
@@ -40,22 +39,6 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}
-	var templates *coreio.Templates
-	if opts.Template != "" && opts.Output == OutputJSON {
-		return errors.New("csdfpromotecmd.NewMainFunc: -template glosses the PUML output; -format json takes none")
-	}
-	if opts.Template != "" {
-		text, err := os.ReadFile(opts.Template)
-		if err != nil {
-			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
-		}
-		loaded, err := coreio.LoadTemplates(bytes.NewReader(text))
-		if err != nil {
-			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %s: %w", opts.Template, err)
-		}
-		templates = &loaded
-	}
-
 	expansion, err := composition.Expand(composing, opts.Path, tree, opts.PostMode)
 	var sent *core.SentInputError
 	if errors.As(err, &sent) {
@@ -84,12 +67,7 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 		fmt.Fprintln(inout.Stdout, string(raw))
 		return nil
 	}
-	var text string
-	if templates != nil {
-		text, err = expansion.Glossed(composing, *templates)
-	} else {
-		text, err = expansion.PUML(composing)
-	}
+	text, err := expansion.PUML(composing)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}

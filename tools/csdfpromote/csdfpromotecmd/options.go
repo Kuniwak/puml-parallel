@@ -45,7 +45,6 @@ func ParseOutput(name string) (Output, error) {
 
 type Options struct {
 	Common   *tools.CommonOptions
-	Template string
 	Werror   bool
 	LintOnly bool
 	Output   Output
@@ -95,17 +94,12 @@ the generated ones are builtins (@in, @notin, @at, @frame, @update, @empty,
 the instance x of the map m written into their holes as ${m[x].v}. Warnings
 are printed on stderr at their level (warning, info).
 
-With -template, the constructs of each edge are glossed in a line comment above
-it, by templates named after the builtin words (see
-examples/csdfpromote/templates/ja.tmpl).
-
 A glue providing rendering is required, and its absence exits 2. The
 markers of the glue in the diagrams are read as the constructs they spell,
 an author-written exists marker binding its name, a diagram recording
 another language is refused with exit 2, and every construct of the
 expansion, the generated ones among them, is written as a marker of the
-glue, recording its language (docs/NO_BUILTIN_SYNTAX.md); -template glosses
-the constructs the markers spell.
+glue, recording its language (docs/NO_BUILTIN_SYNTAX.md).
 
 A promotion has one post mode: that its global diagram records by
 CSDF-POST-MODE or -post-mode gives, next-state-func when neither does; a
@@ -121,7 +115,7 @@ and a local tau edge is refused, how it keeps its instance being open.
 -format json prints the expansion as JSON (core.DiagramDoc, version 8), its
 clauses as formulas, with the local states of each family and the
 variables each holds, which an instance in the map is: the shape csdfirbmc
-reads. -template is refused with it.
+reads.
 
 Options:
 `)
@@ -130,7 +124,6 @@ Options:
 Examples:
   $ csdfpromote path/to/GLOBAL.puml
   $ csdfpromote -lint-only -Werror path/to/GLOBAL.puml
-  $ csdfpromote -template examples/csdfpromote/templates/ja.tmpl path/to/GLOBAL.puml
   $ csdfpromote path/to/GLOBAL.puml | csdflivelockfree -
   $ csdfpromote -format json path/to/GLOBAL.puml
   $ csdfpromote -base path/to < path/to/GLOBAL.puml
@@ -143,7 +136,6 @@ See examples/csdfpromote/ for diagrams to run it on.
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		var glueRawOpts toolglue.GlueRawOptions
 		toolglue.DeclareGlueOptions(flags, &glueRawOpts)
-		templatePath := flags.String("template", "", "file of templates glossing the builtins of each edge in a line comment (default: none)")
 		werror := flags.Bool("Werror", false, "treat warnings as errors")
 		lintOnly := flags.Bool("lint-only", false, "check the directives without printing the expansion")
 		base := flags.String("base", "", `directory the paths of !include lines are resolved against (default: the directory of the diagram file, or "." for standard input)`)
@@ -183,7 +175,6 @@ See examples/csdfpromote/ for diagrams to run it on.
 			Common:   commonOpts,
 			Glue:     glue,
 			PostMode: postMode.Mode,
-			Template: *templatePath,
 			Werror:   *werror,
 			LintOnly: *lintOnly,
 			Output:   output,

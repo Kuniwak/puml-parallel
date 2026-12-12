@@ -258,13 +258,6 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      "unknown output",
 		},
-		"-template is refused with -format json": {
-			args:            []string{"-template", "../../../examples/csdfpromote/templates/ja.tmpl", "-format", "json"},
-			file:            membersPath,
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "-format json takes none",
-		},
 		"-only is refused as an unknown flag": {
 			args:            []string{"-only", "receipts"},
 			file:            "../../../examples/csdfpromote/RECEIPTS.puml",
@@ -564,11 +557,6 @@ idle : n ; Count
 			file:         "../../../examples/csdfpromote/OPENCLOSE.puml",
 			wantStdout:   []string{"' CSDF-LANGUAGE go 2\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
 			wantNoStdout: []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
-		},
-		"-template glosses the constructs the markers spell, given the glue": {
-			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "ja"), "-template", "../../../examples/csdfpromote/templates/ja.tmpl"},
-			file:       "../../../examples/csdfpromote/MEMBERS.puml",
-			wantStdout: []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `{|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|}`},
 		},
 		"a warning is printed at its level": {
 			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "ja")},

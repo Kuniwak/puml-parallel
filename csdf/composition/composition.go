@@ -137,13 +137,3 @@ func (e Expansion) PUML(c rendering.Composing) (string, error) {
 	}
 	return coreio.Write(written)
 }
-
-// Glossed is PUML with the constructs of each edge glossed by ts, as they
-// are read.
-func (e Expansion) Glossed(c rendering.Composing, ts coreio.Templates) (string, error) {
-	written, err := c.Write(e.Read, e.Language)
-	if err != nil {
-		return "", fmt.Errorf("composition.Expansion.Glossed: %w", err)
-	}
-	return coreio.WriteGlossedAs(written, e.Read, ts)
-}

@@ -383,41 +383,6 @@ Wording
 -------
 
 The generated clauses are builtins, which belong to no natural language.
-With the formula promotion, `-template` glosses them in a line comment above
-each edge, by Go `text/template` templates named after the builtin words
-(`in`, `notin`, `at`, `frame`, `update`, `empty`, `eq`, `ne`), each given the
-builtin's terms as `.Args` and, for `at`, its states as `.States` (and,
-of an `@at` over one state, that state as `.State`); the
-Japanese ones are in `examples/csdfpromote/templates/ja.tmpl`. The reader before
-it replaced the clauses themselves, with these templates:
-
-| Template   | Fields              | Default                    |
-|:-----------|:--------------------|:---------------------------|
-| `inDom`    | `Map`, `ID`         | `id ∈ dom m`               |
-| `notInDom` | `Map`, `ID`         | `id ∉ dom m`               |
-| `atState`  | `Map`, `ID`, `Src`  | `m(id) ∈ 〈S〉`              |
-| `update`   | `Map`, `ID`, `Dst`  | `m' = m ⊕ {id ↦ 〈T〉}`      |
-| `create`   | `Map`, `ID`, `Dst`  | `m' = m ∪ {id ↦ 〈T〉}`      |
-| `delete`   | `Map`, `ID`         | `m' = {id} ⩤ m`            |
-| `frame`    | `Var`               | `v' = v`                   |
-| `empty`    | `Map`               | `m = ∅`                    |
-
-In the formula promotion the generated clauses are builtins (`@in`,
-`@notin`, `@at`, `@frame`, `@empty`, `@eq`, `@ne`), and a template does
-not replace one: it renders a gloss of it, printed as a line comment above
-the edge, so that the diagram still reads back to the same formulas. Its
-templates are named after the builtins, with the builtin's terms as
-`.Args` and, for `@at`, its states as `.States` (`.State` is its one state,
-and an error of an `@at` over several); the names above belong to
-`csdfpromote`. Once the builtins are rendered by a glue
-(docs/NO_BUILTIN_SYNTAX.md), the templates gloss the constructs of the tree
-built from the glue's lifts, by the same names.
-
-A clause the file does not define keeps its default. Every clause is rendered
-once when the file is read, so a template that cannot render is refused rather
-than turning into an opaque predicate. A Japanese set ships as
-`examples/csdfpromote/templates/ja.tmpl`.
-
 What joins the clauses is not wording: a predicate of the expansion is its
 clauses joined by the construct `and`, rendered by the glue, the generated
 ones first and then the author's; no tool result depends on splitting it

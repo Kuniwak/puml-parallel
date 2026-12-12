@@ -818,10 +818,9 @@ holes as its reads, nothing determined.
   pumllayoutsvg and pumllayout draw them as text, csdfswitch picks a
   representation's clauses by position, csdfevents reads events only, and
   csdfhelp reads no diagram.
-- **csdfpromote `-template`** glosses the constructs of the tree it builds
-  from the glue's lifts, by the construct names of the table above, as it
-  glosses the builtins today; where a natural-language glue renders the
-  clauses themselves, a gloss adds nothing.
+- **csdfpromote `-template`** was removed in the major release (decided by
+  the maintainer, 2026-12-12): a glue renders the clauses, a
+  natural-language glue among them, so a gloss of them adds nothing.
 - **From the major release**, the glue of every tool above is named by
   `-evaluator LANG=CMD` and a proof glue by `-prover LANG=CMD`, each repeatable and
   chosen by the LANG it is given for, its hello checked against it (a

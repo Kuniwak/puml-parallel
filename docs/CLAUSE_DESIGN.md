@@ -330,13 +330,6 @@ then starts only where they hold. Each side's assumptions are
 hypotheses only of that side's livelock-freedom, in failures-divergences, so
 the FD conclusion is conditional on the impl's assumptions.
 
-A template (docs/PROMOTION.md, Wording) rewords the clauses promotion
-generates for a reader. In the formula promotion a generated clause is a
-builtin whose spelling is its meaning (P12), so a template never replaces
-it: it renders a gloss, written as a line comment above the edge, which no
-reader of the diagram reads back. Printing with templates and reading the
-result back gives the same diagram.
-
 The map of a promoted diagram then holds each instance's observation,
 domain membership is "not at S₀", and an instance's control state is its
 position in P. Model checking works on the flat expansion, whose map holds

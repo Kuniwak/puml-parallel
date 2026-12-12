@@ -321,8 +321,7 @@ each atom reading a local variable `v` of the instance `x` of the map `m`
 wrapped by the construct `let`, which binds its hole `$v` to `m[x].v`
 (docs/NO_BUILTIN_SYNTAX.md, Constructs). The maps are taken by name, whatever the order of their
 blocks, so the expansion, the order of its variables and conjuncts included,
-does not change when the blocks are reordered. `-template` glosses the builtins in a line comment above each
-edge. `-format json` writes the expansion as JSON instead, `core.DiagramDoc`,
+does not change when the blocks are reordered. `-format json` writes the expansion as JSON instead, `core.DiagramDoc`,
 its clauses as formulas, with the family of each map (its
 local states and the variables each holds, `families`): the shape `csdfirbmc`
 reads.
