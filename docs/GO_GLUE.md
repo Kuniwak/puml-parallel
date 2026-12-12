@@ -539,7 +539,7 @@ For an emitted model, the declaration is the user's assertion: the pass
 `csdfirbmcshrink -symmetry` annotates it without judging it, and the emitted model
 renames by that annotation and reads no source. A wrong declaration
 makes `--symmetry` unsound, so judge it first with `csdflint -checks
-CHECKS` (docs/GLUE_PROTOCOL.md, step 7), which asks the glue
+CHECKS` (docs/GLUE_PROTOCOL.md, Symmetry declarations), which asks the glue
 `-evaluator` gives over the protocol: an atom by `symmetric`, the checks
 code by `module_symmetric` when the checks data names a function, and a
 function of the environment by trying it, through `apply` and `decide`,

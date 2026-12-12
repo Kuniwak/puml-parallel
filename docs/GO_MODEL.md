@@ -119,8 +119,7 @@ conformance suite takes its expected reports from the emitted models.
 
 A Go walk over requests measured 1.9 to 2.1 times slower than in-process,
 even with the requests batched and the ghosts and invariants cached; an
-emitted model runs no walk over the diagram's JSON and asks no request
-(docs/GLUE_PROTOCOL.md, Implementation order, step 2).
+emitted model runs no walk over the diagram's JSON and asks no request.
 
 
 Drivers

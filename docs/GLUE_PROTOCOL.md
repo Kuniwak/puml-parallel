@@ -7,52 +7,20 @@ requests and their answers, and `emit`'s request, answer and obligations
 protocol; docs/MODEL.md specifies the model `emit` writes.
 
 Every part applies from the major release (docs/NO_BUILTIN_SYNTAX.md,
-Migration step 5) and lands in the increments of Implementation order.
+Migration).
 
-Context
--------
-
-A tool names the glue it reads clauses through (docs/GLUE_CAPABILITIES.md)
-in one of several ways, and some ways are of one language only:
-
-- `-evaluator CMD`, the command line of any glue of the evaluator protocol;
-- `-evaluator-module MODULE` with `-python`, a glue written in Python, run
-  from the sources the tool carries, or loaded in-process by csdfirbmc
-  (removed from the composing tools and the tools lifting a diagram, step
-  9; csdfreplweb's and csdfirbmc's remain);
-- `-evaluator-go`, the Go glue's marker table in-process
-  (csdf/glue/golang/markers), and the in-process lift of every diagram recording
-  `CSDF-LANGUAGE go` with no option at all;
-- `-prover CMD`, a proof glue (`-prover-module MODULE` ran
-  csdfbmc.prover_glue, and went with it, csdfglue-isabelle-noprover and
-  csdfglue-lean-noprover taking its place);
-- `csdfirbmc go`, which compiles the atoms of a diagram with Go definitions
-  and a Go checks module into an executable answering `next` in-process
-  (docs/GO_GLUE.md); its walk is removed already (#515, step 1.8);
-- csdfreplweb's `-go-defs`, `-go-module` and `-go-cache`, the Go glue built
-  to WebAssembly, and its Python glue run in Pyodide.
-
-The REPL family and csdfreplweb take the
-animation built of the diagram's model (docs/drivers/animation.md), `-model CMD` (csdfrepl, csdfrepld,
-csdfreplcmd) and `-model-worker DIR` (csdfreplweb), in place of their
-checker options; they name no glue by them.
-
-The checks module mixes two things: data that no language is needed to
-write (the types and their samples, the symmetric types, the initial
-values of the ghosts, the truth values of the environment) and code of
-one language (the updates of the ghosts, the invariants, the functions of
-the environment). The proof glues take their definitions as a Python
-dict of strings of the prover's language.
-
-So every tool knows Python and Go by name, a glue's own settings
-(an interpreter, a go command, a cache) are options of the tools, and a
-language added by a third party is second to those two. CONTRIBUTING.md
-puts Consistency first and Maintainability second: the tools work alike
-whatever the language, and a language is added outside them.
+Rationale. Consistency first and Maintainability second
+(CONTRIBUTING.md): the tools work alike whatever the language, knowing
+the protocol and no language by name, and a language, a third party's
+included, is added by shipping a command rather than by changes to the
+tools. A glue's settings (an interpreter, a go command, a cache) are its
+own, never options of a tool. The checks are data any tool reads and
+code only a glue runs, so one checks data serves glues of several
+languages, each with its own DEFS.
 
 
-Decision
---------
+Specification
+-------------
 
 ### Naming a glue
 
@@ -958,6 +926,40 @@ Rationale. Maintainability: the tool has no logic of merging, and a file
 the user filled is never at risk. Functionality: the agent sees both the
 diagram's current clauses and its own earlier answers.
 
+### Symmetry declarations
+
+A declaration of `SYMMETRIC` is the user's assertion. The pass
+`csdfirbmcshrink -symmetry` over the diagram's JSON does not judge it,
+asks the glue only the values of the types, which the DEFS give
+(`checks`), and annotates the diagram with what renaming a state reads,
+all of it from the declared types (`"annotations": {"csdfirbmcshrink":
+{"symmetry": {"groups", "names", "fields", "maps"}}}`); it refuses, with
+exit 2 and why, only a declaration that says no groups (a type TYPES does
+not declare, an on_demand_record, values not all strings, types
+overlapping). The emitted model carries that annotation alone and renames
+by it (docs/MODEL.md, Labels).
+
+A wrong declaration, one under which anything tells two IDs apart, makes
+a reduction by it unsound: it may miss a deadlock or a broken invariant.
+Whether it holds is judged by the lint, `csdflint -checks CHECKS`, to be
+run before relying on it. The lint asks the glue of the diagram's
+language, started at the first question with the checks data, what only
+the language tells: `symmetric` of an atom that may read an ID;
+`module_symmetric` of the checks code when the data names a function,
+nothing when it names none; `apply` and `decide` of a function of the
+environment, tried of every value of its arguments. It finds a literal
+naming an ID and a type not closed under renaming the IDs itself. What
+tells IDs apart is an ERROR (`symmetric-tells-ids-apart`); what it
+cannot judge, such as a function of the environment of an argument of no
+type to try it of, a glue not answering `symmetric`, a glue not found or
+not answering `checks` with the values of the types (the whole
+declaration), or a diagram it does not read, a WARN
+(`symmetric-unjudged`).
+
+Rationale. Consistency: the language alone tells whether its code reads
+an ID, so the glue is asked, as for every other question of the
+language; the pass and the model need no glue at run time.
+
 ### Web pages
 
 A page runs the model: the user builds the animation
@@ -983,6 +985,10 @@ one request to one answer. As a glue it answers hello with the wrapped
 glue's language and services, relaying each request to the URL `--url`
 gives, so a backend is hosted where the user chooses. Authentication and CORS are options of the bridge; no
 tool and no other glue knows of them.
+
+**Security.** A backend served by csdfbridge-http evaluates the
+requests of any page that reaches it, with the user's DEFS; whom it
+answers is the bridge's authentication and CORS settings.
 
 csdfbridge-http also relays the model protocol of a built model
 (docs/MODEL.md, The model protocol), so a model is hosted where the
@@ -1021,176 +1027,3 @@ are named, as `-evaluator 'go=csdfglue-go csdf-defs.go'`. `emit`
 through `csdfiremit` names `csdf-defs.go` to the glue as
 DEFS when it is in the current directory (The file of the
 convention).
-
-
-Implementation order
---------------------
-
-Each step is a stacked pull request into the major release, its
-increments each a failing test first and one commit:
-
-1. This record.
-2. **Measurement, a gate.** Before the in-process paths are removed, the
-   time of a composition and a lift (csdfparallel, csdfhide, csdfpromote,
-   csdflint over the examples) is measured in-process (`-evaluator-go`)
-   and through a separate glue process speaking the protocol, and so is
-   csdfirbmc's walk with `--evaluator-module` against `--evaluator`, and
-   `csdfirbmc go` against csdfirbmc with a Go glue process. The numbers are
-   recorded in the pull request; a slowdown the maintainer does not
-   accept stops step 9 and step 10 until a remedy is decided.
-   Measured on 2026-12-09 (median of five warm runs, on a loaded
-   machine), and accepted by the maintainer:
-
-   | Run | In-process | Glue process |
-   |---|---|---|
-   | csdfparallel, examples/csdfimpl/sort | 0.40 s | 1.11 s |
-   | csdfparallel, examples/csdfimpl/sieve | 4.56 s | 14.28 s |
-   | the same, then csdfhide | 56.96 s | 97.00 s |
-   | csdfpromote, printer_retry_go | 0.03 s | 0.06 s |
-   | csdflint, csdfswitch/vending_machine.go.puml | 0.03 s | 0.07 s |
-   | csdfirbmc, printer_retry_formal (Python) | 7.10 s | 5.01 s |
-   | `csdfirbmc go`, printer_retry_go, against `--evaluator go=csdfglue-go` | 0.16 s | 6.18 s |
-   | `csdfirbmc go`, printer_retry_go, against its emitted model | 0.16 s | 0.23 s |
-
-   The emitted model takes 2.8 s more once, to emit and build it; both
-   paths meet the same 2830 states.
-3. csdfglue-python, csdfglue-ja and csdfglue-en as commands, with DEFS
-   executed into the namespace of the atoms and the refusal of DEFS.
-4. csdfglue-isabelle and csdfglue-lean: `prelude`, `define` of the call
-   of a function, and the skeleton's names moved under `csdf_`.
-5. The checks data: its reader in csdfirbmc and in the Go tools, the
-   `checks` request carrying it, and the checks modules of the examples
-   split into data and DEFS.
-6. csdfglue-go: rendering, evaluation and checks over the protocol, its
-   compilation and cache under `CSDF_CACHE`, atoms in value position
-   accepted by the glues of evaluation and the tools, and `emit` with the
-   Go driver and the conformance suite, reading the diagram with its
-   markers lifted (csdfpromote's JSON with a bound of ∃ is emitted as it
-   is).
-   Then `emit` compiled: the types, the checks data and the transitions
-   of the diagram written as code of the language, edge shape by edge
-   shape against the conformance suite, an edge of a shape not yet
-   written refused rather than interpreted; then the transitional
-   adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
-   `diagram.json`) removed (done, step 1.6 of #515). The checks data and the types are written
-   as code (step 1.4 of #515). The process-wide
-   types (`spec.UseTypes`) are removed (step 1.3 of #515).
-   The same for csdfglue-python, with its `emit` and its driver.
-7. The Go driver extended option by option: `--por`
-   (the cone of influence being the pass `csdfirbmcshrink -cone`), then `--symmetry` and `--stats`, each against the conformance
-   suite. `--stats` reports what csdfirbmc's does, the conjuncts of a
-   guard evaluated among them, of a model that counts them as it is asked
-   (`model.Labels.Counting`, which the emitted model answers); a model counting nothing
-   is refused with `--stats: the model counts nothing of what its edges
-   take`. `--symmetry` stores a state by the representative of its
-   renamings the model gives (`model.Labels.Symmetric`). A declaration
-   of `SYMMETRIC` is the user's assertion (#515): the pass `csdfirbmcshrink -symmetry`
-   over the diagram's JSON does not judge it, asks the glue only the
-   values of the types, which the DEFS give (checks), and annotates the
-   diagram with what renaming a state reads, all of it from the declared
-   types (`"annotations": {"csdfirbmcshrink": {"symmetry": {"groups", "names",
-   "fields", "maps"}}}`); it refuses, with exit 2 and why, only a
-   declaration that says no groups (a type TYPES does not declare, an
-   on_demand_record, values not all strings, types overlapping). A wrong
-   declaration, one under which anything tells two IDs apart, makes
-   `--symmetry` unsound: it may miss a deadlock or a broken invariant.
-   Whether it holds is judged by the lint, `csdflint -checks CHECKS`,
-   which is to be run before relying on `--symmetry`: it asks the glue of
-   the diagram's language, started at the first question with the checks
-   data (`gluelaunch.Lazy`), what only the language tells (`symmetric` of
-   an atom that may read an ID; `module_symmetric` of the checks code when
-   the data names a function, nothing when it names none,
-   `explore.NoCodeTellsApart`; `apply` and `decide` of a function of the
-   environment, tried of every value of its arguments), and finds a
-   literal naming an ID and a type not closed under renaming the IDs
-   itself (`explore.JudgeSymmetry`, the judging the in-process walk
-   refuses by). What tells IDs apart is an ERROR
-   (`symmetric-tells-ids-apart`); what it cannot judge, such as a function
-   of the environment of an argument of no type to try it of, a glue not
-   answering `symmetric`, a glue not found or not answering `checks`
-   with the values of the types (the whole declaration), or a diagram the walk does not read, a WARN
-   (`symmetric-unjudged`). csdfglue-go answers both requests as the
-   in-process walk judges them (the atom with the DEFS, the checks code as
-   the source written of the data, reaching the functions it names in the
-   DEFS; docs/GO_GLUE.md, SYMMETRIC). The emitted model carries
-   that annotation alone, and its `Symmetric` renames by it
-   (csdf/bmc/symmetry, the same code as the walk's). A model of a diagram
-   not annotated is refused with `--symmetry: the model's diagram is not
-   annotated with its symmetry; annotate it first with csdfirbmcshrink -symmetry CHECKS <
-   DIAGRAM.json`, as `--por` is naming `csdfirbmcshrink -por`. The driver
-   takes no option giving the environment (`--env` was removed, #515,
-   step 1.5b): every function of it is defined in DEFS or given in the
-   checks' `ENVIRONMENT`, so the model has no environment part
-   (Consistency).
-8. The web page runs the model: the animation driver, which the user
-   builds for the browser as they choose, given to csdfreplweb by
-   `-model-worker DIR` (docs/drivers/animation.md), after the compiled
-   `emit` of step 6. The bounded model checker's `--checkpoint`,
-   `--checkpoint-every` and `--resume` are #515, 2.1.
-9. The special cases removed from the tools: one option set declaring
-   the repeatable `-evaluator` and `-prover` shared by every tool, the
-   glue chosen by language, the default glues (Default glues),
-   csdflint's own declarations among them;
-   `-prose-evaluator`, `-prose-evaluator-module` (done but csdfreplweb's),
-   `-evaluator-go` (done),
-   `-evaluator-module` and `-python` (done but csdfreplweb's and
-   csdfirbmc's), `-prover-module`, csdfreplweb's
-   `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
-   in-process lift of `go` (done: the tools lift a diagram recording
-   `go` through csdfglue-go; the web page's engine, step 8, still
-   reads csdf/glue/golang/markers) removed; `csdfirbmc go` removed. Gate: the
-   in-process paths are not removed until step 7 is done. Each glue's
-   `--convention` (Definitions) changes no tool and may land before.
-10. csdfbridge-http, the bridge.
-11. The skeleton split into the base theory, DEFS and the obligation
-    (Proof definitions): `defs` in place of `prelude`, `-o DIR` of the
-    obligation tools for a prover's target, and the examples' DEFS made
-    theories.
-12. The examples, the tutorial and the README migrated, with the notes of
-    Migration, and `csdflint -rewrite` run over the diagrams where their
-    markers change.
-
-
-Consequences
-------------
-
-- A tool's command line names a glue in one way for every language, and
-  a language is added by shipping a command.
-- A run whose glues are on the PATH and that needs no definitions names
-  no glue; naming one is needed for a glue of another command or for
-  definitions, which a glue reads only when named, `emit` through
-  `csdfiremit` aside.
-- A pipeline is predictable from its command line, the languages its
-  diagrams record and the `csdfglue-*` commands on the PATH, not from
-  its command line alone (Default glues).
-- A diagram starts the default glue of the language it records, so a
-  CSDF from elsewhere runs a `csdfglue-*` installed on the PATH; the
-  tool starts no command of another name, and the glue never reads the
-  file of its convention by itself. `csdfiremit` names the file of the
-  convention to it for `emit`, which carries it into the
-  package unrun (The file of the convention).
-- A glue's settings are its own; a tool's usage lists none of them.
-- Every composition and every evaluation crosses a process boundary,
-  in-process Go and Python included, at the cost step 2 measures.
-  A model evaluates in its own process, crossing none (docs/MODEL.md).
-- The checks of a model are data any tool reads and code only its glue
-  runs; the data names functions, and each glue's DEFS defines them, so
-  one checks data serves glues of several languages, each with its own
-  DEFS. Until docs/PROOF_MODEL.md step 2 the provers read checks data
-  of their own version (The obligation tools).
-- A Python checks module, a Python dict of prover definitions and a
-  directory of Go definitions are no longer read.
-- The definitions of a proof are the prover's own text, checked by the
-  prover where the skeleton is read; a definition of any form the prover
-  accepts is carried, as no glue parses it.
-- A glue answering through a language model is too slow for model
-  checking in practice. A prover checks that a term it defines is well
-  formed, not that it is faithful to the prose; the obligation text
-  written into the skeleton is what a person reviews.
-  A model just in time is meant for the animation and small bounds
-  (docs/MODEL.md, The oracle).
-- A web page runs the worker of the model the user built, which
-  `-model-worker DIR` names.
-- **Security**: a backend served by csdfbridge-http evaluates the
-  requests of any page that reaches it, with the user's DEFS; whom it
-  answers is the bridge's authentication and CORS settings.

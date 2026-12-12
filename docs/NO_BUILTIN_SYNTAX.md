@@ -27,7 +27,7 @@ Python, Go and proof glues' render and lift; and csdflivelockfree and
 csdfrefinement lifting them through the glue -prover names. Not yet:
 
 - the web page's engine reading the Go glue's markers by its table, the
-  package csdf/glue/golang/markers, in-process (docs/GLUE_PROTOCOL.md, step 8),
+  package csdf/glue/golang/markers, in-process until the animation replaces it (#515, 3.2; #697),
   where every tool asks csdfglue-go;
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfirbmc and the emitted models reading the constructs that have no
@@ -82,7 +82,7 @@ in, so the global diagram's clauses are of the language the global diagram
 records.
 
 `-evaluator-go`, which named the Go glue's table in-process, is removed
-(docs/GLUE_PROTOCOL.md, step 9). From the major release, a tool names a glue only by `-evaluator LANG=CMD` and
+(docs/GLUE_PROTOCOL.md, Naming a glue). From the major release, a tool names a glue only by `-evaluator LANG=CMD` and
 `-prover LANG=CMD`, and lifts no language in-process (docs/GLUE_PROTOCOL.md).
 
 Context
@@ -1138,7 +1138,7 @@ the behaviour it prepares:
      every session; csdfreplweb keeps the checker options;
    - Done: the `-python` of csdfrefinement and csdflivelockfree is
      declared with the lift options, for `-evaluator-module`, both since
-     removed (docs/GLUE_PROTOCOL.md, step 9); the prover
+     removed (docs/GLUE_PROTOCOL.md, Naming a glue); the prover
      options' `-prover-module` went with csdfbmc.prover_glue.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
    tree reading it, then csdflint skipping a disabled rule on the next
