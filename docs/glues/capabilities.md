@@ -1,6 +1,9 @@
 Glue capabilities
 =================
 
+The services part of the glue protocol (docs/glues/README.md),
+normative as the protocol is.
+
 A glue gives the meaning of the atoms of one clause language
 (docs/CLAUSE_DESIGN.md, P8). A glue is partial: it provides one or more
 services and declares them, and the tools ask it only what it provides.

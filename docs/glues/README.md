@@ -7,7 +7,7 @@ requests and their answers, and `emit`'s request, answer and obligations
 protocol; docs/models/README.md specifies the model `emit` writes.
 
 Every part applies from the major release (docs/NO_BUILTIN_SYNTAX.md,
-Migration).
+Migration and versioning, step 5).
 
 Rationale. Consistency first and Maintainability second
 (CONTRIBUTING.md): the tools work alike whatever the language, knowing
@@ -17,6 +17,20 @@ tools. A glue's settings (an interpreter, a go command, a cache) are its
 own, never options of a tool. The checks are data any tool reads and
 code only a glue runs, so one checks data serves glues of several
 languages, each with its own DEFS.
+
+
+Files in this directory
+-----------------------
+
+| Glue | File |
+|---|---|
+| the services part of the protocol, every glue | capabilities.md |
+| csdfglue-go | go.md |
+| csdfglue-python | python.md |
+| csdfglue-isabelle | isabelle.md |
+| csdfglue-lean | lean.md |
+| csdfglue-ja, csdfglue-en | nl.md |
+| csdfglue-isabelle-noprover, csdfglue-lean-noprover | noprover.md |
 
 
 Specification
@@ -165,7 +179,7 @@ Nothing else of the current directory runs: a glue looks up the commands
 it runs (the interpreter, `go`, the Lean glue) by the same rule of the
 PATH, skipping an entry that is not absolute; a glue runs its
 interpreter, if any, isolated from the current directory and from the
-user's site directory (docs/models/python.md, Paths and flags), so
+user's site directory (docs/glues/python.md, Implementation), so
 neither a module there nor the user's own modules are imported, and a
 DEFS imports no file of the directory (a definition of another file is
 another DEFS, given as an argument); csdfglue-go builds in its cache
@@ -213,8 +227,8 @@ reads otherwise, such as a string's escapes, which it reads as Lean
 does. A command of DEFS that does not parse makes `lint` answer an error
 naming DEFS. The binary cannot carry it, so an installation gives only
 the command that runs it: build the Lean glue from a checkout on the
-toolchain it pins and put its `leanglue` on the PATH (docs/models/go.md,
-Paths). csdfglue-ja and csdfglue-en need no Python; they answer every
+toolchain it pins and put its `leanglue` on the PATH (docs/glues/lean.md,
+Building). csdfglue-ja and csdfglue-en need no Python; they answer every
 request as the Python glue of natural language answers it, byte for
 byte. A
 glue of a third party is a command speaking the protocol, named by the
@@ -818,7 +832,7 @@ When the command line of `-evaluator` holds any argument, DEFS or an
 option of the glue, csdfiremit asks no `--convention` and starts it as
 given. A glue refusing `--convention` as an option it does not know, exiting
 2 with the message its language's parser of options gives of an unknown
-option naming it (docs/models/go.md, docs/models/python.md), is taken as
+option naming it (docs/glues/go.md, docs/glues/python.md, Options), is taken as
 having no file of the convention, and csdfiremit says so on standard
 error:
 

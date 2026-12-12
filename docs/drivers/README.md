@@ -7,6 +7,18 @@ binding; nothing here prescribes what a driver does. Each driver of this
 repository records its own interface under docs/drivers/.
 
 
+Files in this directory
+-----------------------
+
+| Driver | File |
+|---|---|
+| bounded model checker | bmc.md |
+| witness search | witness.md |
+| guard judge | guard-judge.md |
+| animation (planned) | animation.md |
+| differential test (planned) | difftest.md |
+
+
 What a driver is
 ----------------
 
@@ -111,13 +123,6 @@ so ("None."). A Further section, as many as needed, each named by its
 topic, holds what fits no other section, such as a dump's format and
 resumption; it comes after Formats and before Rationale.
 
-| Driver | Record |
-|---|---|
-| bounded model checker | docs/drivers/bmc.md |
-| witness search | docs/drivers/witness.md |
-| guard judge | docs/drivers/guard-judge.md |
-| animation (planned) | docs/drivers/animation.md |
-| differential test (planned) | docs/drivers/difftest.md |
 
 
 Recommendations

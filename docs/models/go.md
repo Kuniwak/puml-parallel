@@ -211,21 +211,6 @@ are those of `signal.NotifyContext` with `os.Interrupt` and
 for a Web Worker is built with `GOOS=js GOARCH=wasm`.
 
 
-The Go glue
------------
-
-The Go glue answers `lift` and `term` at compile time
-(docs/glues/go.md, Compilation): the compiler asks them of each atom, writes
-the lifted form and a function per `{"term": ...}` into the generated
-code, with no request at run time. The answer depends only on the atom's
-text and role, so it is part of the generated files and joins the key of
-the compile cache with them. The compiled checker tests each lift when it
-starts (docs/glues/capabilities.md, Checking a lift), with the samples of
-the compiled checks module's TYPES. The Go glue is the command
-csdfglue-go, which answers these requests over the protocol, compiling
-and caching on its own (docs/glues/README.md).
-
-
 Paths
 -----
 
@@ -234,7 +219,10 @@ Paths
   `bmcir.Fit`).
 - The default root of `CSDF_CACHE` is Go's `os.UserCacheDir`.
 - csdfglue-go compiles as csdf/compile does.
-- The base theory's definitions are csdf/obligationir's `ValPrelude`.
+- The base theory's definitions are csdf/obligationir's `ValPrelude`;
+  the skeleton's names are spelt by csdf/obligationir (spell.go, after
+  `Mangled`).
+- The REPL's session protocol is csdf/animation/proto.
 
 
 Types in DEFS
@@ -255,25 +243,6 @@ The name enumerating a type is `TypeValues("T")` (Emit, TypeValues).
 
 What they refuse is in docs/glues/go.md, The checks module. The key of
 `environment` is written by `clause.FunctionOf`.
-
-Bundled glues
--------------
-
-Where the glues of docs/glues/README.md, Bundled glues, live:
-
-- csdfglue-python runs csdfbmc.python_glue; csdfglue-ja and csdfglue-en
-  are csdf/glue/nl, written in Go, answering as csdfbmc.nl_glue does.
-- The Isabelle glue is csdf/glue/isabelle; its supported releases are
-  `isabelle.Releases`, and it reads atoms by `Syntax.tokenize` and
-  `Syntax.parse_term`.
-- The Lean glue is csdf/glue/lean, lexing by `Lean.Parser.tokenFn`; build
-  it with `lake build` in csdf/glue/lean and put
-  `.lake/build/bin/leanglue` on the PATH as `leanglue`.
-- csdfglue-isabelle-noprover and csdfglue-lean-noprover are
-  csdf/glue/noprover.
-- The skeleton's names are spelt by csdf/obligationir (spell.go, after
-  `Mangled`); the base theory holds its `ValPrelude`.
-- The REPL's session protocol is csdf/animation/proto.
 
 Stubs
 -----
@@ -309,10 +278,3 @@ func PostL130_1(n, n_ *value.Value) bool { panic("unimplemented: printer.puml:13
 // n < 3
 func GuardL123_1(n *value.Value) bool { panic("unimplemented: printer.puml:123") }
 ```
-
-Options
--------
-
-A glue in Go refusing `--convention` exits 2 with `flag provided but not
-defined: -convention`. A guard's truth structure is of `||`, `&&` and
-`!`.

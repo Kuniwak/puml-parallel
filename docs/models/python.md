@@ -37,15 +37,6 @@ token. A dump is read and written by `csdfbmc.dump`, its runtime
 `sys.version` and the platform.
 
 
-Paths and flags
----------------
-
-csdfglue-python runs its interpreter with `-I`, which adds `-P` and
-leaves the current directory off `sys.path`, to the `-E -s` the launcher
-gives (csdfbmc/embed.go). The evaluator protocol's VALUE is written by
-csdfbmc/protocol.py.
-
-
 Types in DEFS
 -------------
 
@@ -71,8 +62,8 @@ Stubs
 `emit --aot python` writes the stubs in `stubs/vN/csdf_stubs.py`; a post
 in next-state-function mode returns `list[dict]`.
 
-Options
--------
 
-A glue in Python refusing `--convention` exits 2 with argparse's
-`unrecognized arguments: --convention`.
+Paths
+-----
+
+The evaluator protocol's VALUE is written by csdfbmc/protocol.py.

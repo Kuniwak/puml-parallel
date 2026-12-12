@@ -1,5 +1,9 @@
-The Go glue
-===========
+Go glue
+=======
+
+Implementation notes: how the Go glue, csdfglue-go, meets the glue
+protocol (docs/glues/README.md). The protocol decides; this file
+describes the code.
 
 The Go glue reads an atom as a Go expression. The atoms of a diagram, the
 definitions they share and the checks module are compiled into one
@@ -22,7 +26,7 @@ is walked by the model `csdfiremit` emits (docs/glues/README.md,
 Migration), and `csdfirbmc go` answers `next` only.
 
 The language is named `go`. It provides evaluation, and answers `lift` and `term`
-at compile time (docs/models/go.md, The Go glue). It spells the
+at compile time (Lifting at compile time). It spells the
 constructs as markers (Markers below).
 
 
@@ -1083,3 +1087,24 @@ $r' == {**$r, "count": $r["count"] + 1}
 ```go
 Eq($r', With($r, Str("count"), Add(Field($r, "count"), Int(1))))
 ```
+
+
+Lifting at compile time
+-----------------------
+The Go glue answers `lift` and `term` at compile time
+(docs/glues/go.md, Compilation): the compiler asks them of each atom, writes
+the lifted form and a function per `{"term": ...}` into the generated
+code, with no request at run time. The answer depends only on the atom's
+text and role, so it is part of the generated files and joins the key of
+the compile cache with them. The compiled checker tests each lift when it
+starts (docs/glues/capabilities.md, Checking a lift), with the samples of
+the compiled checks module's TYPES. The Go glue is the command
+csdfglue-go, which answers these requests over the protocol, compiling
+and caching on its own (docs/glues/README.md).
+
+
+Options
+-------
+A glue in Go refusing `--convention` exits 2 with `flag provided but not
+defined: -convention`. A guard's truth structure is of `||`, `&&` and
+`!`.
