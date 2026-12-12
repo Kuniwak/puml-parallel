@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -24,14 +23,10 @@ const (
 	emitData    = "testdata/emit"
 )
 
-// provides are the services the Lean glue provides; a case of a service
-// is asked of it once the service is among them.
-var provides = []string{"proof", "rendering", "emit"}
-
 // offered is the hello of the Lean glue: the services it provides and the
 // requests it supports, lint and lint_function among them, which only the
 // Lean glue answers.
-var offered = glueconformance.Offering(provides, []string{"lift", "lint", "lint_function"})
+var offered = glueconformance.Offering([]string{"proof", "rendering", "emit"}, []string{"lift", "lint", "lint_function"})
 
 func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	// The answers are the reference glue's, csdfglue-lean-noprover's
@@ -44,18 +39,13 @@ func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) 
 		name, requests string
 		defs           []string
 		as             func(answers []byte) []byte
-		// service is the service the case asks of, "" for none.
-		service string
 	}{
 		{name: "conformance", requests: filepath.Join(conformance, "lean.jsonl"), defs: []string{filepath.Join(conformance, "CsdfDefs.lean")}, as: glueconformance.Verbatim},
 		{name: "lift", requests: filepath.Join(liftData, "lift.jsonl"), as: glueconformance.ErrorsOnly},
-		{name: "emit", requests: filepath.Join(emitData, "emit.jsonl"), defs: []string{filepath.Join(emitData, "CsdfDefs.lean")}, as: glueconformance.Verbatim, service: "emit"},
+		{name: "emit", requests: filepath.Join(emitData, "emit.jsonl"), defs: []string{filepath.Join(emitData, "CsdfDefs.lean")}, as: glueconformance.Verbatim},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if tt.service != "" && !slices.Contains(provides, tt.service) {
-				t.Skipf("the Lean glue does not provide %s", tt.service)
-			}
 			// Setup
 			answers := strings.TrimSuffix(tt.requests, ".jsonl") + ".answers"
 
