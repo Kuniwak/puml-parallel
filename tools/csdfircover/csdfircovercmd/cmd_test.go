@@ -129,6 +129,11 @@ warning: testdata/pp.json: some runs of the trace cover guard "A --> B : p (fork
 			wantExit:   2,
 			wantStderr: "Error: the guard judge of -model sh testdata/manyruns.sh failed: testdata/pp.json: guard.Replay: event 1: too many runs: more than 3; raise --max-runs\n",
 		},
+		"traces -model relays the model's refusal of -max-runs not positive": {
+			args:       []string{"traces", "-model", "sh testdata/guardmodel.sh", "-max-runs", "0", "testdata/forked.json", "testdata/pp.json"},
+			wantExit:   2,
+			wantStderr: "Error: the guard judge of -model sh testdata/guardmodel.sh failed: --max-runs 0 is not positive\n",
+		},
 		"traces refuses -max-runs without -model": {
 			args:       []string{"traces", "-max-runs", "3", "testdata/forked.json", "testdata/pp.json"},
 			wantExit:   1,
