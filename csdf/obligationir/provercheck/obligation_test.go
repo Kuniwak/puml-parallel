@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflivelockfree/csdflivelockfreecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfrefinement/csdfrefinementcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationtest"
 )
 
@@ -161,19 +162,8 @@ func countdown(t *testing.T, p prover, dec string) (obligation, string) {
 	if err := os.WriteFile(defsPath, []byte(falsified(t, string(defs), decForward[p.name], dec)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	out := filepath.Join(t.TempDir(), "obligation")
-	spy := cli.SpyProcInout()
-	status := tools.NewCommandFunc(csdflivelockfreecmd.NewParseOptionsFunc(), csdflivelockfreecmd.NewMainFunc())(
-		slices.Concat(obligationtest.ProverGlue(t, p.name, defsPath), []string{"-checks", filepath.Join(dir, "checks.json"), "-o", out, filepath.Join(dir, "countdown_"+p.name+".puml")}),
-		spy.New(t.Context()))
-	if status != 0 {
-		t.Fatalf("csdflivelockfree exited %d: %s", status, spy.Stderr.String())
-	}
-	files := readDir(t, out)
-	theorem := files["Csdf_Obligation"+ext]
-	delete(files, "Csdf_Obligation"+ext)
-	delete(files, "ROOT")
-	delete(files, "lakefile.toml")
+	files, theorem := written(t, ext, tools.NewCommandFunc(csdflivelockfreecmd.NewParseOptionsFunc(), csdflivelockfreecmd.NewMainFunc()),
+		slices.Concat(obligationtest.ProverGlue(t, p.name, defsPath), []string{"-checks", filepath.Join(dir, "checks.json"), filepath.Join(dir, "countdown_"+p.name+".puml")}))
 	stated := unproved.FindString(theorem)
 	head := strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(stated, "\n  oops"), "\n  sorry"), " := by")
 	src := shippedProof(t, filepath.Join(dir, "livelock_free"+ext), theorem, stated, []string{head}, open)
@@ -218,6 +208,91 @@ func TestTheProversRefuseTheCountdownCountingUpLivelockFree(t *testing.T) {
 			// Assert
 			if err == nil {
 				t.Errorf("%s proved the countdown counting up livelock free\n%s", p.name, out)
+			}
+		})
+	}
+}
+
+// written runs cmd, a tool of an obligation over the proof model, on args
+// with -o of a new directory, and gives what it writes there but the
+// theorems and the build file, and the text of the theorems, of the
+// extension ext.
+func written(t *testing.T, ext string, cmd func([]string, *cli.ProcInout) int, args []string) (map[string]string, string) {
+	t.Helper()
+	out := filepath.Join(t.TempDir(), "obligation")
+	spy := cli.SpyProcInout()
+	if status := cmd(append([]string{"-o", out}, args...), spy.New(t.Context())); status != 0 {
+		t.Fatalf("the tool exited %d: %s", status, spy.Stderr.String())
+	}
+	files := readDir(t, out)
+	theorem := files["Csdf_Obligation"+ext]
+	delete(files, "Csdf_Obligation"+ext)
+	delete(files, "ROOT")
+	delete(files, "lakefile.toml")
+	return files, theorem
+}
+
+// choice is what csdfrefinement -m f writes, given the reference proof
+// glue of p, of the refinement of the Spec spec by the Impl impl, each a
+// side of the choice of testdata/choice_spec.puml and choice_impl.puml
+// written in p's language (testdata/choice), and the text of its theorem
+// with the shipped proof of refines_f and of the reverse proved false.
+func choice(t *testing.T, p prover, spec, impl string) (obligation, string) {
+	t.Helper()
+	ext, open := ".thy", []string{"oops", "sorry"}
+	if p.name == "lean" {
+		ext, open = ".lean", []string{"sorry", "admit"}
+	}
+	dir := filepath.Join("testdata", "choice")
+	files, theorem := written(t, ext, tools.NewCommandFunc(csdfrefinementcmd.NewParseOptionsFunc(), csdfrefinementcmd.NewMainFunc()),
+		slices.Concat([]string{"-m", "f"}, obligationtest.ProverGlue(t, p.name, filepath.Join(dir, "CsdfDefs"+ext)),
+			[]string{"-checks", filepath.Join(dir, "checks.json"), filepath.Join(dir, spec+"_"+p.name+".puml"), filepath.Join(dir, impl+"_"+p.name+".puml")}))
+	stated := unproved.FindString(theorem)
+	head := strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(stated, "\n  oops"), "\n  sorry"), " := by")
+	src := shippedProof(t, filepath.Join(dir, "refines_f"+ext), theorem, stated, []string{head, "theorem not_refines_f_reverse"}, open)
+	if p.name == "lean" {
+		src += "\n#print axioms Csdf_Obligation.refines_f\n#print axioms Csdf_Obligation.not_refines_f_reverse\n"
+	}
+	return obligation{name: "choice_refines_f", theory: "Csdf_Obligation", parent: "HOL", isaFiles: files, leanFiles: files}, src
+}
+
+// TestTheProversProveTheChoiceRefinementAsCsdfrefinementWritesIt ports
+// testdata/Choice_Refinement_Proved onto the proof model: the external
+// choice refines the internal one in stable failures, and not the reverse,
+// proved by each prover over the models csdfrefinement writes through the
+// proof glue.
+func TestTheProversProveTheChoiceRefinementAsCsdfrefinementWritesIt(t *testing.T) {
+	for _, p := range []prover{isabelleProver, leanProver} {
+		t.Run(p.name, func(t *testing.T) {
+			// Setup
+			o, src := choice(t, p, "spec", "impl")
+
+			// Execute
+			out, err := p.run(t, o, src)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("%s rejected the proof: %v\n%s", p.name, err, out)
+			}
+		})
+	}
+}
+
+// TestTheProversRefuseTheChoiceRefinementTheOtherWayRound is the negative
+// control of TestTheProversProveTheChoiceRefinementAsCsdfrefinementWritesIt:
+// the same proof over the sides swapped.
+func TestTheProversRefuseTheChoiceRefinementTheOtherWayRound(t *testing.T) {
+	for _, p := range []prover{isabelleProver, leanProver} {
+		t.Run(p.name, func(t *testing.T) {
+			// Setup
+			o, src := choice(t, p, "impl", "spec")
+
+			// Execute
+			out, err := p.run(t, o, src)
+
+			// Assert
+			if err == nil {
+				t.Errorf("%s proved the internal choice refines the external one\n%s", p.name, out)
 			}
 		})
 	}
