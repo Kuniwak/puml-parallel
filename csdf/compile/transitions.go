@@ -15,8 +15,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/boundaries"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/goboundaries"
 )
 
 // ShapeError is a part of a diagram of a shape the transitions written
@@ -794,7 +794,7 @@ type condition struct {
 	errs   bool
 	pre    []read
 	leaves string
-	tree   *goboundaries.Tree
+	tree   *boundaries.Tree
 }
 
 // read is what a condition reads that may be missing, an entry of a map,
@@ -855,7 +855,7 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if err != nil {
 				return condition{}, err
 			}
-			return condition{expr: fmt.Sprintf("%s(%s)", guard, w.seen(terms)), errs: true, leaves: fmt.Sprintf("%s(%s)", leaves, w.seen(terms)), tree: goboundaries.Of(wire, "guard")}, nil
+			return condition{expr: fmt.Sprintf("%s(%s)", guard, w.seen(terms)), errs: true, leaves: fmt.Sprintf("%s(%s)", leaves, w.seen(terms)), tree: boundaries.Of(wire, "guard")}, nil
 		}
 		return condition{}, fmt.Errorf("compile: internal error: %s: a post's atom of the definitions not written as an assignment", at.where)
 	case clause.Builtin:
@@ -1268,7 +1268,7 @@ func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, var
 
 // goTrees is the Go expression of the truth structures of conds, the
 // conjuncts of a guard, in order: an atom of the definitions' as the Go
-// glue answers it (goboundaries.Of), any other conjunct one leaf; nil of
+// glue answers it (boundaries.Of), any other conjunct one leaf; nil of
 // none.
 func (w *transitionsWriter) goTrees(conds []condition) string {
 	if len(conds) == 0 {
@@ -1286,7 +1286,7 @@ func (w *transitionsWriter) goTrees(conds []condition) string {
 }
 
 // goTree is the Go expression of t as a guardtree.Tree.
-func goTree(t goboundaries.Tree) string {
+func goTree(t boundaries.Tree) string {
 	if t.Leaf != nil {
 		return "guardtree.Leaf()"
 	}

@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
@@ -17,10 +17,10 @@ func TestLiftWithAnswersEachTopLevelConjunctReadAndAsItsGlueWritesIt(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	l := gomarkers.Glue{}.Language()
+	l := markers.Glue{}.Language()
 
 	// Execute
-	got, err := rendering.LiftWith(gomarkers.Glue{})(f, core.RolePost, &l)
+	got, err := rendering.LiftWith(markers.Glue{})(f, core.RolePost, &l)
 
 	// Assert
 	if err != nil {
@@ -42,7 +42,7 @@ func TestLiftWithAnswersEachTopLevelConjunctReadAndAsItsGlueWritesIt(t *testing.
 
 // overreachingGlue is the Go glue, but answers each conjunct of a lift
 // reading an argument the atom does not have.
-type overreachingGlue struct{ gomarkers.Glue }
+type overreachingGlue struct{ markers.Glue }
 
 func (g overreachingGlue) Lift(w clause.AtomWire, role core.Role, version string) (rendering.LiftAnswer, bool, error) {
 	lifted, ok, err := g.Glue.Lift(w, role, version)
@@ -54,7 +54,7 @@ func (g overreachingGlue) Lift(w clause.AtomWire, role core.Role, version string
 
 // shortGlue is the Go glue, but answers a lift with its conjuncts but the
 // last.
-type shortGlue struct{ gomarkers.Glue }
+type shortGlue struct{ markers.Glue }
 
 func (g shortGlue) Lift(w clause.AtomWire, role core.Role, version string) (rendering.LiftAnswer, bool, error) {
 	lifted, ok, err := g.Glue.Lift(w, role, version)
@@ -79,7 +79,7 @@ func TestLiftWithRefusesAGlueAnsweringConjunctsItsFormDoesNotHave(t *testing.T) 
 			if err != nil {
 				t.Fatal(err)
 			}
-			l := gomarkers.Glue{}.Language()
+			l := markers.Glue{}.Language()
 
 			// Execute
 			_, err = rendering.LiftWith(tt.glue)(f, core.RolePost, &l)

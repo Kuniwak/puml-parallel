@@ -5,7 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -62,10 +62,10 @@ func TestSpellWithWritesANextStateTermAsItsMarker(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			l := gomarkers.Glue{}.Language()
+			l := markers.Glue{}.Language()
 
 			// Execute
-			got, err := rendering.SpellWith(gomarkers.Glue{})(clause.And{Conjuncts: []clause.Formula{c.term}}, core.RolePost, &l)
+			got, err := rendering.SpellWith(markers.Glue{})(clause.And{Conjuncts: []clause.Formula{c.term}}, core.RolePost, &l)
 
 			// Assert
 			if err != nil {

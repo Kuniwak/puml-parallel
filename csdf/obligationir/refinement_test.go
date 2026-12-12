@@ -7,7 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -15,11 +15,11 @@ import (
 
 func mustRefinement(t *testing.T) obligationir.Refinement {
 	t.Helper()
-	spec, err := step2test.Load("testdata/formula/counter.puml", gomarkers.LiftRecorded(coreio.NoLift))
+	spec, err := step2test.Load("testdata/formula/counter.puml", markers.LiftRecorded(coreio.NoLift))
 	if err != nil {
 		t.Fatal(err)
 	}
-	impl, err := step2test.Load("testdata/formula/countdown.puml", gomarkers.LiftRecorded(coreio.NoLift))
+	impl, err := step2test.Load("testdata/formula/countdown.puml", markers.LiftRecorded(coreio.NoLift))
 	if err != nil {
 		t.Fatal(err)
 	}

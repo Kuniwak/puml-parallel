@@ -8,7 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers/gomarkerstest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers/markerstest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -70,7 +70,7 @@ func TestInputsOfReadsADiagramBindingByAnExistsMarker(t *testing.T) {
 	}
 
 	// Execute
-	got, err := InputsOf(bytes.NewReader(gomarkerstest.Marked(t, data)))
+	got, err := InputsOf(bytes.NewReader(markerstest.Marked(t, data)))
 
 	// Assert
 	if err != nil {

@@ -1,4 +1,4 @@
-package gomarkers
+package markers
 
 import (
 	"encoding/json"

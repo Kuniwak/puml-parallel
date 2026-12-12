@@ -6,14 +6,14 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
 	"github.com/google/go-cmp/cmp"
 )
 
 // goGlue gives the Go glue of every language.
-var goGlue = rewrite.Only(gomarkers.Glue{}, gomarkers.Reads)
+var goGlue = rewrite.Only(markers.Glue{}, markers.Reads)
 
 func TestRewriteRepresentation(t *testing.T) {
 	tests := map[string]struct {
