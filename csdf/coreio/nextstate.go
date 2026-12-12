@@ -114,7 +114,7 @@ func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, 
 	if err != nil {
 		return clause.And{}, core.Hints{}, err
 	}
-	return clause.And{Conjuncts: []clause.Formula{t}}, h.Renamed(func(v string) string { return f.Map + "." + v }, core.Same), nil
+	return clause.And{Conjuncts: []clause.Formula{t}}, h.Renamed(core.FieldOf(f.Map), core.Same), nil
 }
 
 // fieldsOf are hints with each state variable m.v named v, refused when
@@ -122,7 +122,7 @@ func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, 
 func fieldsOf(m string, hints csdf.Hints) (csdf.Hints, error) {
 	var err error
 	field := func(marker string, line int, x csdf.Var) csdf.Var {
-		v, ok := strings.CutPrefix(string(x), m+".")
+		v, ok := strings.CutPrefix(string(x), core.FieldOf(m)(""))
 		if !ok && err == nil {
 			err = fmt.Errorf("the %s line at line %d names %s, which is no field %s.v of the instance the edge moves", marker, line, x, m)
 		}

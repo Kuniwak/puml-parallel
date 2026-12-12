@@ -52,6 +52,13 @@ func (h Hints) Renamed(v, hole func(string) string) Hints {
 	return out
 }
 
+// FieldOf is the renaming that names a state variable v of an instance of
+// the map m as m.v, the name its hints give it on a promoted edge
+// (docs/NEXT_STATE_FUNCTIONS.md, Hints under promotion).
+func FieldOf(m string) func(string) string {
+	return func(v string) string { return m + "." + v }
+}
+
 // Same is the renaming that keeps every name.
 func Same(x string) string { return x }
 

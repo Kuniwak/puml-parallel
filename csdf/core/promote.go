@@ -721,7 +721,7 @@ type move struct {
 func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 	e := Edge{Src: mode, Dst: mode, Event: ev, Guard: guard, Post: post}
 	for _, m := range moves {
-		h := m.e.Hints.Renamed(func(v string) string { return m.f.Map + "." + v }, Same)
+		h := m.e.Hints.Renamed(FieldOf(m.f.Map), Same)
 		e.Hints.Unchanged = append(e.Hints.Unchanged, h.Unchanged...)
 		e.Hints.Copies = append(e.Hints.Copies, h.Copies...)
 		e.Hints.Reads = append(e.Hints.Reads, h.Reads...)
