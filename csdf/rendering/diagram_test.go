@@ -30,7 +30,7 @@ func TestMarkRefusesAClauseItsGlueDoesNotReadBackNamingItsPlace(t *testing.T) {
 	if !errors.As(err, &ce) {
 		t.Fatalf("want a *rendering.ClauseError, got %v", err)
 	}
-	if ce.Place != "a --> a : e" || ce.Role != core.RoleGuard || ce.Clause != "@eq(n, 0) ∧ $n は小さい" || ce.Err == nil {
+	if ce.Place != "a --> a : e" || ce.Role != core.RoleGuard || ce.Err == nil {
 		t.Errorf("got %+v", *ce)
 	}
 	var re *rendering.Error

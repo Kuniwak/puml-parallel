@@ -20,17 +20,16 @@ func (e *Error) Unwrap() error { return e.Err }
 
 // ClauseError is a clause a tool cannot write through its glue, Err saying
 // why: Place is the edge it stands on, as a diagram writes the edge, or
-// the start edge or an end edge; Role is the clause's role on it, and
-// Clause the clause as the tools print it.
+// the start edge or an end edge, and Role is the clause's role on it. It
+// names the clause by its place, the glue being the one to write it.
 type ClauseError struct {
-	Place  string
-	Role   core.Role
-	Clause string
-	Err    error
+	Place string
+	Role  core.Role
+	Err   error
 }
 
 func (e *ClauseError) Error() string {
-	return fmt.Sprintf("the %s %q of %s: %s", e.Role, e.Clause, e.Place, deepest(e.Err).Error())
+	return fmt.Sprintf("the %s of %s: %s", e.Role, e.Place, deepest(e.Err).Error())
 }
 
 // deepest is the error err wraps last, the one saying why without the
@@ -78,11 +77,7 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	mark := func(f clause.And, role core.Role, place string) (clause.And, error) {
 		out, err := WriteClause(g, f, role)
 		if err != nil {
-			text, perr := clause.Print(f)
-			if perr != nil {
-				return clause.And{}, &Error{errors.Join(err, perr)}
-			}
-			return clause.And{}, &Error{&ClauseError{Place: place, Role: role, Clause: text, Err: err}}
+			return clause.And{}, &Error{&ClauseError{Place: place, Role: role, Err: err}}
 		}
 		return out, nil
 	}
