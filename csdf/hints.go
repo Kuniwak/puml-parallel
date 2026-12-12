@@ -208,11 +208,64 @@ func varOf(s string) (Var, error) {
 	return Var(s), nil
 }
 
+// ParseHintVar is the state variable s names in a hint line: a name, or
+// a field of an instance m.v as promotion names it, a path of names joined
+// by "." (docs/SYNTAX.md, hint_var; docs/NEXT_STATE_FUNCTIONS.md, Hints
+// under promotion).
+func ParseHintVar(s string) (Var, error) {
+	for _, part := range strings.Split(s, ".") {
+		if _, err := varOf(part); err != nil {
+			return "", err
+		}
+	}
+	return Var(s), nil
+}
+
+// Renamed is h with each state variable it names renamed by v, the holes
+// of its reads kept, failing with the first refusal of v, naming its line.
+func (h Hints) Renamed(v func(Var) (Var, error)) (Hints, error) {
+	out := h
+	out.Unchanged, out.Copies, out.Reads = nil, nil, nil
+	at := func(marker string, line int, x Var) (Var, error) {
+		y, err := v(x)
+		if err != nil {
+			return "", fmt.Errorf("the %s line at line %d: %w", marker, line, err)
+		}
+		return y, nil
+	}
+	for _, x := range h.Unchanged {
+		y, err := at(cst.UnchangedMarker, h.UnchangedLine, x)
+		if err != nil {
+			return Hints{}, err
+		}
+		out.Unchanged = append(out.Unchanged, y)
+	}
+	for _, c := range h.Copies {
+		to, err := at(cst.CopiesMarker, h.CopiesLine, c.To)
+		if err != nil {
+			return Hints{}, err
+		}
+		from, err := at(cst.CopiesMarker, h.CopiesLine, c.From)
+		if err != nil {
+			return Hints{}, err
+		}
+		out.Copies = append(out.Copies, Copy{To: to, From: from})
+	}
+	for _, r := range h.Reads {
+		k, err := at(cst.ReadsMarker, h.ReadsLine, Var(r.Key))
+		if err != nil {
+			return Hints{}, err
+		}
+		out.Reads = append(out.Reads, Read{Key: string(k), Holes: r.Holes})
+	}
+	return out, nil
+}
+
 // varsOf are the variables of the body of a CSDF-HINT-UNCHANGED line.
 func varsOf(text string) ([]Var, error) {
 	var out []Var
 	for _, item := range items(text) {
-		v, err := varOf(item)
+		v, err := ParseHintVar(item)
 		if err != nil {
 			return nil, err
 		}
@@ -232,11 +285,11 @@ func copiesOf(text string) ([]Copy, error) {
 		if !ok {
 			return nil, fmt.Errorf("%q is no copy x ← y", item)
 		}
-		x, err := varOf(strings.Trim(to, " \t"))
+		x, err := ParseHintVar(strings.Trim(to, " \t"))
 		if err != nil {
 			return nil, err
 		}
-		y, err := varOf(strings.Trim(from, " \t"))
+		y, err := ParseHintVar(strings.Trim(from, " \t"))
 		if err != nil {
 			return nil, err
 		}
@@ -253,7 +306,7 @@ func readsOf(text string) ([]Read, error) {
 		if !ok {
 			return nil, fmt.Errorf("%q is no key k: $x …", item)
 		}
-		k, err := varOf(strings.Trim(key, " \t"))
+		k, err := ParseHintVar(strings.Trim(key, " \t"))
 		if err != nil {
 			return nil, err
 		}

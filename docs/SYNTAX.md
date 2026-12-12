@@ -57,15 +57,17 @@ language_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LANGUAGE" 1*(HTAB / SP) repr
 inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
 position = %x31-39 *DIGIT
 ; inputs_line is removed with S7′: a channel's input function is then found by name, not declared (docs/NEXT_STATE_FUNCTIONS.md, Input functions)
-unchanged_line = unchanged_marker representation_of var *(*(HTAB / SP) "," *(HTAB / SP) var) *(HTAB / SP) LF
+unchanged_line = unchanged_marker representation_of hint_var *(*(HTAB / SP) "," *(HTAB / SP) hint_var) *(HTAB / SP) LF
 unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-UNCHANGED" 1*(HTAB / SP)
 copies_line = copies_marker representation_of copy *(*(HTAB / SP) "," *(HTAB / SP) copy) *(HTAB / SP) LF
 copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-COPIES" 1*(HTAB / SP)
-copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
+copy = hint_var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) hint_var
 reads_line = reads_marker representation_of dep *(*(HTAB / SP) "," *(HTAB / SP) dep) *(HTAB / SP) LF
 reads_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-READS" 1*(HTAB / SP)
-dep = var *(HTAB / SP) ":" [*(HTAB / SP) hint_hole *(1*(HTAB / SP) hint_hole)]
+dep = hint_var *(HTAB / SP) ":" [*(HTAB / SP) hint_hole *(1*(HTAB / SP) hint_hole)]
 hint_hole = "$" var
+hint_var = var *("." var)
+; a hint_var m.v names the field v of the instance of the map m a promoted edge moves, as csdfpromote writes it (docs/NEXT_STATE_FUNCTIONS.md, Hints under promotion)
 ; the var before ":" of a dep is a state variable of the edge's target; a hint is data of the edge, not of its post (docs/NEXT_STATE_FUNCTIONS.md, Hints are data of the edge)
 ; a hint line binds to the edge right after its run of consecutive hint and lint_disable lines (docs/NEXT_STATE_FUNCTIONS.md, unchanged and copies)
 ; a line spelling CSDF-UNCHANGED or CSDF-COPIES followed by a blank is refused, naming CSDF-HINT-UNCHANGED or CSDF-HINT-COPIES
