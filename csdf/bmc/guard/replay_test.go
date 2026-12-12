@@ -48,7 +48,10 @@ func TestReplayIsEveryRunPerformingTheTraceEachStepWithTheLeavesOfTheEdgesOutOfI
 			{Steps: []guard.Step{{Out: atS0, Taken: taken(0)}, {Out: atS1, Taken: taken(1)}, {}}},
 			{Steps: []guard.Step{{Out: atS0, Taken: taken(2)}, {}}},
 		}},
-		"no τ after the last event": {events: []string{}, want: []guard.Run{{Steps: []guard.Step{{Out: atS0}}}}},
+		"τ after the last event, a run past the end": {events: []string{}, want: []guard.Run{
+			{Steps: []guard.Step{{Out: atS0}}},
+			{Steps: []guard.Step{{Out: atS0, Taken: taken(0)}, {Out: atS1}}, AfterEnd: true},
+		}},
 		"✓ ending a run": {events: []string{"a", "✓"}, want: []guard.Run{
 			{Steps: []guard.Step{{Out: atS0, Taken: taken(2)}, {}}},
 		}},
@@ -111,5 +114,15 @@ func TestReplayMatchesAnEventByTheValuesOfItsFields(t *testing.T) {
 				t.Errorf("Replay gives %d runs, want %d", len(got), tc.want)
 			}
 		})
+	}
+}
+
+func TestReplayCountsTheRunsPastTheEndAgainstItsBound(t *testing.T) {
+	// Execute
+	_, err := guard.Replay(t.Context(), forked(), []string{}, 1)
+
+	// Verify
+	if !errors.Is(err, guard.ErrTooManyRuns) {
+		t.Errorf("err = %v, want ErrTooManyRuns", err)
 	}
 }
