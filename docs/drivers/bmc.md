@@ -47,8 +47,7 @@ Formats
 -------
 
 csdfirbmc's JSON report on standard output. Exit status 0 when it found
-nothing, 1 when it found a deadlock or a violation, 2 when it could not
-explore.
+nothing, 1 when it found any finding above, 2 when it could not explore.
 
 
 Errors

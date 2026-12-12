@@ -33,8 +33,8 @@ Parts
 | Part | Definition |
 |---|---|
 | initial | `initial ⊆ State`, the states the diagram starts in: those of the start edge's target whose variables satisfy the start edge's post |
-| values | `values(T) ⊆ Value`, the full set of the values of the type `T` |
-| inputs | `inputs(s, c) ⊆ Value`, the values an event on the channel `c` may receive at the state `s`: those its input function gives, and `values(T)` of the channel's type `T` where it has none |
+| values | `values(T) ⊆ Value`, the full set of the values of the type `T`: those its predicate holds of |
+| inputs | `inputs(s, c) ⊆ Value`, the values an event on the channel `c` may receive at the state `s`, as the channel's input function gives them |
 | transitions | `→ ⊆ State × Edge × (Event ∖ {✓}) × State`, written `s −e,a→ s'` |
 | termination | `↓ ⊆ State × EndEdge`, written `s ↓ i` |
 

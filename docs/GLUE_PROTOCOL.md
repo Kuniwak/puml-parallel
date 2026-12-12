@@ -271,52 +271,44 @@ The **checks data** is one JSON file, of no language:
 
 ```
 {
-  "csdf-checks": 2,
-  "types": {TYPE: FUNCTION, ...},
+  "csdf-checks": 3,
   "symmetric": [TYPE, ...],
   "ghosts": [{"name": NAME, "initial": FUNCTION,
               "updates": {EVENT: FUNCTION, ...}}, ...],
-  "invariants": [{"name": NAME, "holds": FUNCTION}, ...],
-  "environment": {ATOM-FUNCTION: true | false
-                  | {"decide": FUNCTION} | {"apply": FUNCTION}, ...}
+  "invariants": [{"name": NAME, "holds": FUNCTION}, ...]
 }
 ```
 
 - `csdf-checks` is the version of this schema; a tool refuses another
   with exit 2.
 - FUNCTION is the name of a function of the glue's DEFS. The data holds
-  no value: a type's values, a ghost's initial value and a function of
-  the environment are defined in DEFS.
-- A type of `types` is named by the function of no parameter giving its
-  DOMAIN (Types in DEFS); a ghost's `initial` by the function of no
-  parameter giving its initial value.
-- `symmetric` names types of `types`; another is refused.
+  no value: a ghost's initial value is given by the function of no
+  parameter `initial` names.
+- `symmetric` names types the DEFS define (Types in DEFS).
 - `ghosts` and `invariants` keep their order. The names an update or an
   invariant reads are the names of its function's parameters.
-- `environment` is keyed by the function of an atom, its text with each
-  hole written `$_N`. `true` and `false` give it that value; `decide` or
-  `apply` names the function of DEFS deciding it as an atom or applying
-  it as a term. A function of the environment is given here or defined in
-  DEFS; `null` is refused.
-- Every key is optional but `csdf-checks` and `types`; an unknown key is
-  refused.
+- Every key is optional but `csdf-checks`; an unknown key is refused.
 
 ### Types in DEFS
 
-A DOMAIN is what a type's function gives, built by the helpers of the
-glue's language:
+A type has a predicate and a sample, apart, both functions of the DEFS
+named by the glue's convention, one pair per type:
 
-| DOMAIN | Means |
-|---|---|
-| the values listed | those values |
-| a sample and values beyond it | a sample of the type, and the values beyond it |
-| a record of fields | the records of the fields' domains, fields in order |
-| an on-demand record | records never listed |
-| a partial map of at most n keys | the partial maps from one domain to another |
+- the **predicate** says whether a value belongs to the type: the type's
+  meaning, which every reader of the model reads, `values(T)` of
+  docs/MODEL.md;
+- the **sample** is a finite list of candidates, which only exploring
+  drivers walk; a prover never reads it. A value of the sample the
+  predicate refuses is an error.
 
-A type built of another calls that type's function, so it has the
-other's values. A sample bounds exploration only; a proof glue's DEFS
-gives a type its values and no sample.
+The sample is per type, not per edge: the post filters the sample's
+candidates by itself and the predicate. A received field is always given
+by an input function.
+
+### The environment
+
+The functions of the environment, the atoms a diagram leaves to the
+world outside it, are functions of the DEFS only.
 
 ### The checks request
 
@@ -325,38 +317,21 @@ and answered over the protocol:
 
 ```
 {"op": "checks", "data": CHECKS-DATA}
--> {"types": {TYPE: DOMAIN, ...},
-    "ghosts": [{"name": NAME, "initial": VALUE,
+-> {"ghosts": [{"name": NAME, "initial": VALUE,
                 "updates": {EVENT: READS, ...}}, ...],
-    "invariants": [{"name": NAME, "reads": READS}, ...],
-    "environment": {ATOM-FUNCTION: "function", ...}}
-
-DOMAIN = {"values": [VALUE, ...]}
-       | {"sample": {"values": [VALUE, ...], "beyond": DOMAIN}}
-       | {"record": [{"name": FIELD, "domain": DOMAIN}, ...]}
-       | {"on_demand_record": [{"name": FIELD, "domain": DOMAIN}, ...]}
-       | {"partial_map": {"keys": DOMAIN, "values": DOMAIN, "size": N | null}}
-       | {"type": TYPE}
+    "invariants": [{"name": NAME, "reads": READS}, ...]}
 ```
 
-- `types` gives each type the DOMAIN its function gives. `{"type": TYPE}`
-  is the domain of another type of `types`; a TYPE not given and a cycle
-  of types are refused. `size` null is every size.
-- `ghosts` gives each ghost's initial value.
-- READS is what each update and invariant reads; `environment` the
-  functions of the environment the DEFS give.
-
-The tools read the types and the ghosts' initial values from this
-answer, never from the data. The glue refuses a FUNCTION its DEFS does
-not define, and a function that does not give a DOMAIN or a value. A
+`ghosts` gives each ghost's initial value, and READS what each update and
+invariant reads. The glue refuses a FUNCTION its DEFS does not define. A
 tool sends `checks` before any request of evaluation to every glue whose
-hello supports it. The atoms and DEFS reach the values of a type `T` by
-a name the glue puts in their scope, `type_values("T")` in Python and
-`TypeValues("T")` in Go, which no definition defines.
+hello supports it.
 
 Rationale. Every value a diagram takes from outside is defined in DEFS,
 in the language that reads it, so one checks data serves glues of
-several languages, each with its own DEFS.
+several languages, each with its own DEFS. A type's meaning is its
+predicate, so a prover never reads a sample, and membership is never a
+closed list.
 
 
 Lint
@@ -533,7 +508,7 @@ source of its language, plus the separate outputs the request lists:
 ```
 
 - The model is the binding of docs/MODEL.md in the glue's language: the
-  diagram's transitions, its input functions and the values of its types,
+  diagram's transitions, its input functions and its types,
   written as code calling the atoms and DEFS directly. Nothing of the
   diagram or of the checks data is read or interpreted when the model
   runs.
@@ -544,7 +519,7 @@ source of its language, plus the separate outputs the request lists:
 - emit never writes a main or a driver. The glue writes source only; the
   user builds it with the language's own tools.
 - The environment is fixed when the model is emitted: every function of
-  it is defined in DEFS or given in the checks data.
+  it is defined in DEFS.
 
 `emit` handles every shape of the diagram's IR: edges with no event, a
 channel, a literal, a received value or a sent value (docs/MODEL.md, Edge
