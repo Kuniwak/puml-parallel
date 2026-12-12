@@ -647,7 +647,7 @@ func withAGlue(t *testing.T, args []string) ([]string, map[string]string) {
 
 // A clause the glue cannot write as one atom of its language, conjoining
 // its constructs with an atom of another language, is refused with exit 2,
-// naming the edge and the clause.
+// naming the edge and the clause as the glue wrote it.
 func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
@@ -660,7 +660,7 @@ func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	if exit != 2 {
 		t.Errorf("want 2, got %d", exit)
 	}
-	for _, want := range []string{"running --> running", "${members[会員ID].checkouts} が 0"} {
+	for _, want := range []string{"the guard of running --> running", "$checkouts が 0"} {
 		if !strings.Contains(spy.Stderr.String(), want) {
 			t.Errorf("want %q in %q", want, spy.Stderr.String())
 		}
