@@ -155,9 +155,11 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
     return (s, .ok (obj [("error", .str "say hello first: the protocol is agreed on by hello")]))
   match op with
   | .str "define" => return (s, define r)
-  | .str "emit" => return (s, do Emit.answer (← field r "diagram") (← field r "checks") (s.defs.map (·.1)))
+  | .str "emit" => return (s, do
+      Emit.answer (← Emit.optStr r "theory" Emit.modelModule) (← field r "diagram") (← field r "checks") (s.defs.map (·.1)))
   | .str "obligation" => return (s, do
-      Emit.obligationAnswer (← Emit.str (← field r "kind")) (← (← field r "diagrams").items) (← field r "checks") (s.defs.map (·.1)))
+      Emit.obligationAnswer (← Emit.str (← field r "kind")) (← Emit.optStr r "mode" "") (← (← field r "diagrams").items)
+        (← field r "checks") (s.defs.map (·.1)))
   | .str "defs" => return (s, .ok (obj [("files", obj (s.defs.map fun (name, text) => (name, .str text)))]))
   | .str "render" => return (s, do return obj [("atom", ← Markers.render (← field r "form") (← field r "primed"))])
   | .str "lift" =>

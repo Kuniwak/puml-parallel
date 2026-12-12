@@ -1,7 +1,8 @@
 """Writes obligation.jsonl, the requests of one session of obligation the
 reference glue, csdfglue-PROVER-noprover (csdf/glue/noprover), answers, and
 a proof glue is held to: the counter's invariant, deadlock freedom and
-livelock freedom, and what is refused.
+livelock freedom, its refinement of itself in each mode, and what is
+refused.
 
     python3 csdf/glue/noprover/testdata/generate_obligation.py isabelle
     python3 csdf/glue/noprover/testdata/generate_obligation.py lean
@@ -30,6 +31,10 @@ def obligation(kind, diagrams, checks=CHECKS):
     return {"op": "obligation", "kind": kind, "diagrams": diagrams, "checks": checks}
 
 
+def refinement(mode, diagrams=(COUNTER, COUNTER)):
+    return obligation("refinement", list(diagrams)) | {"mode": mode}
+
+
 requests = [
     {"op": "hello", "protocol": 3},
     obligation("invariant", [COUNTER]),
@@ -43,6 +48,15 @@ requests = [
     obligation("deadlock-free", [COUNTER, COUNTER]),
     # a shape emit refuses
     obligation("livelock-free", [COUNTER | {"post_mode": "next-state-func"}]),
+    # a refinement in each mode, the counter refining itself
+    refinement("trace"),
+    refinement("stable-failure"),
+    refinement("failures-divergence"),
+    # a refinement of no mode, and of another
+    obligation("refinement", [COUNTER, COUNTER]),
+    refinement("divergence"),
+    # a refinement of one diagram
+    refinement("trace", [COUNTER]),
 ]
 with open(os.path.join(DIR, "obligation.jsonl"), "w") as f:
     for r in requests:

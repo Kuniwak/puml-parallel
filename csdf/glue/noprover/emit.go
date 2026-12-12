@@ -15,8 +15,8 @@ import (
 
 // emit answers the model of the diagram with the checks data
 // (docs/PROOF_MODEL.md, What a proof glue receives) as proofmodel.Emit
-// writes it, importing the glue's DEFS; what Emit refuses is an error
-// answered.
+// writes it in the request's theory, proofmodel.ModelTheory when it names
+// none, importing the glue's DEFS; what Emit refuses is an error answered.
 func (g *Glue) emit(r *pyvalue.Object) (*pyvalue.Object, error) {
 	diagram, err := pyprotocol.Field(r, "diagram")
 	if err != nil {
@@ -34,13 +34,17 @@ func (g *Glue) emit(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
-	return filesAnswer(proofmodel.Emit(d, proofmodel.ModelTheory, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
+	theory, err := optionalString(r, "theory", proofmodel.ModelTheory)
+	if err != nil {
+		return nil, err
+	}
+	return filesAnswer(proofmodel.Emit(d, theory, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
 }
 
-// obligation answers the theorem of the request's kind over the models of
-// its diagrams with the checks data (docs/PROOF_MODEL.md, Obligations) as
-// proofmodel.Obligation writes it; what Obligation refuses is an error
-// answered.
+// obligation answers the theorems of the request's kind, in its mode for
+// a refinement, over the models of its diagrams with the checks data
+// (docs/PROOF_MODEL.md, Obligations) as proofmodel.Obligation writes them;
+// what Obligation refuses is an error answered.
 func (g *Glue) obligation(r *pyvalue.Object) (*pyvalue.Object, error) {
 	kind, err := pyprotocol.Field(r, "kind")
 	if err != nil {
@@ -69,7 +73,25 @@ func (g *Glue) obligation(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
-	return filesAnswer(proofmodel.Obligation(proofmodel.Kind(k), "", ds, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
+	mode, err := optionalString(r, "mode", "")
+	if err != nil {
+		return nil, err
+	}
+	return filesAnswer(proofmodel.Obligation(proofmodel.Kind(k), proofmodel.Mode(mode), ds, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
+}
+
+// optionalString is the string field name of r, def when r has none; a
+// field not a string is a malformed request.
+func optionalString(r *pyvalue.Object, name, def string) (string, error) {
+	v, ok := r.Get(name)
+	if !ok {
+		return def, nil
+	}
+	s, ok := v.(string)
+	if !ok {
+		return "", fmt.Errorf("malformed request: %s", pyvalue.Dumps(r))
+	}
+	return s, nil
 }
 
 func readDiagram(diagram any) (*core.Diagram, error) {

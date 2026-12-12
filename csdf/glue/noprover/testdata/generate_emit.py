@@ -82,6 +82,10 @@ requests = [
     emit(COUNTER | {"init_post": [atom(["", " = 3"], [0], [{"kind": "lit", "value": 3}])]}, CHECKS),
     # an assume note
     emit(COUNTER | {"assumes": [{"id": "A1", "text": "the environment is fair"}]}, CHECKS),
+    # the model of the Spec of a refinement, in its theory
+    emit(COUNTER, CHECKS) | {"theory": "Csdf_Spec"},
+    # a theory of no model
+    emit(COUNTER, CHECKS) | {"theory": "Csdf_Other"},
 ]
 with open(os.path.join(DIR, "emit.jsonl"), "w") as f:
     for r in requests:

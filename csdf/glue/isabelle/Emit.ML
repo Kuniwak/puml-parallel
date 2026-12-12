@@ -1,5 +1,6 @@
 (* The model of a diagram the Isabelle proof glue answers emit with
-   (docs/PROOF_MODEL.md, The model), the theory Csdf_Diagram written as
+   (docs/PROOF_MODEL.md, The model), the theory Csdf_Diagram, or a side's
+   of a refinement, written as
    csdfglue-isabelle-noprover writes it (csdf/proofmodel, Emit), a shape
    it does not translate refused by the same name. *)
 
@@ -7,14 +8,16 @@ signature CSDF_EMIT =
 sig
   (* An emit the glue answers with an error: its message. *)
   exception Refused of string
-  (* The files of the model of the diagram with the checks data, by name:
-     the base library's, library, and the model theory importing it and
-     the theories of the files of DEFS, defs. *)
-  val emit: (string * string) list -> string list -> Csdf_Json.value -> Csdf_Json.value -> (string * string) list
-  (* The files of the theorem of the kind over the models of the diagrams
-     with the checks data, by name (docs/PROOF_MODEL.md, Obligations), as
+  (* The files of the model of the diagram of the emit request with its
+     checks data, by name: the base library's, library, and the model
+     theory the request names, Csdf_Diagram when it names none, importing
+     it and the theories of the files of DEFS, defs. *)
+  val emit: (string * string) list -> string list -> Csdf_Json.value -> (string * string) list
+  (* The files of the theorems of the kind of the obligation request, in
+     its mode for a refinement, over the models of its diagrams with its
+     checks data, by name (docs/PROOF_MODEL.md, Obligations), as
      csdfglue-isabelle-noprover writes them (csdf/proofmodel, Obligation). *)
-  val obligation: Csdf_Json.value -> Csdf_Json.value -> Csdf_Json.value -> (string * string) list
+  val obligation: Csdf_Json.value -> (string * string) list
 end;
 
 structure Csdf_Emit: CSDF_EMIT =
@@ -28,6 +31,8 @@ open Csdf_Json;
 exception Refused of string;
 
 val model_theory = "Csdf_Diagram";
+val spec_theory = "Csdf_Spec";
+val impl_theory = "Csdf_Impl";
 
 (* A shape emit does not translate yet, named. *)
 fun untranslated shape =
@@ -223,8 +228,8 @@ fun ends (m: model) =
 
 (* The text of the model theory, importing imports, the functions of the
    environment of their arities. *)
-fun theory imports arities init trans ends =
-  "theory " ^ model_theory ^ "\n  imports " ^ space_implode " " imports ^ "\nbegin\n\n" ^
+fun theory name imports arities init trans ends =
+  "theory " ^ name ^ "\n  imports " ^ space_implode " " imports ^ "\nbegin\n\n" ^
   "locale csdf_diagram" ^
   String.concat (map_index (fn (k, n) =>
     (if k = 0 then " =\n  fixes " else "\n    and ") ^ "csdf_env_" ^ string_of_int k ^ " :: \"" ^
@@ -258,17 +263,41 @@ fun model_parts diagram checks =
     val e = ends m;
   in (i, trans, e, map (count "$_") env) end;
 
-fun emit library defs diagram checks =
+(* The string field k of the request r, default when r has none. *)
+fun optional r k default =
+  (case get r k of
+    SOME (Str x) => x
+  | SOME _ => raise Refused ("malformed request: " ^ dumps r)
+  | NONE => default);
+
+fun emit library defs request =
   let
-    val (i, trans, e, arities) = model_parts diagram checks;
+    val name = optional request "theory" model_theory;
+    val _ = if member (op =) [model_theory, spec_theory, impl_theory] name then ()
+      else raise Refused ("no model theory " ^ go_quote name ^ ": give " ^ model_theory ^ ", " ^ spec_theory ^ " or " ^ impl_theory);
+    val (i, trans, e, arities) = model_parts (item request "diagram") (item request "checks");
     val imports = "Csdf_Model" :: map (unsuffix ".thy") (sort_strings defs);
-    val model = (model_theory ^ ".thy", theory imports arities i trans e);
+    val model = (name ^ ".thy", theory name imports arities i trans e);
   in sort (string_ord o apply2 fst) (model :: library) end;
 
 val obligation_theory = "Csdf_Obligation";
 
-(* The theorems of the kind over the model: each its name and statement. *)
-fun theorems kind checks =
+(* The model theories an obligation of the kind is stated over, one for
+   each diagram it takes. *)
+fun theories "refinement" = [spec_theory, impl_theory]
+  | theories _ = [model_theory];
+
+(* The definition name of the model theory m, as an obligation reads it:
+   by the qualifier of its locale in a refinement. *)
+fun qualified m name = if m = model_theory then name else unprefix "Csdf_" m ^ "." ^ name;
+
+fun sides m = map (qualified m) ["csdf_init", "csdf_trans", "csdf_ends"];
+
+fun livelock_free name m = (name, space_implode " " ("csdf_livelock_free" :: take 2 (sides m)));
+
+(* The theorems of the kind, in the mode for a refinement, over the
+   models: each its name and statement. *)
+fun theorems kind mode checks =
   (case kind of
     "invariant" =>
       (case items (the_default Null (get checks "invariants")) of
@@ -276,19 +305,41 @@ fun theorems kind checks =
       | invs => map_index (fn (i, inv) =>
           ("invariant_" ^ string_of_int i, "csdf_invariant csdf_init csdf_trans " ^ text (item inv "holds"))) invs)
   | "deadlock-free" => [("deadlock_free", "csdf_deadlock_free csdf_init csdf_trans csdf_ends")]
-  | "livelock-free" => [("livelock_free", "csdf_livelock_free csdf_init csdf_trans")]
+  | "livelock-free" => [livelock_free "livelock_free" model_theory]
+  | "refinement" =>
+      let val both = space_implode " " (sides spec_theory @ sides impl_theory) in
+        (case mode of
+          "trace" => [("refines_t", "csdf_traces_refine " ^ both)]
+        | "stable-failure" => [("refines_f", "csdf_failures_refine " ^ both)]
+        | "failures-divergence" =>
+            [("refines_f", "csdf_failures_refine " ^ both),
+             livelock_free "spec_livelock_free" spec_theory, livelock_free "impl_livelock_free" impl_theory]
+        | _ => raise Refused ("no mode of refinement " ^ go_quote mode ^ ": give trace, stable-failure or failures-divergence"))
+      end
   | _ => raise Refused ("no kind of obligation " ^ go_quote kind));
 
-fun obligation kind_value diagrams_value checks =
+(* The context the theorems over the model theories ms are stated in: the
+   locale of the one model, or a locale of those of a refinement's, each
+   by its qualifier, of the environment of the arities. *)
+fun context [_] _ = "context csdf_diagram\n"
+  | context ms arities =
+      "locale csdf_refinement =" ^
+      space_implode " +" (map (fn m => " " ^ unprefix "Csdf_" m ^ ": " ^ m ^ ".csdf_diagram" ^
+        String.concat (map_index (fn (k, _) => " csdf_env_" ^ string_of_int k) arities)) ms) ^ "\n";
+
+fun obligation request =
   let
-    val kind = text kind_value;
-    val diagrams = items diagrams_value;
-    val _ = if length diagrams = 1 then ()
-      else raise Refused ("an obligation of " ^ kind ^ " takes 1 diagram(s), not " ^ string_of_int (length diagrams));
-    val _ = map (fn d => model_parts d checks) diagrams;
-    val thms = theorems kind checks;
+    val kind = text (item request "kind");
+    val diagrams = items (item request "diagrams");
+    val checks = item request "checks";
+    val ms = theories kind;
+    val _ = if length diagrams = length ms then ()
+      else raise Refused ("an obligation of " ^ kind ^ " takes " ^ string_of_int (length ms) ^ " diagram(s), not " ^ string_of_int (length diagrams));
+    val parts = map (fn d => model_parts d checks) diagrams;
+    val thms = theorems kind (optional request "mode" "") checks;
     val text =
-      "theory " ^ obligation_theory ^ "\n  imports " ^ model_theory ^ "\nbegin\n\ncontext csdf_diagram\nbegin\n\n" ^
+      "theory " ^ obligation_theory ^ "\n  imports " ^ space_implode " " ms ^ "\nbegin\n\n" ^
+      context ms (#4 (hd parts)) ^ "begin\n\n" ^
       String.concat (map (fn (n, st) => "theorem " ^ n ^ ": \"" ^ st ^ "\"\n  oops\n\n") thms) ^
       "end\n\nend\n";
     val root = "session " ^ obligation_theory ^ " = HOL +\n  sessions\n    \"HOL-Library\"\n  theories\n    " ^ obligation_theory ^ "\n";

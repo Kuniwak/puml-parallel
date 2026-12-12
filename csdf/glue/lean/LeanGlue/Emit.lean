@@ -15,8 +15,13 @@ def valueText : String := include_str "../../../proofmodel/CsdfValue.lean"
 /-- The base library of the model, CsdfModel. -/
 def modelText : String := include_str "../../../proofmodel/CsdfModel.lean"
 
-/-- The module the model is written in. -/
+/-- The module the model of the one diagram of an obligation is written in. -/
 def modelModule : String := "Csdf_Diagram"
+
+/-- The modules the models of the Spec and the Impl of a refinement are
+written in. -/
+def specModule : String := "Csdf_Spec"
+def implModule : String := "Csdf_Impl"
 
 /-- Reading a request, an error of which is answered as the reference glue
 answers it: the text of the error. -/
@@ -255,25 +260,33 @@ def variables (env : Array String) : String :=
 def defsModules (defs : List String) : List String :=
   (defs.map fun f => ((f.dropSuffix? ".lean").map (·.toString)).getD f).mergeSort (· ≤ ·)
 
-/-- The model module of the diagram d with the checks data, importing
-defs, the modules of DEFS. -/
-def module (d checks : PyVal) (defs : List String) : Emit String := do
+/-- The model module named theory of the diagram d with the checks data,
+importing defs, the modules of DEFS. -/
+def module (theory : String) (d checks : PyVal) (defs : List String) : Emit String := do
+  if ![modelModule, specModule, implModule].contains theory then
+    throw s!"no model theory \"{theory}\": give {modelModule}, {specModule} or {implModule}"
   let p ← parts d checks
   let imports := "CsdfModel" :: defsModules defs
-  return String.join (imports.map (s!"import {·}\n")) ++ s!"\nset_option linter.style.nameCheck false\n\nnamespace {modelModule}\n\n"
+  return String.join (imports.map (s!"import {·}\n")) ++ s!"\nset_option linter.style.nameCheck false\n\nnamespace {theory}\n\n"
     ++ variables p.env
     ++ s!"def csdf_init : Set csdf_state := fun s => {p.init}\n\n"
     ++ s!"def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := fun (s, e, s') => {p.trans}\n\n"
     ++ s!"def csdf_ends : Set csdf_state := fun s => {p.ends}\n\n"
-    ++ s!"end {modelModule}\n"
+    ++ s!"end {theory}\n"
 
-/-- The answer to emit: the base library and the model of the diagram with
-the checks data, importing defs, by file name; an error answered with its
-text. -/
-def answer (d checks : PyVal) (defs : List String) : Py PyVal := do
-  match ← (module d checks defs).run with
+/-- The string field key of the request r, default when r has none. -/
+def optStr (r : PyVal) (key default : String) : Py String :=
+  match opt r key with
+  | some v => str v
+  | none => pure default
+
+/-- The answer to emit: the base library and the model of the diagram d
+with the checks data in the module theory, importing defs, by file name;
+an error answered with its text. -/
+def answer (theory : String) (d checks : PyVal) (defs : List String) : Py PyVal := do
+  match ← (module theory d checks defs).run with
   | .error e => return obj [("error", .str e)]
-  | .ok text => return obj [("files", obj [("CsdfModel.lean", .str modelText), ("CsdfValue.lean", .str valueText), (modelModule ++ ".lean", .str text)])]
+  | .ok text => return obj [("files", obj [("CsdfModel.lean", .str modelText), ("CsdfValue.lean", .str valueText), (theory ++ ".lean", .str text)])]
 
 /-- The module the theorem of an obligation is written in. -/
 def obligationModule : String := "Csdf_Obligation"
@@ -286,8 +299,26 @@ def Parts.ref (p : Parts) (theory name text : String) : String :=
     if (text.splitOn s!"({f} ").length > 1 || (text.splitOn s!"({f})").length > 1 then some f else none
   if env.isEmpty then s!"{theory}.{name}" else "(" ++ " ".intercalate (s!"{theory}.{name}" :: env) ++ ")"
 
-/-- The theorems of kind over the model of p: each its name and statement. -/
-def theorems (kind : String) (checks : PyVal) (p : Parts) : Emit (List (String × String)) := do
+/-- The model modules an obligation of kind is stated over, one for each
+diagram it takes. -/
+def theories : String → List String
+  | "refinement" => [specModule, implModule]
+  | _ => [modelModule]
+
+/-- The definitions init, trans and ends of the model of p in the module
+theory, as an obligation reads them. -/
+def Parts.sides (p : Parts) (theory : String) : List String :=
+  [p.ref theory "csdf_init" p.init, p.ref theory "csdf_trans" p.trans, p.ref theory "csdf_ends" p.ends]
+
+/-- The theorem named n that the model of p in the module theory is
+livelock free. -/
+def livelockFree (n : String) (p : Parts) (theory : String) : String × String :=
+  (n, " ".intercalate ("csdf_livelock_free" :: (p.sides theory).take 2))
+
+/-- The theorems of kind, in mode for a refinement, over the models of ps:
+each its name and statement. -/
+def theorems (kind mode : String) (checks : PyVal) (ps : List Parts) : Emit (List (String × String)) := do
+  let p := ps.head!
   let i := p.ref modelModule "csdf_init" p.init
   let t := p.ref modelModule "csdf_trans" p.trans
   let e := p.ref modelModule "csdf_ends" p.ends
@@ -298,31 +329,42 @@ def theorems (kind : String) (checks : PyVal) (p : Parts) : Emit (List (String �
     invs.toList.zipIdx.mapM fun (inv, k) => do
       return (s!"invariant_{k}", s!"csdf_invariant {i} {t} {← strField inv "holds"}")
   | "deadlock-free" => return [("deadlock_free", s!"csdf_deadlock_free {i} {t} {e}")]
-  | "livelock-free" => return [("livelock_free", s!"csdf_livelock_free {i} {t}")]
+  | "livelock-free" => return [livelockFree "livelock_free" p modelModule]
+  | "refinement" =>
+    let spec := ps[0]!
+    let impl := ps[1]!
+    let both := " ".intercalate (spec.sides specModule ++ impl.sides implModule)
+    match mode with
+    | "trace" => return [("refines_t", s!"csdf_traces_refine {both}")]
+    | "stable-failure" => return [("refines_f", s!"csdf_failures_refine {both}")]
+    | "failures-divergence" =>
+      return [("refines_f", s!"csdf_failures_refine {both}"),
+        livelockFree "spec_livelock_free" spec specModule, livelockFree "impl_livelock_free" impl implModule]
+    | m => throw s!"no mode of refinement \"{m}\": give trace, stable-failure or failures-divergence"
   | k => throw s!"no kind of obligation \"{k}\""
 
-/-- The files of the theorem of kind over the models of the diagrams ds
-with the checks data, and the lakefile building them with defs, the files
-of DEFS. -/
-def obligation (kind : String) (ds : Array PyVal) (checks : PyVal) (defs : List String) : Emit (List (String × String)) := do
-  if ds.size != 1 then throw s!"an obligation of {kind} takes 1 diagram(s), not {ds.size}"
+/-- The files of the theorems of kind, in mode for a refinement, over the
+models of the diagrams ds with the checks data, and the lakefile building
+them with defs, the files of DEFS. -/
+def obligation (kind mode : String) (ds : Array PyVal) (checks : PyVal) (defs : List String) : Emit (List (String × String)) := do
+  let ms := theories kind
+  if ds.size != ms.length then throw s!"an obligation of {kind} takes {ms.length} diagram(s), not {ds.size}"
   let ps ← ds.toList.mapM (parts · checks)
-  let p := ps.head!
-  let thms ← theorems kind checks p
-  let text := s!"import {modelModule}\n\nset_option linter.style.nameCheck false\n\nnamespace {obligationModule}\n\n"
-    ++ variables p.env
+  let thms ← theorems kind mode checks ps
+  let text := String.join (ms.map (s!"import {·}\n")) ++ s!"\nset_option linter.style.nameCheck false\n\nnamespace {obligationModule}\n\n"
+    ++ variables ps.head!.env
     ++ String.join (thms.map fun (n, st) => s!"theorem {n} : {st} := by\n  sorry\n\n")
     ++ s!"end {obligationModule}\n"
-  let roots := ["CsdfValue", "CsdfModel"] ++ defsModules defs ++ [modelModule, obligationModule]
+  let roots := ["CsdfValue", "CsdfModel"] ++ defsModules defs ++ ms ++ [obligationModule]
   let lakefile := "name = \"csdf_obligation\"\ndefaultTargets = [\"CsdfObligation\"]\n\n"
     ++ "[[require]]\nname = \"mathlib\"\nscope = \"leanprover-community\"\n\n"
     ++ "[[lean_lib]]\nname = \"CsdfObligation\"\nroots = [" ++ ", ".intercalate (roots.map (s!"\"{·}\"")) ++ "]\n"
   return [(obligationModule ++ ".lean", text), ("lakefile.toml", lakefile)]
 
-/-- The answer to obligation: the files of the theorem; an error answered
+/-- The answer to obligation: the files of the theorems; an error answered
 with its text. -/
-def obligationAnswer (kind : String) (ds : Array PyVal) (checks : PyVal) (defs : List String) : Py PyVal := do
-  match ← (obligation kind ds checks defs).run with
+def obligationAnswer (kind mode : String) (ds : Array PyVal) (checks : PyVal) (defs : List String) : Py PyVal := do
+  match ← (obligation kind mode ds checks defs).run with
   | .error e => return obj [("error", .str e)]
   | .ok files => return obj [("files", obj (files.map fun (n, t) => (n, .str t)))]
 
