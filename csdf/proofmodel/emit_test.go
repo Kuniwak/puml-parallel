@@ -124,3 +124,20 @@ func TestEmitRefusesAShapeItDoesNotTranslateByAnUntranslatedError(t *testing.T) 
 		t.Errorf("Emit error = %v; want an UntranslatedError of an ∃", err)
 	}
 }
+
+func TestEmitWritesEachHoleOfAnAtomReadingOneVariableTwiceAsTheVariable(t *testing.T) {
+	// Setup
+	n := clause.Hole{Term: clause.Free{Name: "n"}}
+	same := clause.Atom{Parts: []clause.Part{clause.Text("Same "), n, clause.Text(" "), n}}
+
+	// Execute
+	files, err := proofmodel.Emit(counter(target.NameIsabelle, same), counted, target.NameIsabelle, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Emit error = %v", err)
+	}
+	if want := "(Same (csdf_vars s ! 0) (csdf_vars s ! 0))"; !strings.Contains(files[proofmodel.ModelTheory+".thy"], want) {
+		t.Errorf("the model lacks %q:\n%s", want, files[proofmodel.ModelTheory+".thy"])
+	}
+}
