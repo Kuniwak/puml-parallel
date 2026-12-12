@@ -34,14 +34,16 @@ Options and refusals
 It takes `--proof CMD`, required, `--max-states` and `--jobs`, and
 refuses every other option with exit 2. It refuses a diagram whose
 states or events hold a value with no constructor of `val` (Formats),
-naming the value's type.
+naming the value's type: `val` is of the uniform state type the
+obligation driver generates (#512), not a glue's.
 
 
 Formats
 -------
 
 Values cross by the mapping of docs/glues/capabilities.md, Differential
-test, one to one onto the constructors of the skeleton's `val`: an
+test, one to one onto the constructors of `val`, of the uniform state type the
+obligation driver generates (#512): an
 integer to `ValInt`, a truth value to `ValBool`, a float to `ValFloat`
 (its sign, odd significand and exponent canonical), a string to
 `ValString`, a tuple to `ValArray`, a map of string keys to `ValDict`
@@ -102,7 +104,8 @@ executable types; it does not export, without further code equations or
 a refinement, a constant with no definition, `SOME` and `THE`, a
 quantifier over an infinite type, or a set comprehension other than a
 list. CSP-Prover's types of processes are not expected to be executable,
-so what is exported is the transition relation of the diagram over `val`
+so what is exported is the transition relation of the diagram over the obligation driver's
+uniform state type (#512)
 (its initial states, inputter, chooser and transitioner as functions),
 not CSP-Prover's semantics of processes. It is exported to SML and run by
 Poly/ML or MLton, not inside Isabelle: `isabelle ML_process` passes no

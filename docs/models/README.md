@@ -390,6 +390,13 @@ func Validate(o Oracle) Oracle
 func Memo(o Oracle, known map[Key]json.RawMessage, record func(Key, json.RawMessage)) Oracle
 ```
 
+### Isabelle and Lean
+
+A proof glue's `emit` writes the theory `Csdf_Diagram`: `Init` and the
+relation `T` over the layout of States, over the uniform state type the
+obligation driver generates (Models of a prover's language). The details
+come with #529.
+
 ### Python
 
 The package `csdfbmc.model`. It declares the same parts as `Protocol`s,

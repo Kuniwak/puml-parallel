@@ -17,6 +17,7 @@ Files in this directory
 | guard judge | guard-judge.md |
 | animation (planned) | animation.md |
 | model server (planned) | model-server.md |
+| obligation (planned) | obligation.md |
 | differential test (planned) | difftest.md |
 
 

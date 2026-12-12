@@ -236,7 +236,9 @@ The obligation skeletons (csdf/obligationir/isabelle, csdf/obligationir/lean)
 declare each atom, function and type by its name and arity only, as an
 uninterpreted constant under a `TODO(csdf)` marker, and define the type of
 values (`val` in Isabelle, `Val` in Lean). A proof glue fills those
-constants:
+constants. This is today's contract of the `define` request for the
+obligation tools' skeleton, which #512 and #529 remove: `val` is not part
+of the glue contract (docs/glues/README.md, Proof definitions).
 
 ```
 {"op": "define", "target": LANGUAGE,
@@ -273,7 +275,7 @@ Per entity, R and TEXT are:
 | Entity | R | TEXT |
 |---|---|---|
 | `atom` | `bool` (Isabelle), `Prop` (Lean) | a truth over the arguments, a post atom's primed ones included |
-| `function` | `val` (Isabelle), `Val` (Lean) | a value over the arguments |
+| `function` | `val` (Isabelle), `Val` (Lean), today's skeleton's | a value over the arguments |
 | `type` | `bool` (Isabelle), `Prop` (Lean) | a truth over one value, holding exactly of the type's members |
 
 The skeleton defines a type from a body of TYPES when the tool gives it
@@ -326,7 +328,9 @@ Transitional: the differential test of two models
 post, a function and a type by `guard`, `post`, `apply` and TYPES of an
 evaluation glue against `value` and `#eval`: the program model a glue of
 a programming language emits and the proof model the prover exports are
-compared state by state. The mapping of values onto `val` below is kept;
+compared state by state. The mapping of values onto `val` below is
+today's skeleton's, to become the uniform state type the obligation
+driver generates (#512);
 a set, an instance and a map of keys other than strings, which have no
 constructor of `val`, are refused.
 
