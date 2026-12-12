@@ -25,7 +25,6 @@ import (
 	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 	"github.com/Kuniwak/puml-parallel/v14/internal/streamrelay"
@@ -104,7 +103,7 @@ func Unpack(dir string) error {
 	if err := os.WriteFile(filepath.Join(dir, "constructs.json"), constructs.JSON, 0o644); err != nil {
 		return err
 	}
-	library, err := proofmodel.Library(target.NameIsabelle)
+	library, err := proofmodel.Library(proofmodel.ProverIsabelle)
 	if err != nil {
 		return err
 	}

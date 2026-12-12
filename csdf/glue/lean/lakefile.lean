@@ -15,8 +15,16 @@ input_file constructsJson where
   path := "../../../csdfbmc/constructs/constructs.json"
   text := true
 
+input_file valueLean where
+  path := "../../proofmodel/CsdfValue.lean"
+  text := true
+
+input_file modelLean where
+  path := "../../proofmodel/CsdfModel.lean"
+  text := true
+
 lean_lib LeanGlue where
-  needs := #[messagesJson, constructsJson]
+  needs := #[messagesJson, constructsJson, valueLean, modelLean]
 
 @[default_target] lean_exe leanglue where
   root := `Main
