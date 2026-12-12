@@ -6,9 +6,6 @@ requests and their answers, and `emit`'s request, answer and obligations
 (Emitted models), and the services a glue provides (Capabilities);
 docs/MODEL.md specifies the model `emit` writes.
 
-Every part applies from the major release (docs/NO_BUILTIN_SYNTAX.md,
-Migration and versioning, step 5).
-
 Rationale. Consistency first and Maintainability second
 (CONTRIBUTING.md): the tools work alike whatever the language, knowing
 the protocol and no language by name, and a language, a third party's
@@ -17,20 +14,6 @@ tools. A glue's settings (an interpreter, a go command, a cache) are its
 own, never options of a tool. The checks are data any tool reads and
 code only a glue runs, so one checks data serves glues of several
 languages, each with its own DEFS.
-
-
-Files in this directory
------------------------
-
-| Glue | File |
-|---|---|
-| the services part of the protocol, every glue | capabilities.md |
-| csdfglue-go | go.md |
-| csdfglue-python | python.md |
-| csdfglue-isabelle | isabelle.md |
-| csdfglue-lean | lean.md |
-| csdfglue-ja, csdfglue-en | nl.md |
-| csdfglue-isabelle-noprover, csdfglue-lean-noprover | noprover.md |
 
 
 Specification
@@ -66,8 +49,7 @@ the language of the target (`-target isabelle` uses the proof glue
 given for `isabelle`); a `-prover` given for another language only is
 refused with exit 2, since the run would not use it. `-prover` has no
 default glue: with none given for the target, the tool writes the
-skeleton with its declarations undefined, as it does today, since what
-a proof glue is asked may change (#529).
+skeleton with its declarations undefined.
 
 No tool takes `-prose-evaluator`, `-prose-evaluator-module`,
 `-evaluator-go`, `-evaluator-module`, `-prover-module`, `-python`,
@@ -76,10 +58,6 @@ diagram in-process by its recorded language: a diagram recording
 `CSDF-LANGUAGE go` is lifted through the `-evaluator` of language `go`
 as one recording any other language. csdfirbmc has no subcommand `go`. A
 tool knows no language by name; it knows the protocol.
-
-`-model` and `-model-worker` are taken (docs/drivers/animation.md):
-they name a built animation, not a glue, so the list of the
-options removed is unchanged.
 
 ```console
 $ csdfreplweb -evaluator 'python=csdfglue-python csdf-defs.py' -evaluator ja=csdfglue-ja \
@@ -91,14 +69,6 @@ When `a.puml` records `python` and `a.ja.puml` records `ja`, the second
 starts the default glues csdfglue-python and csdfglue-ja; csdfglue-python
 started so has no DEFS, since a glue never reads the file of its
 convention by itself (Definitions), so the first names `csdf-defs.py`.
-
-The page answers the value prompts of the model the user built
-(docs/drivers/animation.md), given by `-model-worker`; the
-`-evaluator` above still lifts the clauses:
-
-```console
-$ csdfreplweb -model-worker model/wasm -prose ja=a.ja.puml a.puml > a.html
-```
 
 ### Default glues
 
@@ -179,7 +149,7 @@ Nothing else of the current directory runs: a glue looks up the commands
 it runs (the interpreter, `go`, the Lean glue) by the same rule of the
 PATH, skipping an entry that is not absolute; a glue runs its
 interpreter, if any, isolated from the current directory and from the
-user's site directory (docs/glues/python.md, Implementation), so
+user's site directory, so
 neither a module there nor the user's own modules are imported, and a
 DEFS imports no file of the directory (a definition of another file is
 another DEFS, given as an argument); csdfglue-go builds in its cache
@@ -227,8 +197,7 @@ reads otherwise, such as a string's escapes, which it reads as Lean
 does. A command of DEFS that does not parse makes `lint` answer an error
 naming DEFS. The binary cannot carry it, so an installation gives only
 the command that runs it: build the Lean glue from a checkout on the
-toolchain it pins and put its `leanglue` on the PATH (docs/glues/lean.md,
-Building). csdfglue-ja and csdfglue-en need no Python; they answer every
+toolchain it pins and put its `leanglue` on the PATH (README). csdfglue-ja and csdfglue-en need no Python; they answer every
 request as the Python glue of natural language answers it, byte for
 byte. A
 glue of a third party is a command speaking the protocol, named by the
@@ -256,8 +225,7 @@ A setting of a glue's own is its option, given in the command line
 variable: a variable would seem to act on a glue given otherwise, which
 does not read it. What the PATH already chooses takes no setting at all:
 a glue written in Python runs by the `python3` on the PATH, csdfglue-go
-builds with the `go` on the PATH (until evaluation moves to the emitted
-model, #515 6.1, after which it runs no go), and csdfglue-lean runs the
+builds with the `go` on the PATH, and csdfglue-lean runs the
 `leanglue` on the PATH. How an emitted model is built and where it runs,
 natively, as WebAssembly or in Pyodide, is the user's to choose, not a
 glue's setting. The variables read are only `CSDF_CACHE`, the root every
@@ -268,8 +236,8 @@ command keeps its cache under, and `LEAN_SYSROOT`, Lean's own:
 | `LEAN_SYSROOT` | the Lean glue | the toolchain whose Init it parses atoms under; default the one it was built with |
 | `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the platform's per-user cache directory |
 
-csdfglue-go compiles the atoms it is asked of with its definitions
-(docs/glues/go.md, Compilation), and keeps the
+csdfglue-go compiles the atoms it is asked of with its definitions, and
+keeps the
 result under `$CSDF_CACHE/csdfglue-go`; the tools neither build nor cache
 anything of a glue.
 
@@ -333,15 +301,13 @@ the current directory to the glue as DEFS; a glue refusing
 `--convention` as unknown has, to csdfiremit, no file of the convention
 (The file of the convention).
 
-Until the evaluation services of the glues (`guard`, `evaluate`,
-`checks`, used by csdfirbmc `-evaluator`, the REPLs and `-checks`) are
-removed (#431, #515), a run that needs definitions there names them as
-the glue's arguments, as
+A run of the evaluation services of the glues (`guard`, `evaluate`,
+`checks`, used by csdfirbmc `-evaluator`, the REPLs and `-checks`) that
+needs definitions names them as the glue's arguments, as
 `-evaluator 'python=csdfglue-python csdf-defs.py'`; such a run is
 explicit, as running a checker is.
 
-Rationale. A glue runs no definitions the user did not name to it, and
-once the evaluation services are removed it runs none at all: `emit`
+Rationale. A glue runs no definitions the user did not name to it: `emit`
 carries DEFS and the data of the checks into the package it writes, and
 they run only by the user's own `go build` and by the model built, as
 `make` in a checkout. Since no glue loads the file of its convention
@@ -390,9 +356,9 @@ verbatim under its base name, `{}` without DEFS; the glue reads no DEFS,
 and refuses at start, with exit 2, a DEFS whose base name is not a name
 of a theory (Isabelle) or a module (Lean), or is the base theory's.
 
-Today's obligation tools write a skeleton of three theories, or modules,
-as files under one directory; its value type is theirs, not part of the
-glue contract (#512):
+The obligation tools write a skeleton of three theories, or modules, as
+files under one directory; its value type is theirs, not part of the
+glue contract:
 
 - **the base theory**, `Csdf_Value.thy` (Lean `CsdfValue.lean`): the
   value type (`val`, `Val`), the definitions every obligation's
@@ -422,18 +388,18 @@ imports beyond those is the user's to add. Without `-o` a prover's
 target is refused with exit 1, never written to standard output. Nothing
 is built.
 
-`define` is as today: for an atom, its text, and for a function of the
+`define` is given, for an atom, its text, and for a function of the
 environment, the text of its call (`Waste($_0)`), each hole replaced by a
 parameter. A constant of the skeleton is thus defined by calling the
 user's definition: `atom_Waste_0 v = Waste v`. A name defined by DEFS is
 the user's; a name of the skeleton is the tool's, under the prefix
 `csdf_` (`csdf_atom_`, `csdf_fn_`, `csdf_type_`, `csdf_state_`,
 `csdf_field_`, `csdf_v_`, and the `csdf_*` predicates), spelt by the obligation tools, and DEFS defines no name beginning
-`csdf_`. Today's obligation tools also reserve the value type and the
+`csdf_`. The obligation tools also reserve the value type and the
 builtins of their base theory (`val`, `Val`, and the others it defines),
 which DEFS uses and defines none of, and `Csdf_Value` and `CsdfValue` as
 names of theories; that is a rule of those tools, not of the glue
-contract (#512). So the two never meet. A function or type `define`
+contract. So the two never meet. A function or type `define`
 leaves undefined stays declared under its `TODO(csdf)` marker.
 
 Rationale. Consistency: DEFS of every glue is a file of its language as
@@ -447,18 +413,6 @@ answer of `emit`, files by path, and the directory the shape of
 csdfiremit's output. Maintainability: no glue and no tool parses DEFS to
 move its imports; the base theory is fixed text per target, so the split
 moves no spelling out of the obligation tools.
-
-Planned (docs/PROOF_MODEL.md, #529): a proof glue answers `emit`, as a
-program glue does, with the model theory over the types its DEFS
-define; no uniform value type (`val`) is part of the glue contract
-(#512). `obligation` is then a driver, not a request of the glue: it
-imports the emitted model, states the propositions, and writes them with
-the build files (ROOT, lakefile) in the prover's language, as each
-driver owns its entry point and build step (docs/DRIVERS.md, What
-a driver is; its record, docs/drivers/obligation.md, comes with #693).
-The uniform state type a proof needs is generated by the obligation
-driver, not by a glue's base library.
-`-target`, `ir-json` and obligationirc go at the major release.
 
 ### Values
 
@@ -506,7 +460,7 @@ the checks module now, the REPL family by `-checks FILE`:
 - FUNCTION is the name of a function of the glue's DEFS. The data holds
   no value: what a diagram takes from outside, a type's values, a
   sample, a ghost's initial value, a function of the environment, is
-  defined in DEFS, as #623 put the environment there (#606).
+  defined in DEFS.
 - A type of `types` is named by the function of no parameter giving its
   DOMAIN, built in DEFS by the helpers of the glue's language (Types in
   DEFS). A ghost's `initial` is named by the function of no parameter
@@ -535,8 +489,7 @@ the checks module now, the REPL family by `-checks FILE`:
 #### Types in DEFS
 
 A DOMAIN is what a type's function gives, built by the helpers of the
-glue's language (docs/models/go.md, docs/models/python.md, Types in DEFS).
-Every language's helpers build the same five kinds:
+glue's language. Every language's helpers build the same five kinds:
 
 | DOMAIN |
 | --- |
@@ -553,7 +506,7 @@ the grammar is unchanged, moved from the data to the answer. The values
 are written as the language writes them; a
 glue answers them as the evaluator protocol writes a VALUE
 (Values). A sample is a bound of exploration, which only
-BMC and the animation walk; a prover glue's DEFS gives a type its values
+BMC walks; a prover glue's DEFS gives a type its values
 and no sample (docs/PROOF_MODEL.md, Types). What the helpers refuse (a sample with
 no value beyond it, a record or partial map of records never listed, a
 type of any value, ...) is refused when the glue answers `checks`.
@@ -604,9 +557,9 @@ answer, never from the data. The glue refuses a FUNCTION its DEFS does
 not define, and a type's or a ghost's function that does not give a
 DOMAIN or a value. The name the generator puts in the scope of the
 definitions (Emitted models) enumerates the type the data's FUNCTION for
-T gives, spelt as each language's notes say (docs/models/go.md,
-docs/models/python.md); `decide`, `apply`, `ghosts`, `invariants` and
-`module_symmetric` are answered as today. Checks naming no function of
+T gives, spelt as the glue's language allows; `decide`, `apply`,
+`ghosts`, `invariants` and `module_symmetric` are answered as the
+evaluator protocol says. Checks naming no function of
 updates, invariants or the environment tell no IDs apart: no code of
 them reads one, so `--symmetry` asks nothing of them. A tool sends
 `checks` before any request of evaluation, to every glue whose hello
@@ -615,8 +568,8 @@ and initial values come from no other place.
 
 #### The obligation tools
 
-Until docs/PROOF_MODEL.md step 2 (#529), the obligation tools
-(csdflivelockfree, csdfrefinement, obligationirc) read checks data of
+The obligation tools (csdflivelockfree, csdfrefinement, obligationirc)
+read checks data of
 `csdf-checks` 1, whose `types` give each type a DOMAIN in JSON, to
 define a type of the skeleton from its values, and nothing else of it:
 
@@ -625,9 +578,7 @@ define a type of the skeleton from its values, and nothing else of it:
 ```
 
 DOMAIN as the `checks` answer writes it. csdfirbmc and the REPL family refuse `csdf-checks` 1, and the
-obligation tools refuse 2. Planned (docs/PROOF_MODEL.md, Types): a
-proof's types come from the proof glue's DEFS, the obligation tools ask
-it by `obligation`, and `csdf-checks` 1 is no longer read.
+obligation tools refuse 2.
 
 ### Boundaries
 
@@ -677,7 +628,7 @@ on the language.
 ### Atoms in value position
 
 A term of a construct may be an atom of the glue's language: a lifted
-`{"term": ATOM}` (docs/GLUE_PROTOCOL.md, Lifting) stands where a value
+`{"term": ATOM}` (Lifting atoms) stands where a value
 stands, as an `{"atom": ATOM}` stands where a truth stands. A glue of
 evaluation whose `lift` answers such a term, and every tool reading what
 it lifts, accept it in value position as they accept an atom in predicate
@@ -727,12 +678,11 @@ writes the files under a directory.
 
 The files are the model alone: a package of the glue's language
 conforming to that language's binding of the model specification
-(docs/MODEL.md, Language bindings), and never a main or a driver.
+(docs/MODEL.md), and never a main or a driver.
 Whether a driver needs a main, a WebAssembly export or a server is the
 driver's own business: it provides its entry point and, where its
 language needs one, its own build step taking the model
-(docs/DRIVERS.md, What a driver is; docs/models/go.md, Emit, says where
-Go stands). The glue writes source only; the user builds
+(docs/DRIVERS.md, What a driver is). The glue writes source only; the user builds
 it with the language's own tools and the toolchain and flags they
 choose, outside puml-parallel, and a driver of the language reads the
 model built (docs/DRIVERS.md). A state costs no request, and no tool
@@ -741,14 +691,13 @@ knows the language.
 A proof glue provides `emit` too, answering the model theory or module
 (docs/PROOF_MODEL.md, The model): csdfglue-isabelle-noprover,
 csdfglue-lean-noprover, csdfglue-isabelle and csdfglue-lean do, for the
-shapes of its step 2, and refuse the others by name, csdfglue-isabelle and
+shapes they write, and refuse the others by name, csdfglue-isabelle and
 csdfglue-lean answering as their reference glue does, byte for byte.
 
 **What emit owes.** The model is compiled, not interpreted:
 
 - the diagram's transitions (its edges, guards, posts, start and end
-  edges), its input functions (`CSDF-INPUTS`, found by name from the
-  channel after S7′ of docs/NEXT_STATE_FUNCTIONS.md) and the checks data
+  edges), its input functions (`CSDF-INPUTS`) and the checks data
   (the types, the invariants, the ghosts, the environment and the needs)
   are source of the language calling the atoms and DEFS directly;
 - nothing of the diagram or of the checks data is read or interpreted
@@ -759,8 +708,7 @@ csdfglue-lean answering as their reference glue does, byte for byte.
   depend on the types, the model on both. The definitions and the atoms
   reach them by a name the generator puts in their scope, which no
   definition defines and which takes no argument, spelt alike in every
-  language as far as the language allows (docs/models/go.md,
-  docs/models/python.md);
+  language as far as the language allows;
 - every value of a step not fixed by the state comes from the sources the
   transitioner is given (docs/MODEL.md, Core), so a field a guard's
   equality determines is drawn of the inputter as any other and the
@@ -769,27 +717,19 @@ csdfglue-lean answering as their reference glue does, byte for byte.
   or in the checks' `ENVIRONMENT`;
 - the model's identity is the SHA-256 of what it is made of
   (docs/MODEL.md, Identity);
-- a shape of the diagram the glue does not yet write as code is refused
-  by name rather than interpreted.
+- a shape of the diagram the glue does not write as code is refused by
+  name rather than interpreted.
 
 **The IR read.** `emit` reads the diagram's IR with `post_mode`, a
 required field, and chooses the mode of each post by it alone, never by
-the shape of a clause. In next-state-function mode an edge's post is,
-until S0′ of docs/NEXT_STATE_FUNCTIONS.md, the internal `apply` (its
-atom, `out` keys and hints); from S0′ it is the edge's atom itself,
-called as a transition function, and the hints are data of the edge
-(#651). An omitted post is the identity on the target's variables, which
-`emit` writes as code and for which no stub is generated. The composed
-terms (`join`, `promote`, `create`, `remove`), functions of the glue's
-language over posts returning lists of states, arrive with S2′ and S6′
-of docs/NEXT_STATE_FUNCTIONS.md; until then, `emit` refuses an edge
-holding one, by its shape.
+the shape of a clause. In next-state-function mode an edge's post is the internal `apply` (its
+atom, `out` keys and hints). An omitted post is the identity on the target's variables, which
+`emit` writes as code and for which no stub is generated. `emit` refuses an edge holding a composed term (`join`, `promote`,
+`create`, `remove`), by its shape.
 
 An emitted model asks no `decide`, `apply`, `ghosts` or `invariants`
 request; those, and `guard`, `post` and `inputs` of a tool asking of one
-clause at a time, serve only the tools that still evaluate through a
-glue (#515, 3.1 and 6.1); then no tool asks a
-glue to evaluate, and those requests are removed (#515, 5.2).
+clause at a time, serve only the tools that evaluate through a glue.
 
 Rationale. Consistency: every language's driver reads the same parts, so
 a language's model is its binding of them rather than a walk's own
@@ -822,7 +762,7 @@ types of their fields, and its states with their variables and the
 variables' types, never its transitions. The signature's SHA-256 is not
 recorded in csdfbmcir, as it follows from the diagram: a model and
 checks emitted of diagrams of one signature fit together, and a driver
-refuses a model and checks of two (#665). Tools reading csdfbmcir are
+refuses a model and checks of two. Tools reading csdfbmcir are
 named `csdfbmcir<purpose>`.
 
 `csdfirbmclift CHECKS < DIAGRAM.json` writes the csdfbmcir: the one place
@@ -830,8 +770,6 @@ the checks data enters. It refuses checks data whose ghosts update on an
 event that is neither a channel of the diagram nor tau, and shrinks the
 diagram by the reductions `-cone`, `-por` and `-symmetry` choose, as
 `csdfirbmcshrink` does; with none it writes the diagram as it reads it.
-`csdfirbmcshrink` stays until the emit and the drivers read csdfbmcir
-(#665).
 
 ### The file of the convention
 
@@ -860,7 +798,7 @@ When the command line of `-evaluator` holds any argument, DEFS or an
 option of the glue, csdfiremit asks no `--convention` and starts it as
 given. A glue refusing `--convention` as an option it does not know, exiting
 2 with the message its language's parser of options gives of an unknown
-option naming it (docs/glues/go.md, docs/glues/python.md, Options), is taken as
+option naming it, is taken as
 having no file of the convention, and csdfiremit says so on standard
 error:
 
@@ -897,8 +835,7 @@ new directory, and never writes into a directory that exists.
 
 - **Where.** Under the directory `-o` names, `stubs/vN/`, N one more than
   the greatest there (`v1` first). It holds the stubs as DEFS of LANG, one
-  file named as LANG's notes say (docs/models/go.md,
-  docs/models/python.md, Stubs), and the stubbed diagram: the same diagram with each
+  file of LANG, and the stubbed diagram: the same diagram with each
   prose atom replaced by the call of its stub, a diagram of LANG.
 - **The previous version.** The file starts with a header naming the
   version before it, when there is one, for the agent to read as
@@ -915,21 +852,19 @@ stubbed diagram with `stubs/vN` as its DEFS, as any other.
 A stub is a function per prose atom, named by its role, the line of its
 edge and the atom's place among the clause's prose atoms from 1, its text
 and line in a comment, its parameters the atom's holes, its body failing as unimplemented,
-naming the line (docs/models/go.md, Stubs).
+naming the line.
 
 Names need be unique and readable within one version only. Two edges
 from different files on one line (an `!include`) are told apart by the
 included file's base name after the line (`PostL12_door_1`); a start
 edge's line is its own. Parameters and results are values, as every
 function of the DEFS takes and gives. A guard's stub returns a truth
-value; an input function's returns a list of values, one value per event
-(#700). A post's
+value; an input function's returns a list of values, one value per
+event. A post's
 stub has the shape of its edge's `post_mode`:
 
 - in next-state-function mode it returns the set of records after the
-  step, each keyed by the variables of the edge's target, until S3′ of
-  docs/NEXT_STATE_FUNCTIONS.md, from which it returns the states of the
-  type generated for the edge's target (#651);
+  step, each keyed by the variables of the edge's target;
 - in predicate mode it is a predicate of the values before and after the
   step, its parameters the atom's holes with the primed ones after, and
   returns a truth value.
@@ -976,11 +911,6 @@ language; the pass and the model need no glue at run time.
 
 ### Web pages
 
-A page runs the model: the user builds the animation
-(docs/drivers/animation.md) of the emitted model for the browser, as
-they choose (a WebAssembly build, a Python model in Pyodide, or any
-other way), and csdfreplweb takes the built worker by `-model-worker
-DIR`; the page's worker answers the model server's messages.
 The page stays files a static host such as GitHub Pages serves, with no
 server of the tool's.
 
@@ -1006,8 +936,7 @@ answers is the bridge's authentication and CORS settings.
 
 csdfbridge-http relays only the glue protocol, never a driver's
 messages. A model over HTTP is a driver's choice of its own interface
-(docs/DRIVERS.md, What a driver is), such as a model server's
-(docs/drivers/model-server.md).
+(docs/DRIVERS.md, What a driver is).
 
 Rationale. Maintainability and the Unix philosophy (CONTRIBUTING.md):
 a model reached over HTTP is solved by combining what exists, a driver
@@ -1028,12 +957,11 @@ replacement:
 | `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator ja=csdfglue-ja` |
 | `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator LANG=CMD`, its glue's language LANG |
 | `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -o DIR`, or `csdfglue-isabelle-noprover CsdfDefs.thy` without Isabelle, the definitions moved into a theory importing `Csdf_Value` |
-| `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` (removed by #515, step 1.8) | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
+| `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO` of a glue | the `python3` and `go` on the PATH |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'go=csdfglue-go DEFS.go...'` |
-| csdfreplweb `-pyodide URL` | `-model-worker DIR`, the model's worker built as the user chooses, Pyodide loaded from URL among the ways |
-| a trace TSV, of version 2 (its first row `csdf-trace` `2`) or 1, read by csdftracechk, csdffailurechk, csdfrefusals and `csdfircover traces` and written by csdftracesamp, csdfrefusals and the witnesses (`t000001.tsv`, `start.tsv`) | a trace JSON of version 3, one trace per file (README, Trace checking), named `.json`; `csdftraceconv TRACE.tsv > TRACE.json` writes one from a TSV, which every reader refuses pointing to it; its guard column, if any, is dropped with a warning (#552). A trace list (`-traces`) and an event list (`-alphabet-tsv`) stay TSVs |
+| a trace TSV, of version 2 (its first row `csdf-trace` `2`) or 1, read by csdftracechk, csdffailurechk, csdfrefusals and `csdfircover traces` and written by csdftracesamp, csdfrefusals and the witnesses (`t000001.tsv`, `start.tsv`) | a trace JSON of version 3, one trace per file (README, Trace checking), named `.json`; `csdftraceconv TRACE.tsv > TRACE.json` writes one from a TSV, which every reader refuses pointing to it; its guard column, if any, is dropped with a warning. A trace list (`-traces`) and an event list (`-alphabet-tsv`) stay TSVs |
 
 `-python` of csdflivelockfree and csdfrefinement, which ran both of their
 glues, goes with the rest.
@@ -1071,11 +999,10 @@ Values writes it, any request answerable with {"error": MESSAGE}.
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
 | `proof` | `define`, `defs` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
 | `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
-| `emit` | `emit`, with `--aot LANG` of a glue of natural language (docs/GLUE_PROTOCOL.md, Emitted models) | Go, Python; Japanese and English |
+| `emit` | `emit`, with `--aot LANG` of a glue of natural language (Emitted models) | Go, Python; Japanese and English |
 
-Transitional: `evaluation` is removed once Python's `emit` is compiled,
-as then no tool asks a glue to evaluate (docs/drivers/difftest.md). The glues of natural language evaluate no request,
-but give a model through `emit`.
+The glues of natural language evaluate no request, but give a model
+through `emit`.
 
 A glue declares the services it provides in the answer to hello:
 
@@ -1280,9 +1207,9 @@ The obligation skeletons (csdf/obligationir/isabelle, csdf/obligationir/lean)
 declare each atom, function and type by its name and arity only, as an
 uninterpreted constant under a `TODO(csdf)` marker, and define the type of
 values (`val` in Isabelle, `Val` in Lean). A proof glue fills those
-constants. This is today's contract of the `define` request for the
-obligation tools' skeleton, which #512 and #529 remove: `val` is not part
-of the glue contract (docs/GLUE_PROTOCOL.md, Proof definitions).
+constants. This is the contract of the `define` request for the
+obligation tools' skeleton; `val` is the skeleton's, not part of the
+glue contract (Proof definitions).
 
 ```
 {"op": "define", "target": LANGUAGE,
@@ -1319,7 +1246,7 @@ Per entity, R and TEXT are:
 | Entity | R | TEXT |
 |---|---|---|
 | `atom` | `bool` (Isabelle), `Prop` (Lean) | a truth over the arguments, a post atom's primed ones included |
-| `function` | `val` (Isabelle), `Val` (Lean), today's skeleton's | a value over the arguments |
+| `function` | `val` (Isabelle), `Val` (Lean), the skeleton's | a value over the arguments |
 | `type` | `bool` (Isabelle), `Prop` (Lean) | a truth over one value, holding exactly of the type's members |
 
 The skeleton defines a type from a body of TYPES when the tool gives it
@@ -1367,15 +1294,8 @@ DEFS: the prover does when it reads the skeleton.
 
 #### Differential test
 
-Transitional: the differential test of two models
-(docs/drivers/difftest.md) replaces the comparison below, of a guard, a
-post, a function and a type by `guard`, `post`, `apply` and TYPES of an
-evaluation glue against `value` and `#eval`: the program model a glue of
-a programming language emits and the proof model the prover exports are
-compared state by state. The mapping of values onto `val` below is
-today's skeleton's, to become the uniform state type the obligation
-driver generates (#512);
-a set, an instance and a map of keys other than strings, which have no
+The mapping of values onto `val` below is the skeleton's; a set, an
+instance and a map of keys other than strings, which have no
 constructor of `val`, are refused.
 
 A proof glue's definitions are tested against an evaluation glue on
@@ -1406,7 +1326,7 @@ Functions are equal when they have the same names and arities; their
 order does not matter, since they are paired by name.
 
 For each pair, the tool takes values of its arguments' kinds (the
-samples of TYPES, docs/glues/go.md), writes each as a term of `val` by a
+samples of TYPES), writes each as a term of `val` by a
 fixed mapping of the tool from VALUE to the constructors the skeleton
 defines, and compares, leaving natural-language representations out:
 

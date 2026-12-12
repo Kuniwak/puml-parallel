@@ -1,8 +1,7 @@
-// Package isabelle is the Isabelle glue (docs/GLUE_PROTOCOL.md, Proof
-// definitions): a proof glue written in Isabelle/ML, the *.ML files of this
+// Package isabelle is the Isabelle glue: a proof glue written in Isabelle/ML, the *.ML files of this
 // directory, which Run loads into isabelle ML_process on the heap of HOL.
 // It reads an atom with Isabelle's own inner syntax (Syntax.tokenize,
-// Syntax.parse_term); the releases it supports are Releases. It is tested against the reference glue
+// Syntax.parse_term). It is tested against the reference glue
 // csdfglue-isabelle-noprover (csdf/glue/noprover, testdata): it renders and
 // emits the model of a diagram (docs/PROOF_MODEL.md) as it does, byte for
 // byte, and lifts as it does, an atom either refuses refused by both,
@@ -36,8 +35,7 @@ var sources embed.FS
 // Main is the ML file Run loads, which loads the others.
 const Main = "Glue.ML"
 
-// Convention is the name of the file of the Isabelle glue's convention
-// (docs/GLUE_PROTOCOL.md, Definitions).
+// Convention is the name of the file of the Isabelle glue's convention.
 const Convention = "CsdfDefs.thy"
 
 // ErrTooManyDEFS is the error of more than one DEFS.

@@ -6,25 +6,16 @@ mean and which errors each gives, and its identity. A glue's `emit`
 writes a model (docs/GLUE_PROTOCOL.md, Emitted models); a driver reads
 one (docs/DRIVERS.md). Neither depends on the other's
 implementation, only on this specification. A model has no wire
-protocol of its own: a model reached by another process or language is
-served by a driver (docs/drivers/model-server.md).
+protocol of its own.
 
 `emit` writes only the model, never a main or a driver; each driver
 provides its own entry point (docs/DRIVERS.md, What a driver is).
 
-Everything but Language bindings is language-neutral. A language binding
-is this specification written as the types of one language; a model
-emitted in that language conforms to its binding, and a driver of that
-language depends on the binding alone.
-
-
-Files in this directory
------------------------
-
-| Language | File |
-|---|---|
-| Go | go.md |
-| Python | python.md |
+This specification is language-neutral. Each language's binding writes
+it as the types of that language: it provides the parts, and the
+operations on values the drivers require (Values, states and events). A
+model emitted in a language conforms to its binding, and a driver of
+that language depends on the binding alone.
 
 
 The parts
@@ -59,7 +50,7 @@ message alone.
 | schema | `schema() → Schema` | the layout of a state and of the steps (Schema) | none |
 | values | `values(type) → [Value]` | the values of a type of `TYPES`, the sample where `TYPES` gives one | **unbounded**, of a type the model cannot enumerate, as a proof model's infinite type |
 | initial | `initial() → [State]` | the initializer: the states the diagram starts in, the start edge's post applied and the ghosts at their initial values | **precondition**, of the start edge's post (Preconditions) |
-| inputs | `inputs(state, channel) → [Value]` | the input function: the values an event on the channel receives at the state, each once; an event carries at most one value (#700) | **unbounded**, of a set the model cannot enumerate, as one a proof model gives by a predicate |
+| inputs | `inputs(state, channel) → [Value]` | the input function: the values an event on the channel receives at the state, each once; an event carries at most one value | **unbounded**, of a set the model cannot enumerate, as one a proof model gives by a predicate |
 | labelled transitions | `labelled_transitions(state, sources) → [Labelled]` | the transitioner: the steps out of the state, τ and ✓ among them, each with the index of its edge | **precondition** (Preconditions); and what its sources give |
 
 **Sources.** Every value of a step not fixed by the state comes from the
@@ -96,11 +87,7 @@ step, no ✓ step and no other step.
 
 The hints of a next-state function, `CSDF-HINT-UNCHANGED`,
 `CSDF-HINT-COPIES` and `CSDF-HINT-READS`, are checked on every call, and
-so, until S3′, is each record returned holding exactly the out keys k1 …
-kn; from S3′ a post returns states of a type generated from the diagram,
-and a missing or extra variable is a static type error where the glue's
-types state it (docs/NEXT_STATE_FUNCTIONS.md, Next-state functions, Its
-types). A breach stops the check: it is not a result dropped, nor a
+so is each record returned holding exactly the out keys k1 … kn. A breach stops the check: it is not a result dropped, nor a
 transition not taken. The part answers it as a precondition error naming
 the edge's index, the hint broken (`keys` when a record's keys differ),
 the key concerned (empty when none) and the state before the step.
@@ -155,13 +142,11 @@ order the order of exploration, and a set in a language for proof, which
 may be infinite. Every part answers alike when asked concurrently, as a
 driver asks it of the states it expands at once.
 
-Rationale. Consistency: the bounded model checker, the animation, the
-differential test and the lints read one model, so they agree on what a
-diagram does. Maintainability: one transitioner, the sources of its
-values a parameter rather than a second transitioner, one mechanism for
-an animation entering values freely and for the differential test
-sharing one model's values with another; each user depends on the parts
-it reads. The values of a type are a part, not a table of the process.
+Rationale. Consistency: every driver and lint reads one model, so they
+agree on what a diagram does. Maintainability: one transitioner, the
+sources of its values a parameter rather than a second transitioner, so
+values entered freely or shared with another model need no other
+mechanism; each user depends on the parts it reads. The values of a type are a part, not a table of the process.
 Every model gives every part, so no driver refuses a model for lacking
 one. Each part names its own errors, so a driver reads what a part may
 answer beside the part.
@@ -182,7 +167,7 @@ language, and reading such a literal back.
 and its ghosts, in the order of the schema.
 
 **Events and labelled transitions.** An event is τ, ✓, or a channel with
-at most one value (#700). A labelled transition is the index of its
+at most one value. A labelled transition is the index of its
 edge (none for ✓), its event, and the state after it.
 
 **Schema.** The schema of a model is
@@ -266,169 +251,15 @@ There is one model of a diagram, which every consumer interprets, and a
 representation of it per consumer. A proof glue's emitted theory
 (`Csdf_Diagram`: `Init`, and the relation `T` over the state layout of
 States) is not a separate model but the same model represented in the
-prover's language: a binding of the one model, as the Go and Python
-bindings are (Language bindings).
+prover's language: a binding of the one model.
 
 A model in Lean (compiled to native code), in Isabelle/ML, or exported by
 Isabelle's code generator to SML, OCaml, Haskell or Scala, gives every
 part: an identity computed as `emit` computes it or unique to the model
 (Identity), schema, `values` and `inputs` (or **unbounded**), and the
-rest. Drivers of other languages reach it through a model server
-(docs/drivers/model-server.md).
+rest.
 
 Proofs are over the same state layout: `Init` and `T` are over the
 control state, the variables and the ghosts as States lays them out; the
 uniform state type a proof needs is generated by the obligation driver,
-which states its propositions over it
-(docs/PROOF_MODEL.md).
-
-
-Language bindings
------------------
-
-A binding writes the parts as the language's types; a part asked
-concurrently and cancelled is written as the language does each. An
-emitted model of the language implements the binding's model and is
-constructed by its package's constructor. A binding also provides the
-operations on values the drivers need (Values, states and events), which
-the language notes name; they also say what of a binding is implemented
-today (docs/models/go.md,
-docs/models/python.md).
-
-### Go
-
-The package csdf/bmc/model. Every part takes a `context.Context`, which
-cancels it; a value is `*value.Value` (csdf/bmc/value, whose operations
-docs/models/go.md names); a state is `model.State`, whose `Key` is its
-sequence. `unbounded` is `model.ErrUnbounded` and a precondition error is
-`*model.PreconditionError`.
-
-```go
-package model // csdf/bmc/model
-
-// Inputter gives the values an event on channel receives at s.
-type Inputter func(ctx context.Context, s State, channel string) ([]*value.Value, error)
-
-// Chooser gives the tuples of values of the names a step of the edge
-// leaves to choice at s: the value it sends when no clause fixes it and the
-// variables its post leaves open (Schema.Chosen[edge]), in that order.
-type Chooser func(ctx context.Context, s State, edge int) ([][]*value.Value, error)
-
-// Sources are where a step's values not fixed by s come from.
-type Sources struct {
-	Inputs Inputter
-	Choose Chooser
-}
-
-type Core interface {
-	Schema() Schema
-	Values(ctx context.Context, typ string) ([]*value.Value, error)
-	Initial(ctx context.Context) ([]State, error)
-	Inputs(ctx context.Context, s State, channel string) ([]*value.Value, error)
-	LabelledTransitions(ctx context.Context, s State, src Sources) ([]Labelled, error)
-}
-type Checked interface {
-	Broken(ctx context.Context, s State) ([]string, error)
-	Witness(ctx context.Context, s State) (string, error)
-}
-type Labels interface {
-	Edges() []Edge
-	Removed() map[string][]string
-	Independent() core.Independence
-	Counting() (Model, Counted)
-	Symmetric() (Representative, error)
-	Leaves() Leaves
-}
-type Model interface {
-	Core
-	Checked
-	Labels
-	Identity() string
-}
-
-// ChooserOf is m's own chooser: at an edge, the product of m.Values of
-// the types of the edge's chosen names (Schema.Chosen), in their order.
-func ChooserOf(m Core) Chooser
-
-// Own are m's own sources: Sources{m.Inputs, ChooserOf(m)}.
-func Own(m Core) Sources
-
-// ErrUnbounded is what Inputs or Values answers of a set it cannot
-// enumerate.
-var ErrUnbounded = errors.New("unbounded")
-
-// Transitions are the pairs of LabelledTransitions of m's own sources,
-// without their edges.
-func Transitions(ctx context.Context, m Core, s State) ([]Transition, error)
-
-type PreconditionError struct {
-	Edge  int    // the edge's index
-	Hint  string // the hint broken, or "keys" when a record's keys differ
-	Key   string // the key concerned, "" when none
-	State State  // the state before the step
-}
-
-```
-
-A leaf's evaluation is `guardtree.Conjunct` (csdf/guardtree), its status
-`NotEvaluated`, `Failed` or `Evaluated`. An edge's place of drawing is
-`core.Edge.Drawn`.
-
-The package an emit writes is constructed by its `New`, and the oracle is
-csdf/bmc/oracle, which imports nothing of this repository:
-
-```go
-func New() (model.Model, error)                  // ahead of time
-func New(ask oracle.Oracle) (model.Model, error) // just in time
-
-package oracle // csdf/bmc/oracle
-type Oracle func(ctx context.Context, prompt string, schema json.RawMessage) (json.RawMessage, error)
-type Key string // the canonical JSON of [prompt, schema]
-
-func KeyOf(prompt string, schema json.RawMessage) Key
-func Validate(o Oracle) Oracle
-func Memo(o Oracle, known map[Key]json.RawMessage, record func(Key, json.RawMessage)) Oracle
-```
-
-### Isabelle and Lean
-
-A proof glue's `emit` writes the theory `Csdf_Diagram`: `Init` and the
-relation `T` over the layout of States, over the uniform state type the
-obligation driver generates (Models of a prover's language). The details
-come with #529.
-
-### Python
-
-The package `csdfbmc.model`. It declares the same parts as `Protocol`s,
-in snake case. Where Go takes a context, Python takes a stop token, a
-`Callable[[], bool]` answering whether the caller has given up, as its
-first argument, `initial` included; a part asked with a token that
-answers true stops and raises `Stopped`. A value is a value of
-csdfbmc, whose operations docs/models/python.md names. `unbounded` is
-`Unbounded` and a
-precondition error is `PreconditionError`.
-
-```python
-# csdfbmc.model
-def chooser_of(m: Model) -> Chooser: ...
-def own(m: Model) -> Sources: ...
-class Unbounded(Exception): ...
-class Stopped(Exception): ...
-
-@dataclass(frozen=True)
-class PreconditionError(Exception):
-    edge: int
-    hint: str
-    key: str
-    state: State
-```
-
-```python
-# csdfbmc.oracle
-Oracle = Callable[[Callable[[], bool], str, dict], Any]  # stop, prompt, schema -> answer
-Key = str  # the canonical JSON of [prompt, schema]
-
-def key_of(prompt: str, schema: dict) -> Key: ...
-def validate(o: Oracle) -> Oracle: ...
-def memo(o: Oracle, known: dict[Key, Any], record: Callable[[Key, Any], None]) -> Oracle: ...
-```
+which states its propositions over it.

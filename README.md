@@ -1897,7 +1897,7 @@ TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
 An event is written as `csdftracechk` reads it, `channel?v!w`, with the
 value of each field as a literal of the Go glue: `put?1!"b"`, a string
 quoted, a tuple, a set and a map by `Tup`, `SetOf` and `Dict`, null `None`
-(docs/glues/go.md, Literals and constructors). A value an event cannot
+(tools/csdfglue-go/doc.go, Literals and constructors). A value an event cannot
 hold, holding `?` or `!`, or of no such literal, a record or an instance,
 is refused with exit status 2. An edge no explored state takes and a `tau`
 edge neither a visible event nor `✓` follows are warned of on stderr, the
@@ -2077,7 +2077,7 @@ is removed already: `csdfirbmc go DIAGRAM DEFS-DIR MODULE` is refused, and a
 diagram in Go is walked by its emitted model, `csdfiremit -evaluator
 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build`
 in DIR (below). `csdfirbmc go next`
-(docs/glues/go.md) builds with the `go` on the PATH, or the one named by
+(tools/csdfglue-go/doc.go) builds with the `go` on the PATH, or the one named by
 `-go` or `$CSDFBMC_GO` in the same way. `csdfglue-go [DEFS.go...]` is the
 Go glue as a command of the evaluator protocol: it renders and lifts the Go
 markers, answers `checks` with the checks data, and compiles the atoms and
@@ -2089,7 +2089,7 @@ and prints csdfirbmc's JSON report, with `--witness DIR` writes
 witnesses (see [Finding witnesses](#finding-witnesses)), or with
 `--guard-traces LIST` and `--max-runs N` judges the guard items of traces
 for `csdfircover traces -model` (see [Selecting test cases](#selecting-test-cases)), refusing every other option
-(docs/glues/go.md, The command csdfglue-go):
+(tools/csdfglue-go/doc.go, The command csdfglue-go):
 
 ```console
 $ csdfirbmc examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json \
@@ -2415,7 +2415,7 @@ value prompt — the values the clauses admit for the start state, or after the
 N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
 `csdfrepld -checks` use; `csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json>
 <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)`
-answers the same of atoms written in Go (docs/glues/go.md). `--json` prints the same as JSON, and under every
+answers the same of atoms written in Go (tools/csdfglue-go/doc.go). `--json` prints the same as JSON, and under every
 finding a `replay`: the initial values and, per step, the edge taken (event,
 source, destination, where it was drawn) and the values of the state it leads to, which
 `csdfrepl -replay` and `csdfreplcmd replay` walk so the finding can be looked
@@ -2423,7 +2423,7 @@ at in the REPL; an instance is written `{"at": STATE, "fields": {…}}`. The
 exit status is 1 when something was found, 2 when the inputs could not be
 read.
 
-From the major release (docs/drivers/animation.md) the REPL family
+From the major release (docs/DRIVERS.md) the REPL family
 asks the animation driver of the emitted model, which `-model CMD`
 names, in place of `csdfirbmc next`; the Go form `csdfirbmc go ... next`
 goes with `csdfirbmc go`.
@@ -2775,7 +2775,7 @@ pickle, which runs code as it is read: take up only those you wrote.
 
 The emitted model's driver writes a dump in MessagePack, which runs no
 code when read and is the same in every language
-(docs/drivers/bmc.md, Further: Dumps and resumption); csdfirbmc's checkpoint
+(docs/DRIVERS.md); csdfirbmc's checkpoint
 becomes that dump when Python's `emit` is compiled.
 
 SIGINT (^C) or SIGTERM stops a walk, breadth-first or random, in the
@@ -2901,8 +2901,8 @@ The environment is csdfirbmc's: the checks give every function of it, so
 the prompt suggests what csdfirbmc walks with the same checks, and a replay
 walks the environment its report was made in.
 
-From the major release (docs/drivers/animation.md) csdfrepl starts
-the built animation `-model CMD` names, in place of `-checks` reaching
+From the major release (docs/DRIVERS.md) csdfrepl starts
+the built model `-model CMD` names, in place of `-checks` reaching
 `csdfirbmc next`.
 
 ```console
@@ -2984,8 +2984,8 @@ must be a Python module: `-evaluator` is refused, for a browser starts no
 command. Without the network, the page says it cannot suggest and takes typed
 values.
 
-From the major release (docs/drivers/animation.md) the page runs
-the built animation's worker that `-model-worker DIR` names, in place of
+From the major release (docs/DRIVERS.md) the page runs
+the built model's worker that `-model-worker DIR` names, in place of
 `csdfirbmc next` in Pyodide; `-pyodide` is removed
 (docs/GLUE_PROTOCOL.md, Migration).
 
@@ -3001,7 +3001,7 @@ the page takes its glues by `-evaluator`, repeatable, as every tool does,
 and runs the model's worker the user builds, given by `-model-worker DIR`,
 so it stays files a static host serves ([docs/GLUE_PROTOCOL.md](docs/GLUE_PROTOCOL.md)).
 With `-go-defs DIR` and `-go-module FILE|DIR` instead, the page suggests values
-with the Go glue ([docs/glues/go.md](docs/glues/go.md)): the directory of the
+with the Go glue ([tools/csdfglue-go/doc.go](tools/csdfglue-go/doc.go)): the directory of the
 definitions, and the checks data (a file) or the directory of the checks
 module, as `csdfirbmc go` takes `<defs-dir> (<checks.json> | <module-dir>)`. `csdfreplweb` compiles the atoms of the diagram with them to
 WebAssembly, with the go command `-go` names (else `$CSDFBMC_GO`, else the go

@@ -1,6 +1,5 @@
-// Command csdfglue-go is the Go glue. These notes say how it meets the
-// glue protocol (docs/GLUE_PROTOCOL.md); the protocol decides, this
-// comment describes the code.
+// Command csdfglue-go is the Go glue. These notes say how it meets the glue
+// protocol; the protocol decides, this comment describes the code.
 //
 // The Go glue reads an atom as a Go expression. The atoms of a diagram, the
 // definitions they share and the checks module are compiled into one
@@ -14,16 +13,8 @@
 // `SYMMETRIC`. csdfbmc.python_glue is the reference implementation of those
 // answers; an atom written in either glue means the same.
 //
-// From the major release the Go glue is the command `csdfglue-go [DEFS.go...]`
-// of the evaluator protocol, the checks module split into the checks data and
-// functions of the definitions, and `csdfirbmc go` removed
-// (docs/GLUE_PROTOCOL.md); the sections below describe the release before it.
-// The walk of `csdfirbmc go` is already removed (#515, step 1.8): a diagram
-// is walked by the model `csdfiremit` emits (docs/GLUE_PROTOCOL.md,
-// Migration), and `csdfirbmc go` answers `next` only.
-//
-// The language is named `go`. It provides evaluation, and answers `lift` and `term`
-// at compile time (Lifting at compile time). It spells the
+// The language is named `go`. It provides evaluation, and answers `lift`
+// and `term` at compile time (Lifting at compile time). It spells the
 // constructs as markers (Markers below).
 //
 // # Values
@@ -33,26 +24,24 @@
 // package csdf/bmc/spec. A value is null, a truth value, an integer of any
 // size, a float, a string, a tuple, a set, a map, or an instance of a family.
 //
-// Values keep their kinds, as the language's literals do
-// (docs/CLAUSE_DESIGN.md, Literals): `1`, `true` and `1.0` are three values,
-// three keys of a map and three elements of a set. A Go `int`, `bool` and
-// `float64` would lose that, a Go map could not be keyed by a tuple or a set,
-// and a Go zero value could not be told from a key that is not there. With
-// `*value.Value`, a value an atom computes is the value the walk keeps, with
-// no conversion between them.
+// Values keep their kinds, as the language's literals do: `1`, `true` and
+// `1.0` are three values, three keys of a map and three elements of a set. A
+// Go `int`, `bool` and `float64` would lose that, a Go map could not be
+// keyed by a tuple or a set, and a Go zero value could not be told from a
+// key that is not there. With `*value.Value`, a value an atom computes is
+// the value the walk keeps, with no conversion between them.
 //
 // A Go `bool` is what a guard, a predicate of `spec.Any` and the like, and a
 // comparison give; a Go `int` is what `spec.Len` and `spec.Count` give, and
 // what indexes a `spec.Slice`. Everything else is a `*value.Value`.
 //
-// An instance of a family reaches an atom as the instance
-// (`value.Instance`) of the fields its family observes at its local state,
-// with the views it is at and every view of its family (docs/PROMOTION.md,
-// Observations); it is read as the map of its fields by every function that
-// reads a map, and `at(r, VIEW, ...)` reads where it is. The walk makes that
-// instance of the rec it holds, in the one place that also makes what
-// csdfbmc.python_glue is sent (csdfbmc.values.visible); an atom's compiled
-// function receives its values already in that form.
+// An instance of a family reaches an atom as the instance (`value.Instance`)
+// of the fields its family observes at its local state, with the views it is
+// at and every view of its family; it is read as the map of its fields by
+// every function that reads a map, and `at(r, VIEW, ...)` reads where it is.
+// The walk makes that instance of the rec it holds, in the one place that
+// also makes what csdfbmc.python_glue is sent (csdfbmc.values.visible); an
+// atom's compiled function receives its values already in that form.
 //
 // # Atoms
 //
@@ -108,11 +97,10 @@
 //	| frame | `csdfbuiltin.Frame(T after, T before, T key, ...)` |
 //	| empty | `csdfbuiltin.Empty(T)` |
 //	| exists | `csdfbuiltin.Exists("TYPE", ?bound, FORM)` |
-//	| inputs | `csdfbuiltin.Inputs(ATOM, csdfbuiltin.Names($field, ...))`, removed with S7′ (docs/NEXT_STATE_FUNCTIONS.md, Input functions) |
+//	| inputs | `csdfbuiltin.Inputs(ATOM, csdfbuiltin.Names($field, ...))` |
 //	| promote_inputs, promote, create | `csdfbuiltin.PromoteInputs(FORM, T map, T key)`, `.Promote`, `.Create` |
 //	| remove | `csdfbuiltin.Remove(T map, T key)` |
 //	| join | `csdfbuiltin.Join(FORM, FORM)` |
-//	| hide | `csdfbuiltin.Hide(FORM, $field)`, removed (#651): csdfhide adds nothing to the post |
 //	| let | `csdfbuiltin.Let(FORM, $x, T, $x', T, ...)` |
 //	| any_value | `csdfbuiltin.AnyValue($x', "TYPE")` |
 //
@@ -128,16 +116,15 @@
 // argument, a literal function only of literals) is an error, exit 2,
 // naming the atom and the shape it wants.
 //
-// The table is the package csdf/glue/golang/markers, a function of the construct
-// and its arguments only. The walk reads every diagram through it
-// (`markers.Lifted`) before compiling its atoms and again when it runs,
-// so a marker is read as the builtin of its construct and evaluated by the
-// walk. A diagram recording another language or version, a marker in a
-// diagram recording none, a term other than a hole or a literal in a
-// construct, and a construct no builtin reads yet are refused with exit 2.
-// csdfparallel, csdfhide and csdfpromote read and write the markers through
-// the same table, in the command csdfglue-go, the glue of a diagram recording
-// go (docs/NO_BUILTIN_SYNTAX.md, Tools):
+// The table is the package csdf/glue/golang/markers, a function of the
+// construct and its arguments only. The walk reads every diagram through it
+// (`markers.Lifted`) before compiling its atoms and again when it runs, so a
+// marker is read as the builtin of its construct and evaluated by the walk.
+// A diagram recording another language or version, a marker in a diagram
+// recording none, a term other than a hole or a literal in a construct, and
+// a construct no builtin reads yet are refused with exit 2. csdfparallel,
+// csdfhide and csdfpromote read and write the markers through the same
+// table, in the command csdfglue-go, the glue of a diagram recording go:
 //
 //	$ csdfpromote -format json printer_retry_go.puml
 //
@@ -186,10 +173,9 @@
 // # Next-state functions
 //
 // A post of a diagram in the post mode next-state-func is a next-state
-// function (docs/NEXT_STATE_FUNCTIONS.md, Next-state functions): a Go
-// expression of type `*value.Value` reading no value after the step, the
-// collection of its records, each a map from the names of the diagram,
-// strings, to their values after the step, as the dicts of
+// function: a Go expression of type `*value.Value` reading no value after
+// the step, the collection of its records, each a map from the names of the
+// diagram, strings, to their values after the step, as the dicts of
 // csdfbmc.python_glue. The post
 //
 //	Tup(Dict(Str("n"), Add($n, Int(1)), Str("limit"), $limit))
@@ -201,24 +187,11 @@
 //	}
 //
 // whose records are read by `Iter` (`inprocess.Records`), so a tuple, a set
-// or any collection may hold them; an element that is no map, or a key
-// that is no string, is a `TypeError`. A function of the definitions
-// building the list with a loop is called as any other. csdfglue-go answers
-// `transform` (docs/NEXT_STATE_FUNCTIONS.md, Protocol) by compiling the
-// function when first asked of it, apart from a guard of the same text.
-//
-// Planned (S3′, #651): a post returns a slice of the type generated for
-// the edge's target state, not a collection of maps keyed by strings. The
-// Go glue generates into the generated code, not the DEFS, a named struct
-// type per state of the diagram, with one typed field per state variable,
-// and one per channel's event, with one typed field per field: for
-// `state "hoge" as s0` holding `foo : Int` and `bar : Bool`,
-// `type S0 struct { Foo int; Bar bool }`. A post missing a variable or
-// holding another is then a compile error of the emitted model, the
-// author's (docs/NEXT_STATE_FUNCTIONS.md, Next-state functions, Its
-// types). Open: the rule naming the types and fields, a Go name being
-// exported and starting with an ASCII upper-case letter while a CSDF name
-// may start with any Unicode letter.
+// or any collection may hold them; an element that is no map, or a key that
+// is no string, is a `TypeError`. A function of the definitions building the
+// list with a loop is called as any other. csdfglue-go answers `transform`
+// by compiling the function when first asked of it, apart from a guard of
+// the same text.
 //
 // # Errors
 //
@@ -238,10 +211,10 @@
 // raised: the check stops with the error.
 //
 // A `KeyError` in an atom stops the check. It is not the Missing of a
-// clause (docs/CLAUSE_DESIGN.md), where a term that reads an entry its map
-// does not have makes its clause false. It is told apart from null: a key
-// whose value is null is there (`Lookup` gives it and true). `Lookup`,
-// `Get` and `In` read a key that may not be there without raising.
+// clause, where a term that reads an entry its map does not have makes its
+// clause false. It is told apart from null: a key whose value is null is
+// there (`Lookup` gives it and true). `Lookup`, `Get` and `In` read a key
+// that may not be there without raising.
 //
 // An atom must be pure and deterministic, as in any glue: the checker may
 // answer an atom again from what it answered before for the same values. It
@@ -277,26 +250,16 @@
 //
 // # Input functions
 //
-// Planned (S7′, #651): `CSDF-INPUTS` is removed. Channel c's input
-// function is the function of the definitions named `<C>Input`, `C` the
-// channel's name as the open naming rule spells it (Next-state functions),
-// taking the state before the step, of its generated type, and returning
-// the valuations of every field c receives; `csdfbuiltin.PromoteInput(f,
-// map)` and `csdfbuiltin.JoinInputs(f, g)` compose them
-// (docs/NEXT_STATE_FUNCTIONS.md, Input functions). What follows is the
-// form of today.
-//
-// An input function (docs/NEXT_STATE_FUNCTIONS.md, Input functions), named
-// by a `CSDF-INPUTS` line, is a function of the definitions of that name,
-// as in csdfbmc.python_glue. It takes the values of the inputs of its
-// `@inputs`, each term evaluated: the state variables of the edge's
-// source, in declaration order, or, promoted, the variables of the instance
-// the received ID names (`m[k].n`); of a global diagram, the state
-// variables of the promoted model, its maps, each instance in them only as
-// its observation (`value.Instance`, docs/PROMOTION.md, Observations), so
-// that `At(Index(boxes, b), "empty")` tells where it is. It returns the collection of its
-// valuations, each a collection of the values of the fields it gives, in
-// the order the line lists them:
+// An input function, named by a `CSDF-INPUTS` line, is a function of the
+// definitions of that name, as in csdfbmc.python_glue. It takes the values
+// of the inputs of its `@inputs`, each term evaluated: the state variables
+// of the edge's source, in declaration order, or, promoted, the variables of
+// the instance the received ID names (`m[k].n`); of a global diagram, the
+// state variables of the promoted model, its maps, each instance in them
+// only as its observation (`value.Instance`), so that `At(Index(boxes, b),
+// "empty")` tells where it is. It returns the collection of its valuations,
+// each a collection of the values of the fields it gives, in the order the
+// line lists them:
 //
 //	// Jobs are the jobs a start may take after n, each with its lane.
 //	func Jobs(n, load *value.Value) *value.Value {
@@ -321,9 +284,9 @@
 // `TypeValues("T")` is the tuple of the values of the type T, as the walk
 // enumerates them (its sample, where the type gives one), as
 // `type_values("T")` of csdfbmc.python_glue is: of the DOMAIN the function
-// of the definitions that the checks data names for T gives
-// (docs/GLUE_PROTOCOL.md, Types in DEFS). A function of the definitions,
-// an input function or an atom, calls it to enumerate a type:
+// of the definitions that the checks data names for T gives. A function of
+// the definitions, an input function or an atom, calls it to enumerate a
+// type:
 //
 //	func Jobs(n, load *value.Value) *value.Value {
 //		return Each(TypeValues("Prio"), func(p *value.Value) *value.Value { return Tup(Add(n, Int(1)), p) })
@@ -338,22 +301,13 @@
 // executable. A type the checks data does not name is refused with a
 // ValueError, and so is every call while the checks are a checks module
 // written in Go, whose types the definitions cannot reach: the module
-// imports the definitions, not the reverse (the checks module goes at the
-// major release). The definitions define no `TypeValues` of their own: the
+// imports the definitions, not the reverse. The definitions define no `TypeValues` of their own: the
 // package would not compile. So a function of the definitions calls
 // `TypeValues("T")` with the name alone, as `type_values("T")` is called
 // in Python, and takes no argument carrying the types: the call reads the
-// same in both glues. The errors it raises are those of
-// docs/NEXT_STATE_FUNCTIONS.md (Decision).
+// same in both glues.
 //
 // # The checks module
-//
-// From the major release the checks module is split: its data (the names
-// of the functions giving `Types` and the initial values, `Symmetric`, the
-// truths of `Environment`) is the checks data, a JSON file, and its
-// functions, the types and the initial values among them, are of the
-// definitions, named by it (docs/GLUE_PROTOCOL.md, Checks data and checks
-// code).
 //
 // The checks module is Go source files of one package, `module`, with the
 // imports of the definitions, the packages csdf/bmc/checks and csdf/glue/protocol, and the
@@ -505,21 +459,20 @@
 // Python function it cannot read.
 //
 // For an emitted model, the declaration is the user's assertion: the pass
-// `csdfirbmcshrink -symmetry` annotates it without judging it, and the emitted model
-// renames by that annotation and reads no source. A wrong declaration
-// makes `--symmetry` unsound, so judge it first with `csdflint -checks
-// CHECKS` (docs/GLUE_PROTOCOL.md, Symmetry declarations), which asks the glue
-// `-evaluator` gives over the protocol: an atom by `symmetric`, the checks
-// code by `module_symmetric` when the checks data names a function, and a
-// function of the environment by trying it, through `apply` and `decide`,
-// on every value of its arguments' types, warning of what it cannot judge. csdfglue-go answers
-// `symmetric` and `module_symmetric` by the readers above,
-// without building an evaluator: an atom read as Go with the DEFS
-// (`inprocess.Parsed.AtomTellsApart`), and the checks code as the Go source
-// the compiler writes of the checks data, whose calls reach the bodies of
-// the functions it names in the DEFS (`inprocess.Parsed.TellsApart`, of
-// `compile.Builder.SymmetryModule`); checks data naming no function tells
-// no IDs apart, as for the Python glue.
+// `csdfirbmcshrink -symmetry` annotates it without judging it, and the
+// emitted model renames by that annotation and reads no source. A wrong
+// declaration makes `--symmetry` unsound, so judge it first with `csdflint
+// -checks CHECKS`, which asks the glue `-evaluator` gives over the protocol:
+// an atom by `symmetric`, the checks code by `module_symmetric` when the
+// checks data names a function, and a function of the environment by trying
+// it, through `apply` and `decide`, on every value of its arguments' types,
+// warning of what it cannot judge. csdfglue-go answers `symmetric` and
+// `module_symmetric` by the readers above, without building an evaluator: an
+// atom read as Go with the DEFS (`inprocess.Parsed.AtomTellsApart`), and the
+// checks code as the Go source the compiler writes of the checks data, whose
+// calls reach the bodies of the functions it names in the DEFS
+// (`inprocess.Parsed.TellsApart`, of `compile.Builder.SymmetryModule`);
+// checks data naming no function tells no IDs apart, as for the Python glue.
 //
 // # Checks data as code
 //
@@ -648,14 +601,9 @@
 //
 // # The executable
 //
-// Transitional: the executable and its `next` are removed by the major
-// release with `csdfirbmc go` (docs/GLUE_PROTOCOL.md, Migration); what
-// `next` answers, the animation driver of the emitted model answers
-// (docs/drivers/animation.md).
-//
-// The executable walks no diagram: its walk is removed (#515, step 1.8),
-// and any arguments but `next`'s are refused with the exit status 2 and the
-// route of the emitted model (docs/GLUE_PROTOCOL.md, Migration).
+// The executable walks no diagram: its walk is removed, and any arguments
+// but `next`'s are refused with the exit status 2 and the route of the
+// emitted model.
 //
 // It answers what a REPL asks at a value prompt, as `csdfirbmc next`
 // does:
@@ -679,35 +627,30 @@
 // `inprocess.ParseRuntimeState` reads a runtime state and
 // `inprocess.WriteCandidates` writes the answer.
 //
-// `csdfirbmc go`, experimental and removed from the major release
-// (docs/GLUE_PROTOCOL.md), compiles (or finds) the executable and runs it:
+// `csdfirbmc go`, experimental, compiles (or finds) the executable and runs it:
 //
 //	csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)
 //
 // with `next`, the diagram and the rest, its standard streams and its exit
 // status passed through: it answers what `csdfirbmc next` answers. Without
 // `next` it is refused before it builds, with the exit status 2: the walk
-// `csdfirbmc go DIAGRAM DEFS-DIR MODULE` ran is removed (#515, step 1.8);
-// `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM
-// checks.json`, then `go build` in DIR, builds the program that walks it
-// (docs/GLUE_PROTOCOL.md, Migration). It builds with the go command `-go` names,
-// else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
-// `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another.
-// A compile error of an atom names where its edge was first drawn, as the
-// diagram's `drawn` records it. In place of the directory of the checks module it takes
-// the checks data, a file (docs/GLUE_PROTOCOL.md, Checks data and checks
-// code): the compiler writes the package module of it, each function the data
-// names an exported function of the definitions of parameters typed
-// `*value.Value`, which are the names it reads, giving `bool` for an invariant
-// and a decision and `*value.Value` for an update and an application.
-// examples/csdfirbmc/printer_retry_go is examples/csdfirbmc/printer_retry_formal in the Go
-// glue, its checks given by checks.json.
+// `csdfirbmc go DIAGRAM DEFS-DIR MODULE` ran is removed; `csdfiremit
+// -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`,
+// then `go build` in DIR, builds the program that walks it. It builds with
+// the go command `-go` names, else `$CSDFBMC_GO`, else the go on the PATH.
+// The cache directory is `csdfirbmc-go` under `$CSDFBMC_CACHE`, else
+// `os.UserCacheDir`, unless `-cache` names another. A compile error of an
+// atom names where its edge was first drawn, as the diagram's `drawn`
+// records it. In place of the directory of the checks module it takes the
+// checks data, a file: the compiler writes the package module of it, each
+// function the data names an exported function of the definitions of
+// parameters typed `*value.Value`, which are the names it reads, giving
+// `bool` for an invariant and a decision and `*value.Value` for an update
+// and an application. examples/csdfirbmc/printer_retry_go is
+// examples/csdfirbmc/printer_retry_formal in the Go glue, its checks given
+// by checks.json.
 //
 // # WebAssembly
-//
-// Transitional: this build is removed by the major release with
-// `-go-defs`; the page runs the animation built for a Web Worker instead,
-// the user's build (docs/drivers/animation.md).
 //
 // With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
 // csdfirbmc go next), the build is WebAssembly for a web page
@@ -727,25 +670,11 @@
 // (`compile.Builder.WasmExec`): `lib/wasm/wasm_exec.js` under its `GOROOT`,
 // where Go keeps it since Go 1.24, older than the Go go.mod requires.
 //
-// From the major release csdfreplweb takes the glue by `-evaluator` alone
-// and the page runs the animation driver the user builds with `GOOS=js
-// GOARCH=wasm`, given by `-model-worker DIR` (docs/drivers/animation.md). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
-// kept where `-go-cache` says, else where `csdfirbmc go` keeps its executables
-// (`gluelaunch.GoCache`). Its page runs it in the Web Worker that runs the
-// engine, its `wasm_exec.js` in a global of its own, so that its `Go` and
-// its shims leave the engine's as they are, and each glue once. The engine
-// asks it as it asks `csdfirbmc next` in Python, with the arguments of the
-// executable, by the checker whose `go_module` names its checks module
-// (`bmc.Checker.GoModule`): a session naming a checker the page has not
-// loaded fails, saying so, and a session naming none asks the page's own,
-// the checker its config gives.
-//
 // # The command csdfglue-go
 //
 // `csdfglue-go [DEFS.go...]` (package csdf/glue/golang) is the Go glue as a
-// command of the evaluator protocol (docs/GLUE_PROTOCOL.md). DEFS are Go
-// files of the package `defs`, as the definitions above; a directory is
-// refused. It answers:
+// command of the evaluator protocol. DEFS are Go files of the package
+// `defs`, as the definitions above; a directory is refused. It answers:
 //
 //   - `hello` with the language `go`, the services `evaluation`,
 //     `rendering` and `emit`, and the optional requests `lift`, `boundaries`, `inputs`,
@@ -776,19 +705,18 @@
 //     running. A request of no values is answered with no results, building
 //     nothing;
 //   - `emit` of a diagram, its markers lifted as `csdfpromote -format json`
-//     prints it, and the checks data (docs/GLUE_PROTOCOL.md, Emitted models),
-//     by the files of a Go module (`compile.Builder.Emit`): the atoms and
+//     prints it, and the checks data, by the files of a Go module (`compile.Builder.Emit`): the atoms and
 //     input functions of the diagram compiled with DEFS and the checks data,
 //     the diagram's transitions compiled into code implementing
 //     csdf/bmc/model, calling the atoms and DEFS directly: the package
 //     `csdfmodel`, whose `New` gives the model, with the definitions in
 //     `csdfmodel/defs`, the checks data as code in `csdfmodel/checks` and the
-//     types in `csdfmodel/types` (docs/models/go.md, Emit). Each edge's guard and post, and the start post, are a Go
-//     function of the values of a step (`emitted.Step`), and the runtime
+//     types in `csdfmodel/types`. Each edge's guard and post, and the start
+//     post, are a Go function of the values of a step (`emitted.Step`), and the runtime
 //     csdf/bmc/emitted assembles the parts of the model of them and of the
 //     checks module; the module holds neither the diagram's JSON nor the
-//     checks data's. A diagram of a shape not written as code yet is refused
-//     by a `compile.ShapeError` (docs/GLUE_PROTOCOL.md, Emitted models).
+//     checks data's. A diagram of a shape not written as code is refused
+//     by a `compile.ShapeError`.
 //     A main program gives that model to the Go
 //     drivers (csdf/bmc/godriver), each the breadth-first traversal
 //     (csdf/bmc/bfs) with a visitor and a folder of its own. The module
@@ -802,20 +730,16 @@
 //     trace covering each edge and each end under DIR (README, Finding
 //     witnesses); the guard judge, selected by `--guard-traces LIST`,
 //     replays the traces listed and prints the guard items each covers, for
-//     `csdfircover traces -model` (docs/drivers/guard-judge.md), taking
+//     `csdfircover traces -model`, taking
 //     `--max-runs` and neither `--max-states` nor `--jobs`. Every
 //     other option of csdfirbmc a driver refuses with exit 2, naming the
-//     option and saying that the driver does not support it yet, that it
-//     does not plan to take it (`--avoid`,
+//     option and saying that the driver does not take it (`--avoid`,
 //     `--within`, `--first`, `--all`, `--progress`, `--checkpoint`,
 //     `--checkpoint-every`, `--resume`), or that it is the option of another
 //     driver; a driver writes no progress to stdout. Its reports are tested against the conformance suite
 //     (csdf/bmc/conformance). `csdfiremit -evaluator 'go=csdfglue-go DEFS.go'
 //     -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
-//     The bounded model checker is to take `--checkpoint`,
-//     `--checkpoint-every` and `--resume` (docs/drivers/bmc.md, Further: Dumps and
-//     resumption); csdfglue-go takes `--convention`, printing
-//     `csdf-defs.go`.
+//     csdfglue-go takes `--convention`, printing `csdf-defs.go`.
 //
 // It builds with the go on the PATH, and keeps what it
 // builds under `$CSDF_CACHE/csdfglue-go`, else under the user cache
@@ -1017,16 +941,15 @@
 //
 // # Lifting at compile time
 //
-// The Go glue answers `lift` and `term` at compile time
-// (docs/glues/go.md, Compilation): the compiler asks them of each atom, writes
-// the lifted form and a function per `{"term": ...}` into the generated
-// code, with no request at run time. The answer depends only on the atom's
-// text and role, so it is part of the generated files and joins the key of
-// the compile cache with them. The compiled checker tests each lift when it
-// starts (docs/GLUE_PROTOCOL.md, Checking a lift), with the samples of
-// the compiled checks module's TYPES. The Go glue is the command
-// csdfglue-go, which answers these requests over the protocol, compiling
-// and caching on its own (docs/GLUE_PROTOCOL.md).
+// The Go glue answers `lift` and `term` at compile time: the compiler asks
+// them of each atom, writes the lifted form and a function per `{"term":
+// ...}` into the generated code, with no request at run time. The answer
+// depends only on the atom's text and role, so it is part of the generated
+// files and joins the key of the compile cache with them. The compiled
+// checker tests each lift when it starts, with the samples of the compiled
+// checks module's TYPES. The Go glue is the command csdfglue-go, which
+// answers these requests over the protocol, compiling and caching on its
+// own.
 //
 // # Options
 //

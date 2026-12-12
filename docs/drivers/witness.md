@@ -9,27 +9,17 @@ end it reaches, the first met, in place of a report.
 Interface
 ---------
 
-| Transport | Arguments | Output | Exit status | Conformance cases |
+| Transport | Usage | Output | Exit status | Conformance cases |
 |---|---|---|---|---|
-| main, standard streams and files | `--witness DIR`, `--max-states`, `--jobs` | trace JSONs under DIR, their paths as a TSV of the column `path` on stdout, warnings on stderr | 0 written, 2 the search failed | none language-neutral (#690) |
+| main, standard streams and files | the built model's main with `--witness DIR`, `-h` | trace JSONs under DIR, their paths as a TSV of the column `path` on stdout, warnings on stderr | 0 written, 2 the search failed | none language-neutral |
 
 
 Parts of the model it reads
 ---------------------------
 
 Core, and `edges` to tell the edges apart. Of the binding's operations
-on values (docs/MODEL.md, Values, states and events) it needs equality and hashing,
-to deduplicate states, and writing a value as a literal of the glue's
-language, for its traces.
-
-
-Options and refusals
---------------------
-
-It takes `--witness DIR`, `--max-states` and `--jobs`, and refuses every
-other option with exit 2, naming it; the bounded model checker's options
-it does not take are named as the options of another driver. csdfirbmc
-does not take `--witness`.
+on values it needs equality and hashing, to deduplicate states, and
+writing a value as a literal of the glue's language, for its traces.
 
 
 Formats

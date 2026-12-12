@@ -63,7 +63,7 @@ type Model interface {
 	Checked
 	Labels
 	// Identity names what the model is made of, so that a dump is taken
-	// up only by its model (docs/MODEL.md, Identity).
+	// up only by its model.
 	Identity() string
 }
 

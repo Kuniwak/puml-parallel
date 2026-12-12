@@ -9,8 +9,7 @@ Stricts. freeze turns the containers Python makes by default (dict, list,
 set) into their hashable forms, so a clause may give them as it finds
 natural.
 
-Types in DEFS. The helpers here build a DOMAIN (docs/GLUE_PROTOCOL.md,
-Types in DEFS):
+Types in DEFS. The helpers here build a DOMAIN:
 
 | DOMAIN | Python |
 | --- | --- |

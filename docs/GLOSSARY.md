@@ -47,7 +47,7 @@ Glue
 ----
 A command that reads and evaluates a diagram's clauses in one language, and
 may emit the diagram's model, answering the tools over the glue protocol.
-Refer to docs/GLUE_PROTOCOL.md and docs/GLUE_PROTOCOL.md.
+Refer to docs/GLUE_PROTOCOL.md.
 
 Model
 -----
@@ -59,6 +59,6 @@ Refer to docs/MODEL.md.
 Driver
 ------
 A package that adds a capability to a model (bounded model checking, the
-witness search, judging guards, animation) and gives it an interface, chosen
+witness search, judging guards) and gives it an interface, chosen
 for the context it is used in. It depends on the model specification alone.
 Refer to docs/DRIVERS.md and docs/drivers/.

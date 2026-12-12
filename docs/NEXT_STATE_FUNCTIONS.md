@@ -310,7 +310,7 @@ document:
   a named type per state, with one typed field per state variable, and one
   per channel's event, with one typed field per field: for
   `state "hoge" as s0` holding `foo : Int` and `bar : Bool`, Go's
-  `type S0 struct { Foo int; Bar bool }` (docs/glues/go.md, Next-state
+  `type S0 struct { Foo int; Bar bool }` (tools/csdfglue-go/doc.go, Next-state
   functions). A state is thus not a record keyed by strings: a missing or
   extra variable in what a post returns is a static type error.
 - A proof glue, Isabelle or Lean, may keep one generic state, a map from
@@ -431,7 +431,7 @@ What a map holds and what reads it are those of predicate mode
   a controller's next-state function, reads an instance only through its
   observation obs(s, x) (docs/CLAUSE_DESIGN.md, Semantic ground, What each
   kind of operator must satisfy): the glue receives it as the instance of
-  the fields its family observes, with its views (docs/glues/go.md,
+  the fields its family observes, with its views (tools/csdfglue-go/doc.go,
   Values), whether or not the post is a next-state function.
 - k is the instance ID, a received field `?id` of the generated edge, as
   in predicate mode; a generated edge carries `id ∈ dom m` in its guard,
@@ -749,7 +749,7 @@ from one of three sources:
    next-state function reads, which variables it returns unchanged on every path, and which
    it returns as a copy of another. The result is part of the compiled
    code and joins the key of the compile cache, as a lift does
-   (docs/glues/go.md, Lifting at compile time).
+   (tools/csdfglue-go/doc.go, Lifting at compile time).
 3. **Hints of the author**, `unchanged`, `copies` and `reads` bound to an edge,
    checked by
    the checker on every call it makes: an output differing from what was
@@ -824,7 +824,7 @@ its `holes`. A result is, per call, the list of states the post returns
 target's state variables, as the diagram writes them, to their values
 after the step: the wire form of a state, whatever type the glue
 generates for it. csdfglue-go answers it, compiling each next-state function
-when first asked of it (docs/glues/go.md, Next-state functions); an
+when first asked of it (tools/csdfglue-go/doc.go, Next-state functions); an
 emitted Go model calls them directly and makes no request. A request for the result of a glue's pass (`analysis`) is deferred until
 a measured model needs it; until then the hints and the guards' free
 names are what the optimisations read.

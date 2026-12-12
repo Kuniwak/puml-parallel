@@ -27,7 +27,7 @@ Python, Go and proof glues' render and lift; and csdflivelockfree and
 csdfrefinement lifting them through the glue -prover names. Not yet:
 
 - the web page's engine reading the Go glue's markers by its table, the
-  package csdf/glue/golang/markers, in-process until the animation replaces it (#515, 3.2; #697),
+  package csdf/glue/golang/markers, in-process (docs/GLUE_PROTOCOL.md, step 8),
   where every tool asks csdfglue-go;
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfirbmc and the emitted models reading the constructs that have no
@@ -82,7 +82,7 @@ in, so the global diagram's clauses are of the language the global diagram
 records.
 
 `-evaluator-go`, which named the Go glue's table in-process, is removed
-(docs/GLUE_PROTOCOL.md, Naming a glue). From the major release, a tool names a glue only by `-evaluator LANG=CMD` and
+(docs/GLUE_PROTOCOL.md, step 9). From the major release, a tool names a glue only by `-evaluator LANG=CMD` and
 `-prover LANG=CMD`, and lifts no language in-process (docs/GLUE_PROTOCOL.md).
 
 Context
@@ -350,7 +350,7 @@ A glue replaces every hole of an atom, `$x`, `$x'` and a bound `?x` in
 its scope alike,
 by a placeholder identifier of its language before parsing the atom with
 its own parser (as the Go glue reads argument N as `_N`,
-docs/glues/go.md), so `?j` in the examples of Markers is a well-formed
+tools/csdfglue-go/doc.go), so `?j` in the examples of Markers is a well-formed
 argument of the marker.
 
 ### Binders
@@ -841,7 +841,7 @@ table in the Go glue's tool, a function of the construct and its
 arguments only, not by the compiled model: composition runs before the
 model is compiled, and needs no compilation. The same table is compiled
 into the checker, which lifts markers at compile time as it answers
-`lift` today (docs/glues/go.md, Lifting at compile time).
+`lift` today (tools/csdfglue-go/doc.go, Lifting at compile time).
 
 ### Posts
 
@@ -1132,13 +1132,13 @@ the behaviour it prepares:
      `-go-module` take), and `-python` reaching `csdfirbmc next`;
      csdfrepld and csdfreplweb keep the checker options;
      transitional: `-python` goes with the major release, and the REPL
-     starts the built animation's `-model CMD` instead of `csdfirbmc next`
-     (docs/drivers/animation.md);
+     starts the built model's `-model CMD` instead of `csdfirbmc next`
+     (docs/DRIVERS.md);
    - Done: csdfrepld takes its glue by the set, as csdfrepl does, for
      every session; csdfreplweb keeps the checker options;
    - Done: the `-python` of csdfrefinement and csdflivelockfree is
      declared with the lift options, for `-evaluator-module`, both since
-     removed (docs/GLUE_PROTOCOL.md, Naming a glue); the prover
+     removed (docs/GLUE_PROTOCOL.md, step 9); the prover
      options' `-prover-module` went with csdfbmc.prover_glue.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
    tree reading it, then csdflint skipping a disabled rule on the next

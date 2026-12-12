@@ -40,8 +40,8 @@ Decision
 The tool evaluates the diagram's guards and posts through the glues given
 by `-evaluator LANG=CMD`, as every tool does (docs/GLUE_PROTOCOL.md).
 
-From the major release the guards and posts are evaluated by
-the model emitted of the diagram (docs/MODEL.md), its core (initial states and
+Revised by docs/MODEL.md: the guards and posts are evaluated by
+the model emitted of the diagram, its core (initial states and
 transitioner), not through a glue of `evaluation`; csdftracechk shares
 the computation.
 

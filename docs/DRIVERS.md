@@ -7,26 +7,12 @@ binding; nothing here prescribes what a driver does. Each driver of this
 repository records its own interface under docs/drivers/.
 
 
-Files in this directory
------------------------
-
-| Driver | File |
-|---|---|
-| bounded model checker | bmc.md |
-| witness search | witness.md |
-| guard judge | guard-judge.md |
-| animation (planned) | animation.md |
-| model server (planned) | model-server.md |
-| obligation (planned) | obligation.md |
-| differential test (planned) | difftest.md |
-
-
 What a driver is
 ----------------
 
 A driver adds a capability to a model and gives the model an interface
 to communicate through: bounded model checking, the witness search,
-judging guards and animation are each a driver. A model is driven by any
+and judging guards are each a driver. A model is driven by any
 driver of its language: the drivers are many, and a user may write one.
 A driver reads the parts of the model it chooses, each of which every
 model gives.
@@ -47,14 +33,14 @@ guard judge is of many traces, runs as a child or separate process over
 its standard streams, and may run over a Unix domain socket; the socket
 would keep the process, and so its caches, across requests, which one
 batch over the standard streams does not. A driver in a page
-communicates by WebAssembly, as the animation does in a Web Worker.
+communicates by WebAssembly.
 
 **Entry points.** `emit` writes only the model (docs/GLUE_PROTOCOL.md,
 Emitted models). Whether a driver needs a main, a WebAssembly export or
 a server is the driver's own business: it provides its entry point and,
 where its language needs one, its own build step taking the model, such
 as `<driver> build model/` for a language that needs the model's import
-path at build time (docs/models/go.md, Emit, says where Go stands).
+path at build time.
 
 **Drivers know their language.** A driver is a package of one language,
 written against that language's binding of the model, so it may know
@@ -80,9 +66,12 @@ page.
 Documenting a driver
 --------------------
 
-Each driver documents its own interface: its transport, its arguments,
-the formats of its messages and its output, its exit statuses, what it
-refuses, and its conformance cases. The interface, not the library
+Each driver documents its own interface. Its arguments and options are
+its usage (`-h`), which its record cites rather than copies; the record
+holds what its usage does not show: its transport, the formats of its
+messages and its output that other programs consume, its exit statuses,
+its conformance cases, the parts of the model it reads, the operations on
+values it needs, and why. The interface, not the library
 function, is what a driver of another language implements to be called
 alike. It is written without regard to language: what depends on the
 model's language is stated as a rule of the language, never as a
@@ -100,15 +89,12 @@ What it adds to a model, in a sentence or two.
 Interface
 ---------
 
-| Transport | Arguments | Output | Exit status | Conformance cases |
+| Transport | Usage | Output | Exit status | Conformance cases |
 |---|---|---|---|---|
-| ... | ... | ... | ... | ... |
+| ... | `COMMAND -h` | ... | ... | ... |
 
 Parts of the model it reads
 ---------------------------
-
-Options and refusals
---------------------
 
 Formats
 -------
@@ -127,7 +113,6 @@ Every section but Further is required; one that has nothing to say says
 so ("None."). A Further section, as many as needed, each named by its
 topic, holds what fits no other section, such as a dump's format and
 resumption; it comes after Formats and before Rationale.
-
 
 
 Recommendations
@@ -194,9 +179,7 @@ written outside this repository (say, one of F#) whose `emit` writes a
 model of its language has its drivers written by its author against that
 language's binding, each documenting its interface as Documenting a
 driver says; they are best published to the language's package
-registry. A model of a language with no driver of its own is read by
-every driver here as a remote model, behind a model server
-(docs/drivers/model-server.md).
+registry.
 
 
 Drivers of a prover's language
@@ -216,12 +199,8 @@ other. One claiming the bounded model checker's interface
   platform cannot catch a signal, `--checkpoint-every` alone, said in
   its usage.
 
-What each language has of these libraries is in Appendix A. For
-Isabelle, the model is exported to SML, run by Poly/ML or MLton and read
-as a remote model (docs/drivers/difftest.md, Further: An Isabelle
-proof model); a
-driver in SML, catching signals by Poly/ML's `Signal.signal`, stays
-possible.
+What each language has of these libraries is in Appendix A. A driver in
+SML may catch signals by Poly/ML's `Signal.signal`.
 
 
 Appendix A. Libraries of a prover's language
