@@ -198,3 +198,45 @@ func ParseWitness(args []string, stderr io.Writer) (*WitnessOptions, error) {
 	}
 	return o, nil
 }
+
+// DefaultMaxRuns is the bound of the runs of a trace the guard judge
+// replays when --max-runs is not given.
+const DefaultMaxRuns = 1000
+
+// guardJudge is the guard judge as a refusal names it.
+const guardJudge = "the guard judge"
+
+// GuardRefusals are csdfirbmc's options the guard judge does not take, a
+// new slice each call: it replays traces, exploring no state space.
+func GuardRefusals() []Refusal {
+	return slices.Concat(
+		ofAnother(checker, slices.Concat(checkerTakes, []Refusal{{Name: "max-states"}, {Name: "jobs"}})),
+		notPlanned, []Refusal{cone}, randomWalk)
+}
+
+// GuardOptions are the guard judge's: the trace list --guard-traces gives,
+// "-" for standard input, and the bound of the runs of a trace,
+// --max-runs.
+type GuardOptions struct {
+	List    string
+	MaxRuns int
+}
+
+// ParseGuard reads the guard judge's options.
+func ParseGuard(args []string, stderr io.Writer) (*GuardOptions, error) {
+	o := &GuardOptions{}
+	err := parse(guardJudge, args, stderr, func(fs *flag.FlagSet) {
+		fs.StringVar(&o.List, "guard-traces", "", "judge the guard items each trace covers, of a trace list TSV (\"path\", a trace JSON per row), \"-\" for standard input")
+		fs.IntVar(&o.MaxRuns, "max-runs", DefaultMaxRuns, "refuse a trace more than this many runs of the model perform, τ past its end included")
+	}, GuardRefusals())
+	if err != nil {
+		return nil, err
+	}
+	if o.List == "" {
+		return nil, errors.New("--guard-traces: no trace list given")
+	}
+	if o.MaxRuns <= 0 {
+		return nil, fmt.Errorf("--max-runs %d is not positive", o.MaxRuns)
+	}
+	return o, nil
+}

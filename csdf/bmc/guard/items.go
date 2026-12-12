@@ -12,9 +12,10 @@ import (
 // Conjunct takes Value and determines the guard under masking MC/DC
 // (guardtree.Decide).
 type Item struct {
-	Edge, Conjunct int
-	Leaf           string
-	Value          bool
+	Edge     int    `json:"edge"`
+	Conjunct int    `json:"conjunct"`
+	Leaf     string `json:"leaf"`
+	Value    bool   `json:"value"`
 }
 
 // Items are the guard items of edges, the truth structures of their
