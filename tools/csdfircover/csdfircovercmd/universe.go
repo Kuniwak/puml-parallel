@@ -59,8 +59,8 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
              so is one that is not an atom, such as an ∃, not asked of
              the glue and warned of on standard error. A
              leaf is covered true (false) when it is true (false) and
-             determines the guard (masking MC/DC); csdfircover traces does
-             not judge these items yet
+             determines the guard (masking MC/DC); csdfircover traces
+             judges these items with -model
 
 Without a glue there are no guard items; a glue that does not answer
 boundaries is refused with exit status 2.

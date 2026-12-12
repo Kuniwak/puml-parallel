@@ -9,6 +9,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/driver/guardjudge"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
@@ -22,6 +24,10 @@ type tracesOptions struct {
 	Diagram *core.Diagram
 	// Traces are the trace JSONs as read; they are parsed by the main function.
 	Traces []toolinput.FileInput
+	// Model is the command line of the built model judging the guard
+	// items, "" of none; MaxRuns bounds the runs of a trace it replays.
+	Model   string
+	MaxRuns int
 }
 
 // CommonOptions returns the parsed common options.
@@ -62,8 +68,22 @@ error, and so is a trace with no run. Neither fails the run: the exit status is 
 for the output feeds a selector and one odd trace should not stop the
 pipeline.
 
-The guard items csdfircover universe lists with a glue are not judged
-yet: no trace covers one here.
+With -model, the command line of a built model of the diagram (an
+emitted model's executable, docs/COMPILED_MODEL.md, Drivers), the guard
+items csdfircover universe lists with a glue are judged too: the model
+replays each trace (its guard judge, --guard-traces) and gives the value
+of each leaf of the guard of each edge out of each state a run reaches.
+An event's field is read as a literal of the model's glue: put?1 is the
+integer 1 and put?"1" the string "1", a name such as put?n any value. A
+run is one of the model, its clauses evaluated: the tau steps before
+each event, and also the runs going on by tau steps after the last
+event. A leaf true is covered only by the edge a run takes; a leaf false
+also by an edge out of a state the run reaches, taken or not. An item
+every run covers counts for the trace; one some runs cover, among them
+an item only a run going on past the last event covers, is warned of on
+standard error. More runs of a trace than -max-runs, which bound those
+going on too, end the command with exit status 2, saying so: no trace is
+judged in part. Without -model no trace covers a guard item.
 
 The diagram may be "-" for standard input; traces must be files. Too many
 traces for the command line can be listed in a TSV given by -traces, as
@@ -77,10 +97,16 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdfircover traces d.json t/*.json | csdfcoverselect -universe universe.jsonl
+  $ ./model/check --witness w | csdfircover traces -model ./model/check d.json -traces - \
+      | csdfcoverselect -universe universe.jsonl
 `)
 		}
 		var traceList string
 		toolinput.DeclareTraceListOption(flags, &traceList)
+		var model string
+		flags.StringVar(&model, "model", "", "judge the guard items by the built `model` of the diagram, a command line")
+		var maxRuns int
+		flags.IntVar(&maxRuns, "max-runs", cliflag.DefaultMaxRuns, "with -model, refuse a trace more than this many runs of the model perform, those going on past its end included")
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		if err := flags.Parse(args); err != nil {
@@ -97,6 +123,14 @@ Examples:
 			return &tracesOptions{Common: tools.CommonOptionsVersion}, nil
 		}
 
+		maxRunsGiven := false
+		flags.Visit(func(f *flag.Flag) { maxRunsGiven = maxRunsGiven || f.Name == "max-runs" })
+		if maxRunsGiven && model == "" {
+			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", errNoModel)
+		}
+		if maxRuns <= 0 {
+			return nil, fmt.Errorf("csdfircovercmd.parseTraces: -max-runs %d is not positive", maxRuns)
+		}
 		rest := flags.Args()
 		if len(rest) < 1 {
 			return nil, errors.New("csdfircovercmd.parseTraces: want a diagram")
@@ -113,7 +147,7 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
 		}
-		return &tracesOptions{Common: commonOpts, Diagram: d, Traces: inputs}, nil
+		return &tracesOptions{Common: commonOpts, Diagram: d, Traces: inputs, Model: model, MaxRuns: maxRuns}, nil
 	}
 }
 
@@ -127,6 +161,17 @@ func mainTraces() cli.MainFunc[*tracesOptions] {
 			return nil
 		}
 		items := ircover.New(opts.Diagram)
+		var guards map[string]guardjudge.Judged
+		if opts.Model != "" {
+			names := make([]string, len(opts.Traces))
+			for i, input := range opts.Traces {
+				names[i] = input.Name
+			}
+			var err error
+			if guards, err = judgeGuards(opts.Model, opts.MaxRuns, names, inout); err != nil {
+				return err
+			}
+		}
 		for _, input := range opts.Traces {
 			trace, err := tracechk.ReadTrace(input.Name, bytes.NewReader(input.Bytes))
 			if err != nil {
@@ -139,6 +184,13 @@ func mainTraces() cli.MainFunc[*tracesOptions] {
 			if j.NoRun {
 				fmt.Fprintf(inout.Stderr, "warning: %s: no run of the diagram performs the trace\n", trace.Name)
 				continue
+			}
+			if g, ok := guards[trace.Name]; ok {
+				if g.Runs == 0 {
+					fmt.Fprintf(inout.Stderr, "warning: %s: no run of the model performs the trace, its clauses evaluated, so it covers no guard item\n", trace.Name)
+				}
+				rows, partial := items.GuardRows(trace.Name, g.All, g.Some)
+				j.Rows, j.Partial = append(j.Rows, rows...), append(j.Partial, partial...)
 			}
 			for _, r := range j.Unmade {
 				fmt.Fprintf(inout.Stderr, "warning: %s: with every guard true, no stable state the diagram may be in after %d events refuses %s, so the refusal covers nothing\n", trace.Name, r.After, "`"+strings.Join(r.Events, "` `")+"`")
