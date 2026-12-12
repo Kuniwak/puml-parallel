@@ -77,7 +77,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 		"edge-2.json": traceJSON("a", "c"),
 		"edge-3.json": traceJSON("b", "d"),
 		"edge-4.json": traceJSON("a", "c", "✓"),
-		"edge-5.json": traceJSON("a", "c", "put?1!b"),
+		"edge-5.json": traceJSON("a", "c", `put?1!"b"`),
 		"end-s4.json": traceJSON("a", "c", "✓"),
 	}
 	allOrder := []string{"start.json", "edge-0.json", "edge-1.json", "edge-2.json", "edge-3.json", "edge-4.json", "edge-5.json", "end-s4.json"}

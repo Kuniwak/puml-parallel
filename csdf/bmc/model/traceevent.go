@@ -18,10 +18,10 @@ func (e Edge) IREvent() core.Event {
 }
 
 // TraceEvent is the event of the pair l, of the edges of its model, as a
-// trace writes it (core.FormatEvent), each value written as csdfirbmc
-// writes it: ✓ (lts.Tick) for ✓, "" for τ, an edge of the IR's channel
-// tau. A pair whose values are not one per field of its edge, or a value
-// an event cannot hold, is an error.
+// trace writes it (core.FormatEvent), each value a literal of the Go
+// glue (value.GoLiteral): ✓ (lts.Tick) for ✓, "" for τ, an edge of the IR's channel
+// tau. A pair whose values are not one per field of its edge, a value of
+// no literal, or one an event cannot hold, is an error.
 func TraceEvent(edges []Edge, l Labelled) (string, error) {
 	if l.Edge < 0 {
 		return lts.Tick, nil
@@ -35,7 +35,11 @@ func TraceEvent(edges []Edge, l Labelled) (string, error) {
 	}
 	texts := make([]string, len(l.Values))
 	for i, v := range l.Values {
-		texts[i] = value.PythonStr(v)
+		t, err := value.GoLiteral(v)
+		if err != nil {
+			return "", fmt.Errorf("the pair %q of the edge #%d (%s): %w", l.Event, l.Edge, e.Label(), err)
+		}
+		texts[i] = t
 	}
 	return core.FormatEvent(e, texts)
 }

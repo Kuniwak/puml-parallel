@@ -1872,8 +1872,11 @@ IR, `end-S.json` for the end at the state S and `guard-E-C-P-V.json` for
 each guard item, and prints their paths as a
 TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
 An event is written as `csdftracechk` reads it, `channel?v!w`, with the
-value of each field; a value an event cannot hold, holding `?` or `!`, is
-refused with exit status 2. An edge no explored state takes and a `tau`
+value of each field as a literal of the Go glue: `put?1!"b"`, a string
+quoted, a tuple, a set and a map by `Tup`, `SetOf` and `Dict`, null `None`
+(docs/GO_GLUE.md, Literals and constructors). A value an event cannot
+hold, holding `?` or `!`, or of no such literal, a record or an instance,
+is refused with exit status 2. An edge no explored state takes and a `tau`
 edge neither a visible event nor `✓` follows are warned of on stderr, the
 exit status still 0, and so is a guard item no witness covers.
 
