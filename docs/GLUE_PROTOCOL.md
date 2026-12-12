@@ -990,9 +990,15 @@ tool and no other glue knows of them.
 requests of any page that reaches it, with the user's DEFS; whom it
 answers is the bridge's authentication and CORS settings.
 
-csdfbridge-http also relays the model protocol of a built model
-(docs/MODEL.md, The model protocol), so a model is hosted where the
-user chooses as a glue is.
+csdfbridge-http relays only the glue protocol, never the model
+protocol (docs/MODEL.md, The model protocol). A model over HTTP is a
+driver's choice of its own interface (docs/DRIVERS.md, What a driver
+is).
+
+Rationale. Maintainability and the Unix philosophy (CONTRIBUTING.md):
+a model reached over HTTP is solved by combining what exists, a driver
+whose interface is HTTP, so the bridge stays a relay of one protocol
+and carries no second one.
 
 ### Migration
 
