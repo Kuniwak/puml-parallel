@@ -217,8 +217,9 @@ error.
 Errors
 ------
 
-A part fails with an error. Three kinds are told apart, by every binding
-and by the model protocol:
+A part fails with an error of one of four kinds, told apart by every
+binding and by the model protocol, which names the kind as the `code` of
+its answer. This list is the one list of the codes:
 
 - **cancelled**: the caller gave up the request (the protocol's
   `cancel`, a signal): the part stops and answers no result;
@@ -226,9 +227,8 @@ and by the model protocol:
   enumerate, as a proof model's of an infinite type or of a set given by
   a predicate;
 - **precondition**: a breach of a next-state function's precondition
-  (Preconditions).
-
-Any other failure is an error of its message.
+  (Preconditions);
+- **failed**: any other failure, described by its message alone.
 
 ### Preconditions
 
@@ -283,13 +283,13 @@ the others, so the model is given no source missing.
 A request that fails is answered
 
 ```
-{"id": N, "error": MESSAGE}
+{"id": N, "error": MESSAGE, "code": "failed"}
 {"id": N, "error": MESSAGE, "code": "unbounded"}
 {"id": N, "error": "cancelled", "code": "cancelled"}
 {"id": N, "error": MESSAGE, "code": "precondition", "edge": INDEX, "hint": HINT, "key": KEY, "state": STATE}
 ```
 
-by the kind of its error (Errors). Each request runs until it is
+its `code` the kind of its error (Errors). Each request runs until it is
 answered or `cancel` names it.
 
 **A remote model.** Each binding provides a model whose parts are asked
