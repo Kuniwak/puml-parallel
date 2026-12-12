@@ -17,7 +17,7 @@ import (
 )
 
 // Options are the guard judge's, with no default: the bound of the runs
-// of a trace, positive.
+// of each prefix of a trace, positive (guard.Replay).
 type Options struct {
 	MaxRuns int
 }
@@ -33,7 +33,7 @@ type Judged struct {
 	Some  []guard.Item `json:"some"`
 }
 
-// Run replays each of traces over m, within o.MaxRuns runs each, and
+// Run replays each of traces over m, within o.MaxRuns runs of each prefix, and
 // prints a JSON line per trace in order (Judged). A trace of more runs is
 // an error naming it, wrapping guard.ErrTooManyRuns, and so is one of an
 // event the Go glue cannot read; it refuses a bound not positive.

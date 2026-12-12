@@ -199,8 +199,8 @@ func ParseWitness(args []string, stderr io.Writer) (*WitnessOptions, error) {
 	return o, nil
 }
 
-// DefaultMaxRuns is the bound of the runs of a trace the guard judge
-// replays when --max-runs is not given.
+// DefaultMaxRuns is the bound of the runs of each prefix of a trace the
+// guard judge replays when --max-runs is not given.
 const DefaultMaxRuns = 1000
 
 // guardJudge is the guard judge as a refusal names it.
@@ -215,8 +215,8 @@ func GuardRefusals() []Refusal {
 }
 
 // GuardOptions are the guard judge's: the trace list --guard-traces gives,
-// "-" for standard input, and the bound of the runs of a trace,
-// --max-runs.
+// "-" for standard input, and the bound of the runs of each prefix of a
+// trace, --max-runs.
 type GuardOptions struct {
 	List    string
 	MaxRuns int
@@ -227,7 +227,7 @@ func ParseGuard(args []string, stderr io.Writer) (*GuardOptions, error) {
 	o := &GuardOptions{}
 	err := parse(guardJudge, args, stderr, func(fs *flag.FlagSet) {
 		fs.StringVar(&o.List, "guard-traces", "", "judge the guard items each trace covers, of a trace list TSV (\"path\", a trace JSON per row), \"-\" for standard input")
-		fs.IntVar(&o.MaxRuns, "max-runs", DefaultMaxRuns, "refuse a trace more than this many runs of the model perform, τ past its end included")
+		fs.IntVar(&o.MaxRuns, "max-runs", DefaultMaxRuns, "refuse a trace any prefix of which more than this many runs of the model perform, the whole trace with the runs going on by τ past its end")
 	}, GuardRefusals())
 	if err != nil {
 		return nil, err

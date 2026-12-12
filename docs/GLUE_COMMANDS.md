@@ -1066,8 +1066,11 @@ How today's Go code meets this:
   going on by τ past the trace's last event counting toward `some` alone.
   It reads an event's field as a literal of the Go glue
   (`value.ParseGoLiteral`), a name as any value, and compares values by
-  `value.Equal`. More runs of a trace than `--max-runs` (default 1000)
-  are refused with exit 2, naming the trace, never judged in part. It
+  `value.Equal`. `--max-runs` (default 1000) bounds the runs of every
+  prefix of a trace: a trace more runs of whose first k events, for any
+  k, or of the whole of which with those going on past its end, the
+  model performs is refused with exit 2, naming the trace, never judged
+  in part; the intermediate runs are what can grow. It
   takes none of csdfirbmc's options, `--max-states` and `--jobs`
   included: it explores no state space.
 

@@ -25,7 +25,7 @@ type tracesOptions struct {
 	// Traces are the trace JSONs as read; they are parsed by the main function.
 	Traces []toolinput.FileInput
 	// Model is the command line of the built model judging the guard
-	// items, "" of none; MaxRuns bounds the runs of a trace it replays.
+	// items, "" of none; MaxRuns bounds the runs of each prefix of a trace it replays.
 	Model   string
 	MaxRuns int
 }
@@ -81,9 +81,11 @@ event. A leaf true is covered only by the edge a run takes; a leaf false
 also by an edge out of a state the run reaches, taken or not. An item
 every run covers counts for the trace; one some runs cover, among them
 an item only a run going on past the last event covers, is warned of on
-standard error. More runs of a trace than -max-runs, which bound those
-going on too, end the command with exit status 2, saying so: no trace is
-judged in part. Without -model no trace covers a guard item.
+standard error. -max-runs bounds the runs of every prefix of a trace:
+more runs performing its first k events, for any k, or more runs of the
+whole trace with those going on past its end, end the command with exit
+status 2, saying so: no trace is judged in part. The model refuses a
+bound not positive. Without -model no trace covers a guard item.
 
 The diagram may be "-" for standard input; traces must be files. Too many
 traces for the command line can be listed in a TSV given by -traces, as
@@ -106,7 +108,7 @@ Examples:
 		var model string
 		flags.StringVar(&model, "model", "", "judge the guard items by the built `model` of the diagram, a command line")
 		var maxRuns int
-		flags.IntVar(&maxRuns, "max-runs", cliflag.DefaultMaxRuns, "with -model, refuse a trace more than this many runs of the model perform, those going on past its end included")
+		flags.IntVar(&maxRuns, "max-runs", cliflag.DefaultMaxRuns, "with -model, refuse a trace any prefix of which more than this many runs of the model perform, the whole trace with the runs going on past its end")
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		if err := flags.Parse(args); err != nil {
@@ -127,9 +129,6 @@ Examples:
 		flags.Visit(func(f *flag.Flag) { maxRunsGiven = maxRunsGiven || f.Name == "max-runs" })
 		if maxRunsGiven && model == "" {
 			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", errNoModel)
-		}
-		if maxRuns <= 0 {
-			return nil, fmt.Errorf("csdfircovercmd.parseTraces: -max-runs %d is not positive", maxRuns)
 		}
 		rest := flags.Args()
 		if len(rest) < 1 {

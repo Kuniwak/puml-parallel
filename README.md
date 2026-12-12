@@ -1846,9 +1846,11 @@ edge out of a state a run reaches, taken or not, for each tuple of the
 values its event may receive. An item every run covers counts for the
 trace; one only some runs cover, among them one only a run going on past
 the last event covers, is warned of on stderr, and so is a trace no run of
-the model performs. A trace of more runs than `-max-runs` (default 1000),
-which counts those going on too, ends `traces` with exit status 2 saying
-so, never judging a trace in part: raise the bound.
+the model performs. `-max-runs` (default 1000) bounds the runs of every
+prefix of a trace: more runs performing its first k events, for any k, or
+more runs of the whole trace with those going on past its end, end
+`traces` with exit status 2 saying so, never judging a trace in part:
+raise the bound.
 
 ```console
 $ csdfpromote -format json d.puml > d.json
