@@ -33,7 +33,7 @@ func (g *Glue) emit(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
-	files, err := proofmodel.Emit(d, c, string(g.prover), slices.Collect(maps.Keys(g.files)))
+	files, err := proofmodel.Emit(d, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files)))
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}

@@ -8,9 +8,9 @@ import (
 )
 
 func TestLibraryIsTheBaseTheoryAndTheModelOfEachProver(t *testing.T) {
-	tests := map[string][]string{
-		"isabelle": {"Csdf_Model.thy", "Csdf_Value.thy"},
-		"lean":     {"CsdfModel.lean", "CsdfValue.lean"},
+	tests := map[proofmodel.Prover][]string{
+		proofmodel.ProverIsabelle: {"Csdf_Model.thy", "Csdf_Value.thy"},
+		proofmodel.ProverLean:     {"CsdfModel.lean", "CsdfValue.lean"},
 	}
 	for prover, want := range tests {
 		t.Run(string(prover), func(t *testing.T) {
