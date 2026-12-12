@@ -180,34 +180,47 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	if o.Line == "" {
 		return f(Prover{Define: target.NoDefinitions, Lift: coreio.NoLift})
 	}
-	c, err := toolglue.StartGlue(toolglue.GlueOptions{Line: o.Line, LineFlag: "-prover"}, inout)
+	c, defs, lift, err := startProofGlue(o.Line, string(t), "the target", inout)
 	if err != nil {
-		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-	}
-	if err := c.RequireServices("proof"); err != nil {
-		return &tools.ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the service of define", err), c.Close()).Error()}
-	}
-	if err := c.RequireLanguage(string(t)); err != nil {
-		return &tools.ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the target", err), c.Close()).Error()}
-	}
-	defs, err := c.Defs()
-	if err != nil {
-		err = fmt.Errorf("defs is a request every proof glue has to answer (docs/GLUE_COMMANDS.md, Proof definitions); the %s glue did not: %w", c.Language(), err)
-		return &tools.ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
-	}
-	lift := coreio.NoLift
-	if c.Provides("rendering") {
-		r, err := c.Rendering()
-		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
-		}
-		lift = rendering.LiftWith(r)
+		return err
 	}
 	err = f(Prover{Define: target.Ask{Define: c.Define, AskDefs: func() (map[string]string, error) { return defs, nil }}, Lift: lift})
 	if rerr := (*rendering.Error)(nil); errors.As(err, &rerr) {
 		err = &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	return errors.Join(err, c.Close())
+}
+
+// startProofGlue starts the proof glue of the command line line, of the
+// language lang, the language of what (in the errors), asking it for its
+// DEFS and, when it provides rendering, how it lifts a marker. A glue that
+// cannot start, that does not provide proof, that reads another language
+// or that does not answer defs is refused with exit status 2, stopped.
+func startProofGlue(line, lang, what string, inout *cli.ProcInout) (*protocol.Client, map[string]string, coreio.Lift, error) {
+	c, err := toolglue.StartGlue(toolglue.GlueOptions{Line: line, LineFlag: "-prover"}, inout)
+	if err != nil {
+		return nil, nil, nil, &tools.ExitStatusError{Status: 2, Message: err.Error()}
+	}
+	if err := c.RequireServices("proof"); err != nil {
+		return nil, nil, nil, &tools.ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the service of define", err), c.Close()).Error()}
+	}
+	if err := c.RequireLanguage(lang); err != nil {
+		return nil, nil, nil, &tools.ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, %s", err, what), c.Close()).Error()}
+	}
+	defs, err := c.Defs()
+	if err != nil {
+		err = fmt.Errorf("defs is a request every proof glue has to answer (docs/GLUE_COMMANDS.md, Proof definitions); the %s glue did not: %w", c.Language(), err)
+		return nil, nil, nil, &tools.ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
+	}
+	lift := coreio.NoLift
+	if c.Provides("rendering") {
+		r, err := c.Rendering()
+		if err != nil {
+			return nil, nil, nil, &tools.ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
+		}
+		lift = rendering.LiftWith(r)
+	}
+	return c, defs, lift, nil
 }
 
 // LiftOr is how an obligation tool writing to t reads markers: those of a
