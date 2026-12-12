@@ -2775,7 +2775,7 @@ pickle, which runs code as it is read: take up only those you wrote.
 
 The emitted model's driver writes a dump in MessagePack, which runs no
 code when read and is the same in every language
-(docs/drivers/bmc.md, Dumps and resumption); csdfirbmc's checkpoint
+(docs/drivers/bmc.md, Further: Dumps and resumption); csdfirbmc's checkpoint
 becomes that dump when Python's `emit` is compiled.
 
 SIGINT (^C) or SIGTERM stops a walk, breadth-first or random, in the

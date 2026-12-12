@@ -13,10 +13,25 @@ Interface
 |---|---|---|---|---|
 | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout, in order (Formats) | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
 
-`csdfircover traces -model CMD` starts it. It reads core, `edges` and
-`leaves` (docs/MODEL.md, The parts), and refuses a model whose `leaves`
-is none. It explores no state space, so it takes none of csdfirbmc's
-options, `--max-states` and `--jobs` included.
+`csdfircover traces -model CMD` starts it.
+
+
+Parts of the model it reads
+---------------------------
+
+Core, `edges` and `leaves` (docs/MODEL.md, The parts). It refuses a
+model whose `leaves` is none.
+
+
+Options and refusals
+--------------------
+
+It takes `--guard-traces LIST` (`-` for standard input) and `--max-runs
+N` (default 1000). It explores no state space, so it takes none of
+csdfirbmc's options, `--max-states` and `--jobs` included, refusing each
+with exit 2 as the option of another driver. A trace exceeding
+`--max-runs` is refused with exit 2, naming the trace, never judged in
+part.
 
 
 Formats
@@ -34,6 +49,10 @@ prefix of a trace and of the whole trace with the runs going on past its
 end; a trace exceeding it is refused with exit 2, naming the trace,
 never judged in part.
 
-Rationale. It is asked of many traces, so it runs over one batch on its
+
+Rationale
+---------
+
+It is asked of many traces, so it runs over one batch on its
 standard streams; a Unix domain socket would keep its process, and so
 its caches, across batches, and may be added on a shown need.

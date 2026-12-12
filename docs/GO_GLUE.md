@@ -860,7 +860,7 @@ refused. It answers:
   (csdf/bmc/conformance). `csdfiremit -evaluator 'go=csdfglue-go DEFS.go'
   -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
   The bounded model checker is to take `--checkpoint`,
-  `--checkpoint-every` and `--resume` (docs/drivers/bmc.md, Dumps and
+  `--checkpoint-every` and `--resume` (docs/drivers/bmc.md, Further: Dumps and
   resumption); csdfglue-go takes `--convention`, printing
   `csdf-defs.go`.
 

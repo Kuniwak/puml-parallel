@@ -99,9 +99,17 @@ Options and refusals
 Formats
 -------
 
+Further: TOPIC
+--------------
+
 Rationale
 ---------
 ```
+
+Every section but Further is required; one that has nothing to say says
+so ("None."). A Further section, as many as needed, each named by its
+topic, holds what fits no other section, such as a dump's format and
+resumption; it comes after Formats and before Rationale.
 
 | Driver | Record |
 |---|---|
@@ -200,7 +208,8 @@ other. One claiming the bounded model checker's interface
 
 What each language has of these libraries is in Appendix A. For
 Isabelle, the model is exported to SML, run by Poly/ML or MLton and read
-as a remote model (docs/drivers/difftest.md, An Isabelle proof model); a
+as a remote model (docs/drivers/difftest.md, Further: An Isabelle
+proof model); a
 driver in SML, catching signals by Poly/ML's `Signal.signal`, stays
 possible.
 

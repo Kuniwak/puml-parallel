@@ -10,7 +10,7 @@ csdfglue-python has no `emit` yet: its emit, its binding `csdfbmc.model`
 (docs/MODEL.md, Language bindings, Python) and its drivers are planned
 (#515, 6.1). Until then csdfirbmc walks a Python diagram over the
 protocol, and its checkpoint is a pickle, replaced by the dump
-(docs/drivers/bmc.md, Dumps and resumption).
+(docs/drivers/bmc.md, Further: Dumps and resumption).
 
 **TypeValues.** The name the generator puts in the scope of the
 definitions and the atoms is `type_values("T")`. A Python glue's

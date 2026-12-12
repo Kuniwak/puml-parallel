@@ -14,19 +14,23 @@ Interface
 |---|---|---|---|---|
 | main, standard streams | csdfirbmc's options of the exploration (`--max-states`, `--jobs`, ...) | csdfirbmc's JSON report on stdout | 0 nothing found, 1 a deadlock or a broken invariant, 2 could not explore | the conformance suite: a report expected per case |
 
+
+Parts of the model it reads
+---------------------------
+
 It reads every part of core and checked (docs/MODEL.md), `edges` for a
 finding's source line and `--stats`, `removed` for the report,
 `independent` for `--por`, `symmetric` for `--symmetry`, `counting` for
 `--stats`, and `identity` for a dump.
 
 
-Options
--------
+Options and refusals
+--------------------
 
 It takes `--max-states` and `--jobs`, with csdfirbmc's defaults
 (`--jobs` 1, `--max-states` csdfirbmc's), and `--por`, `--symmetry`,
 `--stats`, and, planned (#515, 2.1), `--checkpoint`,
-`--checkpoint-every` and `--resume` (Dumps and resumption).
+`--checkpoint-every` and `--resume` (Further: Dumps and resumption).
 
 It refuses with exit 2, never exploring, an option it does not take: one
 it does not support yet, one it does not plan to take, or the option of
@@ -57,8 +61,16 @@ the exploration with exit 2, naming the edge's line, the hint, the key
 and the state, with the trace to the state.
 
 
-Dumps and resumption
---------------------
+Formats
+-------
+
+Its report is csdfirbmc's JSON report, on standard output, and its exit
+status csdfirbmc's. A dump is MessagePack (Further: Dumps and
+resumption).
+
+
+Further: Dumps and resumption
+-----------------------------
 
 It takes csdfirbmc's `--checkpoint FILE`, `--checkpoint-every SECONDS`
 (60 by default) and `--resume FILE`, meaning what they mean to csdfirbmc.
@@ -155,18 +167,25 @@ The conformance suite gains, per language:
 | a dump taken up by a model of another identity, another language's among them | exit 2, naming the identity |
 | a model just in time taken up with `--forget-answers` | the oracle asked again of every key |
 
-Rationale. Consistency: the options and their meaning are csdfirbmc's,
-and the encoding is the same in every language. A dump names its model,
-so it is never taken up by another. Maintainability: the driver writes
-the annex unread, so a just-in-time model's answers need nothing of the
-driver; the bound is not recorded as a property of the walk, so a user
-extends a walk without starting again.
 
-
-Lint
-----
+Further: Lint
+-------------
 
 A lint of the state space reads core and does not explore: the product
 of the sizes of the values of the variables' types bounds the states. A
 lint that explores is a driver of a traversal, a visitor and a folder
 (docs/DRIVERS.md, Traversal, visitors and folders), as this one is.
+
+
+Rationale
+---------
+
+Consistency: the options, their meaning and the report are csdfirbmc's,
+so a user moves between csdfirbmc and a model's checker without
+relearning, and a driver of any language claiming the interface is held
+to it by the conformance suite. Consistency: the options and their meaning are csdfirbmc's,
+and the encoding is the same in every language. A dump names its model,
+so it is never taken up by another. Maintainability: the driver writes
+the annex unread, so a just-in-time model's answers need nothing of the
+driver; the bound is not recorded as a property of the walk, so a user
+extends a walk without starting again.

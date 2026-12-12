@@ -17,8 +17,44 @@ Interface
 | main, standard streams | `--proof CMD`, the command line of the proof model; `--max-states`, `--jobs` | the first state where the models differ, with the transitions only one has and the trace to it | to be decided with its implementation (#515, 5.2) | none yet |
 
 
-The comparison
---------------
+Parts of the model it reads
+---------------------------
+
+Of both models: core, and `broken`. Of the proof model, read as a
+remote model: `inputs` and `values`, each of which may answer
+`unbounded`.
+
+
+Options and refusals
+--------------------
+
+It takes `--proof CMD`, required, `--max-states` and `--jobs`, and
+refuses every other option with exit 2. It refuses a diagram whose
+states or events hold a value with no constructor of `val` (Formats),
+naming the value's type.
+
+
+Formats
+-------
+
+Values cross by the mapping of docs/GLUE_CAPABILITIES.md, Differential
+test, one to one onto the constructors of the skeleton's `val`: an
+integer to `ValInt`, a truth value to `ValBool`, a float to `ValFloat`
+(its sign, odd significand and exponent canonical), a string to
+`ValString`, a tuple to `ValArray`, a map of string keys to `ValDict`
+(its keys sorted, each once). A set, an instance and a map of keys other
+than strings have no constructor: the differential test refuses a
+diagram whose states or events hold one, naming the value's type.
+
+A precondition error is a failure of the model breaching it.
+
+Its output is the first state where (a) or (b) fails (Further: The
+comparison), with the transitions only one model has and the trace to
+it.
+
+
+Further: The comparison
+-----------------------
 
 The program model samples and the proof model does not. The driver
 explores the states the program model reaches breadth first, with the
@@ -54,20 +90,9 @@ transitioner. An edge whose channel or choice fell back is so checked
 within the samples, which (a) already implies, the rest left to the
 proof; every other edge is checked as written.
 
-Values cross by the mapping of docs/GLUE_CAPABILITIES.md, Differential
-test, one to one onto the constructors of the skeleton's `val`: an
-integer to `ValInt`, a truth value to `ValBool`, a float to `ValFloat`
-(its sign, odd significand and exponent canonical), a string to
-`ValString`, a tuple to `ValArray`, a map of string keys to `ValDict`
-(its keys sorted, each once). A set, an instance and a map of keys other
-than strings have no constructor: the differential test refuses a
-diagram whose states or events hold one, naming the value's type.
 
-A precondition error is a failure of the model breaching it.
-
-
-An Isabelle proof model
------------------------
+Further: An Isabelle proof model
+--------------------------------
 
 Isabelle's `export_code` exports `fun`, `primrec` and `datatype` over
 executable types; it does not export, without further code equations or
@@ -83,6 +108,14 @@ for a model's process. A main of SML around the exported code answers
 the model protocol. Whether a skeleton and DEFS of today export so is to
 be shown first on one small diagram (#515, 5.1).
 
-Once the differential test compares models, no tool asks a glue to
-evaluate one clause at a time over the protocol
+
+Rationale
+---------
+
+Consistency: the two models are read through the one model protocol,
+so the proof model is a model as any other. A proof model need not
+sample, so (b) checks the program model's steps against all the proof
+model admits, falling back to the sample only one channel or edge at a
+time. Maintainability: once the differential test compares models, no
+tool asks a glue to evaluate one clause at a time over the protocol
 (docs/GLUE_PROTOCOL.md, Emitted models).
