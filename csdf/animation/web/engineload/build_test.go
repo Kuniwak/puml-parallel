@@ -221,10 +221,15 @@ func TestExecGoRunsGoInItsEnvironment(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("no go command on the PATH")
 	}
-	// GOTELEMETRY=off: a go with telemetry on starts a child that writes
-	// under HOME after go has returned, racing the removal of the temporary
-	// HOME at cleanup.
-	g := ExecGo([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir(), "GOFLAGS=-mod=mod", "GOTELEMETRY=off"})
+	g := ExecGo([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir(), "GOFLAGS=-mod=mod"})
+	// A go with telemetry on (local, by default) starts a sidecar child that
+	// writes under HOME after go has returned, racing the removal of the
+	// temporary HOME at cleanup (#641). The mode is read from a file under
+	// os.UserConfigDir, not from GOTELEMETRY; "go telemetry off" writes that
+	// file and starts no child itself.
+	if _, err := g(t.TempDir(), nil, "telemetry", "off"); err != nil {
+		t.Fatal(err)
+	}
 
 	// Execute
 	out, err := g(t.TempDir(), []string{"GOWORK=off"}, "env", "GOFLAGS")

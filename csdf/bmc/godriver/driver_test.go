@@ -15,7 +15,7 @@ import (
 
 func run(t *testing.T, args []string, m model.Model) (int, string, string) {
 	var stdout, stderr bytes.Buffer
-	status := Main(t.Context(), args, &stdout, &stderr, m)
+	status := Main(t.Context(), args, strings.NewReader(""), &stdout, &stderr, m)
 	return status, stdout.String(), stderr.String()
 }
 
@@ -40,11 +40,11 @@ func TestMainSelectsTheWitnessSearchByWitnessInAnyFormBeforeTheEndOfTheOptions(t
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := givesWitness(tc.args)
+			got := gives(tc.args, "witness")
 
 			// Verify
 			if got != tc.want {
-				t.Errorf("givesWitness(%q) = %t, want %t", tc.args, got, tc.want)
+				t.Errorf("gives(%q, \"witness\") = %t, want %t", tc.args, got, tc.want)
 			}
 		})
 	}

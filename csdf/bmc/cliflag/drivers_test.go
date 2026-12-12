@@ -1,6 +1,7 @@
 package cliflag
 
 import (
+	"io"
 	"os"
 	"regexp"
 	"slices"
@@ -38,6 +39,7 @@ func TestEveryOptionOfCsdfirbmcIsTakenOrRefusedByNameByEachDriver(t *testing.T) 
 	}{
 		"the bounded model checker": {taken: []string{"max-states", "jobs", "json", "por", "symmetry", "stats"}, refusals: CheckRefusals()},
 		"the witness search":        {taken: []string{"max-states", "jobs"}, refusals: WitnessRefusals()},
+		"the guard judge":           {refusals: GuardRefusals()},
 	}
 	for name, d := range drivers {
 		t.Run(name, func(t *testing.T) {
@@ -55,5 +57,30 @@ func TestEveryOptionOfCsdfirbmcIsTakenOrRefusedByNameByEachDriver(t *testing.T) 
 				t.Errorf("csdfirbmc's options %q are both or neither taken and refused; want one of them", got)
 			}
 		})
+	}
+}
+
+func TestParseGuardTakesTheTraceListAndTheBoundOfTheRuns(t *testing.T) {
+	// Execute
+	got, err := ParseGuard([]string{"--guard-traces", "-", "--max-runs", "7"}, os.Stderr)
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *got != (GuardOptions{List: "-", MaxRuns: 7}) {
+		t.Errorf("ParseGuard = %+v", *got)
+	}
+}
+
+func TestParseGuardRefusesABoundNotPositiveAndAnOptionOfAnotherDriver(t *testing.T) {
+	for _, args := range [][]string{
+		{"--guard-traces", "-", "--max-runs", "0"},
+		{"--guard-traces", "-", "--max-states", "3"},
+		{"--guard-traces", ""},
+	} {
+		if _, err := ParseGuard(args, io.Discard); err == nil {
+			t.Errorf("ParseGuard(%q): want an error", args)
+		}
 	}
 }

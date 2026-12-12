@@ -1005,7 +1005,8 @@ know.
 
 A driver whose interface is a main takes options of its own, apart from
 the model: `--max-states` of the breadth-first driver, `--witness DIR`
-of the witness search. It refuses with exit 2 an option it does not know, as its language's
+of the witness search, `--guard-traces LIST` and `--max-runs` of the
+guard judge. It refuses with exit 2 an option it does not know, as its language's
 parser of options does, and refuses each option of csdfirbmc it does
 not take naming it, saying that it does not support it yet (one step 7
 adds), that it does not plan to take it, or that it is the option of another driver. The Go drivers
@@ -1049,8 +1050,9 @@ language's package registry. The conformance suite holds of every
 bounded model checker, the driver printing csdfirbmc's report; the cases
 of the other interfaces are those the table above names.
 
-Two Go drivers are provided: the breadth-first bounded model checker
-(csdf/bmc/godriver) and the witness search. A random walk, taking
+Three Go drivers are provided: the breadth-first bounded model checker
+(csdf/bmc/godriver), the witness search, and the guard judge, which
+`csdfircover traces -model CMD` starts. A random walk, taking
 `--random-walk`, `--walks`, `--max-depth`, `--seed` and `--weight-tsv`,
 is a driver of its own, added only on a shown need; csdfirbmc keeps it,
 `csdfirbmc go` walks no more, and the breadth-first driver refuses those
@@ -1093,8 +1095,9 @@ How today's Go code meets this:
   states at once from as many goroutines, folds the answers one at a
   time in the order met, and expands every state it added, also when `--max-states`
   stops it.
-- csdf/bmc/godriver: `Main` selects the witness search when the
-  arguments give `--witness`, the bounded model checker otherwise. Each
+- csdf/bmc/godriver: `Main` selects the guard judge when the arguments
+  give `--guard-traces`, the witness search when they give `--witness`,
+  the bounded model checker otherwise. Each
   driver has its own list of csdfirbmc's options it refuses, the message
   telling an option not supported yet from one not planned and from the
   option of another driver.
@@ -1107,6 +1110,22 @@ How today's Go code meets this:
   messages (docs/COMPILED_MODEL.md, Drivers); neither exists yet.
 - csdf/bmc/witness is the witness search: its visitor answers the edges
   a state takes and its folder the first trace to each edge and end.
+- csdf/bmc/driver/guardjudge is the guard judge, explored by no
+  traversal: it reads the traces of a trace list, `--guard-traces LIST`
+  (`-` for standard input), replays each over the model (csdf/bmc/guard,
+  `Replay`), and prints a JSON line per trace in order,
+  `{"trace", "runs", "all", "some"}`, each item `{"edge", "conjunct",
+  "leaf", "value"}`: those every run covers and those only some do, a run
+  going on by τ past the trace's last event counting toward `some` alone.
+  It reads an event's field as a literal of the Go glue
+  (`value.ParseGoLiteral`), a name as any value, and compares values by
+  `value.Equal`. `--max-runs` (default 1000) bounds the runs of every
+  prefix of a trace: a trace more runs of whose first k events, for any
+  k, or of the whole of which with those going on past its end, the
+  model performs is refused with exit 2, naming the trace, never judged
+  in part; the intermediate runs are what can grow. It
+  takes none of csdfirbmc's options, `--max-states` and `--jobs`
+  included: it explores no state space.
 
 ### Web pages
 

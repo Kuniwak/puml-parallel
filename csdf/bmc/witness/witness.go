@@ -11,10 +11,8 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/guard"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 )
@@ -79,7 +77,7 @@ func Search(ctx context.Context, m model.Model, maxStates, jobs int) (*Witnesses
 	x := &search{ctx: ctx, m: m, max: maxStates, jobs: jobs, edges: edges,
 		found: Witnesses{Edges: make([]*tracechk.Trace, len(edges)), Ends: map[string]tracechk.Trace{}, Guards: map[GuardItem]*tracechk.Trace{}}}
 	if m.Leaves() != nil {
-		x.found.GuardItems = guardItems(edges)
+		x.found.GuardItems = guard.Items(edges)
 	}
 	initial, err := m.Initial(ctx)
 	if err != nil {
@@ -153,10 +151,7 @@ func (x *search) visitPairs(s model.State, ls []model.Labelled) (visited, error)
 
 // take is the pair l as the search sees it.
 func (x *search) take(l model.Labelled) (take, error) {
-	if l.Edge < 0 {
-		return take{Labelled: l, event: lts.Tick}, nil
-	}
-	event, err := x.event(l)
+	event, err := model.TraceEvent(x.edges, l)
 	return take{Labelled: l, event: event}, err
 }
 
@@ -339,37 +334,10 @@ func (x *search) trace(hops []hop) tracechk.Trace {
 	return out
 }
 
-// eventOf is the event of e as the IR writes it.
-func eventOf(e model.Edge) core.Event {
-	fields := make([]core.Field, len(e.Fields))
-	for i, f := range e.Fields {
-		fields[i] = core.Field{Name: f.Name, Send: f.Send}
-	}
-	return core.Event{Channel: e.Channel, Fields: fields}
-}
-
-// event is l's event as csdftracechk reads it (core.FormatEvent), each
-// value written as csdfirbmc writes it, "" for τ: an edge of the IR's
-// channel tau.
-func (x *search) event(l model.Labelled) (string, error) {
-	e := eventOf(x.edges[l.Edge])
-	if e.Channel == core.Tau {
-		return "", nil
-	}
-	if len(l.Values) != len(e.Fields) {
-		return "", fmt.Errorf("the pair %q of the edge #%d (%s) gives %d values for %d fields", l.Event, l.Edge, e.Label(), len(l.Values), len(e.Fields))
-	}
-	texts := make([]string, len(l.Values))
-	for i, v := range l.Values {
-		texts[i] = value.PythonStr(v)
-	}
-	return core.FormatEvent(e, texts)
-}
-
 // Write writes w under dir, a trace JSON each (tracechk.WriteJSON):
 // start.json, the empty trace, edge-I.json for the edge I, end-S.json for
 // the end at S and guard-E-C-P-V.json for each guard item
-// (GuardItem.file); it lists their paths on stdout as a trace list TSV
+// (fileOf); it lists their paths on stdout as a trace list TSV
 // (tracechk.WriteTraceListTSV).
 func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	type file struct {
@@ -387,7 +355,7 @@ func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	}
 	for _, g := range w.GuardItems {
 		if t := w.Guards[g]; t != nil {
-			files = append(files, file{g.file(), *t})
+			files = append(files, file{fileOf(g), *t})
 		}
 	}
 	tw := tracedir.NewWriter(dir, stdout)
@@ -413,13 +381,13 @@ func (w *Witnesses) Warnings(edges []model.Edge, maxStates int) []string {
 	for i, t := range w.Edges {
 		switch {
 		case slices.Contains(w.Silent, i):
-			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness: neither a visible event nor ✓ follows it among the states explored%s", i, eventOf(edges[i]).Label(), reason))
+			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness: neither a visible event nor ✓ follows it among the states explored%s", i, edges[i].IREvent().Label(), reason))
 		case t == nil:
-			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness among the states explored%s", i, eventOf(edges[i]).Label(), reason))
+			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness among the states explored%s", i, edges[i].IREvent().Label(), reason))
 		}
 	}
 	for _, g := range w.GuardItems {
-		item := fmt.Sprintf("the guard item of edge #%d (%s), conjunct %d, %s %t", g.Edge, eventOf(edges[g.Edge]).Label(), g.Conjunct, g.Leaf, g.Value)
+		item := fmt.Sprintf("the guard item of edge #%d (%s), conjunct %d, %s %t", g.Edge, edges[g.Edge].IREvent().Label(), g.Conjunct, g.Leaf, g.Value)
 		switch {
 		case slices.Contains(w.SilentGuards, g):
 			out = append(out, fmt.Sprintf("warning: %s has no witness: neither a visible event nor ✓ follows it among the states explored%s", item, reason))

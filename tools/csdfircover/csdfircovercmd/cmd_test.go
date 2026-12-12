@@ -113,6 +113,32 @@ warning: testdata/refused.json: some runs of the trace cover refusal "B refuses 
 			wantExit:  1,
 			wantUsage: "flag provided but not defined: -match\n",
 		},
+		"traces -model judges the guard items each trace covers by the model's guard judge, and warns of those some runs cover": {
+			args: []string{"traces", "-model", "sh testdata/guardmodel.sh", "-max-runs", "7", "testdata/forked.json", "testdata/pp.json"},
+			wantStdout: `{"candidate":"testdata/pp.json","criterion":"edge","item":"A --> C : p (forked.puml:L7)"}
+{"candidate":"testdata/pp.json","criterion":"edge","item":"C --> A : tau (forked.puml:L8)"}
+{"candidate":"testdata/pp.json","criterion":"start-end","item":"[*] --> A (forked.puml:L5)"}
+{"candidate":"testdata/pp.json","criterion":"guard","item":"A --> C : p (forked.puml:L7) / conjunct 0 / leaf : true"}
+`,
+			wantStderr: `warning: testdata/pp.json: some runs of the trace cover edge "A --> B : p (forked.puml:L6)", not every one
+warning: testdata/pp.json: some runs of the trace cover guard "A --> B : p (forked.puml:L6) / conjunct 0 / leaf : false", not every one
+`,
+		},
+		"traces -model refuses a trace of more runs than -max-runs, judging none in part": {
+			args:       []string{"traces", "-model", "sh testdata/manyruns.sh", "-max-runs", "3", "testdata/forked.json", "testdata/pp.json"},
+			wantExit:   2,
+			wantStderr: "Error: the guard judge of -model sh testdata/manyruns.sh failed: testdata/pp.json: guard.Replay: event 1: too many runs: more than 3; raise --max-runs\n",
+		},
+		"traces -model relays the model's refusal of -max-runs not positive": {
+			args:       []string{"traces", "-model", "sh testdata/guardmodel.sh", "-max-runs", "0", "testdata/forked.json", "testdata/pp.json"},
+			wantExit:   2,
+			wantStderr: "Error: the guard judge of -model sh testdata/guardmodel.sh failed: --max-runs 0 is not positive\n",
+		},
+		"traces refuses -max-runs without -model": {
+			args:       []string{"traces", "-max-runs", "3", "testdata/forked.json", "testdata/pp.json"},
+			wantExit:   1,
+			wantStderr: "Error: -max-runs: given without -model, which it bounds\n",
+		},
 		"traces wants a trace": {
 			args:       []string{"traces", "testdata/forked.json"},
 			wantExit:   1,
