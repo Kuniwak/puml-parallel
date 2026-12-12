@@ -3,9 +3,10 @@
 // directory, which Run loads into isabelle ML_process on the heap of HOL.
 // It reads an atom with Isabelle's own inner syntax (Syntax.tokenize,
 // Syntax.parse_term). It is tested against the reference glue
-// csdfglue-isabelle-noprover (csdf/glue/noprover, testdata): it renders as
-// it does, byte for byte, and lifts as it does, an atom either refuses
-// refused by both, whatever the words.
+// csdfglue-isabelle-noprover (csdf/glue/noprover, testdata): it renders and
+// emits the model of a diagram (docs/PROOF_MODEL.md) as it does, byte for
+// byte, and lifts as it does, an atom either refuses refused by both,
+// whatever the words.
 //
 // isabelle ML_process does not give the ML process its standard input, so
 // Run listens on a port of 127.0.0.1 that the ML process connects to, and
@@ -24,6 +25,8 @@ import (
 	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 	"github.com/Kuniwak/puml-parallel/v14/internal/streamrelay"
 )
@@ -93,11 +96,25 @@ func Run(isabelle string, env, defs []string, stdin io.Reader, stdout, stderr io
 	return status, nil
 }
 
-// Unpack writes the ML sources of the glue and the construct table its
-// markers read to dir, for isabelle ML_process to load Main from there.
+// Unpack writes the ML sources of the glue, the construct table its
+// markers read and, under library, the base library of the model its emit
+// answers with (csdf/proofmodel) to dir, for isabelle ML_process to load
+// Main from there.
 func Unpack(dir string) error {
 	if err := os.WriteFile(filepath.Join(dir, "constructs.json"), constructs.JSON, 0o644); err != nil {
 		return err
+	}
+	library, err := proofmodel.Library(target.NameIsabelle)
+	if err != nil {
+		return err
+	}
+	if err := os.Mkdir(filepath.Join(dir, "library"), 0o755); err != nil {
+		return err
+	}
+	for name, text := range library {
+		if err := os.WriteFile(filepath.Join(dir, "library", name), []byte(text), 0o644); err != nil {
+			return err
+		}
 	}
 	entries, err := sources.ReadDir(".")
 	if err != nil {
