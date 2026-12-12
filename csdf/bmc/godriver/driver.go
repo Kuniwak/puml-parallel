@@ -1,8 +1,8 @@
 // Package godriver is the Go drivers of an emitted model
 // (docs/GLUE_COMMANDS.md, Emitted models and Drivers), each a traversal,
 // a visitor and a folder over any model.Model: the bounded model checker
-// (mainCheck), printing csdfirbmc's JSON report, and the witness search
-// (mainWitness). Each takes csdfirbmc's options of the exploration it
+// (mainCheck), printing csdfirbmc's JSON report, the witness search
+// (mainWitness), and the guard judge (mainGuard). Each takes csdfirbmc's options of the exploration it
 // supports and options of its own, and refuses, with exit 2 before
 // exploring, every other option of csdfirbmc, naming it.
 package godriver
@@ -15,11 +15,15 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 )
 
-// Main explores m by the driver args select, the witness search when they
-// give --witness, the bounded model checker otherwise, with the options
+// Main explores m by the driver args select, the guard judge when they
+// give --guard-traces, the witness search when they give --witness, the
+// bounded model checker otherwise, with the options
 // args give it, asking the parts of m with ctx; stdin is the driver's
 // standard input.
 func Main(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer, m model.Model) int {
+	if gives(args, "guard-traces") {
+		return mainGuard(ctx, args, stdin, stdout, stderr, m)
+	}
 	if gives(args, "witness") {
 		return mainWitness(ctx, args, stdout, stderr, m)
 	}
