@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/guard"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
@@ -23,4 +24,23 @@ func guardKeys(edge cover.Key, trees []guardtree.Tree) []cover.Key {
 		keys = append(keys, GuardKey(edge, g.Conjunct, g.Leaf, g.Value))
 	}
 	return keys
+}
+
+// GuardRows are the rows of the guard items all, every run of the trace
+// named name covers, and the keys of some, only some runs cover
+// (guard.Judge), each named by its edge as the edge criterion names it.
+func (it *Items) GuardRows(name string, all, some []guard.Item) (rows []cover.Row, partial []cover.Key) {
+	for _, g := range all {
+		k := it.guardKey(g)
+		rows = append(rows, cover.Row{Candidate: name, Criterion: k.Criterion, Item: k.Item})
+	}
+	for _, g := range some {
+		partial = append(partial, it.guardKey(g))
+	}
+	return rows, partial
+}
+
+// guardKey is the key of the guard item g.
+func (it *Items) guardKey(g guard.Item) cover.Key {
+	return GuardKey(it.EdgeKey(g.Edge), g.Conjunct, g.Leaf, g.Value)
 }
