@@ -10,9 +10,12 @@ Implementation
 --------------
 
 csdfglue-python runs csdfbmc.python_glue, the Python sources the binary
-carries. It runs its interpreter with `-I`, which adds `-P` and leaves
-the current directory off `sys.path`, to the `-E -s` the launcher gives
-(csdfbmc/embed.go).
+carries. The rule (docs/glues/README.md, Default glues) is that it runs
+its interpreter isolated from the current directory and from the user's
+site directory: with `-I`, which also implies `-E`, `-s` and `-P`.
+Today the launcher gives `-E -s -B -c` (csdfbmc/embed.go): without `-I`
+or `-P` the current directory is not kept off `sys.path`, a gap to
+close.
 
 
 Options

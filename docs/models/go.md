@@ -11,8 +11,9 @@ The binding
 -----------
 
 csdf/bmc/model is the Go binding (docs/models/README.md, Language bindings, Go).
-Not yet in it:
-`PreconditionError` (#515, 3.1), the place an edge was drawn
+Not yet in it: `Inputs` and `Inputter` giving one value per event
+(#700), which today give a tuple of the received fields per input
+(`[][]*value.Value`); `PreconditionError` (#515, 3.1), the place an edge was drawn
 (`core.Edge.Drawn`), and the alphabet as a part of its own, the channels
 and fields read today from the edge labels (`Model.Edges`). csdf/bmc/oracle
 is planned with the model just in time (#515, 4.2).
@@ -282,7 +283,8 @@ Stubs
 
 Parameters and results are `*value.Value`, as every function of the DEFS
 is (docs/glues/go.md); a guard returns `bool`, an input function
-(`InputsL40_1`) `[][]*value.Value`; a post in next-state-function mode
+(`InputsL40_1`) `[]*value.Value`, one value per event (#700), today
+`[][]*value.Value`, a tuple of the fields per input, until #700 lands; a post in next-state-function mode
 `[]map[string]*value.Value`, from S3′ a slice of the generated state
 type (`type S0 struct { … }`, #651); a primed hole is a parameter `n_`
 for `n'`. The body panics:

@@ -914,7 +914,8 @@ from different files on one line (an `!include`) are told apart by the
 included file's base name after the line (`PostL12_door_1`); a start
 edge's line is its own. Parameters and results are values, as every
 function of the DEFS takes and gives. A guard's stub returns a truth
-value; an input function's returns the tuples of the fields. A post's
+value; an input function's returns a list of values, one value per event
+(#700). A post's
 stub has the shape of its edge's `post_mode`:
 
 - in next-state-function mode it returns the set of records after the
