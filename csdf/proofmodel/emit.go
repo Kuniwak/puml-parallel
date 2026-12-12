@@ -150,7 +150,7 @@ var isabelleSpelling = spelling{
 
 var leanSpelling = spelling{
 	ext:     ".lean",
-	library: "CsdfModel",
+	library: LeanModelModule,
 	file: func(theory string, imports, env []string, init, trans, ends string) string {
 		var b strings.Builder
 		for _, m := range imports {
@@ -209,7 +209,7 @@ var leanSpelling = spelling{
 		return b.String()
 	},
 	build: func(defs, theories []string) (string, string) {
-		roots := append(append(append([]string{LeanValueModule, "CsdfModel"}, defs...), theories...), ObligationTheory)
+		roots := append(append(append([]string{LeanValueModule, LeanModelModule}, defs...), theories...), ObligationTheory)
 		return "lakefile.toml", Lakefile(roots, false)
 	},
 }
