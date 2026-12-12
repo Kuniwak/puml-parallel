@@ -3,6 +3,7 @@ package coreio
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -84,8 +85,10 @@ func elaboratePosts(init string, initLine int, initPost *clause.And, initHints *
 // wrote (docs/NEXT_STATE_FUNCTIONS.md, Promotion), read back, with the
 // hints bound to e: the local names its body binds rebuilt from the family
 // of its map among families; a body omitted stays omitted, the identity,
-// and a remove is as it is; the hints are judged in the names of the
-// family. A term of no family's map is refused, naming e.
+// and a remove is as it is; the hints, naming each field v of the instance
+// m.v (docs/NEXT_STATE_FUNCTIONS.md, Hints under promotion), are judged in
+// the names of the family and kept as m.v. A term of no family's map is
+// refused, naming e, and so is a hint naming no field of the instance.
 func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, hints csdf.Hints) (clause.And, core.Hints, error) {
 	edge := fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name())
 	m, ok := t.Map.(clause.Free)
@@ -102,12 +105,41 @@ func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, 
 		return e.Post, core.Hints{}, nil
 	}
 	t.Locals = f.Locals(t.Source, t.Target)
+	local, err := fieldsOf(f.Map, hints)
+	if err != nil {
+		return clause.And{}, core.Hints{}, fmt.Errorf("%s: %w", edge, err)
+	}
 	at := Ends{Edge: edge, Src: f.Vars[t.Source], Dst: f.Vars[t.Target]}
-	h, err := checkPost(t.Body, at, hints, false)
+	h, err := checkPost(t.Body, at, local, false)
 	if err != nil {
 		return clause.And{}, core.Hints{}, err
 	}
-	return clause.And{Conjuncts: []clause.Formula{t}}, h, nil
+	return clause.And{Conjuncts: []clause.Formula{t}}, h.Renamed(func(v string) string { return f.Map + "." + v }, core.Same), nil
+}
+
+// fieldsOf are hints with each state variable m.v named v, refused when
+// one names no field of the instance of the map m.
+func fieldsOf(m string, hints csdf.Hints) (csdf.Hints, error) {
+	var err error
+	field := func(marker string, line int, x csdf.Var) csdf.Var {
+		v, ok := strings.CutPrefix(string(x), m+".")
+		if !ok && err == nil {
+			err = fmt.Errorf("the %s line at line %d names %s, which is no field %s.v of the instance the edge moves", marker, line, x, m)
+		}
+		return csdf.Var(v)
+	}
+	out := hints
+	out.Unchanged, out.Copies, out.Reads = nil, nil, nil
+	for _, x := range hints.Unchanged {
+		out.Unchanged = append(out.Unchanged, field(cst.UnchangedMarker, hints.UnchangedLine, x))
+	}
+	for _, c := range hints.Copies {
+		out.Copies = append(out.Copies, csdf.Copy{To: field(cst.CopiesMarker, hints.CopiesLine, c.To), From: field(cst.CopiesMarker, hints.CopiesLine, c.From)})
+	}
+	for _, r := range hints.Reads {
+		out.Reads = append(out.Reads, csdf.Read{Key: string(field(cst.ReadsMarker, hints.ReadsLine, csdf.Var(r.Key))), Holes: r.Holes})
+	}
+	return out, err
 }
 
 // Ends are what an edge's hints are judged against: Edge, naming the

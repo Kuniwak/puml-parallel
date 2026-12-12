@@ -160,9 +160,9 @@ func TestNewMainFunc(t *testing.T) {
 			file:       "testdata/NEXT.puml",
 			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote($cs, $k, "idle", "idle", Inc($n))`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create($cs, $k, "idle", Zero())`, `' CSDF-POST-MODE next-state-func`},
 		},
-		"a local edge's hints are kept as the lines of the edge its term is on": {
+		"a local edge's hints are kept, named cs.v, as the lines of the edge its term is on": {
 			file:       "testdata/NEXT_HINTED.puml",
-			wantStdout: []string{"' CSDF-HINT-READS n: $n\nrunning --> running : inc?k ; "},
+			wantStdout: []string{"' CSDF-HINT-READS cs.n: $n\nrunning --> running : inc?k ; "},
 		},
 		"a local tau edge in next-state-func mode is refused, naming the edge, why, that it is open, and the predicate mode to read it in meanwhile": {
 			file:            "testdata/NEXT_TAU.puml",

@@ -67,7 +67,7 @@ func Renaming(rename map[string]string) func(string) string {
 
 // OneHints are the hints of the one of hs holding any, the zero Hints when
 // none does. Two or more, which a composition of hinted edges gives, are
-// an error: they are kept apart by the names S2′ and S6′ of #512 give.
+// an error: they are kept apart by the names S6′ of #512 gives.
 func OneHints(hs ...Hints) (Hints, error) {
 	var out Hints
 	n := 0

@@ -208,11 +208,23 @@ func varOf(s string) (Var, error) {
 	return Var(s), nil
 }
 
+// stateVarOf is the state variable s names: a name, or a field of an
+// instance m.v as promotion names it, a path of names joined by "."
+// (docs/NEXT_STATE_FUNCTIONS.md, Hints under promotion).
+func stateVarOf(s string) (Var, error) {
+	for _, part := range strings.Split(s, ".") {
+		if _, err := varOf(part); err != nil {
+			return "", err
+		}
+	}
+	return Var(s), nil
+}
+
 // varsOf are the variables of the body of a CSDF-HINT-UNCHANGED line.
 func varsOf(text string) ([]Var, error) {
 	var out []Var
 	for _, item := range items(text) {
-		v, err := varOf(item)
+		v, err := stateVarOf(item)
 		if err != nil {
 			return nil, err
 		}
@@ -232,11 +244,11 @@ func copiesOf(text string) ([]Copy, error) {
 		if !ok {
 			return nil, fmt.Errorf("%q is no copy x ← y", item)
 		}
-		x, err := varOf(strings.Trim(to, " \t"))
+		x, err := stateVarOf(strings.Trim(to, " \t"))
 		if err != nil {
 			return nil, err
 		}
-		y, err := varOf(strings.Trim(from, " \t"))
+		y, err := stateVarOf(strings.Trim(from, " \t"))
 		if err != nil {
 			return nil, err
 		}
@@ -253,7 +265,7 @@ func readsOf(text string) ([]Read, error) {
 		if !ok {
 			return nil, fmt.Errorf("%q is no key k: $x …", item)
 		}
-		k, err := varOf(strings.Trim(key, " \t"))
+		k, err := stateVarOf(strings.Trim(key, " \t"))
 		if err != nil {
 			return nil, err
 		}

@@ -66,6 +66,27 @@ func TestPlainBindsTheHintLinesToTheEdgeRightAfterTheirRun(t *testing.T) {
 	}
 }
 
+// A state variable of a hint may be a field of an instance, m.v, as
+// promotion names it (docs/NEXT_STATE_FUNCTIONS.md, Hints under
+// promotion); a hole stays a name.
+func TestPlainReadsAHintedFieldOfAnInstance(t *testing.T) {
+	// Execute
+	d, err := parseAccepting(hinted("' CSDF-HINT-UNCHANGED stocks.n\n' CSDF-HINT-COPIES M.stocks.n ← stocks.m\n' CSDF-HINT-READS stocks.k: $x\n"))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Hints{
+		Unchanged: []Var{"stocks.n"}, UnchangedLine: 9,
+		Copies: []Copy{{To: "M.stocks.n", From: "stocks.m"}}, CopiesLine: 10,
+		Reads: []Read{{Key: "stocks.k", Holes: []Var{"x"}}}, ReadsLine: 11,
+	}
+	if diff := cmp.Diff(want, d.Edges[0].Hints); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
+
 func TestPlainRefusesHintLinesItCannotBind(t *testing.T) {
 	cases := map[string]struct{ source, want string }{
 		"a run followed by a blank line": {
@@ -119,6 +140,14 @@ func TestPlainRefusesHintLinesItCannotBind(t *testing.T) {
 		"no key": {
 			source: hinted("' CSDF-HINT-READS $total\n"),
 			want:   "the CSDF-HINT-READS line at line 9: \"$total\" is no key k: $x …",
+		},
+		"a field of no instance": {
+			source: hinted("' CSDF-HINT-UNCHANGED stocks.\n"),
+			want:   "the CSDF-HINT-UNCHANGED line at line 9: \"\" is not an identifier",
+		},
+		"a hole that is a field": {
+			source: hinted("' CSDF-HINT-READS total: $stocks.n\n"),
+			want:   "the CSDF-HINT-READS line at line 9: \"stocks.n\" is not an identifier",
 		},
 		"a hole with no $": {
 			source: hinted("' CSDF-HINT-READS total: last\n"),

@@ -713,19 +713,19 @@ type move struct {
 // madeOf is the self-loop on mode of ev, guard and post that moves make:
 // its Moves, and drawn where the local edges of its moves were, in the
 // order of the moves, each position once (Merged); its hints are those of
-// the one local edge holding any (OneHints), in the local names until S2′
-// of #512 names them m.v.
-func madeOf(mode string, ev Event, guard, post clause.And, moves []move) (Edge, error) {
+// the local edges of its moves, each state variable v of the instance of
+// the map m named m.v, the holes kept as the term binds them
+// (docs/NEXT_STATE_FUNCTIONS.md, Hints under promotion). A sync of
+// next-state functions, the one way to two hinted moves, is refused
+// before (S6′ of #512).
+func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 	e := Edge{Src: mode, Dst: mode, Event: ev, Guard: guard, Post: post}
-	var hs []Hints
 	for _, m := range moves {
-		hs = append(hs, m.e.Hints)
+		h := m.e.Hints.Renamed(func(v string) string { return m.f.Map + "." + v }, Same)
+		e.Hints.Unchanged = append(e.Hints.Unchanged, h.Unchanged...)
+		e.Hints.Copies = append(e.Hints.Copies, h.Copies...)
+		e.Hints.Reads = append(e.Hints.Reads, h.Reads...)
 	}
-	hints, err := OneHints(hs...)
-	if err != nil {
-		return Edge{}, fmt.Errorf("%s: %w", ev.Channel, err)
-	}
-	e.Hints = hints
 	for _, m := range moves {
 		parallel := 0
 		for _, l := range m.f.Local.Edges[:m.index] {
@@ -740,7 +740,7 @@ func madeOf(mode string, ev Event, guard, post clause.And, moves []move) (Edge, 
 		}
 		e.Moves = append(e.Moves, mv)
 	}
-	return e, nil
+	return e
 }
 
 // Move is one instance's part in an edge of a promoted diagram: the local
@@ -798,7 +798,7 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 		if err != nil {
 			return Edge{}, err
 		}
-		return madeOf(mode, Event{Channel: Tau}, g, Conj(q, Unchanged(p.Vars[mode])), []move{m})
+		return madeOf(mode, Event{Channel: Tau}, g, Conj(q, Unchanged(p.Vars[mode])), []move{m}), nil
 	}
 	fields, pins, err := carried(m)
 	if err != nil {
@@ -812,7 +812,7 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 	if !nextState {
 		post = Conj(post, Unchanged(p.Vars[mode]))
 	}
-	return madeOf(mode, ev, Conj(pins, guard), post, []move{m})
+	return madeOf(mode, ev, Conj(pins, guard), post, []move{m}), nil
 }
 
 // StateVarNames are the names of the state variables of the promoted
@@ -980,13 +980,9 @@ func promoteSync(p Promotion, s Sync, mode string, ch channelTypes) ([]Edge, err
 		if err := ch.declareEvent(Event{Channel: s.Event, Fields: merged}, keys, c); err != nil {
 			return nil, err
 		}
-		e, err := madeOf(mode, Event{Channel: s.Event, Fields: merged},
+		out = append(out, madeOf(mode, Event{Channel: s.Event, Fields: merged},
 			Conj(append([]clause.And{{Conjuncts: distinct}, s.Guard, guard}, pins...)...),
-			Conj(post, Unchanged(p.Vars[mode])), c)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, e)
+			Conj(post, Unchanged(p.Vars[mode])), c))
 	}
 	return out, nil
 }
