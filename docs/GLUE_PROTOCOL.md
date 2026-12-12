@@ -763,7 +763,7 @@ annotation of the csdfir, since a tool reading csdfir works alike
 without annotations, and the checks data means something.
 
 The checks read only the diagram's signature: its channels with the
-types of their fields, and its states with their variables and the
+types of their values, and its states with their variables and the
 variables' types, never its transitions. The signature's SHA-256 is not
 recorded in csdfbmcir, as it follows from the diagram: a model and
 checks emitted of diagrams of one signature fit together, and a driver
