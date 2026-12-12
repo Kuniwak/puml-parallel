@@ -86,7 +86,7 @@ only from end edges.
 `c!$x'` denotes
 
 ```
-{ s −c.v→ s' | G(s) ∧ R(s, s') ∧ v = s'.x }
+{ s −e,c.v→ s' | G(s) ∧ R(s, s') ∧ v = s'.x }
 ```
 
 The value is chosen together with the post-state. Among the values
@@ -127,8 +127,8 @@ it, and only states reachable from an initial state count.
 Preconditions
 -------------
 
-Posts, guards and input functions are pure and total, declared hints
-included, by precondition. What a model does when one is not is
+Posts, guards and input functions are pure and total by
+precondition. What a model does when one is not is
 unspecified.
 
 
@@ -138,8 +138,7 @@ Identity
 A model has an identity: text naming what the model is made of, which is
 everything its writer read to write it (for an emitted model, the
 diagram's IR, the DEFS, the rest of the request, and the glue with its
-version). What a driver records of a model, such as a dump
-of a walk, is taken up only by a model of the same identity.
+version). What a driver records of a model is taken up only by a model of the same identity.
 
 
 The oracle
