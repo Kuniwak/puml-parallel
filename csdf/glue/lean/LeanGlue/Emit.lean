@@ -202,9 +202,16 @@ def ends (d : PyVal) : Emit String := do
   let parts ← (← list d "ends").toList.mapM fun e => do return s!"s.csdf_control = {← name (← strField e "src")}"
   return disj parts
 
-/-- The model module of the diagram d with the checks data, importing
-defs, the modules of DEFS. -/
-def module (d checks : PyVal) (defs : List String) : Emit String := do
+/-- The definitions of the model of the diagram d with the checks data:
+its initial states, its transitions and the states an end edge leaves, and
+the functions of its environment in the order of their names. -/
+structure Parts where
+  init : String
+  trans : String
+  ends : String
+  env : Array String
+
+def parts (d checks : PyVal) : Emit Parts := do
   -- A diagram recording no language has none (core.DiagramDoc).
   let language ← match opt d "language" with
     | some l => pure (some (← strField l "name"))
@@ -232,18 +239,32 @@ def module (d checks : PyVal) (defs : List String) : Emit String := do
   let init ← init m d
   let trans ← (← list d "edges").toList.mapM (edge m)
   let ends ← ends d
-  let imports := "CsdfModel" :: (defs.map fun f => ((f.dropSuffix? ".lean").map (·.toString)).getD f).mergeSort (· ≤ ·)
-  let variables := env.toList.zipIdx.map fun (f, k) =>
-    s!"variable (csdf_env_{k} : {String.join (List.replicate (holeCount f) "Val → ")}Prop)\n"
+  return { init, trans := disj trans, ends, env }
+
+/-- The number of holes of a function of the environment: of $_ in its name. -/
+def holeCount (f : String) : Nat := (f.splitOn "$_").length - 1
+
+/-- The variables of the functions of the environment env. -/
+def variables (env : Array String) : String :=
+  String.join (env.toList.zipIdx.map fun (f, k) =>
+    s!"variable (csdf_env_{k} : {String.join (List.replicate (holeCount f) "Val → ")}Prop)\n")
+  ++ (if env.isEmpty then "" else "\n")
+
+/-- The modules of DEFS, of the files defs, in the order of their names. -/
+def defsModules (defs : List String) : List String :=
+  (defs.map fun f => ((f.dropSuffix? ".lean").map (·.toString)).getD f).mergeSort (· ≤ ·)
+
+/-- The model module of the diagram d with the checks data, importing
+defs, the modules of DEFS. -/
+def module (d checks : PyVal) (defs : List String) : Emit String := do
+  let p ← parts d checks
+  let imports := "CsdfModel" :: defsModules defs
   return String.join (imports.map (s!"import {·}\n")) ++ s!"\nset_option linter.style.nameCheck false\n\nnamespace {modelModule}\n\n"
-    ++ String.join variables ++ (if env.isEmpty then "" else "\n")
-    ++ s!"def csdf_init : Set csdf_state := fun s => {init}\n\n"
-    ++ s!"def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := fun (s, e, s') => {disj trans}\n\n"
-    ++ s!"def csdf_ends : Set csdf_state := fun s => {ends}\n\n"
+    ++ variables p.env
+    ++ s!"def csdf_init : Set csdf_state := fun s => {p.init}\n\n"
+    ++ s!"def csdf_trans : Set (csdf_state × csdf_event × csdf_state) := fun (s, e, s') => {p.trans}\n\n"
+    ++ s!"def csdf_ends : Set csdf_state := fun s => {p.ends}\n\n"
     ++ s!"end {modelModule}\n"
-where
-  /-- The number of holes of a function of the environment: of $_ in its name. -/
-  holeCount (f : String) : Nat := (f.splitOn "$_").length - 1
 
 /-- The answer to emit: the base library and the model of the diagram with
 the checks data, importing defs, by file name; an error answered with its
@@ -252,5 +273,3 @@ def answer (d checks : PyVal) (defs : List String) : Py PyVal := do
   match ← (module d checks defs).run with
   | .error e => return obj [("error", .str e)]
   | .ok text => return obj [("files", obj [("CsdfModel.lean", .str modelText), ("CsdfValue.lean", .str valueText), (modelModule ++ ".lean", .str text)])]
-
-end LeanGlue.Emit
