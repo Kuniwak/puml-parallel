@@ -928,8 +928,8 @@ $ csdfiremit -evaluator csdfglue-ja --aot go -o model printer.json checks.json
 ```
 
 A driver of another language is a package of that language and an `emit`
-of its glue. Every driver printing csdfirbmc's report passes the
-conformance suite: models and the
+of its glue. Every bounded model checker, the driver printing
+csdfirbmc's report, passes the conformance suite: models and the
 reports expected of them, kept in the repository; a driver's report of
 each must equal the expected one.
 
@@ -957,13 +957,54 @@ changes what the model is (#515, step 1.5b).
 
 ### Drivers
 
-A driver is one way of exploring an emitted model, and a model is
-explored by any driver of its language: the drivers are many, and a user
-may write one. Every driver reads the model of Emitted models, its three
-parts and those of its further parts it chooses, each of which every
-model gives. A driver takes options of its own, apart from the model:
-`--max-states` of the breadth-first driver, `--witness DIR` of the witness search. A
-driver refuses with exit 2 an option it does not know, as its language's
+A driver is a component that adds a capability to an emitted model and
+gives the model an interface to communicate through: bounded model
+checking, the witness search, judging guards and animation are each a
+driver. A model is driven by any driver of its language: the drivers
+are many, and a user may write one. Every driver reads the model of
+Emitted models, its three parts and those of its further parts it
+chooses, each of which every model gives.
+
+The interface is not the same for every driver: each driver chooses the
+one that suits where it is used, among
+
+- a main, taking arguments on the command line and communicating over
+  its standard streams, the driver providing the main;
+- a Unix domain socket to another process;
+- HTTP to a remote process;
+- a calling convention of WebAssembly.
+
+A driver wanting speed above all, as the bounded model checker does, is
+a main, run once per exploration. A driver asked of many inputs, as the
+guard judge is of many traces, runs as a child or separate process over
+its standard streams or a Unix domain socket; the socket keeps the
+process, and so its caches, across requests, which one batch over the
+standard streams does not. A driver in a page communicates by
+WebAssembly, as the animation does in csdfreplweb.
+
+A driver's interface (its transport, its arguments, the formats of its
+messages and its output, and its exit statuses) is part of the driver's
+contract, documented here and in docs/COMPILED_MODEL.md without regard
+to language, so that a driver of any language implements the same
+interface. What depends on the model's language is stated as a rule of
+the language, never as a function of an implementation: a field of a
+trace is read as a literal of the model's glue language, not by naming
+the Go function that reads it.
+
+| Driver | Interface | Arguments | Output | Exit status | Conformance cases |
+|---|---|---|---|---|---|
+| bounded model checker | main, standard streams | csdfirbmc's options of the exploration (`--max-states`, `--jobs`, ...) | csdfirbmc's JSON report on stdout | 0 nothing found, 1 a deadlock or a broken invariant, 2 could not explore | csdf/bmc/conformance: a report expected per case |
+| witness search | main, standard streams and files | `--witness DIR`, `--max-states`, `--jobs` | trace JSONs under DIR, their paths as a TSV of the column `path` on stdout, warnings on stderr | 0 written, 2 the search failed | none language-neutral (#690); a Go test of the coverage only |
+| animation | main over its standard streams (`cmd/anim`), or WebAssembly over a Web Worker's messages (`cmd/wasm`) | none | the model protocol, a JSON message per line or per worker message (docs/COMPILED_MODEL.md, Drivers) | | the order of the edges only |
+| guard judge (#687) | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout | 2 refused, among them a trace of too many runs | none (#690) |
+
+The guard judge is the interface #687 adds; an emitted model of a
+version without it refuses `--guard-traces` as an option it does not
+know.
+
+A driver whose interface is a main takes options of its own, apart from
+the model: `--max-states` of the breadth-first driver, `--witness DIR`
+of the witness search. It refuses with exit 2 an option it does not know, as its language's
 parser of options does, and refuses each option of csdfirbmc it does
 not take naming it, saying that it does not support it yet (one step 7
 adds), that it does not plan to take it, or that it is the option of another driver. The Go drivers
@@ -1004,7 +1045,8 @@ package of its language without a driver has its drivers written by its
 author against that package, following the reference implementation,
 the Go package of this repository; they are best published to the
 language's package registry. The conformance suite holds of every
-driver printing csdfirbmc's report.
+bounded model checker, the driver printing csdfirbmc's report; the cases
+of the other interfaces are those the table above names.
 
 Two Go drivers are provided: the breadth-first bounded model checker
 (csdf/bmc/godriver) and the witness search. A random walk, taking
@@ -1016,13 +1058,22 @@ options with exit 2, naming each as the option of another driver.
 Rationale. Consistency: every driver reads one model, its parts the
 same in every language, and refuses alike what it does not take, so a
 model emitted once is explored by any driver, and an option means one
-thing in every driver taking it. Maintainability: a driver is the
+thing in every driver taking it. A driver's interface is documented
+apart from any language, so the drivers of one capability are called
+alike in every language, and a rule of the language rather than a
+function's name keeps the contract from being Go's. Maintainability: no
+transport is imposed on every driver, so a driver carries no server it
+does not need and no main a browser cannot run, and a client and its
+driver change together and no other. A driver is the
 composition of a traversal, visitors and a folder, each small and
 independent, so a new driver is mostly reuse, and no driver grows the
 options of another; a driver is added on a shown need, not ahead of it.
 Functionality: a user explores the same model in ways this repository
 does not ship, without changing it, and a language added by a third
 party joins by its own package rather than by changes to the tools.
+Each driver communicates as its use is best served: a main for the
+speed of one exploration, a socket for a cache across many requests,
+WebAssembly in a page.
 
 How today's Go code meets this:
 

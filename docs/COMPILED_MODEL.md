@@ -608,6 +608,15 @@ line; `cmd/wasm` calls it over a transport of a Web Worker's messages;
 `cmd/difftest` calls `difftest.Run` with its own model as `program` and
 `model.Remote` of the command `--proof CMD` names as `proof`.
 
+The library function is the capability; the main or the transport
+around it is the driver's interface, which each driver chooses as
+docs/GLUE_COMMANDS.md (Drivers) says: a main over the standard streams,
+a Unix domain socket, HTTP or WebAssembly. Not every driver is a main
+printing csdfirbmc's report: the animation answers the model protocol
+below, over its standard streams or a Web Worker's messages. The
+interface, not the library function, is the contract a driver of
+another language implements.
+
 **The animation** answers the model protocol, alike over both
 transports:
 
