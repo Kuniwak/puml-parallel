@@ -771,7 +771,7 @@ definitions give, the go glue parses the atom as its compiler would, without
 compiling it, so not its names, and the en and ja glues check only the
 brackets and the characters standing for holes, and the lean glue parses
 the atom as a term of Lean under the syntax its DEFS declares, running
-none of its code, without elaborating it (docs/glues/capabilities.md). Of a glue that does not answer
+none of its code, without elaborating it (docs/GLUE_PROTOCOL.md). Of a glue that does not answer
 `lint`, such as csdfglue-isabelle, csdflint still lifts the markers through it and runs every
 other rule, and the rule `atom-language-unchecked` says, once per file holding
 atoms, that they are not checked; so it does of a language recorded whose
@@ -795,7 +795,7 @@ The rules are:
 | --- | --- | --- |
 | `syntax-error` | `ERROR` | a file the reader refuses, at the line it stopped, or at the line of the edge whose clause it refused |
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
-| `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/glues/capabilities.md) |
+| `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/GLUE_PROTOCOL.md) |
 | `atom-language-unchecked` | `HINT` | of a file recording a language whose glue does not answer `lint` or is not found, once per file at its first atom: the atoms are not checked against the language, and why; of no edge, so no line disables it |
 | `function-language-unchecked` | `HINT` | with a glue answering `lint` but not `lint_function` only, once per file in the post mode next-state-func at its first post: the next-state functions are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
@@ -992,7 +992,7 @@ livelock free the obligation is already discharged, so only a note is emitted in
 Given a proof glue with `-prover LANG=COMMAND`, `csdflivelockfree`,
 `csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
 definition of each atom, function and type of the environment (the `define` request of
-docs/glues/capabilities.md, Proving with atoms), and write `definition`/`def` in place of
+docs/GLUE_PROTOCOL.md, Proving with atoms), and write `definition`/`def` in place of
 `consts`/`opaque` and its `TODO(csdf)` marker; a constant the glue answers `null` for stays
 declared. It asks the glue for its DEFS too (`defs`), and writes them beside the base
 theory, the obligation importing them. The glue has to provide `proof` and read the

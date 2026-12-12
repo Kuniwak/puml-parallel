@@ -60,7 +60,7 @@ glue, csdftracechk behaves as it does now.
 
 A trace may have a second column, `fields`, beside `event`: a JSON array
 of the event's field values in the channel's order, each a VALUE of the
-glue protocol (docs/glues/capabilities.md), as the `fields` of csdfe2e's
+glue protocol (docs/GLUE_PROTOCOL.md), as the `fields` of csdfe2e's
 EVENT. The column may be absent, and the single-column traces of today
 are read as before.
 

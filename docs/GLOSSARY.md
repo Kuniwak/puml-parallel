@@ -47,7 +47,7 @@ Glue
 ----
 A command that reads and evaluates a diagram's clauses in one language, and
 may emit the diagram's model, answering the tools over the glue protocol.
-Refer to docs/GLUE_PROTOCOL.md and docs/glues/capabilities.md.
+Refer to docs/GLUE_PROTOCOL.md and docs/GLUE_PROTOCOL.md.
 
 Model
 -----

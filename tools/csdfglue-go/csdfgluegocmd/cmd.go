@@ -36,7 +36,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			fmt.Fprintf(w, `Usage: %s [options] [DEFS.go...]
 
 Runs the glue of the language go, speaking the evaluator protocol
-(docs/glues/capabilities.md): one JSON request per line on standard input, one
+(docs/GLUE_PROTOCOL.md): one JSON request per line on standard input, one
 JSON answer per line on standard output. A tool starts it as the command
 line of its -evaluator.
 

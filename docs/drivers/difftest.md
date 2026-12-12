@@ -41,7 +41,7 @@ obligation driver generates (#512), not a glue's.
 Formats
 -------
 
-Values cross by the mapping of docs/glues/capabilities.md, Differential
+Values cross by the mapping of docs/GLUE_PROTOCOL.md, Differential
 test, one to one onto the constructors of `val`, of the uniform state type the
 obligation driver generates (#512): an
 integer to `ValInt`, a truth value to `ValBool`, a float to `ValFloat`

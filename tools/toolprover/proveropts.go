@@ -22,7 +22,7 @@ import (
 )
 
 // ProverOptions name the proof glue an obligation tool asks for the
-// definitions of the environment (docs/glues/capabilities.md, Proving with
+// definitions of the environment (docs/GLUE_PROTOCOL.md, Proving with
 // atoms): -prover LANG=CMD the command line of the glue of the target's
 // language.
 type ProverOptions struct {

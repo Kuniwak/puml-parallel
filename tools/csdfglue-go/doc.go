@@ -1023,7 +1023,7 @@
 // code, with no request at run time. The answer depends only on the atom's
 // text and role, so it is part of the generated files and joins the key of
 // the compile cache with them. The compiled checker tests each lift when it
-// starts (docs/glues/capabilities.md, Checking a lift), with the samples of
+// starts (docs/GLUE_PROTOCOL.md, Checking a lift), with the samples of
 // the compiled checks module's TYPES. The Go glue is the command
 // csdfglue-go, which answers these requests over the protocol, compiling
 // and caching on its own (docs/GLUE_PROTOCOL.md).

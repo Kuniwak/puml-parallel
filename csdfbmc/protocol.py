@@ -54,7 +54,7 @@ Protocol), the posts of a diagram in the post mode next-state-func:
   the names of the diagram to their values after the step.
 
 A glue may provide the service rendering (docs/NO_BUILTIN_SYNTAX.md,
-docs/glues/capabilities.md): its hello adds "provides": ["evaluation",
+docs/GLUE_PROTOCOL.md): its hello adds "provides": ["evaluation",
 "rendering"], "markers": VERSION, the version of the marker spellings it
 renders, and "reads": [VERSION, ...], those it lifts, and it answers:
 
