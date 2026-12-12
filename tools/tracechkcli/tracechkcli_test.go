@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/tools/tracechkcli"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -46,7 +47,7 @@ func TestParseOK(t *testing.T) {
 		Expected *tracechkcli.Options
 	}
 
-	diagram := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : coins ; coins\n[*] --> a\na --> b : insert?coin ; ; $coins' holds only $coin\nb --> a : reset\nnote as channels\n  channel insert : coin\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
+	diagram := "@startuml\n' CSDF-LANGUAGE en 2\nstate \"a\" as a\nstate \"b\" as b\nb : coins ; coins\n[*] --> a\na --> b : insert?coin ; ; $coins' holds only $coin\nb --> a : reset\nnote as channels\n  channel insert : coin\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 	okTrace := toolinput.FileInput{Name: filepath.Join("testdata", "ok.json"), Bytes: []byte(readTestdata(t, "ok.json"))}
 	ngTrace := toolinput.FileInput{Name: filepath.Join("testdata", "ng.json"), Bytes: []byte(readTestdata(t, "ng.json"))}
 	present := tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectPresent)
@@ -103,7 +104,7 @@ func TestParseOK(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			spy := cli.SpyProcInout()
+			spy := gluetest.Spy(glueEnv)
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
@@ -150,7 +151,7 @@ func TestParseNG(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			spy := cli.SpyProcInout()
+			spy := gluetest.Spy(glueEnv)
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
@@ -257,7 +258,7 @@ func TestNewMainFunc(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			spy := cli.SpyProcInout()
+			spy := gluetest.Spy(glueEnv)
 
 			// Act
 			exitStatus := command()(testCase.Args, spy.New(t.Context()))

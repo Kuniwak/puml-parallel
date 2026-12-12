@@ -83,6 +83,8 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 		"another language": {counter(target.NameLean, dec), counted, "not written in isabelle"},
 		"a builtin":        {counter(target.NameIsabelle, clause.Builtin{Op: "empty"}), counted, "the builtin empty"},
 		"an ∃":             {counter(target.NameIsabelle, clause.Exists{Type: "Count"}), counted, "an ∃"},
+		"an any_value":     {counter(target.NameIsabelle, clause.AnyValue{}), counted, "the construct any_value"},
+		"a literal":        {counter(target.NameIsabelle, clause.Atom{Parts: []clause.Part{clause.Text("Pos "), clause.Hole{Term: clause.Lit{Text: "3"}}}}), counted, "the term lit"},
 		"a ghost":          {counter(target.NameIsabelle, dec), &checks.Data{Types: counted.Types, Ghosts: []checks.DataGhost{{Name: "g"}}}, "a ghost"},
 		"a type not given": {counter(target.NameIsabelle, dec), &checks.Data{}, "gives no type Count"},
 		"a promotion": {func() *core.Diagram {
@@ -122,5 +124,22 @@ func TestEmitRefusesAShapeItDoesNotTranslateByAnUntranslatedError(t *testing.T) 
 	var u *proofmodel.UntranslatedError
 	if !errors.As(err, &u) || u.Shape != "an ∃" {
 		t.Errorf("Emit error = %v; want an UntranslatedError of an ∃", err)
+	}
+}
+
+func TestEmitWritesEachHoleOfAnAtomReadingOneVariableTwiceAsTheVariable(t *testing.T) {
+	// Setup
+	n := clause.Hole{Term: clause.Free{Name: "n"}}
+	same := clause.Atom{Parts: []clause.Part{clause.Text("Same "), n, clause.Text(" "), n}}
+
+	// Execute
+	files, err := proofmodel.Emit(counter(target.NameIsabelle, same), counted, target.NameIsabelle, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Emit error = %v", err)
+	}
+	if want := "(Same (csdf_vars s ! 0) (csdf_vars s ! 0))"; !strings.Contains(files[proofmodel.ModelTheory+".thy"], want) {
+		t.Errorf("the model lacks %q:\n%s", want, files[proofmodel.ModelTheory+".thy"])
 	}
 }

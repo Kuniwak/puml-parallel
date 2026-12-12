@@ -326,7 +326,8 @@ func (m *model) clauses(sc scope, f clause.And) ([]string, error) {
 	return out, nil
 }
 
-// construct names a conjunct that is not an atom.
+// construct names a conjunct that is not an atom, by its kind in the
+// diagram's JSON (core.FormulaKind), as every proof glue reads it.
 func construct(c clause.Formula) string {
 	switch c := c.(type) {
 	case clause.Builtin:
@@ -334,39 +335,41 @@ func construct(c clause.Formula) string {
 	case clause.Exists:
 		return "an ∃"
 	}
-	return fmt.Sprintf("the construct %T", c)
+	return "the construct " + core.FormulaKind(c)
 }
 
+// atom is the formula of a, as its wire form writes it (clause.Wire):
+// its text with each hole the value of the term it reads, the call of a
+// function of the environment.
 func (m *model) atom(sc scope, a clause.Atom) (string, error) {
 	fn, err := clause.FunctionOf(a)
 	if err != nil {
 		return "", err
 	}
-	var holes []string
-	for _, t := range fn.Args {
+	args := make([]string, len(fn.Args))
+	for i, t := range fn.Args {
 		f, ok := t.(clause.Free)
 		if !ok {
-			return "", refused(fmt.Sprintf("the term %T", t))
+			return "", refused("the term " + core.TermKind(t))
 		}
 		r, err := m.ref(sc, f)
 		if err != nil {
 			return "", err
 		}
-		holes = append(holes, "("+r+")")
+		args[i] = "(" + r + ")"
 	}
 	if k, ok := m.env[fn.Name]; ok {
-		return "(" + strings.Join(append([]string{envName(k)}, holes...), " ") + ")", nil
+		return "(" + strings.Join(append([]string{envName(k)}, args...), " ") + ")", nil
+	}
+	w, _, err := clause.Wire(a)
+	if err != nil {
+		return "", err
 	}
 	var b strings.Builder
-	h := 0
-	for _, p := range a.Parts {
-		switch p := p.(type) {
-		case clause.Text:
-			b.WriteString(string(p))
-		case clause.Hole:
-			b.WriteString(holes[h])
-			h++
-		}
+	b.WriteString(w.Text[0])
+	for i, piece := range w.Text[1:] {
+		b.WriteString(args[w.Holes[i]])
+		b.WriteString(piece)
 	}
 	return "(" + b.String() + ")", nil
 }

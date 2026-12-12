@@ -71,9 +71,6 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			rulesOf := func(in *lint.Input) ([]lint.Rule, error) {
 				var recorded *core.Language
 				if in.Diagram != nil {
-					if err := toolglue.RequireLanguage(in.File, in.Diagram); err != nil {
-						return nil, err
-					}
 					recorded = in.Diagram.Language
 				}
 				rules, err := glueRules.Of(recorded)
