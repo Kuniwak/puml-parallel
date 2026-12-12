@@ -34,7 +34,7 @@ func TestObligationStatesEachKindOverTheModel(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			files, err := proofmodel.Obligation(tt.kind, []*core.Diagram{counter(tt.prover, dec)}, allowed, tt.prover, []string{"CsdfDefs" + strings.TrimPrefix(tt.file, "Csdf_Obligation")})
+			files, err := proofmodel.Obligation(tt.kind, "", []*core.Diagram{counter(tt.prover, dec)}, allowed, tt.prover, []string{"CsdfDefs" + strings.TrimPrefix(tt.file, "Csdf_Obligation")})
 
 			// Assert
 			if err != nil {
@@ -58,7 +58,7 @@ func TestObligationAppliesADefinitionToTheFunctionsOfTheEnvironmentItReads(t *te
 	d := counter(proofmodel.ProverLean, allowedAtom)
 
 	// Execute
-	files, err := proofmodel.Obligation(proofmodel.KindDeadlockFree, []*core.Diagram{d}, allowed, proofmodel.ProverLean, nil)
+	files, err := proofmodel.Obligation(proofmodel.KindDeadlockFree, "", []*core.Diagram{d}, allowed, proofmodel.ProverLean, nil)
 
 	// Assert
 	if err != nil {
@@ -76,20 +76,88 @@ func TestObligationRefusesWhatItCannotState(t *testing.T) {
 		data *checks.Data
 		want string
 	}{
-		"no invariant":    {proofmodel.KindInvariant, []*core.Diagram{counter(proofmodel.ProverIsabelle, dec)}, counted, "gives no invariant"},
-		"two diagrams":    {proofmodel.KindDeadlockFree, []*core.Diagram{counter(proofmodel.ProverIsabelle, dec), counter(proofmodel.ProverIsabelle, dec)}, counted, "takes 1 diagram(s), not 2"},
-		"another kind":    {"fairness", []*core.Diagram{counter(proofmodel.ProverIsabelle, dec)}, counted, `no kind of obligation "fairness"`},
-		"a shape refused": {proofmodel.KindLivelockFree, []*core.Diagram{counter(proofmodel.ProverIsabelle, dec)}, &checks.Data{Types: counted.Types, Ghosts: []checks.DataGhost{{Name: "g"}}}, "a ghost"},
+		"no invariant":                {proofmodel.KindInvariant, []*core.Diagram{counter(proofmodel.ProverIsabelle, dec)}, counted, "gives no invariant"},
+		"two diagrams":                {proofmodel.KindDeadlockFree, []*core.Diagram{counter(proofmodel.ProverIsabelle, dec), counter(proofmodel.ProverIsabelle, dec)}, counted, "takes 1 diagram(s), not 2"},
+		"a refinement of one diagram": {proofmodel.KindRefinement, []*core.Diagram{counter(proofmodel.ProverIsabelle, dec)}, counted, "takes 2 diagram(s), not 1"},
+		"a refinement of no mode":     {proofmodel.KindRefinement, []*core.Diagram{counter(proofmodel.ProverIsabelle, dec), counter(proofmodel.ProverIsabelle, dec)}, counted, `no mode of refinement ""`},
+		"another kind":                {"fairness", []*core.Diagram{counter(proofmodel.ProverIsabelle, dec)}, counted, `no kind of obligation "fairness"`},
+		"a shape refused":             {proofmodel.KindLivelockFree, []*core.Diagram{counter(proofmodel.ProverIsabelle, dec)}, &checks.Data{Types: counted.Types, Ghosts: []checks.DataGhost{{Name: "g"}}}, "a ghost"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := proofmodel.Obligation(tt.kind, tt.ds, tt.data, proofmodel.ProverIsabelle, nil)
+			_, err := proofmodel.Obligation(tt.kind, "", tt.ds, tt.data, proofmodel.ProverIsabelle, nil)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("Obligation error = %v; want one saying %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestObligationStatesARefinementInEachModeOverTheSpecAndTheImpl(t *testing.T) {
+	tests := map[string]struct {
+		prover proofmodel.Prover
+		mode   proofmodel.Mode
+		file   string
+		want   []string
+	}{
+		"isabelle trace": {proofmodel.ProverIsabelle, proofmodel.ModeTrace, "Csdf_Obligation.thy", []string{
+			"  imports Csdf_Spec Csdf_Impl\n",
+			"locale csdf_refinement = Spec: Csdf_Spec.csdf_diagram csdf_env_0 + Impl: Csdf_Impl.csdf_diagram csdf_env_0\nbegin\n",
+			"theorem refines_t: \"csdf_traces_refine Spec.csdf_init Spec.csdf_trans Spec.csdf_ends Impl.csdf_init Impl.csdf_trans Impl.csdf_ends\"\n  oops\n",
+		}},
+		"isabelle stable-failure": {proofmodel.ProverIsabelle, proofmodel.ModeStableFailure, "Csdf_Obligation.thy", []string{
+			"theorem refines_f: \"csdf_failures_refine Spec.csdf_init Spec.csdf_trans Spec.csdf_ends Impl.csdf_init Impl.csdf_trans Impl.csdf_ends\"",
+		}},
+		"lean failures-divergence": {proofmodel.ProverLean, proofmodel.ModeFailuresDivergence, "Csdf_Obligation.lean", []string{
+			"import Csdf_Spec\nimport Csdf_Impl\n",
+			"theorem refines_f : csdf_failures_refine Csdf_Spec.csdf_init Csdf_Spec.csdf_trans Csdf_Spec.csdf_ends Csdf_Impl.csdf_init Csdf_Impl.csdf_trans Csdf_Impl.csdf_ends := by",
+			"theorem spec_livelock_free : csdf_livelock_free Csdf_Spec.csdf_init Csdf_Spec.csdf_trans := by",
+			"theorem impl_livelock_free : csdf_livelock_free Csdf_Impl.csdf_init Csdf_Impl.csdf_trans := by",
+		}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			files, err := proofmodel.Obligation(proofmodel.KindRefinement, tt.mode, []*core.Diagram{counter(tt.prover, dec), counter(tt.prover, dec)}, allowed, tt.prover, nil)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("Obligation error = %v", err)
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(files[tt.file], want) {
+					t.Errorf("%s lacks %q:\n%s", tt.file, want, files[tt.file])
+				}
+			}
+		})
+	}
+}
+
+func TestEmitWritesTheModelOfASideOfARefinementInItsTheory(t *testing.T) {
+	// Execute
+	files, err := proofmodel.Emit(counter(proofmodel.ProverLean, dec), proofmodel.SpecTheory, counted, proofmodel.ProverLean, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Emit error = %v", err)
+	}
+	if want := "namespace Csdf_Spec\n"; !strings.Contains(files["Csdf_Spec.lean"], want) {
+		t.Errorf("Csdf_Spec.lean lacks %q:\n%s", want, files["Csdf_Spec.lean"])
+	}
+	if _, ok := files["Csdf_Diagram.lean"]; ok {
+		t.Error("Emit wrote Csdf_Diagram.lean beside Csdf_Spec.lean")
+	}
+}
+
+func TestEmitRefusesATheoryOfNoModel(t *testing.T) {
+	// Execute
+	_, err := proofmodel.Emit(counter(proofmodel.ProverIsabelle, dec), "Csdf_Other", counted, proofmodel.ProverIsabelle, nil)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), `no model theory "Csdf_Other"`) {
+		t.Errorf("err = %v; want a refusal naming the theory", err)
 	}
 }

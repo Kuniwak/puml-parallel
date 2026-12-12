@@ -34,7 +34,7 @@ func (g *Glue) emit(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
-	return filesAnswer(proofmodel.Emit(d, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
+	return filesAnswer(proofmodel.Emit(d, proofmodel.ModelTheory, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
 }
 
 // obligation answers the theorem of the request's kind over the models of
@@ -69,7 +69,7 @@ func (g *Glue) obligation(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return pyvalue.Obj("error", err.Error()), nil
 	}
-	return filesAnswer(proofmodel.Obligation(proofmodel.Kind(k), ds, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
+	return filesAnswer(proofmodel.Obligation(proofmodel.Kind(k), "", ds, c, proofmodel.Prover(g.prover), slices.Collect(maps.Keys(g.files))))
 }
 
 func readDiagram(diagram any) (*core.Diagram, error) {

@@ -13,19 +13,29 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
-// ModelTheory is the name of the theory, or module, Emit writes the
-// diagram's model in (docs/PROOF_MODEL.md, The model).
-const ModelTheory = "Csdf_Diagram"
+// The theories, or modules, Emit writes a diagram's model in
+// (docs/PROOF_MODEL.md, The model): ModelTheory that of the one diagram of
+// an obligation, SpecTheory and ImplTheory those of the Spec and the Impl
+// of a refinement.
+const (
+	ModelTheory = "Csdf_Diagram"
+	SpecTheory  = "Csdf_Spec"
+	ImplTheory  = "Csdf_Impl"
+)
 
 // Emit is the model of d with the checks data, in prover, by file name:
-// the base library (Library) and the theory ModelTheory, importing it and
-// DEFS, the theories of the files defs names, in the order of their
-// names. A diagram of another language and a prover of no proof glue are
-// errors, and a shape Emit does not translate an *UntranslatedError.
-func Emit(d *core.Diagram, data *checks.Data, prover Prover, defs []string) (map[string]string, error) {
+// the base library (Library) and the theory theory, one of ModelTheory,
+// SpecTheory and ImplTheory, importing it and DEFS, the theories of the
+// files defs names, in the order of their names. A diagram of another
+// language, a prover of no proof glue and another theory are errors, and
+// a shape Emit does not translate an *UntranslatedError.
+func Emit(d *core.Diagram, theory string, data *checks.Data, prover Prover, defs []string) (map[string]string, error) {
 	sp, ok := spellings[prover]
 	if !ok {
 		return nil, fmt.Errorf("proofmodel.Emit: no proof glue of %q", prover)
+	}
+	if theory != ModelTheory && theory != SpecTheory && theory != ImplTheory {
+		return nil, fmt.Errorf("no model theory %q: give %s, %s or %s", theory, ModelTheory, SpecTheory, ImplTheory)
 	}
 	p, err := modelParts(d, data, prover, sp)
 	if err != nil {
@@ -36,7 +46,7 @@ func Emit(d *core.Diagram, data *checks.Data, prover Prover, defs []string) (map
 		return nil, err
 	}
 	imports := append([]string{sp.library}, sortedImports(defs, sp.ext)...)
-	files[ModelTheory+sp.ext] = sp.file(ModelTheory, imports, p.env, p.init, p.trans, p.ends)
+	files[theory+sp.ext] = sp.file(theory, imports, p.env, p.init, p.trans, p.ends)
 	return files, nil
 }
 
@@ -131,12 +141,33 @@ var isabelleSpelling = spelling{
 	and:     " \\<and> ",
 	or:      " \\<or> ",
 	falsity: "False",
-	ref: func(_, name string, _ []string) string {
-		return name
+	ref: func(theory, name string, _ []string) string {
+		if theory == ModelTheory {
+			return name
+		}
+		return isabelleQualifier(theory) + "." + name
 	},
-	obligation: func(theories, _ []string, theorems []theorem) string {
+	obligation: func(theories, env []string, theorems []theorem) string {
 		var b strings.Builder
-		b.WriteString("theory " + ObligationTheory + "\n  imports " + strings.Join(theories, " ") + "\nbegin\n\ncontext csdf_diagram\nbegin\n\n")
+		b.WriteString("theory " + ObligationTheory + "\n  imports " + strings.Join(theories, " ") + "\nbegin\n\n")
+		if len(theories) == 1 {
+			b.WriteString("context csdf_diagram\n")
+		} else {
+			// The locale of a refinement: the locales of its models, of
+			// the one environment, each by its qualifier.
+			b.WriteString("locale csdf_refinement =")
+			for i, m := range theories {
+				if i > 0 {
+					b.WriteString(" +")
+				}
+				b.WriteString(" " + isabelleQualifier(m) + ": " + m + ".csdf_diagram")
+				for k := range env {
+					b.WriteString(" " + envName(k))
+				}
+			}
+			b.WriteString("\n")
+		}
+		b.WriteString("begin\n\n")
 		for _, t := range theorems {
 			b.WriteString("theorem " + t.name + ": \"" + strings.Join(append([]string{t.predicate}, t.args...), " ") + "\"\n  oops\n\n")
 		}
@@ -213,6 +244,11 @@ var leanSpelling = spelling{
 		return "lakefile.toml", Lakefile(roots, false)
 	},
 }
+
+// isabelleQualifier is the qualifier an Isabelle obligation of a
+// refinement names the locale of the model theory theory by: Spec of
+// SpecTheory, Impl of ImplTheory.
+func isabelleQualifier(theory string) string { return strings.TrimPrefix(theory, "Csdf_") }
 
 // envName is the name of the k-th function of the environment, in the
 // order of the checks data's functions.

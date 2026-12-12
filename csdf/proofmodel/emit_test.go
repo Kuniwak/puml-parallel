@@ -57,7 +57,7 @@ func TestEmitWritesTheModelBesideTheBaseLibrary(t *testing.T) {
 	for prover, tt := range tests {
 		t.Run(string(prover), func(t *testing.T) {
 			// Execute
-			files, err := proofmodel.Emit(counter(prover, dec), counted, prover, []string{tt.defs})
+			files, err := proofmodel.Emit(counter(prover, dec), proofmodel.ModelTheory, counted, prover, []string{tt.defs})
 
 			// Assert
 			if err != nil {
@@ -107,7 +107,7 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := proofmodel.Emit(tt.d, tt.data, proofmodel.ProverIsabelle, nil)
+			_, err := proofmodel.Emit(tt.d, proofmodel.ModelTheory, tt.data, proofmodel.ProverIsabelle, nil)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -119,7 +119,7 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 
 func TestEmitRefusesAShapeItDoesNotTranslateByAnUntranslatedError(t *testing.T) {
 	// Execute
-	_, err := proofmodel.Emit(counter(proofmodel.ProverIsabelle, clause.Exists{Type: "Count"}), counted, proofmodel.ProverIsabelle, nil)
+	_, err := proofmodel.Emit(counter(proofmodel.ProverIsabelle, clause.Exists{Type: "Count"}), proofmodel.ModelTheory, counted, proofmodel.ProverIsabelle, nil)
 
 	// Assert
 	var u *proofmodel.UntranslatedError
@@ -134,7 +134,7 @@ func TestEmitWritesEachHoleOfAnAtomReadingOneVariableTwiceAsTheVariable(t *testi
 	same := clause.Atom{Parts: []clause.Part{clause.Text("Same "), n, clause.Text(" "), n}}
 
 	// Execute
-	files, err := proofmodel.Emit(counter(proofmodel.ProverIsabelle, same), counted, proofmodel.ProverIsabelle, nil)
+	files, err := proofmodel.Emit(counter(proofmodel.ProverIsabelle, same), proofmodel.ModelTheory, counted, proofmodel.ProverIsabelle, nil)
 
 	// Assert
 	if err != nil {
