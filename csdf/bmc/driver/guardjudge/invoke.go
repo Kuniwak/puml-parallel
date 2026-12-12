@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os/exec"
 	"slices"
@@ -25,13 +26,16 @@ type InvokeError struct {
 func (e *InvokeError) Error() string { return e.Why }
 
 // Invoke runs the guard judge of the built model argv names, its
-// environment env, over the traces at names, within maxRuns runs of each prefix: it
+// environment env, never nil, over the traces at names, within maxRuns runs of each prefix: it
 // gives the model the trace list (tracechk.WriteTraceListTSV) on its
 // standard input by --guard-traces - and --max-runs, and reads the line it prints of each trace (Judged, as
 // Run prints it) by the trace's name. A model that fails, a trace a prefix of
 // which more than maxRuns runs perform among the failures, or that prints no line of a trace
 // or a line not of a trace, is an *InvokeError.
 func Invoke(ctx context.Context, argv, env []string, maxRuns int, names []string) (map[string]Judged, error) {
+	if env == nil {
+		return nil, errors.New("guardjudge.Invoke: no environment given; give the model's, os.Environ() to pass this process's")
+	}
 	var list bytes.Buffer
 	if err := tracechk.WriteTraceListTSV(&list, names); err != nil {
 		return nil, fmt.Errorf("guardjudge.Invoke: %w", err)
