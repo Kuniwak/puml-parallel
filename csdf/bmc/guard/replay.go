@@ -19,8 +19,10 @@ type Step struct {
 	Taken *Leaves
 }
 
-// Run is the steps of a run of a model performing a trace, in order.
-type Run []Step
+// Run is a run of a model performing a trace: its Steps, in order.
+type Run struct {
+	Steps []Step
+}
 
 // ErrTooManyRuns is the error of a trace more than the bound of runs
 // perform at a point.
@@ -29,7 +31,7 @@ var ErrTooManyRuns = fmt.Errorf("too many runs")
 // partial is a run so far: its steps up to the state at, ended by ✓ when
 // done.
 type partial struct {
-	steps Run
+	steps []Step
 	at    model.State
 	done  bool
 }
@@ -74,14 +76,14 @@ func Replay(ctx context.Context, m model.Model, events []string, maxRuns int) ([
 	out := make([]Run, 0, len(runs))
 	for _, p := range runs {
 		if p.done {
-			out = append(out, p.steps)
+			out = append(out, Run{Steps: p.steps})
 			continue
 		}
 		last, err := Out(ctx, m, p.at)
 		if err != nil {
 			return nil, fmt.Errorf("guard.Replay: %w", err)
 		}
-		out = append(out, append(slices.Clip(p.steps), Step{Out: last}))
+		out = append(out, Run{Steps: append(slices.Clip(p.steps), Step{Out: last})})
 	}
 	return out, nil
 }
@@ -95,7 +97,7 @@ type replay struct {
 
 // perform appends to next the runs of steps, at s, performing event after
 // steps of τ to states not in seen.
-func (r replay) perform(steps Run, s model.State, event model.TracedEvent, seen []value.State, next *[]partial) error {
+func (r replay) perform(steps []Step, s model.State, event model.TracedEvent, seen []value.State, next *[]partial) error {
 	ls, err := r.m.LabelledTransitions(r.ctx, s, model.Own(r.m))
 	if err != nil {
 		return err

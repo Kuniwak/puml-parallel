@@ -45,12 +45,12 @@ func TestReplayIsEveryRunPerformingTheTraceEachStepWithTheLeavesOfTheEdgesOutOfI
 		want   []guard.Run
 	}{
 		"τ before an event, two runs": {events: []string{"a"}, want: []guard.Run{
-			{{Out: atS0, Taken: taken(0)}, {Out: atS1, Taken: taken(1)}, {}},
-			{{Out: atS0, Taken: taken(2)}, {}},
+			{Steps: []guard.Step{{Out: atS0, Taken: taken(0)}, {Out: atS1, Taken: taken(1)}, {}}},
+			{Steps: []guard.Step{{Out: atS0, Taken: taken(2)}, {}}},
 		}},
-		"no τ after the last event": {events: []string{}, want: []guard.Run{{{Out: atS0}}}},
+		"no τ after the last event": {events: []string{}, want: []guard.Run{{Steps: []guard.Step{{Out: atS0}}}}},
 		"✓ ending a run": {events: []string{"a", "✓"}, want: []guard.Run{
-			{{Out: atS0, Taken: taken(2)}, {}},
+			{Steps: []guard.Step{{Out: atS0, Taken: taken(2)}, {}}},
 		}},
 		"no run": {events: []string{"b"}, want: []guard.Run{}},
 	}
