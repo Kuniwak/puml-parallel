@@ -38,7 +38,7 @@ Parts
 | transitions | `→ ⊆ State × Edge × (Event ∖ {✓ᵢ | i ∈ EndEdge}) × State`, written `s −e,a→ s'` |
 | termination | `↓ ⊆ State × EndEdge`, written `s ↓ i` |
 
-✓ carries the index of its end edge and leads to no state: `↓` relates a
+✓ᵢ carries the index `i` of its end edge and leads to no state: `↓` relates a
 state to an end edge, and no state follows it.
 
 
@@ -74,7 +74,7 @@ Let `e` be an edge out of the control state of `s`, `G` its guard and
   `n` in `s`, in `s'` or in DEFS, as `n` names.
 
 For an end edge `i` out of the control state of `s` with guard `G`,
-`s ↓ i` iff `G(s)`. τ steps come only from edges with no event; ✓ comes
+`s ↓ i` iff `G(s)`. τ steps come only from edges with no event; ✓ᵢ comes
 only from end edges.
 
 ### Sending a value after the step

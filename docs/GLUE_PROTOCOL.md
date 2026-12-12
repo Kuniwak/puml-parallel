@@ -11,14 +11,30 @@ its `emit` writes. A glue, the model it emits (docs/MODEL.md) and the
 drivers reading it (docs/DRIVERS.md) are coupled only by these
 specifications.
 
-The protocol is the evaluator protocol 3 (csdfbmc/protocol.py): a glue
-reads one JSON request per line on its standard input and writes one
-JSON answer per line on its standard output, in order. Any request may be
-answered `{"error": MESSAGE}`. An ATOM is `{"text", "holes", "primed"}`:
-the text without its holes, the argument each hole reads, and, per
-argument, whether it is a value after the step. A glue never sees a name
-of the diagram; values come by argument index, each a VALUE as the
-protocol writes it.
+This is protocol 3. A glue reads one JSON request per line on its
+standard input and writes one JSON answer per line on its standard
+output, in order. `hello` comes first and agrees on the protocol for the
+rest of the session; a glue refuses a request before it and a protocol
+it does not speak. Any request may be answered `{"error": MESSAGE}`.
+
+An ATOM is `{"text": [TEXT, ...], "holes": [INDEX, ...], "primed":
+[BOOL, ...]}`: the text without its holes, one piece more than the
+holes; the argument each hole reads; and, per argument, whether it is a
+value after the step. A glue never sees a name of the diagram; values
+come by argument index. An atom is pure and deterministic, so a tool may
+answer a request again from what it was told for the same atom and
+values.
+
+A VALUE is written in JSON as integers, finite floats, strings, booleans
+and null are, and as `{"tuple": [VALUE, ...]}`, `{"set": [VALUE, ...]}`
+and `{"map": [[VALUE, VALUE], ...]}` for the containers. A number with a
+point or an exponent is a float and any other an integer, of any size: 1
+and 1.0 are two values. NaN and the infinities are no values; negative
+zero is read as zero. An instance of a family is `{"instance": {"fields":
+[[VALUE, VALUE], ...], "at": [VIEW, ...], "views": [VIEW, ...]}}`: the
+fields its family observes, the views it is at and every view of its
+family (docs/PROMOTION.md, Observations); a glue reads it as the map of
+its fields.
 
 
 Services
@@ -29,9 +45,9 @@ provides:
 
 | Service | Requests |
 |---|---|
-| `evaluation` | `guard`, `post`, and the optional requests of evaluation (csdfbmc/protocol.py) |
+| `evaluation` | `guard`, `post` (Evaluation) |
 | `rendering` | `render`, and `lift` of every marker |
-| `proof` | `defs`, `define` |
+| `proof` | `emit` of a proof binding (Proof definitions) |
 | `emit` | `emit` |
 
 A glue says what it provides and supports in its answer to hello:
@@ -56,16 +72,54 @@ naming the service. A tool sends an optional request only to a glue
 whose `supports` lists it.
 
 
+Evaluation
+----------
+
+A glue providing `evaluation` answers:
+
+```
+{"op": "guard", "atom": ATOM, "values": [[VALUE, ...], ...]}
+-> {"results": [BOOL, ...]}
+{"op": "post", "atom": ATOM, "values": [[VALUE, ...], ...]}
+-> {"results": [[[VALUE, ...], ...], ...]}
+```
+
+`values` lists, per evaluation, the values of the atom's arguments by
+index. `guard` answers the atom's truth for each; `post`, given the
+values before the step, answers for each the lists of values after it
+the atom allows, one value per primed argument, in order.
+
+It may support these, each listed in `supports`:
+
+| Request | Answer |
+|---|---|
+| `{"op": "inputs", "function": NAME, "values": [[VALUE, ...], ...]}` | `{"results": [[VALUE, ...], ...]}`: per list of the values of the source's variables, in declaration order, the values the input function gives |
+| `{"op": "transform", "post": ATOM, "values": [[VALUE, ...], ...]}` | `{"results": [[{NAME: VALUE, ...}, ...], ...]}`: per list of the values before the step, the records the next-state function returns |
+| `{"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]}` | `{"results": [BOOL, ...]}`: the truth a function of the environment gives |
+| `{"op": "apply", "function": FUNCTION, "values": [[VALUE, ...], ...]}` | `{"results": [VALUE, ...]}`: the value a function of the environment gives |
+| `{"op": "ghosts", "event": EVENT, "envs": [BINDING, ...]}` | `{"results": [[VALUE, ...], ...]}`: per binding of a step of the event, every ghost's value after it, in order |
+| `{"op": "invariants", "envs": [BINDING, ...]}` | `{"results": [[NAME, ...], ...]}`: per binding of a state, the invariants it breaks, in order |
+| `{"op": "symmetric", "atom": ATOM, "params": [INDEX, ...], "maps": [INDEX, ...], "groups": [[ID, ...], ...]}` | `{"symmetric": true}` or `{"symmetric": false, "why": MESSAGE}`: whether the atom tells apart two IDs of a group, which the arguments `params` range over and the arguments `maps` are keyed by |
+| `{"op": "module_symmetric", "names": [NAME, ...], "maps": [NAME, ...], "groups": [[ID, ...], ...]}` | as `symmetric`, of the checks code |
+
+FUNCTION is an atom's function, its text with each hole written `$_N`.
+A BINDING is `{NAME: VALUE, ...}`: the ghosts and the state's variables,
+and on a step the event's value too. `symmetric` and `module_symmetric`
+may add `fields`, `scalar_fields`, `valued`, `records` and `scalars`,
+narrowing what may hold an ID; a field left out is taken at its safe
+side.
+
+
 Naming a glue
 -------------
 
-A tool names a glue in exactly two ways:
+Besides its default glue (Default glues), a tool is given a glue in
+exactly two ways:
 
 - `-evaluator LANG=CMD`: the glue of the language LANG that a tool
   renders, lifts and evaluates atoms through and asks the checks of;
-  csdfirbmc spells it `--evaluator LANG=CMD`;
-- `-prover LANG=CMD`: the proof glue of LANG that an obligation tool asks
-  for `defs` and `define`.
+- `-prover LANG=CMD`: the proof glue of LANG whose binding an obligation
+  reads.
 
 LANG is a language and CMD a command line, split into words as a shell
 splits them but without a shell. A language, wherever it is read (a
@@ -87,8 +141,7 @@ other is refused with exit 2.
   hello, naming its command line.
 - `-prover` chooses by the language of the target. A `-prover` given only
   for a language the run does not use is refused with exit 2. `-prover`
-  has no default glue: with none given for the target, the tool writes
-  the obligation with its declarations undefined.
+  has no default glue.
 
 No tool knows a language by name; it knows the protocol.
 
@@ -108,9 +161,7 @@ hello reports another language is refused with exit 2, naming the
 language and the command.
 
 A diagram that records no language has no default glue: a tool needing a
-glue to read it refuses it with exit 2, saying to record the language by
-`csdflint -rewrite`. For such a diagram `-rewrite` needs exactly one glue
-given by `-evaluator`, and records its LANG.
+glue to read it refuses it with exit 2.
 
 The rule names no language: a glue of a third party installed as
 `csdfglue-LANG` is a default glue as the bundled ones are. A default
@@ -124,11 +175,10 @@ the commands it runs by the same rule, and loads no file of the current
 directory but the DEFS it is given, so a checkout from elsewhere runs
 none of its code by starting a default glue.
 
-Rationale. A run's glues follow from its command line, the languages its
-diagrams record and the `csdfglue-*` commands on the PATH. A wrapper
-giving every bundled glue by a repeated `-evaluator` would start every
-glue on every run and fail where one is not installed; the default starts
-the glue of a language only when a diagram records it.
+Rationale. A wrapper giving every bundled glue by a repeated
+`-evaluator` would start every glue on every run and fail where one is
+not installed; the default starts the glue of a language only when a
+diagram records it.
 
 
 Bundled glues
@@ -148,11 +198,10 @@ its hello, but for the two that need no prover:
 | `csdfglue-ja` | `ja` | rendering | lift, lint, lint_function |
 | `csdfglue-en` | `en` | rendering | lift, lint, lint_function |
 
-`csdfglue-isabelle-noprover` and `csdfglue-lean-noprover` answer `defs`
-and `define` as the glue of their prover does and render and lift the
-markers by their spelling alone, reading nothing with the prover. Their
-names are not `csdfglue-LANG`, so neither is a default glue; they are
-named by `-prover`.
+`csdfglue-isabelle-noprover` and `csdfglue-lean-noprover` emit as the
+glue of their prover does and render and lift the markers by their
+spelling alone, reading nothing with the prover. Their names are not
+`csdfglue-LANG`, so neither is a default glue.
 
 
 Glue settings
@@ -164,12 +213,11 @@ never environment variables: a variable would seem to act on a glue
 given otherwise, which does not read it. What the PATH chooses, such as
 the interpreter or compiler a glue runs, takes no setting.
 
-The only environment variables read are these:
-
-| Variable | Read by | Meaning |
-|---|---|---|
-| `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; by default the user's cache directory |
-| `LEAN_SYSROOT` | the Lean glue | the Lean toolchain it reads atoms under; by default the one it was built with |
+The one environment variable a tool or a glue reads is `CSDF_CACHE`: the
+root under which every command keeping a cache keeps it, in a directory
+named after the command, by default the user's cache directory. The Lean
+toolchain csdfglue-lean reads atoms under is its option, by default the
+one it was built with.
 
 
 Definitions
@@ -195,14 +243,6 @@ help, such as `csdf-defs.py` or `CsdfDefs.thy`. A glue never reads that
 file by itself: its DEFS are the files given as its arguments, and a
 glue started with no argument has none.
 
-Every `csdfglue-NAME` takes `--convention`, printing the name of the
-file of its convention, or nothing when it has none, and exiting 0,
-serving nothing and loading no file. `csdfiremit`, and only when the
-command line it is given is a command's name with no argument, asks it
-and names the file of that name in the current directory to the glue as
-DEFS, saying so on standard error. A glue refusing `--convention` as an
-option it does not know has, to csdfiremit, no file of the convention.
-
 Rationale. A glue runs no definitions the user did not name to it, so
 no tool starting a glue can run a checkout's code unseen, and no consent
 is asked. The names of the conventions are the tools' own (`csdf-defs.*`,
@@ -213,54 +253,32 @@ file), so a file written for another purpose is not taken by chance.
 Proof definitions
 -----------------
 
-A glue providing `proof` answers two requests:
+A proof glue's `emit` writes the model's binding in the prover's
+language (docs/MODEL.md, One model): a theory or module holding the
+initial states as a set and the transitions as a relation, and, with
+them, its definitions and DEFS. That theory is the binding; a driver
+reading it asks the glue nothing more.
 
-```
-{"op": "defs"} -> {"files": {BASENAME: TEXT, ...}}
-{"op": "define", "target": LANGUAGE,
- "atom": ATOM | "function": FUNCTION | "type": TYPE,
- "name": NAME, "params": [NAME, ...]}
--> {"definition": TEXT} | {"definition": null}
-```
-
-- `defs` answers each DEFS file verbatim under its base name, `{}`
-  without DEFS. DEFS of a proof glue is a theory or module of its own,
-  imports included. The glue refuses at start, with exit 2, a DEFS whose
-  base name is not the name of a theory or module.
-- `define` holds exactly one of `atom`, `function` and `type`. `target`
-  is optional and, when present, equals the glue's language; a request
-  of another target is answered with an error. `name` is the constant
-  the obligation declares and `params` the names of its parameters.
-  TEXT is the entity's own text with each hole replaced by the name in
-  `params` of the argument the hole reads: of an atom a truth over its
-  arguments, of a function a value, of a type a truth over one value
-  holding exactly of its members. `null` leaves the constant
-  undefined.
-
-One atom text is one constant however many clauses read it; atoms of one
-text read with two arities, or disagreeing on which arguments are after
-the step, are refused by a tool given a proof glue, naming the atom.
-
-A name a DEFS defines is the user's; a name the obligation introduces is
-the tool's, under the prefix `csdf_`, and DEFS defines no name beginning
-`csdf_`.
-
-`defs` is required of every glue providing `proof` and is not listed in
-`supports`; a tool given a proof glue asks it once before writing
-anything and refuses, with exit 2, a glue answering it with an error.
+- DEFS of a proof glue is a theory or module of its own, imports
+  included, carried verbatim under its base name. The glue refuses at
+  start, with exit 2, a DEFS whose base name is not the name of a theory
+  or module.
+- Each atom, function of the environment and type is a constant of the
+  binding, defined by its own text with each hole replaced by the name of
+  the parameter it reads: of an atom a truth over its arguments, of a
+  function a value, of a type a truth over one value holding exactly of
+  its members.
+- One atom text is one constant however many clauses read it; atoms of
+  one text read with two arities, or disagreeing on which arguments are
+  after the step, are refused, naming the atom.
+- A name a DEFS defines is the user's; a name the binding introduces is
+  under the prefix `csdf_`, and DEFS defines no name beginning `csdf_`.
+- No value type is part of the glue contract: a uniform type a theorem
+  needs is the obligation's own.
 
 Rationale. DEFS of every glue is a file of its language as the user would
 write it alone, imports included; as a theory of its own it imports as
 any theory does, and no glue or tool parses it to move its imports.
-
-
-Proofs
-------
-
-Writing a proof obligation is a driver (docs/drivers/obligation.md) over
-a proof glue's emitted model. The glue gives the model and the
-definitions; the theorem and its build files are the driver's. No value
-type is part of the glue contract.
 
 
 Checks data and checks code
@@ -293,16 +311,12 @@ The **checks data** is one JSON file, of no language:
 A type has a predicate and a sample, apart, both functions of the DEFS
 named by the glue's convention, one pair per type:
 
-- the **predicate** says whether a value belongs to the type: the type's
-  meaning, which every reader of the model reads, `values(T)` of
-  docs/MODEL.md;
-- the **sample** is a finite list of candidates, which only exploring
-  drivers walk; a prover never reads it. A value of the sample the
-  predicate refuses is an error.
+- the **predicate** says whether a value belongs to the type, `values(T)`
+  of docs/MODEL.md;
+- the **sample** is a finite list of the type's values. A value of the
+  sample the predicate refuses is an error.
 
-The sample is per type, not per edge: the post filters the sample's
-candidates by itself and the predicate. A received field is always given
-by an input function.
+A received field is always given by an input function.
 
 ### The environment
 
@@ -328,9 +342,7 @@ hello supports it.
 
 Rationale. Every value a diagram takes from outside is defined in DEFS,
 in the language that reads it, so one checks data serves glues of
-several languages, each with its own DEFS. A type's meaning is its
-predicate, so a prover never reads a sample, and membership is never a
-closed list.
+several languages, each with its own DEFS.
 
 
 Lint
@@ -431,12 +443,11 @@ pure, deterministic and total on those values.
 
 ### Checking a lift
 
-A tool uses a lift only after comparing it, on the samples of the types,
-with the original atom: of a guard, the truth of both; of a post, per
-list of values before the step, the sets of values after it, drawn from
-the samples too. A lift that disagrees on any sample is disregarded, the
-atom stays opaque, and the tool reports the atom and the sample.
-Agreement on samples is a test, not a proof.
+A tool uses a lift only after comparing it with the original atom on
+values of its arguments: of a guard, the truth of both; of a post, the
+values after the step each allows. A lift that disagrees is disregarded,
+the atom stays opaque, and the tool reports the atom and the values.
+Agreement on values tried is a test, not a proof.
 
 
 Boundaries
@@ -485,8 +496,7 @@ A term of a construct may be an atom of the glue's language: a lifted
 stands where a truth stands. A tool sees it as an opaque term over the
 atom's arguments, passes it through a composition, a hiding, a promotion
 and a lift as it passes an atom; the glue evaluates it by `term`; an
-obligation declares it as a constant of its arguments, which the proof
-glue gives by `define`. No form tells a call of a function of DEFS from
+obligation binding defines it as a constant of its arguments. No form tells a call of a function of DEFS from
 any other expression of the language.
 
 A glue of natural language renders no term of another language.
@@ -517,8 +527,8 @@ source of its language, plus the separate outputs the request lists:
   exist are those the driver records define (docs/DRIVERS.md); `checks`
   is the checks data the outputs reading it need. A glue refuses, naming
   it, an output it does not provide.
-- emit never writes a main or a driver. The glue writes source only; the
-  user builds it with the language's own tools.
+- emit never writes a main or a driver. The glue writes source only; a
+  driver builds it with the language's own tools.
 - The environment is fixed when the model is emitted: every function of
   it is defined in DEFS.
 
@@ -555,24 +565,30 @@ comment, takes the atom's holes as parameters, and has the shape of its
 edge's post mode. Once filled, LANG's `emit` emits the stubbed diagram
 with `stubs/vN` as its DEFS.
 
-Rationale. The tool has no logic of merging, and a file the user filled
-is never at risk; the agent sees both the current clauses and its own
-earlier answers.
-
-
-csdfiremit sends `emit` to the glue of the diagram's language and writes
-the files under a directory.
-
 Rationale. A compiled model runs without interpreting the diagram, so a
-driver in a compiled language with no eval explores it at native speed,
-and every glue's `emit` writes the same shape. What a single driver needs
-is that driver's output, so the model does not grow with each driver.
+driver in a compiled language with no eval explores it at native speed.
+What a single driver needs is that driver's output, so the model does not
+grow with each driver. Stubs are never merged, so a file the user filled
+is never at risk.
+
+
+HTTP bridge
+-----------
+
+`csdfbridge-http` relays the glue protocol over HTTP, one request to one
+answer. It wraps a glue command and is a glue of the wrapped glue's
+language, answering hello with that glue's language and services; it is
+not named `csdfglue-NAME` and is never a default glue. It serves the
+protocol of the glue it runs, or relays each request to a URL where a
+backend is hosted. Authentication and CORS are its own settings; no tool
+and no other glue knows of them.
+
 
 
 Versioning
 ----------
 
-Every request here but `defs` is optional, and every hello field added
-has a default: a glue answering none of them answers protocol 3
-unchanged, and a tool not sending them works with any glue. `defs` is
-required of every glue providing `proof`.
+`hello` and the requests of each service a glue provides are required of
+it; every other request is optional, listed in `supports`. Every hello
+field added has a default, so a tool not sending an optional request
+works with any glue.
