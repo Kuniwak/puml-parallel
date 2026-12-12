@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
 // State is the state of the control state c, of no variable and no ghost.
@@ -168,4 +169,10 @@ func (r *Reduced) Removed() map[string][]string { return r.ByPass }
 func (g *Graph) EndingAt(c string) *Graph {
 	g.Pairs[c] = []Pair{End}
 	return g
+}
+
+// NoGuards are the leaves of a model whose edges have no guard: no
+// conjunct of any.
+func NoGuards(context.Context, model.State, int, []*value.Value) ([]guardtree.Conjunct, error) {
+	return nil, nil
 }

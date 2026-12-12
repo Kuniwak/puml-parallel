@@ -752,8 +752,7 @@ glue, its checks given by checks.json.
 
 Transitional: this build is removed by the major release with
 `-go-defs`; the page runs `cmd/wasm` of the emitted model instead, the
-user's build or the `wasm` target of csdfglue-go's `build`
-(docs/COMPILED_MODEL.md, The generated package).
+user's build (docs/COMPILED_MODEL.md, The generated package).
 
 With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
 csdfirbmc go next), the build is WebAssembly for a web page
@@ -844,13 +843,16 @@ refused. It answers:
   (csdf/bmc/bfs) with a visitor and a folder of its own. The module
   requires the checker by a `replace` of its sources, which it carries
   under `checker/`, so `go build` in its directory reads no module proxy.
-  Every driver takes `--max-states` and `--jobs`, its result the same
-  with any jobs; the environment is the one the model was emitted with,
+  Every driver exploring the state space takes `--max-states` and
+  `--jobs`, its result the same with any jobs; the environment is the one the model was emitted with,
   no option giving it a value. The bounded
   model checker prints csdfirbmc's JSON report, `--json` being its only
   form; the witness search, selected by `--witness DIR`, writes a shortest
   trace covering each edge and each end under DIR (README, Finding
-  witnesses). Every
+  witnesses); the guard judge, selected by `--guard-traces LIST`,
+  replays the traces listed and prints the guard items each covers, for
+  `csdfircover traces -model` (docs/GLUE_COMMANDS.md, Drivers), taking
+  `--max-runs` and neither `--max-states` nor `--jobs`. Every
   other option of csdfirbmc a driver refuses with exit 2, naming the
   option and saying that the driver does not support it yet, that it
   does not plan to take it (`--avoid`,
@@ -861,8 +863,7 @@ refused. It answers:
   -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
   From docs/COMPILED_MODEL.md the drivers take `--checkpoint`,
   `--checkpoint-every` and `--resume` (Dumps and resumption), which leave
-  the options they do not plan to take; csdfglue-go provides `build`
-  too, which `csdfiremit --build TARGET...` sends; and csdfglue-go takes
+  the options they do not plan to take; csdfglue-go takes
   `--convention`, printing `csdf-defs.go`.
 
 It builds with the go on the PATH, and keeps what it

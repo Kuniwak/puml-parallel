@@ -1,4 +1,5 @@
 @startuml ATTEMPTS
+' CSDF-LANGUAGE ja 2
 ' Resubmission: a stuck attempt is replaced by one of higher priority. The
 ' constrain says what a replacement is; the assume note says what no guard
 ' can - that the replacements stop - and csdflivelockfree takes it as a

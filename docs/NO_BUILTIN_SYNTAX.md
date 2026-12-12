@@ -1253,12 +1253,19 @@ the behaviour it prepares:
     (tools/toolglue) refuses, with exit 2, a clause of a diagram recording
     no language: csdflint, csdfdecorate, csdfimpl, csdflivelockfree,
     csdfrefinement, csdfrepl, csdfrepld, csdfreplweb, csdftranstable,
-    csdftutor and the trace checkers.
-    The messages that still quote the `@` syntax are rewritten then:
-    csdf/bmc/explore (plan.go, types.go, solve.go) and csdfbmc/formula.py
-    suggesting `@eq`, `@at` and `@notin`; csdf/core (observe.go,
-    diagram.go) quoting `@at` and `@exists`; and csdfreplcmd's help naming
-    `@eq` and `@ne`.
+    csdftutor and the trace checkers; rendering.LiftRecorded, which every
+    lift and the composing tools go through, refuses it alike, as
+    core.ErrClauseWithoutLanguage, and csdfiremit, csdfirbmcshrink and
+    csdfirbmclift refuse a diagram JSON holding one
+    (core.Diagram.RequireLanguage); the provers' front ends read a
+    diagram of another language than their prover's through the lift
+    options, so they refuse it too. The parser reads ` ∧ ` as the text of
+    an atom (item 14). The messages naming a construct by its `@`
+    spelling (csdf/bmc/explore, csdfbmc/formula.py, csdf/core, and the
+    help of csdfrepl, csdfrepld and csdfreplcmd) name it by its name.
+    Left: csdflint -rewrite still reads a diagram recording no language
+    as written, which is what it records the language of; the explore
+    tests' diagram JSON keep the @ grammar's builtins, recording python.
 
 docs/CLAUSE_DESIGN.md (Sketch of the syntax, Control state), docs/SYNTAX.md
 (the builtin grammar), docs/NEXT_STATE_FUNCTIONS.md (Grammar, Next-state

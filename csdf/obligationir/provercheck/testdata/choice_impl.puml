@@ -1,4 +1,5 @@
 @startuml IMPL
+' CSDF-LANGUAGE go 2
 state "IMPL" as s0
 state "STOP" as s1
 [*] --> s0

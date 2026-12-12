@@ -3,8 +3,8 @@
 # from the root of the repository, as
 # csdfpromote -evaluator python=csdfglue-python -format json prints it,
 # in the diagram's directory, with
-# its markers lifted as csdfirbmc reads them (csdfbmc.lifting), so recording
-# no language. Run from
+# its markers lifted as csdfirbmc reads them (csdfbmc.lifting), recording
+# the language its diagram records. Run from
 # csdf/bmc/explore (go generate does).
 set -eu
 here=$(pwd)
@@ -18,7 +18,6 @@ from csdfbmc.lifting import lifted
 from csdfbmc.protocol import start_module
 client = start_module("csdfbmc.python_glue", [])
 doc = lifted(json.load(sys.stdin), client)
-doc.pop("language", None)
 json.dump(doc, sys.stdout, ensure_ascii=False, separators=(",", ":"))
 print()
 client.close()

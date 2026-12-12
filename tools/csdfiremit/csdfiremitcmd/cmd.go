@@ -135,6 +135,9 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", opts.Diagram, err)
 	}
+	if err := d.RequireLanguage(); err != nil {
+		return fmt.Errorf("%s: %w", opts.Diagram, err)
+	}
 	checksData, err := os.ReadFile(opts.Checks)
 	if err != nil {
 		return err

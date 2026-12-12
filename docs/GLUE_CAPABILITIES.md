@@ -22,7 +22,6 @@ Services
 | `proof` | `define`, `defs` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
 | `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
 | `emit` | `emit`, with `--aot LANG` of a glue of natural language (docs/COMPILED_MODEL.md) | Go, Python; Japanese and English |
-| `build` | `build`, the default build of an emitted model (docs/COMPILED_MODEL.md) | Go, Python |
 
 Transitional: `evaluation` is removed once Python's `emit` is compiled,
 as then no tool asks a glue to evaluate (docs/COMPILED_MODEL.md,

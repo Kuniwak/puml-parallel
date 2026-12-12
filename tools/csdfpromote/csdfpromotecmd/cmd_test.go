@@ -160,9 +160,9 @@ func TestNewMainFunc(t *testing.T) {
 			file:       "testdata/NEXT.puml",
 			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote($cs, $k, "idle", "idle", Inc($n))`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create($cs, $k, "idle", Zero())`, `' CSDF-POST-MODE next-state-func`},
 		},
-		"a local edge's hints are kept as the lines of the edge its term is on": {
+		"a local edge's hints are kept, named cs.v, as the lines of the edge its term is on": {
 			file:       "testdata/NEXT_HINTED.puml",
-			wantStdout: []string{"' CSDF-HINT-READS n: $n\nrunning --> running : inc?k ; "},
+			wantStdout: []string{"' CSDF-HINT-READS cs.n: $n\nrunning --> running : inc?k ; "},
 		},
 		"a local tau edge in next-state-func mode is refused, naming the edge, why, that it is open, and the predicate mode to read it in meanwhile": {
 			file:            "testdata/NEXT_TAU.puml",
@@ -176,12 +176,12 @@ func TestNewMainFunc(t *testing.T) {
 		},
 		"a local edge omitting its post is promoted into a term of no body, in the Python glue's spelling": {
 			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "python")},
-			file:       "testdata/NEXT_KEEP.puml",
+			file:       "testdata/NEXT_KEEP_PYTHON.puml",
 			wantStdout: []string{`csdfbuiltin.promote($cs, $k, "idle", "idle")`, `csdfbuiltin.create($cs, $k, "ready")`},
 		},
 		"a local edge omitting its post is promoted into a term of no body, in the English glue's phrase": {
 			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "en")},
-			file:       "testdata/NEXT_KEEP.puml",
+			file:       "testdata/NEXT_KEEP_EN.puml",
 			wantStdout: []string{`moves from <|idle|> to <|idle|>|}`, `is created in $cs at <|ready|>|}`},
 		},
 		"a promotion of next-state functions prints each term in JSON": {
@@ -216,12 +216,12 @@ func TestNewMainFunc(t *testing.T) {
 			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "python")},
 			file: "testdata/INPUTS.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.at(csdfbuiltin.index($cs, $k), "idle") and csdfbuiltin.let($job == $n + 1 and $job <= 3, $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) and csdfbuiltin.let(csdfbuiltin.inputs("Jobs", ($n,), ($job,)), $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.at(csdfbuiltin.index($cs, $k), "idle") and csdfbuiltin.let($job == $n + 1, $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) and $job <= 3 and csdfbuiltin.let(csdfbuiltin.inputs("Jobs", ($n,), ($job,)), $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) ;`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in the Go glue's spelling": {
 			file: "testdata/INPUTS_GO.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($job == $n + 1 && $job <= 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) && csdfbuiltin.Let(csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job)), $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($job == $n + 1, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) && $job <= 3 && csdfbuiltin.Let(csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job)), $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ;`},
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
 			args:       []string{"-evaluator", gluetest.Evaluator(glueEnv, "python")},

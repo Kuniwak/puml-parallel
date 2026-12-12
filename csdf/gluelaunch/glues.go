@@ -143,13 +143,13 @@ func Composing(r GivenGlues, env func(string) string, stderr io.Writer) (c rende
 		return rendering.ComposingWith(g), nil
 	}
 	return rendering.Composing{
-		Lift: func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
+		Lift: rendering.LiftRecorded(func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
 			c, err := composingOf(recorded)
 			if err != nil {
 				return core.Lifted{}, err
 			}
 			return c.Lift(f, role, recorded)
-		},
+		}),
 		Language: func(ds []*core.Diagram) (*core.Language, error) {
 			var recorded *core.Language
 			for _, d := range ds {
