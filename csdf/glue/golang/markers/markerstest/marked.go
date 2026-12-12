@@ -73,3 +73,20 @@ func ConjunctKinds(t testing.TB, data []byte) map[string]bool {
 	}
 	return kinds
 }
+
+// Unrecorded is the diagram JSON data, lifted, recording no language: a
+// corpus of the tools' constructs, builtins and ∃, for a test of the Go
+// glue's reading of them, its atoms read as they are written.
+func Unrecorded(t testing.TB, data []byte) []byte {
+	t.Helper()
+	doc, err := core.ReadDiagramDoc(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc.Language = nil
+	out, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}

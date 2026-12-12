@@ -21,8 +21,8 @@ import (
 )
 
 // diagramsWithBuiltins are the diagram JSONs of the walk's tests and of the
-// examples that record no language: their builtins and ∃ are the tools'
-// syntax.
+// examples recording no language or Python's, lifted: their builtins and ∃
+// are the tools' syntax (markerstest.Unrecorded).
 func diagramsWithBuiltins(t *testing.T) []string {
 	t.Helper()
 	var out []string
@@ -35,7 +35,7 @@ func diagramsWithBuiltins(t *testing.T) []string {
 			if checks.IsData(read(t, p)) {
 				continue
 			}
-			if diagramOf(t, read(t, p)).Language == nil {
+			if l := diagramOf(t, read(t, p)).Language; l == nil || l.Name == "python" {
 				out = append(out, p)
 			}
 		}
@@ -53,6 +53,13 @@ func read(t *testing.T, path string) []byte {
 		t.Fatal(err)
 	}
 	return data
+}
+
+// corpus is the diagram JSON at path recording no language
+// (markerstest.Unrecorded).
+func corpus(t *testing.T, path string) []byte {
+	t.Helper()
+	return markerstest.Unrecorded(t, read(t, path))
 }
 
 func diagramOf(t *testing.T, data []byte) *core.Diagram {
@@ -86,7 +93,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 	for _, path := range diagramsWithBuiltins(t) {
 		t.Run(path, func(t *testing.T) {
 			// Setup
-			data := read(t, path)
+			data := corpus(t, path)
 			marked := markerstest.Marked(t, data)
 
 			// Execute
@@ -113,7 +120,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 
 func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 	// Setup
-	data := read(t, "../../../bmc/explore/testdata/BOUND.json")
+	data := corpus(t, "../../../bmc/explore/testdata/BOUND.json")
 
 	// Execute
 	got, err := markers.Lifted(bytes.NewReader(data))

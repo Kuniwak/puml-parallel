@@ -1,4 +1,5 @@
 @startuml MEMBER
+' CSDF-LANGUAGE ja 2
 ' The start state means that no such member exists: leaving it opens a
 ' membership and entering it closes one. The state IDs carry a "mem" prefix
 ' because !include drops every local diagram into one namespace.

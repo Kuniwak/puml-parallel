@@ -1,4 +1,5 @@
 @startuml CANDIDATES
+' CSDF-LANGUAGE python 2
 ' Boxes and items: put fills an empty box with an item made, which it
 ' uses up. The global input function Pairs gives the candidates of b and i
 ' from the maps, one per empty box and item made, so the checker does

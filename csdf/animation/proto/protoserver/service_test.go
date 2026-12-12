@@ -246,6 +246,7 @@ state "Run" as run {
 // promotionLocal is the item: its start post says nothing, so promotion
 // drops it with a warning.
 const promotionLocal = `@startuml item
+' CSDF-LANGUAGE go 2
 state "none" as itNone
 state "made" as itMade
 itMade : n ; n
