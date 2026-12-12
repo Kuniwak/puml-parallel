@@ -3,9 +3,13 @@
 package toolprover
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"maps"
+	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
@@ -234,4 +238,88 @@ func (p Prover) LiftOr(t target.Name, other coreio.Lift) coreio.Lift {
 		}
 		return other(f, role, l)
 	}
+}
+
+// Obligation writes under o.Out, a directory new or empty, the obligation
+// of kind over the diagrams of inputs (docs/PROOF_MODEL.md, Tools) with
+// the checks data o.Checks, as the one proof glue -prover gives answers it:
+// its DEFS (defs), the model emit writes of each diagram, read through the
+// glue's markers, and the theorem and the file building it all
+// (obligation). Nothing is built. A glue that cannot start, that does not
+// provide proof and emit or that refuses a request, checks data a BMC
+// refuses and a directory not new or empty are refused with exit status 2.
+func Obligation(o ProverOptions, kind string, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
+	if err := obligation(o, kind, inputs, inout); err != nil {
+		var exit *tools.ExitStatusError
+		if errors.As(err, &exit) {
+			return err
+		}
+		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+	}
+	return nil
+}
+
+func obligation(o ProverOptions, kind string, inputs []toolinput.FileInput, inout *cli.ProcInout) error {
+	data, err := os.ReadFile(o.Checks)
+	if err != nil {
+		return err
+	}
+	if _, err := checks.ReadData(bytes.NewReader(data)); err != nil {
+		return fmt.Errorf("-checks %s: %w", o.Checks, err)
+	}
+	if err := outdir.NewOrEmpty(o.Out); err != nil {
+		return fmt.Errorf("-o %w", err)
+	}
+	if len(o.Provers) != 1 {
+		return fmt.Errorf("give the one proof glue of the diagrams' language by -prover LANG=CMD, not %d", len(o.Provers))
+	}
+	var lang, line string
+	for lang, line = range o.Provers {
+	}
+	c, defs, lift, err := startProofGlue(line, lang, "the language of -prover", inout)
+	if err != nil {
+		return err
+	}
+	files, err := obligationFiles(c, kind, inputs, data, lift)
+	if err = errors.Join(err, c.Close()); err != nil {
+		return err
+	}
+	for name, text := range defs {
+		files[name] = []byte(text)
+	}
+	return outdir.WriteFiles(o.Out, files)
+}
+
+// obligationFiles are the files c answers emit of each diagram of inputs,
+// read by lift, and the obligation of kind over them, with the checks data.
+func obligationFiles(c *protocol.Client, kind string, inputs []toolinput.FileInput, data []byte, lift coreio.Lift) (map[string][]byte, error) {
+	if err := c.RequireServices("emit"); err != nil {
+		return nil, err
+	}
+	files := map[string][]byte{}
+	diagrams := make([][]byte, len(inputs))
+	for i, in := range inputs {
+		d, err := coreio.ReadBytes(in.Name, bytes.NewReader(in.Bytes), lift)
+		if err != nil {
+			return nil, err
+		}
+		doc, err := core.DiagramDocOf(d)
+		if err != nil {
+			return nil, err
+		}
+		if diagrams[i], err = json.Marshal(doc); err != nil {
+			return nil, err
+		}
+		emitted, err := c.Emit(diagrams[i], data)
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(files, emitted)
+	}
+	theorem, err := c.Obligation(protocol.ObligationRequest{Kind: kind, Diagrams: diagrams, Checks: data})
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(files, theorem)
+	return files, nil
 }

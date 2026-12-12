@@ -1,0 +1,18 @@
+@startuml
+' CSDF-LANGUAGE isabelle 2
+' A counter of Count from 3: set?v takes a value the environment allows,
+' tau counts down, stop leaves it at zero and then ends.
+state "a" as a
+a : n ; Count
+state "b" as b
+b : n ; Count
+[*] --> a : $n' = ValInt 3
+a --> a : set?v ; Allowed $v ; $n' = $v
+a --> a : tau ; Pos $n ; Dec $n $n'
+a --> b : stop ; AtZero $n ; $n' = $n
+b --> [*]
+note as channels
+  channel set : Count
+end note
+' CSDF-POST-MODE predicate
+@enduml
