@@ -1,5 +1,5 @@
 // Package witness is the witness search as a library function of a model
-// (docs/COMPILED_MODEL.md, Drivers): a main parses its options with
+// (docs/drivers/witness.md): a main parses its options with
 // csdf/bmc/cliflag and calls Run, and so does a test.
 package witness
 

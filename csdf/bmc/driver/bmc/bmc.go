@@ -1,5 +1,5 @@
 // Package bmc is the bounded model checker as a library function of a
-// model (docs/COMPILED_MODEL.md, Drivers): a main parses its options with
+// model (docs/drivers/bmc.md): a main parses its options with
 // csdf/bmc/cliflag and calls Run, and so does a test.
 package bmc
 

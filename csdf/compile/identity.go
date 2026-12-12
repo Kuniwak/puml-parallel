@@ -15,7 +15,7 @@ const IdentityFile = modelPackageDir + "/identity.go"
 const emitVersion = "2"
 
 // identity is the SHA-256 of what a model is made of alone
-// (docs/COMPILED_MODEL.md, The model): the diagram's IR, the checks data,
+// (docs/MODEL.md, Identity): the diagram's IR, the checks data,
 // every file of the definitions, in order, the glue's name and version
 // and the version of emit. Each part is written after its length, so no
 // two lists of parts write the same bytes.
@@ -38,7 +38,7 @@ func identitySource(id string) []byte {
 
 package csdfmodel
 
-// identity is the model's identity (docs/COMPILED_MODEL.md, The model).
+// identity is the model's identity (docs/MODEL.md, Identity).
 const identity = %q
 `, id))
 }

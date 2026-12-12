@@ -1,5 +1,5 @@
 // Package emitted is the runtime of an emitted model whose transitions
-// are code (docs/COMPILED_MODEL.md, The generated package): the generated
+// are code (docs/GO_MODEL.md, Emit): the generated
 // package writes each edge's guard and post as a Go function of the
 // values of a step, and New assembles the parts of a model.Model of them
 // and of the checks module, so that what every model does alike (taking
@@ -583,7 +583,7 @@ func (m *emittedModel) Independent() core.Independence { return m.d.Independent 
 // gave, each valuation after the step checked, and what ranged over its
 // type, a received field no input function gives (?f) and a name left to
 // choice (x'). The walk does other work, so its counts may differ
-// (docs/COMPILED_MODEL.md, step 1.5b).
+// (#515, step 1.5b).
 func (m *emittedModel) Counting() (model.Model, model.Counted) {
 	sum := newSumTally()
 	c := *m
