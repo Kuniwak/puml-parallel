@@ -35,7 +35,8 @@ csdfrefinement lifting them through the glue -prover names. Not yet:
   csdfirbmc refuses with exit 2 and an emit refuses by its shape
   (`compile.ShapeError`);
 - the 2026-12-04 revision from item 4 of the Implementation order, below;
-- the glue commands of docs/GLUE_PROTOCOL.md, from the major release.
+- naming and starting a glue (docs/GLUE_PROTOCOL.md), from the major
+  release.
 
 Directives that stay the tools' syntax:
 
