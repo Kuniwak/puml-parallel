@@ -8,6 +8,22 @@ so every value is compared and hashed by its kind_key, and states are
 Stricts. freeze turns the containers Python makes by default (dict, list,
 set) into their hashable forms, so a clause may give them as it finds
 natural.
+
+Types in DEFS. The helpers here build a DOMAIN (docs/GLUE_PROTOCOL.md,
+Types in DEFS):
+
+| DOMAIN | Python |
+| --- | --- |
+| the values listed | `("a", "b")` |
+| a sample of values and those beyond it | `sample(values, beyond)` |
+| records of fields, in order | `record(x=XS, y=YS)` |
+| records never listed | `on_demand_record(x=XS, y=YS)` |
+| partial maps of at most n keys | `partial_map(KS, VS, n)` |
+
+The name enumerating a type is `type_values("T")` (csdfbmc.python_glue,
+TypeValues). A checks function's names are its parameters' names, and
+`null` in the checks data is refused as `None` in a checks module is.
+The evaluator protocol's VALUE is written by csdfbmc/protocol.py.
 """
 from __future__ import annotations
 

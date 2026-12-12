@@ -2,7 +2,7 @@
 // definitions): a proof glue written in Isabelle/ML, the *.ML files of this
 // directory, which Run loads into isabelle ML_process on the heap of HOL.
 // It reads an atom with Isabelle's own inner syntax (Syntax.tokenize,
-// Syntax.parse_term). It is tested against the reference glue
+// Syntax.parse_term); the releases it supports are Releases. It is tested against the reference glue
 // csdfglue-isabelle-noprover (csdf/glue/noprover, testdata): it renders and
 // emits the model of a diagram (docs/PROOF_MODEL.md) as it does, byte for
 // byte, and lifts as it does, an atom either refuses refused by both,

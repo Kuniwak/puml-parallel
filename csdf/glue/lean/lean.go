@@ -1,4 +1,4 @@
-// Package lean is the Lean glue, the program csdfglue-lean runs
+// Package lean is the Lean glue, lexing by Lean.Parser.tokenFn, the program csdfglue-lean runs
 // (docs/GLUE_PROTOCOL.md, Proof definitions): a proof glue written in Lean
 // 4, in this directory, that `lake build` writes to .lake/build/bin/leanglue.
 // It answers defs, define and render as the reference glue

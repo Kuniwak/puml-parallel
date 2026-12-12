@@ -24,6 +24,16 @@ The glue provides rendering too (docs/NO_BUILTIN_SYNTAX.md): it spells the
 constructs as markers, calls of csdfbuiltin (csdfbmc.python_markers), and
 lifts them back; an atom reads csdfbuiltin as the marker package
 (csdfbmc.csdfbuiltin), which neither a definition nor an atom may bind.
+
+csdfglue-python runs this module, the Python sources the binary carries,
+its interpreter run with the flags of csdfbmc/embed.go. csdfglue-python,
+or any glue in Python, refusing `--convention` exits 2 with argparse's
+`unrecognized arguments: --convention`.
+
+TypeValues. The name the generator puts in the scope of the definitions
+and the atoms is `type_values("T")`. A Python glue's `type_values` reads
+the types of its session, given by the `checks` request; nothing holds
+types for the process.
 """
 from __future__ import annotations
 
