@@ -23,8 +23,8 @@ Domains
                 ∪ {c.v | c a channel carrying a value, v ∈ Value}
   ```
 
-  `Σ` is the set of the visible events, `Event` without τ and the ✓ᵢ.
-  `✓` stands for any ✓ᵢ where the index does not matter.
+  `Σ = Event ∖ ({τ} ∪ {✓ᵢ | i ∈ EndEdge})` is the set of the visible
+  events.
 
 
 Parts
@@ -33,9 +33,9 @@ Parts
 | Part | Definition |
 |---|---|
 | initial | `initial ⊆ State`, the states the diagram starts in: those of the start edge's target whose variables satisfy the start edge's post |
-| values | `values(T) ⊆ Value`, the full set of the values of the type `T`: those its predicate holds of |
+| values | `values(T) ⊆ Value`, the full set of the values of the type `T`: those its predicate holds of. `Tup`, `SetOf` and `Dict` are built-in types: the tuples, the finite sets and the finite maps of the values of their argument types |
 | inputs | `inputs(s, c) ⊆ Value`, the values an event on the channel `c` may receive at the state `s`, as the channel's input function gives them |
-| transitions | `→ ⊆ State × Edge × (Event ∖ {✓}) × State`, written `s −e,a→ s'` |
+| transitions | `→ ⊆ State × Edge × (Event ∖ {✓ᵢ | i ∈ EndEdge}) × State`, written `s −e,a→ s'` |
 | termination | `↓ ⊆ State × EndEdge`, written `s ↓ i` |
 
 ✓ carries the index of its end edge and leads to no state: `↓` relates a
@@ -53,7 +53,7 @@ edges, not events; the rule below gives the events they denote.
 | `c` | the channel `c`, carrying no value |
 | `c.L` | `c` carrying the value of `L`, a literal of the glue's language |
 | `c?x` | `c` receiving a value into `x`, a free name whose domain is `inputs(s, c)` |
-| `c!n` | `c` sending the value of `n`, a bound name: a constant of the DEFS, `$x` (the variable `x` before the step), `$x'` (the variable `x` after it), or a parameter of the channel (the received value) |
+| `c!n` | `c` sending the value of `n`, a bound name: a constant of the DEFS, `$x` (the variable `x` before the step), `$x'` (the variable `x` after it), or the `x` received by `c?x` |
 
 An event carries at most one value. An edge does not both send and
 receive, and does not leave its value out.
@@ -95,7 +95,10 @@ internal choice of the value writes a τ edge fixing `x`, then `c!$x`.
 Reading the semantics
 ---------------------
 
-The model is read as a CSP process in the stable-failures model.
+The model is read as a CSP process in the stable-failures model, as
+Roscoe defines it and FDR checks it, so that it agrees with the
+refinement checks. The readings forget the index of ✓: each ✓ᵢ is
+observed as one event ✓.
 
 - `s` is reached by `t` when a path from an initial state to `s` has the
   visible events `t`, τ left out.
@@ -103,8 +106,13 @@ The model is read as a CSP process in the stable-failures model.
   ✓ when that state has a step by `↓`. A trace excludes τ.
 - `s` is stable when no τ step leaves it, and
   `initials(s) = {a ∈ Σ | ∃ e, s'. s −e,a→ s'} ∪ {✓ | ∃ i. s ↓ i}`.
-- The failures are
-  `{(t, X) | s reached by t, s stable, X ⊆ Σ ∪ {✓}, X ∩ initials(s) = ∅}`.
+- The failures are the least set holding:
+  - `(t, X)` for `s` reached by `t`, `s` stable, `X ⊆ Σ ∪ {✓}` and
+    `X ∩ initials(s) = ∅`;
+  - `(t, X)` for every `X ⊆ Σ` when `s` reached by `t` has `s ↓ i` for
+    some `i`: a state offering ✓ may refuse every visible event, as
+    `SKIP □ a → P` has `(⟨⟩, Σ)`;
+  - `(t⌢⟨✓⟩, X)` for every `X ⊆ Σ ∪ {✓}` when `t⌢⟨✓⟩` is a trace.
 - The model deadlocks after `t` when `(t, Σ ∪ {✓}) ∈ failures`.
 
 The livelock check reads the model in the failures-divergences model: a
