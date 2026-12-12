@@ -136,7 +136,8 @@ func without(post any, drop []int) (any, error) {
 
 // dropped are the places of the conjuncts of post giving a variable of
 // gone a value, each an equality to a term, a frame or an update of it;
-// another conjunct giving one is refused, where naming the post.
+// another conjunct giving one is refused, where naming the post and the
+// conjunct its place in it, counted from 1.
 func dropped(post clause.And, gone map[string]bool, where string) ([]int, error) {
 	var out []int
 	for i, c := range post.Conjuncts {
@@ -147,11 +148,7 @@ func dropped(post clause.And, gone map[string]bool, where string) ([]int, error)
 		one := clause.And{Conjuncts: []clause.Formula{c}}
 		for _, n := range clause.PrimedNames(one) {
 			if gone[n] {
-				text, err := clause.Print(one)
-				if err != nil {
-					return nil, fmt.Errorf("%s: %w", where, err)
-				}
-				return nil, fmt.Errorf("%s: %s gives %s', outside the cone of influence, by something other than an equality, a frame or an update, which may allow no step; removing it would allow one", where, text, n)
+				return nil, fmt.Errorf("%s: its conjunct %d gives %s', outside the cone of influence, by something other than an equality, a frame or an update, which may allow no step; removing it would allow one", where, i+1, n)
 			}
 		}
 	}

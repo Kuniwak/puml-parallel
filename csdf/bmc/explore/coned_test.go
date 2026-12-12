@@ -146,7 +146,7 @@ func TestConedRefuses(t *testing.T) {
 			change: func(d *core.Diagram) {
 				d.Edges[0].Post.Conjuncts[1] = clause.Builtin{Op: clause.OpIn, Args: []clause.Term{clause.Free{Name: "k", Primed: true}, clause.Free{Name: "v"}}}
 			},
-			want: "gives k', outside the cone of influence"},
+			want: "its conjunct 2 gives k', outside the cone of influence"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -193,15 +193,3 @@ func TestRemoveVarsRefusesAVariableThatIsNotAnObjectWithAName(t *testing.T) {
 	}
 }
 
-func TestDroppedRefusesAConjunctItCannotPrintWithWhyItCannot(t *testing.T) {
-	// Setup
-	post := clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpIn, Args: []clause.Term{clause.Free{Name: "k", Primed: true}}}}}
-
-	// Execute
-	_, err := dropped(post, map[string]bool{"k": true}, "the start edge")
-
-	// Verify
-	if err == nil || !strings.Contains(err.Error(), "clause.Print") {
-		t.Errorf("dropped() = %v, want the error of clause.Print", err)
-	}
-}
