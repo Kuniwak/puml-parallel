@@ -5,8 +5,14 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdflivelockfree/csdflivelockfreecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/obligationtest"
 )
 
 // gluesAnswers are the answers of the session at path of the conformance
@@ -135,3 +141,84 @@ var (
 	decForward  = map[string]string{"isabelle": "n' = ValInt (i - 1)", "lean": "n' = .ValInt (i - 1)"}
 	decBackward = map[string]string{"isabelle": "n' = ValInt (i + 1)", "lean": "n' = .ValInt (i + 1)"}
 )
+
+// countdown is what csdflivelockfree writes, given the reference proof
+// glue of p, of the countdown of testdata/livelock.puml written in p's
+// language (testdata/livelock), with dec the text of its Dec in DEFS: the
+// obligation, and the text of its theorem with the shipped proof.
+func countdown(t *testing.T, p prover, dec string) (obligation, string) {
+	t.Helper()
+	ext, open := ".thy", []string{"oops", "sorry"}
+	if p.name == "lean" {
+		ext, open = ".lean", []string{"sorry", "admit"}
+	}
+	dir := filepath.Join("testdata", "livelock")
+	defs, err := os.ReadFile(filepath.Join(dir, "CsdfDefs"+ext))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defsPath := filepath.Join(t.TempDir(), "CsdfDefs"+ext)
+	if err := os.WriteFile(defsPath, []byte(falsified(t, string(defs), decForward[p.name], dec)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "obligation")
+	spy := cli.SpyProcInout()
+	status := tools.NewCommandFunc(csdflivelockfreecmd.NewParseOptionsFunc(), csdflivelockfreecmd.NewMainFunc())(
+		slices.Concat(obligationtest.ProverGlue(t, p.name, defsPath), []string{"-checks", filepath.Join(dir, "checks.json"), "-o", out, filepath.Join(dir, "countdown_"+p.name+".puml")}),
+		spy.New(t.Context()))
+	if status != 0 {
+		t.Fatalf("csdflivelockfree exited %d: %s", status, spy.Stderr.String())
+	}
+	files := readDir(t, out)
+	theorem := files["Csdf_Obligation"+ext]
+	delete(files, "Csdf_Obligation"+ext)
+	delete(files, "ROOT")
+	delete(files, "lakefile.toml")
+	stated := unproved.FindString(theorem)
+	head := strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(stated, "\n  oops"), "\n  sorry"), " := by")
+	src := shippedProof(t, filepath.Join(dir, "livelock_free"+ext), theorem, stated, []string{head}, open)
+	if p.name == "lean" {
+		src += "\n#print axioms Csdf_Obligation.livelock_free\n"
+	}
+	return obligation{name: "countdown_livelock_free", theory: "Csdf_Obligation", parent: "HOL", isaFiles: files, leanFiles: files}, src
+}
+
+// TestTheProversProveTheCountdownLivelockFreeAsCsdflivelockfreeWritesIt
+// ports the proof of testdata/Livelock_Obligation onto the proof model:
+// the countdown csdflivelockfree writes the obligation of through the
+// proof glue is livelock free, proved by each prover.
+func TestTheProversProveTheCountdownLivelockFreeAsCsdflivelockfreeWritesIt(t *testing.T) {
+	for _, p := range []prover{isabelleProver, leanProver} {
+		t.Run(p.name, func(t *testing.T) {
+			// Setup
+			o, src := countdown(t, p, decForward[p.name])
+
+			// Execute
+			out, err := p.run(t, o, src)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("%s rejected the proof: %v\n%s", p.name, err, out)
+			}
+		})
+	}
+}
+
+// TestTheProversRefuseTheCountdownCountingUpLivelockFree is the negative
+// control of TestTheProversProveTheCountdownLivelockFreeAsCsdflivelockfreeWritesIt.
+func TestTheProversRefuseTheCountdownCountingUpLivelockFree(t *testing.T) {
+	for _, p := range []prover{isabelleProver, leanProver} {
+		t.Run(p.name, func(t *testing.T) {
+			// Setup
+			o, src := countdown(t, p, decBackward[p.name])
+
+			// Execute
+			out, err := p.run(t, o, src)
+
+			// Assert
+			if err == nil {
+				t.Errorf("%s proved the countdown counting up livelock free\n%s", p.name, out)
+			}
+		})
+	}
+}
