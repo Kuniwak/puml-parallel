@@ -1,7 +1,7 @@
 package rendering
 
 import (
-	"fmt"
+	"errors"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -9,21 +9,25 @@ import (
 )
 
 // LiftRecorded reads the markers of a clause f of role in a diagram
-// recording the language recorded by byLanguage. A diagram recording no
-// language holds no marker and is read as written; an atom shaped as a
-// marker there, its text holding csdfbuiltin., is refused, for its
-// language is not recorded.
+// recording the language recorded by byLanguage. A clause of a diagram
+// recording no language is refused with ErrNoLanguage, as an *Error; a
+// diagram of events alone holds none and records no language.
 func LiftRecorded(byLanguage core.Lift) core.Lift {
 	return func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
 		if recorded != nil {
 			return byLanguage(f, role, recorded)
 		}
-		if MarkerShaped(f) {
-			return core.Lifted{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", MarkerPrefix)
+		if len(f.Conjuncts) > 0 {
+			return core.Lifted{}, &Error{Err: ErrNoLanguage}
 		}
 		return core.LiftedAsWritten(f), nil
 	}
 }
+
+// ErrNoLanguage refuses a clause of a diagram recording no language: every
+// diagram a glue reads records its glue's (docs/NO_BUILTIN_SYNTAX.md, The
+// language of a CSDF).
+var ErrNoLanguage = errors.New("the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)")
 
 // SpellRecorded writes a clause f of role, lifted from a diagram recording
 // the language recorded, back as LiftRecorded read it (core.Spell): by
