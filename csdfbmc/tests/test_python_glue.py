@@ -667,7 +667,7 @@ LEAF_ATOMS = {
 class BoundariesTest(unittest.TestCase):
     """The glue answers boundaries: the truth structure of a guard atom, its
     leaves the conditions with values of the atom's arguments on and just
-    off their boundaries (docs/GLUE_PROTOCOL.md, Boundaries)."""
+    off their boundaries."""
 
     def setUp(self):
         self.handle = evaluator([])
@@ -833,8 +833,7 @@ class BoundariesTest(unittest.TestCase):
 class PythonGlueChecksDataTest(unittest.TestCase):
     """The glue answers checks carrying the checks data with the types and
     the ghosts' initial values its DEFS give and what each FUNCTION of its
-    DEFS reads, and then the requests about the checks (docs/GLUE_PROTOCOL.md,
-    Checks data and checks code)."""
+    DEFS reads, and then the requests about the checks."""
 
     DEFS = ("from csdfbmc.values import sample\n\n"
             "def Ns():\n    return (5, 6)\n\n"

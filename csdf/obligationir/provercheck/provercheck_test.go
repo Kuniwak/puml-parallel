@@ -71,8 +71,7 @@ const proverTimeout = 15 * time.Minute
 // obligation is one generated artifact together with what the prover needs to
 // know about it: the theory name Isabelle requires the file to be named after,
 // the session its ROOT has to extend, and the theories, or modules, it imports
-// by their file names: the base theory and DEFS (docs/GLUE_PROTOCOL.md, Proof
-// definitions).
+// by their file names: the base theory and DEFS.
 type obligation struct {
 	name      string
 	theory    string
@@ -107,7 +106,7 @@ func split(t *testing.T, name target.Name, theory string, files target.Files) (s
 }
 
 // defsReadingABuiltin is DEFS reading a builtin, csdf_in, that the base
-// theory defines (docs/GLUE_PROTOCOL.md, Proof definitions).
+// theory defines.
 var defsReadingABuiltin = supplied{
 	lean:     map[string]string{"CsdfDefs.lean": "import CsdfValue\n\ndef Holds (k m : Val) : Prop := csdf_in k m\n"},
 	isabelle: map[string]string{"CsdfDefs.thy": "theory CsdfDefs\n  imports Csdf_Value\nbegin\n\ndefinition Holds :: \"val \\<Rightarrow> val \\<Rightarrow> bool\" where \"Holds k m \\<equiv> csdf_in k m\"\n\nend\n"},

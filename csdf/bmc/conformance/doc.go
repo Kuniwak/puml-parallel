@@ -1,5 +1,5 @@
 // Package conformance is the conformance suite of the drivers of emitted
-// models (docs/GLUE_PROTOCOL.md, Emitted models): models and the reports
+// models: models and the reports
 // expected of them, which a driver's report of each must equal.
 //
 // Each case is a directory of testdata: diagram.json, the diagram with its

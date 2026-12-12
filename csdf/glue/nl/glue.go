@@ -28,8 +28,7 @@ import (
 )
 
 // Convention is the name of the file of the convention of the
-// natural-language glues: none, as they read no definitions
-// (docs/GLUE_PROTOCOL.md, Definitions).
+// natural-language glues: none, as they read no definitions.
 const Convention = ""
 
 // Protocol is the version of the evaluator protocol the glue speaks.

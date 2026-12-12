@@ -6,8 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
-// pending is the sum of the sizes of the open jobs of k, a definition of
-// docs/glues/go.md.
+// pending is the sum of the sizes of the open jobs of k.
 func pending(jobs, k *value.Value) *value.Value {
 	return Sum(Each(Where(Values(jobs), func(j *value.Value) bool {
 		return Eq(Field(j, "key"), k) && Eq(Field(j, "status"), Str("open"))

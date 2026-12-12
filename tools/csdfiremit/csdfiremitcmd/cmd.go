@@ -1,5 +1,5 @@
-// Package csdfiremitcmd is the command csdfiremit (docs/GLUE_PROTOCOL.md,
-// Emitted models): it asks the glue of a diagram's language for the files
+// Package csdfiremitcmd is the command csdfiremit: it asks the glue of a
+// diagram's language for the files
 // of the diagram's model and writes them under a directory.
 package csdfiremitcmd
 
@@ -62,8 +62,7 @@ providing emit, is the one -evaluator gives for it, else csdfglue-LANG on
 the PATH; a DIAGRAM recording no language takes the one glue given.
 When the glue's command line is its command alone, csdfiremit asks it
 --convention and names the file of that name in the current directory,
-if any, to it as DEFS, saying so on standard error (docs/GLUE_PROTOCOL.md,
-The file of the convention). A
+if any, to it as DEFS, saying so on standard error. A
 glue given of another language only, a glue whose hello reports another
 language, checks data csdfirbmc refuses and a DIR
 that is not a directory new or empty are refused with exit 2, before the

@@ -237,8 +237,8 @@ func withoutDeprecations(stderr string) string {
 
 // TestNewMainFuncWritesTheSkeletonUnderTheOutDirectory holds a prover's
 // target to writing the base theory, the proof glue's DEFS, the obligation
-// importing them and the file building them under -o (docs/GLUE_PROTOCOL.md,
-// Proof definitions), and nothing to standard output.
+// importing them and the file building them under -o, and nothing to standard
+// output.
 func TestNewMainFuncWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
 	for prover, files := range map[string][]string{
 		"isabelle": {"CsdfDefs.thy", "Csdf_Value.thy", "Livelock_Obligation.thy", "ROOT"},

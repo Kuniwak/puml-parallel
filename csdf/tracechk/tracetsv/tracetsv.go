@@ -1,5 +1,5 @@
 // Package tracetsv reads a trace TSV of an earlier release, for its
-// conversion to a trace JSON (docs/GLUE_PROTOCOL.md, Migration).
+// conversion to a trace JSON.
 package tracetsv
 
 import (

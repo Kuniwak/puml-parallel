@@ -119,7 +119,7 @@ to testers.
 
 "csdfirbmc go [-cache DIR] [next] <diagram.json> <defs-dir>
 <module-dir> [checker options]", experimental, compiles atoms written in Go
-(docs/glues/go.md) with the walk into one executable and runs it; it needs
+ with the walk into one executable and runs it; it needs
 go on the PATH and takes --max-states, --all, --json, --cone,
 --por, --symmetry and --stats. With next, it answers as csdfirbmc next does, taking --initial, or
 --state and --edge.

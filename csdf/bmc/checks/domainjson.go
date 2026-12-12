@@ -6,8 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
-// domainWire is a Domain as a DOMAIN of the checks answer
-// (docs/GLUE_PROTOCOL.md, The checks request), one key given.
+// domainWire is a Domain as a DOMAIN of the checks answer, one key given.
 type domainWire struct {
 	Values         *[]json.RawMessage `json:"values,omitempty"`
 	Sample         *sampleWire        `json:"sample,omitempty"`

@@ -20,7 +20,7 @@ import (
 const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)
 
 Experimental. Compiles the atoms of the diagram, written in Go
-(docs/glues/go.md), the definitions (package defs) and the checks data, a
+, the definitions (package defs) and the checks data, a
 file (docs/GLUE_PROTOCOL.md, Checks data and checks code), each function it
 names an exported function of the definitions reading the names of its
 parameters, or the checks module, a directory (package module), into one

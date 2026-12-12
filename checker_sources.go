@@ -1,5 +1,5 @@
 // Package pumlparallel holds the Go sources of the checker the compiler of
-// the Go glue builds an executable of (docs/glues/go.md, Compilation).
+// the Go glue builds an executable of.
 package pumlparallel
 
 import "embed"

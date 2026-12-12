@@ -1,5 +1,5 @@
 // Package leangluecmd is the command csdfglue-lean, which runs the Lean
-// glue (csdf/glue/lean, docs/GLUE_PROTOCOL.md, Proof definitions).
+// glue (csdf/glue/lean).
 package leangluecmd
 
 import (

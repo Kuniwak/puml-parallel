@@ -45,7 +45,7 @@ const usageHead = `Usage: %[1]s [options] CHECKS < DIAGRAM.json > DIAGRAM.bmcir.
 
 Reads a diagram, as csdfpromote -format json prints it, on the standard
 input, and writes to the standard output its csdfbmcir with the checks
-data CHECKS (docs/GLUE_PROTOCOL.md, csdfbmcir): {"csdf-bmcir": 1,
+data CHECKS: {"csdf-bmcir": 1,
 "diagram": ..., "checks": ...}. Checks data whose ghosts update on an
 event that is neither a channel of the diagram nor tau is refused. The
 diagram is written as it is read, or shrunk by the reductions given, in

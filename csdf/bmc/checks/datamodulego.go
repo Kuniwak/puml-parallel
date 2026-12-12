@@ -24,7 +24,7 @@ type GoModule struct {
 // checks.Module literal of each FUNCTION called by call: a type's and a
 // ghost's initial value's of no argument, the others' arguments the names
 // they read of the binding or, in the environment, their arguments in
-// order (docs/glues/go.md, Checks data as code). It writes of the plan
+// order. It writes of the plan
 // Module builds of, and refuses a FUNCTION as Module does.
 func (d *Data) WriteModule(fs Functions, call Call) (GoModule, error) {
 	p, err := d.plan(fs)

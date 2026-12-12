@@ -517,8 +517,7 @@ class NextCommandTest(unittest.TestCase):
 
 class ChecksDataTest(unittest.TestCase):
     """csdfirbmc reads the checks data, a JSON file, where it reads the
-    checks module, its functions given by the DEFS of the glue
-    (docs/GLUE_PROTOCOL.md, Checks data and checks code)."""
+    checks module, its functions given by the DEFS of the glue."""
 
     def main(self, *argv: str) -> tuple[int, str, str]:
         """csdfirbmc's main run on argv: its exit code, stdout and stderr."""
@@ -640,8 +639,7 @@ if __name__ == "__main__":
 
 class LanguageGlueTest(unittest.TestCase):
     """--evaluator LANG=CMD, repeatable, chooses the glue of the language
-    the diagram records, else csdfglue-LANG on the PATH (docs/GLUE_PROTOCOL.md,
-    Naming a glue, Default glues)."""
+    the diagram records, else csdfglue-LANG on the PATH."""
 
     def test_the_glue_of_the_diagrams_language_is_chosen(self):
         from csdfbmc.cli import glue_command

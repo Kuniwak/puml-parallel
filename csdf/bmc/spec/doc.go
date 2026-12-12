@@ -1,5 +1,5 @@
 // Package spec is what an atom, a definition or a checks module of the Go
-// glue (docs/glues/go.md) is written with: the operations Python gives a
+// glue is written with: the operations Python gives a
 // clause of csdfbmc.python_glue, as functions over the checker's values
 // (csdf/bmc/value).
 //

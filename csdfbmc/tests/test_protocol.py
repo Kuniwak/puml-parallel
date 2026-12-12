@@ -307,8 +307,7 @@ class LintHandlerTest(unittest.TestCase):
 
 class BoundariesHandlerTest(unittest.TestCase):
     """A glue given boundaries answers the truth
-    structure of a guard atom for selecting tests (docs/GLUE_PROTOCOL.md,
-    Boundaries)."""
+    structure of a guard atom for selecting tests."""
 
     def test_boundaries_answers_the_tree_of_the_atom_in_its_role(self):
         # Setup

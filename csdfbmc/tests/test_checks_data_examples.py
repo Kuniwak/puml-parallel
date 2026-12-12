@@ -1,6 +1,5 @@
 """Every example whose checks module is split into checks data and DEFS
-walks to the same results with either (docs/GLUE_PROTOCOL.md, Checks data
-and checks code)."""
+walks to the same results with either."""
 import io
 import os
 import unittest

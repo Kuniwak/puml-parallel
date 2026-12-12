@@ -10,7 +10,7 @@ import (
 // TypeValuesFile is the name of the file of the package of the
 // definitions that puts TypeValues in the scope of the definitions and of
 // the atoms, calling the definitions' function of each type the checks
-// data names (docs/glues/go.md, TypeValues).
+// data names.
 const TypeValuesFile = "csdf_type_values.go"
 
 // typeValuesSource is TypeValuesFile of the package p of the definitions,
@@ -37,7 +37,7 @@ import (
 
 // TypeValues is the tuple of the values of the type name of the checks
 // data, as the model enumerates them, of the function of the definitions
-// the data names for it (docs/glues/go.md, TypeValues); it raises a
+// the data names for it; it raises a
 // TypeError of an on_demand_record and a KeyError of no type of the data.
 func TypeValues(name string) *value.Value {
 	switch name {
@@ -64,8 +64,7 @@ import (
 )
 
 // TypeValues is refused while a checks module written in Go gives the
-// checks, whose types the definitions cannot reach (docs/glues/go.md,
-// TypeValues).
+// checks, whose types the definitions cannot reach.
 func TypeValues(name string) *value.Value {
 	panic(&spec.Error{Kind: spec.ValueError, Msg: "TypeValues(" + name + ") is called while a checks module written in Go gives the checks; the definitions reach the types of checks data alone"})
 }

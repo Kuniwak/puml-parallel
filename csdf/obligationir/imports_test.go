@@ -13,7 +13,7 @@ import (
 
 // TestTheBackEndsShouldImportTheBaseTheoryThenTheSuppliedOnes holds an
 // obligation to importing the base theory, then the theories of DEFS in
-// the order supplied (docs/GLUE_PROTOCOL.md, Proof definitions).
+// the order supplied.
 func TestTheBackEndsShouldImportTheBaseTheoryThenTheSuppliedOnes(t *testing.T) {
 	type testCase struct {
 		Write   func(w *strings.Builder, d *core.Diagram, s obligationir.Supplied) error

@@ -1,5 +1,5 @@
-// Package checks is the schema of a checks module of the Go glue
-// (docs/glues/go.md): the tables of csdfbmc.checks, TYPES, GHOSTS,
+// Package checks is the schema of a checks module of the Go glue: the tables
+// of csdfbmc.checks, TYPES, GHOSTS,
 // INVARIANTS, ENVIRONMENT and SYMMETRIC, as one Go value a module's
 // Module function gives.
 package checks

@@ -12,8 +12,8 @@ import (
 )
 
 // Lazy is the glue of a pass over CSDF-IR reading one diagram (SoleClientOf),
-// started at the first question and sent the checks data first
-// (docs/GLUE_PROTOCOL.md, Checks data and checks code): a pass asking it
+// started at the first question and sent the checks data first: a pass asking
+// it
 // nothing starts no glue, and needs none given or on the PATH. It answers
 // as a protocol.Client does, an explore.Side among them; Close ends the glue
 // if it was started.
@@ -86,8 +86,7 @@ func (g *Lazy) Reads() (protocol.Checks, error) {
 }
 
 // Types are the values of the types of the checks data, an object of a
-// type -> its DOMAIN, as the glue's DEFS give them (docs/GLUE_PROTOCOL.md,
-// Types in DEFS; checks.Data.TypesGiven reads them). A glue that does not
+// type -> its DOMAIN, as the glue's DEFS give them. A glue that does not
 // answer checks with types is refused.
 func (g *Lazy) Types() (json.RawMessage, error) {
 	if _, err := g.Client(); err != nil {

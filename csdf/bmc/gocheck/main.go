@@ -1,5 +1,5 @@
-// Package gocheck is csdfirbmc go's executable, whose side is compiled in
-// (docs/glues/go.md, The executable): it answers csdfirbmc next. The walk it
+// Package gocheck is csdfirbmc go's executable, whose side is compiled in: it
+// answers csdfirbmc next. The walk it
 // once ran is removed (#515, step 1.8): a diagram is walked by the model
 // csdfiremit emits.
 package gocheck

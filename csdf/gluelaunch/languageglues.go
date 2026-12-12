@@ -12,8 +12,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
-// LanguageGlues are the glues a run reads each language through
-// (docs/GLUE_PROTOCOL.md, Naming a glue, Default glues): the glue given for
+// LanguageGlues are the glues a run reads each language through: the glue
+// given for
 // a language, its hello checked to report it, else the module given, until
 // #431 removes -evaluator-module, if its hello reports the language, else
 // csdfglue-LANG on the PATH, started with no argument. Each is started the

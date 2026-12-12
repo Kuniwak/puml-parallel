@@ -53,16 +53,16 @@ Protocol), the posts of a diagram in the post mode next-state-func:
   arguments before the step, the records the function returns, each from
   the names of the diagram to their values after the step.
 
-A glue may provide the service rendering (docs/NO_BUILTIN_SYNTAX.md,
-docs/GLUE_PROTOCOL.md): its hello adds "provides": ["evaluation",
+A glue may provide the service rendering (docs/NO_BUILTIN_SYNTAX.md): its
+hello adds "provides": ["evaluation",
 "rendering"], "markers": VERSION, the version of the marker spellings it
 renders, and "reads": [VERSION, ...], those it lifts, and it answers:
 
 - {"op": "render", "form": FORM, "role": "guard" | "post", "primed": [BOOL,
-  ...]} -> {"atom": ATOM}: the atom spelling FORM, its arguments primed as
+...]} -> {"atom": ATOM}: the atom spelling FORM, its arguments primed as
   primed says.
-- {"op": "lift", "atom": ATOM, "role": "guard" | "post"} -> {"lifted":
-  FORM, "conjuncts": [ATOM, ...]} or {"lifted": null}: the constructs a
+  - {"op": "lift", "atom": ATOM, "role": "guard" | "post"} -> {"lifted":
+FORM, "conjuncts": [ATOM, ...]} or {"lifted": null}: the constructs a
   marker, or a conjunction of markers and other atoms, spells, and the
   top-level conjuncts of FORM, each as the glue writes it (lift_answer);
   null for any other atom. The request
@@ -74,17 +74,17 @@ Another is optional, for a lint, which reads the atoms without values and so
 without walking any state (csdflint, given a glue):
 
 - {"op": "lint", "atom": ATOM, "role": "guard" | "post"} -> {"ok": true}, or
-  {"ok": false, "why": MESSAGE}: whether the atom is one of the glue's
+{"ok": false, "why": MESSAGE}: whether the atom is one of the glue's
   language in that role, as far as the glue can tell without values.
-- {"op": "lint_function", "atom": ATOM, "role": "post"} -> as lint: whether
-  the atom, a next-state function, is one of the glue's language
+  - {"op": "lint_function", "atom": ATOM, "role": "post"} -> as lint: whether
+the atom, a next-state function, is one of the glue's language
   (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue).
 
 Another is optional, for selecting tests of a guard, which reads the atom
-without values too (docs/GLUE_PROTOCOL.md, Boundaries):
+without values too:
 
 - {"op": "boundaries", "atom": ATOM, "role": "guard" | "post"} -> {"tree":
-  TREE} or {"tree": null}: the atom's truth structure, its leaves its
+TREE} or {"tree": null}: the atom's truth structure, its leaves its
   conditions with values of its arguments on and just off their boundaries.
 
 Six more are optional, for a walk run outside Python, which asks the
@@ -100,7 +100,7 @@ all its fields, without its views, as csdfbmc.values.visible gives it with
 nothing observed.
 
 - {"op": "checks"} -> {"types": {TYPE: {"domain": DOMAIN, "wider":
-  DOMAIN}, ...}, "symmetric": [TYPE, ...], "ghosts": [{"name": NAME,
+DOMAIN}, ...}, "symmetric": [TYPE, ...], "ghosts": [{"name": NAME,
   "initial": VALUE, "updates": {EVENT: READS, ...}}, ...], "invariants":
   [{"name": NAME, "reads": READS}, ...], "environment": {FUNCTION: true |
   false | "function" | null, ...}}, once, before the walk. A DOMAIN is the
@@ -116,39 +116,39 @@ nothing observed.
   and an analysis of what the properties read (csdfbmc.checks.property_reads)
   refuses it. "environment" says how ENVIRONMENT gives each function it
   declares: a truth value or a function of its arguments.
-- {"op": "checks", "data": CHECKS-DATA} -> {"types": {TYPE: DOMAIN, ...},
-  "ghosts": [{"name": NAME, "initial": VALUE, "updates": {EVENT: READS,
+  - {"op": "checks", "data": CHECKS-DATA} -> {"types": {TYPE: DOMAIN, ...},
+"ghosts": [{"name": NAME, "initial": VALUE, "updates": {EVENT: READS,
   ...}}, ...], "invariants": [{"name": NAME, "reads": READS}, ...],
   "environment": {FUNCTION: "function", ...}}: the checks data
   (csdfbmc.checks_data) to a glue whose DEFS give its code, the types and
-  the ghosts' initial values among it (docs/GLUE_PROTOCOL.md, Checks data
-  and checks code), before any request of evaluation. A DOMAIN here is of
+  the ghosts' initial values among it, before any request of evaluation. A
+  DOMAIN here is of
   the grammar of csdfbmc.checks_data (domain_of), the values of the type's
   function. The glue refuses a function its DEFS do not define, and then
   answers the five below with its DEFS, type_values reading the types its
   DEFS give.
-- {"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
-  {"results": [true | false, ...]}: per list of values of its
+  - {"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
+{"results": [true | false, ...]}: per list of values of its
   arguments, as a glue sees them, the value ENVIRONMENT gives the function;
   a function ENVIRONMENT does not declare is an error.
-- {"op": "apply", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
-  {"results": [VALUE, ...]}: per list of values, the value of the function a
+  - {"op": "apply", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
+{"results": [VALUE, ...]}: per list of values, the value of the function a
   term applies, each instance in it as the map of its fields.
-- {"op": "ghosts", "event": EVENT, "envs": [BINDING, ...]} -> {"results":
-  [[VALUE, ...], ...]}: per binding of a step of the event, the value of
+  - {"op": "ghosts", "event": EVENT, "envs": [BINDING, ...]} -> {"results":
+[[VALUE, ...], ...]}: per binding of a step of the event, the value of
   every ghost after it, in order. A binding without a ghost, or without a
   name an update of the event reads, is malformed.
-- {"op": "invariants", "envs": [BINDING, ...]} -> {"results": [[NAME, ...],
-  ...]}: per binding of a state, the invariants it breaks among those whose
+  - {"op": "invariants", "envs": [BINDING, ...]} -> {"results": [[NAME, ...],
+...]}: per binding of a state, the invariants it breaks among those whose
   every name it binds, in order.
-- {"op": "module_symmetric", "names": [NAME, ...], "maps": [NAME, ...],
-  "groups": [[ID, ...], ...]} -> {"symmetric": true}, or {"symmetric":
+  - {"op": "module_symmetric", "names": [NAME, ...], "maps": [NAME, ...],
+"groups": [[ID, ...], ...]} -> {"symmetric": true}, or {"symmetric":
   false, "why": MESSAGE}: whether the checks module tells apart two IDs of
   a group, which the names range over and the maps are keyed by, with
   "fields", "scalar_fields", "valued", "records" and "scalars" as for
   symmetric, of names, as
-  --symmetry reads its source (csdfbmc.checks.LocalCode.tells_apart); code
-  given no source is an error, and checks naming no function tell no IDs
+  symmetry reads its source (csdfbmc.checks.LocalCode.tells_apart); code
+  --given no source is an error, and checks naming no function tell no IDs
   apart.
 
 What an atom reads is its holes, which the tools know themselves, so the
@@ -519,7 +519,7 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
     inputs(function, values) gives the valuations an input function
     returns of one list of values, or is NO_INPUTS, and boundaries(atom,
     role) is the TREE of the atom's conditions and their boundary points
-    for selecting tests (docs/GLUE_PROTOCOL.md, Boundaries), None when it
+    for selecting tests, None when it
     gives none, or is NO_BOUNDARIES. With rendering, the
     glue provides rendering too: its hello says so with the marker versions,
     and it answers render and lift. hello comes first, and a request before

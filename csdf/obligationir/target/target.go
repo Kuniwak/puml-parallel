@@ -60,7 +60,7 @@ func ValidateRefinement(name Name) error {
 type Definer interface {
 	Definitions(syms []obligationir.Symbol, name Name) (obligationir.Definitions, error)
 	// Defs are the files of DEFS by their names, each a theory or a module
-	// the obligation imports (docs/GLUE_PROTOCOL.md, Proof definitions).
+	// the obligation imports.
 	Defs() (map[string]string, error)
 }
 
@@ -93,7 +93,7 @@ type Files map[string][]byte
 
 // Out is where an obligation is written: the IR of -target ir-json to
 // Stdout, and the files of a prover's skeleton by Write, under one
-// directory (docs/GLUE_PROTOCOL.md, Proof definitions).
+// directory.
 type Out struct {
 	Stdout io.Writer
 	Write  func(Files) error
@@ -147,8 +147,8 @@ func layoutOf(name Name, obligation string) (layout, error) {
 	return layout{}, fmt.Errorf("the target %q writes no skeleton", name)
 }
 
-// DefsName is how a DEFS of a prover is named (docs/GLUE_PROTOCOL.md,
-// Proof definitions): the extension of its file, the name of the base
+// DefsName is how a DEFS of a prover is named: the extension of its file, the
+// name of the base
 // theory (Lean: module), which it may not have, and the names of a theory
 // it may have, as the proof glues read them, and what the prover calls one,
 // a theory or a module.
@@ -179,8 +179,8 @@ func ObligationFile(name Name, obligation string) (string, error) {
 }
 
 // ValidateDefsFile refuses the file name of a DEFS of the prover name
-// beside the obligation named obligation (docs/GLUE_PROTOCOL.md, Proof
-// definitions) unless it is a file of a theory, or module, of its own in
+// beside the obligation named obligation unless it is a file of a theory, or
+// module, of its own in
 // the directory of the skeleton: of the prover's extension, its base name
 // a name of a theory (module) as the proof glues read it, and named after
 // neither the base theory nor the obligation.
@@ -253,8 +253,7 @@ func skeleton(l layout, name Name, syms []obligationir.Symbol, define Definer, w
 
 // RefinementSkeleton is the files of the skeleton of ir for the prover
 // name, isabelle or lean, asking define for the definitions of the
-// constants of the environment and for DEFS (docs/GLUE_PROTOCOL.md, Proof
-// definitions).
+// constants of the environment and for DEFS.
 func RefinementSkeleton(ir obligationir.Refinement, name Name, define Definer) (Files, error) {
 	if err := ir.Validate(); err != nil {
 		return nil, fmt.Errorf("target.RefinementSkeleton: %w", err)

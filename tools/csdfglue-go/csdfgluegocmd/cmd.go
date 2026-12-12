@@ -1,5 +1,5 @@
 // Package csdfgluegocmd is the command csdfglue-go, the glue of atoms
-// written in Go (csdf/glue/golang, docs/GLUE_PROTOCOL.md).
+// written in Go (csdf/glue/golang).
 package csdfgluegocmd
 
 import (
@@ -42,7 +42,7 @@ line of its -evaluator.
 
 DEFS are Go files of the package defs (files, not a directory), which may
 import the standard library, csdf/bmc/spec and csdf/bmc/value
-(docs/glues/go.md, Definitions). The glue renders and lifts the constructs
+. The glue renders and lifts the constructs
 as its markers itself; it compiles the atoms and the input functions it is
 asked of with DEFS and the checks data the checks request carries, and
 answers their evaluation by the program built, built again of every atom

@@ -1,7 +1,7 @@
 import Lake
 open Lake DSL
 
--- The Lean glue csdfglue-lean runs (README.md, docs/GLUE_PROTOCOL.md):
+-- The Lean glue csdfglue-lean runs (README.md):
 -- `lake build` writes .lake/build/bin/leanglue.
 package leanglue
 

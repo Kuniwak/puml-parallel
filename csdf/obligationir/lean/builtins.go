@@ -15,8 +15,8 @@ import (
 // behind a prefix of its kind, and a mangled name holds "__".
 const nameCheckOff = "set_option linter.style.nameCheck false"
 
-// BaseModule is the name of the base module (docs/GLUE_PROTOCOL.md, Proof
-// definitions): the value type, what a map is and the builtins every
+// BaseModule is the name of the base module: the value type, what a map is
+// and the builtins every
 // obligation defines, which DEFS and the obligation import.
 const BaseModule = proofmodel.LeanValueModule
 

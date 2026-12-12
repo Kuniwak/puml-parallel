@@ -18,8 +18,8 @@ const EvaluatorFile = "csdfglue-go-evaluator"
 
 // EvaluatorInputs are what an evaluator is built of: the atoms and the
 // input functions it was asked of, the files of the definitions (package
-// defs), none for none, and the checks data (docs/GLUE_PROTOCOL.md, Checks
-// data and checks code), NoChecks for none, each function it names a function
+// defs), none for none, and the checks data, NoChecks for none, each function
+// it names a function
 // of the definitions.
 type EvaluatorInputs struct {
 	Atoms          []Atom

@@ -35,7 +35,7 @@ def misnamed (path : String) : Option String :=
   | none => some unnamed
 
 /-- leanglue [DEFS]: answers the requests of standard input, one JSON line
-each, on standard output (docs/GLUE_PROTOCOL.md, Proof definitions). -/
+each, on standard output. -/
 unsafe def main (args : List String) : IO UInt32 := do
   let stderr ← IO.getStderr
   if args.length > 1 then

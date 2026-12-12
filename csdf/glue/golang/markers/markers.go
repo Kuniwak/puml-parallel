@@ -34,8 +34,7 @@
 // an atom. A name is a Go string literal.
 //
 // The sources here are Go expressions with each hole the name _N, N the
-// index of the argument it reads, as the Go glue reads an atom
-// (docs/glues/go.md, Atoms).
+// index of the argument it reads, as the Go glue reads an atom.
 package markers
 
 import (

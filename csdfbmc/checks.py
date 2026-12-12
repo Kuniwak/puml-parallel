@@ -113,8 +113,7 @@ class Code(Protocol):
 class _NoCode:
     """The code of checks that name no function: it is never asked a ghost
     or an invariant, since there is none to compute, and tells no IDs
-    apart, since nothing of it reads one (docs/GLUE_PROTOCOL.md, Checks
-    data and checks code)."""
+    apart, since nothing of it reads one."""
 
     def ghosts(self, event: str, envs: list[dict]) -> list[tuple]:
         raise ValueError(f"no code gives the updates of the ghosts on {event}")

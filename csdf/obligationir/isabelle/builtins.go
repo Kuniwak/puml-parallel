@@ -43,8 +43,8 @@ func Root(session, parent, theory string) string {
 	return w.String()
 }
 
-// BaseTheory is the name of the base theory (docs/GLUE_PROTOCOL.md, Proof
-// definitions): the value type, what a map is and the builtins every
+// BaseTheory is the name of the base theory: the value type, what a map is
+// and the builtins every
 // obligation defines, which DEFS and the obligation import.
 const BaseTheory = "Csdf_Value"
 

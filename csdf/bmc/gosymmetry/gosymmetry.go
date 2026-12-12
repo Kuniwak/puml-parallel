@@ -1,6 +1,6 @@
 // Package gosymmetry reads Go source as csdfbmc.formal.tells_apart reads
 // Python: whether it tells apart two IDs of a group that symmetry
-// reduction would rename (docs/glues/go.md, SYMMETRIC).
+// reduction would rename.
 package gosymmetry
 
 import (

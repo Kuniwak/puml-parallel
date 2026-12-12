@@ -1,4 +1,4 @@
-"""A proof glue for tests (docs/GLUE_PROTOCOL.md, Proving with atoms).
+"""A proof glue for tests.
 
 Run as `python3 proof_glue.py LANGUAGE`. It answers define: an atom by its
 text with each hole replaced by the name in params of the argument it reads,

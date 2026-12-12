@@ -121,8 +121,7 @@ func (c *Client) Language() string { return c.language }
 func (c *Client) Supports(op Op) bool { return slices.Contains(c.supports, op) }
 
 // Provides reports whether the glue's hello listed service among the
-// services it provides, evaluation alone when it listed none
-// (docs/GLUE_PROTOCOL.md, Services).
+// services it provides, evaluation alone when it listed none.
 func (c *Client) Provides(service string) bool { return slices.Contains(c.provides, service) }
 
 // RequireServices refuses c unless it provides each of services, naming

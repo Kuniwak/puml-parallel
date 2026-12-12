@@ -93,7 +93,7 @@ current directory as csdfirbmc reads them. The glue must be a Python
 module: a browser starts no command, so -evaluator is refused.
 
 With -go-defs and -go-module instead, the page suggests values with the
-Go glue (docs/glues/go.md): csdfreplweb compiles the atoms of the diagram,
+Go glue: csdfreplweb compiles the atoms of the diagram,
 the definitions (package defs) and the checks data (a file) or the checks
 module (a directory, package module) to WebAssembly, as csdfirbmc go
 compiles them, with the go command -go gives

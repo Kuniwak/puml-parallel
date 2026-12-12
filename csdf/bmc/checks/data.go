@@ -18,8 +18,8 @@ import (
 // reads, its "csdf-checks".
 const DataVersion = 2
 
-// Data is the checks data (docs/GLUE_PROTOCOL.md, Checks data and checks
-// code): the checks of a walk as one JSON file of no language, read as
+// Data is the checks data: the checks of a walk as one JSON file of no
+// language, read as
 // csdfbmc.checks_data reads it, each FUNCTION it names by its name.
 type Data struct {
 	// Raw is the data as the checks request carries it.
@@ -60,8 +60,7 @@ type DataGiven struct {
 var dataKeys = []string{"csdf-checks", "types", "symmetric", "ghosts", "invariants", "environment"}
 
 // IsData reports whether raw, a JSON object, is checks data: whether it
-// says its version by "csdf-checks" (docs/GLUE_PROTOCOL.md, Checks data and
-// checks code), as no diagram does.
+// says its version by "csdf-checks", as no diagram does.
 func IsData(raw []byte) bool {
 	var doc map[string]json.RawMessage
 	if err := json.Unmarshal(jsonstrict.TrimBOM(raw), &doc); err != nil {
@@ -193,8 +192,8 @@ func readTypes(raw json.RawMessage) (map[string]string, error) {
 }
 
 // ReadDomains reads raw, an object of a type -> its DOMAIN, as a glue
-// answers the checks request (docs/GLUE_PROTOCOL.md, Checks data and
-// checks code) and the checks data of csdf-checks 1 gives its types: each
+// answers the checks request and the checks data of csdf-checks 1 gives its
+// types: each
 // reference to a type resolved to its domain, a key twice in one object,
 // a type referred to that raw does not give, a cycle of references and
 // what Module.Check refuses of the types refused.

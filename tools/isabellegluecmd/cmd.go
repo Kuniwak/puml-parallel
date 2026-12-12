@@ -1,6 +1,5 @@
 // Package isabellegluecmd is the command csdfglue-isabelle, which runs the
-// Isabelle glue (csdf/glue/isabelle, docs/GLUE_PROTOCOL.md, Proof
-// definitions).
+// Isabelle glue (csdf/glue/isabelle).
 package isabellegluecmd
 
 import (
