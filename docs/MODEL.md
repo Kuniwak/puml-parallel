@@ -1,212 +1,256 @@
 Model
 =====
 
+The model specification: what an emitted model is, its parts and what
+they mean, how its values, states and events are encoded, the model
+protocol, and its identity. A glue's `emit` writes a model
+(docs/GLUE_PROTOCOL.md, Emitted models); a driver reads one
+(docs/DRIVERS.md). Neither depends on the other's implementation, only
+on this specification.
+
+Everything but Language bindings is language-neutral. A language binding
+is this specification written as the types of one language; a model
+emitted in that language conforms to its binding, and a driver of that
+language depends on the binding alone.
+
 
 The parts
 ---------
 
-### The model
+A model is the labelled transition system of a diagram, given as parts.
+It has three groups of parts and an identity:
 
-A model has three groups of parts, each an interface of its own; `Model`
-is the three and the identity. Every emitted model implements `Model`,
-so no driver asks whether a model has a part (Emitted models).
+- **core**: what the diagram does: the layout of a state, the values of a
+  type, where the diagram starts, and the steps out of a state;
+- **checked**: what its checks data says of a state: the invariants it
+  breaks, and the bound of a sample;
+- **labels**: material a driver reports or reduces by, not part of the
+  meaning, which observes events only.
 
+Every model gives every part. A model that has nothing of a part gives it
+empty (or "none", where the part says so) rather than leaving it out, so
+a driver reads every part of every model and never asks whether a model
+has one. A user of fewer parts depends on the smaller group: a lint of
+the state space depends on core alone.
 
-`LabelledTransitions` is the only transitioner. Every value of a step not
-fixed by the state comes from the sources it is given: the values of a
-received field from the inputter, those of a sent field no clause fixes
-and of a variable the post leaves open from the chooser. A bounded model
-checker gives the model's own (`Own(m)`): its inputter answers the input
-functions' sample, its chooser (`ChooserOf`) the product of `Values` of
-the names' types; the chooser is not a part, so a model cannot choose
-otherwise than its values say. An animation gives sources of the values its user entered
-(Drivers, The animation); the differential test gives one model's to
-another (Differential test). The guard and the post decide whether a
-step is taken with the values given; the model refuses no value for
-being outside a sample. `Transitions` is derived, so a model cannot give
-two answers that disagree.
+The signatures below are abstract: `State`, `Value`, `Edge` and the other
+types are those of Values, states and events. Every part asked of a
+state may be cancelled, and may fail (Errors).
 
-`Labelled`, `Transition`, `State` and `Field` are today's
-structs. An edge is named by its **index**, its place among the edges of
-the diagram's IR, which `Labelled.Edge` already gives; diagrams have no
-IDs of edges. `Edge` gains where it was drawn (`core.Edge.Drawn`), each a file and a
-line, those of its local edges for an edge read from an `!include`. `Schema` is the
-control states, the variables in declaration order and the ghosts in the
-order of the checks data, each with the name of its type in `TYPES` (""
-when none), the channels with their fields, and `Chosen`, per edge index
-the names a step of the edge leaves to choice with their types; it
-replaces `Ghosts()`. Since `Chosen` is in the schema, `ChooserOf`, `Own`
-and `Transitions` need `Core` alone, and a lint reading a model's own
-transitions is written against `Core`. An edge in next-state-function
-mode leaves no variable open, so its `Chosen` holds only the received
-fields no input function gives.
+### Core
 
-Each part comes from a requirement:
+| Part | Signature | Meaning |
+|---|---|---|
+| schema | `schema() → Schema` | the layout of a state and of the steps (Schema) |
+| values | `values(type) → [Value]` | the values of a type of `TYPES`, the sample where `TYPES` gives one; `unbounded` of a type the model cannot enumerate |
+| initial | `initial() → [State]` | the states the diagram starts in: the start edge's post applied and the ghosts at their initial values |
+| inputs | `inputs(state, channel) → [[Value]]` | the tuples of values of the fields an event on the channel receives at the state, in the order of the fields, each once, as the input functions answer them; `unbounded` of a set the model cannot enumerate |
+| labelled transitions | `labelled_transitions(state, sources) → [Labelled]` | the transitioner: the steps out of the state, τ and ✓ among them, each with the index of its edge |
 
-| Part | Requirement |
-|---|---|
-| `Initial` | the initializer |
-| `Inputs` | the inputter |
-| `LabelledTransitions` | the transitioner, taking its sources so that an animation enters values freely and the differential test shares one model's with another |
-| `Values` | the value-space function, per `TYPES` |
-| `Schema` | the state and value type definitions |
-| `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_PROTOCOL.md, step 7) |
-| `Witness` | telling a sample's bound from a deadlock (Emitted models, beyond the sample) |
-| `Edges` | the witness search and `--stats`, by index; the source line of a finding |
-| `Removed` | the report of `csdfirbmcshrink -cone`'s pass (Emitted models, removed) |
-| `Independent` | `--por`, of `csdfirbmcshrink -por`'s pass (Emitted models, independent) |
-| `Identity` | resuming a dump only against its model |
-| `Symmetric` | `--symmetry`, of `csdfirbmcshrink -symmetry`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirbmcshrink -symmetry`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
-| `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
-| `Leaves` | the guard driver: the values of the leaves of the guard of an edge out of a state, taken or not, of the values its received fields are given: one `guardtree.Conjunct` per conjunct, of a status: `NotEvaluated` as after a false one, `Failed` with no value of its leaves as one reading what is missing fails the guard false, or `Evaluated` with a value per leaf of its truth structure as the Go glue answers `boundaries` (docs/GLUE_PROTOCOL.md), nil of a leaf the guard does not evaluate as `\|\|` and `&&` short-circuit, any other shape refused; nil of a model giving none, which the guard driver refuses (#552) |
+**Sources.** Every value of a step not fixed by the state comes from the
+sources the transitioner is given:
+
+- an **inputter**, `(state, channel) → [[Value]]`, gives the values of
+  the received fields;
+- a **chooser**, `(state, edge) → [[Value]]`, gives the values of the
+  names the edge leaves to choice: the fields it sends that no clause
+  fixes and the variables its post leaves open, in the order of
+  `Schema.chosen[edge]`.
+
+The guard and the post decide whether a step is taken with the values
+given; the model refuses no value for being outside a sample. Sources are
+complete: no part takes a missing source to mean the model's own.
+
+Three things are derived of core, not parts, so a model cannot answer
+them otherwise than its parts say:
+
+- a model's **own chooser** answers, at an edge, the product of `values`
+  of the types of the edge's chosen names, in their order;
+- a model's **own sources** are its `inputs` and its own chooser;
+- its **transitions** at a state are its labelled transitions with its
+  own sources, without their edges.
+
+An edge receiving fields contributes a step for each tuple of their
+values the inputter gives, the steps of all tuples flattened into one
+answer. After ✓ a state has no step and is not a deadlock; a deadlock is
+a state with no τ step, no ✓ step and no other step.
+
+### Checked
+
+| Part | Signature | Meaning |
+|---|---|---|
+| broken | `broken(state) → [name]` | the names of the invariants of the checks data broken at the state, in order; none of checks data giving none |
+| witness | `witness(state) → text` | for a state with no step, the first step a value of a received field outside the inputter's sample enables, as taken; empty when none does, as of a model with no sample. A driver tells a sample's bound from a deadlock by it |
+
+The environment is fixed when the model is emitted, every function of it
+given in DEFS or in the checks' `ENVIRONMENT`, so no part gives it and no
+option of a driver changes what the model is.
+
+### Labels
+
+| Part | Signature | Meaning |
+|---|---|---|
+| edges | `edges() → [Edge]` | the edges of the diagram's IR, by index (Edges) |
+| removed | `removed() → {pass: [variable]}` | the variables each pass over the diagram removed from it, by the pass's name (`csdfirbmcshrink -cone`), which a report says; none of a diagram no pass changed |
+| independent | `independent() → Independence` | the maps whose instances move independently in each control state, each with the edges that move one and the received field naming the instance, as `csdfirbmcshrink -por` annotates the diagram; none of a diagram it did not annotate |
+| symmetric | `symmetric() → (State → State) or none` | the representative of the renamings of a state by the IDs of the types `SYMMETRIC` declares, as `csdfirbmcshrink -symmetry` annotates the diagram; none of a diagram it did not annotate. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes a reduction by it unsound, and `csdflint -checks` judges it. The model carries only the annotation |
+| counting | `counting() → (Model, () → [EdgeStats]) or none` | the model counting what each edge takes as it is asked (each tuple of the fields tried and offered to the guard, the conjuncts of the guard evaluated, the guard held, each valuation after the step checked, what ranged over its type), and what it counted; none of a model counting nothing |
+| leaves | `leaves() → ((state, edge, received) → [Conjunct]) or none` | the evaluation of the guard of an edge out of a state, taken or not, of the given values of its received fields (Leaves); none of a model giving none |
 
 What a display shows of an edge, its label and its clauses, is not a
-part: the animation reads it of the diagram.
+part: a driver showing it reads it of the diagram, by the edge's index.
 
-A user of fewer parts takes the smaller interface: a lint of the state
-space takes `Core`.
+### Identity
 
-`Identity` is the SHA-256 `emit` computes of what the source is made of
-alone: the diagram's IR, the checks data, every file of the DEFS, the
-glue's name and version and the version of `emit`. It is a constant of
-the package. The runtime a model runs on is not part of it; a dump
-records it apart (Dumps and resumption). Since it names the glue, the
-model of one language never has the identity of another's.
+`identity() → text` names what the model is made of, so that what a
+driver records of a model (a dump) is taken up only by that model.
+
+A model emitted by a glue of this repository gives the SHA-256 that
+`emit` computes of what the source is made of alone: the diagram's IR,
+the checks data, every file of the DEFS, the glue's name and version and
+the version of `emit`. It is a constant of the model. The runtime the
+model runs on is not part of it. Since it names the glue, the model of
+one language never has the identity of another's.
 
 A model not emitted by a glue of this repository, of Lean or of an
 Isabelle export, gives an identity that need only be unique to its model
 (differ when its inputs differ), not one any other implementation can
-compute: an identity is compared only with one the same model wrote, as
-a dump is refused across languages anyway, so no canonical form of the
-inputs is needed.
+compute: an identity is compared only with one the same model wrote, so
+no canonical form of the inputs is needed.
+
+### Concurrency and order
+
+Each part answers a list in a language for bounded model checking, its
+order the order of exploration, and a set in a language for proof, which
+may be infinite. Every part answers alike when asked concurrently, as a
+driver asks it of the states it expands at once.
 
 Rationale. Consistency: the bounded model checker, the animation, the
 differential test and the lints read one model, so they agree on what a
 diagram does. Maintainability: one transitioner, the sources of its
 values a parameter rather than a second transitioner, one mechanism for
-the animation and the differential test; each user depends on the parts
+an animation entering values freely and for the differential test
+sharing one model's values with another; each user depends on the parts
 it reads. The values of a type are a part, not a table of the process.
-
-The model is the labelled transition system of the diagram, given as
-three parts:
-
-- **initial states**: the states the diagram starts in, the start edge's
-  post applied and the ghosts at their initial values;
-- **the transitioner**: given a state, the pairs of an event and the
-  state after it, τ and ✓ among the events; an edge receiving fields
-  contributes a pair for each tuple of their values the inputter gives,
-  the pairs of all tuples flattened into one answer, and an event
-  carries the values of the fields the model chooses (`!x`);
-- **the inputter**: given a state and a channel, the tuples of values of
-  the fields it receives, as the input functions of today answer them.
-
-A state shows its control state, its variables and its ghosts, which the
-report prints. After ✓ a state has no pair and is not a deadlock; a
-deadlock is a state with no τ pair, no ✓ pair and no other pair.
-
-Each part answers a list in a language for bounded model checking, its
-order the order of exploration, and a set in a language for proof, which
-may be infinite. Every part, each further part included, answers alike
-when asked from several threads at once, as a driver asks it of the
-states it expands at once. Further parts follow; a model that has nothing of one
-gives it empty rather than leaving it out, so a driver reads every part
-of every model and never asks whether a model has one:
-
-- **the state space**: the type of the states, for a language that
-  declares it;
-  From docs/COMPILED_MODEL.md the state space is a part of every model,
-  whatever its language: the schema of the states and the values of
-  each type (`Schema`, `Values`).
-- **the alphabet**: the events the model may engage in, by channel and
-  fields, the channels it names those the inputter is asked of;
-- **edge labels**: the edge of the diagram's IR each pair of the
-  transitioner comes from, by its index, with each edge's variables read
-  and written, its ghost updates and
-  whether it is a self-loop, and the symmetric types and their
-  permutation of a state, the material from which the driver decides
-  partial-order reduction, symmetry and the statistics of edges, and
-  from which a witness search, selecting the transitions of an edge,
-  tells the edges apart. The semantics observes events only, so this part
-  is material for the driver, not a part of the meaning;
-- **invariants**: predicates over a state, from the checks data and DEFS;
-  none broken of checks data giving none;
-- **beyond the sample**: for a stuck state, whether an edge or ✓ is
-  enabled by a value of a received field outside the inputter's sample,
-  from which the driver tells a sample's bound from a deadlock; none
-  enabled of a model with no sample;
-- **removed**: the variables each pass over the diagram removed from it,
-  by the pass's name, which the report says; none of a diagram no pass
-  changed.
-- **independent**: the maps whose instances move independently in each
-  control state, as the pass `csdfirbmcshrink -por` annotates the diagram, which a
-  driver's `--por` reduces by; none of a diagram it did not annotate.
-- **symmetric**: the representative of the renamings of a state, by the
-  symmetry the pass `csdfirbmcshrink -symmetry` annotates the diagram with, which a
-  driver's `--symmetry` stores a state by; none of a diagram it did not
-  annotate. The annotation is the declaration of `SYMMETRIC` as written,
-  unjudged: a wrong one makes `--symmetry` unsound, and `csdflint
-  -checks` judges it (step 7).
+Every model gives every part, so no driver refuses a model for lacking
+one.
 
 
 Values, states and events
 -------------------------
 
-### Values, states and events across languages
+This is the normative encoding: wherever a value, a state or an event
+leaves the process (the model protocol, a dump, a report), it is written
+so, and every binding reads and writes it alike. Inside, a model may use
+typed code of its own.
 
-At the boundary between a model and a driver a value is `*value.Value`
-in Go and `csdfbmc`'s value in Python; inside, a model may use typed code
-of its own. Wherever a value leaves the process (a dump, the model
-protocol, a report) it is encoded as csdf/bmc/value encodes it
-(`value.ToWire`), which both languages read. A state is the sequence of
-its control state, its variables and its ghosts, in the order of the
-schema (`State.Key`). An event is written as csdfirbmc's report writes
-it, `τ` and `✓` among them; a labelled transition is
-`{"edge": INDEX, "event": EVENT, "values": [...], "next": STATE}`.
+**Values.** A value is JSON:
 
+| Value | Encoding |
+|---|---|
+| null | `null` |
+| a truth value | `true`, `false` |
+| an integer, of any size | a JSON number with no point and no exponent: `1`, `-123456789012345678901234567890` |
+| a float | a JSON number with a point or an exponent, the shortest that reads back to the same binary64: `1.0`, `0.5`, `1e+16` |
+| a string | a JSON string of UTF-8, escaped only where JSON must escape (not `<`, `>` and `&`) |
+| a tuple | `{"tuple": [VALUE, ...]}` |
+| a set | `{"set": [VALUE, ...]}`, its elements in the order the set was built |
+| a map | `{"map": [[KEY, VALUE], ...]}`, its entries in the order the map was built |
+| an instance of a promoted family | `{"instance": {"fields": [[NAME, VALUE], ...], "at": [VIEW, ...], "views": [VIEW, ...]}}`, its fields, the views it is at and every view of its family, `at` and `views` each sorted (docs/PROMOTION.md, Observations) |
 
-Preconditions
--------------
+A number with a point or an exponent is read as a float, any other as an
+integer. A string that is not UTF-8 is no value and is refused.
 
-**Preconditions.** The hints of a next-state function,
-`CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES` and `CSDF-HINT-READS`, are
-checked on every call, and so, until S3′, is each record returned
-holding exactly the out keys k1 … kn; from S3′ a post returns states of
-a type generated from the diagram, and a missing or extra variable is a
-static type error where the glue's types state it
-(docs/NEXT_STATE_FUNCTIONS.md, Next-state functions, Its types). A breach stops the check: it is not a result
-dropped, nor a transition not taken. `LabelledTransitions` returns it as
-the typed error
+**States.** A state is the sequence of its control state (a string), its
+variables and its ghosts, in the order of the schema.
 
-and every driver reports it as such, its edge's line, hint, key and
-state named, apart from an error of its context or stop token: the
-bounded model checker with exit 2 and the trace to the state, the
-animation as an answer
+**Events.** An event is written as csdfirbmc's report writes it: the
+channel alone of no field, and otherwise each field with its value,
+`channel(f=v, ...)`; `τ` and `✓` are events. A labelled transition is
 
 ```
-{"id": N, "error": MESSAGE, "code": "precondition", "edge": INDEX, "hint": HINT, "key": KEY, "state": STATE}
+{"edge": INDEX, "event": EVENT, "values": [VALUE, ...], "next": STATE}
 ```
 
-which `model.Remote` gives back as a `PreconditionError`, and the
-differential test as a
-failure of the model breaching it.
+`values` the values of the fields of its event in the order of the
+edge's fields, none for ✓, `edge` -1 for ✓.
+
+**Schema.** The schema of a model is
+
+- its control states;
+- per control state, its variables in declaration order, each with the
+  name of its type in `TYPES` (empty when none);
+- its ghosts, in the order of the checks data;
+- its channels with their fields;
+- `chosen`: per edge index, the names a step of the edge leaves to
+  choice, with their types, in the order a chooser gives their values.
+  An edge in next-state-function mode leaves no variable open, so its
+  `chosen` holds only the received fields no input function gives.
+
+**Edges.** An edge is named by its **index**, its place among the edges
+of the diagram's IR; diagrams have no IDs of edges. An edge gives the
+control state it leaves; the truth structures of the conjuncts of its
+guard, in order; its channel and the fields of its event, in order, each
+sent or received; whether it is a self-loop; the names its guard and
+post read or write; the variables of its target its step may change; the
+ghosts its event updates; and where it was drawn, a file and a line,
+those of its local edge for an edge read from an `!include`.
+
+**Leaves.** The evaluation of a guard is one conjunct per conjunct of
+the guard, in order, each of a status:
+
+- `not-evaluated`, as after a false one: its leaves are of no value;
+- `failed`, as one reading what is missing fails the guard false: of no
+  value of its leaves;
+- `evaluated`: a truth value per leaf of its truth structure, as the
+  `boundaries` request answers it (docs/GLUE_PROTOCOL.md, Boundaries),
+  none of a leaf the guard does not evaluate, as `||` and `&&`
+  short-circuit.
+
+A reader refuses any other shape. An edge not out of the state is an
+error.
+
+
+Errors
+------
+
+A part fails with an error. Three kinds are told apart, by every binding
+and by the model protocol:
+
+- **cancelled**: the caller gave up the request (the protocol's
+  `cancel`, a signal): the part stops and answers no result;
+- **unbounded**: `values` or `inputs` of a set the model cannot
+  enumerate, as a proof model's of an infinite type or of a set given by
+  a predicate;
+- **precondition**: a breach of a next-state function's precondition
+  (Preconditions).
+
+Any other failure is an error of its message.
+
+### Preconditions
+
+The hints of a next-state function, `CSDF-HINT-UNCHANGED`,
+`CSDF-HINT-COPIES` and `CSDF-HINT-READS`, are checked on every call, and
+so, until S3′, is each record returned holding exactly the out keys k1 …
+kn; from S3′ a post returns states of a type generated from the diagram,
+and a missing or extra variable is a static type error where the glue's
+types state it (docs/NEXT_STATE_FUNCTIONS.md, Next-state functions, Its
+types). A breach stops the check: it is not a result dropped, nor a
+transition not taken. The transitioner answers it as a precondition
+error naming the edge's index, the hint broken (`keys` when a record's
+keys differ), the key concerned (empty when none) and the state before
+the step. A driver reports it as such, its edge's line, hint, key and
+state named, apart from a cancellation.
 
 
 The model protocol
 ------------------
 
-**A model of another language.** `model.Remote(t Transport) model.Model`
-is a model whose parts are asked of a process or worker answering the
-model protocol (Drivers, The animation) over t. `LabelledTransitions`
-sends the sources it is given as tables, and decides nothing of them: the
-inputter's of each channel of the schema with received fields, the
-chooser's of each edge with chosen names, both asked at the state.
-Asking and sending these tables at every state is slow beside a model in
-process; it is accepted, as a remote model serves the differential test
-and a model of another language, not the speed of a search. So a model
-of a language this repository has no driver of, a proof model exported
-by Isabelle among them, is read by every driver here. `hello` of a
-remote model reports its runtime, which `Remote` gives a dump (Dumps and
-resumption).
+The model protocol is the model's own wire interface: a model of another
+process, worker or language is asked its parts by it, and a driver reads
+such a model as any other. It is JSON messages, one per line over a
+stream or one per message of a worker, each request carrying an `id`
+its answer repeats:
 
 ```
 {"id": N, "op": "hello"}  -> {"id": N, "identity", "runtime", "schema", "edges", "removed"}
@@ -216,85 +260,124 @@ resumption).
           "inputs": {CHANNEL: [[VALUE, ...], ...]}, "choices": {EDGE: [[VALUE, ...], ...]}}
                                                -> {"id": N, "transitions": [LABELLED, ...]}
 {"id": N, "op": "inputs", "state": STATE, "channel": C} -> {"id": N, "tuples": [[VALUE, ...], ...]}
-{"id": N, "op": "choose", "state": STATE, "edge": E}    -> {"id": N, "tuples": [[VALUE, ...], ...]}   (ChooserOf)
+{"id": N, "op": "choose", "state": STATE, "edge": E}    -> {"id": N, "tuples": [[VALUE, ...], ...]}
 {"id": N, "op": "values", "type": T}           -> {"id": N, "values": [VALUE, ...]}
 {"id": N, "op": "broken", "state": STATE}      -> {"id": N, "invariants": [NAME, ...]}
 {"id": N, "op": "witness", "state": STATE}     -> {"id": N, "witness": TEXT}
 {"id": N, "op": "cancel", "of": M}             -> M answers {"id": M, "error": "cancelled"}
 ```
 
-A request that fails is answered `{"id": N, "error": MESSAGE}`, with
-`"code": "unbounded"` when the part answered `ErrUnbounded` (Python:
-`Unbounded`); `model.Remote` gives that answer back as `ErrUnbounded`
-(`Unbounded`), any other as an error of its message.
-Each request
-runs with a context (Go) or stop token (Python) that `cancel` ends.
+Values, states and labelled transitions are encoded as Values, states
+and events says. `runtime` names what the model runs on, which a dump
+records apart from the identity. `choose` answers the model's own
+chooser.
+
+`transitions` with neither `inputs` nor `choices` is asked with the
+model's own sources. With them it is asked with sources answering, of
+each channel and edge named, the tuples given, and the model's own of
+the others, so the model is given no source missing.
+
+A request that fails is answered
+
+```
+{"id": N, "error": MESSAGE}
+{"id": N, "error": MESSAGE, "code": "unbounded"}
+{"id": N, "error": "cancelled"}
+{"id": N, "error": MESSAGE, "code": "precondition", "edge": INDEX, "hint": HINT, "key": KEY, "state": STATE}
+```
+
+by the kind of its error (Errors). Each request runs until it is
+answered or `cancel` names it.
+
+**A remote model.** Each binding provides a model whose parts are asked
+of a process or worker answering the model protocol over a transport,
+a pair of receiving and sending a message. Its transitioner sends the
+sources it is given as tables, and decides nothing of them: the
+inputter's of each channel of the schema with received fields, the
+chooser's of each edge with chosen names, both asked at the state. It
+gives each error back as the kind its `code` names. Asking and sending
+these tables at every state is slow beside a model in process; it is
+accepted, as a remote model serves the differential test and a model of
+another language, not the speed of a search. So a model of a language
+this repository has no driver of, a proof model exported by Isabelle
+among them, is read by every driver here.
+
+Rationale. Consistency: the REPL family, a page and a model of another
+language are read through the same messages; the transport alone
+differs.
 
 
 The oracle
 ----------
 
-### Constructors and the oracle
-
-A model compiled ahead of time takes nothing; a model of natural language
-evaluated just in time takes an oracle, the function its guards and posts
-are asked through:
+A model compiled ahead of time is constructed of nothing; a model of
+natural language evaluated just in time is constructed of an oracle, the
+function its guards and posts are asked through:
+`oracle(prompt, schema) → answer`, cancellable as a part is.
 
 The prompt is the clause's text with the values of its holes; the schema
 is `{"type": "boolean"}` of a guard, and of a post the object of the
-variables it writes, by their types. The canonical JSON of a key is the
-array `[prompt, schema]` in UTF-8, the keys of every object sorted by
-code point, no white space, numbers as the shortest form reading back to
-the same value (RFC 8785); Go and Python write the same bytes of it.
+variables it writes, by their types. The key of a question is the
+canonical JSON of the array `[prompt, schema]` in UTF-8, the keys of
+every object sorted by code point, no white space, numbers as the
+shortest form reading back to the same value (RFC 8785); every binding
+writes the same bytes of it.
 
 The model asks the oracle and reads its answer; it keeps nothing and
-checks nothing. Decorators do:
+checks nothing. Two decorators of an oracle do, each an oracle again:
 
-- `Validate` refuses an answer the schema does not admit, as an error of
-  the call;
-- `Memo` answers a key it has an answer of, from `known` or from an
-  earlier call, without calling `o`, and gives each new answer to
-  `record`.
+- **validate** refuses an answer the schema does not admit, as an error
+  of the call;
+- **memo**, of known answers by key and a record function, answers a key
+  it has an answer of, from the known or from an earlier call, without
+  calling the oracle, and gives each new answer to the record function.
 
-Both are safe for concurrent use, as the parts of a model are when
-`--jobs` asks them from several goroutines (Python: threads, behind a
-lock): `Memo` asks `o` at most once for a key asked at once by several
-callers, and calls `record` once per key.
+Both are safe for concurrent use, as the parts of a model are: memo asks
+the oracle at most once for a key asked at once by several callers, and
+records once per key.
 
-The generated main assembles them, and only it knows the model is just in
-time (Dumps and resumption, A model just in time): it builds the oracle
-of `CSDF_LLM`, a command line answering one request per line, wraps it as
-`Memo(Validate(cmd), known, record)` and gives it to `New`. A driver
-knows the model alone. In a Web Worker the innermost oracle posts
-`{"op": "llm", ...}` to the page and waits for its answer.
+Whoever constructs a model just in time (a driver's entry point) builds
+the oracle of `CSDF_LLM`, a command line answering one request per line,
+wraps it as memo(validate(oracle), known, record), and gives it to the
+model's constructor; the drivers themselves know the model alone. In a
+Web Worker the innermost oracle posts `{"op": "llm", ...}` to the page
+and waits for its answer.
 
 
 Models of a prover's language
 -----------------------------
 
-### Models and drivers of a prover's language
+A model in Lean (compiled to native code), in Isabelle/ML, or exported by
+Isabelle's code generator to SML, OCaml, Haskell or Scala, is a program
+answering the model protocol on its standard streams. Every driver reads
+it as a remote model. Such a model gives every part: an identity
+computed as `emit` computes it or unique to the model (Identity),
+schema, `values` and `inputs` (or `unbounded`), and the rest.
 
-Isabelle and Lean may one day check a model themselves. Nothing above
-excludes it, in either of two ways:
-
-- **A model over the protocol.** A model in Lean (compiled to native
-  code), in Isabelle/ML, or exported by Isabelle's code generator to SML,
-  OCaml, Haskell or Scala, is a program with a main answering the model
-  protocol on its standard streams. Every driver of this repository reads
-  it through `model.Remote`; the differential test does so already. Such
-  a model gives every part of `Model`: `Identity` computed as `emit`
-  computes it or unique to the model (The model), `Schema`, `Values` and
-  `Inputs` (or `ErrUnbounded`, Differential test), and the rest.
-Proofs are planned over the same state layout: a proof glue's `emit`
-writes `Init` and the relation `T` over one generic state of the control
-state, the variables and the ghosts, as `State` lays it out, and the
-obligation tools state their theorems over it (docs/PROOF_MODEL.md).
+Proofs are over the same state layout: a proof glue's `emit` writes
+`Init` and the relation `T` over one generic state of the control state,
+the variables and the ghosts, as States lays it out, and the obligation
+tools state their theorems over it (docs/PROOF_MODEL.md).
 
 
 Language bindings
 -----------------
 
+A binding writes the parts as the language's types; a part asked
+concurrently and cancelled is written as the language does each. An
+emitted model of the language implements the binding's model and is
+constructed by its package's constructor; the language notes say what
+of a binding is implemented today (docs/GO_MODEL.md,
+docs/PYTHON_MODEL.md).
+
 ### Go
+
+The package csdf/bmc/model. Every part takes a `context.Context`, which
+cancels it; a value is `*value.Value` (csdf/bmc/value, which reads and
+writes the encoding of Values by `value.FromWire` and `value.ToWire`); a
+state is `model.State`, whose `Key` is its sequence. `unbounded` is
+`model.ErrUnbounded` and a precondition error is
+`*model.PreconditionError`.
 
 ```go
 package model // csdf/bmc/model
@@ -348,34 +431,39 @@ func ChooserOf(m Core) Chooser
 func Own(m Core) Sources
 
 // ErrUnbounded is what Inputs or Values answers of a set it cannot
-// enumerate, a proof model's (Differential test).
+// enumerate.
 var ErrUnbounded = errors.New("unbounded")
 
 // Transitions are the pairs of LabelledTransitions of m's own sources,
 // without their edges.
 func Transitions(ctx context.Context, m Core, s State) ([]Transition, error)
-```
-```go
-type Receive func(ctx context.Context) ([]byte, error)
-type Send func(ctx context.Context, msg []byte) error
-type Transport struct { Receive Receive; Send Send } // csdf/bmc/model
-func Remote(t Transport) Model
-```
 
-```go
-type PreconditionError struct { // csdf/bmc/model
+type PreconditionError struct {
 	Edge  int    // the edge's index
 	Hint  string // the hint broken, or "keys" when a record's keys differ
 	Key   string // the key concerned, "" when none
 	State State  // the state before the step
 }
+
+// A remote model, over a transport answering the model protocol.
+type Receive func(ctx context.Context) ([]byte, error)
+type Send func(ctx context.Context, msg []byte) error
+type Transport struct { Receive Receive; Send Send }
+func Remote(t Transport) Model
 ```
 
-```go
-func New() (model.Model, error)                  // csdfmodel, ahead of time
-func New(ask oracle.Oracle) (model.Model, error) // csdfmodel, just in time
+A leaf's evaluation is `guardtree.Conjunct` (csdf/guardtree), its status
+`NotEvaluated`, `Failed` or `Evaluated`. An edge's place of drawing is
+`core.Edge.Drawn`.
 
-package oracle // csdf/bmc/oracle, importing nothing of this repository
+The package an emit writes is constructed by its `New`, and the oracle is
+csdf/bmc/oracle, which imports nothing of this repository:
+
+```go
+func New() (model.Model, error)                  // ahead of time
+func New(ask oracle.Oracle) (model.Model, error) // just in time
+
+package oracle // csdf/bmc/oracle
 type Oracle func(ctx context.Context, prompt string, schema json.RawMessage) (json.RawMessage, error)
 type Key string // the canonical JSON of [prompt, schema]
 
@@ -384,18 +472,29 @@ func Validate(o Oracle) Oracle
 func Memo(o Oracle, known map[Key]json.RawMessage, record func(Key, json.RawMessage)) Oracle
 ```
 
-
 ### Python
 
-Python's `csdfbmc.model` declares the same parts as `Protocol`s, in snake
-case. Where Go takes a context, Python takes a stop token, a
+The package `csdfbmc.model`. It declares the same parts as `Protocol`s,
+in snake case. Where Go takes a context, Python takes a stop token, a
 `Callable[[], bool]` answering whether the caller has given up, as its
 first argument, `initial` included; a part asked with a token that
-answers true stops and raises `Stopped`. So `cancel` and a signal stop a
-part alike in both languages.
+answers true stops and raises `Stopped`. `unbounded` is `Unbounded` and a
+precondition error is `PreconditionError`.
 
 ```python
 # csdfbmc.model
+def chooser_of(m: Model) -> Chooser: ...
+def own(m: Model) -> Sources: ...
+class Unbounded(Exception): ...
+class Stopped(Exception): ...
+
+@dataclass(frozen=True)
+class PreconditionError(Exception):
+    edge: int
+    hint: str
+    key: str
+    state: State
+
 Receive = Callable[[Callable[[], bool]], bytes]        # stop -> message
 Send = Callable[[Callable[[], bool], bytes], None]     # stop, message
 @dataclass(frozen=True)
@@ -403,18 +502,6 @@ class Transport:
     receive: Receive
     send: Send
 def remote(t: Transport) -> Model: ...
-def chooser_of(m: Model) -> Chooser: ...
-def own(m: Model) -> Sources: ...
-class Unbounded(Exception): ...                         # ErrUnbounded
-```
-
-```python
-@dataclass(frozen=True)
-class PreconditionError(Exception):  # csdfbmc.model
-    edge: int
-    hint: str
-    key: str
-    state: State
 ```
 
 ```python
