@@ -25,12 +25,21 @@ events; equality.
 Formats
 -------
 
-It reads traces. A trace is a JSON object `{"version": 3, "steps": [STEP, ...]}`, each STEP `{"event": EVENT}`, EVENT a visible event written `c` or `c.v` with `v` a literal of the glue's language, and last, if the trace ends, `{"end": true}` for ✓. It prints one JSON line per trace, in order,
-`{"trace", "runs", "all", "some"}`, each item `{"edge", "conjunct",
-"leaf", "value"}`: `all` the items every run of the trace covers, `some`
-those only some runs cover. A run going on by τ past the trace's last
-event counts toward `some` alone. Exit status 0 when judged and printed,
-2 when refused.
+It reads traces. A trace is a JSON object `{"version": 3, "steps":
+[STEP, ...]}`, each STEP `{"event": EVENT}`, EVENT a visible event
+written `c` or `c.v` with `v` a literal of the glue's language, and
+last, if the trace ends, `{"end": true}` for ✓. It prints one JSON line
+per trace, in order:
+
+```
+{"trace": NAME, "runs": N, "all": [ITEM, ...], "some": [ITEM, ...]}
+ITEM = {"edge": INDEX, "conjunct": N, "leaf": N, "value": BOOL}
+```
+
+`runs` is the number of runs of the trace, `all` the items every run
+covers, `some` those only some runs cover. A run going on by τ
+past the trace's last event counts toward `some` alone. Exit status 0
+when judged and printed, 2 when refused.
 
 
 Errors

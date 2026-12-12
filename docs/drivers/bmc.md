@@ -12,9 +12,9 @@ Outputs it reads
 
 | Output | Definition |
 |---|---|
-| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the values exploration draws. A received value is drawn only from `inputs(s, c) ∩ sample(T)`, and a value the post leaves open only from the sample of its type |
+| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives. Exploration draws a value received on `c` only from `inputs(s, c) ∩ sample(T)`, `T` the type of `c`'s value, and a value the post leaves open only from `sample(T)`, `T` its variable's type |
 | `broken` | `broken(s)`, the names of the invariants of the checks data that the state `s` breaks, in the order of the checks data |
-| `witness` | `witness(s)`, of a state with no step within the sample: some `(e, v, s')` with `s −e,c.v→ s'` and `v` outside the sample, if any |
+| `witness` | `witness(s)`, of a state with no step within the sample: some step `s −e,a→ s'` taking a value outside the sample, received or left open by the post, if any |
 | `edges` | per edge index, the control state it leaves, its event pattern, and the file and line it was drawn at |
 | `removed` | per pass over the diagram, the variables it removed |
 | `independent` | per control state, the maps whose instances move independently, the edges moving one, and the received value naming the instance |
@@ -39,15 +39,26 @@ A JSON report on standard output:
 
 ```
 {"states": N, "truncated": BOOL, "bound": N,
- "deadlocks": [FINDING, ...], "bound_reached": [FINDING, ...],
- "violations": [FINDING, ...], ...}
+ "deadlocks": [{AT, TRACE}, ...],
+ "bound_reached": [{"witness": TEXT, AT, TRACE}, ...],
+ "violations": [{"invariant": NAME, AT, TRACE}, ...],
+ "left_out": [NAME, ...], "removed": {PASS: [NAME, ...], ...},
+ "reductions": [NAME, ...], "stats": [STAT, ...]}
+
+AT    = "at": {"state": NAME, "values": [VALUE, ...], "ghosts": {NAME: VALUE, ...}}
+TRACE = "trace": [EVENT, ...]
+STAT  = {"edge": TEXT, "index": INDEX, COUNT: N, ...}
 ```
 
-A FINDING gives the control state, the values of the variables and the
-ghosts, and the trace of events reaching it; one in `bound_reached` also
-gives its witness, and one in `violations` the invariant. `truncated`
-says the bound on the number of states stopped the exploration. Further
-keys report the reductions used, what each pass removed and the counts.
+- `states` is the number of states explored; `truncated` says the bound
+  on the number of states, `bound`, stopped the exploration.
+- `at` gives the control state, the values of its variables in
+  declaration order and the ghosts by name; `trace` the events reaching
+  it, each written as text. `witness` is the witness's step as text.
+- `left_out` names the variables the reductions left out, `removed`
+  those each pass removed, and `reductions` the reductions used.
+- `stats`, present only with `counting`, gives per edge each count
+  `counting` keeps, by its name.
 Exit status 0 when it found nothing, 1 when it found any finding, 2 when
 it could not explore.
 

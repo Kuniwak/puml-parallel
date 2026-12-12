@@ -2,7 +2,7 @@ Animation
 =========
 
 Steps a model with values its user enters, for a REPL or a page: any
-value of a field's type, not only a sample's. It answers the animation's
+value of the type, not only a sample's. It answers the animation's
 interface below over the transport its context needs: a child's
 standard streams for a REPL, a Web Worker's messages for a page.
 
@@ -12,7 +12,7 @@ Outputs it reads
 
 | Output | Definition |
 |---|---|
-| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the candidates it suggests |
+| `sample` | `sample(T) ⊆ values(T)`, finite, per type `T`: the list the type's sample function of DEFS gives, the candidates it suggests |
 | `edges` | per edge index, the control state it leaves, its event pattern, and the file and line it was drawn at |
 | `json` | per type, writing a value as JSON and reading it back |
 
@@ -63,5 +63,5 @@ Rationale
 ---------
 
 The REPL family and the page read one model through the same messages,
-the transport alone differing. The sample bounds a search, not the
-meaning, so an animation does not inherit it.
+the transport alone differing. The sample only suggests values: it
+never limits what the user enters.
