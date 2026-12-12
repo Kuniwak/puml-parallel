@@ -816,17 +816,6 @@ next` and the WebAssembly of `gocheck.Host` stay until the animation
 driver replaces them. The conformance suite takes its expected reports
 from the emitted models alone.
 
-A driver refuses with exit 2, never exploring, an option it does not
-take: one it does not support yet, one it does not plan to take, or the
-option of another driver (Drivers); no option is dropped silently. The
-message names the option and says which. `--cone` the driver never
-takes: the message names `csdfirbmcshrink -cone`, the pass over the diagram's JSON
-removing the variables outside the cone of influence before the model is
-emitted. `--por` the bounded model checker takes of a diagram
-`csdfirbmcshrink -por` annotated, and refuses of one it did not, naming `csdfirbmcshrink -por`;
-`--symmetry` likewise of a diagram `csdfirbmcshrink -symmetry` annotated, naming
-`csdfirbmcshrink -symmetry`.
-
 Its report is csdfirbmc's. An emitted model asks no `decide`, `apply`,
 `ghosts` or `invariants` request; those stay requests for a tool walking
 over the protocol, as do `guard`, `post` and `inputs` of a tool asking
@@ -867,12 +856,6 @@ $ (cd model && go build -o bmc ./cmd/bmc) && ./model/bmc
 $ csdfiremit -evaluator csdfglue-ja --aot go -o model printer.json checks.json
 ```
 
-A driver of another language is a package of that language and an `emit`
-of its glue. Every bounded model checker, the driver printing
-csdfirbmc's report, passes the conformance suite: models and the
-reports expected of them, kept in the repository; a driver's report of
-each must equal the expected one.
-
 The measurement of step 2 found a Go walk over requests 1.9 to 2.1 times
 slower than in-process even with the requests batched and the ghosts and
 invariants cached; an emitted model runs no walk over the diagram's JSON
@@ -894,6 +877,51 @@ which observes events only. The environment is fixed by `emit`, every
 function of it given in DEFS or in the checks' `ENVIRONMENT`, so the same
 checks data means the same with every tool, and no option of a driver
 changes what the model is (#515, step 1.5b).
+
+Three Go drivers are provided: the breadth-first bounded model checker
+(csdf/bmc/godriver), the witness search, and the guard judge, which
+`csdfircover traces -model CMD` starts. A random walk, taking
+`--random-walk`, `--walks`, `--max-depth`, `--seed` and `--weight-tsv`,
+is a driver of its own, added only on a shown need; csdfirbmc keeps it,
+`csdfirbmc go` walks no more, and the breadth-first driver refuses those
+options with exit 2, naming each as the option of another driver.
+
+How today's Go code meets this:
+
+- csdf/bmc/model: `Model` has the three parts and every further part
+  but two, each a method of it. The alphabet, a further
+  part, is not yet one: the channels and fields are read only from the
+  edge labels (`Model.Edges`); it becomes a part of its own, the
+  channels it names those the inputter is asked of. The state space is
+  the fixed `State` (control state, values, ghosts).
+  Revised by docs/COMPILED_MODEL.md: `Schema` replaces `Ghosts` and the
+  fixed `State` layout, and `Values` gives the values of a type.
+- csdf/bmc/bfs is the breadth-first traversal (`bfs.Traverse`), shared
+  by the two drivers and by the witness search's look for the visible
+  event after a τ step: it records how it first reached each state
+  (`Record.Path`), calls one visitor per expanded state, of `--jobs`
+  states at once from as many goroutines, folds the answers one at a
+  time in the order met, and expands every state it added, also when `--max-states`
+  stops it.
+- csdf/bmc/godriver: `Main` selects the guard judge when the arguments
+  give `--guard-traces`, the witness search when they give `--witness`,
+  the bounded model checker otherwise. Each
+  driver has its own list of csdfirbmc's options it refuses, the message
+  telling an option not supported yet from one not planned and from the
+  option of another driver.
+- csdf/bmc/check is the bounded model checker (`check.Explore`): its
+  visitor answers the invariants a state breaks and whether it is
+  stuck, and its folder turns those, with their shortest traces, into
+  `report.Result` (csdf/bmc/report).
+- The animation, planned, is the main `cmd/anim` of the emitted
+  module over its standard streams and `cmd/wasm` over a Web Worker's
+  messages (docs/COMPILED_MODEL.md, Drivers); neither exists yet.
+- csdf/bmc/witness is the witness search: its visitor answers the edges
+  a state takes and its folder the first trace to each edge and end.
+- csdf/bmc/driver/guardjudge is the guard judge, explored by no
+  traversal: it replays a trace by `guard.Replay` (csdf/bmc/guard),
+  reads a field as the Go glue's literal by `value.ParseGoLiteral`, and
+  compares values by `value.Equal`.
 
 ### csdfbmcir
 
@@ -1070,176 +1098,6 @@ An omitted post has no stub (The generated package, The IR read).
 Rationale. Maintainability: the tool has no logic of merging, and a file
 the user filled is never at risk. Functionality: the agent sees both the
 diagram's current clauses and its own earlier answers.
-
-### Drivers
-
-A driver is a component that adds a capability to an emitted model and
-gives the model an interface to communicate through: bounded model
-checking, the witness search, judging guards and animation are each a
-driver. A model is driven by any driver of its language: the drivers
-are many, and a user may write one. Every driver reads the model of
-Emitted models, its three parts and those of its further parts it
-chooses, each of which every model gives.
-
-The interface is not the same for every driver: each driver chooses the
-one that suits where it is used, among
-
-- a main, taking arguments on the command line and communicating over
-  its standard streams, the driver providing the main;
-- a Unix domain socket to another process;
-- HTTP to a remote process;
-- a calling convention of WebAssembly.
-
-A driver wanting speed above all, as the bounded model checker does, is
-a main, run once per exploration. A driver asked of many inputs, as the
-guard judge is of many traces, runs as a child or separate process over
-its standard streams, and may run over a Unix domain socket; the socket would keep the
-process, and so its caches, across requests, which one batch over the
-standard streams does not. A driver in a page communicates by
-WebAssembly: csdfreplweb runs the walk (csdf/bmc/gocheck) by WebAssembly
-today, and the planned animation driver will too.
-
-A driver's interface (its transport, its arguments, the formats of its
-messages and its output, and its exit statuses) is part of the driver's
-contract, documented here and in docs/COMPILED_MODEL.md without regard
-to language, so that a driver of any language implements the same
-interface. What depends on the model's language is stated as a rule of
-the language, never as a function of an implementation: a field of a
-trace is read as a literal of the model's glue language, not by naming
-the Go function that reads it.
-
-| Driver | Interface | Arguments | Output | Exit status | Conformance cases |
-|---|---|---|---|---|---|
-| bounded model checker | main, standard streams | csdfirbmc's options of the exploration (`--max-states`, `--jobs`, ...) | csdfirbmc's JSON report on stdout | 0 nothing found, 1 a deadlock or a broken invariant, 2 could not explore | csdf/bmc/conformance: a report expected per case |
-| witness search | main, standard streams and files | `--witness DIR`, `--max-states`, `--jobs` | trace JSONs under DIR, their paths as a TSV of the column `path` on stdout, warnings on stderr | 0 written, 2 the search failed | none language-neutral (#690); a Go test of the coverage only |
-| animation (planned) | a main over its standard streams, or WebAssembly over a Web Worker's messages | none | the model protocol, a JSON message per line or per worker message (docs/COMPILED_MODEL.md, Drivers) | 2 an option it does not take (as every main); none otherwise: a failed request is answered by an error message | the order of the edges only |
-| guard judge | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout, in order (The guard judge, below) | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
-
-The guard judge reads the traces of the trace list `--guard-traces LIST`
-(`-` for standard input). A field of a trace's event is read as a
-literal of the model's glue language, and a name as any value. It
-replays each trace over the model and prints a JSON line per trace, in
-order, `{"trace", "runs", "all", "some"}`, each item `{"edge",
-"conjunct", "leaf", "value"}`: `all` the items every run covers, `some`
-those only some runs cover, a run going on by τ past the trace's last
-event counting toward `some` alone. `--max-runs` (default 1000) bounds
-the runs of every prefix of a trace and of the whole trace with the runs
-going on past its end; a trace exceeding it is refused with exit 2,
-naming the trace, never judged in part. It takes none of csdfirbmc's
-options, `--max-states` and `--jobs` included: it explores no state
-space.
-
-A driver whose interface is a main takes options of its own, apart from
-the model: `--max-states` of the breadth-first driver, `--witness DIR`
-of the witness search, `--guard-traces LIST` and `--max-runs` of the
-guard judge. It refuses with exit 2 an option it does not know, as its language's
-parser of options does, and refuses each option of csdfirbmc it does
-not take naming it, saying that it does not support it yet (one step 7
-adds), that it does not plan to take it, or that it is the option of another driver. The Go drivers
-do not plan to take `--avoid`, `--within`, `--first`, `--all`,
-`--progress`, `--checkpoint`, `--checkpoint-every` and `--resume`; a driver writes nothing to stdout but its output, no
-progress among it.
-
-Revised by docs/COMPILED_MODEL.md (Dumps and resumption): the bounded
-model checker takes `--checkpoint`, `--checkpoint-every` and `--resume`,
-which leave the list above, and step 7 adds them.
-
-A driver is a traversal, visitors and a folder:
-
-- the traversal decides which state is expanded next, asks the model for
-  its transitions, and records how it first reached each state (the
-  state before and the event), from which a finding's trace is read;
-- a visitor is called once per expanded state with that state and the
-  list of its transitions, and answers what it found there: the bounded
-  model checker's visitor the invariants the state breaks and whether it
-  is stuck, a lint's visitor the number of transitions. It is called
-  from several goroutines at once, of the states expanded at once
-  (`--jobs`), so it is safe for concurrent use, as every part of a model
-  it asks is;
-- the folder folds the visitors' answers, one at a time in the order of
-  the traversal, with the traversal's record of how each state was
-  reached, into the driver's output, so the output is the same with any
-  `--jobs`.
-
-A traversal, a visitor or a folder is reused by drivers that differ in
-the others: the witness search reuses the breadth-first traversal of the
-bounded model checker with its own folder.
-
-Drivers are per language. A language's native package provides the
-model's interface and some drivers, not necessarily every driver of
-another language; a driver it lacks is absent, not approximated. A glue
-written outside this repository (say, one of F#) whose `emit` writes a
-package of its language without a driver has its drivers written by its
-author against that package, following the reference implementation,
-the Go package of this repository; they are best published to the
-language's package registry. The conformance suite holds of every
-bounded model checker, the driver printing csdfirbmc's report; the cases
-of the other interfaces are those the table above names.
-
-Three Go drivers are provided: the breadth-first bounded model checker
-(csdf/bmc/godriver), the witness search, and the guard judge, which
-`csdfircover traces -model CMD` starts. A random walk, taking
-`--random-walk`, `--walks`, `--max-depth`, `--seed` and `--weight-tsv`,
-is a driver of its own, added only on a shown need; csdfirbmc keeps it,
-`csdfirbmc go` walks no more, and the breadth-first driver refuses those
-options with exit 2, naming each as the option of another driver.
-
-Rationale. Consistency: every driver reads one model, its parts the
-same in every language, and refuses alike what it does not take, so a
-model emitted once is explored by any driver, and an option means one
-thing in every driver taking it. A driver's interface is documented
-apart from any language, so the drivers of one capability are called
-alike in every language, and a rule of the language rather than a
-function's name keeps the contract from being Go's. Maintainability: no
-transport is imposed on every driver, so a driver carries no server it
-does not need and no main a browser cannot run, and a client and its
-driver change together and no other. A driver is the
-composition of a traversal, visitors and a folder, each small and
-independent, so a new driver is mostly reuse, and no driver grows the
-options of another; a driver is added on a shown need, not ahead of it.
-Functionality: a user explores the same model in ways this repository
-does not ship, without changing it, and a language added by a third
-party joins by its own package rather than by changes to the tools.
-Each driver communicates as its use is best served: a main for the
-speed of one exploration, a socket for a cache across many requests,
-WebAssembly in a page.
-
-How today's Go code meets this:
-
-- csdf/bmc/model: `Model` has the three parts and every further part
-  but two, each a method of it. The alphabet, a further
-  part, is not yet one: the channels and fields are read only from the
-  edge labels (`Model.Edges`); it becomes a part of its own, the
-  channels it names those the inputter is asked of. The state space is
-  the fixed `State` (control state, values, ghosts).
-  Revised by docs/COMPILED_MODEL.md: `Schema` replaces `Ghosts` and the
-  fixed `State` layout, and `Values` gives the values of a type.
-- csdf/bmc/bfs is the breadth-first traversal (`bfs.Traverse`), shared
-  by the two drivers and by the witness search's look for the visible
-  event after a τ step: it records how it first reached each state
-  (`Record.Path`), calls one visitor per expanded state, of `--jobs`
-  states at once from as many goroutines, folds the answers one at a
-  time in the order met, and expands every state it added, also when `--max-states`
-  stops it.
-- csdf/bmc/godriver: `Main` selects the guard judge when the arguments
-  give `--guard-traces`, the witness search when they give `--witness`,
-  the bounded model checker otherwise. Each
-  driver has its own list of csdfirbmc's options it refuses, the message
-  telling an option not supported yet from one not planned and from the
-  option of another driver.
-- csdf/bmc/check is the bounded model checker (`check.Explore`): its
-  visitor answers the invariants a state breaks and whether it is
-  stuck, and its folder turns those, with their shortest traces, into
-  `report.Result` (csdf/bmc/report).
-- The animation, planned, is the main `cmd/anim` of the emitted
-  module over its standard streams and `cmd/wasm` over a Web Worker's
-  messages (docs/COMPILED_MODEL.md, Drivers); neither exists yet.
-- csdf/bmc/witness is the witness search: its visitor answers the edges
-  a state takes and its folder the first trace to each edge and end.
-- csdf/bmc/driver/guardjudge is the guard judge, explored by no
-  traversal: it replays a trace by `guard.Replay` (csdf/bmc/guard),
-  reads a field as the Go glue's literal by `value.ParseGoLiteral`, and
-  compares values by `value.Equal`.
 
 ### Web pages
 
