@@ -1,12 +1,13 @@
-Glue commands
+Glue protocol
 =============
 
-Status: decided (2026-12-04, revised 2026-12-06: Naming a glue, Default
-glues, Definitions, the bridge named csdfbridge-http).
-Not implemented: every part applies from the major release
-(docs/NO_BUILTIN_SYNTAX.md, Migration step 5) and lands in the increments
-of Implementation order. This is a design record.
+The glue protocol specification: naming and starting a glue, the
+requests and their answers, and `emit`'s request, answer and obligations
+(Emitted models). docs/GLUE_CAPABILITIES.md is the services part of the
+protocol; docs/MODEL.md specifies the model `emit` writes.
 
+Every part applies from the major release (docs/NO_BUILTIN_SYNTAX.md,
+Migration step 5) and lands in the increments of Implementation order.
 
 Context
 -------
@@ -31,8 +32,8 @@ in one of several ways, and some ways are of one language only:
 - csdfreplweb's `-go-defs`, `-go-module` and `-go-cache`, the Go glue built
   to WebAssembly, and its Python glue run in Pyodide.
 
-From docs/COMPILED_MODEL.md, the REPL family and csdfreplweb take the
-model built of the diagram, `-model CMD` (csdfrepl, csdfrepld,
+The REPL family and csdfreplweb take the
+animation built of the diagram's model (docs/drivers/animation.md), `-model CMD` (csdfrepl, csdfrepld,
 csdfreplcmd) and `-model-worker DIR` (csdfreplweb), in place of their
 checker options; they name no glue by them.
 
@@ -94,8 +95,8 @@ diagram in-process by its recorded language: a diagram recording
 as one recording any other language. csdfirbmc has no subcommand `go`. A
 tool knows no language by name; it knows the protocol.
 
-`-model` and `-model-worker` are taken (docs/COMPILED_MODEL.md,
-Drivers): they name a built model, not a glue, so the list of the
+`-model` and `-model-worker` are taken (docs/drivers/animation.md):
+they name a built animation, not a glue, so the list of the
 options removed is unchanged.
 
 ```console
@@ -110,7 +111,7 @@ started so has no DEFS, since a glue never reads the file of its
 convention by itself (Definitions), so the first names `csdf-defs.py`.
 
 The page answers the value prompts of the model the user built
-(docs/COMPILED_MODEL.md, Drivers), given by `-model-worker`; the
+(docs/drivers/animation.md), given by `-model-worker`; the
 `-evaluator` above still lifts the clauses:
 
 ```console
@@ -190,8 +191,7 @@ runs none of its definitions by starting a default glue.
 `csdfiremit`, for `emit`, names the file of the
 convention to the glue as DEFS, which the glue carries into the package
 without running it; the user's own `go build` and the model built run
-it, as `make` in a checkout does (docs/COMPILED_MODEL.md, The generated
-package).
+it, as `make` in a checkout does (The file of the convention).
 
 Nothing else of the current directory runs: a glue looks up the commands
 it runs (the interpreter, `go`, the Lean glue) by the same rule of the
@@ -294,8 +294,7 @@ csdf/compile does (docs/GO_GLUE.md, Compilation), and keeps the
 result under `$CSDF_CACHE/csdfglue-go`; the tools neither build nor cache
 anything of a glue.
 
-This holds: the user builds a model (docs/COMPILED_MODEL.md, The
-generated package).
+This holds: the user builds a model (Emitted models).
 
 A glue may answer through a language model, such as a natural-language
 glue backed by an `llm` command evaluating prose atoms to animate a
@@ -306,9 +305,8 @@ command are its own options or environment (`csdfglue-ja --llm CMD`); the
 tools know none.
 
 A model of natural language evaluated just in time is the exception: its
-language model is `CSDF_LLM`, read by the main the glue's `emit` writes,
-which no tool knows either (docs/COMPILED_MODEL.md, Constructors and the
-oracle).
+language model is `CSDF_LLM`, read by the entry point that constructs
+the model, which no tool knows either (docs/MODEL.md, The oracle).
 
 ### Definitions
 
@@ -331,7 +329,7 @@ no tool reads or generates it:
 | csdfglue-ja, csdfglue-en | none; a DEFS is refused | |
 
 No tool reads or generates DEFS, with one exception and one
-clarification (docs/COMPILED_MODEL.md): `emit --aot` of csdfglue-ja and
+clarification (Stubs ahead of time, The file of the convention): `emit --aot` of csdfglue-ja and
 csdfglue-en generates stubs that become DEFS of the target language,
 filled in by the user, while those glues still refuse DEFS of their own;
 and `csdfiremit` locates the file of a glue's convention by the name
@@ -354,7 +352,7 @@ when the command line of `-evaluator` is a
 command's name with no argument, asks it, and names the file found in
 the current directory to the glue as DEFS; a glue refusing
 `--convention` as unknown has, to csdfiremit, no file of the convention
-(docs/COMPILED_MODEL.md, The generated package).
+(The file of the convention).
 
 Until the evaluation services of the glues (`guard`, `evaluate`,
 `checks`, used by csdfirbmc `-evaluator`, the REPLs and `-checks`) are
@@ -697,8 +695,7 @@ language, which a natural language has no expression for.
 
 Through `emit`, csdfglue-ja and csdfglue-en give a model just in time,
 evaluated through a language model, and stubs ahead of time
-(docs/COMPILED_MODEL.md, Constructors and the oracle, Stubs ahead of
-time); they still evaluate no request of the protocol.
+(docs/MODEL.md, The oracle; Stubs ahead of time); they still evaluate no request of the protocol.
 
 Rationale. Consistency: no new form is added, and an atom in value
 position is handled as an atom in predicate position is, by every tool
@@ -710,14 +707,25 @@ builtins.
 ### Emitted models
 
 A glue may provide the optional service `emit`, declared in its hello's
-`provides`: it writes the diagram's state-transition model as source of
-its language, with the atoms, DEFS and the checks data, and a main
-program running it:
+`provides`: it writes the diagram's model as source of its language,
+with the atoms, DEFS and the checks data:
 
 ```
 {"op": "emit", "diagram": IR, "checks": CHECKS}
 -> {"files": {PATH: TEXT, ...}}
 ```
+
+csdfiremit sends the request to the glue of the diagram's language and
+writes the files under a directory.
+
+The files are a package of the glue's language conforming to that
+language's binding of the model specification (docs/MODEL.md, Language
+bindings); today's Go emit also writes a main running the Go drivers
+(docs/GO_MODEL.md, Emit). The glue writes source only; the user builds
+it with the language's own tools and the toolchain and flags they
+choose, outside puml-parallel, and a driver of the language reads the
+model built (docs/DRIVERS.md). A state costs no request, and no tool
+knows the language.
 
 A proof glue provides `emit` too, answering the model theory or module
 (docs/PROOF_MODEL.md, The model): csdfglue-isabelle-noprover,
@@ -725,104 +733,33 @@ csdfglue-lean-noprover, csdfglue-isabelle and csdfglue-lean do, for the
 shapes of its step 2, and refuse the others by name, csdfglue-isabelle and
 csdfglue-lean answering as their reference glue does, byte for byte.
 
-The glue writes source only; the user builds it with the language's own
-tools, outside puml-parallel, and runs it. The model is read by a driver,
-a native package of the language that explores the model and prints
-csdfirbmc's JSON report, taking csdfirbmc's options of the exploration. A
-state costs no request, and no tool knows the language.
+**What emit owes.** The model is compiled, not interpreted:
 
-The glue writes source only, and the user builds it, with the toolchain
-and flags they choose (docs/COMPILED_MODEL.md, The generated package).
-
-The files are the model compiled into a native package of the language:
-the diagram's transitions (its edges, guards, posts, start and end
-edges), its input functions (`CSDF-INPUTS`, found by name from the
-channel after S7′ of docs/NEXT_STATE_FUNCTIONS.md) and the checks data (the
-types, the invariants, the ghosts, the environment and the needs) are
-source of the language calling the atoms and DEFS directly, and the
-driver is called from that package. Nothing of the diagram or of the
-checks data is read or interpreted when the model runs: the files hold
-neither the diagram's JSON nor the checks data's, and no table of types
-is global to the process; the values of each type are a generated
-package of types the definitions reach. This is what makes a fast
-bounded model checker possible in a compiled language that has no eval,
-and it is the direction of every glue's `emit`, Go's and Python's alike,
-not an optimisation of one.
-
-The definitions and the atoms reach the types by a name the generator
-puts in their scope, `TypeValues("T")` in Go and `type_values("T")` in
-Python, the same name in both, which no definition defines and which
-takes no argument. In Go it is a function of the package of the
-definitions, written by the compiler, backed by the generated package of
-types, which imports nothing of the definitions: the definitions and the
-atoms depend on the types, the model on both. Every Go build reads its
-types so: the emitted model, the evaluator over the protocol, compiled
-of the checks data the `checks` request carries, and csdfirbmc's
-executable; of a checks module written in Go the compiler builds and
-runs a program that writes its types (`checks.WriteTypeLists`). A
-Python glue's `type_values` reads the types of its session, given by the
-`checks` request; nothing holds types for the process.
-
-Its report is csdfirbmc's. An emitted model asks no `decide`, `apply`,
-`ghosts` or `invariants` request; those stay requests for a tool walking
-over the protocol, as do `guard`, `post` and `inputs` of a tool asking
-of one clause at a time (csdfirbmc over the protocol, the REPL family),
-which keeps evaluation by the glue.
-
-Transitional: from docs/COMPILED_MODEL.md the REPL family reads the
-built model and asks no `guard`, `post` or `inputs`, and once Python's
-`emit` is compiled no tool asks a glue to evaluate.
-
-csdfiremit sends the request to the glue of the diagram's language and
-writes the files under a directory.
-
-Rationale. Consistency: every language's driver reads the same three
-parts, so the Go model is the interface of them rather than the walk's own
-representation; every model gives every part, so no driver asks whether
-a model has one, and no driver refuses a model for lacking one.
-Direction: the model is compiled, not interpreted, so a driver can be
-written in a compiled language with no eval and still explore a model as
-fast as native code, and every language's glue emits the same shape: the
-diagram, its inputs and its checks as a package of the language, explored
-by a driver of the language. Maintainability: the driver grows option by
-option against the conformance suite, which holds of an emitted model and
-of a walk over the protocol alike; the edge labels stay outside the semantics,
-which observes events only. The environment is fixed by `emit`, every
-function of it given in DEFS or in the checks' `ENVIRONMENT`, so the same
-checks data means the same with every tool, and no option of a driver
-changes what the model is (#515, step 1.5b).
-
-### csdfbmcir
-
-Bounded model checking reads csdfbmcir: a diagram's csdfir with the
-checks data checked of it, one JSON object (`csdf/bmc/bmcir`).
-
-```json
-{"csdf-bmcir": 1, "diagram": <csdfir>, "checks": <checks data>}
-```
-
-Each part is read as its own format is: `diagram` as csdfir, `checks` as
-the checks data (docs/GLUE_PROTOCOL.md, Checks data and checks code). The
-checks data is no annotation of the csdfir, since a tool reading csdfir
-works alike without annotations, and the checks data means something.
-
-The checks read only the diagram's signature: its channels with the
-types of their fields, and its states with their variables and the
-variables' types, never its transitions. `bmcir.Signature` is the SHA-256
-of it. csdfbmcir does not record it, as it follows from the diagram: a
-model and checks emitted of diagrams of one signature fit together, and a
-driver refuses a model and checks of two (#665). Tools reading csdfbmcir
-are named `csdfbmcir<purpose>`.
-
-`csdfirbmclift CHECKS < DIAGRAM.json` writes the csdfbmcir: the one place
-the checks data enters. It refuses checks data whose ghosts update on an
-event that is neither a channel of the diagram nor tau
-(`bmcir.Fit`), and shrinks the diagram by the reductions `-cone`, `-por`
-and `-symmetry` choose, as `csdfirbmcshrink` does; with none it writes
-the diagram as it reads it. `csdfirbmcshrink` stays until the emit and
-the drivers read csdfbmcir (#665).
-
-### The generated package
+- the diagram's transitions (its edges, guards, posts, start and end
+  edges), its input functions (`CSDF-INPUTS`, found by name from the
+  channel after S7′ of docs/NEXT_STATE_FUNCTIONS.md) and the checks data
+  (the types, the invariants, the ghosts, the environment and the needs)
+  are source of the language calling the atoms and DEFS directly;
+- nothing of the diagram or of the checks data is read or interpreted
+  when the model runs: the files hold neither the diagram's JSON nor the
+  checks data's, and no table of types is global to the process;
+- the values of each type are a generated package of types, which
+  imports nothing of the definitions: the definitions and the atoms
+  depend on the types, the model on both. The definitions and the atoms
+  reach them by a name the generator puts in their scope, which no
+  definition defines and which takes no argument, spelt alike in every
+  language as far as the language allows (docs/GO_MODEL.md,
+  docs/PYTHON_MODEL.md);
+- every value of a step not fixed by the state comes from the sources the
+  transitioner is given (docs/MODEL.md, Core), so a field a guard's
+  equality determines is drawn of the inputter as any other and the
+  guard decides;
+- the environment is fixed by `emit`, every function of it given in DEFS
+  or in the checks' `ENVIRONMENT`;
+- the model's identity is the SHA-256 of what it is made of
+  (docs/MODEL.md, Identity);
+- a shape of the diagram the glue does not yet write as code is refused
+  by name rather than interpreted.
 
 **The IR read.** `emit` reads the diagram's IR with `post_mode`, a
 required field, and chooses the mode of each post by it alone, never by
@@ -830,15 +767,64 @@ the shape of a clause. In next-state-function mode an edge's post is,
 until S0′ of docs/NEXT_STATE_FUNCTIONS.md, the internal `apply` (its
 atom, `out` keys and hints); from S0′ it is the edge's atom itself,
 called as a transition function, and the hints are data of the edge
-(#651). An omitted post is
-the identity on the target's variables (`core.Diagram.Identity`), which
+(#651). An omitted post is the identity on the target's variables, which
 `emit` writes as code and for which no stub is generated. The composed
 terms (`join`, `promote`, `create`, `remove`), functions of the glue's
 language over posts returning lists of states, arrive with S2′ and S6′
-of docs/NEXT_STATE_FUNCTIONS.md; until then, writing the transitions as
-code refuses an edge holding one, by its shape, as it refuses every edge
-of a shape not yet written (docs/GLUE_PROTOCOL.md, Implementation order,
-step 6).
+of docs/NEXT_STATE_FUNCTIONS.md; until then, `emit` refuses an edge
+holding one, by its shape.
+
+An emitted model asks no `decide`, `apply`, `ghosts` or `invariants`
+request; those, and `guard`, `post` and `inputs` of a tool asking of one
+clause at a time, serve only the tools that still evaluate through a
+glue (csdfirbmc's Python walk, the REPL family) until the animation and
+Python's `emit` replace them (#515, 3.1 and 6.1); then no tool asks a
+glue to evaluate, and those requests are removed (#515, 5.2).
+
+Rationale. Consistency: every language's driver reads the same parts, so
+a language's model is its binding of them rather than a walk's own
+representation; every model gives every part, so no driver asks whether
+a model has one. Direction: the model is compiled, not interpreted, so a
+driver can be written in a compiled language with no eval and still
+explore a model as fast as native code, and every language's glue emits
+the same shape: the diagram, its inputs and its checks as a package of
+the language. Maintainability: the edge labels stay outside the
+semantics, which observes events only. The environment is fixed by
+`emit`, so the same checks data means the same with every tool, and no
+option of a driver changes what the model is.
+
+### csdfbmcir
+
+Bounded model checking reads csdfbmcir, the input to `emit`: a diagram's
+csdfir with the checks data checked of it, one JSON object
+(`csdf/bmc/bmcir`).
+
+```json
+{"csdf-bmcir": 1, "diagram": <csdfir>, "checks": <checks data>}
+```
+
+Each part is read as its own format is: `diagram` as csdfir, `checks` as
+the checks data (Checks data and checks code). The checks data is no
+annotation of the csdfir, since a tool reading csdfir works alike
+without annotations, and the checks data means something.
+
+The checks read only the diagram's signature: its channels with the
+types of their fields, and its states with their variables and the
+variables' types, never its transitions. The signature's SHA-256 is not
+recorded in csdfbmcir, as it follows from the diagram: a model and
+checks emitted of diagrams of one signature fit together, and a driver
+refuses a model and checks of two (#665). Tools reading csdfbmcir are
+named `csdfbmcir<purpose>`.
+
+`csdfirbmclift CHECKS < DIAGRAM.json` writes the csdfbmcir: the one place
+the checks data enters. It refuses checks data whose ghosts update on an
+event that is neither a channel of the diagram nor tau, and shrinks the
+diagram by the reductions `-cone`, `-por` and `-symmetry` choose, as
+`csdfirbmcshrink` does; with none it writes the diagram as it reads it.
+`csdfirbmcshrink` stays until the emit and the drivers read csdfbmcir
+(#665).
+
+### The file of the convention
 
 **The file of the convention.** A glue never reads the file of its
 convention by itself; started with no argument it has no DEFS
@@ -962,7 +948,7 @@ shape of its edge's `post_mode`:
   step, its parameters the atom's holes with the primed ones after
   (`n_` for `n'`), and returns `bool`.
 
-An omitted post has no stub (The generated package, The IR read).
+An omitted post has no stub (Emitted models, The IR read).
 
 Rationale. Maintainability: the tool has no logic of merging, and a file
 the user filled is never at risk. Functionality: the agent sees both the
@@ -970,9 +956,9 @@ diagram's current clauses and its own earlier answers.
 
 ### Web pages
 
-A page runs the model: the user builds the animation driver of the emitted
-model (docs/COMPILED_MODEL.md, Drivers) for the browser, as they choose
-(Go built with `GOOS=js GOARCH=wasm`, a Python model in Pyodide, or any
+A page runs the model: the user builds the animation
+(docs/drivers/animation.md) of the emitted model for the browser, as
+they choose (a WebAssembly build, a Python model in Pyodide, or any
 other way), and csdfreplweb takes the built worker by `-model-worker
 DIR`; the page's worker answers the model protocol.
 The page stays files a static host such as GitHub Pages serves, with no
@@ -994,8 +980,9 @@ glue's language and services, relaying each request to the URL `--url`
 gives, so a backend is hosted where the user chooses. Authentication and CORS are options of the bridge; no
 tool and no other glue knows of them.
 
-From docs/COMPILED_MODEL.md, csdfbridge-http relays the model protocol
-of a built model rather than a glue's protocol.
+csdfbridge-http also relays the model protocol of a built model
+(docs/MODEL.md, The model protocol), so a model is hosted where the
+user chooses as a glue is.
 
 ### Migration
 
@@ -1028,8 +1015,8 @@ argument has no DEFS, as the removed spelling: `-evaluator-go` read no
 definitions, and neither does `-evaluator go=csdfglue-go`; definitions
 are named, as `-evaluator 'go=csdfglue-go csdf-defs.go'`. `emit`
 through `csdfiremit` names `csdf-defs.go` to the glue as
-DEFS when it is in the current directory (docs/COMPILED_MODEL.md, The
-generated package).
+DEFS when it is in the current directory (The file of the
+convention).
 
 
 Implementation order
@@ -1082,8 +1069,8 @@ increments each a failing test first and one commit:
    written refused rather than interpreted; then the transitional
    adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
    `diagram.json`) removed (done, step 1.6 of #515). The checks data and the types are written
-   as code (docs/COMPILED_MODEL.md, step 1.4 of #515). The process-wide
-   types (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3).
+   as code (step 1.4 of #515). The process-wide
+   types (`spec.UseTypes`) are removed (step 1.3 of #515).
    The same for csdfglue-python, with its `emit` and its driver.
 7. The Go driver extended option by option: `--por`
    (the cone of influence being the pass `csdfirbmcshrink -cone`), then `--symmetry` and `--stats`, each against the conformance
@@ -1133,9 +1120,9 @@ increments each a failing test first and one commit:
    (Consistency).
 8. The web page runs the model: the animation driver, which the user
    builds for the browser as they choose, given to csdfreplweb by
-   `-model-worker DIR` (docs/COMPILED_MODEL.md), after the compiled
-   `emit` of step 6. Step 7 adds `--checkpoint`,
-   `--checkpoint-every` and `--resume`.
+   `-model-worker DIR` (docs/drivers/animation.md), after the compiled
+   `emit` of step 6. The bounded model checker's `--checkpoint`,
+   `--checkpoint-every` and `--resume` are #515, 2.1.
 9. The special cases removed from the tools: one option set declaring
    the repeatable `-evaluator` and `-prover` shared by every tool, the
    glue chosen by language, the default glues (Default glues),
@@ -1177,12 +1164,11 @@ Consequences
   tool starts no command of another name, and the glue never reads the
   file of its convention by itself. `csdfiremit` names the file of the
   convention to it for `emit`, which carries it into the
-  package unrun (docs/COMPILED_MODEL.md, The generated package).
+  package unrun (The file of the convention).
 - A glue's settings are its own; a tool's usage lists none of them.
 - Every composition and every evaluation crosses a process boundary,
   in-process Go and Python included, at the cost step 2 measures.
-  A model evaluates in its own process, crossing none
-  (docs/COMPILED_MODEL.md).
+  A model evaluates in its own process, crossing none (docs/MODEL.md).
 - The checks of a model are data any tool reads and code only its glue
   runs; the data names functions, and each glue's DEFS defines them, so
   one checks data serves glues of several languages, each with its own
@@ -1198,7 +1184,7 @@ Consequences
   formed, not that it is faithful to the prose; the obligation text
   written into the skeleton is what a person reviews.
   A model just in time is meant for the animation and small bounds
-  (docs/COMPILED_MODEL.md, Constructors and the oracle).
+  (docs/MODEL.md, The oracle).
 - A web page runs the worker of the model the user built, which
   `-model-worker DIR` names.
 - **Security**: a backend served by csdfbridge-http evaluates the
