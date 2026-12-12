@@ -327,37 +327,15 @@ func (m *model) clauses(sc scope, f clause.And) ([]string, error) {
 }
 
 // construct names a conjunct that is not an atom, by its kind in the
-// diagram's JSON, as every proof glue reads it.
+// diagram's JSON (core.FormulaKind), as every proof glue reads it.
 func construct(c clause.Formula) string {
 	switch c := c.(type) {
 	case clause.Builtin:
 		return "the builtin " + string(c.Op)
 	case clause.Exists:
 		return "an ∃"
-	case clause.AnyValue:
-		return "the construct any_value"
-	case clause.Promote:
-		return "the construct " + string(c.Op)
 	}
-	return fmt.Sprintf("the construct %T", c)
-}
-
-// termKind is the kind of a term that is not a free variable in the
-// diagram's JSON, as every proof glue reads it.
-func termKind(t clause.Term) string {
-	switch t.(type) {
-	case clause.Bound:
-		return "bound"
-	case clause.Index:
-		return "index"
-	case clause.Field:
-		return "field"
-	case clause.App:
-		return "app"
-	case clause.Lit:
-		return "lit"
-	}
-	return fmt.Sprintf("%T", t)
+	return "the construct " + core.FormulaKind(c)
 }
 
 // atom is the formula of a, as its wire form writes it (clause.Wire):
@@ -372,7 +350,7 @@ func (m *model) atom(sc scope, a clause.Atom) (string, error) {
 	for i, t := range fn.Args {
 		f, ok := t.(clause.Free)
 		if !ok {
-			return "", refused("the term " + termKind(t))
+			return "", refused("the term " + core.TermKind(t))
 		}
 		r, err := m.ref(sc, f)
 		if err != nil {
