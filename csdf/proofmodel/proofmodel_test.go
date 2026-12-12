@@ -4,14 +4,13 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 )
 
 func TestLibraryIsTheBaseTheoryAndTheModelOfEachProver(t *testing.T) {
-	tests := map[target.Name][]string{
-		target.NameIsabelle: {"Csdf_Model.thy", "Csdf_Value.thy"},
-		target.NameLean:     {"CsdfModel.lean", "CsdfValue.lean"},
+	tests := map[string][]string{
+		"isabelle": {"Csdf_Model.thy", "Csdf_Value.thy"},
+		"lean":     {"CsdfModel.lean", "CsdfValue.lean"},
 	}
 	for prover, want := range tests {
 		t.Run(string(prover), func(t *testing.T) {

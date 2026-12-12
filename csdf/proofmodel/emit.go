@@ -9,7 +9,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -22,12 +21,12 @@ const ModelTheory = "Csdf_Diagram"
 // DEFS, the theories of the files defs names, in the order of their
 // names. A diagram of another language and a prover of no proof glue are
 // errors, and a shape Emit does not translate an *UntranslatedError.
-func Emit(d *core.Diagram, data *checks.Data, prover target.Name, defs []string) (map[string]string, error) {
+func Emit(d *core.Diagram, data *checks.Data, prover string, defs []string) (map[string]string, error) {
 	sp, ok := spellings[prover]
 	if !ok {
 		return nil, fmt.Errorf("proofmodel.Emit: no proof glue of %q", prover)
 	}
-	if d.Language == nil || d.Language.Name != string(prover) {
+	if d.Language == nil || d.Language.Name != prover {
 		return nil, fmt.Errorf("the diagram is not written in %s", prover)
 	}
 	imports := []string{sp.library}
@@ -76,7 +75,7 @@ type spelling struct {
 }
 
 // spellings are the spellings of the provers of a proof glue.
-var spellings = map[target.Name]spelling{target.NameIsabelle: isabelleSpelling, target.NameLean: leanSpelling}
+var spellings = map[string]spelling{"isabelle": isabelleSpelling, "lean": leanSpelling}
 
 var isabelleSpelling = spelling{
 	ext:     ".thy",

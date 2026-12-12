@@ -8,14 +8,13 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 // counter is a diagram of prover of one state a holding n of Count, from
 // n' = 3, with a tau of the post p.
-func counter(prover target.Name, post clause.Formula) *core.Diagram {
+func counter(prover string, post clause.Formula) *core.Diagram {
 	n := func(primed bool) clause.Part { return clause.Hole{Term: clause.Free{Name: "n", Primed: primed}} }
 	return &core.Diagram{
 		States:   []string{"a"},
@@ -36,17 +35,17 @@ var (
 )
 
 func TestEmitWritesTheModelBesideTheBaseLibrary(t *testing.T) {
-	tests := map[target.Name]struct {
+	tests := map[string]struct {
 		file, defs string
 		want       []string
 	}{
-		target.NameIsabelle: {"Csdf_Diagram.thy", "CsdfDefs.thy", []string{
+		"isabelle": {"Csdf_Diagram.thy", "CsdfDefs.thy", []string{
 			"imports Csdf_Model CsdfDefs",
 			"csdf_vars s ! 0 \\<in> CountValues \\<and> ((csdf_vars s ! 0) = three)",
 			"e = Csdf_Tau \\<and> (Dec (csdf_vars s ! 0) (csdf_vars s' ! 0))",
 			"\"csdf_ends = {s. False}\"",
 		}},
-		target.NameLean: {"Csdf_Diagram.lean", "CsdfDefs.lean", []string{
+		"lean": {"Csdf_Diagram.lean", "CsdfDefs.lean", []string{
 			"import CsdfModel\nimport CsdfDefs\n",
 			"s.csdf_vars[0]! ∈ CountValues ∧ ((s.csdf_vars[0]!) = three)",
 			"e = csdf_event.Csdf_Tau ∧ (Dec (s.csdf_vars[0]!) (s'.csdf_vars[0]!))",
@@ -80,25 +79,25 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 		data *checks.Data
 		want string
 	}{
-		"another language": {counter(target.NameLean, dec), counted, "not written in isabelle"},
-		"a builtin":        {counter(target.NameIsabelle, clause.Builtin{Op: "empty"}), counted, "the builtin empty"},
-		"an ∃":             {counter(target.NameIsabelle, clause.Exists{Type: "Count"}), counted, "an ∃"},
-		"an any_value":     {counter(target.NameIsabelle, clause.AnyValue{}), counted, "the construct any_value"},
-		"a literal":        {counter(target.NameIsabelle, clause.Atom{Parts: []clause.Part{clause.Text("Pos "), clause.Hole{Term: clause.Lit{Text: "3"}}}}), counted, "the term lit"},
-		"a ghost":          {counter(target.NameIsabelle, dec), &checks.Data{Types: counted.Types, Ghosts: []checks.DataGhost{{Name: "g"}}}, "a ghost"},
-		"a type not given": {counter(target.NameIsabelle, dec), &checks.Data{}, "gives no type Count"},
+		"another language": {counter("lean", dec), counted, "not written in isabelle"},
+		"a builtin":        {counter("isabelle", clause.Builtin{Op: "empty"}), counted, "the builtin empty"},
+		"an ∃":             {counter("isabelle", clause.Exists{Type: "Count"}), counted, "an ∃"},
+		"an any_value":     {counter("isabelle", clause.AnyValue{}), counted, "the construct any_value"},
+		"a literal":        {counter("isabelle", clause.Atom{Parts: []clause.Part{clause.Text("Pos "), clause.Hole{Term: clause.Lit{Text: "3"}}}}), counted, "the term lit"},
+		"a ghost":          {counter("isabelle", dec), &checks.Data{Types: counted.Types, Ghosts: []checks.DataGhost{{Name: "g"}}}, "a ghost"},
+		"a type not given": {counter("isabelle", dec), &checks.Data{}, "gives no type Count"},
 		"a promotion": {func() *core.Diagram {
-			d := counter(target.NameIsabelle, dec)
+			d := counter("isabelle", dec)
 			d.Families = []core.FamilyStates{{}}
 			return d
 		}(), counted, "a promoted diagram"},
 		"next-state-func": {func() *core.Diagram {
-			d := counter(target.NameIsabelle, dec)
+			d := counter("isabelle", dec)
 			d.PostMode = core.PostModeNextStateFunc
 			return d
 		}(), counted, "the post mode next-state-func"},
 		"a map type": {func() *core.Diagram {
-			d := counter(target.NameIsabelle, dec)
+			d := counter("isabelle", dec)
 			d.Types["n"] = types.MapOf(types.Named("K"), types.Named("V"))
 			return d
 		}(), counted, "the map type"},
@@ -106,7 +105,7 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := proofmodel.Emit(tt.d, tt.data, target.NameIsabelle, nil)
+			_, err := proofmodel.Emit(tt.d, tt.data, "isabelle", nil)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -118,7 +117,7 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 
 func TestEmitRefusesAShapeItDoesNotTranslateByAnUntranslatedError(t *testing.T) {
 	// Execute
-	_, err := proofmodel.Emit(counter(target.NameIsabelle, clause.Exists{Type: "Count"}), counted, target.NameIsabelle, nil)
+	_, err := proofmodel.Emit(counter("isabelle", clause.Exists{Type: "Count"}), counted, "isabelle", nil)
 
 	// Assert
 	var u *proofmodel.UntranslatedError
@@ -133,7 +132,7 @@ func TestEmitWritesEachHoleOfAnAtomReadingOneVariableTwiceAsTheVariable(t *testi
 	same := clause.Atom{Parts: []clause.Part{clause.Text("Same "), n, clause.Text(" "), n}}
 
 	// Execute
-	files, err := proofmodel.Emit(counter(target.NameIsabelle, same), counted, target.NameIsabelle, nil)
+	files, err := proofmodel.Emit(counter("isabelle", same), counted, "isabelle", nil)
 
 	// Assert
 	if err != nil {
