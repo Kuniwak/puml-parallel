@@ -31,7 +31,7 @@ func TestOptionalStringIsTheFieldOrTheDefault(t *testing.T) {
 
 func TestOptionalStringRefusesAFieldNotAString(t *testing.T) {
 	// Execute
-	_, err := pyprotocol.OptionalString(pyvalue.Obj("op", "emit", "theory", int64(1)), "theory", "")
+	_, err := pyprotocol.OptionalString(pyvalue.Obj("op", "emit", "theory", pyvalue.IntOf(1)), "theory", "")
 
 	// Assert
 	if err == nil {
