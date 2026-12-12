@@ -28,7 +28,7 @@ Other users of the same transitions evaluate clauses another way:
   through a glue of `evaluation` (docs/TRACECHK_EVALUATION.md,
   docs/E2E_ADAPTER.md);
 - the differential test of a proof glue's definitions asks an evaluation
-  glue of one clause at a time (docs/GLUE_CAPABILITIES.md, Differential
+  glue of one clause at a time (docs/GLUE_PROTOCOL.md, Differential
   test).
 
 The model lacked two things every user needs: the values of a type,
@@ -722,7 +722,7 @@ is so checked within the samples, which (a) already implies, the rest
 left to the proof; every other edge is checked as written. No part takes
 a missing source to mean the model's own: a `Sources` is complete.
 
-Values cross by the mapping of docs/GLUE_CAPABILITIES.md, Differential
+Values cross by the mapping of docs/GLUE_PROTOCOL.md, Differential
 test, one to one onto the constructors of the skeleton's `val`: an
 integer to `ValInt`, a truth value to `ValBool`, a float to `ValFloat`
 (its sign, odd significand and exponent canonical), a string to
@@ -998,7 +998,7 @@ docs/GLUE_PROTOCOL.md:
   process boundary for a model; a model just in time is meant for the
   animation and small bounds.
 
-docs/GLUE_CAPABILITIES.md:
+docs/GLUE_PROTOCOL.md:
 
 - :17-22, the table of services: `evaluation` removed once Python's
   `emit` is compiled; `emit` (with `--aot LANG` of a glue of natural

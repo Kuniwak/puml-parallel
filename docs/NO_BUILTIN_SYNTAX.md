@@ -106,7 +106,7 @@ That syntax costs:
   composing tool writes, and readers meet them as if they were the
   author's.
 
-docs/GLUE_CAPABILITIES.md said a glue handles atoms only. That was the
+docs/GLUE_PROTOCOL.md said a glue handles atoms only. That was the
 scope of the needs so far, not a principle: a glue is the point where the
 tools are extended to a language (P8), and it can as well spell the
 constructs the tools need.
@@ -552,7 +552,7 @@ clause holding no bracket under a natural-language glue.
 
 ### Proof glues
 
-A proof glue (Isabelle, Lean; docs/GLUE_CAPABILITIES.md, Proving with
+A proof glue (Isabelle, Lean; docs/GLUE_PROTOCOL.md, Proving with
 atoms) provides `rendering` like any glue, for a CSDF whose atoms are
 written in the prover's language. Its markers are applications of fixed
 constants of the prover named after the skeleton's own, `csdf_eq`,
@@ -599,7 +599,7 @@ proof glue; the two must give the same obligations up to the atoms.
 ### Requests
 
 A new service, `rendering`, extends the evaluator protocol 3
-(csdfbmc/protocol.py) in the manner of docs/GLUE_CAPABILITIES.md:
+(csdfbmc/protocol.py) in the manner of docs/GLUE_PROTOCOL.md:
 
 ```
 {"op": "render", "form": FORM, "role": "guard" | "post", "primed": [BOOL, ...]}
@@ -611,7 +611,7 @@ A new service, `rendering`, extends the evaluator protocol 3
 
 `conjuncts` are the top-level conjuncts of FORM, nested `and` flattened,
 in FORM's order, each written in the glue's language as an ATOM over the
-lifted atom's arguments, as an inner ATOM is (docs/GLUE_CAPABILITIES.md);
+lifted atom's arguments, as an inner ATOM is (docs/GLUE_PROTOCOL.md);
 a FORM that is no `and` has one. Each, lifted again, is the conjunct of
 FORM in its place: the glue's obligation, checked by a round trip
 (Soundness). A display tool shows them
@@ -631,7 +631,7 @@ it answers.
 providing `rendering` takes on the obligation to answer `lift` of every
 atom whose text is a marker, or a conjunction of markers and other atoms,
 with the form it spells. It may still lift other atoms, under the checks
-of docs/GLUE_CAPABILITIES.md (Checking a lift); lifting other atoms stays
+of docs/GLUE_PROTOCOL.md (Checking a lift); lifting other atoms stays
 paused (docs/NEXT_STATE_FUNCTIONS.md, Consequences).
 
 ATOM is that of protocol 3, `{"text", "holes", "primed"}`. FORM extends
@@ -725,7 +725,7 @@ tool generates one, and when csdflint converts an author's diagram
   library function is not called for it. Where an evaluation glue can
   evaluate a marker (`eq`, `in`, `at`, …), the checker tests at start, on
   the samples of TYPES, that the glue's `guard` and `post` of the marker
-  agree with the construct's meaning (docs/GLUE_CAPABILITIES.md, Checking
+  agree with the construct's meaning (docs/GLUE_PROTOCOL.md, Checking
   a lift). The constructs only the tools can evaluate (`inputs` and
   `promote_inputs` until S7′, `join`, `promote`, `create`, `remove`) raise
   in the glue's library.
@@ -841,7 +841,7 @@ table in the Go glue's tool, a function of the construct and its
 arguments only, not by the compiled model: composition runs before the
 model is compiled, and needs no compilation. The same table is compiled
 into the checker, which lifts markers at compile time as it answers
-`lift` today (docs/GLUE_CAPABILITIES.md, The Go glue).
+`lift` today (docs/GLUE_PROTOCOL.md, The Go glue).
 
 ### Posts
 

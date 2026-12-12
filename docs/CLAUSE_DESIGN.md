@@ -401,7 +401,7 @@ Each property names the operators that need it.
 
 What a glue answers beyond the meaning of an atom (lifting an atom into
 builtins, defining it for a prover) is in
-docs/GLUE_CAPABILITIES.md.
+docs/GLUE_PROTOCOL.md.
 
 A post written as a glue function, a next-state function, and what it
 gives the optimisations in place of the builtins, are proposed in

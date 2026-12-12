@@ -22,7 +22,7 @@ is walked by the model `csdfiremit` emits (docs/GLUE_PROTOCOL.md,
 Migration), and `csdfirbmc go` answers `next` only.
 
 The language is named `go`. It provides evaluation, and answers `lift` and `term`
-at compile time (docs/GLUE_CAPABILITIES.md, The Go glue). It spells the
+at compile time (docs/GLUE_PROTOCOL.md, The Go glue). It spells the
 constructs as markers (Markers below).
 
 

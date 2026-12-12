@@ -9,7 +9,7 @@ import (
 // Definition is the definition of a constant of the environment a back end
 // writes in place of its declaration: the constant of Params, as many as
 // its arity, each of the type of values, is Text, spelled in the prover's
-// language (docs/GLUE_CAPABILITIES.md, Proving with atoms).
+// language (docs/GLUE_PROTOCOL.md, Proving with atoms).
 type Definition struct {
 	Params []string
 	Text   string

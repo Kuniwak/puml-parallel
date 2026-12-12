@@ -60,7 +60,7 @@ tools (`@eq`, `@in`, `@ne`, `@notin`, `@at`, `@update`, `@frame`, `@empty`,
 learn the first, a restricted first-order language of the tools' own, to
 write a post the tools can walk efficiently: `@eq(n', $n + 1)` determines
 `n'`, an atom saying the same is opaque unless the glue lifts it
-(docs/GLUE_CAPABILITIES.md, Lifting atoms).
+(docs/GLUE_PROTOCOL.md, Lifting atoms).
 
 The goal is that an author writes clauses in the glue's language only. The
 builtins are to be deprecated later; removing them is a major release.
@@ -749,7 +749,7 @@ from one of three sources:
    next-state function reads, which variables it returns unchanged on every path, and which
    it returns as a copy of another. The result is part of the compiled
    code and joins the key of the compile cache, as a lift does
-   (docs/GLUE_CAPABILITIES.md, The Go glue).
+   (docs/GLUE_PROTOCOL.md, The Go glue).
 3. **Hints of the author**, `unchanged`, `copies` and `reads` bound to an edge,
    checked by
    the checker on every call it makes: an output differing from what was
@@ -854,7 +854,7 @@ however it is written.
 
 `define` gives T's body; the set may be infinite, which provers handle,
 while the checker sees the finite list the glue returns. The differential
-test (docs/GLUE_CAPABILITIES.md, Differential test) evaluates the post on
+test (docs/GLUE_PROTOCOL.md, Differential test) evaluates the post on
 the same samples before the step through each evaluable
 representation's glue, Isabelle by its code generator (`value`) and Lean
 by `#eval`, and compares the results; a prover with no evaluator would
@@ -1129,7 +1129,7 @@ rules judges a post as a next-state function:
 
 A glue says whether it reads a next-state post by the optional request
 `lint_function`, listed in hello's `supports`
-(docs/GLUE_CAPABILITIES.md):
+(docs/GLUE_PROTOCOL.md):
 
 ```
 {"op": "lint_function", "atom": ATOM, "role": "post"}
