@@ -2,12 +2,11 @@ The proof model
 ===============
 
 Status: decided (2026-12-10, #529).
-Implemented: the base libraries (csdf/proofmodel), the reference
-glue's `emit` of step 2, the Isabelle glue's of step 3 and the Lean
-glue's of step 4. The rest is planned and lands in the steps of
-Implementation order; the obligation tools work as README.md and
-docs/GLUE_COMMANDS.md (Proof definitions) describe until then. This is a
-design record.
+Implemented: steps 2 to 7 of Implementation order: the base libraries
+(csdf/proofmodel), `emit` and `obligation` in every proof glue, and the
+tools of Tools. The rest is planned; until step 8 the obligation tools
+given `-target` work as README.md and docs/GLUE_COMMANDS.md (Proof
+definitions) describe. This is a design record.
 
 
 Context
@@ -61,6 +60,9 @@ same shape:
 
 It answers with the model theory (Isabelle) or module (Lean) as files by
 path: the diagram's model in the base library's vocabulary (The model).
+The model is written in `Csdf_Diagram`, or in the theory the optional
+field `"theory"` names, `Csdf_Spec` or `Csdf_Impl`, the sides of a
+refinement; another is refused.
 A shape it does not translate yet is refused by name, as the Go `emit`
 refuses one (docs/GLUE_COMMANDS.md, Emitted models). The reference Go
 glue's translation (csdf/glue/noprover, csdfglue-*-noprover) is the
@@ -162,6 +164,18 @@ The statements, over `reach`, `T` and `Init` of the base library:
 | `refinement`, `stable-failure` | the stable failures of the Impl are a subset of those of the Spec, and its traces of the Spec's |
 | `refinement`, `failures-divergence` | `stable-failure`, and `livelock-free` of each side |
 
+An invariant of the checks data names by `holds` a predicate of DEFS
+over a state (`Holds :: csdf_state ⇒ bool`, `Holds : csdf_state → Prop`);
+the theorems are `invariant_0`, `invariant_1`, … in the order of the
+invariants, `deadlock_free`, `livelock_free`, and of a refinement
+`refines_t` (`trace`), `refines_f` (`stable-failure`) and `refines_f`,
+`spec_livelock_free` and `impl_livelock_free` (`failures-divergence`),
+in the theory `Csdf_Obligation`: in Isabelle in the locale of the model
+(`context csdf_diagram`), or of a refinement in
+`locale csdf_refinement = Spec: Csdf_Spec.csdf_diagram … + Impl: Csdf_Impl.csdf_diagram …`
+sharing the environment; in Lean over the definitions of the model
+modules, each applied to the functions of the environment it calls.
+
 A simulation between the two models is not a statement of refinement:
 it is a lemma, a method of proving the inclusion, which a glue's library
 may offer.
@@ -176,10 +190,15 @@ prover's spelling.
 ### Tools
 
 One tool per property, as today: csdflivelockfree and csdfrefinement,
-plus csdfdeadlockfree and csdfinvariant. Each sends `emit` and
+plus csdfdeadlockfree and csdfinvariant. Each sends `defs`, `emit` and
 `obligation` to the proof glue and writes the answers under `-o DIR`, a
 directory new or empty, as csdfiremit writes an emitted model. Nothing
-is built.
+is built. The glue is the one `-prover LANG=CMD` names, of the diagrams'
+language, whose markers it reads, and the checks data, of `csdf-checks`
+2, is `-checks FILE`; all three are required. csdflivelockfree and
+csdfrefinement take this path when given `-prover` and no `-target`,
+and the old one otherwise until step 8; csdfdeadlockfree and
+csdfinvariant have only this one.
 
 Rationale. Consistency: the tools of one property each, as the existing
 two; the output directory as csdfiremit's. Maintainability: a tool knows

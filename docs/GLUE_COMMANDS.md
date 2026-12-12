@@ -471,11 +471,19 @@ csdfiremit's output. Maintainability: no glue and no tool parses DEFS to
 move its imports; the base theory is fixed text per target, so the split
 moves no spelling out of csdf/obligationir.
 
-Planned (docs/PROOF_MODEL.md, #529): a proof glue answers `emit`, as a
-program glue does, with the model theory in its base library's
-vocabulary, and a new request `obligation` with the theorem and the
-build files; the skeleton is then the glue's, not csdf/obligationir's,
-and `-target`, `ir-json` and obligationirc go at the major release.
+A proof glue also answers `emit`, as a program glue does, with the model
+theory in its base library's vocabulary, and `obligation` with the
+theorems and the build files (docs/PROOF_MODEL.md, Obligations):
+
+```
+{"op": "obligation", "kind": KIND, "mode": MODE, "diagrams": [IR, ...], "checks": CHECKS}
+-> {"files": {PATH: TEXT, ...}}
+```
+
+The obligation tools given `-prover` and no `-target`, and
+csdfdeadlockfree and csdfinvariant, write the skeleton so, the glue's,
+not csdf/obligationir's (docs/PROOF_MODEL.md, Tools); `-target`,
+`ir-json` and obligationirc go at the major release.
 
 ### Checks data and checks code
 
@@ -721,7 +729,9 @@ program running it:
 ```
 
 A proof glue provides `emit` too, answering the model theory or module
-(docs/PROOF_MODEL.md, The model): csdfglue-isabelle-noprover,
+(docs/PROOF_MODEL.md, The model), in the theory an optional `"theory"`
+names (`Csdf_Spec`, `Csdf_Impl`; `Csdf_Diagram` by default):
+csdfglue-isabelle-noprover,
 csdfglue-lean-noprover, csdfglue-isabelle and csdfglue-lean do, for the
 shapes of its step 2, and refuse the others by name, csdfglue-isabelle and
 csdfglue-lean answering as their reference glue does, byte for byte.
