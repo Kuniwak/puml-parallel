@@ -178,8 +178,7 @@ are not checked (`atom-language-unchecked`).
 
 csdfglue-python runs the Python glue the binary carries. csdfglue-isabelle
 runs the Isabelle glue, written in Isabelle/ML, which the binary carries
-too and runs on the heap of HOL, by `$CSDF_ISABELLE`, else `isabelle` on
-the PATH. It asks that isabelle its release (`isabelle getenv -b
+too and runs on the heap of HOL, by the `isabelle` on the PATH. It asks that isabelle its release (`isabelle getenv -b
 ISABELLE_IDENTIFIER`) and runs only on a release it supports, by the
 tool that release needs (`ML_process` on Isabelle2025-2); another release
 is refused with exit 2 before hello, naming it. The CI tests the glue on
@@ -361,7 +360,7 @@ files under one directory; its value type is theirs, not part of the
 glue contract:
 
 - **the base theory**, `Csdf_Value.thy` (Lean `CsdfValue.lean`): the
-  value type (`val`, `Val`), the definitions every obligation's
+  value type, the definitions every obligation's
   skeleton relies on and the builtins of maps written into every obligation,
   `csdf_in` and `csdf_index` among them, with their lemmas. Its text
   depends on the target alone;
@@ -396,7 +395,7 @@ the user's; a name of the skeleton is the tool's, under the prefix
 `csdf_` (`csdf_atom_`, `csdf_fn_`, `csdf_type_`, `csdf_state_`,
 `csdf_field_`, `csdf_v_`, and the `csdf_*` predicates), spelt by the obligation tools, and DEFS defines no name beginning
 `csdf_`. The obligation tools also reserve the value type and the
-builtins of their base theory (`val`, `Val`, and the others it defines),
+builtins of their base theory,
 which DEFS uses and defines none of, and `Csdf_Value` and `CsdfValue` as
 names of theories; that is a rule of those tools, not of the glue
 contract. So the two never meet. A function or type `define`
@@ -666,12 +665,18 @@ builtins.
 
 A glue may provide the optional service `emit`, declared in its hello's
 `provides`: it writes the diagram's model as source of its language,
-with the atoms, DEFS and the checks data:
+with the atoms, DEFS and the checks data, and the separate outputs the
+request asks for:
 
 ```
-{"op": "emit", "diagram": IR, "checks": CHECKS}
+{"op": "emit", "diagram": IR, "checks": CHECKS, "with": [OUTPUT, ...]}
 -> {"files": {PATH: TEXT, ...}}
 ```
+
+`with` names, by the names the drivers' records give them, the outputs
+beside the model a driver of the user's needs, such as the invariants a
+state breaks; it is optional, none by default. The glue refuses an
+output it does not provide, naming it.
 
 csdfiremit sends the request to the glue of the diagram's language and
 writes the files under a directory.
@@ -697,9 +702,10 @@ csdfglue-lean answering as their reference glue does, byte for byte.
 **What emit owes.** The model is compiled, not interpreted:
 
 - the diagram's transitions (its edges, guards, posts, start and end
-  edges), its input functions (`CSDF-INPUTS`) and the checks data
-  (the types, the invariants, the ghosts, the environment and the needs)
-  are source of the language calling the atoms and DEFS directly;
+  edges), its input functions (`CSDF-INPUTS`), what the model needs of
+  the checks data (the types, the ghosts and the environment) and each
+  output `with` asks for are source of the language calling the atoms
+  and DEFS directly;
 - nothing of the diagram or of the checks data is read or interpreted
   when the model runs: the files hold neither the diagram's JSON nor the
   checks data's, and no table of types is global to the process;
@@ -709,10 +715,8 @@ csdfglue-lean answering as their reference glue does, byte for byte.
   reach them by a name the generator puts in their scope, which no
   definition defines and which takes no argument, spelt alike in every
   language as far as the language allows;
-- every value of a step not fixed by the state comes from the sources the
-  transitioner is given (docs/MODEL.md, Core), so a field a guard's
-  equality determines is drawn of the inputter as any other and the
-  guard decides;
+- a received value a guard's equality determines is drawn of `inputs`
+  as any other, and the guard decides;
 - the environment is fixed by `emit`, every function of it given in DEFS
   or in the checks' `ENVIRONMENT`;
 - the model's identity is the SHA-256 of what it is made of
@@ -731,14 +735,15 @@ An emitted model asks no `decide`, `apply`, `ghosts` or `invariants`
 request; those, and `guard`, `post` and `inputs` of a tool asking of one
 clause at a time, serve only the tools that evaluate through a glue.
 
-Rationale. Consistency: every language's driver reads the same parts, so
-a language's model is its binding of them rather than a walk's own
-representation; every model gives every part, so no driver asks whether
-a model has one. Direction: the model is compiled, not interpreted, so a
-driver can be written in a compiled language with no eval and still
-explore a model as fast as native code, and every language's glue emits
-the same shape: the diagram, its inputs and its checks as a package of
-the language. Maintainability: the edge labels stay outside the
+Rationale. Consistency: every language's driver reads the same model, so
+a language's model is its binding of it rather than a walk's own
+representation, and every language's glue emits the same shape: the
+diagram, its inputs and its checks as a package of the language.
+Functionality: the model is compiled, not interpreted, so a driver can be
+written in a compiled language with no eval and still explore a model as
+fast as native code. Maintainability: an output one driver needs is
+emitted only when asked for, so the model does not grow with each
+driver; the edge labels stay outside the
 semantics, which observes events only. The environment is fixed by
 `emit`, so the same checks data means the same with every tool, and no
 option of a driver changes what the model is.
@@ -885,8 +890,8 @@ all of it from the declared types (`"annotations": {"csdfirbmcshrink":
 {"symmetry": {"groups", "names", "fields", "maps"}}}`); it refuses, with
 exit 2 and why, only a declaration that says no groups (a type TYPES does
 not declare, an on_demand_record, values not all strings, types
-overlapping). The emitted model carries that annotation alone and renames
-by it (docs/MODEL.md, Labels).
+overlapping). The output `symmetric` (docs/drivers/bmc.md) carries that
+annotation alone and renames by it.
 
 A wrong declaration, one under which anything tells two IDs apart, makes
 a reduction by it unsound: it may miss a deadlock or a broken invariant.
@@ -1041,12 +1046,11 @@ checked when the glue does not answer it:
 The field `role` of a request (`"guard"` or `"post"`) tells which kind of
 atom the request is about, as in protocol 3.
 
-`lint_function`, optional too, is `lint` of a next-state function
-(docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue): csdflint asks it of
-every post of a diagram in the post mode next-state-func, with the role
-`"post"`, and every glue answering `lint` answers it, checking what it
-checks of a guard and refusing an atom reading a value after the step,
-in the order docs/NEXT_STATE_FUNCTIONS.md gives. Given a glue answering `lint` but not `lint_function`,
+`lint_function`, optional too, is `lint` of a next-state function:
+csdflint asks it of every post of a diagram in the post mode
+next-state-func, with the role `"post"`, and every glue answering `lint`
+answers it, checking what it checks of a guard and refusing an atom
+reading a value after the step. Given a glue answering `lint` but not `lint_function`,
 csdflint says the posts are not checked (`function-language-unchecked`).
 
 
@@ -1205,11 +1209,10 @@ in its own.
 
 The obligation skeletons (csdf/obligationir/isabelle, csdf/obligationir/lean)
 declare each atom, function and type by its name and arity only, as an
-uninterpreted constant under a `TODO(csdf)` marker, and define the type of
-values (`val` in Isabelle, `Val` in Lean). A proof glue fills those
-constants. This is the contract of the `define` request for the
-obligation tools' skeleton; `val` is the skeleton's, not part of the
-glue contract (Proof definitions).
+uninterpreted constant under a `TODO(csdf)` marker, and define a type of
+values of their own, V below. A proof glue fills those constants. This is
+the contract of the `define` request for the obligation tools' skeleton;
+V is the skeleton's, not part of the glue contract (Proof definitions).
 
 ```
 {"op": "define", "target": LANGUAGE,
@@ -1238,15 +1241,15 @@ the declaration. For a constant `f` of arity n and result R:
 
 | Language | Declaration | Definition |
 |---|---|---|
-| Isabelle | `consts f :: "val ⇒ … ⇒ R"` | `definition f :: "val ⇒ … ⇒ R" where "f p1 … pn ≡ TEXT"` |
-| Lean | `opaque f : Val → … → R` | `def f (p1 … pn : Val) : R := TEXT` |
+| Isabelle | `consts f :: "V ⇒ … ⇒ R"` | `definition f :: "V ⇒ … ⇒ R" where "f p1 … pn ≡ TEXT"` |
+| Lean | `opaque f : V → … → R` | `def f (p1 … pn : V) : R := TEXT` |
 
 Per entity, R and TEXT are:
 
 | Entity | R | TEXT |
 |---|---|---|
 | `atom` | `bool` (Isabelle), `Prop` (Lean) | a truth over the arguments, a post atom's primed ones included |
-| `function` | `val` (Isabelle), `Val` (Lean), the skeleton's | a value over the arguments |
+| `function` | V | a value over the arguments |
 | `type` | `bool` (Isabelle), `Prop` (Lean) | a truth over one value, holding exactly of the type's members |
 
 The skeleton defines a type from a body of TYPES when the tool gives it
@@ -1256,7 +1259,7 @@ every other type constant is asked through `define`, which the bundled
 proof glues answer with `null`.
 
 A next-state function is declared as a function to sets of states, so its
-TEXT is a set (docs/NEXT_STATE_FUNCTIONS.md, Proofs). `null` leaves the
+TEXT is a set. `null` leaves the
 constant uninterpreted. The skeleton defines no constant beyond these and
 the builtins it already defines; it writes no lifted form of an atom
 (Lifting atoms).
@@ -1294,9 +1297,9 @@ DEFS: the prover does when it reads the skeleton.
 
 #### Differential test
 
-The mapping of values onto `val` below is the skeleton's; a set, an
+The mapping of values onto V below is the skeleton's; a set, an
 instance and a map of keys other than strings, which have no
-constructor of `val`, are refused.
+constructor of V, are refused.
 
 A proof glue's definitions are tested against an evaluation glue on
 sample values. The test takes two diagrams equal but for their clauses,
@@ -1326,7 +1329,7 @@ Functions are equal when they have the same names and arities; their
 order does not matter, since they are paired by name.
 
 For each pair, the tool takes values of its arguments' kinds (the
-samples of TYPES), writes each as a term of `val` by a
+samples of TYPES), writes each as a term of V by a
 fixed mapping of the tool from VALUE to the constructors the skeleton
 defines, and compares, leaving natural-language representations out:
 
@@ -1343,7 +1346,7 @@ defines, and compares, leaving natural-language representations out:
   other types as candidates for non-members;
 - of a next-state function, per list of values before the step, the set
   of records the evaluation glue returns with the set of partial maps
-  the definition gives (docs/NEXT_STATE_FUNCTIONS.md, Proofs).
+  the definition gives.
 
 The values after the step are drawn from the samples of TYPES too, and the
 two sets are compared within that range. A sample the prover cannot
