@@ -977,7 +977,7 @@ one that suits where it is used, among
 A driver wanting speed above all, as the bounded model checker does, is
 a main, run once per exploration. A driver asked of many inputs, as the
 guard judge is of many traces, runs as a child or separate process over
-its standard streams or a Unix domain socket; the socket keeps the
+its standard streams, and may run over a Unix domain socket; the socket would keep the
 process, and so its caches, across requests, which one batch over the
 standard streams does not. A driver in a page communicates by
 WebAssembly, as the animation does in csdfreplweb.
@@ -995,8 +995,8 @@ the Go function that reads it.
 |---|---|---|---|---|---|
 | bounded model checker | main, standard streams | csdfirbmc's options of the exploration (`--max-states`, `--jobs`, ...) | csdfirbmc's JSON report on stdout | 0 nothing found, 1 a deadlock or a broken invariant, 2 could not explore | csdf/bmc/conformance: a report expected per case |
 | witness search | main, standard streams and files | `--witness DIR`, `--max-states`, `--jobs` | trace JSONs under DIR, their paths as a TSV of the column `path` on stdout, warnings on stderr | 0 written, 2 the search failed | none language-neutral (#690); a Go test of the coverage only |
-| animation | main over its standard streams (`cmd/anim`), or WebAssembly over a Web Worker's messages (`cmd/wasm`) | none | the model protocol, a JSON message per line or per worker message (docs/COMPILED_MODEL.md, Drivers) | | the order of the edges only |
-| guard judge (#687) | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout | 2 refused, among them a trace of too many runs | none (#690) |
+| animation (planned) | a main over its standard streams, or WebAssembly over a Web Worker's messages | none | the model protocol, a JSON message per line or per worker message (docs/COMPILED_MODEL.md, Drivers) | none: the process ends when its input ends, a failed request answered by an error message | the order of the edges only |
+| guard judge (#687) | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
 
 The guard judge is the interface #687 adds; an emitted model of a
 version without it refuses `--guard-traces` as an option it does not
@@ -1101,6 +1101,9 @@ How today's Go code meets this:
   visitor answers the invariants a state breaks and whether it is
   stuck, and its folder turns those, with their shortest traces, into
   `report.Result` (csdf/bmc/report).
+- The animation, planned, is the main `cmd/anim` of the emitted
+  module over its standard streams and `cmd/wasm` over a Web Worker's
+  messages (docs/COMPILED_MODEL.md, Drivers); neither exists yet.
 - csdf/bmc/witness is the witness search: its visitor answers the edges
   a state takes and its folder the first trace to each edge and end.
 
