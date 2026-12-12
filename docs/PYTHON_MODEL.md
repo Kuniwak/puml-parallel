@@ -60,5 +60,19 @@ Types in DEFS):
 | records never listed | `on_demand_record(x=XS, y=YS)` |
 | partial maps of at most n keys | `partial_map(KS, VS, n)` |
 
+The name enumerating a type is `type_values("T")` (TypeValues above).
+
 A checks function's names are its parameters' names, and `null` in the
 checks data is refused as `None` in a checks module is.
+
+Stubs
+-----
+
+`emit --aot python` writes the stubs in `stubs/vN/csdf_stubs.py`; a post
+in next-state-function mode returns `list[dict]`.
+
+Options
+-------
+
+A glue in Python refusing `--convention` exits 2 with argparse's
+`unrecognized arguments: --convention`.
