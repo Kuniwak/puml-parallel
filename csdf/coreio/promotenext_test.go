@@ -55,6 +55,17 @@ func postOf(t *testing.T, d *core.Diagram, channel string) clause.And {
 	return clause.And{}
 }
 
+func hintsOf(t *testing.T, d *core.Diagram, channel string) core.Hints {
+	t.Helper()
+	for _, e := range d.Edges {
+		if e.Event.Channel == channel {
+			return e.Hints
+		}
+	}
+	t.Fatalf("no edge on %s", channel)
+	return core.Hints{}
+}
+
 func TestExpandTreeOfNextStateFunctionsIsInThatPostMode(t *testing.T) {
 	// Execute
 	d, _, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(stocks), coreio.SourcesIncluder(map[string]string{"S.puml": stock}), coreio.NoLift)
@@ -257,6 +268,9 @@ func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
 		t.Errorf("start (-want +got):\n%s", diff)
 	}
 	for _, e := range d.Edges {
+		if diff := cmp.Diff(e.Hints, hintsOf(t, got, e.Event.Channel)); diff != "" {
+			t.Errorf("%s hints (-want +got):\n%s", e.Event.Channel, diff)
+		}
 		if diff := cmp.Diff(e.Post, postOf(t, got, e.Event.Channel)); diff != "" {
 			t.Errorf("%s (-want +got):\n%s", e.Event.Channel, diff)
 		}
@@ -315,6 +329,56 @@ func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("ElaborateTerm() (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// A promoted edge's hints name the fields of the moving instance m.v,
+// judged as the local edge's are and kept so (docs/NEXT_STATE_FUNCTIONS.md,
+// Hints under promotion).
+func TestElaborateTermJudgesTheHintsAsFieldsOfTheInstance(t *testing.T) {
+	// Setup
+	n := clause.Free{Name: "n"}
+	families := []core.FamilyStates{{Map: "cs", Init: "none", States: []string{"none", "idle"}, Vars: map[string][]string{"idle": {"n"}}}}
+	edge := core.Edge{Src: "running", Dst: "running", Event: core.Event{Channel: "TICK", Fields: []core.Field{{Name: "k"}}}, Drawn: []core.Position{{File: "test.puml", Line: 9}}}
+	term := clause.Promote{Op: clause.OpPromote, Body: one(atomOf("Tick(", n, ")")), Map: clause.Free{Name: "cs"}, Key: clause.Free{Name: "k"}, Source: "idle", Target: "idle"}
+	edge.Post = one(term)
+	tests := map[string]struct {
+		hints   csdf.Hints
+		want    core.Hints
+		wantErr string
+	}{
+		"a field of the instance": {
+			hints: csdf.Hints{Unchanged: []csdf.Var{"cs.n"}, UnchangedLine: 8, Reads: []csdf.Read{{Key: "cs.n", Holes: []csdf.Var{"n"}}}, ReadsLine: 7},
+			want:  core.Hints{Unchanged: []string{"cs.n"}, Reads: []core.HintRead{{Key: "cs.n", Holes: []string{"n"}}}},
+		},
+		"a local name": {
+			hints:   csdf.Hints{Unchanged: []csdf.Var{"n"}, UnchangedLine: 8},
+			wantErr: "line 9: running --> running : TICK?k: the CSDF-HINT-UNCHANGED line at line 8: n is no field cs.v of the instance the edge moves",
+		},
+		"a field of another map": {
+			hints:   csdf.Hints{Reads: []csdf.Read{{Key: "ks.n"}}, ReadsLine: 7},
+			wantErr: "the CSDF-HINT-READS line at line 7: ks.n is no field cs.v",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, got, err := coreio.ElaborateTerm(families, term, edge, tt.hints)
+
+			// Assert
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("ElaborateTerm() = %v, want one mentioning %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("ElaborateTerm() hints (-want +got):\n%s", diff)
 			}
 		})
 	}
@@ -391,9 +455,9 @@ func TestLowerAuthoredResolvingReadsInThePostModeGivenOrRecorded(t *testing.T) {
 }
 
 // The hints of a local edge and of a controller's edge are kept through
-// promotion, written as the lines of the edge whose post holds them, and
-// read back into the apply they were in (docs/NEXT_STATE_FUNCTIONS.md,
-// unchanged and copies).
+// promotion, a local edge's renamed to map.var, written as the lines of
+// the edge holding them, and read back (docs/NEXT_STATE_FUNCTIONS.md,
+// Hints under promotion).
 func TestWrittenExpansionKeepsTheHintsOfEachEdge(t *testing.T) {
 	// Setup
 	local := strings.Replace(reportingStock, "free --> free : ARRIVE", "' CSDF-HINT-READS n: $n\nfree --> free : ARRIVE", 1)
@@ -411,7 +475,7 @@ func TestWrittenExpansionKeepsTheHintsOfEachEdge(t *testing.T) {
 	}
 
 	// Assert
-	for _, want := range []string{"' CSDF-HINT-READS n: $n\n", "' CSDF-HINT-UNCHANGED n\n", "' CSDF-HINT-READS c:\n"} {
+	for _, want := range []string{"' CSDF-HINT-READS stocks.n: $n\n", "' CSDF-HINT-UNCHANGED stocks.n\n", "' CSDF-HINT-READS c:\n"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("Write = %s, want it to hold %q", text, want)
 		}
@@ -425,6 +489,9 @@ func TestWrittenExpansionKeepsTheHintsOfEachEdge(t *testing.T) {
 		t.Fatalf("%v\n%s", err, text)
 	}
 	for _, e := range d.Edges {
+		if diff := cmp.Diff(e.Hints, hintsOf(t, got, e.Event.Channel)); diff != "" {
+			t.Errorf("%s hints (-want +got):\n%s", e.Event.Channel, diff)
+		}
 		if diff := cmp.Diff(e.Post, postOf(t, got, e.Event.Channel)); diff != "" {
 			t.Errorf("%s (-want +got):\n%s", e.Event.Channel, diff)
 		}

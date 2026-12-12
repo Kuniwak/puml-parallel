@@ -77,3 +77,53 @@ func TestRenamingRenamesTheNamesItHoldsAndKeepsTheRest(t *testing.T) {
 		t.Errorf("(-want +got):\n%s", diff)
 	}
 }
+
+func TestFieldNameIsTheInverseOfFieldOf(t *testing.T) {
+	cases := map[string]struct {
+		m, x   string
+		want   string
+		wantOK bool
+	}{
+		"a field of the map":     {m: "cs", x: core.FieldOf("cs")("n"), want: "n", wantOK: true},
+		"a field of a field":     {m: "M", x: core.FieldOf("M")("cs.n"), want: "cs.n", wantOK: true},
+		"a name of no map":       {m: "cs", x: "n"},
+		"a field of another map": {m: "cs", x: "ks.n"},
+		"a map with no field":    {m: "cs", x: "cs."},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, ok := core.FieldName(c.m, c.x)
+
+			// Assert
+			if got != c.want || ok != c.wantOK {
+				t.Errorf("FieldName(%q, %q) = %q, %v; want %q, %v", c.m, c.x, got, ok, c.want, c.wantOK)
+			}
+		})
+	}
+}
+
+func TestJoinedHoldsTheHintsOfEachInOrder(t *testing.T) {
+	a := core.Hints{Unchanged: []string{"a.n"}, Reads: []core.HintRead{{Key: "a.k", Holes: []string{"x"}}}}
+	b := core.Hints{Copies: []core.HintCopy{{To: "b.n", From: "b.m"}}, Reads: []core.HintRead{{Key: "b.k"}}}
+	cases := map[string]struct {
+		given []core.Hints
+		want  core.Hints
+	}{
+		"none":           {},
+		"one":            {given: []core.Hints{a}, want: a},
+		"two, in order":  {given: []core.Hints{a, b}, want: core.Hints{Unchanged: []string{"a.n"}, Copies: []core.HintCopy{{To: "b.n", From: "b.m"}}, Reads: []core.HintRead{{Key: "a.k", Holes: []string{"x"}}, {Key: "b.k"}}}},
+		"an empty among": {given: []core.Hints{{}, a, {}}, want: a},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := core.Joined(c.given...)
+
+			// Assert
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+		})
+	}
+}
