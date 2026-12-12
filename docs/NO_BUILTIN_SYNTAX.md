@@ -591,6 +591,10 @@ the obligations read it with no translation of their own. The constructs
 that the skeleton defines as sets (the next-state terms) are rendered as
 applications of those sets' constants alike.
 
+Revised by docs/COMPILED_MODEL.md (Differential test): models are
+compared, not obligations, and nothing is paired by atom. The record
+below is kept as written.
+
 The differential test of the proof skeletons keeps pairing diagrams that
 are equal but for the texts of their atoms: one with atoms of an
 evaluation glue's language, one with the same constructs rendered by the
