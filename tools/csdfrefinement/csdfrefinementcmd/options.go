@@ -20,8 +20,10 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glues lifting the markers of a diagram's language.
-	Glue   gluelaunch.GivenGlues
-	Mode   obligationir.IRRefinementMode
+	Glue gluelaunch.GivenGlues
+	Mode obligationir.IRRefinementMode
+	// Target is the target -target selects, "" for the obligation over
+	// the proof model, -prover given and -target not.
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
 	Prover toolprover.ProverOptions
@@ -64,8 +66,19 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			w := flags.Output()
 			io.WriteString(w, `Usage: csdfrefinement -m <model> [options] abs.puml detail.puml
 
-Compiles a refinement proof obligation for two Composable State Diagrams to the
-target selected by -target and exits 0. The first diagram is the Spec (the
+Given -prover LANG=CMD and no -target, writes the obligation over the proof
+model (docs/PROOF_MODEL.md) that the Impl, the second diagram, refines the
+Spec, the first, both written in the proof glue's language, in the model of
+-m, as the proof glue answers it, under -o DIR, a directory new or empty,
+with the checks data of -checks FILE (csdf-checks 2): the glue's DEFS
+(defs), the models emit writes, in Csdf_Spec and Csdf_Impl, and the theorems
+in Csdf_Obligation with the file building them (obligation), left unproved:
+refines_t, the traces of the Impl are the Spec's (t); refines_f, so are its
+traces and stable failures (f); and for fd refines_f, spec_livelock_free and
+impl_livelock_free. Nothing is built.
+
+Otherwise compiles a refinement proof obligation for two Composable State
+Diagrams to the target selected by -target and exits 0. The first diagram is the Spec (the
 abstract side) and the second is the Impl (the concrete side); the obligation
 states that every behaviour of the Impl is allowed by the Spec, which is the
 direction FDR checks.
@@ -141,6 +154,7 @@ Options:
 Examples:
   $ csdfrefinement -m t abs.puml detail.puml
   $ csdfrefinement -m fd -target isabelle -o obligation abs.puml detail.puml
+  $ csdfrefinement -m f -prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -checks checks.json -o obligation abs.puml detail.puml
   $ csdfparallel a.puml b.puml | csdfrefinement -m f abs.puml -
 `)
 		}
@@ -179,11 +193,19 @@ Examples:
 			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
 		}
 
-		if err := target.ValidateRefinement(target.Name(tgt)); err != nil {
-			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
-		}
-		if err := toolprover.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
-			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
+		if !tools.FlagGiven(flags, "target") && len(prover.Provers) > 0 {
+			// The obligation over the proof model (docs/PROOF_MODEL.md, Tools).
+			tgt = ""
+			if err := toolprover.ValidateObligationOptions(prover); err != nil {
+				return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
+			}
+		} else {
+			if err := target.ValidateRefinement(target.Name(tgt)); err != nil {
+				return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
+			}
+			if err := toolprover.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
+				return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
+			}
 		}
 
 		bss, err := toolinput.ValidateArgsAsTwoFilePaths(flags.Args(), inout)
