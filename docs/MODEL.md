@@ -8,6 +8,9 @@ protocol, and its identity. A glue's `emit` writes a model
 (docs/DRIVERS.md). Neither depends on the other's implementation, only
 on this specification.
 
+`emit` writes only the model, never a main or a driver; each driver
+provides its own entry point (docs/DRIVERS.md, What a driver is).
+
 Everything but Language bindings is language-neutral. A language binding
 is this specification written as the types of one language; a model
 emitted in that language conforms to its binding, and a driver of that
@@ -336,7 +339,7 @@ Both are safe for concurrent use, as the parts of a model are: memo asks
 the oracle at most once for a key asked at once by several callers, and
 records once per key.
 
-Whoever constructs a model just in time (a driver's entry point) builds
+Whoever constructs a model just in time, a driver's entry point, builds
 the oracle of `CSDF_LLM`, a command line answering one request per line,
 wraps it as memo(validate(oracle), known, record), and gives it to the
 model's constructor; the drivers themselves know the model alone. In a

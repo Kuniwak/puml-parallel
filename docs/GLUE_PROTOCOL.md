@@ -718,10 +718,14 @@ with the atoms, DEFS and the checks data:
 csdfiremit sends the request to the glue of the diagram's language and
 writes the files under a directory.
 
-The files are a package of the glue's language conforming to that
-language's binding of the model specification (docs/MODEL.md, Language
-bindings); today's Go emit also writes a main running the Go drivers
-(docs/GO_MODEL.md, Emit). The glue writes source only; the user builds
+The files are the model alone: a package of the glue's language
+conforming to that language's binding of the model specification
+(docs/MODEL.md, Language bindings), and never a main or a driver.
+Whether a driver needs a main, a WebAssembly export or a server is the
+driver's own business: it provides its entry point and, where its
+language needs one, its own build step taking the model
+(docs/DRIVERS.md, What a driver is). Today's Go emit still writes a main
+running the Go drivers (#694). The glue writes source only; the user builds
 it with the language's own tools and the toolchain and flags they
 choose, outside puml-parallel, and a driver of the language reads the
 model built (docs/DRIVERS.md). A state costs no request, and no tool

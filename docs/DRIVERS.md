@@ -35,13 +35,27 @@ would keep the process, and so its caches, across requests, which one
 batch over the standard streams does not. A driver in a page
 communicates by WebAssembly, as the animation does in a Web Worker.
 
+**Entry points.** `emit` writes only the model (docs/GLUE_PROTOCOL.md,
+Emitted models). Whether a driver needs a main, a WebAssembly export or
+a server is the driver's own business: it provides its entry point and,
+where its language needs one, its own build step taking the model, such
+as `<driver> build model/` for a language that needs the model's import
+path at build time. Today's Go emit still writes the main of the Go
+drivers into the emitted module (#694).
+
+**Drivers know their language.** A driver is a package of one language,
+written against that language's binding of the model, so it may know
+its language. The principle that no tool knows the language is about the
+language-neutral tools, which never read a model.
+
 Rationale. Consistency: every driver reads one model, its parts the
 same in every language, so a model emitted once is explored by any
 driver. A driver's interface is documented apart from any language, so
 the drivers of one capability are called alike in every language.
 Maintainability: no transport is imposed on every driver, so a driver
 carries no server it does not need and no main a browser cannot run, and
-a client and its driver change together and no other. Functionality:
+a client and its driver change together and no other; `emit` writes no
+driver, so a driver changes without a model emitted again. Functionality:
 a user explores the same model in ways this repository does not ship,
 without changing it, and a language added by a third party joins by its
 own package rather than by changes to the tools. Each driver
