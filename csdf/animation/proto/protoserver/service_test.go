@@ -24,7 +24,7 @@ s0 : count ; count
 state "Done" as s1
 s1 : result ; result
 [*] --> s0 : $count' = 0
-s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) ∧ $count >= 0 ; $result' is done
+s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) && $count >= 0 ; $result' is done
 note as channels
   channel insert : coin
 end note

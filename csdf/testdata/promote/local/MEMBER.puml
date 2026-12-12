@@ -19,7 +19,7 @@ memSuspended : reason ; SuspendReason
 [*] --> memNone
 
 memNone --> memActive : OPEN ; ; $checkouts' は 0
-memActive --> memSuspended : SUSPEND?理由 ; ; $reason' は $理由 ∧ $checkouts' は $checkouts
+memActive --> memSuspended : SUSPEND?理由 ; ; [|$reason' は $理由|] かつ [|$checkouts' は $checkouts|]
 memSuspended --> memActive : RESUME ; ; $checkouts' は $checkouts
 memActive --> memNone : CLOSE ; $checkouts が 0
 note as memberChannels
