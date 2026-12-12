@@ -31,7 +31,7 @@ func ReadProverTypes(source io.Reader) (map[string]Domain, error) {
 	if err := jsonstrict.Version(doc, "the checks data", "csdf-checks", ProverDataVersion); err != nil {
 		var v *jsonstrict.VersionError
 		if errors.As(err, &v) {
-			return nil, fmt.Errorf("the checks data is of csdf-checks %s, and the obligation tools read %d until the proof glues give the types (docs/GLUE_COMMANDS.md, The obligation tools)", v.Got, v.Want)
+			return nil, fmt.Errorf("the checks data is of csdf-checks %s, and the obligation tools read %d until the proof glues give the types", v.Got, v.Want)
 		}
 		return nil, err
 	}

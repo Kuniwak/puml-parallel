@@ -47,7 +47,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			fmt.Fprintf(w, `Usage: %s [options] [DEFS]
 
 Runs the proof glue of the language lean, speaking the evaluator protocol
-(docs/GLUE_CAPABILITIES.md): one JSON request per line on standard input, one
+(docs/GLUE_PROTOCOL.md): one JSON request per line on standard input, one
 JSON answer per line on standard output. A tool starts it as the command
 line of its -prover, or of its -evaluator for rendering and lint.
 
@@ -63,7 +63,7 @@ function of DEFS of that name applied to the parameters; a type stays
 declared. lint parses an atom as a term of Lean under the syntax DEFS
 declares, not reading the modules it imports, without elaborating it; it
 runs none of the code of DEFS, elaborating only its commands declaring
-syntax (docs/GLUE_CAPABILITIES.md), so an atom using syntax built from
+syntax (docs/GLUE_PROTOCOL.md), so an atom using syntax built from
 another command, such as a parser defined by def, does not parse. DEFS
 whose base name is not the name of a module, or is the base module's, or
 that cannot be read, is refused with exit 2 before hello is answered.

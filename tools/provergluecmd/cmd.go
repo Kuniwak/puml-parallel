@@ -60,7 +60,7 @@ func NewParseOptionsFunc(prover target.Name) cli.ParseOptionsFunc[*Options] {
 			fmt.Fprintf(w, `Usage: %[1]s [options] [DEFS]
 
 Runs the proof glue of %[2]s that needs no prover, speaking the evaluator
-protocol (docs/GLUE_CAPABILITIES.md): one JSON request per line on standard
+protocol (docs/GLUE_PROTOCOL.md): one JSON request per line on standard
 input, one JSON answer per line on standard output. A tool starts it as the
 command line of its -prover, or of its -evaluator for rendering.
 

@@ -36,7 +36,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			fmt.Fprintf(w, `Usage: %s [options] [DEFS.go...]
 
 Runs the glue of the language go, speaking the evaluator protocol
-(docs/GLUE_CAPABILITIES.md): one JSON request per line on standard input, one
+(docs/GLUE_PROTOCOL.md): one JSON request per line on standard input, one
 JSON answer per line on standard output. A tool starts it as the command
 line of its -evaluator.
 
@@ -49,7 +49,7 @@ answers their evaluation by the program built, built again of every atom
 asked before when it is asked of a new one. DEFS that do not compile are
 refused with exit 2 before hello is answered.
 
-It answers emit (docs/GLUE_COMMANDS.md, Emitted models) by the files of a
+It answers emit (docs/GLUE_PROTOCOL.md, Emitted models) by the files of a
 Go module: the diagram's model, compiled of its atoms, DEFS and the checks
 data, explored by the Go driver, which takes csdfirbmc's --max-states and
 --jobs and prints csdfirbmc's JSON report, and refuses with exit 2 every

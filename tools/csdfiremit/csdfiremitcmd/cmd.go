@@ -50,7 +50,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			fmt.Fprintf(w, `Usage: %s [options] [-evaluator LANG=CMD]... -o DIR DIAGRAM CHECKS
 
 Writes the model of DIAGRAM, as csdfpromote -format json prints it, with the
-checks data CHECKS (docs/GLUE_COMMANDS.md, Emitted models) under DIR, a
+checks data CHECKS (docs/GLUE_PROTOCOL.md, Emitted models) under DIR, a
 directory new or empty: the files the glue of the diagram's language
 answers emit with, the model as source of that language and a program
 running a driver that explores it, taking csdfirbmc's options of the
