@@ -1,6 +1,6 @@
 // Package guardjudge is the guard judge as a library function of a model:
 // it replays traces over the model and
-// judges the guard items each covers (#552), which csdfircover traces
+// judges the guard items each covers, which csdfircover traces
 // -model reads. A main parses its options with csdf/bmc/cliflag and calls
 // Run, and so does a test.
 package guardjudge

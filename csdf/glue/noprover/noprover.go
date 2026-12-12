@@ -1,5 +1,5 @@
 // Package noprover is the proof glue of a prover that needs no prover,
-// csdfglue-PROVER-noprover (docs/GLUE_PROTOCOL.md, Proof definitions): it provides
+// csdfglue-PROVER-noprover: it provides
 // proof and rendering, as the glues csdfglue-isabelle and csdfglue-lean do,
 // but reads nothing in the prover's language. It is the reference those
 // glues are tested against: it writes the conformance answers

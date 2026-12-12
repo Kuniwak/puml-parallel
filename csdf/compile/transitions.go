@@ -63,8 +63,8 @@ func (p place) errorf(format string, args ...any) error {
 }
 
 // awaitsApply is the step the shapes of next-state functions are written
-// by: the IR of #531 gives them, but
-// neither the walk nor the code written evaluates apply until S4 of #512.
+// by: the IR gives them, but
+// neither the walk nor the code written evaluates apply.
 const awaitsApply = "S4 of #512 (evaluating apply)"
 
 // transitionsCode is what the transitions of a diagram are written as:
