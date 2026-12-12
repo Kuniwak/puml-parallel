@@ -133,9 +133,9 @@ that representation, and `csdfswitch` prints it, not refuses it; a
 segment left out is missing.
 
 That the representations agree is tested by differential testing, not
-checked by the parser: each evaluable representation's glue evaluates
-the guards and posts on the same states and the results are compared. Natural-language
-representations are not compared.
+checked by the parser: the models emitted of two representations are
+compared (docs/drivers/difftest.md). Natural-language representations
+are not compared.
 
 
 ### Directives of one representation
