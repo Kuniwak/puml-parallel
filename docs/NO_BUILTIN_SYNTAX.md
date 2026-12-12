@@ -841,7 +841,7 @@ table in the Go glue's tool, a function of the construct and its
 arguments only, not by the compiled model: composition runs before the
 model is compiled, and needs no compilation. The same table is compiled
 into the checker, which lifts markers at compile time as it answers
-`lift` today (docs/GLUE_CAPABILITIES.md, The Go glue).
+`lift` today (docs/GO_MODEL.md, The Go glue).
 
 ### Posts
 

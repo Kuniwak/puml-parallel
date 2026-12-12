@@ -749,7 +749,7 @@ from one of three sources:
    next-state function reads, which variables it returns unchanged on every path, and which
    it returns as a copy of another. The result is part of the compiled
    code and joins the key of the compile cache, as a lift does
-   (docs/GLUE_CAPABILITIES.md, The Go glue).
+   (docs/GO_MODEL.md, The Go glue).
 3. **Hints of the author**, `unchanged`, `copies` and `reads` bound to an edge,
    checked by
    the checker on every call it makes: an output differing from what was

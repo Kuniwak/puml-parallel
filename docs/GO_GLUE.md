@@ -22,7 +22,7 @@ is walked by the model `csdfiremit` emits (docs/GLUE_PROTOCOL.md,
 Migration), and `csdfirbmc go` answers `next` only.
 
 The language is named `go`. It provides evaluation, and answers `lift` and `term`
-at compile time (docs/GLUE_CAPABILITIES.md, The Go glue). It spells the
+at compile time (docs/GO_MODEL.md, The Go glue). It spells the
 constructs as markers (Markers below).
 
 
@@ -774,8 +774,7 @@ where Go keeps it since Go 1.24, older than the Go go.mod requires.
 
 From the major release csdfreplweb takes the glue by `-evaluator` alone
 and the page runs the animation driver the user builds with `GOOS=js
-GOARCH=wasm`, given by `-model-worker DIR` (docs/GLUE_PROTOCOL.md, Web
-forms). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
+GOARCH=wasm`, given by `-model-worker DIR` (docs/drivers/animation.md). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
 kept where `-go-cache` says, else where `csdfirbmc go` keeps its executables
 (`gluelaunch.GoCache`). Its page runs it in the Web Worker that runs the
 engine, its `wasm_exec.js` in a global of its own, so that its `Go` and
@@ -850,7 +849,7 @@ refused. It answers:
   trace covering each edge and each end under DIR (README, Finding
   witnesses); the guard judge, selected by `--guard-traces LIST`,
   replays the traces listed and prints the guard items each covers, for
-  `csdfircover traces -model` (docs/GLUE_PROTOCOL.md, Drivers), taking
+  `csdfircover traces -model` (docs/drivers/guard-judge.md), taking
   `--max-runs` and neither `--max-states` nor `--jobs`. Every
   other option of csdfirbmc a driver refuses with exit 2, naming the
   option and saying that the driver does not support it yet, that it
