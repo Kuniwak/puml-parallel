@@ -1,6 +1,6 @@
 // Package noprovercmd is the commands csdfglue-isabelle-noprover and
 // csdfglue-lean-noprover, which run the proof glue of their prover that
-// needs no prover (csdf/glue/noprover, docs/GLUE_COMMANDS.md, Proof
+// needs no prover (csdf/glue/noprover, docs/GLUE_PROTOCOL.md, Proof
 // definitions).
 package provergluecmd
 

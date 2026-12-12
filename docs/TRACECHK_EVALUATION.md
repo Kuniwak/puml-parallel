@@ -3,7 +3,7 @@ Trace checking with an evaluator
 
 Status: decided (2026-12-04).
 Not implemented: applies from the major release, after step 8 of
-docs/GLUE_COMMANDS.md (the shared `-evaluator`). This is a design record.
+docs/GLUE_PROTOCOL.md (the shared `-evaluator`). This is a design record.
 
 
 Context

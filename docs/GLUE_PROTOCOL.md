@@ -802,7 +802,7 @@ checks data checked of it, one JSON object (`csdf/bmc/bmcir`).
 ```
 
 Each part is read as its own format is: `diagram` as csdfir, `checks` as
-the checks data (docs/GLUE_COMMANDS.md, Checks data and checks code). The
+the checks data (docs/GLUE_PROTOCOL.md, Checks data and checks code). The
 checks data is no annotation of the csdfir, since a tool reading csdfir
 works alike without annotations, and the checks data means something.
 
@@ -837,12 +837,12 @@ terms (`join`, `promote`, `create`, `remove`), functions of the glue's
 language over posts returning lists of states, arrive with S2′ and S6′
 of docs/NEXT_STATE_FUNCTIONS.md; until then, writing the transitions as
 code refuses an edge holding one, by its shape, as it refuses every edge
-of a shape not yet written (docs/GLUE_COMMANDS.md, Implementation order,
+of a shape not yet written (docs/GLUE_PROTOCOL.md, Implementation order,
 step 6).
 
 **The file of the convention.** A glue never reads the file of its
 convention by itself; started with no argument it has no DEFS
-(docs/GLUE_COMMANDS.md, Definitions). `emit` does not run
+(docs/GLUE_PROTOCOL.md, Definitions). `emit` does not run
 DEFS: it carries DEFS and the data of the checks into the package, and
 the user runs DEFS by their own `go build` and by the model built, as
 one runs `make` in a checkout. Instead, when no DEFS is given for

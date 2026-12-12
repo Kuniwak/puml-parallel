@@ -50,7 +50,7 @@ Each part comes from a requirement:
 | `LabelledTransitions` | the transitioner, taking its sources so that an animation enters values freely and the differential test shares one model's with another |
 | `Values` | the value-space function, per `TYPES` |
 | `Schema` | the state and value type definitions |
-| `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_COMMANDS.md, step 7) |
+| `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_PROTOCOL.md, step 7) |
 | `Witness` | telling a sample's bound from a deadlock (Emitted models, beyond the sample) |
 | `Edges` | the witness search and `--stats`, by index; the source line of a finding |
 | `Removed` | the report of `csdfirbmcshrink -cone`'s pass (Emitted models, removed) |
@@ -58,7 +58,7 @@ Each part comes from a requirement:
 | `Identity` | resuming a dump only against its model |
 | `Symmetric` | `--symmetry`, of `csdfirbmcshrink -symmetry`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirbmcshrink -symmetry`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
 | `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
-| `Leaves` | the guard driver: the values of the leaves of the guard of an edge out of a state, taken or not, of the values its received fields are given: one `guardtree.Conjunct` per conjunct, of a status: `NotEvaluated` as after a false one, `Failed` with no value of its leaves as one reading what is missing fails the guard false, or `Evaluated` with a value per leaf of its truth structure as the Go glue answers `boundaries` (docs/GLUE_COMMANDS.md), nil of a leaf the guard does not evaluate as `\|\|` and `&&` short-circuit, any other shape refused; nil of a model giving none, which the guard driver refuses (#552) |
+| `Leaves` | the guard driver: the values of the leaves of the guard of an edge out of a state, taken or not, of the values its received fields are given: one `guardtree.Conjunct` per conjunct, of a status: `NotEvaluated` as after a false one, `Failed` with no value of its leaves as one reading what is missing fails the guard false, or `Evaluated` with a value per leaf of its truth structure as the Go glue answers `boundaries` (docs/GLUE_PROTOCOL.md), nil of a leaf the guard does not evaluate as `\|\|` and `&&` short-circuit, any other shape refused; nil of a model giving none, which the guard driver refuses (#552) |
 
 What a display shows of an edge, its label and its clauses, is not a
 part: the animation reads it of the diagram.

@@ -13,7 +13,7 @@ test:
 
 The library function is the capability; the main or the transport
 around it is the driver's interface, which each driver chooses as
-docs/GLUE_COMMANDS.md (Drivers) says: a main over the standard streams,
+docs/GLUE_PROTOCOL.md (Drivers) says: a main over the standard streams,
 a Unix domain socket, HTTP or WebAssembly. Not every driver is a main
 printing csdfirbmc's report: the animation answers the model protocol
 below, over its standard streams or a Web Worker's messages. The
@@ -162,7 +162,7 @@ Drivers of a prover's language
 ------------------------------
 
 - **A driver of its own.** A driver written in Lean, OCaml, Haskell or
-  SML is a driver as any other (Drivers in docs/GLUE_COMMANDS.md): the
+  SML is a driver as any other (Drivers in docs/GLUE_PROTOCOL.md): the
   conformance suite holds of it. It provides:
   - the options of the bounded model checker, with the names, values and
     refusals csdf/bmc/cliflag gives them, exit 2 for one it does not take;

@@ -9,7 +9,7 @@ in Revisions.
 Context
 -------
 
-docs/GLUE_COMMANDS.md, Emitted models, decides that a glue's `emit`
+docs/GLUE_PROTOCOL.md, Emitted models, decides that a glue's `emit`
 compiles the diagram's transitions, its input functions (`CSDF-INPUTS`
 today, found by name from the channel after S7′ of
 docs/NEXT_STATE_FUNCTIONS.md)
@@ -68,7 +68,7 @@ Open questions
 Revisions
 ---------
 
-docs/GLUE_COMMANDS.md:
+docs/GLUE_PROTOCOL.md:
 
 - :13-27, Context, the options naming a glue: csdfrepl's family takes
   `-model CMD` and csdfreplweb `-model-worker DIR`, the built model, in
@@ -218,7 +218,7 @@ Implementation order
    assembles the parts of `Model` of them and of the checks module, and
    gives the schema the control states, the variables and the channels
    with their types. A diagram of a shape not yet written is refused by
-   `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
+   `compile.ShapeError` (docs/GLUE_PROTOCOL.md, Emitted models):
    promotion and the independence of instances `csdfirbmcshrink -por` annotates
    (both until step 1.5b), `∃`, `any_value`, the
    builtins of maps and the terms of maps, records and functions of the

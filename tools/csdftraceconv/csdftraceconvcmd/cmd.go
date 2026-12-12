@@ -1,5 +1,5 @@
 // Package csdftraceconvcmd is the command csdftraceconv: it writes a trace
-// TSV, of version 1 or 2, as a trace JSON (docs/GLUE_COMMANDS.md,
+// TSV, of version 1 or 2, as a trace JSON (docs/GLUE_PROTOCOL.md,
 // Migration).
 package csdftraceconvcmd
 

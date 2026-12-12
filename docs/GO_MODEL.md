@@ -241,4 +241,4 @@ generated files and joins the key of the compile cache with them. The
 compiled checker tests each lift when it starts (Checking a lift), with the
 samples of the compiled checks module's TYPES. From the major release the
 Go glue is the command csdfglue-go, which answers these requests over the
-protocol, compiling and caching on its own (docs/GLUE_COMMANDS.md).
+protocol, compiling and caching on its own (docs/GLUE_PROTOCOL.md).

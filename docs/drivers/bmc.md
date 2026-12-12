@@ -76,7 +76,7 @@ language's driver is refused by another's: its `Identity` names the glue.
 
 **Options on resumption.** An option changing the traversal, what states
 are met or in what order, must be as the dump records it: `--por` and
-`--symmetry` as step 7 of docs/GLUE_COMMANDS.md adds them.
+`--symmetry` as step 7 of docs/GLUE_PROTOCOL.md adds them.
 So must `--stats`, which changes no state met, but whose counts of the
 walk before the dump hold only what was asked then. A dump with another, or of another `Identity`, is refused with exit 2,
 naming which. Any other option may change: `--max-states` raised takes a
