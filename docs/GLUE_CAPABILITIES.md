@@ -203,20 +203,6 @@ The checker reads a lifted form as the clause it spells:
 A form without a determining `eq` or `in` changes no result and only lets
 the tools read the atom's structure.
 
-### The Go glue
-
-The Go glue answers `lift` and `term` at compile time
-(docs/GO_GLUE.md, Compilation): the compiler asks them of each atom, writes
-the lifted form and a function per `{"term": ...}` into the generated
-code, and the walk reads them from there, with no request at run time.
-The answer depends only on the atom's text and role, so it is part of the
-generated files and joins the key of the compile cache with them. The
-compiled checker tests each lift when it starts (Checking a lift), with the
-samples of the compiled checks module's TYPES. From the major release the
-Go glue is the command csdfglue-go, which answers these requests over the
-protocol, compiling and caching on its own (docs/GLUE_COMMANDS.md).
-
-
 Rendering constructs
 --------------------
 
