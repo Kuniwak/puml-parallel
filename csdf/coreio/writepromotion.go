@@ -200,7 +200,7 @@ func (w WrittenPromotion) directives() ([]note, []note, error) {
 	slices.SortFunc(syncs, func(a, b note) int { return cmp.Compare(a.line, b.line) })
 	constrains := make([]note, len(w.p.Constrains))
 	for i, c := range w.p.Constrains {
-		guard, err := clause.Print(c.Guard)
+		guard, err := clause.WrittenText(c.Guard)
 		if err != nil {
 			return nil, nil, fmt.Errorf("constrain %s: %w", event(c.Event), err)
 		}
@@ -241,7 +241,7 @@ func syncLine(s core.Sync) (string, error) {
 			targets[i] += "." + t.Event
 		}
 	}
-	guard, err := clause.Print(s.Guard)
+	guard, err := clause.WrittenText(s.Guard)
 	if err != nil {
 		return "", fmt.Errorf("sync %s: %w", s.Event, err)
 	}

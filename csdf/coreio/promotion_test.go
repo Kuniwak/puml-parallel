@@ -745,8 +745,8 @@ end note
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := coreio.Write(d); err != nil {
-				t.Errorf("Write(Promote(p)): %v", err)
+			if _, err := core.MarshalDiagram(d); err != nil {
+				t.Errorf("MarshalDiagram(Promote(p)): %v", err)
 			}
 		})
 	}

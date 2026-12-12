@@ -151,7 +151,7 @@ func (r AtomNotInLanguageRule) why(lint AtomLint, a clause.Atom, role Role, answ
 }
 
 func printedAtom(a clause.Atom) string {
-	s, err := clause.Print(a)
+	s, err := clause.WriteAtom(a)
 	if err != nil {
 		return fmt.Sprintf("%v", a)
 	}

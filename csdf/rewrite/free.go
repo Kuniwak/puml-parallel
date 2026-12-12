@@ -121,7 +121,7 @@ func unwrittenPosts(source string, g rendering.Glue, body []cst.Element, vars va
 		if err != nil {
 			return fmt.Errorf("line %d: %w", line, err)
 		}
-		text, err := clause.Print(written)
+		text, err := clause.WrittenText(written)
 		if err != nil {
 			return fmt.Errorf("line %d: %w", line, err)
 		}

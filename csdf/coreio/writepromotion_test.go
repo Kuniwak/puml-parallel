@@ -6,10 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 func TestWritePromotionCanonical(t *testing.T) {
@@ -157,8 +159,10 @@ func TestWritePromotionExpandsAsTheSourceAndIsIdempotent(t *testing.T) {
 			if again := writePromotion(t, sorted); again != sorted {
 				t.Errorf("not idempotent (-once +twice):\n%s", cmp.Diff(sorted, again))
 			}
-			if want, got := expand(t, string(raw), dir), expand(t, sorted, dir); want != got {
-				t.Errorf("expands otherwise (-source +sorted):\n%s", cmp.Diff(want, got))
+			// The sorted source draws its edges on other lines, outside the
+			// meaning of the diagram.
+			if diff := cmp.Diff(expand(t, string(raw), dir), expand(t, sorted, dir), cmpopts.IgnoreTypes([]core.Position(nil))); diff != "" {
+				t.Errorf("expands otherwise (-source +sorted):\n%s", diff)
 			}
 		})
 	}
@@ -177,7 +181,7 @@ func writePromotion(t *testing.T, source string) string {
 	return text
 }
 
-func expand(t *testing.T, source, dir string) string {
+func expand(t *testing.T, source, dir string) *core.Diagram {
 	t.Helper()
 	p, err := step2test.ReadPromotion("test.puml", strings.NewReader(source), coreio.FileIncluder(dir))
 	if err != nil {
@@ -187,11 +191,7 @@ func expand(t *testing.T, source, dir string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := coreio.Write(d)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return text
+	return d
 }
 
 func TestWritePromotionRefusesAGeneratedIDThatClashes(t *testing.T) {

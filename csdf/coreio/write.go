@@ -204,7 +204,7 @@ func writeVars(b *strings.Builder, indent string, d *core.Diagram, s string) {
 
 // writeStart writes the start edge to init with post and hints.
 func writeStart(b *strings.Builder, init string, post clause.And, hints core.Hints) error {
-	text, err := clause.Print(post)
+	text, err := clause.WrittenText(post)
 	if err != nil {
 		return fmt.Errorf("the start edge: %w", err)
 	}
@@ -215,11 +215,11 @@ func writeStart(b *strings.Builder, init string, post clause.And, hints core.Hin
 
 // writeEdge writes the edge e as src --> dst : event ; guard ; post.
 func writeEdge(b *strings.Builder, e core.Edge) error {
-	guard, err := clause.Print(e.Guard)
+	guard, err := clause.WrittenText(e.Guard)
 	if err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}
-	post, err := clause.Print(e.Post)
+	post, err := clause.WrittenText(e.Post)
 	if err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}

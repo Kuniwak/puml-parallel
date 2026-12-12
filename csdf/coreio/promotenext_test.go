@@ -8,11 +8,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang/markers"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // stock is a local diagram of next-state functions: OPEN creates an
@@ -248,17 +245,10 @@ func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := composition.Expansion{Read: d}.PUML(rendering.ComposingWith(markers.Glue{}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	tree, err := csdf.Parse("test.puml", strings.NewReader(text))
-	if err != nil {
-		t.Fatal(err)
-	}
+	text := glued(t, d)
 
 	// Execute
-	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(markers.Glue{}), core.AllPostModes)
+	got, err := unglued(text)
 
 	// Assert
 	if err != nil {
@@ -469,10 +459,7 @@ func TestWrittenExpansionKeepsTheHintsOfEachEdge(t *testing.T) {
 	}
 
 	// Execute
-	text, err := composition.Expansion{Read: d}.PUML(rendering.ComposingWith(markers.Glue{}))
-	if err != nil {
-		t.Fatal(err)
-	}
+	text := glued(t, d)
 
 	// Assert
 	for _, want := range []string{"' CSDF-HINT-READS stocks.n: $n\n", "' CSDF-HINT-UNCHANGED stocks.n\n", "' CSDF-HINT-READS c:\n"} {
@@ -480,11 +467,7 @@ func TestWrittenExpansionKeepsTheHintsOfEachEdge(t *testing.T) {
 			t.Errorf("Write = %s, want it to hold %q", text, want)
 		}
 	}
-	tree, err := csdf.Parse("test.puml", strings.NewReader(text))
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(markers.Glue{}), core.AllPostModes)
+	got, err := unglued(text)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, text)
 	}

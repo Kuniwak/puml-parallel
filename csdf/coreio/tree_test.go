@@ -17,8 +17,8 @@ import (
 
 func TestComposeTree(t *testing.T) {
 	diagrams := map[string]string{
-		"p.puml":   "@startuml\nstate \"p\" as p\np : n ; N\n[*] --> p : $n' = 0\np --> p : put!n ; ; $n' = $n + 1\nnote as channels\n  channel put : N\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
-		"c.puml":   "@startuml\nstate \"c\" as c\nc : m ; N\n[*] --> c : $m' = 0\nc --> c : put?k ; $k > $m ; @eq(m', k)\nnote as channels\n  channel put : N\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
+		"p.puml":   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"p\" as p\np : n ; N\n[*] --> p : $n' == 0\np --> p : put!n ; ; $n' == $n + 1\nnote as channels\n  channel put : N\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
+		"c.puml":   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"c\" as c\nc : m ; N\n[*] --> c : $m' == 0\nc --> c : put?k ; $k > $m ; $m' == $k\nnote as channels\n  channel put : N\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 		"in.puml":  "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\nstate \"s2\" as s2\n[*] --> s0\ns0 --> s1 : in\ns1 --> s2 : sync\n' CSDF-POST-MODE predicate\n@enduml\n",
 		"out.puml": "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\nstate \"s2\" as s2\n[*] --> s0\ns0 --> s1 : sync\ns1 --> s2 : out\n' CSDF-POST-MODE predicate\n@enduml\n",
 		"one.puml": "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\ns0 --> s1 : sync\n' CSDF-POST-MODE predicate\n@enduml\n",
@@ -38,17 +38,17 @@ func TestComposeTree(t *testing.T) {
 		// binds nothing new.
 		"a hidden channel of formulas": {
 			Expr: `{"op": "HIDE", "channels": ["put"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["put"], "procs": [{"op": "REFER", "path": "p.puml"}, {"op": "REFER", "path": "c.puml"}]}}`,
-			Want: "@startuml\nstate \"(p, c)\" as p_c\np_c : n ; N\np_c : m ; N\n[*] --> p_c : $n' = 0 ∧ $m' = 0\n" +
-				"p_c --> p_c : tau ; $n > $m ; $n > $m ∧ $n' = $n + 1 ∧ @eq(m', n)\n' CSDF-POST-MODE predicate\n@enduml\n",
+			Want: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"(p, c)\" as p_c\np_c : n ; N\np_c : m ; N\n[*] --> p_c : $n' == 0 && $m' == 0\n" +
+				"p_c --> p_c : tau ; $n > $m ; $n > $m && $n' == $n + 1 && $m' == $n\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"the tree of in_out_tree.json": {
 			Expr: `{"op": "HIDE", "channels": ["sync"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["sync"], "procs": [{"op": "REFER", "path": "in.puml"}, {"op": "REFER", "path": "out.puml"}]}}`,
-			Want: "@startuml\nstate \"(s0, s0)\" as s0_s0\nstate \"(s1, s0)\" as s1_s0\nstate \"(s2, s1)\" as s2_s1\nstate \"(s2, s2)\" as s2_s2\n" +
+			Want: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"(s0, s0)\" as s0_s0\nstate \"(s1, s0)\" as s1_s0\nstate \"(s2, s1)\" as s2_s1\nstate \"(s2, s2)\" as s2_s2\n" +
 				"[*] --> s0_s0\ns0_s0 --> s1_s0 : in\ns1_s0 --> s2_s1 : tau\ns2_s1 --> s2_s2 : out\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"three processes, which can only move together": {
 			Expr: `{"op": "INTERFACE_PARALLEL", "sync": ["sync"], "procs": [{"op": "REFER", "path": "one.puml"}, {"op": "REFER", "path": "one.puml"}, {"op": "REFER", "path": "one.puml"}]}`,
-			Want: "@startuml\nstate \"((s0, s0), s0)\" as s0_s0_s0\nstate \"((s1, s1), s1)\" as s1_s1_s1\n" +
+			Want: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"((s0, s0), s0)\" as s0_s0_s0\nstate \"((s1, s1), s1)\" as s1_s1_s1\n" +
 				"[*] --> s0_s0_s0\ns0_s0_s0 --> s1_s1_s1 : sync\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 	}
@@ -123,16 +123,12 @@ func TestFileLoaderResolvesARelativePathAgainstItsBase(t *testing.T) {
 	}
 }
 
-// tools is d as the tools write it.
+// tools is d made canonical, as the product writes it.
 func tools(t *testing.T, d *core.Diagram) string {
 	t.Helper()
 	canonical, err := coreio.Canonical(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := coreio.Write(canonical)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return text
+	return glued(t, canonical)
 }

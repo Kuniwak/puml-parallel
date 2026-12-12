@@ -1,6 +1,7 @@
 package coreio_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -154,7 +155,7 @@ end note
 `,
 		},
 		{
-			name: "∃, received fields and an end edge",
+			name: "received fields and an end edge",
 			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States:   []string{"a", "b"},
 				Vars:     map[string][]string{},
@@ -162,7 +163,7 @@ end note
 				Init:     "a",
 				Edges: []core.Edge{
 					{Src: "a", Dst: "b", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "k"}}},
-						Guard: coretest.MustParse(t, "@exists(y : Y) ($y < $k)")},
+						Guard: coretest.MustParse(t, "$k > 0")},
 				},
 				Ends: []core.End{{Src: "b"}},
 			},
@@ -170,7 +171,7 @@ end note
 state "a" as a
 state "b" as b
 [*] --> a
-a --> b : put?k ; @exists(y : Y) ($y < $k)
+a --> b : put?k ; $k > 0
 b --> [*]
 note as channels
   channel put : K
@@ -261,6 +262,31 @@ a --> z : go
 @enduml
 `,
 		},
+	}
+}
+
+func TestWriteRefusesAClauseItsGlueHasNotWritten(t *testing.T) {
+	tests := map[string]string{
+		"a construct":   "@exists(y : Y) ($y < $k)",
+		"a conjunction": "$k > 0 ∧ $k < 9",
+	}
+	for name, guard := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := &core.Diagram{PostMode: core.PostModePredicate,
+				States: []string{"a"}, Vars: map[string][]string{}, Init: "a",
+				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "k"}}},
+					Guard: coretest.MustParse(t, guard)}},
+			}
+
+			// Execute
+			_, err := coreio.Write(d)
+
+			// Assert
+			if !errors.Is(err, clause.ErrNotWritten) {
+				t.Errorf("Write() error = %v, want %v", err, clause.ErrNotWritten)
+			}
+		})
 	}
 }
 
@@ -447,21 +473,15 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 		Channels: map[string][]types.Type{"c": {types.Named("X")}}, Types: map[string]types.Type{"n": types.Named("N")}}
 
 	// Execute
-	text, err := coreio.Write(d)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := step2test.Read("test.puml", strings.NewReader(text))
+	text := glued(t, d)
+	got, err := unglued(text)
 
 	// Assert
 	if err != nil {
-		t.Fatalf("step2test.Read(%q): %v", text, err)
-	}
-	if !strings.HasSuffix(text, "' CSDF-POST-MODE predicate\n@enduml\n") || !strings.Contains(text, "a --> a : c?x ; @inputs(Jobs | n | x)") {
-		t.Errorf("Write = %q, want the @inputs in the guard", text)
+		t.Fatalf("unglued(%q): %v", text, err)
 	}
 	if diff := cmp.Diff(d.Edges[0].Guard, got.Edges[0].Guard); diff != "" {
-		t.Errorf("step2test.Read(Write(d)) guard mismatch (-want +got):\n%s", diff)
+		t.Errorf("the guard read back (-want +got):\n%s", diff)
 	}
 }
 
