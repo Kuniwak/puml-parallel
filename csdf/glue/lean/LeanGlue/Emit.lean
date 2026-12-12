@@ -185,7 +185,7 @@ def edge (m : Model) (e : PyVal) : Emit String := do
     event := s!"csdf_event.Csdf_Event {lit} [{", ".intercalate values.toList}]"
   let guard ← clauses m sc (← list e "guard")
   let effect ← clauses m sc (← list e "post")
-  let body := binders.foldr (fun (b, values) body => s!"(∃ {b} ∈ {values}, {body})")
+  let body := binders.foldr (fun (b, typed) body => s!"(∃ {b} ∈ {typed}, {body})")
     (conj ([s!"e = {event}"] ++ guard ++ effect))
   return conj (pre ++ post ++ [body])
 
