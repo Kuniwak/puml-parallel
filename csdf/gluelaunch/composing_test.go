@@ -10,7 +10,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
@@ -68,7 +67,7 @@ func TestComposingRefusesAClauseOfADiagramRecordingNoLanguage(t *testing.T) {
 		source string
 		want   error
 	}{
-		"a clause, refused":        {source: "$n' == 0", want: rendering.ErrNoLanguage},
+		"a clause, refused":        {source: "$n' == 0", want: core.ErrClauseWithoutLanguage},
 		"no clause, read as it is": {source: ""},
 	}
 	for name, tt := range tests {

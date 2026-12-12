@@ -6,6 +6,7 @@ package core
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -860,6 +861,11 @@ func (d *Diagram) atsIn(c clause.And) error {
 	}
 	return nil
 }
+
+// ErrClauseWithoutLanguage refuses a clause of a diagram recording no language: every
+// diagram a glue reads records its glue's (docs/NO_BUILTIN_SYNTAX.md, The
+// language of a CSDF).
+var ErrClauseWithoutLanguage = errors.New("the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)")
 
 // clauses are every guard and post of d.
 func (d *Diagram) clauses() []clause.And {
