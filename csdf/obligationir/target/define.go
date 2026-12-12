@@ -14,7 +14,7 @@ import (
 // request, of each atom, function and type of the environment once; one
 // Define answers null for stays declared (docs/GLUE_CAPABILITIES.md,
 // Proving with atoms); and AskDefs once for the files of DEFS
-// (docs/GLUE_COMMANDS.md, Proof definitions). Both are required.
+// (docs/GLUE_PROTOCOL.md, Proof definitions). Both are required.
 type Ask struct {
 	Define  func(protocol.DefineRequest) (*string, error)
 	AskDefs func() (map[string]string, error)

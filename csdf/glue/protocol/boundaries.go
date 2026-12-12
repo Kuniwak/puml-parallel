@@ -9,7 +9,7 @@ import (
 )
 
 // Tree is the truth structure of a guard atom the boundaries request
-// answers (docs/GLUE_COMMANDS.md, Boundaries): exactly one of Or, And, Not
+// answers (docs/GLUE_PROTOCOL.md, Boundaries): exactly one of Or, And, Not
 // and Leaf is set.
 type Tree struct {
 	Or   []Tree `json:"or,omitempty"`

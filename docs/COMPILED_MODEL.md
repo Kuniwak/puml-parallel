@@ -9,7 +9,7 @@ in Revisions.
 Context
 -------
 
-docs/GLUE_COMMANDS.md, Emitted models, decides that a glue's `emit`
+docs/GLUE_PROTOCOL.md, Emitted models, decides that a glue's `emit`
 compiles the diagram's transitions, its input functions (`CSDF-INPUTS`
 today, found by name from the channel after S7′ of
 docs/NEXT_STATE_FUNCTIONS.md)
@@ -66,7 +66,7 @@ checks data checked of it, one JSON object (`csdf/bmc/bmcir`).
 ```
 
 Each part is read as its own format is: `diagram` as csdfir, `checks` as
-the checks data (docs/GLUE_COMMANDS.md, Checks data and checks code). The
+the checks data (docs/GLUE_PROTOCOL.md, Checks data and checks code). The
 checks data is no annotation of the csdfir, since a tool reading csdfir
 works alike without annotations, and the checks data means something.
 
@@ -190,7 +190,7 @@ Each part comes from a requirement:
 | `LabelledTransitions` | the transitioner, taking its sources so that an animation enters values freely and the differential test shares one model's with another |
 | `Values` | the value-space function, per `TYPES` |
 | `Schema` | the state and value type definitions |
-| `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_COMMANDS.md, step 7) |
+| `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_PROTOCOL.md, step 7) |
 | `Witness` | telling a sample's bound from a deadlock (Emitted models, beyond the sample) |
 | `Edges` | the witness search and `--stats`, by index; the source line of a finding |
 | `Removed` | the report of `csdfirbmcshrink -cone`'s pass (Emitted models, removed) |
@@ -198,7 +198,7 @@ Each part comes from a requirement:
 | `Identity` | resuming a dump only against its model |
 | `Symmetric` | `--symmetry`, of `csdfirbmcshrink -symmetry`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirbmcshrink -symmetry`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
 | `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
-| `Leaves` | the guard driver: the values of the leaves of the guard of an edge out of a state, taken or not, of the values its received fields are given: one `guardtree.Conjunct` per conjunct, of a status: `NotEvaluated` as after a false one, `Failed` with no value of its leaves as one reading what is missing fails the guard false, or `Evaluated` with a value per leaf of its truth structure as the Go glue answers `boundaries` (docs/GLUE_COMMANDS.md), nil of a leaf the guard does not evaluate as `\|\|` and `&&` short-circuit, any other shape refused; nil of a model giving none, which the guard driver refuses (#552) |
+| `Leaves` | the guard driver: the values of the leaves of the guard of an edge out of a state, taken or not, of the values its received fields are given: one `guardtree.Conjunct` per conjunct, of a status: `NotEvaluated` as after a false one, `Failed` with no value of its leaves as one reading what is missing fails the guard false, or `Evaluated` with a value per leaf of its truth structure as the Go glue answers `boundaries` (docs/GLUE_PROTOCOL.md), nil of a leaf the guard does not evaluate as `\|\|` and `&&` short-circuit, any other shape refused; nil of a model giving none, which the guard driver refuses (#552) |
 
 What a display shows of an edge, its label and its clauses, is not a
 part: the animation reads it of the diagram.
@@ -296,7 +296,7 @@ terms (`join`, `promote`, `create`, `remove`), functions of the glue's
 language over posts returning lists of states, arrive with S2′ and S6′
 of docs/NEXT_STATE_FUNCTIONS.md; until then, writing the transitions as
 code refuses an edge holding one, by its shape, as it refuses every edge
-of a shape not yet written (docs/GLUE_COMMANDS.md, Implementation order,
+of a shape not yet written (docs/GLUE_PROTOCOL.md, Implementation order,
 step 6).
 
 **Preconditions.** The hints of a next-state function,
@@ -368,7 +368,7 @@ $ csdfiremit -evaluator csdfglue-ja --aot go -o model printer.json checks.json
 
 **The file of the convention.** A glue never reads the file of its
 convention by itself; started with no argument it has no DEFS
-(docs/GLUE_COMMANDS.md, Definitions). `emit` does not run
+(docs/GLUE_PROTOCOL.md, Definitions). `emit` does not run
 DEFS: it carries DEFS and the data of the checks into the package, and
 the user runs DEFS by their own `go build` and by the model built, as
 one runs `make` in a checkout. Instead, when no DEFS is given for
@@ -772,7 +772,7 @@ excludes it, in either of two ways:
   computes it or unique to the model (The model), `Schema`, `Values` and
   `Inputs` (or `ErrUnbounded`, Differential test), and the rest.
 - **A driver of its own.** A driver written in Lean, OCaml, Haskell or
-  SML is a driver as any other (Drivers in docs/GLUE_COMMANDS.md): the
+  SML is a driver as any other (Drivers in docs/GLUE_PROTOCOL.md): the
   conformance suite holds of it. It provides:
   - the options of the bounded model checker, with the names, values and
     refusals csdf/bmc/cliflag gives them, exit 2 for one it does not take;
@@ -865,7 +865,7 @@ language's driver is refused by another's: its `Identity` names the glue.
 
 **Options on resumption.** An option changing the traversal, what states
 are met or in what order, must be as the dump records it: `--por` and
-`--symmetry` as step 7 of docs/GLUE_COMMANDS.md adds them.
+`--symmetry` as step 7 of docs/GLUE_PROTOCOL.md adds them.
 So must `--stats`, which changes no state met, but whose counts of the
 walk before the dump hold only what was asked then. A dump with another, or of another `Identity`, is refused with exit 2,
 naming which. Any other option may change: `--max-states` raised takes a
@@ -941,7 +941,7 @@ Open questions
 Revisions
 ---------
 
-docs/GLUE_COMMANDS.md:
+docs/GLUE_PROTOCOL.md:
 
 - :13-27, Context, the options naming a glue: csdfrepl's family takes
   `-model CMD` and csdfreplweb `-model-worker DIR`, the built model, in
@@ -1091,7 +1091,7 @@ Implementation order
    assembles the parts of `Model` of them and of the checks module, and
    gives the schema the control states, the variables and the channels
    with their types. A diagram of a shape not yet written is refused by
-   `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
+   `compile.ShapeError` (docs/GLUE_PROTOCOL.md, Emitted models):
    promotion and the independence of instances `csdfirbmcshrink -por` annotates
    (both until step 1.5b), `∃`, `any_value`, the
    builtins of maps and the terms of maps, records and functions of the

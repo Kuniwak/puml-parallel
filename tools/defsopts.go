@@ -7,7 +7,7 @@ import (
 	"io"
 )
 
-// DefsOptions are the options of a glue command (docs/GLUE_COMMANDS.md):
+// DefsOptions are the options of a glue command (docs/GLUE_PROTOCOL.md):
 // the common options, DEFS, the paths given, and whether it is asked to
 // print the name of the file of its convention.
 type DefsOptions struct {
@@ -41,7 +41,7 @@ func ParseDefsOptions(flags *flag.FlagSet, args []string) (*DefsOptions, error) 
 }
 
 // Convention is the name of the file of a glue's convention
-// (docs/GLUE_COMMANDS.md, Definitions), "" for a glue reading no
+// (docs/GLUE_PROTOCOL.md, Definitions), "" for a glue reading no
 // definitions. The glue does not read it: csdfiremit finds it by
 // --convention and names it to the glue as DEFS (docs/COMPILED_MODEL.md).
 type Convention string

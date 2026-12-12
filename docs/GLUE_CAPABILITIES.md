@@ -41,7 +41,7 @@ A glue declares the services it provides in the answer to hello:
 `language` is the clause language whose atoms the glue reads, spelled in
 lowercase: `"python"`, `"go"`, `"isabelle"`, `"lean"`; from the major
 release a word matching `[a-z0-9][a-z0-9-]*`, which names the glue's
-default command `csdfglue-LANG` (docs/GLUE_COMMANDS.md, Default glues).
+default command `csdfglue-LANG` (docs/GLUE_PROTOCOL.md, Default glues).
 `provides` absent means `["evaluation"]`. `markers` is the version of
 the marker spellings a glue providing `rendering` renders, and `reads`
 the versions it lifts, `markers` among them; both are required with
@@ -214,7 +214,7 @@ generated files and joins the key of the compile cache with them. The
 compiled checker tests each lift when it starts (Checking a lift), with the
 samples of the compiled checks module's TYPES. From the major release the
 Go glue is the command csdfglue-go, which answers these requests over the
-protocol, compiling and caching on its own (docs/GLUE_COMMANDS.md).
+protocol, compiling and caching on its own (docs/GLUE_PROTOCOL.md).
 
 
 Rendering constructs
@@ -315,9 +315,9 @@ in the prover's language; of a function with its call, the function of
 that name applied to `params`; and of a type with `null`. It answers
 `defs` with DEFS verbatim, a theory or module of its own under its base
 name, `{}` when it has none (none given,
-docs/GLUE_COMMANDS.md, Definitions); the skeleton imports
+docs/GLUE_PROTOCOL.md, Definitions); the skeleton imports
 it, and it imports the base theory of the value type and the builtins
-(docs/GLUE_COMMANDS.md, Proof definitions). csdfglue-isabelle answers no `lint`,
+(docs/GLUE_PROTOCOL.md, Proof definitions). csdfglue-isabelle answers no `lint`,
 though a marker it lifts has to parse as a term of Isabelle; csdfglue-lean answers `lint` by parsing an atom as a term of
 Lean under the syntax DEFS declares, not of the modules it imports,
 without elaborating it. To run none of the code of DEFS, it elaborates
@@ -410,5 +410,5 @@ in `supports`: an obligation tool given a proof glue asks it once before
 writing anything, and refuses a glue that answers it with an error, exit
 status 2. A proof glue answering `prelude` and not `defs` breaks, and a
 DEFS with no header is not a theory, so `defs` lands in the major
-release (docs/GLUE_COMMANDS.md, Proof definitions); the other requests
+release (docs/GLUE_PROTOCOL.md, Proof definitions); the other requests
 here land in minor releases.

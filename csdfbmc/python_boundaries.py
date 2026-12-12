@@ -1,5 +1,5 @@
 """The truth structure of a guard atom of csdfglue-python, for selecting
-tests (docs/GLUE_COMMANDS.md, Boundaries): or, and and not are the tree,
+tests (docs/GLUE_PROTOCOL.md, Boundaries): or, and and not are the tree,
 with a chained comparison the and of its pairs and a membership of
 literals the or of its equalities, any other expression a leaf. A leaf has points when it is an argument or
 compares one with a literal, the arguments it does not read null; it has

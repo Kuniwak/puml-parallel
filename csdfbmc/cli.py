@@ -52,7 +52,7 @@ _LANGUAGE = re.compile(r"[a-z0-9][a-z0-9-]*")
 def evaluators(words: list[str]) -> dict[str, str]:
     """The command lines --evaluator gives, by language, each word LANG=CMD:
     a word with no language, a language not of the grammar and a language
-    given twice are refused (docs/GLUE_COMMANDS.md, Naming a glue)."""
+    given twice are refused (docs/GLUE_PROTOCOL.md, Naming a glue)."""
     given: dict[str, str] = {}
     for word in words:
         language, sep, line = word.partition("=")

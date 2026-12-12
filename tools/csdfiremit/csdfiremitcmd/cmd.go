@@ -1,4 +1,4 @@
-// Package csdfiremitcmd is the command csdfiremit (docs/GLUE_COMMANDS.md,
+// Package csdfiremitcmd is the command csdfiremit (docs/GLUE_PROTOCOL.md,
 // Emitted models): it asks the glue of a diagram's language for the files
 // of the diagram's model and writes them under a directory.
 package csdfiremitcmd

@@ -35,7 +35,7 @@ type EmitInputs struct {
 const ModelFile = modelPackageDir + "/csdf_model.go"
 
 // Emit is the files of the model of in, by their slash-separated paths
-// (docs/GLUE_COMMANDS.md, Emitted models): a module of its own, csdfgo,
+// (docs/GLUE_PROTOCOL.md, Emitted models): a module of its own, csdfgo,
 // whose package csdfmodel is the model, its transitions, its checks data
 // and its types written as code and its definitions, and whose main
 // program explores it by the Go driver, with the checker's sources under

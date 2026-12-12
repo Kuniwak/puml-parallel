@@ -15,7 +15,7 @@ type Definition struct {
 	Text   string
 }
 
-// Supplied is what a proof glue supplies a skeleton (docs/GLUE_COMMANDS.md,
+// Supplied is what a proof glue supplies a skeleton (docs/GLUE_PROTOCOL.md,
 // Proof definitions): Imports, the names of the theories, or modules, of
 // its DEFS, which the obligation imports after the base theory, in order;
 // and Definitions, written in place of the declarations of the constants

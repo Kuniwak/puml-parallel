@@ -1,5 +1,5 @@
 // Package csdfgluegocmd is the command csdfglue-go, the glue of atoms
-// written in Go (csdf/glue/golang, docs/GLUE_COMMANDS.md).
+// written in Go (csdf/glue/golang, docs/GLUE_PROTOCOL.md).
 package csdfgluegocmd
 
 import (
