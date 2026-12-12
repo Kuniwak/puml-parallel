@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/guard"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
@@ -76,7 +77,7 @@ func Search(ctx context.Context, m model.Model, maxStates, jobs int) (*Witnesses
 	x := &search{ctx: ctx, m: m, max: maxStates, jobs: jobs, edges: edges,
 		found: Witnesses{Edges: make([]*tracechk.Trace, len(edges)), Ends: map[string]tracechk.Trace{}, Guards: map[GuardItem]*tracechk.Trace{}}}
 	if m.Leaves() != nil {
-		x.found.GuardItems = guardItems(edges)
+		x.found.GuardItems = guard.Items(edges)
 	}
 	initial, err := m.Initial(ctx)
 	if err != nil {
@@ -336,7 +337,7 @@ func (x *search) trace(hops []hop) tracechk.Trace {
 // Write writes w under dir, a trace JSON each (tracechk.WriteJSON):
 // start.json, the empty trace, edge-I.json for the edge I, end-S.json for
 // the end at S and guard-E-C-P-V.json for each guard item
-// (GuardItem.file); it lists their paths on stdout as a trace list TSV
+// (fileOf); it lists their paths on stdout as a trace list TSV
 // (tracechk.WriteTraceListTSV).
 func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	type file struct {
@@ -354,7 +355,7 @@ func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	}
 	for _, g := range w.GuardItems {
 		if t := w.Guards[g]; t != nil {
-			files = append(files, file{g.file(), *t})
+			files = append(files, file{fileOf(g), *t})
 		}
 	}
 	tw := tracedir.NewWriter(dir, stdout)

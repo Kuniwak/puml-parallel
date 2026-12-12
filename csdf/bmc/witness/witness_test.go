@@ -268,7 +268,7 @@ func TestSearchGivesAWitnessOfAGuardItemAfterτTheEventThatFollows(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, item := range []GuardItem{{0, 0, "leaf", true}, {2, 0, "leaf", false}} {
+	for _, item := range []GuardItem{{Edge: 0, Conjunct: 0, Leaf: "leaf", Value: true}, {Edge: 2, Conjunct: 0, Leaf: "leaf", Value: false}} {
 		if got := w.Guards[item]; got == nil || !cmp.Equal(got.Events, []string{"a"}) {
 			t.Errorf("the witness of %v = %v, want a", item, got)
 		}
