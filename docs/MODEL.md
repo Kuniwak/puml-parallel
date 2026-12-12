@@ -267,7 +267,7 @@ its answer repeats:
 {"id": N, "op": "values", "type": T}           -> {"id": N, "values": [VALUE, ...]}
 {"id": N, "op": "broken", "state": STATE}      -> {"id": N, "invariants": [NAME, ...]}
 {"id": N, "op": "witness", "state": STATE}     -> {"id": N, "witness": TEXT}
-{"id": N, "op": "cancel", "of": M}             -> M answers {"id": M, "error": "cancelled"}
+{"id": N, "op": "cancel", "of": M}             -> M answers {"id": M, "error": "cancelled", "code": "cancelled"}
 ```
 
 Values, states and labelled transitions are encoded as Values, states
@@ -285,7 +285,7 @@ A request that fails is answered
 ```
 {"id": N, "error": MESSAGE}
 {"id": N, "error": MESSAGE, "code": "unbounded"}
-{"id": N, "error": "cancelled"}
+{"id": N, "error": "cancelled", "code": "cancelled"}
 {"id": N, "error": MESSAGE, "code": "precondition", "edge": INDEX, "hint": HINT, "key": KEY, "state": STATE}
 ```
 
