@@ -32,6 +32,8 @@ func counter(prover proofmodel.Prover, post clause.Formula) *core.Diagram {
 var (
 	dec     = clause.Atom{Parts: []clause.Part{clause.Text("Dec "), clause.Hole{Term: clause.Free{Name: "n"}}, clause.Text(" "), clause.Hole{Term: clause.Free{Name: "n", Primed: true}}}}
 	counted = &checks.Data{Types: map[string]string{"Count": "CountValues"}}
+	// allowedAtom reads n by the function Allowed $_0 of the environment.
+	allowedAtom = clause.Atom{Parts: []clause.Part{clause.Text("Allowed "), clause.Hole{Term: clause.Free{Name: "n", Primed: true}}}}
 )
 
 func TestEmitWritesTheModelBesideTheBaseLibrary(t *testing.T) {

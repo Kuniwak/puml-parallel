@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -77,6 +78,17 @@ type spelling struct {
 	and     string
 	or      string
 	falsity string
+	// ref is the definition name of the model theory theory applied to
+	// the functions of the environment env, as an obligation reads it.
+	ref func(theory, name string, env []string) string
+	// obligation is the text of the theory ObligationTheory of the
+	// theorems over the model theories theories, the functions of the
+	// environment of the types env.
+	obligation func(theories, env []string, theorems []theorem) string
+	// build is the name and the text of the file building the obligation
+	// with the base library, DEFS, the theories defs, and the model
+	// theories theories.
+	build func(defs, theories []string) (string, string)
 }
 
 // spellings are the spellings of the provers of a proof glue.
@@ -119,6 +131,21 @@ var isabelleSpelling = spelling{
 	and:     " \\<and> ",
 	or:      " \\<or> ",
 	falsity: "False",
+	ref: func(_, name string, _ []string) string {
+		return name
+	},
+	obligation: func(theories, _ []string, theorems []theorem) string {
+		var b strings.Builder
+		b.WriteString("theory " + ObligationTheory + "\n  imports " + strings.Join(theories, " ") + "\nbegin\n\ncontext csdf_diagram\nbegin\n\n")
+		for _, t := range theorems {
+			b.WriteString("theorem " + t.name + ": \"" + strings.Join(append([]string{t.predicate}, t.args...), " ") + "\"\n  oops\n\n")
+		}
+		b.WriteString("end\n\nend\n")
+		return b.String()
+	},
+	build: func(_, _ []string) (string, string) {
+		return "ROOT", isabelle.Root(ObligationTheory, "HOL", ObligationTheory)
+	},
 }
 
 var leanSpelling = spelling{
@@ -157,6 +184,34 @@ var leanSpelling = spelling{
 	and:     " ∧ ",
 	or:      " ∨ ",
 	falsity: "False",
+	ref: func(theory, name string, env []string) string {
+		if len(env) == 0 {
+			return theory + "." + name
+		}
+		return "(" + strings.Join(append([]string{theory + "." + name}, env...), " ") + ")"
+	},
+	obligation: func(theories, env []string, theorems []theorem) string {
+		var b strings.Builder
+		for _, m := range theories {
+			b.WriteString("import " + m + "\n")
+		}
+		b.WriteString("\nset_option linter.style.nameCheck false\n\nnamespace " + ObligationTheory + "\n\n")
+		for k, t := range env {
+			b.WriteString("variable (" + envName(k) + " : " + t + ")\n")
+		}
+		if len(env) > 0 {
+			b.WriteString("\n")
+		}
+		for _, t := range theorems {
+			b.WriteString("theorem " + t.name + " : " + strings.Join(append([]string{t.predicate}, t.args...), " ") + " := by\n  sorry\n\n")
+		}
+		b.WriteString("end " + ObligationTheory + "\n")
+		return b.String()
+	},
+	build: func(defs, theories []string) (string, string) {
+		roots := append(append(append([]string{LeanValueModule, "CsdfModel"}, defs...), theories...), ObligationTheory)
+		return "lakefile.toml", Lakefile(roots, false)
+	},
 }
 
 // envName is the name of the k-th function of the environment, in the
