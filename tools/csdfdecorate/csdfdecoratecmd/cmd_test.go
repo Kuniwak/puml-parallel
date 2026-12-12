@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 const diagram = `@startuml
@@ -72,6 +73,7 @@ on --> off : PAUSE
 `
 
 const member = `@startuml MEMBER
+' CSDF-LANGUAGE ja 2
 state "none" as memNone
 state "active" as memActive
 memActive : n ; Nat
@@ -91,7 +93,7 @@ func promotedFile(t *testing.T) string {
 func TestMainDecoratesTheEdgesAPromotedDiagramWritesItself(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 
 	// Execute
 	exitStatus := cmdFunc([]string{"-lang", "ja", promotedFile(t)}, spy.New(t.Context()))
@@ -115,7 +117,7 @@ func TestMainDecoratesTheEdgesAPromotedDiagramWritesItself(t *testing.T) {
 func TestMainWritesTheLocalDiagramsAPromotedDiagramIncludesDecoratedUnderIncludes(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	dir := t.TempDir()
 
 	// Execute

@@ -515,7 +515,7 @@ func TestNewMainFuncRefusesADiagramRecordingNoLanguage(t *testing.T) {
 	if exitStatus != 2 {
 		t.Errorf("want 2, got %d", exitStatus)
 	}
-	want := "-: the diagram records no language: record it by csdflint -rewrite -evaluator LANG=CMD"
+	want := "line 4, the post: \"$n' is 0\": the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD"
 	if !strings.Contains(spy.Stderr.String(), want) {
 		t.Errorf("want %q said, got %q", want, spy.Stderr.String())
 	}

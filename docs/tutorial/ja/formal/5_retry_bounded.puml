@@ -1,4 +1,5 @@
 @startuml 再送を 3 回までにしたクライアント
+' CSDF-LANGUAGE python 2
 ' diagrams/5_retry_bounded.puml の節を Python で書いたもの（formal twin）。
 '
 state "待機中" as idle

@@ -1,4 +1,5 @@
 @startuml 最大値のあるカウンター
+' CSDF-LANGUAGE ja 2
 ' 2_counter.puml に、カウント数が 10 に達したらカウントを拒否するガードを
 ' 足したもの。
 state "カウント中" as s

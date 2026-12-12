@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1676.38" height="740.62" viewBox="0 0 1676.38 740.62" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
-<g class="cluster" id="ent0001" data-qualified-name="running" data-source-line="7">
+<g class="cluster" id="ent0001" data-qualified-name="running" data-source-line="8">
 <rect x="12" y="66" width="1188.74" height="662.62" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
 <text x="585.37" y="86" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>稼働中</tspan></text>
 <line x1="12" y1="96.2" x2="1200.74" y2="96.2" fill="none" stroke="#181818" stroke-width="0.5"/>
@@ -8,13 +8,13 @@
 <text x="22" y="129.8" font-size="12" textLength="33.34" lengthAdjust="spacing" xml:space="preserve"><tspan>cycles</tspan></text>
 <text x="64.01" y="129.8" font-size="12" textLength="81.62" lengthAdjust="spacing" xml:space="preserve"><tspan> : Date ⇸ Cycle</tspan></text>
 </g>
-<g class="cluster" id="ent0002" data-qualified-name="running.runningReceipts" data-source-line="11">
+<g class="cluster" id="ent0002" data-qualified-name="running.runningReceipts" data-source-line="12">
 <rect x="26" y="176.51" width="522.01" height="450.1" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
 <text x="260.72" y="193.51" font-size="11" textLength="52.58" lengthAdjust="spacing" xml:space="preserve"><tspan font-style="italic">«promote»</tspan></text>
 <text x="162.37" y="210.81" font-size="14" textLength="249.27" lengthAdjust="spacing" xml:space="preserve"><tspan>receipts : (入荷ID : ReceiptId) ⇸ Receipt</tspan></text>
 <line x1="26" y1="221.01" x2="548.01" y2="221.01" fill="none" stroke="#181818" stroke-width="0.5"/>
 </g>
-<g class="cluster" id="ent0006" data-qualified-name="running.runningCycles" data-source-line="14">
+<g class="cluster" id="ent0006" data-qualified-name="running.runningCycles" data-source-line="15">
 <rect x="566.01" y="153.4" width="620.73" height="496.32" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
 <text x="850.09" y="170.4" font-size="11" textLength="52.58" lengthAdjust="spacing" xml:space="preserve"><tspan font-style="italic">«promote»</tspan></text>
 <text x="777.82" y="187.7" font-size="14" textLength="197.12" lengthAdjust="spacing" xml:space="preserve"><tspan>cycles : (基準日 : Date) ⇸ Cycle</tspan></text>
@@ -65,7 +65,7 @@
 <g class="start_entity" id="ent0012" data-qualified-name="running.runningCycles..start.runningCycles">
 <ellipse cx="845.67" cy="220.9" rx="9" ry="9" fill="#181818"/>
 </g>
-<g class="link" id="lnk0001" data-entity-1="ent0010" data-entity-2="ent0001" data-source-line="19">
+<g class="link" id="lnk0001" data-entity-1="ent0010" data-entity-2="ent0001" data-source-line="20">
 <path d="M606.37 30L606.37 57" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="606.37,66 602.87,57 609.87,57" fill="#181818" stroke="#181818" stroke-width="1"/>
 </g>
@@ -112,18 +112,18 @@
 <polygon points="868.67,296.1 872.17,305.1 865.17,305.1" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="946.72" y="441.56" font-size="13" textLength="54.17" lengthAdjust="spacing" xml:space="preserve"><tspan>REPORT</tspan></text>
 </g>
-<g class="note" id="note0001" data-source-line="21">
+<g class="note" id="note0001" data-source-line="22">
 <polygon points="1216.74,12 1481.55,12 1489.55,20 1489.55,40.9 1216.74,40.9" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
 <path d="M1481.55 12L1481.55 20L1489.55 20" fill="none" stroke="#181818" stroke-width="0.5"/>
 <text x="1222.74" y="31" font-size="13" textLength="252.81" lengthAdjust="spacing" xml:space="preserve"><tspan>sync LOG : receipts(入荷ID), cycles(基準日)</tspan></text>
 </g>
-<g class="note" id="note0002" data-qualified-name="running" data-source-line="25">
+<g class="note" id="note0002" data-qualified-name="running" data-source-line="26">
 <polygon points="91.72,685.72 474.29,685.72 482.29,693.72 482.29,714.62 91.72,714.62" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
 <path d="M474.29 685.72L474.29 693.72L482.29 693.72" fill="none" stroke="#181818" stroke-width="0.5"/>
 <text x="97.72" y="704.72" font-size="13" textLength="370.57" lengthAdjust="spacing" xml:space="preserve"><tspan>constrain RECEIVE?入荷ID?数量 ; $数量 は箱入数の倍数である</tspan></text>
 <line x1="287.01" y1="685.72" x2="287.01" y2="626.61" fill="none" stroke="#181818" stroke-width="0.5" stroke-dasharray="4 3"/>
 </g>
-<g class="note" id="note0003" data-source-line="29">
+<g class="note" id="note0003" data-source-line="30">
 <polygon points="1216.74,56.9 1656.38,56.9 1664.38,64.9 1664.38,85.8 1216.74,85.8" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
 <path d="M1656.38 56.9L1656.38 64.9L1664.38 64.9" fill="none" stroke="#181818" stroke-width="0.5"/>
 <text x="1222.74" y="75.9" font-size="13" textLength="427.63" lengthAdjust="spacing" xml:space="preserve"><tspan>constrain LOG?入荷ID?基準日?数量 ; $基準日 は $入荷ID の入荷日である</tspan></text>

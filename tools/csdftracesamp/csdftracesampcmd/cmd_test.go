@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -66,7 +67,7 @@ func TestNewMainFuncWritesASampleATraceJSON(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "new", "out")
 
 			// Execute
-			exit, spy := cli.RunSpied(t.Context(), command(), nil, "", append([]string{"-o", out}, tc.Args...)...)
+			exit, spy := cli.RunSpied(t.Context(), command(), glueEnv, "", append([]string{"-o", out}, tc.Args...)...)
 
 			// Assert
 			if exit != 0 {
@@ -87,7 +88,7 @@ func TestNewMainFuncRefusesADirectoryNotEmpty(t *testing.T) {
 	}
 
 	// Execute
-	exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-o", out, filepath.Join("testdata", "a.puml"))
+	exit, spy := cli.RunSpied(t.Context(), command(), glueEnv, "", "-o", out, filepath.Join("testdata", "a.puml"))
 
 	// Assert
 	if exit != 1 || !strings.Contains(spy.Stderr.String(), "not empty") {
@@ -97,7 +98,7 @@ func TestNewMainFuncRefusesADirectoryNotEmpty(t *testing.T) {
 
 func TestNewMainFuncSaysTheSeedItDraws(t *testing.T) {
 	// Execute
-	exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-o", t.TempDir(), "-strategy", "random", filepath.Join("testdata", "a.puml"))
+	exit, spy := cli.RunSpied(t.Context(), command(), glueEnv, "", "-o", t.TempDir(), "-strategy", "random", filepath.Join("testdata", "a.puml"))
 
 	// Assert
 	if exit != 0 || spy.Stderr.String() != "seed: 42\n" {
@@ -108,7 +109,7 @@ func TestNewMainFuncSaysTheSeedItDraws(t *testing.T) {
 func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
 	// Setup
 	out := t.TempDir()
-	spy := cli.SpyProcInout()
+	spy := gluetest.Spy(glueEnv)
 	inout := spy.New(t.Context())
 	inout.Stdout = cli.StubStdout(&cli.ClosedAfter{N: 2})
 
@@ -127,8 +128,8 @@ func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
 func TestNewMainFuncWritesWhatCsdftracechkReads(t *testing.T) {
 	// Setup
 	puml := filepath.Join("testdata", "a.puml")
-	_, samp := cli.RunSpied(t.Context(), command(), nil, "", "-o", filepath.Join(t.TempDir(), "t"), "-depth", "4", puml)
-	chk := cli.SpyProcInout()
+	_, samp := cli.RunSpied(t.Context(), command(), glueEnv, "", "-o", filepath.Join(t.TempDir(), "t"), "-depth", "4", puml)
+	chk := gluetest.Spy(glueEnv)
 	chk.Stdin = strings.NewReader(samp.Stdout.String())
 
 	// Execute
@@ -142,7 +143,7 @@ func TestNewMainFuncWritesWhatCsdftracechkReads(t *testing.T) {
 
 func TestNewMainFuncVersion(t *testing.T) {
 	// Execute
-	exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-v")
+	exit, spy := cli.RunSpied(t.Context(), command(), glueEnv, "", "-v")
 
 	// Assert
 	if exit != 0 {

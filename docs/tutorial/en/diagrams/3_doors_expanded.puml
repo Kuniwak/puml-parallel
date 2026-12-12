@@ -1,4 +1,5 @@
 @startuml Doors, expanded
+' CSDF-LANGUAGE en 2
 ' 3_doors.puml expanded by csdfpromote; formal/3_doors_expanded.puml is it with its clauses in Python.
 state "Running" as running {
   running : users ; UserId ⇸ User
@@ -10,9 +11,9 @@ state "Running" as running {
   }
 }
 [*] --> running : $users' is empty
-running --> running : CLOSE?userId ; the door of $userId in $users is open ; $users' is $users but for $userId ∧ the door of $userId in $users' is closed
-running --> running : JOIN?userId ; $userId is not in $users ; $users' is $users but for $userId ∧ the door of $userId in $users' is closed
-running --> running : OPEN?userId ; the door of $userId in $users is closed ; $users' is $users but for $userId ∧ the door of $userId in $users' is open
+running --> running : CLOSE?userId ; the door of $userId in $users is open ; [|$users' is $users but for $userId|] and [|the door of $userId in $users' is closed|]
+running --> running : JOIN?userId ; $userId is not in $users ; [|$users' is $users but for $userId|] and [|the door of $userId in $users' is closed|]
+running --> running : OPEN?userId ; the door of $userId in $users is closed ; [|$users' is $users but for $userId|] and [|the door of $userId in $users' is open|]
 note as channels
   channel CLOSE : UserId
   channel JOIN : UserId

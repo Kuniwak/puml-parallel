@@ -1,4 +1,5 @@
 @startuml Client retrying 3 times at most
+' CSDF-LANGUAGE en 2
 ' 5_retry_forever.puml with at most 3 retries. The retries left keep
 ' going down, so tau alone cannot go on forever.
 state "Idle" as idle
