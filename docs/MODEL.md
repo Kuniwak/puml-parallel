@@ -53,7 +53,7 @@ edges, not events; the rule below gives the events they denote.
 | `c` | the channel `c`, carrying no value |
 | `c.L` | `c` carrying the value of `L`, a literal of the glue's language |
 | `c?x` | `c` receiving a value into `x`, a free name whose domain is `inputs(s, c)` |
-| `c!n` | `c` sending the value of `n`, a bound name: a constant of the DEFS, `$x` (the variable `x` before the step), `$x'` (the variable `x` after it), or the `x` received by `c?x` |
+| `c!n` | `c` sending the value of `n`, a bound name: a constant of the DEFS, `$x` (the variable `x` before the step), or `$x'` (the variable `x` after it) |
 
 An event carries at most one value. An edge does not both send and
 receive, and does not leave its value out.
@@ -72,6 +72,10 @@ Let `e` be an edge out of the control state of `s`, `G` its guard and
   `v`, `G(s)` and `R(s, s')`;
 - `c!n`: `s −e,c.v→ s'` iff `G(s)`, `R(s, s')` and `v` is the value of
   `n` in `s`, in `s'` or in DEFS, as `n` names.
+
+A guard or a post reads the variables before the step (`$x`), those
+after it (`$x'`, a post only), the constants of the DEFS, and, on an
+edge `c?x`, the received value `x`.
 
 For an end edge `i` out of the control state of `s` with guard `G`,
 `s ↓ i` iff `G(s)`. τ steps come only from edges with no event; ✓ᵢ comes
@@ -151,10 +155,9 @@ oracle(prompt, schema) → answer
 
 The prompt is the clause's text with the values of its holes. The
 schema is `{"type": "boolean"}` of a guard, and of a post the object of
-the variables it writes, by their types. An answer the schema does not
-admit is an error of the call. The key of a question is the canonical
-JSON (RFC 8785) of the array `[prompt, schema]` in UTF-8, the same bytes
-in every binding. Who builds the oracle and how it reaches a language
+the variables it writes, by their types. The key of a question is the
+canonical JSON (RFC 8785) of the array `[prompt, schema]` in UTF-8, the
+same bytes in every binding. Who builds the oracle and how it reaches a language
 model is the business of the driver or entry point providing it.
 
 
