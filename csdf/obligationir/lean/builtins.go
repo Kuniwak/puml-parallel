@@ -1,7 +1,6 @@
 package lean
 
 import (
-	_ "embed"
 	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"io"
@@ -9,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/proofmodel"
 )
 
 // nameCheckOff silences Mathlib's naming linter: every name is mangled
@@ -18,22 +18,11 @@ const nameCheckOff = "set_option linter.style.nameCheck false"
 // BaseModule is the name of the base module (docs/GLUE_COMMANDS.md, Proof
 // definitions): the value type, what a map is and the builtins every
 // obligation defines, which DEFS and the obligation import.
-const BaseModule = "CsdfValue"
+const BaseModule = proofmodel.LeanValueModule
 
-// baseText is the base module, CsdfValue.lean: the modules of Mathlib the
-// model of the builtins rests on, each the narrowest that defines what it
-// uses; Val, the type of every value, as the Isabelle back end declares it
-// (isabelle.ValPrelude), a float as pure data in its canonical form,
-// inhabited so that a function into Val may be declared opaque; and what a
-// map is, a list of its entries of distinct keys sorted in a linear order
-// of every value, with csdf_map_ext, that two maps holding the same entries
-// are one. The Lean glue reads the file too (csdf/glue/lean).
-//
-//go:embed CsdfValue.lean
-var baseText string
-
-// Base is the text of the base module, the same for every diagram.
-func Base() string { return baseText }
+// Base is the text of the base module, the same for every diagram
+// (proofmodel.LeanValue).
+func Base() string { return proofmodel.LeanValue() }
 
 // Imports are the imports of an obligation importing first, then the base
 // module, then imports (Supplied.Imports).

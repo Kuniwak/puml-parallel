@@ -16,7 +16,7 @@ input_file constructsJson where
   text := true
 
 input_file valueLean where
-  path := "../../obligationir/lean/CsdfValue.lean"
+  path := "../../proofmodel/CsdfValue.lean"
   text := true
 
 input_file modelLean where

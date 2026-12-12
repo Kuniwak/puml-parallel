@@ -6,7 +6,7 @@
 // (testdata/conformance), hello too but for lint in its supports; emit
 // alike, the model of a diagram (docs/PROOF_MODEL.md) beside the base
 // library it imports, CsdfValue.lean and CsdfModel.lean, read from
-// csdf/obligationir/lean and csdf/proofmodel (testdata/emit); lift
+// csdf/proofmodel (testdata/emit); lift
 // with the atoms cut by Lean's own lexer, as the reference glue but for the
 // words of an error and the spellings Lean reads otherwise (testdata/lift);
 // and lint,

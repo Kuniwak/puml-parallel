@@ -10,7 +10,6 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
 )
 
 //go:embed Csdf_Model.thy
@@ -18,6 +17,25 @@ var isabelleText string
 
 //go:embed CsdfModel.lean
 var leanText string
+
+// LeanValueModule is the name of the Lean base module of values, which
+// DEFS, the model and the obligations import.
+const LeanValueModule = "CsdfValue"
+
+// leanValueText is the Lean base module of values, CsdfValue.lean: the
+// modules of Mathlib the model of the builtins rests on, each the narrowest
+// that defines what it uses; Val, the type of every value, a float as pure
+// data in its canonical form, inhabited so that a function into Val may be
+// declared opaque; and what a map is, a list of its entries of distinct
+// keys sorted in a linear order of every value, with csdf_map_ext, that two
+// maps holding the same entries are one. The Lean glue reads the file too
+// (csdf/glue/lean).
+//
+//go:embed CsdfValue.lean
+var leanValueText string
+
+// LeanValue is the text of the Lean base module of values.
+func LeanValue() string { return leanValueText }
 
 // Library is the base library of prover by file name: the base theory of
 // values it imports, and the theory of the model. A prover of no proof
@@ -27,7 +45,7 @@ func Library(prover string) (map[string]string, error) {
 	case "isabelle":
 		return map[string]string{isabelle.BaseTheory + ".thy": isabelle.Base(), "Csdf_Model.thy": isabelleText}, nil
 	case "lean":
-		return map[string]string{lean.BaseModule + ".lean": lean.Base(), "CsdfModel.lean": leanText}, nil
+		return map[string]string{LeanValueModule + ".lean": leanValueText, "CsdfModel.lean": leanText}, nil
 	}
 	return nil, fmt.Errorf("proofmodel.Library: no proof glue of %q", prover)
 }
