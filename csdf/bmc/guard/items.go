@@ -48,3 +48,68 @@ func Determined(trees []guardtree.Tree, l Leaves) ([]Item, error) {
 	}
 	return out, nil
 }
+
+// Judge are the guard items of edges, in the order of Items, that every
+// run of runs not going on past the trace's end covers (all), and those
+// some run covers but not all of them do (some), a run past the end
+// counting toward some alone. A step covers the items its taken edge's
+// leaves determine, a leaf true or false, and those a leaf false
+// determines of the edges out of its state, taken or not (#552, option
+// A).
+func Judge(edges []model.Edge, runs []Run) (all, some []Item, err error) {
+	ended, covered := 0, map[Item]int{}
+	for _, r := range runs {
+		items, err := runItems(edges, r)
+		if err != nil {
+			return nil, nil, fmt.Errorf("guard.Judge: %w", err)
+		}
+		for g := range items {
+			if !r.AfterEnd {
+				covered[g]++
+			} else if _, ok := covered[g]; !ok {
+				covered[g] = 0
+			}
+		}
+		if !r.AfterEnd {
+			ended++
+		}
+	}
+	for _, g := range Items(edges) {
+		n, ok := covered[g]
+		switch {
+		case !ok:
+		case n == ended:
+			all = append(all, g)
+		default:
+			some = append(some, g)
+		}
+	}
+	return all, some, nil
+}
+
+// runItems are the guard items the steps of r cover.
+func runItems(edges []model.Edge, r Run) (map[Item]bool, error) {
+	out := map[Item]bool{}
+	add := func(l Leaves, falseOnly bool) error {
+		items, err := Determined(edges[l.Edge].Guard, l)
+		for _, g := range items {
+			if !falseOnly || !g.Value {
+				out[g] = true
+			}
+		}
+		return err
+	}
+	for _, s := range r.Steps {
+		if s.Taken != nil {
+			if err := add(*s.Taken, false); err != nil {
+				return nil, err
+			}
+		}
+		for _, l := range s.Out {
+			if err := add(l, true); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return out, nil
+}
