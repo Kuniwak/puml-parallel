@@ -21,11 +21,10 @@ Services
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
 | `proof` | `define`, `defs` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
 | `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
-| `emit` | `emit`, with `--aot LANG` of a glue of natural language (docs/COMPILED_MODEL.md) | Go, Python; Japanese and English |
+| `emit` | `emit`, with `--aot LANG` of a glue of natural language (docs/GLUE_PROTOCOL.md, Emitted models) | Go, Python; Japanese and English |
 
 Transitional: `evaluation` is removed once Python's `emit` is compiled,
-as then no tool asks a glue to evaluate (docs/COMPILED_MODEL.md,
-Differential test). The glues of natural language evaluate no request,
+as then no tool asks a glue to evaluate (docs/drivers/difftest.md). The glues of natural language evaluate no request,
 but give a model through `emit`.
 
 A glue declares the services it provides in the answer to hello:
@@ -319,16 +318,14 @@ DEFS: the prover does when it reads the skeleton.
 
 ### Differential test
 
-Transitional: docs/COMPILED_MODEL.md (Differential test) replaces the
-comparison below, of a guard, a post, a function and a type by `guard`,
-`post`, `apply` and TYPES of an evaluation glue against `value` and
-`#eval`, by comparing two models: the program model a glue of a
-programming language emits and the proof model the prover exports,
+Transitional: the differential test of two models
+(docs/drivers/difftest.md) replaces the comparison below, of a guard, a
+post, a function and a type by `guard`, `post`, `apply` and TYPES of an
+evaluation glue against `value` and `#eval`: the program model a glue of
+a programming language emits and the proof model the prover exports are
 compared state by state. The mapping of values onto `val` below is kept;
 a set, an instance and a map of keys other than strings, which have no
-constructor of `val`, are refused. The test is `cmd/difftest` of the
-program model's module, `--proof CMD` the command line of the proof
-model answering the model protocol, with `--max-states` and `--jobs`.
+constructor of `val`, are refused.
 
 A proof glue's definitions are tested against an evaluation glue on
 sample values. The test takes two diagrams equal but for their clauses,

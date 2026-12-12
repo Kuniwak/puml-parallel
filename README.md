@@ -2423,7 +2423,7 @@ at in the REPL; an instance is written `{"at": STATE, "fields": {…}}`. The
 exit status is 1 when something was found, 2 when the inputs could not be
 read.
 
-From the major release (docs/COMPILED_MODEL.md, Drivers) the REPL family
+From the major release (docs/drivers/animation.md) the REPL family
 asks the animation driver of the emitted model, which `-model CMD`
 names, in place of `csdfirbmc next`; the Go form `csdfirbmc go ... next`
 goes with `csdfirbmc go`.
@@ -2775,7 +2775,7 @@ pickle, which runs code as it is read: take up only those you wrote.
 
 The emitted model's driver writes a dump in MessagePack, which runs no
 code when read and is the same in every language
-(docs/COMPILED_MODEL.md, Dumps and resumption); csdfirbmc's checkpoint
+(docs/drivers/bmc.md, Dumps and resumption); csdfirbmc's checkpoint
 becomes that dump when Python's `emit` is compiled.
 
 SIGINT (^C) or SIGTERM stops a walk, breadth-first or random, in the
@@ -2901,8 +2901,8 @@ The environment is csdfirbmc's: the checks give every function of it, so
 the prompt suggests what csdfirbmc walks with the same checks, and a replay
 walks the environment its report was made in.
 
-From the major release (docs/COMPILED_MODEL.md, Drivers) csdfrepl starts
-the built model `-model CMD` names, in place of `-checks` reaching
+From the major release (docs/drivers/animation.md) csdfrepl starts
+the built animation `-model CMD` names, in place of `-checks` reaching
 `csdfirbmc next`.
 
 ```console
@@ -2984,8 +2984,8 @@ must be a Python module: `-evaluator` is refused, for a browser starts no
 command. Without the network, the page says it cannot suggest and takes typed
 values.
 
-From the major release (docs/COMPILED_MODEL.md, Drivers) the page runs
-the built model's worker that `-model-worker DIR` names, in place of
+From the major release (docs/drivers/animation.md) the page runs
+the built animation's worker that `-model-worker DIR` names, in place of
 `csdfirbmc next` in Pyodide; `-pyodide` is removed
 (docs/GLUE_PROTOCOL.md, Migration).
 

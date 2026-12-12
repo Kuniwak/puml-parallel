@@ -15,9 +15,8 @@ Context
 
 A diagram's meaning is written three times today:
 
-- the compiled model (docs/COMPILED_MODEL.md), whose state is
-  csdf/bmc/model `State`: the control state, the values of the
-  variables and the ghosts;
+- the compiled model (docs/MODEL.md), whose state is the control
+  state, the values of the variables and the ghosts;
 - csdf/obligationir's per-diagram datatype, one constructor per control
   state carrying its variables (`st` in `Livelock_Obligation.thy`), with
   `init`, `step`, an inductive `reachable` and `tau_step`;
@@ -76,7 +75,8 @@ Each proof glue carries a fixed base library, the same for every
 diagram. It defines:
 
 - one generic **state**, of the control state, the values of the
-  variables and the ghosts, as `model.State` lays it out, and one
+  variables and the ghosts, as the model's state lays it out
+  (docs/MODEL.md, Values, states and events), and one
   generic **event** type (channel and field values, `tau`, and the
   termination of an end edge);
 - `reach`, defined once as the inductive closure of `T` from `Init`.
@@ -225,7 +225,7 @@ Implementation order
 --------------------
 
 1. This record, and the notes in docs/GLUE_PROTOCOL.md and
-   docs/COMPILED_MODEL.md.
+   docs/MODEL.md.
 2. The base library of each prover, checked by the prover, and the
    reference Go glue's `emit` for the plain shapes (formula guards and
    posts, end edges, types, ghosts, the environment), every other shape

@@ -1132,8 +1132,8 @@ the behaviour it prepares:
      `-go-module` take), and `-python` reaching `csdfirbmc next`;
      csdfrepld and csdfreplweb keep the checker options;
      transitional: `-python` goes with the major release, and the REPL
-     starts the built model's `-model CMD` instead of `csdfirbmc next`
-     (docs/COMPILED_MODEL.md, Drivers);
+     starts the built animation's `-model CMD` instead of `csdfirbmc next`
+     (docs/drivers/animation.md);
    - Done: csdfrepld takes its glue by the set, as csdfrepl does, for
      every session; csdfreplweb keeps the checker options;
    - Done: the `-python` of csdfrefinement and csdflivelockfree is

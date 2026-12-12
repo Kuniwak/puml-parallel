@@ -692,7 +692,7 @@ looks built. `compile.Builder.Build` gives the executable's path.
 Transitional: the executable and its `next` are removed by the major
 release with `csdfirbmc go` (docs/GLUE_PROTOCOL.md, Migration); what
 `next` answers, the animation driver of the emitted model answers
-(docs/COMPILED_MODEL.md, Drivers).
+(docs/drivers/animation.md).
 
 The executable walks no diagram: its walk is removed (#515, step 1.8),
 and any arguments but `next`'s are refused with the exit status 2 and the
@@ -751,8 +751,8 @@ glue, its checks given by checks.json.
 ### WebAssembly
 
 Transitional: this build is removed by the major release with
-`-go-defs`; the page runs `cmd/wasm` of the emitted model instead, the
-user's build (docs/COMPILED_MODEL.md, The generated package).
+`-go-defs`; the page runs the animation built for a Web Worker instead,
+the user's build (docs/drivers/animation.md).
 
 With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
 csdfirbmc go next), the build is WebAssembly for a web page
@@ -831,8 +831,7 @@ refused. It answers:
   csdf/bmc/model, calling the atoms and DEFS directly: the package
   `csdfmodel`, whose `New` gives the model, with the definitions in
   `csdfmodel/defs`, the checks data as code in `csdfmodel/checks` and the
-  types in `csdfmodel/types` (docs/COMPILED_MODEL.md, The generated
-  package). Each edge's guard and post, and the start post, are a Go
+  types in `csdfmodel/types` (docs/GO_MODEL.md, Emit). Each edge's guard and post, and the start post, are a Go
   function of the values of a step (`emitted.Step`), and the runtime
   csdf/bmc/emitted assembles the parts of the model of them and of the
   checks module; the module holds neither the diagram's JSON nor the
@@ -861,10 +860,10 @@ refused. It answers:
   driver; a driver writes no progress to stdout. Its reports are tested against the conformance suite
   (csdf/bmc/conformance). `csdfiremit -evaluator 'go=csdfglue-go DEFS.go'
   -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
-  From docs/COMPILED_MODEL.md the drivers take `--checkpoint`,
-  `--checkpoint-every` and `--resume` (Dumps and resumption), which leave
-  the options they do not plan to take; csdfglue-go takes
-  `--convention`, printing `csdf-defs.go`.
+  The bounded model checker is to take `--checkpoint`,
+  `--checkpoint-every` and `--resume` (docs/drivers/bmc.md, Dumps and
+  resumption); csdfglue-go takes `--convention`, printing
+  `csdf-defs.go`.
 
 It builds with the go on the PATH, and keeps what it
 builds under `$CSDF_CACHE/csdfglue-go`, else under the user cache
