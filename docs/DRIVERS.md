@@ -153,12 +153,6 @@ bounded model checker with its own folder. Each is small and independent,
 so a new driver is mostly reuse and grows the options of no other; a
 driver is added on a shown need, not ahead of it.
 
-A lint of the state space that does not explore reads core alone: the
-product of the sizes of the values of the variables' types bounds the
-states. A lint that explores is a driver of a traversal, a visitor and a
-folder.
-
-
 Drivers per language
 --------------------
 

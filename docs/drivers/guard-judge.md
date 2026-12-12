@@ -1,25 +1,39 @@
 Guard judge
 ===========
 
+Replays traces over a model and says, per trace, which leaves of which
+guards its runs cover with which values, for judging a coverage
+criterion over guards (#552).
+
 
 Interface
 ---------
 
-| Driver | Interface | Arguments | Output | Exit status | Conformance cases |
-|---|---|---|---|---|---|
-| guard judge | main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout, in order (The guard judge, below) | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
+| Transport | Arguments | Output | Exit status | Conformance cases |
+|---|---|---|---|---|
+| main, standard streams: a child process over one batch | `--guard-traces LIST` (`-` for stdin), `--max-runs N` | a JSON line per trace on stdout, in order (Formats) | 0 judged and printed, 2 refused (among them a trace of too many runs) | none (#690) |
+
+`csdfircover traces -model CMD` starts it. It reads core, `edges` and
+`leaves` (docs/MODEL.md, The parts), and refuses a model whose `leaves`
+is none. It explores no state space, so it takes none of csdfirbmc's
+options, `--max-states` and `--jobs` included.
 
 
-The guard judge reads the traces of the trace list `--guard-traces LIST`
-(`-` for standard input). A field of a trace's event is read as a
-literal of the model's glue language, and a name as any value. It
-replays each trace over the model and prints a JSON line per trace, in
-order, `{"trace", "runs", "all", "some"}`, each item `{"edge",
-"conjunct", "leaf", "value"}`: `all` the items every run covers, `some`
-those only some runs cover, a run going on by τ past the trace's last
-event counting toward `some` alone. `--max-runs` (default 1000) bounds
-the runs of every prefix of a trace and of the whole trace with the runs
-going on past its end; a trace exceeding it is refused with exit 2,
-naming the trace, never judged in part. It takes none of csdfirbmc's
-options, `--max-states` and `--jobs` included: it explores no state
-space.
+Formats
+-------
+
+It reads the traces of the trace list `--guard-traces LIST` (`-` for
+standard input). A field of a trace's event is read as a literal of the
+model's glue language, and a name as any value. It replays each trace
+over the model and prints a JSON line per trace, in order, `{"trace",
+"runs", "all", "some"}`, each item `{"edge", "conjunct", "leaf",
+"value"}`: `all` the items every run covers, `some` those only some runs
+cover, a run going on by τ past the trace's last event counting toward
+`some` alone. `--max-runs` (default 1000) bounds the runs of every
+prefix of a trace and of the whole trace with the runs going on past its
+end; a trace exceeding it is refused with exit 2, naming the trace,
+never judged in part.
+
+Rationale. It is asked of many traces, so it runs over one batch on its
+standard streams; a Unix domain socket would keep its process, and so
+its caches, across batches, and may be added on a shown need.
