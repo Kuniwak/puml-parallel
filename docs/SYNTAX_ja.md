@@ -12,26 +12,26 @@ diagram       = "@startuml" [SP diagramName] LF [representationsLine] *(stateDec
 diagramName   = 1*unicode_char
 
 stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl / promoteDecl / edgeDecl / endEdgeDecl) "}"] LF *stateVarDecl
-stateVarDecl  = stateID ":" [representation ":"] var ";" type LF
+stateVarDecl  = stateID ":" [lang ":"] var ";" type LF
 stateName     = DQUOTE 1*(unicode_char_except_dquote_and_backslash / "\\") DQUOTE
 
 promoteDecl   = "state" SP DQUOTE var DQUOTE SP "as" SP stateID SP "<<promote>>" [SP "{" LF "!include" SP path LF "}"] LF *promoteParamDecl
-promoteParamDecl = stateID ":" [representation ":"] var ";" type ";" type LF ; ID の引数名、ID の型、インスタンスの型
+promoteParamDecl = stateID ":" [lang ":"] var ";" type ";" type LF ; ID の引数名、ID の型、インスタンスの型
 
 channelsDecl  = "note" SP "as" SP name LF 1*(channelDecl LF) "end" SP "note" LF
-channelDecl   = "channel" SP [representation ":"] channel [":" type]
+channelDecl   = "channel" SP [lang ":"] channel [":" type]
 
 syncNote      = "note" SP "as" SP name LF 1*(syncDecl LF) "end" SP "note" LF
-syncDecl      = "sync" SP [representation ":"] channel ":" syncArg *("," syncArg)
+syncDecl      = "sync" SP [lang ":"] channel ":" syncArg *("," syncArg)
 syncArg       = var "(" var ")" ; 辞書（ID の引数名）
 constrainNote = "note" SP ("left" / "right" / "top" / "bottom") SP "of" SP stateID LF 1*(constrainDecl LF) "end" SP "note" LF
-constrainDecl = "constrain" SP [representation ":"] event ";" guard
+constrainDecl = "constrain" SP [lang ":"] event ";" guard
 
 representationsLine = "'" SP "CSDF-LANG" 2*(SP name) LF
 
-startEdgeDecl = "[*]" SP "-->" SP stateID [":" [representation ":"] post] LF
-edgeDecl      = stateID SP "-->" SP stateID ":" [representation ":"] event [";" guard [";" post]] LF
-representation = name
+startEdgeDecl = "[*]" SP "-->" SP stateID [":" [lang ":"] post] LF
+edgeDecl      = stateID SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
+lang          = name
 endEdgeDecl   = stateID SP "-->" SP "[*]" LF
 
 event         = "tau" / name / channel ("." / "?" / "!") opaque ; tau は内部イベント。name と channel に tau は使えない
@@ -65,8 +65,8 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 開始の辺と終端の辺は、イベントとガードをもつ次の形でも書ける（どの図でどちらの形を許すかは [`PROMOTION_ja.md`](PROMOTION_ja.md) で定める）：
 
 ```abnf
-localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" [representation ":"] event [";" guard [";" post]] LF
-localEndEdgeDecl   = stateID SP "-->" SP "[*]" ":" [representation ":"] event [";" guard] LF
+localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
+localEndEdgeDecl   = stateID SP "-->" SP "[*]" ":" [lang ":"] event [";" guard] LF
 ```
 
 アノテーション（`' CSDF-<名前>` で始まる行）は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
