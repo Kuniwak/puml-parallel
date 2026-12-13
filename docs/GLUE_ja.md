@@ -177,6 +177,7 @@ type EmitResponse = {
 ### parse
 
 parse は各言語の表現から IST へ変換する。
+識別子の `name` は表現に依存しない状態変数やチャネルパラメータの名前であり、言語固有の綴り（例：Perl の `$`）は parse が外す。
 
 #### 入力
 
@@ -214,6 +215,7 @@ type ParseResponse = {
 ### render
 
 render は IST から各言語の表現へ変換する。
+識別子の言語固有の綴りは render が付ける。
 
 #### 入力
 
