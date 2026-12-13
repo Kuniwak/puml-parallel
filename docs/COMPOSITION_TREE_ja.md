@@ -51,7 +51,6 @@ type InterfaceParallel = {
 
 `HIDE` は `P \ A` である（`A` は `events` の要素の和集合）。
 `A` に含まれるイベントの辺は `tau` の辺になる。
-隠蔽した `tau` は元のイベントを覚えている（[`MODEL_ja.md`](MODEL_ja.md) の隠蔽を参照）。
 プロセスに現れないイベントやチャネルは無視する。
 
 `INTERFACE_PARALLEL` は `P [| A |] Q` である（`A` は `sync` の要素の和集合）。

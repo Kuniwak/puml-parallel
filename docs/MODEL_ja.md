@@ -80,7 +80,7 @@ type CSDFText = string;
 type Promote = {
   "parent": StateID; // promote の状態を囲む状態
   "dict": StateVarName; // 要素を保持する辞書の状態変数
-  "id_param": string; // 要素の ID を書く引数の名前
+  "id_param": Repr<string>; // 要素の ID を書く引数の名前
   "id_type": Repr<string>;
   "item_type": Repr<string>;
   "model": Model | undefined; // 局所の図のモデル。!include をもたない promote の状態では undefined
@@ -186,15 +186,16 @@ Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別
 | 入力子   |              | `promote_input`   |              |
 | 値列挙子 |              |                   |              |
 
-チャネルは1つのパラメータしかとらないため、並行合成で入力子が合成されることはない。
-
-Promotion の題は `Dict(id : Id, Item)` と書く。
-Promotion されたイベントは `Tup(K, V)` であり、射影は組み込みで提供する。
-Promotion は入れ子にできる。
-入れ子のイベントは入れ子の `Tup` になる（例：`Tup(LineId, Tup(Id, V))`）。
+| コンビネータ    | 型   | 意味 |
+|:---------------:|:----:|:----:|
+| `join_init`     | TODO | TODO |
+| `join_trans`    | TODO | TODO |
+| `promote_init`  | TODO | TODO |
+| `promote_trans` | TODO | TODO |
+| `promote_input` | TODO | TODO |
 
 隠蔽は、指定したイベントを τ に置き換える。
-ただし τ は元のチャネルを覚えている。
+ただし τ は元のイベントを覚えている。
 これは隠蔽後も事後条件を計算する（入力子を引く）ため、およびデバッグ時の情報を増やすためであり、トレースには現れない。
 
 

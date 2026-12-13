@@ -8,18 +8,24 @@ PlantUML が受け付けない記述（例：状態名の中の `\"`）は CSDF 
 ## 文法規則
 
 ```abnf
-diagram       = "@startuml" [SP diagramName] LF [representationsLine] *(stateDecl / promoteDecl / channelsDecl) startEdgeDecl *(edgeDecl / endEdgeDecl) "@enduml" LF
+diagram       = "@startuml" [SP diagramName] LF [representationsLine] *(stateDecl / promoteDecl / channelsDecl) startEdgeDecl *(edgeDecl / endEdgeDecl / syncNote / constrainNote) "@enduml" LF
 diagramName   = 1*unicode_char
 
 stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl / promoteDecl / edgeDecl / endEdgeDecl) "}"] LF *stateVarDecl
-stateVarDecl  = stateID ":" var ";" type LF
+stateVarDecl  = stateID ":" [representation ":"] var ";" type LF
 stateName     = DQUOTE 1*(unicode_char_except_dquote_and_backslash / "\\") DQUOTE
 
-promoteDecl   = "state" SP DQUOTE promoteTitle DQUOTE SP "as" SP stateID SP "<<promote>>" [SP "{" LF "!include" SP path LF "}"] LF
-promoteTitle  = var ":" "Dict(" id ":" type "," type ")"
+promoteDecl   = "state" SP DQUOTE var DQUOTE SP "as" SP stateID SP "<<promote>>" [SP "{" LF "!include" SP path LF "}"] LF *promoteParamDecl
+promoteParamDecl = stateID ":" [representation ":"] var ";" type ";" type LF ; ID の引数名、ID の型、インスタンスの型
 
 channelsDecl  = "note" SP "as" SP name LF 1*(channelDecl LF) "end" SP "note" LF
-channelDecl   = "channel" SP channel [":" type]
+channelDecl   = "channel" SP [representation ":"] channel [":" type]
+
+syncNote      = "note" SP "as" SP name LF 1*(syncDecl LF) "end" SP "note" LF
+syncDecl      = "sync" SP [representation ":"] channel ":" syncArg *("," syncArg)
+syncArg       = var "(" var ")" ; 辞書（ID の引数名）
+constrainNote = "note" SP ("left" / "right" / "top" / "bottom") SP "of" SP stateID LF 1*(constrainDecl LF) "end" SP "note" LF
+constrainDecl = "constrain" SP [representation ":"] event ";" guard
 
 representationsLine = "'" SP "CSDF-LANG" 2*(SP name) LF
 
@@ -44,12 +50,26 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 同じ辺の表現は、宣言した表現の順に連続して書く。
 連続した宣言は、遷移元と遷移先が同じで、表現の名前が宣言の順に並んでいなければならない。
 欠落や順序の誤り、遷移元・遷移先の不一致は構文エラーである。
-開始の辺も同様である。
+開始の辺、状態変数の宣言、promote の引数の宣言、`channel`・`sync`・`constrain` の宣言も同様である。
 宣言のない図では表現の名前を書けない。
 `.`・`?`・`!` の後ろは構文解析器にとって不透明であり、その解釈は glue が担う。
 
 空白とコメント（`'` の行コメント、`/' … '/` のブロックコメント）は PlantUML と同じに扱う。
 `~` は PlantUML と同じに扱う。
+
+終端の辺 `s --> [*]` は ✓ の辺であり、ラベルをもたない。
+終端の辺が出る状態からは、ほかの辺は出ない。
+したがって ✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
+ほかのイベントと並べて終了を選ばせたいときは、`tau` の辺で終了だけの状態に移る（例：`idle --> idle_term : tau` と `idle_term --> [*]`）。
+
+開始の辺と終端の辺は、イベントとガードをもつ次の形でも書ける（どの図でどちらの形を許すかは [`PROMOTION_ja.md`](PROMOTION_ja.md) で定める）：
+
+```abnf
+localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" [representation ":"] event [";" guard [";" post]] LF
+localEndEdgeDecl   = stateID SP "-->" SP "[*]" ":" [representation ":"] event [";" guard] LF
+```
+
+アノテーション（`' CSDF-<名前>` で始まる行）は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
 
 
 ## データ構造
@@ -62,14 +82,14 @@ type CST = {
   "decls": Decl[]; // 書かれた順
 };
 
-type Decl = StateDecl | PromoteDecl | ChannelsDecl | StartEdgeDecl | EdgeDecl | EndEdgeDecl;
+type Decl = StateDecl | PromoteDecl | ChannelsDecl | StartEdgeDecl | EdgeDecl | EndEdgeDecl | SyncNote | ConstrainNote;
 
 type StateDecl = {
   "type": "STATE";
   "line": number;
   "id": string;
   "name": string;
-  "vars": {"name": string; "type": string}[];
+  "vars": {"lang": string | undefined; "name": string; "type": string}[]; // 書かれた順
   "children": Decl[]; // 入れ子の宣言。書かれた順
 };
 
@@ -78,9 +98,7 @@ type PromoteDecl = {
   "line": number;
   "id": string;
   "dict": string;
-  "id_param": string;
-  "id_type": string;
-  "item_type": string;
+  "params": {"lang": string | undefined; "id_param": string; "id_type": string; "item_type": string}[]; // 書かれた順
   "include": string | undefined;
 };
 
@@ -88,7 +106,7 @@ type ChannelsDecl = {
   "type": "CHANNELS";
   "line": number;
   "id": string;
-  "channels": {"name": string; "type": string | undefined}[];
+  "channels": {"lang": string | undefined; "name": string; "type": string | undefined}[]; // 書かれた順
 };
 
 type StartEdgeDecl = {
@@ -113,6 +131,20 @@ type EdgeDecl = {
 type EventDecl = {"type": "TAU"}
                | {"type": "EVENT"; "name": string}
                | {"type": "CHAN" | "RECV" | "SEND"; "name": string; "value": string}; // value は不透明
+
+type SyncNote = {
+  "type": "SYNC";
+  "line": number;
+  "id": string;
+  "syncs": {"lang": string | undefined; "channel": string; "args": {"dict": string; "id_param": string}[]}[]; // 書かれた順
+};
+
+type ConstrainNote = {
+  "type": "CONSTRAIN";
+  "line": number;
+  "target": string; // 注記を付けた状態の ID
+  "constrains": {"lang": string | undefined; "event": EventDecl; "guard": string}[]; // 書かれた順
+};
 
 type EndEdgeDecl = {
   "type": "END_EDGE";
