@@ -286,7 +286,7 @@ type LintResponse = {
 
 // scope は、対象を囲む promote の状態の ID を外側から順に並べたもの。最も外側の図では空
 type Location = LocationTarget
-              | {"type": "LOC_ANNOTATION"; "target": LocationTarget} // target に付く ' CSDF-* 行
+              | {"type": "LOC_ANNOTATION"; "target": LocationTarget; "name": string} // target に付く ' CSDF-* 行。name は CSDF- に続く名前
               | {"type": "LOC_GLOBAL_ANNOTATION"; "name": string}; // 特定の対象に付かない ' CSDF-* 行（例：CSDF-LANG）。name は CSDF- に続く名前
 
 type LocationTarget = {"type": "LOC_EDGE"; "scope": StateID[]; "src": StateID; "dst": StateID; "lang": Lang | undefined; "event": string; "guard": string; "post": string}
