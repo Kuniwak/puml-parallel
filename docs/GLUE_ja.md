@@ -233,7 +233,12 @@ render の事後条件（DbC）でエラーになる条件は各言語処理系�
 成功したら、
 
 ```typescript
-type RenderResult = {"ok": true; "text": string}
+type Part = {"type": "PART_TEXT"; "text": string}
+          | {"type": "PART_CHAN_PARAM"; "text": string}
+          | {"type": "PART_PRE_VAR"; "text": string}
+          | {"type": "PART_POST_VAR"; "text": string}
+
+type RenderResult = {"ok": true; "text": Part[]}
                   | {"ok": false; "message": string};
 
 type RenderResponse = {
@@ -278,6 +283,16 @@ type LintResponse = {
   "protocol": 4;
   "diagnostics": Diagnostic[]; // 見つけた問題。なければ空。順序は任意。
 };
+
+type Location = LocationTarget
+              | {"type": "LOC_ANNOTATION"; "target": LocationTarget} 
+              | {"type": "LOC_GLOBAL_ANNOTATION"} 
+
+type LocationTarget = {"type": "LOC_EDGE"; "src": StateID; "dst": StateID; "lang": Lang | undefined; "event": string; "guard": string; "post": string}
+                    | {"type": "LOC_START_EDGE"; "dst": StateID; "lang": Lang | undefined; "post": string}
+                    | {"type": "LOC_END_EDGE"; "src": StateID; "lang": Lang | undefined}
+                    | {"type": "LOC_STATE_VAR"; "state": StateID; "var_name": StateVarName}
+                    | {"type": "LOC_DEFS"; "path": string} 
 
 type Diagnostic = {
   "message": string;
