@@ -28,7 +28,7 @@ edgeDecl      = stateID SP "-->" SP stateID ":" [representation ":"] event [";" 
 representation = name
 endEdgeDecl   = stateID SP "-->" SP "[*]" LF
 
-event         = name / channel ("." / "?" / "!") opaque
+event         = "tau" / name / channel ("." / "?" / "!") opaque ; tau は内部イベント。name と channel に tau は使えない
 opaque        = *unicode_char_except_semicolon_and_separator
 guard         = *textElement
 post          = *textElement

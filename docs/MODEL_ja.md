@@ -26,13 +26,15 @@ CSDFコンパイラとユーザーは健全性条件を満たすように構成�
 type ModelVersion = number;
 
 type Lang = string;
-type Repr<T> = {"lang": Lang; "value": T}[];
+type Repr<T> = T[]; // Model の langs と同じ順に、表現ごとの値を並べる
 
 type StateID = string;
 
+type StateVarName = string;
+
 type State = {
   "name": string;
-  "vars": { [id in StateID]: Repr<string> };
+  "vars": { [name in StateVarName]: Repr<string> };
 };
 
 type EventID = string;
@@ -45,11 +47,11 @@ type Channel = {
 };
 
 type Event = {"type": "EVENT"; "name": EventID}
-           | {"type": "TAU"; "original": Event}
+           | {"type": "TAU"; "original": Event | undefined} // 図に書かれた tau は original をもたない
            | {"type": "TICK"}
            | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
-           | {"type": "SEND"; "name": ChannelID; "bound_ident": Ident}
+           | {"type": "SEND"; "name": ChannelID; "bound_ident": Repr<string>}
 
 type Edge = {
     "type": "EDGE";
@@ -125,8 +127,11 @@ type Model = {
 これは次の文法規則で言語ごとに異なるリテラルが入りうるので、なるべく単純な規則でリテラルを切り出して glue の構文解析に任せられるようにするため。
 
 ```
-Event ::= Event名 | チャネル名.リテラル | チャネル名?識別子 | チャネル名!束縛名
+Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別子 | チャネル名!束縛名
 ```
+
+`tau` は内部イベントであり、値を運ばない。
+内部選択やタイムアウトは `tau` の辺で書く。
 
 複数の値を運びたいときは、`Tup` などの CSDF 組み込み型で1つの値にまとめる。
 

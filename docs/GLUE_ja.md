@@ -4,10 +4,26 @@
 CSDF のツールが言語固有の処理をしたいとき、ツール側で処理せずグルーを呼び出して処理させる。
 これによって、新たな言語の対応をグルーに逃し CSDF のツールを単純に保てる。
 
+
+## 名前
+
 言語グルーは `csdfglue-<lang>` という名前をもつ。
-`<lang>` は `CSDF-REPRESENTATIONS` で宣言する表現の名前である。
+`<lang>` は CSDF 上で `CSDF-LANG <lang>...` で宣言する表現の名前である。
 ツールは表現の名前から言語グルーを PATH 上で探す。
 ツールのオプションで、表現の名前ごとに別のコマンドを指定してもよい。
+
+
+## 通信
+
+言語グルーとツールは標準入出力で JSON Lines により通信する。
+ツールは1行に1つのリクエストを送信し、言語グルーは1リクエストにつき1行に1つのレスポンスを返す。
+ツールはまだ未送信時かレスポンスを受信したあとのみリクエストを送信できる。
+つまりレスポンスを待たないリクエストは許されない。
+
+言語グルーのプロセスの起動タイミングおよび生存期間は実装依存とする。
+
+
+## Variant
 
 `csdfglue-*-noprover` は定理証明支援系の起動をしない代わりに、高速に emit および render をサポートする言語グルーである。
 定理証明支援系はユーザー定義演算子を宣言できることが多いため、parse や lint のための構文解析にユーザーによる追加の手続きが必要になることが多い（例：Lean の lake build による .olean 生成）。
@@ -29,6 +45,10 @@ CSDF のツールが言語固有の処理をしたいとき、ツール側で処
 | render   | IST をその言語で文字列化する。       |
 | lint     | 図とユーザー拡張ファイルを検査する。 |
 
+グルーメソッドはファイルシステムを環境として外形的に純粋でなければならない。
+内部は純粋である必要はない。
+たとえばレスポンスをキャッシュすることは構わない。
+
 それぞれの言語グルーごとのメソッドの対応を次に示す：
 
 | 言語グルー                   | hello | emit                                      | parse | render | lint |
@@ -47,45 +67,56 @@ CSDF のツールが言語固有の処理をしたいとき、ツール側で処
 コマンドライン引数ではなく環境変数にした理由は、ツールの起動都度の指定が面倒だからである。
 
 
+### エラーレスポンス
+
+言語グルーはエラーを返すときがある。
+エラーレスポンスは次のように表現する：
+
+```typescript
+type ErrorResponse = {
+  "protocol": 4;
+  "error": string;
+};
+```
+
+エラーレスポンスはそれがエラーレスポンスであることを確認してよいが、エラーレスポンスとエラーレスポンスは比較してはならない（テストであっても）。
+これはエラーメッセージの自由度を保つことと、エラーの握り潰しを許さないようにするためである。
+
+
 ### hello
 
 hello は各グルーのメタデータを返す。
 
+
 #### 入力
 
-```json
-{
-  "method": "hello";
+```typescript
+type HelloRequest = {
+  "method": "HELLO";
   "protocol": 4;
-}
+};
 ```
 
 #### 出力
 
 もし protocol が glue のサポートしているバージョンであれば、
 
-```json
-{
-  "protocol": 4; 
-  "glue_name": string; // グルーの名前。バイナリ名が "csdf-X" であれば "X"。
-  "glue_version": string; // グルーのバージョン。
-  "supported_methods": []method; // サポートしているグルーメソッドの配列。順序は任意。
-  "supported_lang": string; // サポートしている言語名。
-}
-```
-
-それ以外は、
-
-```json
-{
+```typescript
+type HelloResponse = {
   "protocol": 4;
-  "error": string; // エラーメッセージ。
-}
+  "glue_name": string; // グルーの名前。バイナリ名が "csdfglue-X" であれば "X"。
+  "glue_version": string; // グルーのバージョン。
+  "supported_methods": Method[]; // サポートしているグルーメソッドの配列。順序は任意。
+  "supported_lang": string; // サポートしている言語名。
+};
 ```
+
+それ以外はエラーレスポンスを返す。
+
 
 ### emit
 
-emit は図の原文と出力する表現の番号を受け取り、各言語で解釈可能なモデルとメタデータ（原文と使った表現の番号）をコード生成する。
+emit は図のモデルと出力する表現の番号を受け取り、各言語で解釈可能なモデルとメタデータ（原文と使った表現の番号）をコード生成する。
 
 言語グルーは emit するモデルの場所やユーザー拡張ファイルの場所を知ってもよい（知らなくてもよい）。
 
@@ -96,48 +127,72 @@ emit したモデルのビルドおよびドライバーのリンクはユーザ
 
 #### 入力
 
-```json
+```typescript
 type EmitRequest = {
-  "method": "emit";
+  "method": "EMIT";
   "protocol": 4;
   "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。
   "out_dir": string; // 出力先ディレクトリへのパス。相対パスの場合は CSDF ツールの cwd から計算される。
-  "model": Model; // model
+  "lang_index": number; // 出力する表現の番号。Model の langs の添字（0 始まり）。
+  "model": Model; // コンパイルしたいモデルの内部表現。
 };
 ```
+
 
 #### 出力
 
-もし protocol が glue のサポートしているバージョンであれば、
+事後条件でエラーになる条件は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
 
-```json
+成功したら、
+
+```typescript
 type EmitResponse = {
-  "protocol": 4; 
-  "glue_name": string; // グルーの名前。バイナリ名が "csdf-X" であれば "X"。
-  "glue_version": string; // グルーのバージョン。
-  "supported_methods": []method; // サポートしているグルーメソッドの配列。順序は任意。
-  "supported_lang": string; // サポートしている言語名。
+  "protocol": 4;
+  "files": string[]; // 書き出したファイルのパス。out_dir からの相対パス。順序は辞書順でソートする。
 };
 ```
 
-それ以外は、
-
-```json
-type EmitResponseError {
-  "protocol": 4;
-  "error": string; // エラーメッセージ。
-}
-```
+それ以外はエラーレスポンスを返す。
 
 
-### parse と render
+### parse
 
-parse と render はそれぞれ IST と各言語の表現を変換する。
+parse は各言語の表現から IST へ変換する。
 
-parse と render が扱う IST は [`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md) で定める。
+#### 入力
+
+TODO
+
+
+#### 出力
+
+TODO
+
+
+### render
+
+render は IST から各言語の表現へ変換する。
+
+#### 入力
+
+TODO
+
+
+#### 出力
+
+TODO
 
 
 ### lint
 
 lint は各言語の表現を簡易的に静的検査する。
 lint がどこまで検査するか（構文解析をするか否か）は各言語グルーの自由である。
+
+#### 入力
+
+TODO
+
+
+#### 出力
+
+TODO

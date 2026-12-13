@@ -5,11 +5,11 @@
 ツールは言語固有の表現に依存しない。
 
 ```typescript
-type IST = Opaque | Conjunct | Let | Ident | MemberAccess | Subscript;
+type IST = Opaque | Conjunction | Let | Ident | MemberAccess | Subscript;
 
 type Opaque = {"type": "OPAQUE"; "content": string};
-type Conjunct = {"type": "CONJUNCT"; "operands": IST[]};
-type Let = {"type": "LET"; "ident": string; "binding": IST; "binded": IST };
+type Conjunction = {"type": "CONJUNCTION"; "operands": IST[]};
+type Let = {"type": "LET"; "ident": string; "binding": IST; "body": IST };
 type Ident = {"type": "CHANNEL_PARAM"; "name": string} |
              {"type": "PRE_STATE_VAR"; "name": string} |
              {"type": "POST_STATE_VAR"; "name": string};
@@ -19,8 +19,8 @@ type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
 
 | 種類            | 型             | 意味                                                             |
 |:---------------:|:--------------:|:----------------------------------------------------------------:|
-| `opaque`        | `Opaeuq`       | 不透明述語。ツールは中身を読まない。                             |
-| `conjunct`      | `Conjunct`     | 連言。                                                           |
+| `opaque`        | `Opaque`        | 不透明述語。ツールは中身を読まない。                             |
+| `conjunction`   | `Conjunction`  | 連言。                                                           |
 | `let`           | `Let`          | 束縛。                                                           |
 | `ident`         | `Ident`        | 識別子。チャネルパラメータまたは事前・事後の状態変数のいずれか。 |
 | `member_access` | `MemberAccess` | メンバーアクセス。                                               |
