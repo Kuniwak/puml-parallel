@@ -20,6 +20,83 @@ CSDFコンパイラとユーザーは健全性条件を満たすように構成�
 有限の述語モード（POST-MODE）は廃止し、有限モードと無限モードに統一する。
 
 
+## 内部表現
+
+```typescript
+type ModelVersion = number;
+
+type Lang = string;
+type Repr<T> = {"lang": Lang; "value": T}[];
+
+type StateID = string;
+
+type State = {
+  "name": string;
+  "vars": { [id in StateID]: Repr<string> };
+};
+
+type EventID = string;
+
+type ChannelID = string;
+
+type Channel = {
+  "name": ChannelID;
+  "param_type": Repr<string>;
+};
+
+type Event = {"type": "EVENT"; "name": EventID}
+           | {"type": "TAU"; "original": Event}
+           | {"type": "TICK"}
+           | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
+           | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
+           | {"type": "SEND"; "name": ChannelID; "bound_ident": Ident}
+
+type Edge = {
+    "type": "EDGE";
+    "src": StateID;
+    "dst": StateID;
+    "event": Event;
+    "guard": Repr<string>;
+    "post": Repr<string>;
+};
+
+type StartEdge = {
+    "type": "START_EDGE";
+    "dst": StateID;
+    "post": Repr<string>;
+};
+
+type EndEdge = {
+    "type": "END_EDGE";
+    "src": StateID;
+    "event": {"type": "TICK"};
+};
+
+type CSDFText = string;
+
+type Model = {
+  "version": ModelVersion;
+  "langs": Lang[];
+  "states": {
+    [id in StateID]: State;
+  };
+  "channels": {
+    [id in ChannelID]: Channel;
+  };
+
+  "start_edge": StartEdge;
+  "edges": Edge[];
+  "end_edges": EndEdge[];
+
+  "promote": {
+    TODO
+  };
+
+  "raw": CSDFText;
+};
+```
+
+
 ## ユーザー拡張ファイル（DEFS）
 
 ユーザー拡張ファイルとは、ユーザー定義型およびユーザー定義定数（関数を含む）を提供するファイルである。

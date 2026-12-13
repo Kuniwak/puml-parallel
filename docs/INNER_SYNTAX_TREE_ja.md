@@ -4,14 +4,27 @@
 ツールは IST を言語グルーの render に渡し、その言語の表現に文字列化させる。
 ツールは言語固有の表現に依存しない。
 
-| 種類            | 型                                             | 意味                                                             |
-|:---------------:|:----------------------------------------------:|:----------------------------------------------------------------:|
-| `opaque`        | `Opaque string`                                | 不透明述語。ツールは中身を読まない。                             |
-| `and`           | `And (ist list)`                               | 連言。                                                           |
-| `let`           | `Let string ist ist`                           | 束縛。                                                           |
-| `ident`         | `ChParam string | Pre string | Post string`    | 識別子。チャネルパラメータまたは事前・事後の状態変数のいずれか。 |
-| `member_access` | `MemberAccess ist string`                  | メンバーアクセス。                                               |
-| `subscript`     | `Subscript ist ist`                          | 添字アクセス。                                                   |
+```typescript
+type IST = Opaque | Conjunct | Let | Ident | MemberAccess | Subscript;
+
+type Opaque = {"type": "OPAQUE"; "content": string};
+type Conjunct = {"type": "CONJUNCT"; "operands": IST[]};
+type Let = {"type": "LET"; "ident": string; "binding": IST; "binded": IST };
+type Ident = {"type": "CHANNEL_PARAM"; "name": string} |
+             {"type": "PRE_STATE_VAR"; "name": string} |
+             {"type": "POST_STATE_VAR"; "name": string};
+type MemberAccess = {"type": "MEMBER_ACCESS"; "expr": IST; "member_name": string};
+type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
+```
+
+| 種類            | 型             | 意味                                                             |
+|:---------------:|:--------------:|:----------------------------------------------------------------:|
+| `opaque`        | `Opaeuq`       | 不透明述語。ツールは中身を読まない。                             |
+| `conjunct`      | `Conjunct`     | 連言。                                                           |
+| `let`           | `Let`          | 束縛。                                                           |
+| `ident`         | `Ident`        | 識別子。チャネルパラメータまたは事前・事後の状態変数のいずれか。 |
+| `member_access` | `MemberAccess` | メンバーアクセス。                                               |
+| `subscript`     | `Subscript`    | 添字アクセス。                                                   |
 
 `opaque` の文字列は、図に書かれた表現のまま render に渡す。
 render は `opaque` の文字列を書き換えない。
