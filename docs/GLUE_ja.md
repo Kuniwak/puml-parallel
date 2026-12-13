@@ -151,7 +151,7 @@ emit したモデルのビルドおよびドライバーのリンクはユーザ
 type EmitRequest = {
   "method": "EMIT";
   "protocol": 4;
-  "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。
+  "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
   "lang_index": number; // 出力する表現の番号。Model の langs の添字（0 始まり）。
   "model": Model; // コンパイルしたいモデルの内部表現。
 };
@@ -180,12 +180,35 @@ parse は各言語の表現から IST へ変換する。
 
 #### 入力
 
-TODO
+```typescript
+type ParseRequest = {
+  "method": "PARSE";
+  "protocol": 4;
+  "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "texts": string[]; // 構文解析するガードまたは事後条件の文字列。図に書かれたまま。
+};
+```
 
 
 #### 出力
 
-TODO
+parse の事後条件（DbC）でエラーになる条件は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+
+成功したら、
+
+```typescript
+type ParseResult = {"ok": true; "ist": IST}
+                 | {"ok": false; "message": string};
+
+type ParseResponse = {
+  "protocol": 4;
+  "results": ParseResult[]; // texts と同じ順に並べる
+};
+```
+
+エラーレスポンスのメッセージと同様に、構文エラーのエラーメッセージも比較してはならない。
+
+それ以外はエラーレスポンスを返す。
 
 
 ### render
@@ -194,12 +217,34 @@ render は IST から各言語の表現へ変換する。
 
 #### 入力
 
-TODO
+```typescript
+type RenderRequest = {
+  "method": "RENDER";
+  "protocol": 4;
+  "ists": IST[];
+};
+```
 
 
 #### 出力
 
-TODO
+render の事後条件（DbC）でエラーになる条件は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+
+成功したら、
+
+```typescript
+type RenderResult = {"ok": true; "text": string}
+                  | {"ok": false; "message": string};
+
+type RenderResponse = {
+  "protocol": 4;
+  "results": RenderResult[]; // ists と同じ順に並べる
+};
+```
+
+エラーレスポンスのメッセージと同様に、文字列化エラーのエラーメッセージも比較してはならない。
+
+それ以外はエラーレスポンスを返す。
 
 
 ### lint
@@ -209,9 +254,37 @@ lint がどこまで検査するか（構文解析をするか否か）は各言
 
 #### 入力
 
-TODO
+```typescript
+type LintRequest = {
+  "method": "LINT";
+  "protocol": 4;
+  "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "model": Model; // 検査したいモデルの内部表現。
+  "lang_index": number; // 検査する表現の番号。Model の langs の添字（0 始まり）。
+};
+```
 
 
 #### 出力
 
-TODO
+lint の事後条件（DbC）は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+
+```typescript
+type Severity = "ERROR" // 実行すると確実に問題が発生する。
+              | "WARNING" // 問題が発生する可能性がある。
+              | "STYLE_PROBLEM" // コーディングスタイルだけの問題。
+
+type LintResponse = {
+  "protocol": 4;
+  "diagnostics": Diagnostic[]; // 見つけた問題。なければ空。順序は任意。
+};
+
+type Diagnostic = {
+  "message": string;
+  "severity": Severity;
+  "at": {"type": "EDGE"; "edge": Edge}
+      | {"type": "START_EDGE"}
+      | {"type": "STATE"; "state": StateID}
+      | {"type": "DEFS"};
+};
+```

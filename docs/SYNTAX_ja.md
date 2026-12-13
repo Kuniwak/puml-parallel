@@ -55,5 +55,68 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 ## データ構造
 
 ```typescript
-TODO: JSON で書き直す
+// 具象構文木（CST）。ガード・事後条件・イベントの値は構文解析せず文字列のまま持つ。
+type CST = {
+  "name": string | undefined;
+  "langs": string[] | undefined; // CSDF-LANG の宣言。宣言のない図では undefined
+  "decls": Decl[]; // 書かれた順
+};
+
+type Decl = StateDecl | PromoteDecl | ChannelsDecl | StartEdgeDecl | EdgeDecl | EndEdgeDecl;
+
+type StateDecl = {
+  "type": "STATE";
+  "line": number;
+  "id": string;
+  "name": string;
+  "vars": {"name": string; "type": string}[];
+  "children": Decl[]; // 入れ子の宣言。書かれた順
+};
+
+type PromoteDecl = {
+  "type": "PROMOTE";
+  "line": number;
+  "id": string;
+  "dict": string;
+  "id_param": string;
+  "id_type": string;
+  "item_type": string;
+  "include": string | undefined;
+};
+
+type ChannelsDecl = {
+  "type": "CHANNELS";
+  "line": number;
+  "id": string;
+  "channels": {"name": string; "type": string | undefined}[];
+};
+
+type StartEdgeDecl = {
+  "type": "START_EDGE";
+  "line": number;
+  "dst": string;
+  "lang": string | undefined; // ラベル先頭の表現の名前
+  "post": string | undefined;
+};
+
+type EdgeDecl = {
+  "type": "EDGE";
+  "line": number;
+  "src": string;
+  "dst": string;
+  "lang": string | undefined; // ラベル先頭の表現の名前
+  "event": EventDecl;
+  "guard": string | undefined;
+  "post": string | undefined;
+};
+
+type EventDecl = {"type": "TAU"}
+               | {"type": "EVENT"; "name": string}
+               | {"type": "CHAN" | "RECV" | "SEND"; "name": string; "value": string}; // value は不透明
+
+type EndEdgeDecl = {
+  "type": "END_EDGE";
+  "line": number;
+  "src": string;
+};
 ```

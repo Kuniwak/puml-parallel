@@ -76,6 +76,15 @@ type EndEdge = {
 
 type CSDFText = string;
 
+type Promote = {
+  "parent": StateID; // promote の状態を囲む状態
+  "dict": StateVarName; // 要素を保持する辞書の状態変数
+  "id_param": string; // 要素の ID を書く引数の名前
+  "id_type": Repr<string>;
+  "item_type": Repr<string>;
+  "model": Model | undefined; // 局所の図のモデル。!include をもたない promote の状態では undefined
+};
+
 type Model = {
   "version": ModelVersion;
   "langs": Lang[];
@@ -90,8 +99,8 @@ type Model = {
   "edges": Edge[];
   "end_edges": EndEdge[];
 
-  "promote": {
-    TODO
+  "promotes": {
+    [id in StateID]: Promote; // promote の状態の ID ごと
   };
 
   "raw": CSDFText;
