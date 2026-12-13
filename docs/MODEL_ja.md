@@ -69,6 +69,11 @@ type PromotedTau = { // Promotion で局所の図の tau から生じた tau。�
   "original": Event; // 局所の図の tau
 };
 
+type Hints = { // ユーザーが宣言したヒント。ツールは正しさを確かめない
+  "reads": StateVarName[] | undefined; // ガードと事後条件が読む事前の状態変数。宣言がなければ undefined
+  "writes": StateVarName[] | undefined; // 事後条件が書く事後の状態変数。宣言がなければ undefined
+};
+
 type Edge = {
     "type": "EDGE";
     "src": StateID;
@@ -76,6 +81,7 @@ type Edge = {
     "event": Event;
     "guard": Repr<string>;
     "post": Repr<string>;
+    "hints": Hints;
 };
 
 type StartEdge = {
@@ -152,6 +158,19 @@ type LocalModel = { // Promotion の !include で取り込まれた局所の図�
   };
 };
 ```
+
+
+## 状態空間の削減のための情報
+
+辺のヒントの `reads` と `writes` は、有界モデル検査ドライバーが状態空間を削減する（半順序削減、影響の錐）ために用いる。
+`reads` は、ガードと事後条件が読む事前の状態変数である。
+`writes` は、事後条件が書く事後の状態変数である。
+
+`reads` と `writes` は、ユーザーが辺のアノテーション `CSDF-HINT-READS`・`CSDF-HINT-WRITES` で宣言する。
+ツールはガードや事後条件から `reads` と `writes` を求めず、宣言が正しいかも確かめない。
+宣言の誤りはユーザーの責任であり、誤った宣言のもとでの削減の結果は保証しない。
+宣言のない辺があるとき、ドライバーはそれを要する削減を行わない。
+対称性による削減に用いる対称な型は、DEFS で宣言する。
 
 
 ## ユーザー拡張ファイル（DEFS）
@@ -243,6 +262,10 @@ Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別
 ## 意味論
 
 モデルの意味は CSP 安定失敗意味論によって定める。
+
+無限モードの事後条件が書かない事後の状態変数は、任意の値をとる。
+ツールは「変わらない」という条件を補わない。
+変わらない変数は、ユーザーが事後条件に都度書く。
 
 
 ## コンビネータ
