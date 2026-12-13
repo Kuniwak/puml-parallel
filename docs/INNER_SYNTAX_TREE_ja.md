@@ -1,0 +1,47 @@
+# 内部構文木（IST）
+
+内部構文木（Inner Syntax Tree; IST）とは、ツールが図を合成するときに生成する述語を表す構文木である。
+ツールは IST を言語グルーの render に渡し、その言語の表現に文字列化させる。
+ツールは言語固有の表現に依存しない。
+
+```typescript
+type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | At;
+
+type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
+type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
+type Conjunction = {"type": "CONJUNCTION"; "operands": IST[]};
+type Ident = {"type": "CHANNEL_PARAM"; "name": string} |
+             {"type": "PRE_STATE_VAR"; "name": string} |
+             {"type": "POST_STATE_VAR"; "name": string};
+type MemberAccess = {"type": "MEMBER_ACCESS"; "expr": IST; "member_name": string};
+type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
+type Fst = {"type": "FST"; "expr": IST}; // 組の1つ目の値
+type Snd = {"type": "SND"; "expr": IST}; // 組の2つ目の値
+type At = {"type": "AT"; "dict": IST; "key": IST; "state": StateID}; // 辞書のキーのインスタンスが局所の状態 state にいる
+```
+
+| 種類            | 型             | parse | render | 意味                                                             |
+|:---------------:|:--------------:|:-----:|:------:|:----------------------------------------------------------------:|
+| `opaque`        | `Opaque`       | v     | v      | 不透明述語。ツールは識別子以外の中身を読まない。                 |
+| `conjunction`   | `Conjunction`  | v     | v      | 連言。                                                           |
+| `ident`         | `Ident`        | v     | v      | 識別子。チャネルパラメータまたは事前・事後の状態変数のいずれか。 |
+| `member_access` | `MemberAccess` |       | v      | メンバーアクセス。                                               |
+| `subscript`     | `Subscript`    |       | v      | 添字アクセス。                                                   |
+| `fst`           | `Fst`          |       | v      | 組の1つ目の値。                                                  |
+| `snd`           | `Snd`          |       | v      | 組の2つ目の値。                                                  |
+| `at`            | `At`           |       | v      | インスタンスが局所の状態にいれば真、それ以外は偽。               |
+
+parse が返す IST は、最上位の連言だけを解析する。
+すなわち、parse が返すのは `opaque` か、`opaque` を被演算子とする `conjunction` である。
+被演算子の中の連言は解析せず `opaque` のままにする。
+`opaque` の中では識別子だけを切り出し、`Ident` の部品にする（例：`n' = n + 1` は `n'`・` = `・`n`・` + 1` の4つの部品になる）。
+それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
+
+合成のとき、ツールは `opaque` の `Ident` の部品を別の IST に置き換えてよい（例：Promotion で局所の変数をインスタンスの変数に置き換える）。
+render は、子の節や部品と周りの結合の強さがずれないように括弧を補う。
+`opaque` の部品の文字列は、図に書かれた表現のまま render に渡す。
+render は `opaque` の部品の文字列を書き換えない。
+
+なお、`opaque` の内部に連言やメンバーアクセスなどが隠れうる。
+そのため、`parse` → `render` の round-trip はバイト列として一致するが、`render` → `parse` の round-trip は構文木として一致しないことがある（不透明だった部分が構文解析されうるし、透明だった部分が不透明になりうる）。
+ただし、どちらの round-trip でも、各言語における表示的意味論の表示があるなら（英語/日本語は一意に定まらないのでその限りではない）その表示は変わらない。

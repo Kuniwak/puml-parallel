@@ -1,0 +1,159 @@
+# 図の記法
+
+CSDF は PlantUML の状態図の文法の厳密な部分集合である。
+すなわち、CSDF として受理されるなら、PlantUML として受理されなければならない。
+PlantUML が受け付けない記述（例：状態名の中の `\"`）は CSDF でも構文エラーである。
+
+
+## 文法規則
+
+```abnf
+diagram       = "@startuml" [SP diagramName] LF [representationsLine] *(stateDecl / promoteDecl / channelsDecl) startEdgeDecl *(edgeDecl / endEdgeDecl / syncNote / constrainNote) "@enduml" LF
+diagramName   = 1*unicode_char
+
+stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl / promoteDecl / edgeDecl / endEdgeDecl) "}"] LF *stateVarDecl
+stateVarDecl  = stateID ":" [lang ":"] var ";" type LF
+stateName     = DQUOTE 1*(unicode_char_except_dquote_and_backslash / "\\") DQUOTE
+
+promoteDecl   = "state" SP DQUOTE var DQUOTE SP "as" SP stateID SP "<<promote>>" [SP "{" LF "!include" SP path LF "}"] LF *promoteParamDecl
+promoteParamDecl = stateID ":" [lang ":"] var ";" type ";" type LF ; ID の引数名、ID の型、インスタンスの型
+
+channelsDecl  = "note" SP "as" SP name LF 1*(channelDecl LF) "end" SP "note" LF
+channelDecl   = "channel" SP [lang ":"] channel [":" type]
+
+syncNote      = "note" SP "as" SP name LF 1*(syncDecl LF) "end" SP "note" LF
+syncDecl      = "sync" SP [lang ":"] channel ":" syncArg *("," syncArg)
+syncArg       = var "(" var ")" ; 辞書（ID の引数名）
+constrainNote = "note" SP ("left" / "right" / "top" / "bottom") SP "of" SP stateID LF 1*(constrainDecl LF) "end" SP "note" LF
+constrainDecl = "constrain" SP [lang ":"] event ";" guard
+
+representationsLine = "'" SP "CSDF-LANG" 2*(SP name) LF
+
+startEdgeDecl = "[*]" SP "-->" SP stateID [":" [lang ":"] post] LF
+edgeDecl      = stateID SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
+lang          = name
+endEdgeDecl   = stateID SP "-->" SP "[*]" LF
+
+event         = "tau" / name / channel ("." / "?" / "!") opaque ; tau は内部イベント。name と channel に tau は使えない
+opaque        = 1*unicode_char_except_semicolon_and_separator ; 値は省略できない
+guard         = *textElement
+post          = *textElement
+textElement   = unicode_char_except_semicolon
+
+stateID = name
+var     = name
+channel = name
+name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
+```
+
+`CSDF-LANG` を宣言した図では、1つの辺を表現ごとに1本ずつ、ラベルの先頭に表現の名前を付けて書く。
+同じ辺の表現は、宣言した表現の順に連続して書く。
+連続した宣言は、遷移元と遷移先が同じで、表現の名前が宣言の順に並んでいなければならない。
+欠落や順序の誤り、遷移元・遷移先の不一致は構文エラーである。
+開始の辺、状態変数の宣言、promote の引数の宣言、`channel`・`sync`・`constrain` の宣言も同様である。
+宣言のない図では表現の名前を書けない。
+同じ状態変数の宣言の表現どうしで、状態変数の名前が食い違うのは構文エラーである（表現ごとに異なるのは型だけである）。
+`.`・`?`・`!` の後ろは構文解析器にとって不透明であり、その解釈は glue が担う。
+
+書かれた形（遷移元・ラベル・遷移先）が字句として一致する辺を同じスコープに2本以上書くことはできない。
+これは辺を内容で一意にするためである。
+辺の一意性は lint などで使う。
+
+空白とコメント（`'` の行コメント、`/' … '/` のブロックコメント）は PlantUML と同じに扱う。
+`~` は PlantUML と同じに扱う。
+
+終端の辺 `s --> [*]` は ✓ の辺であり、ラベルをもたない。
+局所の図でない図では、終端の辺が出る状態からほかの辺は出ない。
+したがって ✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
+ほかのイベントと並べて終了を選ばせたいときは、`tau` の辺で終了だけの状態に移る（例：`idle --> idle_term : tau` と `idle_term --> [*]`）。
+
+開始の辺と終端の辺は、イベントとガードをもつ次の形でも書ける（どの図でどちらの形を許すかは [`PROMOTION_ja.md`](PROMOTION_ja.md) で定める）：
+
+```abnf
+localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
+localEndEdgeDecl   = stateID SP "-->" SP "[*]" ":" [lang ":"] event [";" guard] LF
+```
+
+アノテーション（`' CSDF-<名前>` で始まる行）は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
+
+
+## データ構造
+
+```typescript
+// 具象構文木（CST）。ガード・事後条件・イベントの値は構文解析せず文字列のまま持つ。
+type CST = {
+  "name": string | undefined;
+  "langs": string[] | undefined; // CSDF-LANG の宣言。宣言のない図では undefined
+  "decls": Decl[]; // 書かれた順
+};
+
+type Decl = StateDecl | PromoteDecl | ChannelsDecl | StartEdgeDecl | EdgeDecl | EndEdgeDecl | SyncNote | ConstrainNote;
+
+type StateDecl = {
+  "type": "STATE";
+  "line": number;
+  "id": string;
+  "name": string;
+  "vars": {"lang": string | undefined; "name": string; "type": string}[]; // 書かれた順
+  "children": Decl[]; // 入れ子の宣言。書かれた順
+};
+
+type PromoteDecl = {
+  "type": "PROMOTE";
+  "line": number;
+  "id": string;
+  "dict": string;
+  "params": {"lang": string | undefined; "id_param": string; "id_type": string; "item_type": string}[]; // 書かれた順
+  "include": string | undefined;
+};
+
+type ChannelsDecl = {
+  "type": "CHANNELS";
+  "line": number;
+  "id": string;
+  "channels": {"lang": string | undefined; "name": string; "type": string | undefined}[]; // 書かれた順
+};
+
+type StartEdgeDecl = {
+  "type": "START_EDGE";
+  "line": number;
+  "dst": string;
+  "lang": string | undefined; // ラベル先頭の表現の名前
+  "post": string | undefined;
+};
+
+type EdgeDecl = {
+  "type": "EDGE";
+  "line": number;
+  "src": string;
+  "dst": string;
+  "lang": string | undefined; // ラベル先頭の表現の名前
+  "event": EventDecl;
+  "guard": string | undefined;
+  "post": string | undefined;
+};
+
+type EventDecl = {"type": "TAU"}
+               | {"type": "EVENT"; "name": string}
+               | {"type": "CHAN" | "RECV" | "SEND"; "name": string; "value": string}; // value は不透明
+
+type SyncNote = {
+  "type": "SYNC";
+  "line": number;
+  "id": string;
+  "syncs": {"lang": string | undefined; "channel": string; "args": {"dict": string; "id_param": string}[]}[]; // 書かれた順
+};
+
+type ConstrainNote = {
+  "type": "CONSTRAIN";
+  "line": number;
+  "target": string; // 注記を付けた状態の ID
+  "constrains": {"lang": string | undefined; "event": EventDecl; "guard": string}[]; // 書かれた順
+};
+
+type EndEdgeDecl = {
+  "type": "END_EDGE";
+  "line": number;
+  "src": string;
+};
+```

@@ -1,0 +1,305 @@
+# 言語グルー
+
+言語グルーとは、CSDF の各ツール群に特定の言語処理系の機能を付与する実行可能ファイルである。
+CSDF のツールが言語固有の処理をしたいとき、ツール側で処理せずグルーを呼び出して処理させる。
+これによって、新たな言語の対応をグルーに逃し CSDF のツールを単純に保てる。
+
+
+## 名前
+
+言語グルーは `csdfglue-<lang>[-<variant>]` という名前をもつ（variant は後述）実行可能ファイル。
+
+CSDF ツールは variant なしで言語名から言語グルーを PATH 上で探す。
+CSDF ツールのコマンドライン引数 `-evaluator "<lang>=<CMD> [<ARG>...]"` で言語名を指定して起動する言語グルーのコマンドを上書きできる。
+それにより、ユーザーは公式に未サポートの言語のグルーを足したり、言語グルーの variant を指定したり、コマンドライン引数を足したりできる。
+
+
+## 通信
+
+言語グルーとツールは標準入出力で JSON Lines により通信する。
+ツールは1行に1つのリクエストを送信し、言語グルーは1リクエストにつき1行に1つのレスポンスを返す。
+ツールはまだ1つもリクエストを送っていないときか、レスポンスを受信したあとのみリクエストを送信できる。
+つまりレスポンスを待たないリクエストは許されない。
+
+言語グルーのプロセスの起動タイミングおよび生存期間は実装依存とする。
+
+
+## Variant
+
+`csdfglue-*-noprover` は定理証明支援系の起動をしない代わりに、高速に emit および render をサポートする言語グルーである。
+定理証明支援系はユーザー定義演算子を宣言できることが多いため、parse や lint のための構文解析にユーザーによる追加の手続きが必要になることが多い（例：Lean の lake build による .olean 生成）。
+追加の手続きにより正確な parse および lint ができるようになるが、その過程で任意コードの実行が可能で不安全になりえ、かつ遅いという欠点がある。
+
+任意の定理証明支援系 `X` について、`csdfglue-X` と `csdfglue-X-noprover` がそれぞれあるなら、それぞれの emit および render の結果は byte-to-byte で一致する必要がある。
+
+
+## グルーメソッド
+
+言語グルーの機能はグルーメソッドによって提供される。
+グルーメソッドは次の通りである：
+
+| メソッド | 説明                                 |
+|:--------:|:------------------------------------:|
+| hello    | グルーのメタデータを返す             |
+| emit     | その言語の形式でモデルを出力する。   |
+| parse    | その言語を IST で構文解析する。      |
+| render   | IST をその言語で文字列化する。       |
+| lint     | 図とユーザー拡張ファイルを検査する。 |
+
+グルーメソッドはファイルシステムを環境として外形的に純粋でなければならない。
+内部は純粋である必要はない。
+たとえばレスポンスをキャッシュすることは構わない。
+
+それぞれの言語グルーごとのメソッドの対応を次に示す：
+
+| 言語グルー                   | hello | emit                                      | parse | render | lint |
+|:----------------------------:|:-----:|:-----------------------------------------:|:-----:|:------:|:----:|
+| `csdfglue-en`                | v     | （将来的には LLM API を使って対応したい） | v     | v      |      |
+| `csdfglue-ja`                | v     | （将来的には LLM API を使って対応したい） | v     | v      |      |
+| `csdfglue-python`            | v     | v                                         | v     | v      | v    |
+| `csdfglue-go`                | v     | v                                         | v     | v      | v    |
+| `csdfglue-isabelle`          | v     | v                                         | v     | v      | v    |
+| `csdfglue-lean`              | v     | v                                         | v     | v      | v    |
+| `csdfglue-isabelle-noprover` | v     | v                                         |       | v      |      |
+| `csdfglue-lean-noprover`     | v     | v                                         |       | v      |      |
+
+もし言語グルーがグルーメソッドを実行するための処理の過程で、ユーザー定義の任意のコードを実行可能な場合、ユーザーの安全の確保のために言語グルーは明示的に `CSDF_UNSAFE_ALLOW_EVAL=1` を環境変数に指定しない限り実行を拒否する（未指定時を含む `1` 以外の値のときは無効とみなす）。
+実行を拒否した場合に、安全なフォールバックをおこなうか、全体としてエラーとするかは言語グルーの実装依存とする。
+コマンドライン引数ではなく環境変数にした理由は、ツールの起動都度の指定が面倒だからである。
+
+
+### メソッドの記述形式
+
+メソッドは契約による設計（Design by Contract; DbC）で仕様を記述する。
+「DbC の事後条件」のつもりで「事後条件」と書くと CSDF の事後条件と紛らわしいので、この文書では「事後条件（DbC）」と書く。
+なおどのグルーメソッドも事前条件は真である。
+そこで事後条件（DbC）だけを「出力」に記述する。
+
+
+### 共通の定義
+
+#### メソッド名
+
+```typescript
+type Method = "HELLO" | "EMIT" | "PARSE" | "RENDER" | "LINT";
+```
+
+
+#### エラーレスポンス
+
+言語グルーはエラーを返すときがある。
+エラーレスポンスは次のように表現する：
+
+```typescript
+type ErrorResponse = {
+  "protocol": 4;
+  "error": string;
+};
+```
+
+エラーメッセージはどんなときも比較してはならない（テストであっても）。
+これはエラーメッセージの自由度を保つためである。
+
+CSDF ツールは言語グルーからエラーメッセージを受け取った場合、握りつぶさず必ずユーザーに表示する。
+
+
+### hello
+
+hello は各グルーのメタデータを返す。
+
+
+#### 入力
+
+```typescript
+type HelloRequest = {
+  "method": "HELLO";
+  "protocol": 4;
+};
+```
+
+#### 出力
+
+もし protocol が glue のサポートしているバージョンであれば、
+
+```typescript
+type HelloResponse = {
+  "protocol": 4;
+  "glue_name": string; // グルーの名前。バイナリ名が "csdfglue-X" であれば "X"。
+  "glue_version": string; // グルーのバージョン。
+  "supported_methods": Method[]; // サポートしているグルーメソッドの配列。順序は任意。
+  "supported_lang": string; // サポートしている言語名。
+};
+```
+
+それ以外はエラーレスポンスを返す。
+
+
+### emit
+
+emit は図のモデルと出力する表現の番号を受け取り、各言語で解釈可能なモデルとメタデータ（原文と使った表現の番号）をコード生成する。
+
+言語グルーは emit するモデルの場所やユーザー拡張ファイルの場所を知ってもよい（知らなくてもよい）。
+
+言語グルーは emit したモデルのビルド方法（これには Lean の elaborate を含む）を知ってはならない。
+emit したモデルのビルドおよびドライバーのリンクはユーザーの責務である。
+これによって言語グルーと言語処理系を疎に保ちつつ、ユーザーは好きな言語処理系やビルドオプションでビルドが可能になる。
+
+
+#### 入力
+
+```typescript
+type EmitRequest = {
+  "method": "EMIT";
+  "protocol": 4;
+  "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "lang_index": number; // 出力する表現の番号。Model の langs の添字（0 始まり）。
+  "model": Model; // コンパイルしたいモデルの内部表現。
+};
+```
+
+
+#### 出力
+
+emit の事後条件（DbC）でエラーになる条件は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+
+もし成功したら、
+
+```typescript
+type EmitResponse = {
+  "protocol": 4;
+  "files": string[]; // 書き出したファイルの out_dir からの相対パス。順序は辞書順でソートする。
+};
+```
+
+それ以外はエラーレスポンスを返す。
+
+
+### parse
+
+parse は各言語の表現から IST へ変換する。
+識別子の `name` は表現に依存しない状態変数やチャネルパラメータの名前であり、言語固有の綴り（例：Perl の `$`）は parse が外す。
+
+#### 入力
+
+```typescript
+type ParseRequest = {
+  "method": "PARSE";
+  "protocol": 4;
+  "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "texts": string[]; // 構文解析するガードまたは事後条件の文字列。図に書かれたまま。
+};
+```
+
+
+#### 出力
+
+parse の事後条件（DbC）でエラーになる条件は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+
+成功したら、
+
+```typescript
+type ParseResult = {"ok": true; "ist": IST}
+                 | {"ok": false; "message": string};
+
+type ParseResponse = {
+  "protocol": 4;
+  "results": ParseResult[]; // texts と同じ順に並べる
+};
+```
+
+エラーレスポンスのメッセージと同様に、構文エラーのエラーメッセージも比較してはならない。
+
+それ以外はエラーレスポンスを返す。
+
+
+### render
+
+render は IST から各言語の表現へ変換する。
+識別子の言語固有の綴りは render が付ける。
+
+#### 入力
+
+```typescript
+type RenderRequest = {
+  "method": "RENDER";
+  "protocol": 4;
+  "ists": IST[];
+};
+```
+
+
+#### 出力
+
+render の事後条件（DbC）でエラーになる条件は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+
+成功したら、
+
+```typescript
+type Part = {"type": "PART_TEXT"; "text": string}
+          | {"type": "PART_CHAN_PARAM"; "text": string}
+          | {"type": "PART_PRE_VAR"; "text": string}
+          | {"type": "PART_POST_VAR"; "text": string};
+
+type RenderResult = {"ok": true; "parts": Part[]}
+                  | {"ok": false; "message": string};
+
+type RenderResponse = {
+  "protocol": 4;
+  "results": RenderResult[]; // ists と同じ順に並べる
+};
+```
+
+エラーレスポンスのメッセージと同様に、文字列化エラーのエラーメッセージも比較してはならない。
+
+それ以外はエラーレスポンスを返す。
+
+
+### lint
+
+lint は各言語の表現を簡易的に静的検査する。
+lint がどこまで検査するか（構文解析をするか否か）は各言語グルーの自由である。
+
+#### 入力
+
+```typescript
+type LintRequest = {
+  "method": "LINT";
+  "protocol": 4;
+  "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "model": Model; // 検査したいモデルの内部表現。
+  "lang_index": number; // 検査する表現の番号。Model の langs の添字（0 始まり）。
+};
+```
+
+
+#### 出力
+
+lint の事後条件（DbC）は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+
+```typescript
+type Severity = "ERROR" // 実行すると確実に問題が発生する。
+              | "WARNING" // 問題が発生する可能性がある。
+              | "STYLE_PROBLEM" // コーディングスタイルだけの問題。
+
+type LintResponse = {
+  "protocol": 4;
+  "diagnostics": Diagnostic[]; // 見つけた問題。なければ空。順序は任意。
+};
+
+// scope は、対象を囲む promote の状態の ID を外側から順に並べたもの。最も外側の図では空
+type Location = LocationTarget
+              | {"type": "LOC_ANNOTATION"; "target": LocationTarget; "name": string} // target に付く ' CSDF-* 行。name は CSDF- に続く名前
+              | {"type": "LOC_GLOBAL_ANNOTATION"; "name": string}; // 特定の対象に付かない ' CSDF-* 行（例：CSDF-LANG）。name は CSDF- に続く名前
+
+type LocationTarget = {"type": "LOC_EDGE"; "scope": StateID[]; "src": StateID; "dst": StateID; "lang": Lang | undefined; "event": string; "guard": string; "post": string}
+                    | {"type": "LOC_START_EDGE"; "scope": StateID[]; "dst": StateID; "lang": Lang | undefined; "post": string}
+                    | {"type": "LOC_END_EDGE"; "scope": StateID[]; "src": StateID}
+                    | {"type": "LOC_STATE_VAR"; "scope": StateID[]; "state": StateID; "var_name": StateVarName}
+                    | {"type": "LOC_DEFS"; "path": string} 
+
+type Diagnostic = {
+  "message": string;
+  "severity": Severity;
+  "at": Location;
+};
+```

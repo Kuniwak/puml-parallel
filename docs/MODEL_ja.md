@@ -1,0 +1,307 @@
+# モデル
+
+モデルとは、イベント・ガード・事後条件の3つ組のラベルをもつ状態遷移モデルである。
+状態遷移モデルには、有界モデル検査・アニメーション用の有限モードと、定理証明用の無限モードがある。
+
+モデルは次の要素から構成され、各プログラミング言語処理系を使ってユーザーがコンパイルし、ドライバーと組み合わせて利用する（型パラメータは model 側で決めない型の意味。`'s` は状態、`'t` は型、`'v` は値）：
+
+| 構成要素 | 説明                                                                                             | 有限モード                               | 無限モード                                | 健全性条件                                            |
+|:--------:|:------------------------------------------------------------------------------------------------:|:----------------------------------------:|:-----------------------------------------:|:-----------------------------------------------------:|
+| 初期化子 | 初期状態を与える関数。                                                                           | `init_finite: 's list`                   | `init_infinite: 's set`                   | `set init_finite ⊆ init_infinite`                    |
+| 遷移子   | 遷移関係を与える関数。                                                                           | `trans_finite: 's => (event * 's) list`  | `trans_infinite: 's => (event * 's) set`  | `∀s. set (trans_finite s) ⊆ trans_infinite s`       |
+| 入力子   | チャネルの受信パラメータを与える関数。有限モードではサンプリングしてよい。                       | `input_finite: 's => channel => 'v list` | `input_infinite: 's => channel => 'v set` | `∀s c. set (input_finite s c) ⊆ input_infinite s c` |
+| 値列挙子 | 事後条件を充足する状態変数が非決定的なときに仮定する値集合。有限モードではサンプリングしてよい。 | `values_finite: 't => 'v list`           | `values_infinite: 't => 'v set`           | `∀t. set (values_finite t) ⊆ values_infinite t`     |
+
+健全性条件は、無限モードを扱える処理系（典型的には定理証明支援系）で実際に証明できる必要がある。
+また、健全性条件から、いずれの構成要素も純粋かつ例外フリーであることが要求される。
+CSDFコンパイラとユーザーは健全性条件を満たすように構成要素を定義しなければならない。
+もし健全でない構成要素があった場合のモデルの振る舞いは未定義である。
+
+有限モードのサンプリングは入力子と値列挙子だけで行う。
+すなわち、入力子と値列挙子が無限モードと同じ値を返すなら、有限モードの初期化子と遷移子は無限モードと同じ意味を与えなければならない。
+入力子と値列挙子は、初期化子と遷移子が値を選ぶときにだけ呼ぶ。
+ガードや事後条件から入力子や値列挙子を呼んだときのモデルの振る舞いは未定義である。
+
+有限モードで見つけた安全性の違反は無限モードでも違反である。
+一方、有限モードで見つけたデッドロックや活性の違反は、サンプリングで間引いた値のために偽陽性でありうる。
+これは許容する（見つけた違反の原因を調べればすぐわかるため）。
+
+有限の述語モード（POST-MODE）は廃止し、有限モードと無限モードに統一する。
+
+
+## 内部表現
+
+```typescript
+type ModelVersion = number;
+
+type Lang = string;
+type Repr<T> = T[]; // Model の langs と同じ順に、表現ごとの値を並べる
+
+type StateID = string;
+
+type StateVarName = string;
+
+type State = {
+  "name": string;
+  "parent": StateID | undefined; // 囲む状態。最も外側の状態では undefined
+  "vars": { [name in StateVarName]: Repr<string> };
+};
+
+type EventID = string;
+
+type ChannelID = string;
+
+type Channel = {
+  "name": ChannelID;
+  "param_type": Repr<string>;
+};
+
+type Event = {"type": "EVENT"; "name": EventID}
+           | {"type": "TAU"; "original": Event | PromotedTau | undefined} // 図に書かれた tau は original をもたない
+           | {"type": "TICK"}
+           | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
+           | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
+           | {"type": "SEND"; "name": ChannelID; "bound_ident": Repr<string>}
+
+type PromotedTau = { // Promotion で局所の図の tau から生じた tau。どの Promotion のどのインスタンスが動いたかを残す
+  "type": "PROMOTED_TAU";
+  "promote": StateID; // promote の状態
+  "original": Event; // 局所の図の tau
+};
+
+type Hints = { // ユーザーが宣言したヒント。ツールは正しさを確かめない
+  "reads": StateVarName[] | undefined; // ガードと事後条件が読む事前の状態変数。宣言がなければ undefined
+  "writes": StateVarName[] | undefined; // 事後条件が書く事後の状態変数。宣言がなければ undefined
+};
+
+type Edge = {
+    "type": "EDGE";
+    "src": StateID;
+    "dst": StateID;
+    "event": Event;
+    "guard": Repr<string>;
+    "post": Repr<string>;
+    "hints": Hints;
+};
+
+type StartEdge = {
+    "type": "START_EDGE";
+    "dst": StateID;
+    "post": Repr<string>;
+};
+
+type EndEdge = {
+    "type": "END_EDGE";
+    "src": StateID;
+    "event": {"type": "TICK"};
+};
+
+type LocalStartEdge = { // 局所の図のインスタンスを作る辺
+    "type": "LOCAL_START_EDGE";
+    "dst": StateID;
+    "event": Event;
+    "guard": Repr<string>;
+    "post": Repr<string>;
+};
+
+type LocalEndEdge = { // 局所の図のインスタンスを消す辺
+    "type": "LOCAL_END_EDGE";
+    "src": StateID;
+    "event": Event;
+    "guard": Repr<string>;
+};
+
+type CSDFText = string;
+
+type Promote = {
+  "parent": StateID; // promote の状態を囲む状態
+  "dict": StateVarName; // 要素を保持する辞書の状態変数
+  "id_param": Repr<string>; // 要素の ID を書く引数の名前
+  "id_type": Repr<string>;
+  "item_type": Repr<string>;
+  "model": LocalModel | undefined; // 局所の図のモデル。!include をもたない promote の状態では undefined
+};
+
+type Model = {
+  "version": ModelVersion;
+  "langs": Lang[];
+  "states": {
+    [id in StateID]: State;
+  };
+  "channels": {
+    [id in ChannelID]: Channel;
+  };
+
+  "start_edge": StartEdge;
+  "edges": Edge[];
+  "end_edges": EndEdge[];
+
+  "promotes": {
+    [id in StateID]: Promote; // promote の状態の ID ごと
+  };
+
+  "raw": CSDFText;
+};
+
+type LocalModel = { // Promotion の !include で取り込まれた局所の図のモデル
+  "states": {
+    [id in StateID]: State;
+  };
+  "channels": {
+    [id in ChannelID]: Channel;
+  };
+  "start_edges": LocalStartEdge[];
+  "edges": Edge[];
+  "end_edges": LocalEndEdge[];
+  "promotes": {
+    [id in StateID]: Promote;
+  };
+};
+```
+
+
+## 状態空間の削減のための情報
+
+辺のヒントの `reads` と `writes` は、有界モデル検査ドライバーが状態空間を削減する（半順序削減、影響の錐）ために用いる。
+`reads` は、ガードと事後条件が読む事前の状態変数である。
+`writes` は、事後条件が書く事後の状態変数である。
+
+`reads` と `writes` は、ユーザーが辺のアノテーション `CSDF-HINT-READS`・`CSDF-HINT-WRITES` で宣言する。
+ツールはガードや事後条件から `reads` と `writes` を求めず、宣言が正しいかも確かめない。
+宣言の誤りはユーザーの責任であり、誤った宣言のもとでの削減の結果は保証しない。
+宣言のない辺があるとき、ドライバーはそれを要する削減を行わない。
+対称性による削減に用いる対称な型は、DEFS で宣言する。
+
+
+## ユーザー拡張ファイル（DEFS）
+
+ユーザー拡張ファイルとは、ユーザー定義型およびユーザー定義定数（関数を含む）を提供するファイルである。
+このファイルはユーザーによって定義される（ツールは雛形を提供してもよい）。
+次の要求はすべてユーザー拡張ファイルによって応える：
+
+* モデル上の状態変数の型でユーザー定義型を参照したい
+* ガードや事後条件、遷移関数でユーザー定義定数を参照したい
+* 入力子を定義したい
+* 値列挙子を定義したい
+* モデル上の値を JSON に serialize したい
+* JSON をモデル上の値に deserialize したい
+* 有界モデル検査で検査する性質（モニター）を定義したい
+
+ツールや言語グルーは、DEFS の定義を名前で参照する。
+名前はチャネル名や型名に接頭辞を付けて決まる（`<c>` はチャネル名、`<T>` は型名をそのまま書く）：
+接頭辞にするのは、チャネル名や型名の先頭の文字を言語の規則（先頭に使えない文字や、Go の公開・非公開の区別）から切り離すためである。
+
+| 定義       | Python                 | Go                          |
+|:----------:|:----------------------:|:---------------------------:|
+| 入力子     | `input_<c>`            | `Input<c>`                  |
+| 値列挙子   | `values_<T>`           | `Values<T>`                 |
+| serialize  | `to_json_<T>`          | `ToJSON<T>`                 |
+| deserialize | `from_json_<T>`       | `FromJSON<T>`               |
+
+定理証明支援系の言語の規約は、その言語グルーが定める。
+CSDF の組み込み型と、JSON の値の型に対応する言語の型（真偽値・整数・文字列・配列・null）の serialize と deserialize は emit が生成する。
+JSON の number は粗すぎるため、整数だけを対象とする。
+ユーザーは DEFS に同じ名前の定義を書いて上書きできる。
+
+serialize と deserialize は次を満たさなければならない。
+任意の値 `v` について、`v` を serialize して deserialize した値は `v` と等しい。
+JSON として等しい2つの JSON を deserialize した値は等しい。
+ここで値の等しさは言語の構造的な等しさ（deep equal）であり、JSON の等しさはオブジェクトのキーの順序を問わない構造的な等しさである。
+
+
+## 型
+
+状態とイベントの型（状態ごとにどの状態変数をもつか、図にどのイベントがあり、チャネルがどの型の値を運ぶか）は図から生成され、生成コードに含まれる。
+チャネルが運ぶ値の型は図の note で宣言する。
+状態変数や値の型そのものは図に書かれた型名を参照するだけで、生成しない。
+参照先は DEFS のユーザー定義型、言語の組み込み型、または CSDF の組み込み型（`tuple` など）である。
+生成された型をどう表現するかは glue が決める。
+型の検査は言語処理系に任せる。
+図と DEFS の型が合わないとき、モデル単体またはドライバーと組み合わせたビルドが失敗する。
+
+
+## イベント
+
+1つのイベントが運ぶ値は高々1つである（Hoare の CSP に従う）。
+送受信の混在（CSPm の `c?x!y`）はサポートしない。
+これは次の文法規則で言語ごとに異なるリテラルが入りうるので、なるべく単純な規則でリテラルを切り出して glue の構文解析に任せられるようにするため。
+
+```
+Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別子 | チャネル名!束縛名
+```
+
+`tau` は内部イベントであり、値を運ばない。
+内部選択やタイムアウトは `tau` の辺で書く。
+
+複数の値を運びたいときは、`tuple` などの CSDF 組み込み型で1つの値にまとめる。
+
+値を運ばない `c` はイベントと呼ぶ。
+チャネルと呼ぶのは `c.x`・`c!x`・`c?y` のときだけである。
+
+リテラルは対象言語のリテラルである。
+したがってたとえば `c.1` と `c."1"` は多くの言語で異なる。
+
+`?` は受信なので自由変数だけをとる。
+その値域は入力子が与える。
+ガードと事後条件は受信した値を読める（`{ s −c.v→ s' | v ∈ inputs(s, c) ∧ G[x:=v] ∧ R[x:=v] }`）。
+したがって `c?$x` は glue が拒否する。
+受信値を `$x` に制限したいときは `c!$x` と書く。
+
+`!` は、DEFS の定数、事前状態変数 `$x`、事後状態変数 `$x'`といった束縛された変数だけをとる。
+`c!$x'` は、値については外部選択、事後状態については内部選択である：`{ s −c.v→ s' | G ∧ R ∧ v = s'.x }`
+内部選択にしたい場合は τ の辺の後に `c!$x` と書く。
+
+
+## 辺の名前
+
+辺の名前は、スコープの経路（その辺を囲む promotion の題と入れ子の状態を外側から順に並べたもの）と、書かれた形（遷移元・ラベル・遷移先）の組である。
+辺を番号や出現順で名付けてはならない。
+ファイルの書き換えで辺が増減するたびに名前が変わり、どこかに書かれた名前が取り違えられても気づけないからである。
+
+
+## 意味論
+
+モデルの意味は CSP 安定失敗意味論によって定める。
+
+無限モードの事後条件が書かない事後の状態変数は、任意の値をとる。
+ツールは「変わらない」という条件を補わない。
+変わらない変数は、ユーザーが事後条件に都度書く。
+
+
+## コンビネータ
+
+モデルにはいくつかのコンビネーターを定義する。
+
+
+| 構成要素 | 並行合成     | Promotion         | 隠蔽         |
+|:--------:|:------------:|:-----------------:|:------------:|
+| 初期化子 | `join_init`  | `promote_init`    |              |
+| 遷移子   | `join_trans` | `promote_trans`   | `hide_trans` |
+| 入力子   |              | `promote_input`   |              |
+| 値列挙子 |              |                   |              |
+
+| コンビネータ    | 型   | 意味 |
+|:---------------:|:----:|:----:|
+| `join_init`     | TODO | TODO |
+| `join_trans`    | TODO | TODO |
+| `promote_init`  | TODO | TODO |
+| `promote_trans` | TODO | TODO |
+| `promote_input` | TODO | TODO |
+
+隠蔽は、指定したイベントを τ に置き換える。
+ただし τ は元のイベントを覚えている。
+これは隠蔽後も事後条件を計算する（入力子を引く）ため、およびデバッグ時の情報を増やすためであり、トレースには現れない。
+
+
+## 言語ごとのサポート
+
+言語ごとに、次のモードをサポートする：
+
+| 言語     | 有限モード               | 無限モード |
+|:--------:|:------------------------:|:----------:|
+| 英語     |                          |            |
+| 日本語   |                          |            |
+| Python   | v                        |            |
+| Go       | v                        |            |
+| Isabelle | （将来的には実装したい） | v          |
+| Lean     | （将来的には実装したい） | v          |
