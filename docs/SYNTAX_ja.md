@@ -35,7 +35,7 @@ lang          = name
 endEdgeDecl   = stateID SP "-->" SP "[*]" LF
 
 event         = "tau" / name / channel ("." / "?" / "!") opaque ; tau は内部イベント。name と channel に tau は使えない
-opaque        = *unicode_char_except_semicolon_and_separator
+opaque        = 1*unicode_char_except_semicolon_and_separator ; 値は省略できない
 guard         = *textElement
 post          = *textElement
 textElement   = unicode_char_except_semicolon
@@ -54,11 +54,15 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 宣言のない図では表現の名前を書けない。
 `.`・`?`・`!` の後ろは構文解析器にとって不透明であり、その解釈は glue が担う。
 
+書かれた形（遷移元・ラベル・遷移先）が字句として一致する辺を同じスコープに2本以上書くことはできない。
+これは辺を内容で一意にするためである。
+辺の一意性は lint などで使う。
+
 空白とコメント（`'` の行コメント、`/' … '/` のブロックコメント）は PlantUML と同じに扱う。
 `~` は PlantUML と同じに扱う。
 
 終端の辺 `s --> [*]` は ✓ の辺であり、ラベルをもたない。
-終端の辺が出る状態からは、ほかの辺は出ない。
+局所の図でない図では、終端の辺が出る状態からほかの辺は出ない。
 したがって ✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
 ほかのイベントと並べて終了を選ばせたいときは、`tau` の辺で終了だけの状態に移る（例：`idle --> idle_term : tau` と `idle_term --> [*]`）。
 

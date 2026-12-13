@@ -7,8 +7,8 @@
 
 | 構成要素 | 説明                                                                                             | 有限モード                               | 無限モード                                | 健全性条件                                            |
 |:--------:|:------------------------------------------------------------------------------------------------:|:----------------------------------------:|:-----------------------------------------:|:-----------------------------------------------------:|
-| 初期化子 | 初期状態を与える関数。有限モードではサンプリングしてよい。                                       | `init_finite: 's list`                   | `init_infinite: 's set`                   | `set init_finite ⊆ init_infinite`                    |
-| 遷移子   | 遷移関係を与える関数。有限モードではサンプリングしてよい。                                       | `trans_finite: 's => (event * 's) list`  | `trans_infinite: 's => (event * 's) set`  | `∀s. set (trans_finite s) ⊆ trans_infinite s`       |
+| 初期化子 | 初期状態を与える関数。                                                                           | `init_finite: 's list`                   | `init_infinite: 's set`                   | `set init_finite ⊆ init_infinite`                    |
+| 遷移子   | 遷移関係を与える関数。                                                                           | `trans_finite: 's => (event * 's) list`  | `trans_infinite: 's => (event * 's) set`  | `∀s. set (trans_finite s) ⊆ trans_infinite s`       |
 | 入力子   | チャネルの受信パラメータを与える関数。有限モードではサンプリングしてよい。                       | `input_finite: 's => channel => 'v list` | `input_infinite: 's => channel => 'v set` | `∀s c. set (input_finite s c) ⊆ input_infinite s c` |
 | 値列挙子 | 事後条件を充足する状態変数が非決定的なときに仮定する値集合。有限モードではサンプリングしてよい。 | `values_finite: 't => 'v list`           | `values_infinite: 't => 'v set`           | `∀t. set (values_finite t) ⊆ values_infinite t`     |
 
@@ -16,6 +16,15 @@
 また、健全性条件から、いずれの構成要素も純粋かつ例外フリーであることが要求される。
 CSDFコンパイラとユーザーは健全性条件を満たすように構成要素を定義しなければならない。
 もし健全でない構成要素があった場合のモデルの振る舞いは未定義である。
+
+有限モードのサンプリングは入力子と値列挙子だけで行う。
+すなわち、入力子と値列挙子が無限モードと同じ値を返すなら、有限モードの初期化子と遷移子は無限モードと同じ意味を与えなければならない。
+入力子と値列挙子は、初期化子と遷移子が値を選ぶときにだけ呼ぶ。
+ガードや事後条件から入力子や値列挙子を呼んだときのモデルの振る舞いは未定義である。
+
+有限モードで見つけた安全性の違反は無限モードでも違反である。
+一方、有限モードで見つけたデッドロックや活性の違反は、サンプリングで間引いた値のために偽陽性でありうる。
+これは許容する（見つけた違反の原因を調べればすぐわかるため）。
 
 有限の述語モード（POST-MODE）は廃止し、有限モードと無限モードに統一する。
 
@@ -48,11 +57,17 @@ type Channel = {
 };
 
 type Event = {"type": "EVENT"; "name": EventID}
-           | {"type": "TAU"; "original": Event | undefined} // 図に書かれた tau は original をもたない
+           | {"type": "TAU"; "original": Event | PromotedTau | undefined} // 図に書かれた tau は original をもたない
            | {"type": "TICK"}
            | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
            | {"type": "SEND"; "name": ChannelID; "bound_ident": Repr<string>}
+
+type PromotedTau = { // Promotion で局所の図の tau から生じた tau。どの Promotion のどのインスタンスが動いたかを残す
+  "type": "PROMOTED_TAU";
+  "promote": StateID; // promote の状態
+  "original": Event; // 局所の図の tau
+};
 
 type Edge = {
     "type": "EDGE";
@@ -75,6 +90,21 @@ type EndEdge = {
     "event": {"type": "TICK"};
 };
 
+type LocalStartEdge = { // 局所の図のインスタンスを作る辺
+    "type": "LOCAL_START_EDGE";
+    "dst": StateID;
+    "event": Event;
+    "guard": Repr<string>;
+    "post": Repr<string>;
+};
+
+type LocalEndEdge = { // 局所の図のインスタンスを消す辺
+    "type": "LOCAL_END_EDGE";
+    "src": StateID;
+    "event": Event;
+    "guard": Repr<string>;
+};
+
 type CSDFText = string;
 
 type Promote = {
@@ -83,7 +113,7 @@ type Promote = {
   "id_param": Repr<string>; // 要素の ID を書く引数の名前
   "id_type": Repr<string>;
   "item_type": Repr<string>;
-  "model": Model | undefined; // 局所の図のモデル。!include をもたない promote の状態では undefined
+  "model": LocalModel | undefined; // 局所の図のモデル。!include をもたない promote の状態では undefined
 };
 
 type Model = {
@@ -106,6 +136,21 @@ type Model = {
 
   "raw": CSDFText;
 };
+
+type LocalModel = { // Promotion の !include で取り込まれた局所の図のモデル
+  "states": {
+    [id in StateID]: State;
+  };
+  "channels": {
+    [id in ChannelID]: Channel;
+  };
+  "start_edges": LocalStartEdge[];
+  "edges": Edge[];
+  "end_edges": LocalEndEdge[];
+  "promotes": {
+    [id in StateID]: Promote;
+  };
+};
 ```
 
 
@@ -119,6 +164,30 @@ type Model = {
 * ガードや事後条件、遷移関数でユーザー定義定数を参照したい
 * 入力子を定義したい
 * 値列挙子を定義したい
+* モデル上の値を JSON に serialize したい
+* JSON をモデル上の値に deserialize したい
+* 有界モデル検査で検査する性質（モニター）を定義したい
+
+ツールや言語グルーは、DEFS の定義を名前で参照する。
+名前はチャネル名や型名に接頭辞を付けて決まる（`<c>` はチャネル名、`<T>` は型名をそのまま書く）：
+接頭辞にするのは、チャネル名や型名の先頭の文字を言語の規則（先頭に使えない文字や、Go の公開・非公開の区別）から切り離すためである。
+
+| 定義       | Python                 | Go                          |
+|:----------:|:----------------------:|:---------------------------:|
+| 入力子     | `input_<c>`            | `Input<c>`                  |
+| 値列挙子   | `values_<T>`           | `Values<T>`                 |
+| serialize  | `to_json_<T>`          | `ToJSON<T>`                 |
+| deserialize | `from_json_<T>`       | `FromJSON<T>`               |
+
+定理証明支援系の言語の規約は、その言語グルーが定める。
+CSDF の組み込み型と、JSON の値の型に対応する言語の型（真偽値・整数・文字列・配列・null）の serialize と deserialize は emit が生成する。
+JSON の number は粗すぎるため、整数だけを対象とする。
+ユーザーは DEFS に同じ名前の定義を書いて上書きできる。
+
+serialize と deserialize は次を満たさなければならない。
+任意の値 `v` について、`v` を serialize して deserialize した値は `v` と等しい。
+JSON として等しい2つの JSON を deserialize した値は等しい。
+ここで値の等しさは言語の構造的な等しさ（deep equal）であり、JSON の等しさはオブジェクトのキーの順序を問わない構造的な等しさである。
 
 
 ## 型
@@ -126,8 +195,10 @@ type Model = {
 状態とイベントの型（状態ごとにどの状態変数をもつか、図にどのイベントがあり、チャネルがどの型の値を運ぶか）は図から生成され、生成コードに含まれる。
 チャネルが運ぶ値の型は図の note で宣言する。
 状態変数や値の型そのものは図に書かれた型名を参照するだけで、生成しない。
-参照先は DEFS のユーザー定義型、言語の組み込み型、または CSDF の組み込み型（`Tup` など）である。
+参照先は DEFS のユーザー定義型、言語の組み込み型、または CSDF の組み込み型（`tuple` など）である。
 生成された型をどう表現するかは glue が決める。
+型の検査は言語処理系に任せる。
+図と DEFS の型が合わないとき、モデル単体またはドライバーと組み合わせたビルドが失敗する。
 
 
 ## イベント
@@ -143,7 +214,7 @@ Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別
 `tau` は内部イベントであり、値を運ばない。
 内部選択やタイムアウトは `tau` の辺で書く。
 
-複数の値を運びたいときは、`Tup` などの CSDF 組み込み型で1つの値にまとめる。
+複数の値を運びたいときは、`tuple` などの CSDF 組み込み型で1つの値にまとめる。
 
 値を運ばない `c` はイベントと呼ぶ。
 チャネルと呼ぶのは `c.x`・`c!x`・`c?y` のときだけである。

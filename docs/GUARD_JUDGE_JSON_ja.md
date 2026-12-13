@@ -6,14 +6,14 @@
 ```typescript
 type Trace = {
   "version": 1; // この形式のバージョン番号。
-  "steps": Step[]; // トレースのイベントを順に並べた配列。空のトレースは空の配列。
+  "events": VisibleEvent[]; // トレース（可視イベントの列）。空のトレースは空の配列。✓ はあるとすれば最後の要素。
 };
 
-type Step = EventStep | ChannelStep | EndStep;
-type EventStep = {"event": EventID}; // 値を運ばないイベント。
-type ChannelStep = {"channel": ChannelID; "value": object}; // チャンネル。value はモデル上の値を JSON に serialize したもの。
-type EndStep = {"end": true}; // ✓。あるとすれば最後の要素。
+type VisibleEvent = PlainEvent | ChannelEvent | Tick;
+type PlainEvent = {"event": EventID}; // 値を運ばないイベント。
+type ChannelEvent = {"channel": ChannelID; "value": unknown}; // 値を運ぶイベント。value はモデル上の値を JSON に serialize したもの。
+type Tick = {"end": true}; // ✓。
 ```
 
 イベント `c.v`・`c?x`・`c!n` は、どれも通信した値 `v` を使って `{"channel": "c", "value": v}` と書く。
-ドライバーは知らないバージョン番号と知らないィールドを拒否する。
+ドライバーは知らないバージョン番号と知らないフィールドを拒否する。
