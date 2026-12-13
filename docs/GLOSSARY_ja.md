@@ -14,11 +14,30 @@ puml-parallel が提供する CLI ツールの総称。
 Inner Syntax Tree のこと。[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md) を参照。
 
 
-## Model
+## モデル
 
 CSDF で扱うイベント・ガード・事後条件の3つ組をラベルとするラベル付き状態遷移モデルのこと。[`MODEL_ja.md`](MODEL_ja.md) を参照。
+
+
+## ドライバー
+
+モデルを入力とし、さまざまな機能を付与するコンポーネント。
+典型的にはモデルとリンクしてビルドされることで、モデルに必要なインターフェースを付与する。[`DRIVER_ja.md`](DRIVER_ja.md) を参照。
 
 
 ## 言語グルー
 
 CSDF ツールに特定の言語の機能を付与する CLI ツールの総称。[`GRUE_ja.md`](GLUE_ja.md) を参照。
+
+
+## 言語名
+
+プログラミング言語や自然言語の名前。
+図中では `CSDF-LANG` で宣言する。
+
+
+## ユーザー拡張ファイル（DEFS）
+
+ユーザー定義型およびユーザー定義定数（関数を含む）を提供するファイル。
+詳細は [`MODEL_ja.md`](MODEL_ja.md#ユーザー拡張ファイル（DEFS）) を参照。
+
