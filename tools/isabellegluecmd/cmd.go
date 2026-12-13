@@ -1,5 +1,5 @@
 // Package isabellegluecmd is the command csdfglue-isabelle, which runs the
-// Isabelle glue (csdf/glue/isabelle, docs/GLUE_COMMANDS.md, Proof
+// Isabelle glue (csdf/glue/isabelle, docs/GLUE_PROTOCOL.md, Proof
 // definitions).
 package isabellegluecmd
 
@@ -40,7 +40,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			fmt.Fprintf(w, `Usage: %s [options] [DEFS]
 
 Runs the proof glue of the language isabelle, speaking the evaluator
-protocol (docs/GLUE_CAPABILITIES.md): one JSON request per line on standard
+protocol (docs/GLUE_PROTOCOL.md): one JSON request per line on standard
 input, one JSON answer per line on standard output. A tool starts it as the
 command line of its -prover, or of its -evaluator for rendering.
 

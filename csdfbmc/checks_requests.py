@@ -112,7 +112,7 @@ def described_code(checks: Checks) -> dict:
 
 def checks_code_handle(namespace: Mapping[str, object], sources: list[tuple[str, str]],
                        give_types: Callable[[dict], None]) -> Handle:
-    """The Handle a glue answers the checks code by (docs/GLUE_COMMANDS.md,
+    """The Handle a glue answers the checks code by (docs/GLUE_PROTOCOL.md,
     Checks data and checks code): checks carrying the checks data, each
     FUNCTION of it a function of namespace, the glue's DEFS, whose sources
     are sources; then the requests about the checks, as checks_handle, and

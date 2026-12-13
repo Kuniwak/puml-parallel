@@ -1,4 +1,4 @@
-"""The checks data (docs/GLUE_COMMANDS.md, Checks data and checks code):
+"""The checks data (docs/GLUE_PROTOCOL.md, Checks data and checks code):
 the checks of a walk as one JSON file of no language, its functions named
 and given by the glue's DEFS.
 

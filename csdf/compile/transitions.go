@@ -20,8 +20,7 @@ import (
 )
 
 // ShapeError is a part of a diagram of a shape the transitions written
-// as code do not take yet (docs/COMPILED_MODEL.md, Implementation order,
-// step 1.5 of #515): emit refuses the diagram rather than interpret it.
+// as code do not take yet: emit refuses the diagram rather than interpret it.
 // Where names the part, "the start edge", "the edge N" or "the diagram",
 // Drawn the positions it was drawn at, none when it has none, and Shape
 // what of it is of no shape written yet; Awaits is the step the shape is
@@ -64,8 +63,8 @@ func (p place) errorf(format string, args ...any) error {
 }
 
 // awaitsApply is the step the shapes of next-state functions are written
-// by (docs/COMPILED_MODEL.md, The IR read): the IR of #531 gives them, but
-// neither the walk nor the code written evaluates apply until S4 of #512.
+// by: the IR gives them, but
+// neither the walk nor the code written evaluates apply.
 const awaitsApply = "S4 of #512 (evaluating apply)"
 
 // transitionsCode is what the transitions of a diagram are written as:

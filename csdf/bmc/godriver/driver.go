@@ -1,5 +1,5 @@
 // Package godriver is the Go drivers of an emitted model
-// (docs/GLUE_COMMANDS.md, Emitted models and Drivers), each a traversal,
+// (docs/GLUE_PROTOCOL.md, Emitted models; docs/DRIVERS.md), each a traversal,
 // a visitor and a folder over any model.Model: the bounded model checker
 // (mainCheck), printing csdfirbmc's JSON report, the witness search
 // (mainWitness), and the guard judge (mainGuard). Each takes csdfirbmc's options of the exploration it

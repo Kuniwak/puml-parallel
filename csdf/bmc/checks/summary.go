@@ -8,7 +8,7 @@ import (
 )
 
 // Summary is what a checks module reads and gives, as a glue answers
-// checks carrying the checks data (docs/GLUE_COMMANDS.md, The checks
+// checks carrying the checks data (docs/GLUE_PROTOCOL.md, The checks
 // request): each type as a DOMAIN, each ghost's initial value and what
 // each update of a ghost and each invariant reads, sorted, in order, and
 // the functions of the environment given as functions.

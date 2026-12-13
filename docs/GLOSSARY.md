@@ -42,3 +42,18 @@ What `csdfpromote` prints: plain Composable State Diagram syntax with every
 directive consumed, each family kept as a `<<family>>` block
 (docs/PROMOTION.md, Output). It is what the other tools read, and it is never
 drawn.
+
+Glue
+----
+A command giving the meaning of the atoms of one clause language to the
+tools, over the glue protocol. Refer to GLUE_PROTOCOL.md.
+
+Model
+-----
+A diagram's labelled transition system, specified language-neutrally; a
+glue's emit writes one binding of it. Refer to MODEL.md.
+
+Driver
+------
+A capability over a model, such as bounded model checking, with a
+communication interface chosen for its context. Refer to DRIVERS.md.

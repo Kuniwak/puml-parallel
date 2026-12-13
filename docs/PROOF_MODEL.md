@@ -6,7 +6,7 @@ Implemented: the base libraries (csdf/proofmodel), the reference
 glue's `emit` of step 2, the Isabelle glue's of step 3 and the Lean
 glue's of step 4. The rest is planned and lands in the steps of
 Implementation order; the obligation tools work as README.md and
-docs/GLUE_COMMANDS.md (Proof definitions) describe until then. This is a
+docs/GLUE_PROTOCOL.md (Proof definitions) describe until then. This is a
 design record.
 
 
@@ -15,7 +15,7 @@ Context
 
 A diagram's meaning is written three times today:
 
-- the compiled model (docs/COMPILED_MODEL.md), whose state is
+- the compiled model, whose state is
   csdf/bmc/model `State`: the control state, the values of the
   variables and the ghosts;
 - csdf/obligationir's per-diagram datatype, one constructor per control
@@ -31,14 +31,14 @@ lean, irjson), chosen by `-target`. A proof glue (csdfglue-isabelle,
 csdfglue-lean, csdfglue-*-noprover, csdf/glue/noprover) answers only
 `defs` and `define`; the shape of the theory is Go's. Every spelling of a
 prover lives in Go (csdf/obligationir, spell.go), while a program glue
-writes its own language's model by `emit` (docs/GLUE_COMMANDS.md,
+writes its own language's model by `emit` (docs/GLUE_PROTOCOL.md,
 Emitted models; #515 step 1.5, #600, which writes the transitions as Go
 code and refuses an unhandled shape by name).
 
 The obligation tools read `types` of checks data of `csdf-checks` 1 to
 define a type of the skeleton, the samples BMC walks among them; a BMC
 reads checks data of version 2, whose types and ghosts' initial values
-are functions of the glue's DEFS (docs/GLUE_COMMANDS.md, Checks data and
+are functions of the glue's DEFS (docs/GLUE_PROTOCOL.md, Checks data and
 checks code; #606).
 
 CONTRIBUTING.md puts Consistency first: a proof glue is a glue as any
@@ -62,7 +62,7 @@ same shape:
 It answers with the model theory (Isabelle) or module (Lean) as files by
 path: the diagram's model in the base library's vocabulary (The model).
 A shape it does not translate yet is refused by name, as the Go `emit`
-refuses one (docs/GLUE_COMMANDS.md, Emitted models). The reference Go
+refuses one (docs/GLUE_PROTOCOL.md, Emitted models). The reference Go
 glue's translation (csdf/glue/noprover, csdfglue-*-noprover) is the
 conformance oracle the other proof glues are tested against.
 
@@ -224,8 +224,7 @@ bridge is a separate step. Consistency: both provers get it together.
 Implementation order
 --------------------
 
-1. This record, and the notes in docs/GLUE_COMMANDS.md and
-   docs/COMPILED_MODEL.md.
+1. This record.
 2. The base library of each prover, checked by the prover, and the
    reference Go glue's `emit` for the plain shapes (formula guards and
    posts, end edges, types, ghosts, the environment), every other shape

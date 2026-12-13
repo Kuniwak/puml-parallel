@@ -167,7 +167,7 @@ func TestReadTraceRefusesATraceTSVPointingToItsConversion(t *testing.T) {
 			_, err := tracechk.ReadTrace("t.tsv", r)
 
 			// Verify
-			want := `t.tsv: not a trace JSON, which starts with "{": a trace TSV is no longer read; convert it to a trace JSON with csdftraceconv (docs/GLUE_COMMANDS.md, Migration)`
+			want := `t.tsv: not a trace JSON, which starts with "{": a trace TSV is no longer read; convert it to a trace JSON with csdftraceconv`
 			if err == nil || err.Error() != want {
 				t.Errorf("want %q, got %v", want, err)
 			}

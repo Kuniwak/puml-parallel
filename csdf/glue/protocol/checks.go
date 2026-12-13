@@ -228,7 +228,7 @@ func (c *Client) Invariants(envs []Binding) ([][]string, error) {
 }
 
 // DataChecks is the answer to checks carrying the checks data
-// (docs/GLUE_COMMANDS.md, The checks request): what the glue's DEFS give
+// (docs/GLUE_PROTOCOL.md, The checks request): what the glue's DEFS give
 // of it.
 type DataChecks struct {
 	// Types are the values of each type, an object of a type -> its
