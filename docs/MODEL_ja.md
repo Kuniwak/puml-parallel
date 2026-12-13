@@ -34,6 +34,7 @@ type StateVarName = string;
 
 type State = {
   "name": string;
+  "parent": StateID | undefined; // 囲む状態。最も外側の状態では undefined
   "vars": { [name in StateVarName]: Repr<string> };
 };
 

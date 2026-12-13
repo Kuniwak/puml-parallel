@@ -236,9 +236,9 @@ render の事後条件（DbC）でエラーになる条件は各言語処理系�
 type Part = {"type": "PART_TEXT"; "text": string}
           | {"type": "PART_CHAN_PARAM"; "text": string}
           | {"type": "PART_PRE_VAR"; "text": string}
-          | {"type": "PART_POST_VAR"; "text": string}
+          | {"type": "PART_POST_VAR"; "text": string};
 
-type RenderResult = {"ok": true; "text": Part[]}
+type RenderResult = {"ok": true; "parts": Part[]}
                   | {"ok": false; "message": string};
 
 type RenderResponse = {
@@ -284,22 +284,20 @@ type LintResponse = {
   "diagnostics": Diagnostic[]; // 見つけた問題。なければ空。順序は任意。
 };
 
+// scope は、対象を囲む promote の状態の ID を外側から順に並べたもの。最も外側の図では空
 type Location = LocationTarget
-              | {"type": "LOC_ANNOTATION"; "target": LocationTarget} 
-              | {"type": "LOC_GLOBAL_ANNOTATION"} 
+              | {"type": "LOC_ANNOTATION"; "target": LocationTarget} // target に付く ' CSDF-* 行
+              | {"type": "LOC_GLOBAL_ANNOTATION"; "name": string}; // 特定の対象に付かない ' CSDF-* 行（例：CSDF-LANG）。name は CSDF- に続く名前
 
-type LocationTarget = {"type": "LOC_EDGE"; "src": StateID; "dst": StateID; "lang": Lang | undefined; "event": string; "guard": string; "post": string}
-                    | {"type": "LOC_START_EDGE"; "dst": StateID; "lang": Lang | undefined; "post": string}
-                    | {"type": "LOC_END_EDGE"; "src": StateID; "lang": Lang | undefined}
-                    | {"type": "LOC_STATE_VAR"; "state": StateID; "var_name": StateVarName}
+type LocationTarget = {"type": "LOC_EDGE"; "scope": StateID[]; "src": StateID; "dst": StateID; "lang": Lang | undefined; "event": string; "guard": string; "post": string}
+                    | {"type": "LOC_START_EDGE"; "scope": StateID[]; "dst": StateID; "lang": Lang | undefined; "post": string}
+                    | {"type": "LOC_END_EDGE"; "scope": StateID[]; "src": StateID}
+                    | {"type": "LOC_STATE_VAR"; "scope": StateID[]; "state": StateID; "var_name": StateVarName}
                     | {"type": "LOC_DEFS"; "path": string} 
 
 type Diagnostic = {
   "message": string;
   "severity": Severity;
-  "at": {"type": "EDGE"; "edge": Edge}
-      | {"type": "START_EDGE"}
-      | {"type": "STATE"; "state": StateID}
-      | {"type": "DEFS"};
+  "at": Location;
 };
 ```
