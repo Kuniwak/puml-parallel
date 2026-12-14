@@ -8,15 +8,17 @@
 
 | 構成要素 | 説明 | 有限モード | 無限モード | 健全性条件 |
 |:--------:|:----:|:----------:|:----------:|:----------:|
-| 初期化子 | 初期状態を与える関数。 | `init_finite: 's list` | `init_infinite: 's set` | `set init_finite ⊆ init_infinite` |
-| イベント子 | 事前状態から出る辺と、そのイベントを値を束縛せずに与える関数。終端の辺は ✓ のイベントとして返す。 | `events_finite: 's => (edge * event) list` | `events_infinite: 's => (edge * event) set` | `∀s. set (events_finite s) = events_infinite s` |
-| 入力子 | チャネルの受信パラメータを与える関数。有限モードではサンプリングしてよい。 | `input_finite_c: 's => P_c list` | `input_infinite_c: 's => P_c set` | `∀s. set (input_finite_c s) ⊆ input_infinite_c s` |
-| 値列挙子 | 事後条件を充足する状態変数が非決定的なときに仮定する値集合。有限モードではサンプリングしてよい。 | `values_finite_T: T list` | `values_infinite_T: T set` | `set values_finite_T ⊆ values_infinite_T` |
+| 初期化子 | 初期状態を与える関数。 | `init_finite: 's list` | `init_infinite: 's => bool` | `∀s. s ∈ set init_finite ⟶ init_infinite s` |
+| イベント子 | 事前状態から出る辺と、そのイベントを値を束縛せずに与える関数。終端の辺は ✓ のイベントとして返す。 | `events_finite: 's => (edge * event) list` | `events_infinite: 's => edge => event => bool` | `∀s e a. (e, a) ∈ set (events_finite s) ⟷ events_infinite s e a` |
+| 入力子 | チャネルの受信パラメータを与える関数。有限モードではサンプリングしてよい。 | `input_finite_c: 's => P_c list` | `input_infinite_c: 's => P_c => bool` | `∀s v. v ∈ set (input_finite_c s) ⟶ input_infinite_c s v` |
+| 値列挙子 | 事後条件を充足する状態変数が非決定的なときに仮定する値集合。有限モードではサンプリングしてよい。 | `values_finite_T: T list` | `values_infinite_T: T => bool` | `∀v. v ∈ set values_finite_T ⟶ values_infinite_T v` |
 | ガード評価子 | 辺のガードの値を与える関数。 | `guard_finite: edge => 's => 'v => bool` | `guard_infinite: edge => 's => 'v => bool` | `∀e s v. guard_finite e s v = guard_infinite e s v` |
 | ガード解析子 | 辺のガードの論理結合子の構文木の葉の値を与える関数。 | `leaves_finite: edge => 's => 'v => bool list` |  |  |
-| 遷移子 | 辺の事前状態と値を束縛したイベントから、事後状態を与える関数。 | `trans_finite: edge => 's => bound_event => 's list` | `trans_infinite: edge => 's => bound_event => 's set` | `∀e s b. set (trans_finite e s b) ⊆ trans_infinite e s b` |
+| 遷移子 | 辺の事前状態と値を束縛したイベントから、事後状態を与える関数。 | `trans_finite: edge => 's => bound_event => 's list` | `trans_infinite: edge => 's => bound_event => 's => bool` | `∀e s b s'. s' ∈ set (trans_finite e s b) ⟶ trans_infinite e s b s'` |
 
 `'v` は辺のイベントが運ぶ値、`bound_event` は値を束縛したイベント（`c.v` の形）である。
+無限モードの構成要素は集合ではなく述語で与える。
+集合 `X` と述語 `P` は `P x ⟷ x ∈ X` で互いに移せるので両者は等価であるが、述語の方が事後条件の書き方に近い。
 モデルは部品を与えるだけであり、部品の組み立てはドライバーが行う。
 ドライバーは、イベント子が返す辺とイベントについて、入力子（受信のとき）と事前状態から値 `v` を選んで束縛したイベントを作る。
 ドライバーは、ガード評価子が真を返す辺と `v` についてだけ遷移子を呼ぶ。
