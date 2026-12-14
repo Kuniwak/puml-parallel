@@ -10,7 +10,7 @@
 |:--------:|:----:|:----------:|:----------:|:----------:|
 | 初期化子 | 初期状態を与える関数。 | `init_finite: 's list` | `init_infinite: 's => bool` | `∀s. s ∈ set init_finite ⟶ init_infinite s` |
 | イベント子 | 事前状態から出る辺と、そのイベントを値を束縛せずに与える関数。終端の辺は ✓ のイベントとして返す。 | `events_finite: 's => (edge * event) list` | `events_infinite: 's => edge => event => bool` | `∀s e a. (e, a) ∈ set (events_finite s) ⟷ events_infinite s e a` |
-| 入力子 | チャネルの受信パラメータを与える関数。有限モードではサンプリングしてよい。 | `input_finite_c: 's => P_c list` | `input_infinite_c: 's => P_c => bool` | `∀s v. v ∈ set (input_finite_c s) ⟶ input_infinite_c s v` |
+| 入力子 | チャネルで試す受信パラメータの値を与える。事前状態によらない。無限モードではチャネルの型のすべての値であり、ユーザーは書かない。 | `input_finite_c: P_c list` | `input_infinite_c: P_c => bool`（常に真） | （常に成り立つ） |
 | 値列挙子 | 事後条件を充足する状態変数が非決定的なときに仮定する値集合。有限モードではサンプリングしてよい。 | `values_finite_T: T list` | `values_infinite_T: T => bool` | `∀v. v ∈ set values_finite_T ⟶ values_infinite_T v` |
 | ガード評価子 | 辺のガードの値を与える関数。 | `guard_finite: edge => 's => 'v => bool` | `guard_infinite: edge => 's => 'v => bool` | `∀e s v. guard_finite e s v = guard_infinite e s v` |
 | ガード解析子 | 辺のガードの論理結合子の構文木の葉の値を与える関数。 | `leaves_finite: edge => 's => 'v => bool list` |  |  |
@@ -29,7 +29,7 @@
 | `tau`・✓・値を運ばない `c` | そのまま |
 | `c.リテラル` | `c.v`（`v` はリテラルの値） |
 | `c!x` | `c.v`（`v` は DEFS の定数か事前状態変数 `x` の値） |
-| `c?y` | 入力子 `input_c` が事前状態について返す値 `v` ごとの `c.v` |
+| `c?y` | 入力子 `input_c` が返す値 `v` ごとの `c.v` |
 
 束縛は遷移子を呼ぶ前に済む（`!` は事後状態変数をとらないため）。
 ドライバーは、ガード評価子が真を返す辺と `v` についてだけ遷移子を呼ぶ。
@@ -281,7 +281,10 @@ Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別
 したがってたとえば `c.1` と `c."1"` は多くの言語で異なる。
 
 `?` は受信なので自由変数だけをとる。
-その値域は入力子が与える。
+その値域はチャネルの型のすべての値である。
+有限モードでは、入力子が返す値だけを試す。
+受信できる値の制限は、その辺のガードに書く。
+入力子をチャネルごとに分けるのは、同じ型でもチャネルによって試したい値が違うからである（例：金額を運ぶチャネルと数量を運ぶチャネル）。
 ガードと事後条件は受信した値を読める（`{ s −c.v→ s' | v ∈ inputs(s, c) ∧ G[x:=v] ∧ R[x:=v] }`）。
 したがって状態変数の名前を `?` の識別子にした `c?x` は glue が拒否する。
 受信値を状態変数 `x` の値に制限したいときは `c!x` と書く。
