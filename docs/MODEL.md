@@ -279,7 +279,7 @@ Several combinators are defined on models.
 |:----------------:|:--------------------:|:-----------------:|:------------:|
 | Initializer      | `join_init`          | `promote_init`    |              |
 | Transitioner     | `join_trans`         | `promote_trans`   | `hide_trans` |
-| Input            |                      | `promote_input`   |              |
+| Input            |                      | `promote_input`, `sync_input` |              |
 | Value enumerator |                      |                   |              |
 
 | Combinator      | Type | Meaning |
@@ -288,7 +288,8 @@ Several combinators are defined on models.
 | `join_trans`    | TODO | TODO    |
 | `promote_init`  | TODO | TODO    |
 | `promote_trans` | TODO | TODO    |
-| `promote_input` | TODO | TODO    |
+| `promote_input` | TODO | The input of one dictionary. It returns values of `tuple K V` for a receive and of `K` for an event. |
+| `sync_input`    | TODO | The input of an edge combined by sync. It returns the product of the results of each dictionary's `promote_input`, in the order written in sync, as right-nested `tuple` values. |
 
 Hiding replaces the specified events with τ.
 However, the τ remembers the original event.
