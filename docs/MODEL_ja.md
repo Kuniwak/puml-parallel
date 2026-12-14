@@ -3,14 +3,15 @@
 モデルとは、イベント・ガード・事後条件の3つ組のラベルをもつ状態遷移モデルである。
 状態遷移モデルには、有界モデル検査・アニメーション用の有限モードと、定理証明用の無限モードがある。
 
-モデルは次の要素から構成され、各プログラミング言語処理系を使ってユーザーがコンパイルし、ドライバーと組み合わせて利用する（型パラメータは model 側で決めない型の意味。`'s` は状態、`'t` は型、`'v` は値）：
+モデルは次の要素から構成され、各プログラミング言語処理系を使ってユーザーがコンパイルし、ドライバーと組み合わせて利用する（`'s` は図の状態の型であり、glue が与える（例：状態ごとに生成した型の直和）。`P_c` はチャネル `c` が運ぶ値の型、`T` は型、`'v` は辺のイベントが運ぶ値の型である。入力子と値列挙子は、チャネルごと・型ごとの関数の族である）：
+
 
 | 構成要素 | 説明                                                                                             | 有限モード                               | 無限モード                                | 健全性条件                                            |
 |:--------:|:------------------------------------------------------------------------------------------------:|:----------------------------------------:|:-----------------------------------------:|:-----------------------------------------------------:|
 | 初期化子 | 初期状態を与える関数。                                                                           | `init_finite: 's list`                   | `init_infinite: 's set`                   | `set init_finite ⊆ init_infinite`                    |
 | 遷移子   | 遷移関係を与える関数。                                                                           | `trans_finite: 's => (event * 's) list`  | `trans_infinite: 's => (event * 's) set`  | `∀s. set (trans_finite s) ⊆ trans_infinite s`       |
-| 入力子   | チャネルの受信パラメータを与える関数。有限モードではサンプリングしてよい。                       | `input_finite: 's => channel => 'v list` | `input_infinite: 's => channel => 'v set` | `∀s c. set (input_finite s c) ⊆ input_infinite s c` |
-| 値列挙子 | 事後条件を充足する状態変数が非決定的なときに仮定する値集合。有限モードではサンプリングしてよい。 | `values_finite: 't => 'v list`           | `values_infinite: 't => 'v set`           | `∀t. set (values_finite t) ⊆ values_infinite t`     |
+| 入力子   | チャネルの受信パラメータを与える関数。有限モードではサンプリングしてよい。                       | `input_finite_c: 's => P_c list` | `input_infinite_c: 's => P_c set` | `∀s. set (input_finite_c s) ⊆ input_infinite_c s` |
+| 値列挙子 | 事後条件を充足する状態変数が非決定的なときに仮定する値集合。有限モードではサンプリングしてよい。 | `values_finite_T: T list`           | `values_infinite_T: T set`           | `set values_finite_T ⊆ values_infinite_T`     |
 | 辺のガード | 辺ごとのガードの値を与える関数。 | `guard_finite: edge => 's => 'v => bool` | `guard_infinite: edge => 's => 'v => bool` | `∀e s v. guard_finite e s v = guard_infinite e s v` |
 | ガードの葉 | 辺ごとのガードの論理結合子の構文木の葉の値を与える関数。 | `leaves_finite: edge => 's => 'v => bool list` |  |  |
 | 辺の事後条件 | 辺ごとの事後状態を与える関数。 | `post_finite: edge => 's => 'v => 's list` | `post_infinite: edge => 's => 'v => 's set` | `∀e s v. set (post_finite e s v) ⊆ post_infinite e s v` |
