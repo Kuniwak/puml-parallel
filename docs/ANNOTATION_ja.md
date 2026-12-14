@@ -31,7 +31,7 @@ PlantUML にとっては行コメントなので、描画されない。
 ```plantuml
 ' CSDF-HINT-READS n m
 ' CSDF-HINT-WRITES n
-idle --> idle : inc ; n < m ; n + 1
+idle --> idle : inc ; n < m ; n' = n + 1
 ```
 
 状態変数の名前を空白で区切って並べる。

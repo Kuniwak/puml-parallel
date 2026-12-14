@@ -11,20 +11,17 @@ Promotion は CSDF ツールが内部表現の上で行う演算である（[`MO
 
 ```plantuml
 @startuml RECEIPTS
-' CSDF-LANG python go
+' CSDF-LANG isabelle
 
 state "Running" as running {
   state "receipts" as runningReceipts <<promote>> {
     !include local/RECEIPT.puml
   }
 }
-running : python: receipts ; dict[ReceiptId, Receipt]
-running : go: receipts ; csdfbuiltin.Dict[ReceiptId, Receipt]
-runningReceipts : python: receipt_id ; ReceiptId ; Receipt
-runningReceipts : go: receiptID ; ReceiptId ; Receipt
+running : isabelle: receipts ; (ReceiptId, Receipt) map
+runningReceipts : isabelle: receipt_id ; ReceiptId ; Receipt
 
-[*] --> running : python: receipts = {}
-[*] --> running : go: receipts = csdfbuiltin.Dict[ReceiptId, Receipt]{}
+[*] --> running : isabelle: receipts' = Map.empty
 @enduml
 ```
 
