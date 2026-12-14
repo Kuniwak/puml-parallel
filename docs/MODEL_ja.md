@@ -88,8 +88,11 @@ type Hints = { // ユーザーが宣言したヒント。ツールは正しさ�
   "writes": StateVarName[] | undefined; // 事後条件が書く事後の状態変数。宣言がなければ undefined
 };
 
+type EdgeID = string; // 1回のビルドの中だけで辺を指す ID
+
 type Edge = {
     "type": "EDGE";
+    "id": EdgeID;
     "src": StateID;
     "dst": StateID;
     "event": Event;
@@ -100,18 +103,21 @@ type Edge = {
 
 type StartEdge = {
     "type": "START_EDGE";
+    "id": EdgeID;
     "dst": StateID;
     "post": Repr<string>;
 };
 
 type EndEdge = {
     "type": "END_EDGE";
+    "id": EdgeID;
     "src": StateID;
     "event": {"type": "TICK"};
 };
 
 type LocalStartEdge = { // 局所の図のインスタンスを作る辺
     "type": "LOCAL_START_EDGE";
+    "id": EdgeID;
     "dst": StateID;
     "event": Event;
     "guard": Repr<string>;
@@ -120,6 +126,7 @@ type LocalStartEdge = { // 局所の図のインスタンスを作る辺
 
 type LocalEndEdge = { // 局所の図のインスタンスを消す辺
     "type": "LOCAL_END_EDGE";
+    "id": EdgeID;
     "src": StateID;
     "event": Event;
     "guard": Repr<string>;
@@ -295,6 +302,11 @@ glue は、その名前を言語の表記（`Ident` の `notation`）で読み�
 辺の名前は、スコープの経路（その辺を囲む promotion の題と入れ子の状態を外側から順に並べたもの）と、書かれた形（遷移元・ラベル・遷移先）の組である。
 辺を番号や出現順で名付けてはならない。
 ファイルの書き換えで辺が増減するたびに名前が変わり、どこかに書かれた名前が取り違えられても気づけないからである。
+
+辺の ID（`EdgeID`）は、ツールが1回のビルドの中で辺ごとに振る不透明な値である。
+モデルの構成要素が受ける辺（`edge`）は辺の ID である。
+辺の ID はビルドの外に出さない。
+ビルドの外（JSON、差分テストでの表現どうしの対応づけ、witness）では、辺を辺の名前で指す。
 
 
 ## 意味論
