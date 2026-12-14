@@ -217,8 +217,8 @@ type LocalModel = { // Promotion の !include で取り込まれた局所の図�
 
 入力子は、図の受信するチャネルごとにユーザーが DEFS に定義する。
 入力子が DEFS にないとき、emit するどの言語でもビルドが失敗する。
-CSDF の組み込み型と、JSON の値の型に対応する言語の型（真偽値・整数・文字列・配列・null）の値列挙子・serialize・deserialize は emit が生成する。
-JSON の number は粗すぎるため、整数だけを対象とする。
+CSDF の組み込み型と、JSON の値の型に対応する言語の型（真偽値・整数・浮動小数点数・文字列・配列・null）の値列挙子・serialize・deserialize は emit が生成する。
+JSON の number は整数と浮動小数点数を区別しないので、deserialize は宣言した型に従って読む。
 ユーザーは DEFS に同じ名前の定義を書いて上書きできる。
 
 serialize と deserialize は次を満たさなければならない。
