@@ -135,8 +135,8 @@ segment left out is missing.
 That the representations agree is tested by differential testing, not
 checked by the parser: the model of each evaluable representation, as
 `csdfswitch -representation` prints it, is emitted, and two are compared
-state by state, equal when both are of next-state functions, the one of
-next-state functions included in the one of predicates otherwise
+by the differential testing harness, equal when both are in finite
+mode, the finite one included in the infinite one otherwise
 (docs/COMPILED_MODEL.md, Differential test). Natural-language
 representations are not compared.
 
@@ -267,7 +267,7 @@ Consequences
   `csdfparse`, `csdfswitch` and csdflint reads a diagram of several
   representations; the others refuse it.
 - That the representations of a clause mean the same is the author's to
-  keep; differential testing compares the models of the evaluable ones on the
-  states one of them reaches, which is no proof.
+  keep; differential testing compares the models of the evaluable ones on
+  sampled inputs, which is no proof.
 - A pipeline of one language gives the definitions its clauses use to its
   tools beside the diagram `csdfswitch` prints.

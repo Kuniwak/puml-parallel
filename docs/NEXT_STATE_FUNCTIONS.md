@@ -855,9 +855,9 @@ however it is written.
 `define` gives T's body; the set may be infinite, which provers handle,
 while the checker sees the finite list the glue returns. The differential
 test (docs/COMPILED_MODEL.md, Differential test) checks that every
-transition the next-state function gives is a member of the prover's
-set, by the prover's judge (Isabelle's code exported to SML, Lean
-compiled); the converse is not tested, as a function may choose some of
+transition the finite mode gives is a member of the infinite mode's
+set, the prover's model run by code extraction (Isabelle) or compiled
+(Lean); the converse is not tested, as a function may choose some of
 the values the set allows. The other
 next-state terms are defined in the skeleton as sets built from these:
 `join` as the union of a state of each side, `promote`, `create` and
@@ -929,7 +929,7 @@ channel's edges receive:
   function: a term over the pre-state, its variables as holes, denoting
   the set of valuations. The list the BMC uses equals that set restricted
   to the samples of TYPES. The differential test checks that every
-  tuple of the list is in the set, by the prover's judge (Proofs);
+  tuple of the list is in the set (Proofs);
   that the list holds every member of the samples is an assumption of
   the proof.
 

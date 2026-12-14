@@ -333,9 +333,9 @@ DEFS: the prover does when it reads the skeleton.
 
 ### Differential test
 
-Replaced by docs/COMPILED_MODEL.md (Differential test): two models of a
-diagram, an enumerator against an enumerator or against a judge, are
-compared by the driver combinator `csdfdifftest`. No clause is paired
+Replaced by docs/COMPILED_MODEL.md (Differential test): the models of two
+representations of a diagram are compared by the differential testing
+harness over two differential testing drivers. No clause is paired
 with another, no glue is asked to evaluate one, and no value is mapped
 onto `val`.
 

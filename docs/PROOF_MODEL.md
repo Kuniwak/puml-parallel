@@ -126,11 +126,11 @@ universal value `val` is to be removed. It was needed while the state
 variables had no types and the tools spelled builtins and literals in
 the prover; types are now DEFS's (#606) and atoms the glue's (#428). The
 state of a diagram's model is a type the glue writes of the diagram,
-of its variables' types in DEFS, which encodes its values to the wire
-form of the model protocol and decodes them; `csdf_reach` is stated
-over any type of states. The membership of `Init`, `T` and `Ends` is
-decidable, a function the prover runs, so that the model answers as a
-judge.
+of its variables' types in DEFS, which serializes its values to JSON and
+deserializes them by DEFS; `csdf_reach` is stated
+over any type of states. The model in infinite mode runs, by code
+extraction (Isabelle) or compiled (Lean), so that a differential
+testing driver links it.
 
 ### Types
 
@@ -253,11 +253,12 @@ Implementation order
 10. The shapes in step with #515 step 1.5: promotion, `∃` and
     `any_value`, the builtins, next-state-func posts and input functions
     (docs/NEXT_STATE_FUNCTIONS.md, revised by #651).
-11. Joined with #515 steps 5.1 and 5.2: `val` removed and the
-    membership made decidable (The model, Revised); the judge of each
-    proof glue's model, tested against the Go model by `csdfdifftest
-    --mode subset`; the soundness of a model of next-state functions in
-    a prover's own language stated by `obligation`.
+11. Joined with #515 steps 5.1 and 5.2: `val` removed (The model,
+    Revised); the differential testing driver of each proof glue's
+    model in infinite mode, tested against the Go model by inclusion;
+    the soundness of a model's finite mode against its infinite mode in
+    a prover's own language stated by the soundness proof obligation
+    driver.
 
 Depends on #606 (types in DEFS) and #600 (#515 step 1.5).
 
