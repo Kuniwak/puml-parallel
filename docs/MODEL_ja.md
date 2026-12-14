@@ -306,16 +306,20 @@ Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別
 | 入力子   | `join_input` | `promote_input`, `sync_input` | （元のまま） |
 | 値列挙子 |              |                   |              |
 
+型は有限モードで書く（無限モードは `list` を `set` に置き換える）。
+`'a`・`'b` は合成する両側の状態の型、`'g` は大局の図の状態の型、`'l` は局所の図の状態の型、`'k` は辞書の ID の型、`'k ⇀ 'l` は ID から局所の状態への辞書、`'p` は Promotion したモデルの状態の型である。
+3つ以上の辞書の `sync_input` は、2つの場合を右に入れ子にして得る。
+
 | コンビネータ    | 型   | 意味 |
 |:---------------:|:----:|:----:|
-| `join_init`     | TODO | 両側の初期状態の組すべてを返す。 |
-| `join_trans`    | TODO | CSP の一般化並行合成に従う遷移子。同期するイベントの集合は合成木が与える。 |
-| `join_input`    | TODO | 合成したモデルの入力子。同期するチャネルで両側が受信するときは、両側の入力子の結果の積集合を返す。片側が送信するときは、送る値が受信する側の入力子の結果に含まれるときだけ同期する。同期しないチャネルでは、そのチャネルをもつ側の入力子の結果を返す。 |
-| `promote_init`  | TODO | 大局の図の初期化子。 |
-| `promote_trans` | TODO | 大局の図の辺と、各インスタンスの局所の図の辺から [`PROMOTION_ja.md`](PROMOTION_ja.md) の規則で生成される辺を合わせた遷移子。 |
-| `promote_input` | TODO | 1つの辞書の入力子。受信なら `tuple K V`、イベントなら `K` の値を返す。`K` は、インスタンスを作る辺では値列挙子 `values_<id_type>` の値を、それ以外の辺では辞書にある ID を動く。 |
-| `sync_input`    | TODO | sync で合成した辺の入力子。各辞書の `promote_input` の結果を sync に書いた順に直積し、右に入れ子にした `tuple` の値を返す。 |
-| `hide_trans`    | TODO | 指定したイベントを τ に置き換え、τ の original に元のイベントを残す。入力子は変えず、元のチャネルで引く。 |
+| `join_init`     | `'a list => 'b list => ('a * 'b) list` | 両側の初期状態の組すべてを返す。 |
+| `join_trans`    | `event set => ('a => (event * 'a) list) => ('b => (event * 'b) list) => ('a * 'b) => (event * ('a * 'b)) list` | CSP の一般化並行合成に従う遷移子。同期するイベントの集合は合成木が与える。 |
+| `join_input`    | `('a => P_c list) => ('b => P_c list) => ('a * 'b) => P_c list` | 合成したモデルの入力子。同期するチャネルで両側が受信するときは、両側の入力子の結果の積集合を返す。片側が送信するときは、送る値が受信する側の入力子の結果に含まれるときだけ同期する。同期しないチャネルでは、そのチャネルをもつ側の入力子の結果を返す。 |
+| `promote_init`  | `'g list => ('g * ('k ⇀ 'l)) list` | 大局の図の初期化子。 |
+| `promote_trans` | `('g => (event * 'g) list) => ('l => (event * 'l) list) => ('g * ('k ⇀ 'l)) => (event * ('g * ('k ⇀ 'l))) list` | 大局の図の辺と、各インスタンスの局所の図の辺から [`PROMOTION_ja.md`](PROMOTION_ja.md) の規則で生成される辺を合わせた遷移子。 |
+| `promote_input` | `('l => P_c list) => 'k list => ('g * ('k ⇀ 'l)) => tuple 'k P_c list` | 1つの辞書の入力子。受信なら `tuple K V`、イベントなら `K` の値を返す。`K` は、インスタンスを作る辺では値列挙子 `values_<id_type>` の値を、それ以外の辺では辞書にある ID を動く。 |
+| `sync_input`    | `('p => 'a list) => ('p => 'b list) => 'p => tuple 'a 'b list` | sync で合成した辺の入力子。各辞書の `promote_input` の結果を sync に書いた順に直積し、右に入れ子にした `tuple` の値を返す。 |
+| `hide_trans`    | `event set => ('s => (event * 's) list) => 's => (event * 's) list` | 指定したイベントを τ に置き換え、τ の original に元のイベントを残す。入力子は変えず、元のチャネルで引く。 |
 
 隠蔽は、指定したイベントを τ に置き換える。
 ただし τ は元のイベントを覚えている。
