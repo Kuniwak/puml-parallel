@@ -376,8 +376,6 @@ CSDF は、JSON の値の型に対応する組み込みの値列挙子と、値�
 | `nulls` | `null list` | 事後条件：null だけを並べる。 |
 | `ints lo hi step` | `int => int => int => int list` | 事前条件：`step > 0`。事後条件：`lo` から `step` ずつ増やした `hi` 以下の整数を小さい順に並べる。 |
 | `floats lo hi step` | `float => float => float => float list` | 事前条件：`step > 0`。事後条件：`lo` から `step` ずつ増やした `hi` 以下の浮動小数点数を小さい順に並べる。 |
-| `strings xs` | `string list => string list` | 事後条件：`xs` をそのまま並べる。 |
-| `arrays xs n` | `'a list => int => 'a array list` | 事前条件：`n ≥ 0`。事後条件：要素が `xs` の要素である長さ `n` 以下の配列をすべて並べる。 |
 
 コンビネータ：
 
@@ -388,6 +386,10 @@ CSDF は、JSON の値の型に対応する組み込みの値列挙子と、値�
 | `concat` | `'a list => 'a list => 'a list` | 事後条件：左の要素の後に右の要素を並べる。 |
 | `map` | `('a => 'b) => 'a list => 'b list` | 事後条件：各要素に関数を適用した値を同じ順に並べる。 |
 | `filter` | `('a => bool) => 'a list => 'a list` | 事後条件：述語が真になる要素だけを同じ順に並べる。 |
+| `arrays` | `'a list => int => 'a array list` | 事前条件：`n ≥ 0`（`n` は第2引数）。事後条件：要素が第1引数の値列挙子の要素である長さ `n` 以下の配列をすべて並べる。 |
+
+文字列は `of` で並べる。
+言語によっては、値列挙子から辞書を作る補助の関数 `dict: ('k * 'v) list => ('k => 'v option)` も与える（例：Go。Python は言語の `dict` で足りる）。
 
 
 ## 言語ごとのサポート
