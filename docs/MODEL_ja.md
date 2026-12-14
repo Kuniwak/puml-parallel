@@ -199,6 +199,9 @@ type LocalModel = { // Promotion の !include で取り込まれた局所の図�
 | deserialize | `from_json_<T>`       | `FromJSON<T>`               |
 
 定理証明支援系の言語の規約は、その言語グルーが定める。
+
+入力子は、図の受信するチャネルごとにユーザーが DEFS に定義する。
+入力子が DEFS にないとき、どの言語でもビルドが失敗する。
 CSDF の組み込み型と、JSON の値の型に対応する言語の型（真偽値・整数・文字列・配列・null）の serialize と deserialize は emit が生成する。
 JSON の number は粗すぎるため、整数だけを対象とする。
 ユーザーは DEFS に同じ名前の定義を書いて上書きできる。
