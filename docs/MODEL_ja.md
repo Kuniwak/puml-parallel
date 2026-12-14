@@ -284,7 +284,7 @@ Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別
 |:--------:|:------------:|:-----------------:|:------------:|
 | 初期化子 | `join_init`  | `promote_init`    |              |
 | 遷移子   | `join_trans` | `promote_trans`   | `hide_trans` |
-| 入力子   |              | `promote_input`, `sync_input` |              |
+| 入力子   |              | `promote_input`, `sync_input` | （元のまま） |
 | 値列挙子 |              |                   |              |
 
 | コンビネータ    | 型   | 意味 |
@@ -295,6 +295,7 @@ Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別
 | `promote_trans` | TODO | TODO |
 | `promote_input` | TODO | 1つの辞書の入力子。受信なら `tuple K V`、イベントなら `K` の値を返す。 |
 | `sync_input`    | TODO | sync で合成した辺の入力子。各辞書の `promote_input` の結果を sync に書いた順に直積し、右に入れ子にした `tuple` の値を返す。 |
+| `hide_trans`    | TODO | 指定したイベントを τ に置き換え、τ の original に元のイベントを残す。入力子は変えず、元のチャネルで引く。 |
 
 隠蔽は、指定したイベントを τ に置き換える。
 ただし τ は元のイベントを覚えている。
