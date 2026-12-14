@@ -290,12 +290,12 @@ Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別
 
 | コンビネータ    | 型   | 意味 |
 |:---------------:|:----:|:----:|
-| `join_init`     | TODO | TODO |
-| `join_trans`    | TODO | TODO |
+| `join_init`     | TODO | 両側の初期状態の組すべてを返す。 |
+| `join_trans`    | TODO | CSP の一般化並行合成に従う遷移子。同期するイベントの集合は合成木が与える。 |
 | `join_input`    | TODO | 合成したモデルの入力子。同期するチャネルで両側が受信するときは、両側の入力子の結果の積集合を返す。片側が送信するときは、送る値が受信する側の入力子の結果に含まれるときだけ同期する。同期しないチャネルでは、そのチャネルをもつ側の入力子の結果を返す。 |
-| `promote_init`  | TODO | TODO |
-| `promote_trans` | TODO | TODO |
-| `promote_input` | TODO | 1つの辞書の入力子。受信なら `tuple K V`、イベントなら `K` の値を返す。 |
+| `promote_init`  | TODO | 大局の図の初期化子。 |
+| `promote_trans` | TODO | 大局の図の辺と、各インスタンスの局所の図の辺から [`PROMOTION_ja.md`](PROMOTION_ja.md) の規則で生成される辺を合わせた遷移子。 |
+| `promote_input` | TODO | 1つの辞書の入力子。受信なら `tuple K V`、イベントなら `K` の値を返す。`K` は、インスタンスを作る辺では値列挙子 `values_<id_type>` の値を、それ以外の辺では辞書にある ID を動く。 |
 | `sync_input`    | TODO | sync で合成した辺の入力子。各辞書の `promote_input` の結果を sync に書いた順に直積し、右に入れ子にした `tuple` の値を返す。 |
 | `hide_trans`    | TODO | 指定したイベントを τ に置き換え、τ の original に元のイベントを残す。入力子は変えず、元のチャネルで引く。 |
 

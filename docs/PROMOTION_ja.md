@@ -3,7 +3,7 @@
 Promotion とは、1つのインスタンスの図（局所の図）から、インスタンスの辞書をもつ図（大局の図）を作る合成である。
 同じ種類のインスタンスが多数ある系（例：会員証ごとの会員、入荷ごとの入荷記録）を、1つのインスタンスの図として読みやすく書くために用いる。
 Promotion の意味は Z の free promotion に従う。
-Promotion はモデルのコンビネーター `promote_init`・`promote_trans`・`promote_input` で実現する（[`MODEL_ja.md`](MODEL_ja.md#コンビネータ) を参照）。
+Promotion はモデルのコンビネーター `promote_init`・`promote_trans`・`promote_input`・`sync_input` で実現する（[`MODEL_ja.md`](MODEL_ja.md#コンビネータ) を参照）。
 
 
 ## 記法
