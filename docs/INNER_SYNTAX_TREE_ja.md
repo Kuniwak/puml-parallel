@@ -10,9 +10,10 @@ type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd |
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
 type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
 type Conjunction = {"type": "CONJUNCTION"; "operands": IST[]};
-type Ident = {"type": "CHANNEL_PARAM"; "name": string} |
-             {"type": "PRE_STATE_VAR"; "name": string} |
-             {"type": "POST_STATE_VAR"; "name": string};
+type Ident = {"type": "CHANNEL_PARAM"; "name": string; "notation": string} |
+             {"type": "PRE_STATE_VAR"; "name": string; "notation": string} |
+             {"type": "POST_STATE_VAR"; "name": string; "notation": string};
+// name はツールが識別子を扱う名前、notation は glue がそれを表現に書く表記である
 type MemberAccess = {"type": "MEMBER_ACCESS"; "expr": IST; "member_name": string};
 type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
 type Fst = {"type": "FST"; "expr": IST}; // 組の1つ目の値
