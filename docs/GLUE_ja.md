@@ -152,6 +152,7 @@ type EmitRequest = {
   "method": "EMIT";
   "protocol": 4;
   "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "local_defs": { [id in StateID]: string }; // !include をもつ promote の状態の ID ごとの、局所の図の DEFS へのパス。相対パスの扱いは defs と同じ。
   "lang_index": number; // 出力する表現の番号。Model の langs の添字（0 始まり）。
   "model": Model; // コンパイルしたいモデルの内部表現。
 };
@@ -186,6 +187,7 @@ type ParseRequest = {
   "method": "PARSE";
   "protocol": 4;
   "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "local_defs": { [id in StateID]: string }; // !include をもつ promote の状態の ID ごとの、局所の図の DEFS へのパス。相対パスの扱いは defs と同じ。
   "texts": string[]; // 構文解析するガードまたは事後条件の文字列。図に書かれたまま。
 };
 ```
@@ -266,6 +268,7 @@ type LintRequest = {
   "method": "LINT";
   "protocol": 4;
   "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "local_defs": { [id in StateID]: string }; // !include をもつ promote の状態の ID ごとの、局所の図の DEFS へのパス。相対パスの扱いは defs と同じ。
   "model": Model; // 検査したいモデルの内部表現。
   "lang_index": number; // 検査する表現の番号。Model の langs の添字（0 始まり）。
 };
