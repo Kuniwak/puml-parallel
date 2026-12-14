@@ -4,7 +4,7 @@ Promotion とは、1つのインスタンスの図（局所の図）から、イ
 同じ種類のインスタンスが多数ある系（例：会員証ごとの会員、入荷ごとの入荷記録）を、1つのインスタンスの図として読みやすく書くために用いる。
 Promotion の意味は Z の free promotion に従う。
 Promotion は CSDF ツールが内部表現の上で行う演算である（[`MODEL_ja.md`](MODEL_ja.md#合成) を参照）。
-入力子は [`MODEL_ja.md`](MODEL_ja.md#入力子のコンビネータ) の既定の定義が与える。
+入力子はユーザーが DEFS に定義する（[`MODEL_ja.md`](MODEL_ja.md#ユーザー拡張ファイルdefs)）。
 
 
 ## 記法
