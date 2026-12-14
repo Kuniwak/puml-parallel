@@ -37,7 +37,7 @@ class Leaf:
 class Model:
     init: Callable[[], list]                      # init_finite
     events: Callable[[Hashable], list]            # events_finite: s -> [(edge, unbound)]
-    inputs: dict                                  # input_finite_c: s -> [v], one per channel
+    inputs: dict                                  # input_finite_c: [v], one per channel, no pre-state
     guard: Callable[[str, Hashable, object], bool]          # guard_finite
     leaves: Callable[[str, Hashable, object], list]         # leaves_finite
     guard_tree: Callable[[str], object]           # the connective tree of an edge's guard
@@ -49,7 +49,7 @@ def bind(m: Model, s, u) -> list:
     if u in (TAU, TICK) or len(u) == 1:
         return [u]
     if u[1] == "?":
-        return [(u[0], v) for v in m.inputs[u[0]](s)]
+        return [(u[0], v) for v in m.inputs[u[0]]]
     return [(u[0], u[2])]
 
 
@@ -108,7 +108,7 @@ def _trans(e, s, b):
 coin_box = Model(
     init=lambda: [("Idle", 0)],
     events=_events,
-    inputs={"coin": lambda s: [1, 2]},
+    inputs={"coin": [1, 2]},
     guard=_guard,
     leaves=_leaves,
     guard_tree=lambda e: _TREES[e],
