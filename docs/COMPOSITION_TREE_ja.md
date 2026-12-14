@@ -42,6 +42,7 @@ type InterfaceParallel = {
   "op": "INTERFACE_PARALLEL";
   "sync": EventSetElem[]; // 同期するイベントの集合。
   "procs": Proc[]; // 1つ以上。
+  "defs": string | undefined; // 同期し両側が受信するチャネルの入力子を定義する DEFS へのパス。相対パスの場合は合成木のファイルのディレクトリから計算される。
 };
 ```
 
@@ -55,6 +56,7 @@ type InterfaceParallel = {
 `INTERFACE_PARALLEL` は `P [| A |] Q` である（`A` は `sync` の要素の和集合）。
 プロセスが1つなら、合成の結果はそのプロセス自身である。
 プロセスが3つ以上なら、同じ同期集合で左から順に畳み込む。
+`defs` は、`sync` のチャネルのうち2つ以上の子が受信するものの入力子を定義する（[`MODEL_ja.md`](MODEL_ja.md) の DEFS）。
 
 `events` と `sync` の名前は、子のプロセスのイベントとチャネルに照合する（Promotion の局所の図のイベントは大局の図ではチャネルである）。
 どの子のプロセスにも現れない名前と、種類の食い違う名前（`EVENT` と書いた名前がチャネルであるなど）はエラーにする。
