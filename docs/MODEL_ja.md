@@ -11,6 +11,14 @@
 | 遷移子   | 遷移関係を与える関数。                                                                           | `trans_finite: 's => (event * 's) list`  | `trans_infinite: 's => (event * 's) set`  | `∀s. set (trans_finite s) ⊆ trans_infinite s`       |
 | 入力子   | チャネルの受信パラメータを与える関数。有限モードではサンプリングしてよい。                       | `input_finite: 's => channel => 'v list` | `input_infinite: 's => channel => 'v set` | `∀s c. set (input_finite s c) ⊆ input_infinite s c` |
 | 値列挙子 | 事後条件を充足する状態変数が非決定的なときに仮定する値集合。有限モードではサンプリングしてよい。 | `values_finite: 't => 'v list`           | `values_infinite: 't => 'v set`           | `∀t. set (values_finite t) ⊆ values_infinite t`     |
+| 辺のガード | 辺ごとのガードの値を与える関数。 | `guard_finite: edge => 's => 'v => bool` | `guard_infinite: edge => 's => 'v => bool` | `∀e s v. guard_finite e s v = guard_infinite e s v` |
+| ガードの葉 | 辺ごとのガードの論理結合子の構文木の葉の値を与える関数。 | `leaves_finite: edge => 's => 'v => bool list` |  |  |
+| 辺の事後条件 | 辺ごとの事後状態を与える関数。 | `post_finite: edge => 's => 'v => 's list` | `post_infinite: edge => 's => 'v => 's set` | `∀e s v. set (post_finite e s v) ⊆ post_infinite e s v` |
+
+`'v` は辺のイベントが運ぶ値である。
+遷移子は、辺のガード・辺の事後条件・入力子・値列挙子から組み立てたものと一致しなければならない。
+すなわち、`s` から出る辺 `e` と `e` が運びうる値 `v` のうちガードが真であるものについて、事後状態 `s'` ごとに `e` のイベントと `s'` の組を並べたものが遷移子の結果である。
+ガードの値は、ガードの葉の値を構文木に従って結合した値と一致しなければならない。
 
 健全性条件は、無限モードを扱える処理系（典型的には定理証明支援系）で実際に証明できる必要がある。
 また、健全性条件から、いずれの構成要素も純粋かつ例外フリーであることが要求される。
