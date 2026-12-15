@@ -1,13 +1,13 @@
 session CSDF_Validation = HOL +
-  options [document = false]
-  directories "common/infinite" "1/infinite" "2/infinite" "3/infinite" "4/infinite" "5/infinite" "sync/common/infinite" "sync/A/infinite" "sync/B/infinite"
+  options [document = false, timeout = 300]
+  directories "common/infinite" "1/infinite" "2/infinite" "3/infinite" "4/infinite" "5/infinite"
   theories
     "common/infinite/Model"
     "common/infinite/Coin_Box"
     "1/infinite/Step"
+    "common/infinite/Compose"
+    "1/infinite/Shop"
     "2/infinite/Reach"
     "3/infinite/Guard"
     "4/infinite/Traces"
     "5/infinite/Failures"
-    "sync/A/infinite/Join"
-    "sync/B/infinite/Unify"

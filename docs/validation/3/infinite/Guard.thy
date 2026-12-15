@@ -9,11 +9,12 @@ fun evaluate :: "gtree \<Rightarrow> bool list \<Rightarrow> bool" where
 | "evaluate (Or ts) ls = (\<exists>t \<in> set ts. evaluate t ls)"
 | "evaluate (Not t) ls = (\<not> evaluate t ls)"
 
-locale analysed_model = model init events bind guard trans
-  for init :: "'s \<Rightarrow> bool" and events :: "'s \<Rightarrow> 'e \<Rightarrow> 'u \<Rightarrow> bool"
-  and bind :: "'s \<Rightarrow> 'u \<Rightarrow> 'c ev \<Rightarrow> bool" and guard and trans +
+locale analysed_model = model init states decl state_id edges label guard trans
+  for init :: "'s \<Rightarrow> bool" and states :: "'sid list" and decl and state_id :: "'s \<Rightarrow> 'sid"
+  and edges :: "('sid \<times> 'e \<times> 'sid option) list" and label :: "'e \<Rightarrow> string list \<times> ('h, 'v) pat"
+  and guard and trans +
   fixes tree   :: "'e \<Rightarrow> gtree"
-    and leaves :: "'e \<Rightarrow> 's \<Rightarrow> 'c ev \<Rightarrow> bool list"
+    and leaves :: "'e \<Rightarrow> 's \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> bool list"
   assumes consistent: "guard e s b = evaluate (tree e) (leaves e s b)"
 
 end

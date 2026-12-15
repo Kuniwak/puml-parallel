@@ -7,12 +7,12 @@ definition stable :: "'s \<Rightarrow> bool" where
   "stable s \<longleftrightarrow> \<not> (\<exists>s'. step s Tau s')"
 
 (* A stable state refuses X when it can take no event of X. *)
-definition refuses :: "'s \<Rightarrow> 'c ev set \<Rightarrow> bool" where
+definition refuses :: "'s \<Rightarrow> ('h \<times> 'v option) ev set \<Rightarrow> bool" where
   "refuses s X \<longleftrightarrow> stable s \<and> Tau \<notin> X
      \<and> (Tick \<in> X \<longrightarrow> \<not> terminates s)
      \<and> (\<forall>a. Vis a \<in> X \<longrightarrow> \<not> (\<exists>s'. step s (Vis a) s'))"
 
-definition failures :: "('c ev list \<times> 'c ev set) set" where
+definition failures :: "(('h \<times> 'v option) ev list \<times> ('h \<times> 'v option) ev set) set" where
   "failures =
      {(t, X). \<exists>s0 s. init s0 \<and> after s0 t s \<and> refuses s X}
    \<union> {(t, X). \<exists>s0 s. init s0 \<and> after s0 t s \<and> terminates s \<and> Tick \<notin> X \<and> Tau \<notin> X}
