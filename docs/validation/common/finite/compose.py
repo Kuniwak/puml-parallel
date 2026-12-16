@@ -32,6 +32,41 @@ def unify(p, q):
     return None
 
 
+def pretty(u):
+    if u in (TAU, TICK):
+        return u
+    return u[0] + ("" if len(u) == 1 else u[1] + ("" if u[1] == "?" else str(u[2])))
+
+
+def parts(name):
+    """A written form "src --> dst : event ; guard ; post" split into its guard and post."""
+    label = name.split(" : ", 1)[1] if " : " in name else ""
+    xs = label.split(" ; ")
+    return (xs[1] if len(xs) > 1 else "true"), (xs[2] if len(xs) > 2 else "")
+
+
+def state(a, b):
+    return f"({a}, {b})"
+
+
+def side_written(name, a, b, ta, tb):
+    """The written form of an edge of one side, after composition: its states become pairs."""
+    label = name.split(" : ", 1)[1] if " : " in name else ""
+    dst = "[*]" if ta is None or tb is None else state(ta, tb)
+    return f"{state(a, b)} --> {dst}" + (f" : {label}" if label else "")
+
+
+def written(a, b, t1, t2, u, n1, n2):
+    """The written form of a synchronised edge: the unified event, and the conjunctions
+    of the two guards and of the two posts (a glue renders them; here they are joined by `and`)."""
+    if u == TICK:
+        return f"{state(a, b)} --> [*]"
+    g1, p1 = parts(n1)
+    g2, p2 = parts(n2)
+    post = " and ".join(p for p in (p1, p2) if p)
+    return f"{state(a, b)} --> {state(t1, t2)} : {pretty(u)} ; ({g1}) and ({g2}) ; {post}"
+
+
 def size(t) -> int:
     """The number of leaves a connective tree reads (its leaves are numbered from 0)."""
     if isinstance(t, Leaf):
@@ -58,10 +93,12 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         for b in m2.states:
             for src, e1, t1 in m1.edges:
                 if src == a and not synced(m1.label(e1)[1]):
-                    e = ("L", e1, b); edges.append(((a, b), e, (t1, b))); info[e] = m1.label(e1)
+                    e = ("L", e1, b); edges.append(((a, b), e, (t1, b)))
+                    info[e] = (side_written(m1.label(e1)[0], a, b, t1, b), m1.label(e1)[1])
             for src, e2, t2 in m2.edges:
                 if src == b and not synced(m2.label(e2)[1]):
-                    e = ("R", a, e2); edges.append(((a, b), e, (a, t2))); info[e] = m2.label(e2)
+                    e = ("R", a, e2); edges.append(((a, b), e, (a, t2)))
+                    info[e] = (side_written(m2.label(e2)[0], a, b, a, t2), m2.label(e2)[1])
             for s1, e1, t1 in m1.edges:
                 for s2, e2, t2 in m2.edges:
                     if s1 == a and s2 == b and synced(m1.label(e1)[1]):
@@ -69,7 +106,7 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
                         if u is not None:
                             e = ("S", e1, e2)
                             edges.append(((a, b), e, None if u == TICK else (t1, t2)))
-                            info[e] = (m1.label(e1)[0] + m2.label(e2)[0], u)
+                            info[e] = (written(a, b, t1, t2, u, m1.label(e1)[0], m2.label(e2)[0]), u)
 
     def guard(e, s, b):
         if e[0] == "L":

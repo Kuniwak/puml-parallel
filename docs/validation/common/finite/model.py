@@ -41,7 +41,7 @@ class Model:
     decl: Callable[[Hashable], list]                 # decl: state ID -> [(name, type)]
     state_id: Callable[[Hashable], Hashable]         # state_id: s -> state ID
     edges: list                                      # edges: [(state ID, edge, state ID or None)]
-    label: Callable[[Hashable], tuple]               # label: edge -> ([edge name], unbound event)
+    label: Callable[[Hashable], tuple]               # label: edge -> (edge name, unbound event)
     inputs: dict                                     # input_finite_c: [v], one per channel, no pre-state
     guard: Callable[[Hashable, Hashable, object], bool]       # guard_finite: e -> s -> bound -> bool
     leaves: Callable[[Hashable, Hashable, object], list]      # leaves_finite

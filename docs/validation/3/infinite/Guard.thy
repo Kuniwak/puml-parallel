@@ -11,7 +11,7 @@ fun evaluate :: "gtree \<Rightarrow> bool list \<Rightarrow> bool" where
 
 locale analysed_model = model init states decl state_id edges label guard trans
   for init :: "'s \<Rightarrow> bool" and states :: "'sid list" and decl and state_id :: "'s \<Rightarrow> 'sid"
-  and edges :: "('sid \<times> 'e \<times> 'sid option) list" and label :: "'e \<Rightarrow> string list \<times> ('h, 'v) pat"
+  and edges :: "('sid \<times> 'e \<times> 'sid option) list" and label :: "'e \<Rightarrow> string \<times> ('h, 'v) pat"
   and guard and trans +
   fixes tree   :: "'e \<Rightarrow> gtree"
     and leaves :: "'e \<Rightarrow> 's \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> bool list"

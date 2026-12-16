@@ -28,7 +28,7 @@ locale model =
     and decl     :: "'sid \<Rightarrow> (string \<times> string) list"                (* decl *)
     and state_id :: "'s \<Rightarrow> 'sid"                                   (* state_id *)
     and edges    :: "('sid \<times> 'e \<times> 'sid option) list"                (* edges *)
-    and label    :: "'e \<Rightarrow> string list \<times> ('h, 'v) pat"               (* label *)
+    and label    :: "'e \<Rightarrow> string \<times> ('h, 'v) pat"               (* label *)
     and guard    :: "'e \<Rightarrow> 's \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> bool"         (* guard_infinite *)
     and trans    :: "'e \<Rightarrow> 's \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> 's \<Rightarrow> bool"   (* trans_infinite *)
 

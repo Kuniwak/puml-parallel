@@ -18,7 +18,7 @@ end
 (* Soundness of a finite-mode step against the infinite one (the rule in MODEL_ja.md). *)
 locale finite_model = model init states decl state_id edges label guard trans
   for init :: "'s \<Rightarrow> bool" and states :: "'sid list" and decl and state_id :: "'s \<Rightarrow> 'sid"
-  and edges :: "('sid \<times> 'e \<times> 'sid option) list" and label :: "'e \<Rightarrow> string list \<times> ('h, 'v) pat"
+  and edges :: "('sid \<times> 'e \<times> 'sid option) list" and label :: "'e \<Rightarrow> string \<times> ('h, 'v) pat"
   and guard and trans +
   fixes step_finite :: "'s \<Rightarrow> (('h \<times> 'v option) ev \<times> 's) list"
   assumes sound: "(b, s') \<in> set (step_finite s) \<Longrightarrow> step s b s'"

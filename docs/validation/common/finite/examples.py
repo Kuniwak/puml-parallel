@@ -16,10 +16,10 @@ DESERIALIZE = {"nat": int}  # DEFS: deserialize per type
 _CB_EDGES = [("Idle", "e_coin", "Idle"), ("Idle", "e_vend", "Done"),
              ("Idle", "e_refund", "Idle"), ("Done", "e_end", None)]
 _CB_LABELS = {
-    "e_coin": (["Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x"], ("coin", "?")),
-    "e_vend": (["Idle --> Done : vend ; n >= 2 ; n' = n - 2"], ("vend",)),
-    "e_refund": (["Idle --> Idle : tau ; n == 3 ; n' = 0"], TAU),
-    "e_end": (["Done --> [*]"], TICK),
+    "e_coin": ("Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x", ("coin", "?")),
+    "e_vend": ("Idle --> Done : vend ; n >= 2 ; n' = n - 2", ("vend",)),
+    "e_refund": ("Idle --> Idle : tau ; n == 3 ; n' = 0", TAU),
+    "e_end": ("Done --> [*]", TICK),
 }
 
 
@@ -88,9 +88,9 @@ coin_box = Model(
     trans=_cb_trans,
 )
 
-_CU_LABELS = {"k_coin": (["C0 --> C1 : coin!3"], ("coin", "!", 3)),
-              "k_vend": (["C1 --> C2 : vend"], ("vend",)),
-              "k_end": (["C2 --> [*]"], TICK)}
+_CU_LABELS = {"k_coin": ("C0 --> C1 : coin!3", ("coin", "!", 3)),
+              "k_vend": ("C1 --> C2 : vend", ("vend",)),
+              "k_end": ("C2 --> [*]", TICK)}
 
 customer = Model(
     init=lambda: [("C0",)],

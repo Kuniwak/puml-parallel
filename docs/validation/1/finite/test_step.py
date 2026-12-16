@@ -12,7 +12,8 @@ print("1/finite ok")
 s0 = shop.init()[0]
 first = step(shop, s0)
 assert [(b, t) for _, b, t in first] == [(("coin", 3), (("Idle", 3), ("C1",)))]
-assert shop.label(first[0][0])[0] == ["Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x", "C0 --> C1 : coin!3"]
+# A synchronised edge has one name: its written form after composition.
+assert shop.label(first[0][0])[0] == "(Idle, C0) --> (Idle, C1) : coin!3 ; (x > 0 and n + x <= 3) and (true) ; n' = n + x"
 nxt = {(b, t) for _, b, t in step(shop, first[0][2])}
 assert (("vend",), (("Done", 1), ("C2",))) in nxt and (TAU, (("Idle", 0), ("C1",))) in nxt
 assert terminates(shop, (("Done", 1), ("C2",))) and not terminates(shop, (("Done", 1), ("C1",)))
@@ -22,7 +23,7 @@ from model import Model, And
 from compose import compose
 def receiver(name):
     return Model(init=lambda: [("A",)], states=["A", "B"], decl=lambda sid: [], state_id=lambda s: s[0],
-                 edges=[("A", name, "B")], label=lambda e: ([name], ("coin", "?")), inputs={"coin": [7]},
+                 edges=[("A", name, "B")], label=lambda e: (name, ("coin", "?")), inputs={"coin": [7]},
                  guard=lambda e, s, b: True, leaves=lambda e, s, b: [], guard_tree=lambda e: And(()),
                  guard_json=lambda e, js: True, trans=lambda e, s, b: [("B",)])
 l, r = receiver("l"), receiver("r")
