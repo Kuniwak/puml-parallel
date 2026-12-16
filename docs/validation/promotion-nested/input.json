@@ -1,0 +1,170 @@
+{
+  "operation": "promote",
+  "operand": {
+    "version": 1,
+    "langs": [
+      "isabelle"
+    ],
+    "states": {
+      "running": {
+        "name": "Running",
+        "parent": null,
+        "vars": {
+          "shelves": [
+            "(ShelfId, Shelf) map"
+          ]
+        }
+      },
+      "runningShelves": {
+        "name": "shelves",
+        "parent": "running",
+        "vars": {}
+      }
+    },
+    "channels": {},
+    "start_edge": {
+      "type": "START_EDGE",
+      "id": "s0",
+      "dst": "running",
+      "post": [
+        "shelves' = Map.empty"
+      ]
+    },
+    "edges": [],
+    "end_edges": [],
+    "promotes": {
+      "runningShelves": {
+        "parent": "running",
+        "dict": "shelves",
+        "id_param": [
+          "s"
+        ],
+        "id_type": [
+          "ShelfId"
+        ],
+        "item_type": [
+          "Shelf"
+        ],
+        "model": {
+          "states": {
+            "active": {
+              "name": "Active",
+              "parent": null,
+              "vars": {
+                "boxes": [
+                  "(BoxId, Box) map"
+                ]
+              }
+            },
+            "activeBoxes": {
+              "name": "boxes",
+              "parent": "active",
+              "vars": {}
+            }
+          },
+          "channels": {
+            "put": {
+              "name": "put",
+              "param_type": [
+                "nat"
+              ]
+            }
+          },
+          "start_edges": [
+            {
+              "type": "LOCAL_START_EDGE",
+              "id": "ls1",
+              "dst": "active",
+              "event": {
+                "type": "EVENT",
+                "name": "open_shelf"
+              },
+              "guard": [
+                "True"
+              ],
+              "post": [
+                "boxes' = Map.empty"
+              ]
+            }
+          ],
+          "edges": [],
+          "end_edges": [],
+          "promotes": {
+            "activeBoxes": {
+              "parent": "active",
+              "dict": "boxes",
+              "id_param": [
+                "b"
+              ],
+              "id_type": [
+                "BoxId"
+              ],
+              "item_type": [
+                "Box"
+              ],
+              "model": {
+                "states": {
+                  "open": {
+                    "name": "Open",
+                    "parent": null,
+                    "vars": {
+                      "count": [
+                        "nat"
+                      ]
+                    }
+                  }
+                },
+                "channels": {},
+                "start_edges": [
+                  {
+                    "type": "LOCAL_START_EDGE",
+                    "id": "ls0",
+                    "dst": "open",
+                    "event": {
+                      "type": "EVENT",
+                      "name": "make"
+                    },
+                    "guard": [
+                      "True"
+                    ],
+                    "post": [
+                      "count' = 0"
+                    ]
+                  }
+                ],
+                "edges": [
+                  {
+                    "type": "EDGE",
+                    "id": "le0",
+                    "src": "open",
+                    "dst": "open",
+                    "event": {
+                      "type": "RECV",
+                      "name": "put",
+                      "free_ident": [
+                        "n"
+                      ]
+                    },
+                    "guard": [
+                      "count + n \\<le> 10"
+                    ],
+                    "post": [
+                      "count' = count + n"
+                    ],
+                    "hints": {
+                      "reads": null,
+                      "writes": null
+                    }
+                  }
+                ],
+                "end_edges": [],
+                "promotes": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "raw": ""
+  }
+}

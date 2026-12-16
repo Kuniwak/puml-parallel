@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "langs": [
+    "isabelle"
+  ],
+  "states": {
+    "running": {
+      "name": "Running",
+      "parent": null,
+      "vars": {
+        "receipts": [
+          "(ReceiptId, Receipt) map"
+        ]
+      }
+    }
+  },
+  "channels": {
+    "arrive": {
+      "name": "arrive",
+      "param_type": [
+        "ReceiptId \\<times> nat"
+      ]
+    },
+    "accept": {
+      "name": "accept",
+      "param_type": [
+        "ReceiptId"
+      ]
+    },
+    "remove": {
+      "name": "remove",
+      "param_type": [
+        "ReceiptId"
+      ]
+    },
+    "tau@receipts": {
+      "name": "tau@receipts",
+      "param_type": [
+        "ReceiptId"
+      ]
+    }
+  },
+  "start_edge": {
+    "type": "START_EDGE",
+    "id": "s0",
+    "dst": "running",
+    "post": [
+      "receipts' = Map.empty"
+    ]
+  },
+  "edges": [
+    {
+      "type": "EDGE",
+      "id": "e0",
+      "src": "running",
+      "dst": "running",
+      "event": {
+        "type": "RECV",
+        "name": "arrive",
+        "free_ident": [
+          "(k, v)"
+        ]
+      },
+      "guard": [
+        "k \\<notin> dom receipts \\<and> (0 < v)"
+      ],
+      "post": [
+        "receipts' = receipts(k \\<mapsto> (Pending, \\<lparr>amount = v\\<rparr>))"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e1",
+      "src": "running",
+      "dst": "running",
+      "event": {
+        "type": "RECV",
+        "name": "accept",
+        "free_ident": [
+          "k"
+        ]
+      },
+      "guard": [
+        "At receipts k Pending"
+      ],
+      "post": [
+        "receipts' = receipts(k \\<mapsto> (Accepted, snd (the (receipts k))))"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e2",
+      "src": "running",
+      "dst": "running",
+      "event": {
+        "type": "TAU",
+        "original": {
+          "type": "RECV",
+          "name": "tau@receipts",
+          "free_ident": [
+            "k"
+          ]
+        }
+      },
+      "guard": [
+        "At receipts k Pending \\<and> (100 < amount (snd (the (receipts k))))"
+      ],
+      "post": [
+        "receipts' = receipts(k \\<mapsto> (Pending, \\<lparr>amount = 100\\<rparr>))"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e3",
+      "src": "running",
+      "dst": "running",
+      "event": {
+        "type": "RECV",
+        "name": "remove",
+        "free_ident": [
+          "k"
+        ]
+      },
+      "guard": [
+        "At receipts k Accepted"
+      ],
+      "post": [
+        "receipts' = receipts(k := None)"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    }
+  ],
+  "end_edges": [],
+  "promotes": {},
+  "raw": ""
+}

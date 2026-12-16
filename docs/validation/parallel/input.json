@@ -1,0 +1,196 @@
+{
+  "operation": "parallel",
+  "sync": [
+    {
+      "type": "CHAN",
+      "name": "coin"
+    },
+    {
+      "type": "EVENT",
+      "name": "vend"
+    }
+  ],
+  "operands": [
+    {
+      "version": 1,
+      "langs": [
+        "isabelle"
+      ],
+      "states": {
+        "idle": {
+          "name": "Idle",
+          "parent": null,
+          "vars": {
+            "n": [
+              "nat"
+            ]
+          }
+        },
+        "done": {
+          "name": "Done",
+          "parent": null,
+          "vars": {
+            "n": [
+              "nat"
+            ]
+          }
+        }
+      },
+      "channels": {
+        "coin": {
+          "name": "coin",
+          "param_type": [
+            "nat"
+          ]
+        }
+      },
+      "start_edge": {
+        "type": "START_EDGE",
+        "id": "s0",
+        "dst": "idle",
+        "post": [
+          "n' = 0"
+        ]
+      },
+      "edges": [
+        {
+          "type": "EDGE",
+          "id": "e0",
+          "src": "idle",
+          "dst": "idle",
+          "event": {
+            "type": "RECV",
+            "name": "coin",
+            "free_ident": [
+              "x"
+            ]
+          },
+          "guard": [
+            "0 < x \\<and> n + x \\<le> 3"
+          ],
+          "post": [
+            "n' = n + x"
+          ],
+          "hints": {
+            "reads": null,
+            "writes": null
+          }
+        },
+        {
+          "type": "EDGE",
+          "id": "e1",
+          "src": "idle",
+          "dst": "done",
+          "event": {
+            "type": "EVENT",
+            "name": "vend"
+          },
+          "guard": [
+            "2 \\<le> n"
+          ],
+          "post": [
+            "n' = n - 2"
+          ],
+          "hints": {
+            "reads": null,
+            "writes": null
+          }
+        }
+      ],
+      "end_edges": [
+        {
+          "type": "END_EDGE",
+          "id": "t0",
+          "src": "done",
+          "event": {
+            "type": "TICK"
+          }
+        }
+      ],
+      "promotes": {},
+      "raw": ""
+    },
+    {
+      "version": 1,
+      "langs": [
+        "isabelle"
+      ],
+      "states": {
+        "c0": {
+          "name": "C0",
+          "parent": null,
+          "vars": {}
+        },
+        "c1": {
+          "name": "C1",
+          "parent": null,
+          "vars": {}
+        }
+      },
+      "channels": {
+        "coin": {
+          "name": "coin",
+          "param_type": [
+            "nat"
+          ]
+        }
+      },
+      "start_edge": {
+        "type": "START_EDGE",
+        "id": "s0",
+        "dst": "c0",
+        "post": [
+          "True"
+        ]
+      },
+      "edges": [
+        {
+          "type": "EDGE",
+          "id": "e0",
+          "src": "c0",
+          "dst": "c1",
+          "event": {
+            "type": "SEND",
+            "name": "coin",
+            "bound_ident": [
+              "3"
+            ]
+          },
+          "guard": [
+            "True"
+          ],
+          "post": [
+            "True"
+          ],
+          "hints": {
+            "reads": null,
+            "writes": null
+          }
+        },
+        {
+          "type": "EDGE",
+          "id": "e1",
+          "src": "c1",
+          "dst": "c1",
+          "event": {
+            "type": "EVENT",
+            "name": "vend"
+          },
+          "guard": [
+            "True"
+          ],
+          "post": [
+            "True"
+          ],
+          "hints": {
+            "reads": null,
+            "writes": null
+          }
+        }
+      ],
+      "end_edges": [],
+      "promotes": {},
+      "raw": ""
+    }
+  ]
+}

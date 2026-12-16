@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "langs": [
+    "isabelle"
+  ],
+  "states": {
+    "running": {
+      "name": "Running",
+      "parent": null,
+      "vars": {
+        "shelves": [
+          "(ShelfId, Shelf) map"
+        ]
+      }
+    }
+  },
+  "channels": {
+    "open_shelf": {
+      "name": "open_shelf",
+      "param_type": [
+        "ShelfId"
+      ]
+    },
+    "make": {
+      "name": "make",
+      "param_type": [
+        "ShelfId \\<times> BoxId"
+      ]
+    },
+    "put": {
+      "name": "put",
+      "param_type": [
+        "ShelfId \\<times> (BoxId \\<times> nat)"
+      ]
+    }
+  },
+  "start_edge": {
+    "type": "START_EDGE",
+    "id": "s0",
+    "dst": "running",
+    "post": [
+      "shelves' = Map.empty"
+    ]
+  },
+  "edges": [
+    {
+      "type": "EDGE",
+      "id": "e0",
+      "src": "running",
+      "dst": "running",
+      "event": {
+        "type": "RECV",
+        "name": "open_shelf",
+        "free_ident": [
+          "s"
+        ]
+      },
+      "guard": [
+        "s \\<notin> dom shelves"
+      ],
+      "post": [
+        "shelves' = shelves(s \\<mapsto> (Active, \\<lparr>boxes = Map.empty\\<rparr>))"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e1",
+      "src": "running",
+      "dst": "running",
+      "event": {
+        "type": "RECV",
+        "name": "make",
+        "free_ident": [
+          "(s, b)"
+        ]
+      },
+      "guard": [
+        "At shelves s Active \\<and> b \\<notin> dom (boxes (snd (the (shelves s))))"
+      ],
+      "post": [
+        "shelves' = shelves(s \\<mapsto> (Active, \\<lparr>boxes = (boxes (snd (the (shelves s))))(b \\<mapsto> (Open, \\<lparr>count = 0\\<rparr>))\\<rparr>))"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e2",
+      "src": "running",
+      "dst": "running",
+      "event": {
+        "type": "RECV",
+        "name": "put",
+        "free_ident": [
+          "(s, (b, n))"
+        ]
+      },
+      "guard": [
+        "At shelves s Active \\<and> At (boxes (snd (the (shelves s)))) b Open \\<and> (count (snd (the (boxes (snd (the (shelves s))) b))) + n \\<le> 10)"
+      ],
+      "post": [
+        "shelves' = shelves(s \\<mapsto> (Active, \\<lparr>boxes = (boxes (snd (the (shelves s))))(b \\<mapsto> (Open, \\<lparr>count = count (snd (the (boxes (snd (the (shelves s))) b))) + n\\<rparr>))\\<rparr>))"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    }
+  ],
+  "end_edges": [],
+  "promotes": {},
+  "raw": ""
+}

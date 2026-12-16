@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "langs": [
+    "isabelle"
+  ],
+  "states": {
+    "idle__c0": {
+      "name": "(Idle, C0)",
+      "parent": null,
+      "vars": {
+        "n": [
+          "nat"
+        ]
+      }
+    },
+    "idle__c1": {
+      "name": "(Idle, C1)",
+      "parent": null,
+      "vars": {
+        "n": [
+          "nat"
+        ]
+      }
+    },
+    "done__c0": {
+      "name": "(Done, C0)",
+      "parent": null,
+      "vars": {
+        "n": [
+          "nat"
+        ]
+      }
+    },
+    "done__c1": {
+      "name": "(Done, C1)",
+      "parent": null,
+      "vars": {
+        "n": [
+          "nat"
+        ]
+      }
+    }
+  },
+  "channels": {
+    "coin": {
+      "name": "coin",
+      "param_type": [
+        "nat"
+      ]
+    }
+  },
+  "start_edge": {
+    "type": "START_EDGE",
+    "id": "s0",
+    "dst": "idle__c0",
+    "post": [
+      "(n' = 0) \\<and> (True)"
+    ]
+  },
+  "edges": [
+    {
+      "type": "EDGE",
+      "id": "e0",
+      "src": "idle__c0",
+      "dst": "idle__c1",
+      "event": {
+        "type": "SEND",
+        "name": "coin",
+        "bound_ident": [
+          "3"
+        ]
+      },
+      "guard": [
+        "(0 < 3 \\<and> n + 3 \\<le> 3) \\<and> (True)"
+      ],
+      "post": [
+        "(n' = n + 3) \\<and> (True)"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e1",
+      "src": "idle__c1",
+      "dst": "done__c1",
+      "event": {
+        "type": "EVENT",
+        "name": "vend"
+      },
+      "guard": [
+        "(2 \\<le> n) \\<and> (True)"
+      ],
+      "post": [
+        "(n' = n - 2) \\<and> (True)"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    }
+  ],
+  "end_edges": [],
+  "promotes": {},
+  "raw": ""
+}
