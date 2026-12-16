@@ -60,4 +60,4 @@ type InterfaceParallel = {
 どの子のプロセスにも現れない名前と、種類の食い違う名前（`EVENT` と書いた名前がチャネルであるなど）はエラーにする。
 
 合成木の式は、CSDF ツールのモデルの内部表現の上で評価され、新たな内部表現を作る。
-glue はこれを emit する（[`MODEL_ja.md`](MODEL_ja.md#合成) を参照）。
+glue はこれを emit する（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) を参照）。

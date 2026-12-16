@@ -3,7 +3,7 @@
 Promotion とは、1つのインスタンスの図（局所の図）から、インスタンスの辞書をもつ図（大局の図）を作る合成である。
 同じ種類のインスタンスが多数ある系（例：会員証ごとの会員、入荷ごとの入荷記録）を、1つのインスタンスの図として読みやすく書くために用いる。
 Promotion の意味は Z の free promotion に従う。
-Promotion は CSDF ツールが内部表現の上で行う演算である（[`MODEL_ja.md`](MODEL_ja.md#合成) を参照）。
+Promotion は CSDF ツールが内部表現の上で行う演算である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) を参照）。
 
 
 ## 記法
