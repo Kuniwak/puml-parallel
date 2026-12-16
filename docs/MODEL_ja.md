@@ -186,11 +186,6 @@ glue は、その名前を言語の表記（`Ident` の `notation`）で読み�
 イベントが等しいとは何かは「同値判定」の節で定める。
 
 
-## 内部表現・辺の名前・合成
-
-内部表現、辺の名前、合成は [`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md) で定める。
-
-
 ## 同値判定
 
 比較が起きる概念の等しさをここで定める。
