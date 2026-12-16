@@ -6,7 +6,7 @@
 ## 型
 
 ```typescript
-type ModelVersion = number;
+type ModelVersion = string; // セマンティックバージョニング（例："1.2.0"）
 
 type Lang = string;
 type Repr<T> = T[]; // Model の langs と同じ順に、表現ごとの値を並べる
