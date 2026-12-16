@@ -33,8 +33,8 @@
         "ReceiptId"
       ]
     },
-    "tau@receipts": {
-      "name": "tau@receipts",
+    "tau": {
+      "name": "tau",
       "param_type": [
         "ReceiptId"
       ]
@@ -104,7 +104,7 @@
         "type": "TAU",
         "original": {
           "type": "RECV",
-          "name": "tau@receipts",
+          "name": "tau",
           "free_ident": [
             "k"
           ]
