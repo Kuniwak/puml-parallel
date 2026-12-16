@@ -2,7 +2,9 @@ import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from model import TAU, TICK
 from examples import coin_box as m, shop
-from guard import consistent
+from guard import consistent, numbered
+from dataclasses import replace
+from model import And, Leaf
 
 
 class TestGuard(unittest.TestCase):
@@ -27,6 +29,16 @@ class TestGuard(unittest.TestCase):
                     assert consistent(shop, e, s, b)
                     js = [n] + ([b[1]] if isinstance(b, tuple) and len(b) == 2 else [])
                     assert shop.guard_json(e, js) == shop.guard(e, s, b)
+
+
+    def test_counterexamples_are_rejected(self):
+        # A tree whose leaves are all Leaf 0 is not numbered, though evaluating it may still agree.
+        self.assertFalse(numbered(And((Leaf(0), Leaf(0))), [True, True]))
+        bad_tree = replace(m, guard_tree=lambda e: And((Leaf(0), Leaf(0))) if e == "e_coin" else m.guard_tree(e))
+        self.assertFalse(consistent(bad_tree, "e_coin", ("Idle", 0), ("coin", 1)))
+        # A guard evaluator that disagrees with its leaves is rejected.
+        bad_guard = replace(m, guard=lambda e, s, b: not m.guard(e, s, b))
+        self.assertFalse(consistent(bad_guard, "e_vend", ("Idle", 2), ("vend",)))
 
 
 if __name__ == '__main__':

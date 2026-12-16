@@ -19,5 +19,22 @@ def evaluate(tree, leaves) -> bool:
     raise TypeError(tree)
 
 
+def leaf_ids(tree) -> list:
+    if isinstance(tree, Leaf):
+        return [tree.index]
+    if isinstance(tree, (And, Or)):
+        return [i for t in tree.operands for i in leaf_ids(t)]
+    if isinstance(tree, Not):
+        return leaf_ids(tree.operand)
+    raise TypeError(tree)
+
+
+def numbered(tree, leaves) -> bool:
+    """The leaves of the tree, read left to right, are Leaf 0, Leaf 1, ..., one per analysed leaf."""
+    return leaf_ids(tree) == list(range(len(leaves)))
+
+
 def consistent(m, e, s, b) -> bool:
+    if not numbered(m.guard_tree(e), m.leaves(e, s, b)):
+        return False
     return m.guard(e, s, b) == evaluate(m.guard_tree(e), m.leaves(e, s, b))

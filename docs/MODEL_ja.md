@@ -5,38 +5,96 @@
 
 モデルは次の構成要素からなり、ユーザーが各言語の処理系でコンパイルし、ドライバーと組み合わせて利用する。
 
-構成要素の型に現れる型は次のとおりである：
+構成要素の型と健全性条件を、Isabelle の理論として次に定める。
+この理論は [`validation/common/infinite/Model_Spec.thy`](validation/common/infinite/Model_Spec.thy) と同じであり、Isabelle でビルドできる。
 
-| 型 | 意味 |
-|:--:|:----:|
-| `'s` | 図の状態の型。glue が与える（例：状態ごとに生成した型の直和）。 |
-| `state_id` | 状態 ID の型。状態 ID は、図で状態に付けた別名（`state "Running" as running` の `running`）である。表示の名前（`Running`）ではない。 |
-| `name` | 状態変数の名前の型。 |
-| `type` | 状態変数の型の名前の型。 |
-| `edge` | 辺の一時的な ID（[`EdgeEphemeralID`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）の型。1回のビルドの中で1本の辺を指す。 |
-| `edge_name` | [辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)の型。ビルドをまたいで1本の辺を指す。 |
-| `event` | 値を束縛する前のイベントの型（`tau`・✓・`c`・`c.リテラル`・`c!x`・`c?x`）。 |
-| `bound_event` | 値を束縛したイベントの型（`tau`・✓・`c`・`c.v`）。 |
-| `P_c` | チャネル `c` のチャネルパラメータの型。 |
-| `json` | JSON の値の型。 |
-| `gtree` | ガードの論理結合子の構文木の型。葉は番号 `Leaf i`（`i` は 0 から始まる）、節は `And`・`Or`・`Not` である。 |
+```isabelle
+theory Model_Spec imports Main begin
 
+(* 状態 ID：図で状態に付けた別名（state "Running" as running の running）。表示の名前ではない。 *)
+type_synonym state_id = string
+(* 状態変数の名前と、状態変数の型の名前。 *)
+type_synonym var_name = string
+type_synonym type_name = string
+(* 辺の名前（INTERNAL_REPRESENTATION_ja.md#辺の名前）。ビルドをまたいで1本の辺を指す。 *)
+type_synonym edge_name = string
 
+(* 値を束縛する前のイベント。'c はチャネルの型、'v はチャネルパラメータの型である。 *)
+datatype ('c, 'v) event =
+    Tau             (* tau *)
+  | Tick            (* ✓ *)
+  | Sig 'c          (* チャネルパラメータをもたない c *)
+  | Lit 'c 'v       (* c.リテラル：'v はリテラルの値 *)
+  | Send 'c 'v      (* c!束縛名：'v は束縛名が指す DEFS の定数の値 *)
+  | Recv 'c         (* c?識別子 *)
 
-| 構成要素 | 説明 | 有限モード | 無限モード | 健全性条件 |
-|:--------:|:----:|:----------:|:----------:|:----------:|
-| 初期化子 | 初期状態を与える関数。 | `init_finite: 's list` | `init_infinite: 's => bool` | `∀s. s ∈ set init_finite ⟶ init_infinite s` |
-| 状態列挙子 | 図の状態 ID をすべて並べたリスト。 | `states: state_id list` | （有限モードと同じ） | |
-| 状態宣言子 | 状態 ID から、その状態の状態変数の名前と型の組を宣言の順に並べたリストを返す関数。 | `decl: state_id => (name * type) list` | （有限モードと同じ） | |
-| 状態 ID 子 | 状態から、その状態 ID を返す関数。 | `state_id: 's => state_id` | （有限モードと同じ） | |
-| 辺列挙子 | 遷移元の状態 ID・辺・遷移先の状態 ID の組をすべて並べたリスト。終端の辺の遷移先は `None` である。 | `edges: (state_id * edge * state_id option) list` | （有限モードと同じ） | |
-| ラベル子 | 辺から、その辺の名前と、値を束縛する前のイベントを返す関数。終端の辺のイベントは ✓ である。 | `label: edge => edge_name * event`（`edge_name` は[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)） | （有限モードと同じ） | |
-| 入力子 | チャネルで試す受信パラメータの値を与える。事前状態によらない。無限モードではチャネルの型のすべての値であり、ユーザーは書かない。 | `input_finite_c: P_c list` | `input_infinite_c: P_c => bool`（常に真） | （常に成り立つ） |
-| ガード評価子 | 辺・事前状態・束縛したイベントから、その辺のガードを評価した真偽値を返す関数。 | `guard_finite: edge => 's => bound_event => bool` | `guard_infinite: edge => 's => bound_event => bool` | `∀e s b. guard_finite e s b = guard_infinite e s b` |
-| 構造ガード評価子 | 辺と JSON の値のリストから、その辺のガードを評価した真偽値を返す関数。値は、遷移元の状態宣言子の順の状態変数の値、続いてチャネルパラメータである。事前条件：各値が対応する型の DEFS の deserialize で値になる。 | `guard_json_finite: edge => json list => bool` | `guard_json_infinite: edge => json list => bool` | `∀e js. guard_json_finite e js = guard_json_infinite e js` |
-| ガード構造子 | 辺から、その辺のガードの論理結合子の構文木を返す関数。 | `guard_tree: edge => gtree` | （有限モードと同じ） | |
-| ガード解析子 | 辺・事前状態・束縛したイベントから、その辺のガードの構文木の葉 `Leaf i` を評価した真偽値を、`i` の順に並べたリストを返す関数。 | `leaves_finite: edge => 's => bound_event => bool list` |  |  |
-| 遷移子 | 辺の事前状態と値を束縛したイベントから、事後状態を与える関数。 | `trans_finite: edge => 's => bound_event => 's list` | `trans_infinite: edge => 's => bound_event => 's => bool` | `∀e s b s'. s' ∈ set (trans_finite e s b) ⟶ trans_infinite e s b s'` |
+(* 値を束縛したイベント。 *)
+datatype ('c, 'v) bound_event =
+    BTau            (* tau *)
+  | BTick           (* ✓ *)
+  | BSig 'c         (* チャネルパラメータをもたない c *)
+  | BVal 'c 'v      (* c.v *)
+
+(* JSON の値。 *)
+datatype json = JNull | JBool bool | JNum int | JStr string
+  | JArr "json list" | JObj "(string \<times> json) list"
+
+(* ガードの論理結合子の構文木。葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
+datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
+
+(* 構文木の葉の番号を、左から順に並べたリスト。 *)
+fun leaf_ids :: "gtree \<Rightarrow> nat list" where
+  "leaf_ids (Leaf i) = [i]"
+| "leaf_ids (And ts) = concat (map leaf_ids ts)"
+| "leaf_ids (Or ts) = concat (map leaf_ids ts)"
+| "leaf_ids (Not t) = leaf_ids t"
+
+(* 葉の真偽値のリストを、構文木に従って結合した真偽値。 *)
+fun evaluate :: "gtree \<Rightarrow> bool list \<Rightarrow> bool" where
+  "evaluate (Leaf i) ls = ls ! i"
+| "evaluate (And ts) ls = (\<forall>t \<in> set ts. evaluate t ls)"
+| "evaluate (Or ts) ls = (\<exists>t \<in> set ts. evaluate t ls)"
+| "evaluate (Not t) ls = (\<not> evaluate t ls)"
+
+(* モデルの構成要素と健全性条件。's は図の状態の型（glue が与える）、
+   'e は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
+   _finite は有限モード、_infinite は無限モードの構成要素であり、接尾辞のないものは両モードで同じである。
+   無限モードの入力子はチャネルの型のすべての値を受け付ける述語なので、ここには現れない。 *)
+locale model =
+  fixes init_finite         :: "'s list"                                          (* 初期化子 *)
+    and init_infinite       :: "'s \<Rightarrow> bool"
+    and states              :: "state_id list"                                    (* 状態列挙子 *)
+    and decl                :: "state_id \<Rightarrow> (var_name \<times> type_name) list"            (* 状態宣言子 *)
+    and state_id            :: "'s \<Rightarrow> state_id"                                    (* 状態 ID 子 *)
+    (* 辺列挙子：遷移元・辺・遷移先の組をすべて並べる。終端の辺の遷移先は None である。 *)
+    and edges               :: "(state_id \<times> 'e \<times> state_id option) list"
+    (* ラベル子：辺の名前と、値を束縛する前のイベント。終端の辺のイベントは Tick である。 *)
+    and label               :: "'e \<Rightarrow> edge_name \<times> ('c, 'v) event"
+    (* 入力子：チャネルで試す受信の値。事前状態によらない。 *)
+    and input_finite        :: "'c \<Rightarrow> 'v list"
+    and guard_finite        :: "'e \<Rightarrow> 's \<Rightarrow> ('c, 'v) bound_event \<Rightarrow> bool"         (* ガード評価子 *)
+    and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('c, 'v) bound_event \<Rightarrow> bool"
+    (* 構造ガード評価子：値は、遷移元の状態宣言子の順の状態変数の値、続いてチャネルパラメータである。
+       事前条件：各値が対応する型の DEFS の deserialize で値になる。 *)
+    and guard_json_finite   :: "'e \<Rightarrow> json list \<Rightarrow> bool"
+    and guard_json_infinite :: "'e \<Rightarrow> json list \<Rightarrow> bool"
+    and guard_tree          :: "'e \<Rightarrow> gtree"                                       (* ガード構造子 *)
+    and leaves_finite       :: "'e \<Rightarrow> 's \<Rightarrow> ('c, 'v) bound_event \<Rightarrow> bool list"    (* ガード解析子 *)
+    and trans_finite        :: "'e \<Rightarrow> 's \<Rightarrow> ('c, 'v) bound_event \<Rightarrow> 's list"      (* 遷移子 *)
+    and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('c, 'v) bound_event \<Rightarrow> 's \<Rightarrow> bool"
+  assumes init_sound:   "s \<in> set init_finite \<Longrightarrow> init_infinite s"
+    and guard_sound:    "guard_finite e s b = guard_infinite e s b"
+    and guard_json_sound: "guard_json_finite e js = guard_json_infinite e js"
+    and leaves_numbered: "leaf_ids (guard_tree e) = [0..<length (leaves_finite e s b)]"
+    and leaves_sound:   "guard_finite e s b = evaluate (guard_tree e) (leaves_finite e s b)"
+    and trans_sound:    "s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
+
+(* 葉の番号がすべて 0 の構文木は、葉が2つ以上あるとき leaves_numbered を満たさない。 *)
+lemma "leaf_ids (And [Leaf 0, Leaf 0]) \<noteq> [0..<2]"
+  by (simp add: upt_rec)
+
+end
+```
 
 モデルは部品を与えるだけであり、部品の組み立てはドライバーが行う。
 モデルは内部表現の `version` を埋め込む。
@@ -49,8 +107,8 @@
 |:--------:|:----------------:|
 | `tau`・✓・チャネルパラメータをもたない `c` | そのまま |
 | `c.リテラル` | `c.v`（`v` はリテラルの値） |
-| `c!x` | `c.v`（`v` は DEFS の定数 `x` の値） |
-| `c?y` | 入力子 `input_c` が返す値 `v` ごとの `c.v` |
+| `c!束縛名` | `c.v`（`v` は束縛名が指す DEFS の定数の値） |
+| `c?識別子` | 入力子 `input_c` が返す値 `v` ごとの `c.v` |
 
 イベントのチャネルパラメータに状態変数は書けない。
 したがって、束縛前のイベントは状態によらず辺だけで決まる。
@@ -62,7 +120,6 @@ glue は辺ごとのガードを関数として生成し、構造ガード評価
 ユーザーは辺を辺列挙子・ラベル子から値として得る。
 
 ドライバーは、ガード評価子が真を返す辺と `v` についてだけ遷移子を呼ぶ。
-ガード評価子が返す真偽値は、ガード解析子が返す真偽値のリストを、ガード構造子が返す構文木に従って結合した真偽値と一致しなければならない。
 ✓ の後に状態はないので、ドライバーは ✓ のイベントについて遷移子を呼ばない。
 
 健全性条件は、無限モードを扱える処理系（典型的には定理証明支援系）で実際に証明できる必要がある。
@@ -119,7 +176,7 @@ Event ::= tau | Event名 | チャネル名.リテラル | チャネル名?識別
 チャネルパラメータに複数の値を入れたいときは、`tuple` などの CSDF 組み込み型で1つの値にまとめる。
 
 チャネルパラメータをもたない `c` はイベントと呼ぶ。
-チャネルと呼ぶのは `c.x`・`c!x`・`c?y` のときだけである。
+チャネルと呼ぶのは `c.リテラル`・`c!束縛名`・`c?識別子` のときだけである。
 
 リテラルは対象言語のリテラルである。
 したがってたとえば `c.1` と `c."1"` は多くの言語で異なる。
