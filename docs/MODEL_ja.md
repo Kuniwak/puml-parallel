@@ -25,7 +25,7 @@ datatype ('c, 'v) event =
   | Tick            (* ✓ *)
   | Sig 'c          (* チャネルパラメータをもたない c *)
   | Lit 'c 'v       (* c.リテラル：'v はリテラルの値 *)
-  | Send 'c 'v      (* c!束縛名：'v は束縛名が指す DEFS の定数の値 *)
+  | Send 'c string  (* c!束縛名：束縛名は DEFS の定数か事前の状態変数の名前 *)
   | Recv 'c         (* c?識別子 *)
 
 (* 値を束縛したイベント。 *)
@@ -70,6 +70,9 @@ locale model =
     and edges               :: "(state_id \<times> 'e \<times> state_id option) list"
     (* ラベル子：辺の名前と、値を束縛する前のイベント。終端の辺のイベントは Tick である。 *)
     and label               :: "'e \<Rightarrow> edge_name \<times> ('c, 'v) event"
+    (* 送信値子：c!束縛名 の辺と事前状態から、束縛名の値を返す。それ以外の辺では使わない。 *)
+    and send_finite         :: "'e \<Rightarrow> 's \<Rightarrow> 'v"
+    and send_infinite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v"
     (* 入力子：チャネルで試す受信の値。事前状態によらない。 *)
     and input_finite        :: "'c \<Rightarrow> 'v list"
     and guard_finite        :: "'e \<Rightarrow> 's \<Rightarrow> ('c, 'v) bound_event \<Rightarrow> bool"         (* ガード評価子 *)
@@ -83,6 +86,7 @@ locale model =
     and trans_finite        :: "'e \<Rightarrow> 's \<Rightarrow> ('c, 'v) bound_event \<Rightarrow> 's list"      (* 遷移子 *)
     and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('c, 'v) bound_event \<Rightarrow> 's \<Rightarrow> bool"
   assumes init_sound:   "s \<in> set init_finite \<Longrightarrow> init_infinite s"
+    and send_sound:     "send_finite e s = send_infinite e s"
     and guard_sound:    "guard_finite e s b = guard_infinite e s b"
     and guard_json_sound: "guard_json_finite e js = guard_json_infinite e js"
     and leaves_numbered: "leaf_ids (guard_tree e) = [0..<length (leaves_finite e s b)]"
@@ -101,17 +105,18 @@ end
 ドライバーと固定のライブラリは、メジャーバージョンが対応しないモデルを起動時に拒否する。
 ドライバーは、ラベル子が返す値を束縛していないイベントから、束縛したイベントを作る。
 これを束縛と呼ぶ。
-束縛はイベントの形だけで決まるので、ユーザーは書かず、ドライバーの固定のライブラリが組み込みで与える：
+束縛はイベントの形と送信値子で決まるので、ユーザーは書かず、ドライバーの固定のライブラリが組み込みで与える：
 
 | イベント | 束縛したイベント |
 |:--------:|:----------------:|
 | `tau`・✓・チャネルパラメータをもたない `c` | そのまま |
 | `c.リテラル` | `c.v`（`v` はリテラルの値） |
-| `c!束縛名` | `c.v`（`v` は束縛名が指す DEFS の定数の値） |
+| `c!束縛名` | `c.v`（`v` は送信値子が事前状態について返す値） |
 | `c?識別子` | 入力子 `input_c` が返す値 `v` ごとの `c.v` |
 
-イベントのチャネルパラメータに状態変数は書けない。
-したがって、束縛前のイベントは状態によらず辺だけで決まる。
+イベントのチャネルパラメータに事後の状態変数は書けない。
+したがって、束縛は事前状態だけで決まり、ドライバーは遷移子を呼ぶ前に束縛を済ませる。
+束縛前のイベントは状態によらず辺だけで決まる。
 
 状態列挙子・状態宣言子・状態 ID 子・辺列挙子・ラベル子は図の構造を与え、ユーザーは図の構造を扱う処理をこれらで書ける。
 モードによらず同じ値を返すので、両モードで同じものを使う。
