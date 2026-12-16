@@ -22,6 +22,10 @@ fun binds :: "('h, 'v) pat \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow
 (* The connective tree of a guard; a leaf names a value of the guard analyser. *)
 datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
 
+(* A JSON value: the argument of the structural guard evaluator. *)
+datatype json = JNull | JBool bool | JNum int | JStr string
+  | JArr "json list" | JObj "(string \<times> json) list"
+
 locale model =
   fixes init     :: "'s \<Rightarrow> bool"                                  (* init_infinite *)
     and states   :: "'sid list"                                   (* states *)
