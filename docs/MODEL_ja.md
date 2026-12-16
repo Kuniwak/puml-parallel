@@ -216,7 +216,8 @@ glue は、その名前を言語の表記（`Ident` の `notation`）で読み�
 値列挙子はその言語のリストである。
 CSDF は、JSON の値の型に対応する組み込みの値列挙子だけを、言語ごとのライブラリとして与える。
 ユーザーは、これらとその言語のリストの関数（map・filter・連結・直積など）を使って、DEFS で入力子や自分の型の値列挙子を定義する。
-CSDF は値列挙子のコンビネータを与えない（どの言語のリストの関数でも足りるため）。
+リストの関数のうち `zip` と `product` は、その言語の標準にないときだけ CSDF が言語ごとのライブラリとして与える（例：Go）。
+その言語の標準にあるときは、標準のものを使う（例：Python の `zip` と `itertools.product`）。
 値列挙子は、事後条件の式から事後状態の値を選ぶのにも使ってよい。
 
 組み込みの値列挙子：
@@ -227,6 +228,8 @@ CSDF は値列挙子のコンビネータを与えない（どの言語のリス
 | `nulls` | `null list` | 事後条件：null だけを並べる。 |
 | `ints lo hi step` | `int => int => int => int list` | 事前条件：`step > 0`。事後条件：`lo` から `step` ずつ増やした `hi` 以下の整数を小さい順に並べる。 |
 | `floats lo hi step` | `float => float => float => float list` | 事前条件：`step > 0`。事後条件：`lo` から `step` ずつ増やした `hi` 以下の浮動小数点数を小さい順に並べる。 |
+| `zip xs ys` | `'a list => 'b list => tuple 'a 'b list` | 事後条件：`xs` と `ys` の同じ位置の要素の `tuple` を、短い方の長さまで順に並べる。 |
+| `product xs ys` | `'a list => 'b list => tuple 'a 'b list` | 事後条件：`xs` の要素と `ys` の要素の `tuple` をすべて、`xs` の順を優先して並べる。 |
 
 
 ## 言語ごとのサポート
