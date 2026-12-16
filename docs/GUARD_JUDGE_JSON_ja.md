@@ -10,8 +10,8 @@ type Trace = {
 };
 
 type VisibleEvent = PlainEvent | ChannelEvent | Tick;
-type PlainEvent = {"event": EventID}; // 値を運ばないイベント。
-type ChannelEvent = {"channel": ChannelID; "value": unknown}; // 値を運ぶイベント。value はモデル上の値を JSON に serialize したもの。
+type PlainEvent = {"event": EventID}; // チャネルパラメータをもたないイベント。
+type ChannelEvent = {"channel": ChannelID; "value": unknown}; // チャネルパラメータをもつイベント。value はモデル上の値を JSON に serialize したもの。
 type Tick = {"end": true}; // ✓。
 ```
 

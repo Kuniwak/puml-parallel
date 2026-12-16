@@ -24,7 +24,7 @@
 ```typescript
 type Proc = Refer | Hide | InterfaceParallel;
 
-type EventSetElem = {"type": "EVENT"; "name": EventID} // 値を運ばないイベント e
+type EventSetElem = {"type": "EVENT"; "name": EventID} // チャネルパラメータをもたないイベント e
                   | {"type": "CHANNEL"; "name": ChannelID}; // チャネル c のすべてのイベント {|c|}
 
 type Refer = {
