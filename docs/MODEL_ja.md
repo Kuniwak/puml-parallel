@@ -30,7 +30,7 @@
 | 状態宣言子 | 状態 ID から、その状態の状態変数の名前と型の組を宣言の順に並べたリストを返す関数。 | `decl: state_id => (name * type) list` | （有限モードと同じ） | |
 | 状態 ID 子 | 状態から、その状態 ID を返す関数。 | `state_id: 's => state_id` | （有限モードと同じ） | |
 | 辺列挙子 | 遷移元の状態 ID・辺・遷移先の状態 ID の組をすべて並べたリスト。終端の辺の遷移先は `None` である。 | `edges: (state_id * edge * state_id option) list` | （有限モードと同じ） | |
-| ラベル子 | 辺から、その辺の名前の列と、値を束縛する前のイベントを返す関数。辺の名前の列は、その辺を作った書かれた辺の名前を並べたもの（並行合成で同期した辺は2つ）である。終端の辺のイベントは ✓ である。 | `label: edge => edge_name list * event`（`edge_name` は[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)） | （有限モードと同じ） | |
+| ラベル子 | 辺から、その辺の名前と、値を束縛する前のイベントを返す関数。終端の辺のイベントは ✓ である。 | `label: edge => edge_name * event`（`edge_name` は[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)） | （有限モードと同じ） | |
 | 入力子 | チャネルで試す受信パラメータの値を与える。事前状態によらない。無限モードではチャネルの型のすべての値であり、ユーザーは書かない。 | `input_finite_c: P_c list` | `input_infinite_c: P_c => bool`（常に真） | （常に成り立つ） |
 | ガード評価子 | 辺・事前状態・束縛したイベントから、その辺のガードを評価した真偽値を返す関数。 | `guard_finite: edge => 's => bound_event => bool` | `guard_infinite: edge => 's => bound_event => bool` | `∀e s b. guard_finite e s b = guard_infinite e s b` |
 | 構造ガード評価子 | 辺と JSON の値のリストから、その辺のガードを評価した真偽値を返す関数。値は、遷移元の状態宣言子の順の状態変数の値、続いてチャネルパラメータである。事前条件：各値が対応する型の DEFS の deserialize で値になる。 | `guard_json_finite: edge => json list => bool` | `guard_json_infinite: edge => json list => bool` | `∀e js. guard_json_finite e js = guard_json_infinite e js` |
