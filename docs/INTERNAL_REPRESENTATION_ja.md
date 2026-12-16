@@ -31,17 +31,11 @@ type Channel = {
 };
 
 type Event = {"type": "EVENT"; "name": EventID}
-           | {"type": "TAU"; "original": Event | PromotedTau | undefined} // 図に書かれた tau は original をもたない
+           | {"type": "TAU"; "original": Event | undefined} // 隠蔽した辺の元のイベント。図に書かれた tau は original をもたない
            | {"type": "TICK"}
            | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
            | {"type": "SEND"; "name": ChannelID; "bound_ident": Repr<string>}
-
-type PromotedTau = { // Promotion で局所の図の tau から生じた tau。どの Promotion のどのインスタンスが動いたかを残す
-  "type": "PROMOTED_TAU";
-  "promote": StateID; // promote の状態
-  "original": Event; // 局所の図の tau
-};
 
 type Hints = { // ユーザーが宣言したヒント。ツールは正しさを確かめない
   "reads": StateVarName[] | undefined; // ガードと事後条件が読む事前の状態変数。宣言がなければ undefined
@@ -252,8 +246,8 @@ Promotion は入れ子にできる。
 
 局所の図でチャネルパラメータの型が `V` のイベントは、大局の図ではチャネルパラメータの型が `tuple K V` になる（`K` はインスタンスの ID の型）。
 局所の図でチャネルパラメータをもたないイベントは、大局の図ではチャネルパラメータの型が `K` になる。
-局所の図の `tau` は、大局の図では、original にどの Promotion の `tau` かをもつ `tau` になる。
-動いたインスタンスの ID は、局所の図のイベントと同じく original がもつ（トレースには現れない）。
+局所の図の `tau` は、チャネルパラメータの型が `K` のイベント（名前はその Promotion の題から決まる）として Promotion したうえで、隠蔽する。
+したがって、大局の図では `tau` になり、その original が、どの Promotion のどのインスタンスが動いたかをもつ（トレースには現れない）。
 
 
 #### sync
