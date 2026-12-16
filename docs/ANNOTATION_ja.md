@@ -29,10 +29,15 @@ PlantUML にとっては行コメントなので、描画されない。
 ## CSDF-HINT-READS と CSDF-HINT-WRITES
 
 ```plantuml
+' CSDF-LANG python isabelle
 ' CSDF-HINT-READS n m
 ' CSDF-HINT-WRITES n
-idle --> idle : inc ; n < m ; n' = n + 1
+idle --> idle : python: inc ; n < m ; [{"n": n + 1, "m": m}]
+idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 ```
+
+有限モードの表現（`python`）の事後条件は事後状態のリストを返し、無限モードの表現（`isabelle`）の事後条件は事後状態についての述語である。
+事後状態をどう書くかは glue の規約による（この例の Python の glue は状態を状態変数の辞書で表す）。
 
 状態変数の名前を空白で区切って並べる。
 状態変数の名前は言語に依存しないため、表現ごとには書かない。
