@@ -68,7 +68,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 したがって ✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
 ほかのイベントと並べて終了を選ばせたいときは、`tau` の辺で終了だけの状態に移る（例：`idle --> idle_term : tau` と `idle_term --> [*]`）。
 
-開始の辺と終端の辺は、イベントとガードをもつ次の形でも書ける（どの図でどちらの形を許すかは [`PROMOTION_ja.md`](PROMOTION_ja.md) で定める）：
+開始の辺と終端の辺は、イベントとガードをもつ次の形でも書ける（どの図でどちらの形を許すかは [`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion) で定める）：
 
 ```abnf
 localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
