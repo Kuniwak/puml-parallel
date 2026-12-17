@@ -1,10 +1,15 @@
 """The writer of IR_COMMANDS_ja.md (csdfirwrite), from the IR JSON to a diagram, and the part of csdfir that builds the
 IR JSON from what the writer writes. The guards, the posts and the other texts of each representation are written and
 read as they are. A diagram declares CSDF-LANG and prefixes each label by the name of its representation only when it
-has two or more representations (SYNTAX_ja.md); csdfir reads one that declares none in the language of -lang."""
+has two or more representations (SYNTAX_ja.md); csdfir reads one that declares none in the language of -lang. A promote
+is written as its <<promote>> state, whose body is the promote's local diagram written inline when the promote has one,
+followed by its parameters; the syncs and the constrains are written as their notes."""
 import re
 
 VERSION = "1.0.0"
+FORMS = {"?": "RECV", "!": "SEND", ".": "CHAN"}  # the form of a constrain by the mark of its event
+MARKS = {form: mark for mark, form in FORMS.items()}
+PARAMS = ("id_param", "id_type", "item_type")  # the parameters of a promote, in the order of their declaration
 
 
 class WriteError(Exception):
@@ -15,17 +20,29 @@ class ReadError(Exception):
     pass
 
 
+def bodies(b):
+    """The diagram b and the local diagrams of its promotes, nested ones included."""
+    return [b] + [x for p in b["promotes"].values() if p["model"] is not None for x in bodies(p["model"])]
+
+
+def start_edges(b):
+    """The start edges of the diagram b: the one of a model, those of a local diagram."""
+    return [b["start_edge"]] if "start_edge" in b else b["start_edges"]
+
+
 def refusal(m):
     """Why the diagram syntax cannot express m, or None."""
-    if m["promotes"] or m["syncs"]:
-        return "a promote or a sync: the writer writes no local diagram"
-    if any(c["param_type"]["type"] == "TUPLE" for c in m["channels"].values()):
-        return "a tuple type: the diagram writes a type only as a text of a representation"
-    for e in m["edges"]:
-        if e["event"]["type"] == "INST":
-            return "an instance event: the diagram has no syntax for it"
-        if e["event"]["type"] == "TAU" and e["event"]["original"] is not None:
-            return "a tau with its original event: the diagram has no syntax for it"
+    for b in bodies(m):
+        if any(c["param_type"]["type"] == "TUPLE" for c in b["channels"].values()):
+            return "a tuple type: the diagram writes a type only as a text of a representation"
+        for e in start_edges(b) + b["edges"] + b["end_edges"]:
+            ev = e.get("event", {"type": "TICK"})
+            if ev["type"] == "INST":
+                return "an instance event: the diagram has no syntax for it"
+            if ev["type"] == "TAU" and ev["original"] is not None:
+                return "a tau with its original event: the diagram has no syntax for it"
+        if not start_edges(b):
+            return "a local diagram without a start edge: the body of a diagram has one or more"
     return None
 
 
@@ -43,8 +60,8 @@ def event_text(ev, i):
 
 
 def label(e, i):
-    """The label of the representation i of an edge that has an event: its event, its guard and its post."""
-    return " ; ".join([event_text(e["event"], i), e["guard"][i], e["post"][i]])
+    """The label of the representation i of an edge that has an event: its event, its guard and its post, if any."""
+    return " ; ".join([event_text(e["event"], i), e["guard"][i]] + ([e["post"][i]] if "post" in e else []))
 
 
 def hint_lines(e):
@@ -55,6 +72,22 @@ def hint_lines(e):
 def note_name(kind, scope):
     """The name of the note of kind of the diagram in the promote states scope: no two notes of a diagram share it."""
     return "_".join([kind] + scope)
+
+
+def local_of(p):
+    """The local diagram the <<promote>> state of the promote p holds in its body: its model, None for a state
+    without body."""
+    return p["model"]
+
+
+def sync_args(s, i):
+    """The arguments of the sync s in the representation i, in the order of the sync."""
+    return ", ".join(a["dict"] + "(" + a["id_param"][i] + ")" for a in s["args"])
+
+
+def constrain_text(c, i):
+    """The constrain c in the representation i: its event and its guard."""
+    return c["name"] + MARKS[c["form"]] + c["arg"][i] + " ; " + c["guard"][i]
 
 
 class Writer:
@@ -72,29 +105,55 @@ class Writer:
     def body(self, b, scope, depth):
         """The declarations of the diagram b in the promote states scope, indented by depth."""
         pad = "  " * depth
-        out = [x for i, s in b["states"].items() if s["parent"] is None for x in self.state(b, i, depth)]
+        out = [x for i, s in b["states"].items() if s["parent"] is None for x in self.state(b, i, scope, depth)]
         if b["channels"]:
             out.append(pad + "note as " + note_name("channels", scope))
             out.extend(x for c, ch in b["channels"].items()
                        for x in self.each(lambda k, t: pad + "channel " + t + c + " : " + ch["param_type"]["name"][k]))
             out.append(pad + "end note")
-        s = b["start_edge"]
-        out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + s["post"][k]))
+        if "start_edge" in b:
+            s = b["start_edge"]
+            out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + s["post"][k]))
+        for s in b.get("start_edges", []):
+            out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + label(s, k)))
         for e in b["edges"]:
             out.extend(pad + x for x in hint_lines(e))
             out.extend(self.each(lambda k, t: pad + e["src"] + " --> " + e["dst"] + " : " + t + label(e, k)))
-        out.extend(pad + e["src"] + " --> [*]" for e in b["end_edges"])
+        for e in b["end_edges"]:
+            out.extend([pad + e["src"] + " --> [*]"] if e["type"] == "END_EDGE" else
+                       self.each(lambda k, t: pad + e["src"] + " --> [*] : " + t + label(e, k)))
+        if b["syncs"]:
+            out.append(pad + "note as " + note_name("syncs", scope))
+            out.extend(x for s in b["syncs"]
+                       for x in self.each(lambda k, t: pad + "sync " + t + s["channel"] + " : " + sync_args(s, k)))
+            out.append(pad + "end note")
+        for i, p in b["promotes"].items():
+            if p["constrains"]:
+                out.append(pad + "note bottom of " + i)
+                out.extend(x for c in p["constrains"]
+                           for x in self.each(lambda k, t: pad + "constrain " + t + constrain_text(c, k)))
+                out.append(pad + "end note")
         return out
 
-    def state(self, b, i, depth):
+    def state(self, b, i, scope, depth):
         """The declaration of the state i of the diagram b, with the states in it."""
+        if i in b["promotes"]:
+            return self.promote(b["promotes"][i], i, scope, depth)
         s, pad = b["states"][i], "  " * depth
         children = [j for j, t in b["states"].items() if t["parent"] == i]
         out = [pad + 'state "' + s["name"] + '" as ' + i + (" {" if children else "")]
-        out.extend(x for j in children for x in self.state(b, j, depth + 1))
+        out.extend(x for j in children for x in self.state(b, j, scope, depth + 1))
         if children:
             out.append(pad + "}")
         out.extend(x for v, t in s["vars"].items() for x in self.each(lambda k, p: pad + i + " : " + p + v + " ; " + t[k]))
+        return out
+
+    def promote(self, p, i, scope, depth):
+        """The <<promote>> state i of the promote p, with the local diagram its body holds, and its parameters."""
+        pad, local = "  " * depth, local_of(p)
+        head = pad + 'state "' + p["dict"] + '" as ' + i + " <<promote>>"
+        out = [head] if local is None else [head + " {"] + self.body(local, scope + [i], depth + 1) + [pad + "}"]
+        out.extend(self.each(lambda k, t: pad + i + " : " + t + " ; ".join(p[f][k] for f in PARAMS)))
         return out
 
 
@@ -141,24 +200,54 @@ class Reader:
     def __init__(self, lines, langs, tag):
         self.lines, self.langs, self.tag, self.at = lines, langs, tag, 0
 
+    def full(self, texts):
+        """Whether texts has a text of each representation."""
+        return len(texts) == len(self.langs)
+
     def body(self, scope):
-        """The diagram whose declarations come next, in the promote states scope."""
-        b = {"states": {}, "channels": {}, "start_edge": None, "edges": [], "end_edges": [], "promotes": {}, "syncs": []}
-        parents, hints, labels, tag = [None], {"reads": None, "writes": None}, {}, self.tag
+        """The diagram whose declarations come next, in the promote states scope: the model of the diagram at the top
+        (scope []), else the local diagram of the last promote state of scope, up to the } that closes that state.
+        ReadError when the diagram has no start edge."""
+        b = {"states": {}, "channels": {}, "edges": [], "end_edges": [], "promotes": {}, "syncs": []}
+        b.update({"start_edges": []} if scope else {"start_edge": None})
+        parents, hints, labels, tag, target = [None], {"reads": None, "writes": None}, {}, self.tag, None
         while self.at < len(self.lines):
             line = self.lines[self.at]
             self.at += 1
+            if line == "}" and len(parents) == 1:
+                break
             if line == "}":
                 parents.pop()
             elif line.startswith("state "):
-                g = re.fullmatch(r'state "(.*)" as (\w+)( \{)?', line)
-                b["states"][g.group(2)] = {"name": g.group(1), "parent": parents[-1], "vars": {}}
-                if g.group(3):
-                    parents.append(g.group(2))
+                name, i, promote, block = re.fullmatch(r'state "(.*)" as (\w+)( <<promote>>)?( \{)?', line).groups()
+                b["states"][i] = {"name": name, "parent": parents[-1], "vars": {}}
+                if promote:
+                    b["promotes"][i] = {"parent": parents[-1], "dict": name, "id_param": [], "id_type": [],
+                                        "item_type": [], "model": self.body(scope + [i]) if block else None,
+                                        "constrains": []}
+                elif block:
+                    parents.append(i)
+            elif line.startswith("note ") or line == "end note":
+                g = re.fullmatch(r"note bottom of (\w+)", line)
+                target = g.group(1) if g else None
             elif line.startswith("channel "):
                 g = re.fullmatch(r"channel " + tag + r"(\w+) : (.*)", line)
                 ch = b["channels"].setdefault(g.group(1), {"name": g.group(1), "param_type": {"type": "NAME", "name": []}})
                 ch["param_type"]["name"].append(g.group(2))
+            elif line.startswith("sync "):
+                g = re.fullmatch(r"sync " + tag + r"(\w+) : (.*)", line)
+                args = [re.fullmatch(r"(\w+)\((\w+)\)", a).groups() for a in g.group(2).split(", ")]
+                if not b["syncs"] or self.full(b["syncs"][-1]["args"][0]["id_param"]):
+                    b["syncs"].append({"channel": g.group(1), "args": [{"dict": d, "id_param": []} for d, q in args]})
+                for a, (d, q) in zip(b["syncs"][-1]["args"], args):
+                    a["id_param"].append(q)
+            elif line.startswith("constrain "):
+                g = re.fullmatch(r"constrain " + tag + r"(\w+)([.?!])(.*?) ; (.*)", line)
+                cs = b["promotes"][target]["constrains"]
+                if not cs or self.full(cs[-1]["arg"]):
+                    cs.append({"form": FORMS[g.group(2)], "name": g.group(1), "arg": [], "guard": []})
+                cs[-1]["arg"].append(g.group(3))
+                cs[-1]["guard"].append(g.group(4))
             elif re.match(r"' CSDF-LANG( |$)", line):
                 raise ReadError("CSDF-LANG in the body of a diagram: it is written only as the representations line")
             elif line.startswith("' CSDF-HINT-"):
@@ -171,12 +260,19 @@ class Reader:
                     add_edge(b, scope, src, dst, [], hints)
                     continue
                 labels.setdefault((src, dst), []).append(g.group(3))
-                if len(labels[(src, dst)]) == len(self.langs):
+                if self.full(labels[(src, dst)]):
                     add_edge(b, scope, src, dst, labels.pop((src, dst)), hints)
                     hints = {"reads": None, "writes": None}
-            elif line not in ("note as " + note_name("channels", scope), "end note"):
-                g = re.fullmatch(r"(\w+) : " + tag + r"(\w+) ; (.*)", line)
-                b["states"][g.group(1)]["vars"].setdefault(g.group(2), []).append(g.group(3))
+            else:
+                i, fields = re.fullmatch(r"(\w+) : " + tag + r"(.*)", line).groups()
+                if i in b["promotes"]:
+                    for f, v in zip(PARAMS, fields.split(" ; ", 2)):
+                        b["promotes"][i][f].append(v)
+                else:
+                    v, t = fields.split(" ; ", 1)
+                    b["states"][i]["vars"].setdefault(v, []).append(t)
+        if None in start_edges(b) or not start_edges(b):
+            raise ReadError("a diagram without a start edge: the body of a diagram has one or more")
         return b
 
 
@@ -184,14 +280,21 @@ def add_edge(b, scope, src, dst, labels, hints):
     """Adds to the diagram b in the promote states scope its edge from src to dst with the labels, one per
     representation."""
     name = {"type": "DRAWN", "scope": scope, "src": src, "labels": labels, "dst": dst}
-    if src == "[*]":
+    if src == "[*]" and "start_edge" in b:
         b["start_edge"] = {"type": "START_EDGE", "id": "s0", "name": name, "dst": dst, "post": labels}
         return
-    if dst == "[*]":
+    if dst == "[*]" and not labels:
         b["end_edges"].append({"type": "END_EDGE", "id": "t%d" % len(b["end_edges"]), "name": name, "src": src,
                                "event": {"type": "TICK"}})
         return
     fields = [label.split(" ; ") for label in labels]
-    b["edges"].append({"type": "EDGE", "id": "e%d" % len(b["edges"]), "name": name, "src": src, "dst": dst,
-                       "event": event_of([f[0] for f in fields]), "guard": [f[1] for f in fields],
-                       "post": [f[2] for f in fields], "hints": hints})
+    event, guard = event_of([f[0] for f in fields]), [f[1] for f in fields]
+    if src == "[*]":
+        b["start_edges"].append({"type": "LOCAL_START_EDGE", "id": "ls%d" % len(b["start_edges"]), "name": name,
+                                 "dst": dst, "event": event, "guard": guard, "post": [f[2] for f in fields]})
+    elif dst == "[*]":
+        b["end_edges"].append({"type": "LOCAL_END_EDGE", "id": "le%d" % len(b["end_edges"]), "name": name, "src": src,
+                               "event": event, "guard": guard})
+    else:
+        b["edges"].append({"type": "EDGE", "id": "e%d" % len(b["edges"]), "name": name, "src": src, "dst": dst,
+                           "event": event, "guard": guard, "post": [f[2] for f in fields], "hints": hints})

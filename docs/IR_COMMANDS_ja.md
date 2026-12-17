@@ -170,21 +170,25 @@ csdfirwrite は、内部表現を読む。
 
 ### 出力
 
-csdfirwrite は、内部表現が次のどれかをもつとき、エラーを返す。
+csdfirwrite は、内部表現が、`promotes` の局所の図のモデル（`LocalModel`）の中を含めて、次のどれかをもつとき、エラーを返す。
 
-1. 空でない `promotes` または `syncs`。
-2. `param_type` が `TUPLE` のチャネル。
-3. `INST` のイベント。
-4. `original` をもつ `TAU` のイベント。
+1. `param_type` が `TUPLE` のチャネル。
+2. `INST` のイベント。
+3. `original` をもつ `TAU` のイベント。
+4. `start_edges` が空の局所の図のモデル。
 
-条件1は、図の記法が局所の図を `!include` で別のファイルに書き、csdfirwrite が1つの図だけを書くからである。
-条件2〜4は、図の記法が、組の型・インスタンスのイベント・隠蔽した辺の元のイベントを書く構文をもたないからである。
+条件1〜3は、図の記法が、組の型・インスタンスのイベント・隠蔽した辺の元のイベントを書く構文をもたないからである。
+条件4は、図の記法の局所の図（`diagramBody`）が1本以上の開始の辺をもつからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
 
 それ以外のとき、csdfirwrite は、内部表現の各値を図の対応する宣言にする。
 csdfirwrite は、`langs` が2つ以上の言語名をもつとき `CSDF-LANG` を宣言し、1つだけもつとき宣言しない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
 `parent` をもつ状態は、`parent` の状態の宣言の本体に書く。
+`promotes` の各 promote は、その状態 ID の `<<promote>>` の複合状態と、その直後の promote の引数の宣言に書く（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `promoteDecl`）。
+`model` をもつ promote の `<<promote>>` の複合状態は、本体に `model` の局所の図を展開して書き、`model` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
+`syncs` は `sync` の注記（`syncNote`）に書き、promote の `constrains` は、その `<<promote>>` の複合状態に付けた `constrain` の注記（`constrainNote`）に書く。
+局所の図のモデルの各値は、展開して書いた本体の中に同じく書く。
 辺のヒントは、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
-ガード・事後条件・イベントの値は、表現ごとに内部表現の文字列のまま書く。
+表現ごとの値（`Repr`）は、表現ごとに内部表現の文字列のまま書く。
 
 csdfirwrite が書いた図を csdfir が読んで作る内部表現は、元の内部表現と、辺の名前・辺の一時的な ID・`raw` を除いて等しい。
 ただし、csdfir には、`langs` が1つだけもつ言語名を `-lang` に与える。

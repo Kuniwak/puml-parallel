@@ -1,17 +1,22 @@
 """The writer of IR_COMMANDS_ja.md (csdfirwrite) against the reader that builds an IR from the diagram it writes
-(csdfir): what the reader gives back is the IR written, but for the edge names, the edge IDs and the raw text; the
-writer refuses an IR the diagram syntax cannot express; and a diagram declares CSDF-LANG only for two or more
-representations, so the reader takes the language of a diagram that declares none from -lang."""
+(csdfir): what the reader gives back is the IR written, but for the edge names, the edge IDs and the raw text, also for
+an IR with promotes, whose local diagrams the writer writes inline, and with syncs and constrains; the writer refuses
+an IR the diagram syntax cannot express; and a diagram declares CSDF-LANG only for two or more representations, so the
+reader takes the language of a diagram that declares none from -lang."""
 import copy
 import json
 import os
 import unittest
+from dataclasses import replace
 from unittest import mock
 
 import load  # noqa: F401  (the import path)
 import csdf_text
+import ir
 from csdf_text import read, write, WriteError, ReadError
-from ir_examples import VALIDATION
+from glue import model_json, parse as ex
+from ir import C, State, Promote, Local, LocalStartEdge, LocalEndEdge
+from ir_examples import VALIDATION, TRUE, dn, edge, nat, model, start, receipts, shelves
 
 EDGE_LISTS = ("edges", "end_edges")
 
@@ -66,12 +71,70 @@ def twofold(m, lang):
             for k in ("literal", "free_ident", "expr"):
                 if k in e.get("event", {}):
                     e["event"][k] = e["event"][k] * 2
+        for p in b["promotes"].values():
+            for k in ("id_param", "id_type", "item_type"):
+                p[k] = p[k] * 2
+            for c in p["constrains"]:
+                c["arg"], c["guard"] = c["arg"] * 2, c["guard"] * 2
+        for y in b["syncs"]:
+            for a in y["args"]:
+                a["id_param"] = a["id_param"] * 2
     return m
+
+
+def audits(scope):
+    """The local diagram of an audit, made by accept and removed by remove, the events of a receipt, and marked by
+    mark?t."""
+    return Local([("checked", State("Checked", None, []))], [("mark", nat())],
+                 [LocalStartEdge(dn(scope, "[*]", "accept", "checked"), "checked", C("EvName", "accept"), TRUE, TRUE)],
+                 [edge(scope, "checked", "checked", "mark?t", C("Recv", "mark", "t"), TRUE, TRUE)],
+                 [LocalEndEdge(dn(scope, "checked", "remove", "[*]"), "checked", C("EvName", "remove"), TRUE)], [], [])
+
+
+def synced():
+    """The receipts of ../../promotion-single and their audits, moved in one state, the audit of a key made and removed
+    with its receipt by the syncs of accept and remove."""
+    m = receipts()
+    running = replace(m.m_states[0][1], st_vars=m.m_states[0][1].st_vars + [("audits", nat("(AuditId, Audit) map"))])
+    return replace(m, m_states=[("running", running), m.m_states[1], ("runningAudits", State("audits", "running", []))],
+                   m_promotes=m.m_promotes + [("runningAudits", Promote("running", "audits", "j", nat("AuditId"),
+                                                                       nat("Audit"), audits(["runningAudits"])))],
+                   m_syncs=[(c, [("receipts", "k"), ("audits", "j")]) for c in ("accept", "remove")])
+
+
+def two_blocks():
+    """The receipts moved in two states, running and paused, whose block has no body."""
+    m = receipts()
+    paused = [("paused", State("Paused", None, [("receipts", nat("(ReceiptId, Receipt) map"))])),
+              ("pausedReceipts", State("receipts", "paused", []))]
+    return replace(m, m_states=m.m_states + paused,
+                   m_promotes=m.m_promotes + [("pausedReceipts", Promote("paused", "receipts", "k", nat("ReceiptId"),
+                                                                        nat("Receipt")))])
+
+
+def enclosed(m):
+    """The diagram m as the local diagram of the dictionary areas, an area made by open and removed by close."""
+    s = m.m_start
+    local = Local(m.m_states, m.m_channels, [LocalStartEdge(s.s_name, s.s_dst, C("EvName", "open"), TRUE, s.s_post)],
+                  m.m_edges, [LocalEndEdge(t.t_name, t.t_src, C("EvName", "close"), TRUE) for t in m.m_ends],
+                  m.m_promotes, m.m_syncs)
+    states = [("site", State("Site", None, [("areas", nat("(AreaId, Area) map"))])),
+              ("siteAreas", State("areas", "site", []))]
+    return model(states, [], start("site", ex("areas' = Map.empty", post=["areas"])), [], [],
+                 [("siteAreas", Promote("site", "areas", "a", nat("AreaId"), nat("Area"), local))])
+
+
+def promoting():
+    """The IRs of diagrams with promotes: one with a constrain (../../promotion-single), nested ones
+    (../../promotion-nested), two dictionaries synced, a dictionary moved in two states, and syncs and a constrain in a
+    local diagram."""
+    return [receipts(), shelves(), synced(), two_blocks(), enclosed(synced())]
 
 
 def writable():
     j = example("parallel", "input")
-    return [j["operands"][0], j["operands"][1], example("parallel", "output"), grouped(j["operands"][0])]
+    return ([j["operands"][0], j["operands"][1], example("parallel", "output"), grouped(j["operands"][0])] +
+            [model_json(m) for m in promoting()])
 
 
 def lang_of(m):
@@ -91,8 +154,38 @@ class RoundTripTest(unittest.TestCase):
 
     def test_counterexample_a_writer_leaving_out_the_hints_loses_them(self):
         with mock.patch.object(csdf_text, "hint_lines", lambda e: []):
-            m = writable()[-1]
+            m = grouped(example("parallel", "input")["operands"][0])
             self.assertNotEqual(without_names(read(write(m), lang_of(m))), without_names(m))
+
+
+class PromoteTest(unittest.TestCase):
+    def test_the_examples_with_promotes_are_promotions(self):
+        for m in promoting():
+            with self.subTest(states=[i for i, s in m.m_states]):
+                self.assertEqual(ir.promote(m).tag, "Ok")
+
+    def test_only_the_block_that_holds_the_local_diagram_has_a_body(self):
+        text = write(model_json(two_blocks()))
+        self.assertIn('state "receipts" as runningReceipts <<promote>> {\n', text)
+        self.assertIn('state "receipts" as pausedReceipts <<promote>>\n', text)
+
+    def test_the_syncs_and_the_constrains_are_written_as_their_notes(self):
+        text = write(model_json(enclosed(synced())))
+        self.assertIn("sync accept : receipts(k), audits(j)\n", text)
+        self.assertIn("note bottom of runningReceipts\n    constrain arrive?q ; q mod 10 = 0\n", text)
+
+    def test_counterexample_a_writer_that_drops_the_body_of_a_promote_loses_its_local_diagram(self):
+        with mock.patch.object(csdf_text, "local_of", lambda p: None):
+            for m in map(model_json, promoting()):
+                with self.subTest(states=list(m["states"])):
+                    self.assertNotEqual(without_names(read(write(m), lang_of(m))), without_names(m))
+
+    def test_counterexample_a_writer_that_writes_the_arguments_of_a_sync_out_of_order_swaps_them(self):
+        backwards = lambda s, i: ", ".join(a["dict"] + "(" + a["id_param"][i] + ")" for a in reversed(s["args"]))
+        with mock.patch.object(csdf_text, "sync_args", backwards):
+            for m in (model_json(synced()), model_json(enclosed(synced()))):
+                with self.subTest(states=list(m["states"])):
+                    self.assertNotEqual(without_names(read(write(m), lang_of(m))), without_names(m))
 
 
 class LanguageTest(unittest.TestCase):
@@ -129,12 +222,35 @@ class LanguageTest(unittest.TestCase):
         self.assertNotEqual(without_names(implied), without_names(m))
 
 
+def startless():
+    """The receipts whose local diagram has no start edge."""
+    m = receipts()
+    i, p = m.m_promotes[0]
+    return model_json(replace(m, m_promotes=[(i, replace(p, p_model=replace(p.p_model, l_starts=[])))]))
+
+
+def tupled():
+    """The receipts whose local diagram receives a tuple on arrive."""
+    m = receipts()
+    i, p = m.m_promotes[0]
+    chans = [("arrive", C("TyTuple", nat(), nat()))]
+    return model_json(replace(m, m_promotes=[(i, replace(p, p_model=replace(p.p_model, l_channels=chans)))]))
+
+
 class RefusalTest(unittest.TestCase):
-    def test_the_writer_refuses_a_hidden_edge_an_instance_event_and_a_promote(self):
+    def test_the_writer_refuses_a_hidden_edge_an_instance_event_and_a_tuple_type(self):
         for name, m in [("hide", example("hide", "output")), ("promoted", example("promotion-single", "output")),
-                        ("promote", example("promotion-single", "input")["operand"])]:
+                        ("tuple in a local diagram", tupled())]:
             with self.subTest(example=name), self.assertRaises(WriteError):
                 write(m)
+
+    def test_the_writer_refuses_a_local_diagram_without_a_start_edge(self):
+        with self.assertRaises(WriteError):
+            write(startless())
+
+    def test_counterexample_a_local_diagram_written_without_a_start_edge_is_no_diagram_to_read(self):
+        with mock.patch.object(csdf_text, "refusal", lambda m: None), self.assertRaises(ReadError):
+            read(write(startless()), "isabelle")
 
     def test_counterexample_a_hidden_edge_written_as_tau_reads_back_without_its_original_event(self):
         m = example("hide", "output")
