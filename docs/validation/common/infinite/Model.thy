@@ -1,5 +1,5 @@
 (* The parts an infinite-mode model gives (MODEL_ja.md), and the built-in binding.
-   The graph API (states, decl, state_id, edges, label) is the same in both modes;
+   state_id, edges and label are the same in both modes;
    init, guard and trans are predicates. A receive ranges over the channel's whole type,
    so the inputs are not a part here. *)
 theory Model imports Main begin
@@ -22,14 +22,8 @@ fun binds :: "('h, 'v) pat \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow
 (* The connective tree of a guard; a leaf names a value of the guard analyser. *)
 datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
 
-(* A JSON value: the argument of the structural guard evaluator. *)
-datatype json = JNull | JBool bool | JNum int | JStr string
-  | JArr "json list" | JObj "(string \<times> json) list"
-
 locale model =
   fixes init     :: "'s \<Rightarrow> bool"                                  (* init_infinite *)
-    and states   :: "'sid list"                                   (* states *)
-    and decl     :: "'sid \<Rightarrow> (string \<times> string) list"                (* decl *)
     and state_id :: "'s \<Rightarrow> 'sid"                                   (* state_id *)
     and edges    :: "('sid \<times> 'e \<times> 'sid option) list"                (* edges *)
     and label    :: "'e \<Rightarrow> string \<times> ('h, 'v) pat"               (* label *)

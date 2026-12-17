@@ -15,7 +15,6 @@ into the dictionary rs of the global state G, written as its finite mode gives i
 from model import Model, TAU, TICK, And, Leaf, Hidden, Inst
 from compose import compose
 
-DESERIALIZE = {"nat": int}  # DEFS: deserialize per type
 
 _CB_EDGES = [("Idle", "e_coin", "Idle"), ("Idle", "e_vend", "Done"),
              ("Idle", "e_refund", "Idle"), ("Done", "e_end", None)]
@@ -59,13 +58,6 @@ def _cb_guard(e, s, b):
     return all(_cb_leaves(e, s, b))
 
 
-def _cb_guard_json(e, js):
-    n = DESERIALIZE["nat"](js[0])
-    if e == "e_coin":
-        return all(_g_coin(n, DESERIALIZE["nat"](js[1])))
-    return all({"e_vend": _g_vend, "e_refund": _g_refund}.get(e, lambda n: [])(n))
-
-
 def _cb_trans(e, s, b):
     _, n = s
     if e == "e_coin":
@@ -79,8 +71,6 @@ def _cb_trans(e, s, b):
 
 coin_box = Model(
     init=lambda: [("Idle", 0)],
-    states=["Idle", "Done"],
-    decl=lambda sid: [("n", "nat")],
     state_id=lambda s: s[0],
     edges=_CB_EDGES,
     label=lambda e: _CB_LABELS[e],
@@ -88,7 +78,6 @@ coin_box = Model(
     guard=_cb_guard,
     leaves=_cb_leaves,
     guard_tree=lambda e: _CB_TREES[e],
-    guard_json=_cb_guard_json,
     trans=_cb_trans,
 )
 
@@ -98,8 +87,6 @@ _CU_LABELS = {"k_coin": ("C0 --> C1 : coin!3", ("coin", "!", 3)),
 
 customer = Model(
     init=lambda: [("C0",)],
-    states=["C0", "C1", "C2"],
-    decl=lambda sid: [],
     state_id=lambda s: s[0],
     edges=[("C0", "k_coin", "C1"), ("C1", "k_vend", "C2"), ("C2", "k_end", None)],
     label=lambda e: _CU_LABELS[e],
@@ -107,7 +94,6 @@ customer = Model(
     guard=lambda e, s, b: True,
     leaves=lambda e, s, b: [],
     guard_tree=lambda e: And(()),
-    guard_json=lambda e, js: True,
     trans=lambda e, s, b: [({"k_coin": "C1", "k_vend": "C2"}[e],)] if e != "k_end" else [],
 )
 
@@ -154,8 +140,6 @@ _RC_LABELS = {"r_arrive": ("G --> G : arrive?v", Inst("rs", ("arrive", "?"))),
 
 receipts = Model(
     init=lambda: [("G", ())],
-    states=["G"],
-    decl=lambda sid: [("rs", "dict")],
     state_id=lambda s: s[0],
     edges=[("G", e, "G") for e in _RC_LABELS],
     label=lambda e: _RC_LABELS[e],
@@ -163,8 +147,6 @@ receipts = Model(
     guard=lambda e, s, b: _rc_moves(e, dict(s[1]), _rc_instance(b)[0]),
     leaves=lambda e, s, b: [_rc_moves(e, dict(s[1]), _rc_instance(b)[0])],
     guard_tree=lambda e: Leaf(0),
-    # The JSON is the state's rs as [[k, [local state, n]], ...], then the key, then the local value if any.
-    guard_json=lambda e, js: _rc_moves(e, {k: tuple(x) for k, x in js[0]}, js[1]),
     trans=_rc_trans,
     # The driver binds before it evaluates the guard, so the send value is total: 0 for a key not in rs.
     send=lambda e, s, ks: dict(s[1]).get(ks[0], ("", 0))[1],

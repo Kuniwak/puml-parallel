@@ -27,10 +27,10 @@ class TestStep(unittest.TestCase):
 
         # Both sides receive: the composition's input alone decides the values, whichever side is left.
         def receiver(name):
-            return Model(init=lambda: [("A",)], states=["A", "B"], decl=lambda sid: [], state_id=lambda s: s[0],
+            return Model(init=lambda: [("A",)], state_id=lambda s: s[0],
                          edges=[("A", name, "B")], label=lambda e: (name, ("coin", "?")), inputs={"coin": [7]},
                          guard=lambda e, s, b: True, leaves=lambda e, s, b: [], guard_tree=lambda e: And(()),
-                         guard_json=lambda e, js: True, trans=lambda e, s, b: [("B",)])
+                         trans=lambda e, s, b: [("B",)])
         l, r = receiver("l"), receiver("r")
         lr, rl = compose(l, r, {"coin"}, {"coin": [5, 6]}), compose(r, l, {"coin"}, {"coin": [5, 6]})
         assert [b for _, b, _ in step(lr, lr.init()[0])] == [("coin", 5), ("coin", 6)]

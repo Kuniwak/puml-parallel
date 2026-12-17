@@ -3,8 +3,8 @@
 theory Shop imports "../../common/infinite/Compose" "../../common/infinite/Coin_Box" begin
 
 interpretation shop: two_models
-  cb_init "[Idle, Done]" "\<lambda>_. [(''n'', ''nat'')]" fst cb_edges cb_label cb_guard cb_trans
-  "\<lambda>s. s = C0" "[C0, C1, C2]" "\<lambda>_. []" id cu_edges cu_label "\<lambda>_ _ _. True" cu_trans
+  cb_init fst cb_edges cb_label cb_guard cb_trans
+  "\<lambda>s. s = C0" id cu_edges cu_label "\<lambda>_ _ _. True" cu_trans
   "{Coin, Vend}" .
 
 lemma "shop.comp_step ((Idle, 0), C0) (Vis (Coin, Some 3)) ((Idle, 3), C1)"

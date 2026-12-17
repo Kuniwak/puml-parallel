@@ -18,7 +18,7 @@ lemma empty_trace: "init s \<Longrightarrow> [] \<in> traces"
 
 end
 
-interpretation coin_box: model cb_init "[Idle, Done]" "\<lambda>_. [(''n'', ''nat'')]" fst cb_edges cb_label cb_guard cb_trans .
+interpretation coin_box: model cb_init fst cb_edges cb_label cb_guard cb_trans .
 
 
 lemma "[Vis (Coin, Some 2), Vis (Vend, None), Tick] \<in> coin_box.traces"

@@ -11,7 +11,7 @@ The builtins of BUILTIN_ja.md have one definition per rendering below.
 import re
 from dataclasses import fields
 
-from ir import C, map_of, binders, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
+from ir import C, binders, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
 from model import Model, TAU, TICK, Hidden, Inst, Leaf
 
 
@@ -593,13 +593,10 @@ def interpret(m, inputs, keys):
         except (KeyError, IndexError, TypeError):
             return None
 
-    def no_json(e, js):
-        raise NotImplementedError("guard_json")
-
     return Model(init=lambda: [mk(m.m_start.s_dst, d) for d in evaluate(m.m_start.s_post, {})],
-                 states=list(names), decl=lambda i: list(map_of(m.m_states, i).st_vars), state_id=lambda s: s[0],
+                 state_id=lambda s: s[0],
                  edges=edges, label=label, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],
-                 guard_tree=lambda i: Leaf(0), guard_json=no_json, trans=trans, send=send, keys=keys)
+                 guard_tree=lambda i: Leaf(0), trans=trans, send=send, keys=keys)
 
 
 def lts(m):

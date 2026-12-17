@@ -1,6 +1,6 @@
 """Parallel composition as an operation on the internal representation.
 
-compose(m1, m2, sync, inputs) builds one flat model with the graph API.
+compose(m1, m2, sync, inputs) builds one flat model.
 A synchronised pair of edges becomes one edge, whose unbound event is the two
 patterns unified. Unification needs no state, since an event carries no state variable:
   c?x with c!v: c!v (no input is asked);
@@ -77,30 +77,6 @@ def unflat(u, w):
     if has_value(u.event):
         return BInst(w[0], unflat(u.event, w[1]))
     return BInst(w, unflat(u.event, None))
-
-
-def flat_params(u, w):
-    """The JSON parameters, the outer key first, of the bound event of the instance pattern u whose value is the JSON w."""
-    if isinstance(u, Inst):
-        return [w[0]] + flat_params(u.event, w[1]) if has_value(u.event) else [w]
-    return [w] if has_value(u) else []
-
-
-def nested_value(u, ps):
-    """The JSON value of the bound event of the instance pattern u whose JSON parameters are ps (flat_params' inverse)."""
-    if isinstance(u, Inst):
-        return [ps[0], nested_value(u.event, ps[1:])] if has_value(u.event) else ps[0]
-    return ps[0]
-
-
-def side_params(side, u, ps):
-    """The JSON parameters that a side whose pattern is side sees of a synchronised edge whose pattern is u and whose
-    JSON parameters are ps, as as_pattern gives the bound event it sees."""
-    if isinstance(side, Inst) == isinstance(u, Inst):
-        return ps
-    if isinstance(u, Inst):
-        return [nested_value(u, ps)]
-    return flat_params(side, ps[0])
 
 
 def unify(p, q):
@@ -190,13 +166,19 @@ def shift(t, k):
     return type(t)(tuple(shift(x, k) for x in t.operands))
 
 
+def state_ids(m: Model) -> list:
+    """The state IDs of m that its initial states and its edges name, in the order they first appear."""
+    ids = [m.state_id(s) for s in m.init()] + [x for src, _, dst in m.edges for x in (src, dst) if x is not None]
+    return list(dict.fromkeys(ids))
+
+
 def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
     def synced(u):
         return u == TICK or channel(u) in sync
 
     edges, info, senders = [], {}, {}
-    for a in m1.states:
-        for b in m2.states:
+    for a in state_ids(m1):
+        for b in state_ids(m2):
             for src, e1, t1 in m1.edges:
                 if src == a and not synced(m1.label(e1)[1]):
                     e = ("L", e1, b); edges.append(((a, b), e, (t1, b)))
@@ -259,22 +241,6 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         t1 = m1.guard_tree(e[1])
         return And((t1, shift(m2.guard_tree(e[2]), size(t1))))
 
-    def src(e):
-        return next(a for a, x, _ in edges if x == e)
-
-    def guard_json(e, js):
-        """Each side reads its own state variables and the parameters of the bound event it sees (side_params)."""
-        a, b = src(e)
-        k1, k2 = len(m1.decl(a)), len(m2.decl(b))
-        v1, v2, rest = js[:k1], js[k1:k1 + k2], js[k1 + k2:]
-        if e[0] == "L":
-            return m1.guard_json(e[1], v1 + rest)
-        if e[0] == "R":
-            return m2.guard_json(e[2], v2 + rest)
-        u = info[e][1]
-        return (m1.guard_json(e[1], v1 + side_params(m1.label(e[1])[1], u, rest)) and
-                m2.guard_json(e[2], v2 + side_params(m2.label(e[2])[1], u, rest)))
-
     def trans(e, s, b):
         """A synchronised step whose sides send different values has no post-state."""
         if e[0] == "L":
@@ -295,12 +261,10 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
 
     return Model(
         init=lambda: [(s1, s2) for s1 in m1.init() for s2 in m2.init()],
-        states=[(a, b) for a in m1.states for b in m2.states],
-        decl=lambda sid: m1.decl(sid[0]) + m2.decl(sid[1]),
         state_id=lambda s: (m1.state_id(s[0]), m2.state_id(s[1])),
         edges=edges,
         label=lambda e: info[e],
         inputs=inputs,
-        guard=guard, leaves=leaves, guard_tree=guard_tree, guard_json=guard_json, trans=trans, send=send,
+        guard=guard, leaves=leaves, guard_tree=guard_tree, trans=trans, send=send,
         keys={**m2.keys, **m1.keys},
     )

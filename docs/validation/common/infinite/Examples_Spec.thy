@@ -46,17 +46,6 @@ fun cb_guard :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) bound_event 
 | "cb_guard ERefund (_, n) _ \<longleftrightarrow> n = 3"
 | "cb_guard EEnd _ _ \<longleftrightarrow> True"
 
-fun de_nat :: "json \<Rightarrow> nat option" where
-  "de_nat (JNum i) = (if 0 \<le> i then Some (nat i) else None)" | "de_nat _ = None"
-
-fun cb_guard_json :: "edge \<Rightarrow> json list \<Rightarrow> bool" where
-  "cb_guard_json ECoin [jn, jx] \<longleftrightarrow>
-     (case (de_nat jn, de_nat jx) of (Some n, Some x) \<Rightarrow> 0 < x \<and> n + x \<le> 3 | _ \<Rightarrow> False)"
-| "cb_guard_json EVend [jn] \<longleftrightarrow> (case de_nat jn of Some n \<Rightarrow> 2 \<le> n | None \<Rightarrow> False)"
-| "cb_guard_json ERefund [jn] \<longleftrightarrow> (case de_nat jn of Some n \<Rightarrow> n = 3 | None \<Rightarrow> False)"
-| "cb_guard_json EEnd [_] \<longleftrightarrow> True"
-| "cb_guard_json _ _ \<longleftrightarrow> False"
-
 fun cb_trans_finite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) bound_event \<Rightarrow> state list" where
   "cb_trans_finite ECoin (_, n) (BVal Coin x) = [(Idle, n + x)]"
 | "cb_trans_finite EVend (_, n) _ = [(Done, n - 2)]"
@@ -78,14 +67,6 @@ fun cb_reads :: "edge \<Rightarrow> var_name list option" where "cb_reads _ = So
 fun cb_writes :: "edge \<Rightarrow> var_name list option" where
   "cb_writes EEnd = Some []" | "cb_writes _ = Some [''n'']"
 
-fun cb_ser :: "state \<Rightarrow> json list" where "cb_ser (_, n) = [JNum (int n)]"
-fun cb_ser_param :: "(chan, nat) bound_event \<Rightarrow> json list" where
-  "cb_ser_param (BVal _ x) = [JNum (int x)]" | "cb_ser_param (BTau (Some b)) = cb_ser_param b" | "cb_ser_param _ = []"
-
-lemma cb_guard_json_ok:
-  "binds v ks (snd (cb_label e)) b \<Longrightarrow> cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
-  by (cases s; cases e) auto
-
 lemma cb_lands_finite:
   "(p, e, Some q) \<in> set cb_edges \<Longrightarrow> cb_state_id s = p \<Longrightarrow> s' \<in> set (cb_trans_finite e s b) \<Longrightarrow> cb_state_id s' = q"
   by (induct e s b rule: cb_trans_finite.induct) (auto simp: cb_edges_def)
@@ -95,10 +76,9 @@ lemma cb_lands_infinite:
   by (induct e s b s' rule: cb_trans_infinite.induct) (auto simp: cb_edges_def)
 
 interpretation coin_box: model
-  "[''idle'', ''done'']" "\<lambda>_. [(''n'', ''nat'')]" cb_state_id cb_edges cb_label cb_tree cb_ser cb_ser_param
-  cb_reads cb_writes
-  cb_init_finite "\<lambda>_ _ _. 0" "\<lambda>_. []" cb_input cb_guard cb_guard_json cb_leaves cb_trans_finite
-  cb_init_infinite "\<lambda>_ _ _. 0" cb_guard cb_guard_json cb_trans_infinite
+  cb_state_id cb_edges cb_label cb_tree cb_reads cb_writes
+  cb_init_finite "\<lambda>_ _ _. 0" "\<lambda>_. []" cb_input cb_guard cb_leaves cb_trans_finite
+  cb_init_infinite "\<lambda>_ _ _. 0" cb_guard cb_trans_infinite
 proof unfold_locales
   fix e s b show "leaf_ids (cb_tree e) = [0..<length (cb_leaves e s b)]"
     by (cases e) (simp_all add: cb_leaves_length upt_rec)
@@ -108,37 +88,12 @@ next
 next
   fix e s b s' assume "s' \<in> set (cb_trans_finite e s b)" then show "cb_trans_infinite e s b s'"
     by (induct e s b rule: cb_trans_finite.induct) auto
-next
-  fix e s b assume "b \<in> set (bind (\<lambda>_. 0) (\<lambda>_. []) cb_input [] (snd (cb_label e)))"
-  then show "cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
-    by (rule cb_guard_json_ok[OF bind_binds])
-next
-  fix e s b assume "binds (\<lambda>_. 0) [] (snd (cb_label e)) b"
-  then show "cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
-    by (rule cb_guard_json_ok)
 qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def
          intro: cb_lands_finite cb_lands_infinite)
 
-(* A counterexample: a ser_param that gives a hidden event no channel parameters breaks ser_param_hidden. Hiding coin
-   would leave the guard of the coin edge, which reads x, without x in the JSON. *)
-fun cb_ser_param_bare :: "(chan, nat) bound_event \<Rightarrow> json list" where
-  "cb_ser_param_bare (BVal _ x) = [JNum (int x)]" | "cb_ser_param_bare _ = []"
-lemma "cb_ser_param_bare (BTau (Some (BVal Coin 1))) \<noteq> cb_ser_param_bare (BVal Coin 1)"
-  by simp
-
 (* A counterexample: an end edge labelled with a visible event breaks end_is_tick. *)
-lemma "\<not> model_struct [''idle'', ''done''] cb_edges
-         (\<lambda>e. if e = EEnd then (''done --> [*]'', Sig Vend :: (chan, nat) event) else cb_label e) cb_ser_param"
+lemma "\<not> model_struct cb_edges (\<lambda>e. if e = EEnd then (''done --> [*]'', Sig Vend :: (chan, nat) event) else cb_label e)"
   by (auto simp: model_struct_def cb_edges_def)
-
-(* A counterexample: a structural guard that ignores its arguments breaks guard_json_finite_sound. *)
-lemma "\<not> (\<forall>e s b. b \<in> set (bind (\<lambda>_. 0 :: nat) (\<lambda>_. []) cb_input [] (snd (cb_label e))) \<longrightarrow>
-         (\<lambda>_ _. True) e (cb_ser s @ cb_ser_param b) = cb_guard e s b)"
-proof -
-  have "BVal Coin 1 \<in> set (bind (\<lambda>_. 0 :: nat) (\<lambda>_. []) cb_input [] (snd (cb_label ECoin)))" by simp
-  moreover have "\<not> cb_guard ECoin (Idle, 3) (BVal Coin 1)" by simp
-  ultimately show ?thesis by (metis append_Cons)
-qed
 
 (* A counterexample: a post-state outside the edge's destination breaks trans_finite_lands. *)
 lemma "\<not> (\<forall>p e q s b s'. (p, e, Some q) \<in> set cb_edges \<longrightarrow> cb_state_id s = p \<longrightarrow>
@@ -183,49 +138,61 @@ fun cu_trans_infinite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) bou
 | "cu_trans_infinite KEnd _ _ _ \<longleftrightarrow> False"
 
 interpretation customer: model
-  "[''c0'', ''c1'', ''c2'']" "\<lambda>_. []" cu_state_id
-  "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  cu_label "\<lambda>_. And []" "\<lambda>_. []" "\<lambda>_. []" "\<lambda>_. None" "\<lambda>_. None"
-  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _. True" "\<lambda>_ _ _. []" cu_trans_finite
-  "\<lambda>s. s = C0" cu_send "\<lambda>_ _ _. True" "\<lambda>_ _. True" cu_trans_infinite
+  cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
+  cu_label "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
+  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
+  "\<lambda>s. s = C0" cu_send "\<lambda>_ _ _. True" cu_trans_infinite
 proof unfold_locales
   fix e s b s' assume "s' \<in> set (cu_trans_finite e s b)" then show "cu_trans_infinite e s b s'"
     by (cases e) auto
 qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
 
 
-(* 辺のヒント：コインボックスのヒントは model_hints を満たす。 *)
-abbreviation cb_var :: "state \<Rightarrow> var_name \<Rightarrow> json option" where
-  "cb_var \<equiv> var_json (\<lambda>_. [(''n'', ''nat'')]) cb_state_id cb_ser"
+(* 辺のヒント：コインボックスのヒントは model_hints を満たす。状態変数は n だけである。 *)
+fun cb_var :: "state \<Rightarrow> var_name \<Rightarrow> nat option" where
+  "cb_var (_, n) x = (if x = ''n'' then Some n else None)"
+
+lemma cb_var_determines: "cb_state_id s1 = cb_state_id s2 \<Longrightarrow> cb_var s1 = cb_var s2 \<Longrightarrow> s1 = s2"
+  by (cases s1; cases s2; rename_tac l1 n1 l2 n2; case_tac l1; case_tac l2) (auto dest: fun_cong[where x = "''n''"])
 
 lemma cb_reads_same:
   "cb_reads e = Some rs \<Longrightarrow> cb_state_id s1 = cb_state_id s2 \<Longrightarrow> (\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x) \<Longrightarrow> s1 = s2"
-  by (cases s1; cases s2; rename_tac l1 n1 l2 n2; case_tac l1; case_tac l2) (auto simp: var_json_def)
+  by (cases s1; cases s2; rename_tac l1 n1 l2 n2; case_tac l1; case_tac l2) auto
 
 interpretation coin_box_hints: model_hints
-  "[''idle'', ''done'']" "\<lambda>_. [(''n'', ''nat'')]" cb_state_id cb_edges cb_label cb_tree cb_ser cb_ser_param
-  cb_reads cb_writes
-  cb_init_finite "\<lambda>_ _ _. 0" "\<lambda>_. []" cb_input cb_guard cb_guard_json cb_leaves cb_trans_finite
+  cb_state_id cb_edges cb_label cb_tree cb_reads cb_writes
+  cb_init_finite "\<lambda>_ _ _. 0" "\<lambda>_. []" cb_input cb_guard cb_leaves cb_trans_finite cb_var
 proof unfold_locales
+  fix s1 s2 assume "cb_state_id s1 = cb_state_id s2" "cb_var s1 = cb_var s2"
+  then show "s1 = s2" by (rule cb_var_determines)
+next
   fix e ws s' s b x assume "cb_writes e = Some ws" "s' \<in> set (cb_trans_finite e s b)" "x \<notin> set ws"
   then show "cb_var s' x = cb_var s x"
-    by (induct e s b rule: cb_trans_finite.induct) (auto simp: var_json_def)
+    by (induct e s b rule: cb_trans_finite.induct) auto
 next
   fix e rs s1 s2 b ks assume "cb_reads e = Some rs" "cb_state_id s1 = cb_state_id s2"
     "\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x"
   then have "s1 = s2" by (rule cb_reads_same)
   then show "cb_guard e s1 b = cb_guard e s2 b \<and> (\<lambda>_ _ _. 0) e s1 ks = (\<lambda>_ _ _. 0::nat) e s2 ks \<and>
-       (\<lambda>s'. map (cb_var s') (case cb_writes e of Some ws \<Rightarrow> ws | None \<Rightarrow> map fst [(''n'', ''nat'')]))
+       (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
          ` set (cb_trans_finite e s1 b) =
-       (\<lambda>s'. map (cb_var s') (case cb_writes e of Some ws \<Rightarrow> ws | None \<Rightarrow> map fst [(''n'', ''nat'')]))
+       (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
          ` set (cb_trans_finite e s2 b)" by simp
+qed
+
+(* 反例：状態変数を1つも返さない var は var_determines を破る（n だけが違う2つの状態が同じ var をもつ）。
+   この条件がなければ、var をそう選ぶだけで writes_sound と reads_sound は何も課さない。 *)
+lemma "\<not> (\<forall>s1 s2. cb_state_id s1 = cb_state_id s2 \<longrightarrow> (\<lambda>_ _. None :: nat option) s1 = (\<lambda>_ _. None) s2 \<longrightarrow> s1 = s2)"
+proof -
+  have "cb_state_id (Idle, 0) = cb_state_id (Idle, 1)" "(Idle, 0) \<noteq> (Idle, (1::nat))" by simp_all
+  then show ?thesis by blast
 qed
 
 (* 反例：書き換える状態変数を writes から漏らすと writes_sound を破る（vend は n を書き換える）。 *)
 lemma "\<not> (\<forall>s s' b x. s' \<in> set (cb_trans_finite EVend s b) \<longrightarrow> x \<notin> set [] \<longrightarrow> cb_var s' x = cb_var s x)"
 proof -
   have "(Done, 0) \<in> set (cb_trans_finite EVend (Idle, 2) (BSig Vend))" by simp
-  moreover have "cb_var (Done, 0) ''n'' \<noteq> cb_var (Idle, 2) ''n''" by (simp add: var_json_def)
+  moreover have "cb_var (Done, 0) ''n'' \<noteq> cb_var (Idle, 2) ''n''" by simp
   ultimately show ?thesis by (metis empty_iff list.set(1))
 qed
 

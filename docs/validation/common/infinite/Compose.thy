@@ -31,12 +31,12 @@ lemma "unify (PRecv ''coin'') (PSend ''coin'' (3 :: nat)) = Some (PSend ''coin''
    the composition's own input for the channel. *)
 
 locale two_models =
-  m1: model init1 states1 decl1 sid1 edges1 label1 guard1 trans1 +
-  m2: model init2 states2 decl2 sid2 edges2 label2 guard2 trans2
-  for init1 :: "'s1 \<Rightarrow> bool" and states1 :: "'i1 list" and decl1 and sid1 :: "'s1 \<Rightarrow> 'i1"
+  m1: model init1 sid1 edges1 label1 guard1 trans1 +
+  m2: model init2 sid2 edges2 label2 guard2 trans2
+  for init1 :: "'s1 \<Rightarrow> bool" and sid1 :: "'s1 \<Rightarrow> 'i1"
   and edges1 :: "('i1 \<times> 'e1 \<times> 'i1 option) list" and label1 :: "'e1 \<Rightarrow> string \<times> ('h, 'v) pat"
   and guard1 trans1
-  and init2 :: "'s2 \<Rightarrow> bool" and states2 :: "'i2 list" and decl2 and sid2 :: "'s2 \<Rightarrow> 'i2"
+  and init2 :: "'s2 \<Rightarrow> bool" and sid2 :: "'s2 \<Rightarrow> 'i2"
   and edges2 :: "('i2 \<times> 'e2 \<times> 'i2 option) list" and label2 :: "'e2 \<Rightarrow> string \<times> ('h, 'v) pat"
   and guard2 trans2 +
   fixes S :: "'h set"

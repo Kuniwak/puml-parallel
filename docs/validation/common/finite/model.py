@@ -64,8 +64,6 @@ class Leaf:
 @dataclass
 class Model:
     init: Callable[[], list]                         # init_finite: [s]
-    states: list                                     # states: [state ID]
-    decl: Callable[[Hashable], list]                 # decl: state ID -> [(name, type)]
     state_id: Callable[[Hashable], Hashable]         # state_id: s -> state ID
     edges: list                                      # edges: [(state ID, edge, state ID or None)]
     label: Callable[[Hashable], tuple]               # label: edge -> (edge name, unbound event)
@@ -73,14 +71,13 @@ class Model:
     guard: Callable[[Hashable, Hashable, object], bool]       # guard_finite: e -> s -> bound -> bool
     leaves: Callable[[Hashable, Hashable, object], list]      # leaves_finite
     guard_tree: Callable[[Hashable], object]                  # the connective tree of an edge's guard
-    guard_json: Callable[[Hashable, list], bool]              # guard_json_finite: e -> [json] -> bool
     trans: Callable[[Hashable, Hashable, object], list]       # trans_finite: e -> s -> bound -> [s']
     send: Callable[[Hashable, Hashable, tuple], object] = None  # send_finite: e -> s -> keys -> v
     keys: dict = field(default_factory=dict)                  # keys_finite_d: [k], one per dictionary
 
 
 def out_edges(m: Model, s) -> list:
-    """The edges leaving s, from the graph API."""
+    """The edges leaving s: the edges whose source is the state ID of s."""
     sid = m.state_id(s)
     return [e for src, e, _ in m.edges if src == sid]
 

@@ -35,33 +35,6 @@ fun cb_trans :: "edge \<Rightarrow> state \<Rightarrow> (chan \<times> nat optio
 | "cb_trans ERefund _ _ s' \<longleftrightarrow> s' = (Idle, 0)"
 | "cb_trans _ _ _ _ \<longleftrightarrow> False"
 
-(* DEFS: the deserialize of nat. A value that does not decode gives None. *)
-fun de_nat :: "json \<Rightarrow> nat option" where
-  "de_nat (JNum i) = (if 0 \<le> i then Some (nat i) else None)"
-| "de_nat _ = None"
-
-(* guard_json_infinite: the values are n, then the channel parameter. *)
-fun cb_guard_json :: "edge \<Rightarrow> json list \<Rightarrow> bool" where
-  "cb_guard_json ECoin [jn, jx] \<longleftrightarrow>
-     (case (de_nat jn, de_nat jx) of (Some n, Some x) \<Rightarrow> 0 < x \<and> n + x \<le> 3 | _ \<Rightarrow> False)"
-| "cb_guard_json EVend [jn] \<longleftrightarrow> (case de_nat jn of Some n \<Rightarrow> 2 \<le> n | None \<Rightarrow> False)"
-| "cb_guard_json ERefund [jn] \<longleftrightarrow> (case de_nat jn of Some n \<Rightarrow> n = 3 | None \<Rightarrow> False)"
-| "cb_guard_json EEnd [_] \<longleftrightarrow> True"
-| "cb_guard_json _ _ \<longleftrightarrow> False"
-
-(* Under the precondition (each value decodes), the structural guard evaluator
-   agrees with the guard evaluator on the values the JSON stands for. *)
-lemma cb_guard_json_coin:
-  "de_nat jn = Some n \<Longrightarrow> de_nat jx = Some x \<Longrightarrow>
-   cb_guard_json ECoin [jn, jx] = cb_guard ECoin (l, n) (Vis (Coin, Some x))"
-  by simp
-
-lemma cb_guard_json_nosend:
-  "de_nat jn = Some n \<Longrightarrow> e \<in> {EVend, ERefund, EEnd} \<Longrightarrow>
-   cb_guard_json e [jn] = cb_guard e (l, n) b"
-  by auto
-
-
 (* The customer: C0 --coin!3--> C1 --vend--> C2 --> [*] *)
 datatype cloc = C0 | C1 | C2
 datatype cedge = KCoin | KVend | KEnd

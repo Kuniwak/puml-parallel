@@ -8,8 +8,8 @@ from model import Model, Inst, BInst, bind
 
 def keyed(inputs):
     """A model whose dictionary rs has the keys 1 and 2 and whose dictionary xs has the key 7; bind uses no other part."""
-    return Model(init=None, states=[], decl=None, state_id=None, edges=[], label=None, inputs=inputs, guard=None,
-                 leaves=None, guard_tree=None, guard_json=None, trans=None, keys={"rs": [1, 2], "xs": [7]})
+    return Model(init=None, state_id=None, edges=[], label=None, inputs=inputs, guard=None,
+                 leaves=None, guard_tree=None, trans=None, keys={"rs": [1, 2], "xs": [7]})
 
 
 def send(ks):
