@@ -17,6 +17,10 @@ def cp(x):
     return C("Sub", C("ChanParam", x, x))
 
 
+def opaques(e):
+    return e[1] if e.tag == "Conj" else [e]
+
+
 class ParseTest(unittest.TestCase):
     def test_parse_splits_the_conjunction_at_the_top_level(self):
         self.assertEqual(parse("a \\<and> b < c \\<and> d"), C("Conj", [text("a"), text("b < c"), text("d")]))
@@ -48,6 +52,37 @@ class ParseTest(unittest.TestCase):
 
     def test_counterexample_a_conjunction_in_a_string_is_not_split(self):
         self.assertEqual(parse("s = ''a & b''"), text("s = ''a & b''"))
+
+
+class ScopeTest(unittest.TestCase):
+    """parse makes Idents of exactly the occurrences of the names it is given, each of the kind of its position; an
+    occurrence in a string literal refers to no name."""
+
+    def test_parse_leaves_an_identifier_out_of_the_scope_as_text(self):
+        self.assertEqual(parse("n' = m + 1", pre=["n"], post=["n"]),
+                         C("Opaque", [C("Sub", C("PostVar", "n", "n")), C("Text", " = m + 1")]))
+
+    def test_parse_gives_a_name_in_a_pre_and_in_a_post_position_the_kind_of_its_position(self):
+        self.assertEqual(parse("n' = n + 1", pre=["n"], post=["n"]),
+                         C("Opaque", [C("Sub", C("PostVar", "n", "n")), C("Text", " = "),
+                                      C("Sub", C("PreVar", "n", "n")), C("Text", " + 1")]))
+
+    def test_counterexample_a_name_in_a_post_position_not_in_the_post_state_variables_stays_text(self):
+        self.assertEqual(parse("n' = n", pre=["n"]), C("Opaque", [C("Text", "n' = "), C("Sub", C("PreVar", "n", "n"))]))
+
+    def test_parse_reads_a_name_both_a_channel_parameter_and_a_pre_state_variable_as_the_channel_parameter(self):
+        self.assertEqual(parse("n < 3", pre=["n"], prm=["n"]), C("Opaque", [cp("n"), C("Text", " < 3")]))
+
+    def test_parse_leaves_a_name_in_a_string_literal_as_text(self):
+        for s in ["x = ''n''", "x = ''n'' \\<and> ''n'' = x", 'x = "n"']:
+            with self.subTest(text=s):
+                self.assertEqual(render_isabelle(parse(s, pre=["n"], post=["n"])), s)
+                self.assertFalse(any(p.tag == "Sub" and p[1][1] == "n" for o in opaques(parse(s, pre=["n"], post=["n"]))
+                                     for p in o[1]))
+
+    def test_counterexample_a_parse_skipping_only_double_quoted_strings_takes_a_name_in_an_isabelle_string(self):
+        with mock.patch.object(glue, "_STRING", r'"[^"]*"'):
+            self.assertIn(C("Sub", C("PostVar", "n", "n")), parse("x = ''n''", pre=["n"], post=["n"])[1])
 
 
 class RoundTripTest(unittest.TestCase):

@@ -224,7 +224,7 @@ def evaluate(e, env, predicate=False):
 def parse(text, pre=(), post=(), prm=()):
     """The IST of text, as the isabelle glue parses it: the conjunction of the conjuncts at the top level of text, or
     one opaque when there is no conjunction there. The python examples use it too (they write no isabelle conjunction).
-    An identifier in pre, post (written with a prime) or prm is an Ident; a string literal in double quotes stays text."""
+    An identifier in pre, post (written with a prime) or prm is an Ident; a string literal stays text."""
     spans, looser, _ = _top_level(text)
     if spans and not looser:
         bounds = [0] + [x for s in spans for x in s] + [len(text)]
@@ -243,7 +243,7 @@ def _opaque(text, pre, post, prm):
             parts.append(C("Text", s))
 
     last = 0
-    for m in re.finditer(r'"[^"]*"|([A-Za-z_][A-Za-z0-9_]*)(\'?)', text):
+    for m in re.finditer(_STRING + r"|([A-Za-z_][A-Za-z0-9_]*)('?)", text, re.S):
         text_part(text[last:m.start()])
         name, prime = m.group(1), m.group(2)
         if name is not None and prime and name in post:
