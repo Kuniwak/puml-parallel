@@ -225,7 +225,9 @@ CSDFコンパイラとユーザーは健全性条件を満たすように構成�
 辺のヒント（`reads`・`writes`）は [`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes) で定める。
 モデルは、辺のヒントを構成要素 `reads`・`writes` で与える。
 理論の `model_hints` は、ヒントの意味を有限モードの構成要素についての条件として書いたものである。
-有界モデル検査ドライバーは、モデルが `model_hints` を満たすと仮定して状態空間を削減する。
+`model_hints` の `var` は状態から状態変数の値を返す関数であり、理論がヒントの意味を述べるためだけに固定する。
+`var` はモデルの構成要素ではなく、glue は `var` を生成しない。
+有界モデル検査ドライバーは、モデルが `model_hints` を満たすと仮定して半順序削減を行う。
 
 
 ## 型

@@ -48,7 +48,7 @@ idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 `writes` は、次を満たす状態変数の集合である：その辺のどの遷移でも、`writes` にない状態変数の事後の値は事前の値に等しい。
 `reads` は、次を満たす状態変数の集合である：`reads` の状態変数の値が等しい2つの事前状態では、同じ束縛したイベントについて、ガードの値、送る値、遷移先の状態の `writes` の状態変数の値の組の集合が、それぞれ等しい。
 たとえば、事後条件に `x' = x` とだけ書いた状態変数 `x` は、`reads` にも `writes` にも入れなくてよい。
-有界モデル検査ドライバーは、`reads` と `writes` を状態空間の削減（半順序削減、影響の錐）に用いる。
+有界モデル検査ドライバーは、`reads` と `writes` を半順序削減に用いる（[`DRIVER_ja.md`](DRIVER_ja.md#有界モデル検査ドライバー)）。
 このときドライバーは、モデルがこの意味を満たすと仮定する（[`MODEL_ja.md`](MODEL_ja.md#状態空間の削減のための情報) の `model_hints`）。
 ツールは図に書いた辺のガードや事後条件から `reads` と `writes` を求めず、宣言が正しいかも確かめない。
 合成の演算が生成した辺の `reads` と `writes` は、演算が元の辺の宣言から導く（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
