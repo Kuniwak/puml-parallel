@@ -80,7 +80,7 @@ fun cb_writes :: "edge \<Rightarrow> var_name list option" where
 
 fun cb_ser :: "state \<Rightarrow> json list" where "cb_ser (_, n) = [JNum (int n)]"
 fun cb_ser_param :: "(chan, nat) bound_event \<Rightarrow> json list" where
-  "cb_ser_param (BVal _ x) = [JNum (int x)]" | "cb_ser_param _ = []"
+  "cb_ser_param (BVal _ x) = [JNum (int x)]" | "cb_ser_param (BTau (Some b)) = cb_ser_param b" | "cb_ser_param _ = []"
 
 lemma cb_guard_json_ok:
   "binds v (snd (cb_label e)) b \<Longrightarrow> cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
@@ -119,9 +119,16 @@ next
 qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def
          intro: cb_lands_finite cb_lands_infinite)
 
+(* A counterexample: a ser_param that gives a hidden event no channel parameters breaks ser_param_hidden. Hiding coin
+   would leave the guard of the coin edge, which reads x, without x in the JSON. *)
+fun cb_ser_param_bare :: "(chan, nat) bound_event \<Rightarrow> json list" where
+  "cb_ser_param_bare (BVal _ x) = [JNum (int x)]" | "cb_ser_param_bare _ = []"
+lemma "cb_ser_param_bare (BTau (Some (BVal Coin 1))) \<noteq> cb_ser_param_bare (BVal Coin 1)"
+  by simp
+
 (* A counterexample: an end edge labelled with a visible event breaks end_is_tick. *)
 lemma "\<not> model_struct [''idle'', ''done''] cb_edges
-         (\<lambda>e. if e = EEnd then (''done --> [*]'', Sig Vend :: (chan, nat) event) else cb_label e)"
+         (\<lambda>e. if e = EEnd then (''done --> [*]'', Sig Vend :: (chan, nat) event) else cb_label e) cb_ser_param"
   by (auto simp: model_struct_def cb_edges_def)
 
 (* A counterexample: a structural guard that ignores its arguments breaks guard_json_finite_sound. *)

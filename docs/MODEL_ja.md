@@ -118,6 +118,9 @@ locale model_struct =
     and end_is_tick:      "(p, e, q) \<in> set edges \<Longrightarrow> (q = None) = (snd (label e) = Tick)"
     and src_declared:     "(p, e, q) \<in> set edges \<Longrightarrow> p \<in> set states"
     and dst_declared:     "(p, e, Some d) \<in> set edges \<Longrightarrow> d \<in> set states"
+    (* 隠蔽した辺の束縛したイベントのチャネルパラメータは、元のイベントのチャネルパラメータである。
+       隠蔽はガードを変えず、ガードは元のイベントが束縛したチャネルパラメータを読むので、構造ガード評価子はそれを JSON から読む。 *)
+    and ser_param_hidden: "ser_param (BTau (Some b)) = ser_param b"
 
 (* 有限モードの構成要素。 *)
 locale model_finite = model_struct +
@@ -206,6 +209,7 @@ end
 束縛は、有限モードでは理論の `bind`、無限モードでは `binds` が定める。
 束縛はイベントの形と送信値子とキー列挙子と入力子で決まるので、ユーザーは書かず、ドライバーの固定のライブラリが組み込みで与える。
 隠蔽した辺の `tau` は元のイベントをもつので、ドライバーは元のイベントの形で束縛し、ガードと事後条件は受信した値を読める。
+構造ガード評価子も受信した値を JSON から読めるように、チャネルパラメータの直列化子は、隠蔽した辺の束縛したイベントに、元のイベントのチャネルパラメータを並べる（`ser_param_hidden`）。
 Promotion が局所の図の `tau` から生成する `tau` は元のイベントとしてインスタンスのイベントをもつので、ドライバーはキーを束縛し、ガードと事後条件はどのインスタンスの `tau` であるかを読める。
 インスタンスが送る値はインスタンスごとに異なるので、送信値子は束縛したキーのリストを受ける。
 

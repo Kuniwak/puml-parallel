@@ -100,6 +100,9 @@ locale model_struct =
     and end_is_tick:      "(p, e, q) \<in> set edges \<Longrightarrow> (q = None) = (snd (label e) = Tick)"
     and src_declared:     "(p, e, q) \<in> set edges \<Longrightarrow> p \<in> set states"
     and dst_declared:     "(p, e, Some d) \<in> set edges \<Longrightarrow> d \<in> set states"
+    (* 隠蔽した辺の束縛したイベントのチャネルパラメータは、元のイベントのチャネルパラメータである。
+       隠蔽はガードを変えず、ガードは元のイベントが束縛したチャネルパラメータを読むので、構造ガード評価子はそれを JSON から読む。 *)
+    and ser_param_hidden: "ser_param (BTau (Some b)) = ser_param b"
 
 (* 有限モードの構成要素。 *)
 locale model_finite = model_struct +

@@ -2,6 +2,7 @@
 state and of the channel parameters (ser_state @ ser_param) is the guard. An instance event synchronised with a plain
 one is the case where the two sides see the parameters differently."""
 import unittest
+from dataclasses import replace
 from unittest import mock
 
 import load  # noqa: F401  (the import path)
@@ -17,7 +18,8 @@ def json_of(v):
 
 
 def ser_param(b):
-    """Model_Spec's ser_param: one JSON value per channel parameter, the outer instance's key first."""
+    """Model_Spec's ser_param: one JSON value per channel parameter, the outer instance's key first; a hidden event's
+    are its original event's (ser_param_hidden)."""
     if isinstance(b, Hidden):
         return ser_param(b.event)
     if isinstance(b, BInst):
@@ -68,6 +70,38 @@ feeder = Model(init=lambda: [("F0",)], states=["F0", "F1"], decl=lambda sid: [],
                edges=[("F0", "f_arrive", "F1")], label=lambda e: ("F0 --> F1 : arrive!(1, 10)", ("arrive", "!", (1, 10))),
                inputs={}, guard=lambda e, s, b: True, leaves=lambda e, s, b: [], guard_tree=lambda e: Leaf(0),
                guard_json=lambda e, js: True, trans=lambda e, s, b: [("F1",)])
+
+
+def hidden(m, names):
+    """m with its events on the channels names hidden, as csdfhide hides them: each such edge's event is Hidden of it,
+    and its guard and its transitions read the bound event that the hidden one holds. guard_json stays m's."""
+    def original(b):
+        return b.event if isinstance(b, Hidden) else b
+
+    def label(e):
+        name, u = m.label(e)
+        return name, (Hidden(u) if composition.channel(u) in names else u)
+
+    return replace(m, label=label, guard=lambda e, s, b: m.guard(e, s, original(b)),
+                   leaves=lambda e, s, b: m.leaves(e, s, original(b)), trans=lambda e, s, b: m.trans(e, s, original(b)))
+
+
+def ser_coin_box(s):
+    """ser_state of the coin box: its one state variable n."""
+    return [json_of(x) for x in s[1:]]
+
+
+class HiddenTest(unittest.TestCase):
+    """The guard of a hidden edge reads the channel parameters its original event bound, so the guard read from the
+    JSON needs them: ser_param of a hidden event is ser_param of its original (Model_Spec's ser_param_hidden)."""
+
+    def test_the_guard_of_a_hidden_receive_reads_the_received_value_from_the_json(self):
+        self.assertEqual(mismatches(hidden(examples.coin_box, {"coin"}), ser_coin_box), [])
+
+    def test_counterexample_a_ser_param_that_gives_a_hidden_event_no_parameters_disagrees(self):
+        kept = ser_param
+        with mock.patch(__name__ + ".ser_param", lambda b: [] if isinstance(b, Hidden) else kept(b)):
+            self.assertNotEqual(mismatches(hidden(examples.coin_box, {"coin"}), ser_coin_box), [])
 
 
 class GuardJsonTest(unittest.TestCase):
