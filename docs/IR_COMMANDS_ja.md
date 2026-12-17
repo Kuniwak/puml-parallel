@@ -1,6 +1,6 @@
 # 内部表現のコマンド
 
-内部表現のコマンドとは、内部表現（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）を作り、合成の演算を施し、図に書き出し、言語グルーの emit に渡す CSDF ツールである。
+内部表現のコマンドとは、内部表現（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）を作り、合成の演算を施し、並べ替え、図に書き出し、名前を挙げ、言語グルーの emit に渡す CSDF ツールである。
 各コマンドは1つの仕事だけをし、ユーザーはパイプでコマンドを組み合わせる。
 
 | コマンド       | 入力                 | 出力                   | 仕事                         |
@@ -10,6 +10,8 @@
 | `csdfparallel` | 1つ以上の内部表現    | 内部表現               | 並行合成を施す               |
 | `csdfhide`     | 内部表現             | 内部表現               | 隠蔽を施す                   |
 | `csdfswitch`   | 内部表現             | 内部表現               | 表現を1つ選ぶ                |
+| `csdfsort`     | 内部表現             | 内部表現               | 宣言を決まった順に並べる     |
+| `csdfevents`   | 1つ以上の内部表現    | 名前の行               | イベントとチャネルの名前を挙げる |
 | `csdfiremit`   | 内部表現             | emit が書いたファイル  | 言語グルーの emit に渡す     |
 
 ```sh
@@ -17,6 +19,8 @@ csdfir A.puml | csdfpromote > a.json
 csdfir B.puml | csdfpromote > b.json
 csdfparallel -sync coin,vend a.json b.json | csdfhide -events vend | csdfiremit -lang-index 0 -out-dir model
 csdfparallel -sync coin,vend a.json b.json | csdfir -format csdf > ab.puml
+csdfir A.puml | csdfsort | csdfir -format csdf
+csdfevents -only-common a.json b.json
 ```
 
 
@@ -144,6 +148,7 @@ csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`AN
 局所の図のモデルの各値は、展開して書いた本体の中に同じく書く。
 辺のヒントは、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
 表現ごとの値（`Repr`）は、表現ごとに内部表現の文字列のまま書く。
+csdfir は、状態・チャネル・辺・promote・sync の宣言を、内部表現の JSON に現れる順に書く。
 csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前) の `src`・`labels`・`dst`）が同じ辺を、最初の1本だけ書く。
 書いた形が同じ辺は同じ遷移をもつので、1本だけ書いても図の意味は変わらない。
 1本だけ書くのは、2本とも書くと、csdfir が読んで作る2本の辺の名前が同じになるからである（例：`c?x ; x > 0` と `c?y ; y > 0` の2本の辺をもつ図と `c!1` の辺をもつ図を `c` で同期した合成は、どちらの辺からも `c!1 ; 1 > 0` の辺を作る）。
@@ -209,6 +214,53 @@ csdfswitch は、番号が `langs` の添字の範囲外のとき、エラーを
 それ以外のとき、出力の内部表現は、入力の内部表現の `langs` とすべての表現ごとの値（`Repr`）を、番号の要素だけのリストにしたものである。
 出力の辺の名前は入力の辺の名前のままであり、出力の `raw` は空の文字列である。
 辺の名前を変えないのは、表現どうしの差分テスト（[`DRIVER_ja.md`](DRIVER_ja.md)）が、異なる表現から作ったモデルの辺を辺の名前で対応づけるからである。
+
+
+## csdfsort
+
+csdfsort は、内部表現の宣言を決まった順に並べた内部表現を書く。
+図の差分を、並べ方と書き方の違いによらずに見るために用いる（例：`csdfir A.puml | csdfsort | csdfir -format csdf` を git の `textconv` にする）。
+
+
+### 入力
+
+csdfsort は、内部表現を読む。
+
+
+### 出力
+
+csdfsort の出力の内部表現は、入力の内部表現の、`promotes` の局所の図のモデルの中を含めて、次の値を並べ替えたものである。
+
+1. `states` と `promotes` は、状態 ID の順に並ぶ。
+2. `channels` は、チャネルの名前の順に並ぶ。
+3. `edges` は、`src`・`dst`・辺の名前の文字列の組の順に並ぶ。
+4. `start_edges` は、`dst`・辺の名前の文字列の組の順に並び、`end_edges` は、`src`・辺の名前の文字列の組の順に並ぶ。
+5. `syncs` は、`channel` の順に並ぶ。
+
+辺の名前の文字列は、モデルのラベル子が返す辺の名前と同じく、`EdgeName` を RFC 8785 で正規化した JSON の文字列である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
+文字列は UTF-16 のコード単位の列として比べ、組は要素の順に辞書式に比べる。
+すべてのモデルの辺の名前は互いに異なるので（[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)の条件5）、辺の順は1つに決まる。
+状態の `vars`、promote の `constrains`、および sync の `args` は並べ替えない。
+`vars` の順は積の状態の状態変数の順を決め（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#型)）、`args` の順は sync の意味を決めるからである。
+出力の `raw` は入力の `raw` である。
+
+
+## csdfevents
+
+csdfevents は、内部表現の辺のイベントの名前とチャネルの名前を、1行に1つ書く。
+書く名前は、csdfparallel の `-sync` と csdfhide の `-events` が受け取る名前である。
+
+
+### 入力
+
+csdfevents は、引数の1つ以上のファイルの内部表現を読む。
+引数 `-only-common` を与えたとき、csdfevents はすべての内部表現がもつ名前だけを書く。
+
+
+### 出力
+
+内部表現の名前とは、内部表現のどれかのモデルの辺のイベントに、関数 `ev_name`（[合成](INTERNAL_REPRESENTATION_ja.md#合成)）が返す名前である。
+csdfevents は、`-only-common` を与えないときどれかの内部表現の名前を、与えたときすべての内部表現の名前を、UTF-16 のコード単位の列の順に、重複なく、1行に1つ書く。
 
 
 ## csdfiremit
