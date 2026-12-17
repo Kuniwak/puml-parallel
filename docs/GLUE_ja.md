@@ -200,7 +200,7 @@ type EmitResponse = {
 ### parse
 
 parse は各言語の表現から IST へ変換する。
-識別子の `name` は表現に依存しない状態変数やチャネルパラメータの名前であり、言語固有の綴り（例：Perl の `$`）は parse が外す。
+parse は、識別子の `name` を表現に依存しない状態変数やチャネルパラメータの名前にし、`notation` を表現に書かれた識別子の綴りにする（例：Isabelle の `n'` は、`name` が `n`、`notation` が `n'` の `POST_STATE_VAR` になる）。
 parse は、構文解析する文字列ごとに、その文字列が指しうるチャネルパラメータ・事前の状態変数・事後の状態変数の名前を受け取る。
 文字列だけからは、識別子がそれらのどれを指すか、またはどれも指さないかが決まらないからである。
 
@@ -254,7 +254,7 @@ type ParseResponse = {
 ### render
 
 render は IST から各言語の表現へ変換する。
-識別子の言語固有の綴りは render が付ける。
+render は、`notation` をもつ識別子をその `notation` のとおりに書き、`notation` をもたない識別子を `name` と識別子の種類からその言語の綴りで書く（例：Isabelle の glue は、`notation` をもたない事後の状態変数 `n_1` を `n_1'` と書く）。
 
 #### 入力
 

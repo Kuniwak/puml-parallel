@@ -2,6 +2,8 @@
 
 自然言語の表現とは、言語名が自然言語の名前（[`GLOSSARY_ja.md`](GLOSSARY_ja.md#言語名)）である表現であり、その言語グルーは自然言語のグルー（`csdfglue-ja`・`csdfglue-en`）である。
 この文書は、自然言語のグルーの render と parse が IST（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）を書き読みする規則を定める。
+自然言語の表現は、名前が `x` のチャネルパラメータと事前の状態変数を `$x` と、名前が `x` の事後の状態変数を `$x'` と綴る。
+render は `notation` をもたない識別子をこの綴りで書き、parse はこの綴りを識別子に読む（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
 
 
 ## render

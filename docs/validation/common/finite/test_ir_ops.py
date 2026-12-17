@@ -229,7 +229,7 @@ class ConstrainTest(unittest.TestCase):
 
     def test_a_constrain_on_the_block_without_body_holds_in_every_state_of_the_dictionary(self):
         m = self.receipts_in_two_states([(C("CRecv", "arrive", "q"), glue.parse("q > 0", prm=["q"]))])
-        held = glue.parse("v > 0", prm=["v"])
+        held = C("Opaque", [C("Sub", C("ChanParam", "v", C("None"))), C("Text", " > 0")])
         self.assertEqual(self.guards(m, C("Recv", "arrive", "v")), [("running", held), ("paused", held)])
 
     def test_a_constrain_on_an_event_without_a_value_holds_on_the_edges_of_the_event(self):
@@ -251,7 +251,7 @@ class ConstrainTest(unittest.TestCase):
         m = replace(m, m_states=[("running", running)] + m.m_states[1:],
                     m_promotes=[(i, replace(p, p_constrains=constrains)), block])
         guard = load_model(model_json(m)).m_promotes[0][1].p_constrains[0][1]
-        self.assertEqual(guard, C("Opaque", [C("Text", "total < "), C("Sub", C("PreVar", "receipts", "receipts"))]))
+        self.assertEqual(guard, C("Opaque", [C("Text", "total < "), C("Sub", C("PreVar", "receipts", C("Some", "receipts")))]))
 
     def test_counterexample_a_constrain_on_an_event_without_a_value_matches_no_receive(self):
         m = self.receipts_in_two_states([(C("CEvent", "arrive"), glue.parse("cond"))])

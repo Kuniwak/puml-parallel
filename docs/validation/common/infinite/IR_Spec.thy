@@ -12,13 +12,14 @@ type_synonym dict_name = string
 (* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple である。 *)
 datatype ty = TyName string | TyTuple ty ty
 
-(* 内部構文木（INNER_SYNTAX_TREE_ja.md）。Ident は名前と表記をもつ。 *)
+(* 内部構文木（INNER_SYNTAX_TREE_ja.md）。Ident は名前と表記をもつ。
+   表記は parse が読んだ綴りであり、演算が名前を変えた Ident と演算が生成した Ident は表記をもたない。 *)
 datatype ist =
     Opaque "part list"
   | Conj "ist list"
-  | ChanParam string string         (* 名前、表記 *)
-  | PreVar string string
-  | PostVar string string
+  | ChanParam string "string option"  (* 名前、表記 *)
+  | PreVar string "string option"
+  | PostVar string "string option"
   | Member ist string
   | Subscript ist ist
   | Fst ist                         (* 組み込み関数 fst の適用 *)

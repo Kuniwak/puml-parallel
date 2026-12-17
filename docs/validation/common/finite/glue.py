@@ -133,10 +133,8 @@ def render_isabelle(e):
         return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
     if t in ("Conj", "Product"):
         return " \\<and> ".join(c(g, i == len(e[1]) - 1) for i, g in enumerate(e[1])) if e[1] else "True"
-    if t in ("ChanParam", "PreVar"):
-        return e[2]
-    if t == "PostVar":
-        return e[2] + "'"
+    if t in ("ChanParam", "PreVar", "PostVar"):
+        return e[2][1] if e[2].tag == "Some" else e[1] + ("'" if t == "PostVar" else "")
     if t == "Member":
         return e[2] + " " + a(e[1])
     if t == "Subscript":
@@ -164,7 +162,8 @@ def render_isabelle(e):
 
 
 def render_python(e, predicate=False):
-    """The python rendering, or the predicate rendering when predicate is true."""
+    """The python rendering, or the predicate rendering when predicate is true. It writes an identifier by its name,
+    the name evaluate binds, whatever the notation the isabelle glue's parse read."""
     def r(x):
         return render_python(x, predicate)
 
@@ -177,9 +176,9 @@ def render_python(e, predicate=False):
     if t == "Conj" or (predicate and t == "Product"):
         return " and ".join(a(g) for g in e[1]) if e[1] else "True"
     if t in ("ChanParam", "PreVar"):
-        return e[2]
+        return e[1]
     if t == "PostVar":
-        return "_post[" + repr(e[2]) + "]"
+        return "_post[" + repr(e[1]) + "]"
     if t == "Member":
         return a(e[1]) + "[" + repr(e[2]) + "]"
     if t == "Subscript":
@@ -247,11 +246,11 @@ def _opaque(text, pre, post, prm):
         text_part(text[last:m.start()])
         name, prime = m.group(1), m.group(2)
         if name is not None and prime and name in post:
-            parts.append(C("Sub", C("PostVar", name, name)))
+            parts.append(C("Sub", C("PostVar", name, C("Some", m.group(0)))))
         elif name is not None and not prime and name in prm:
-            parts.append(C("Sub", C("ChanParam", name, name)))
+            parts.append(C("Sub", C("ChanParam", name, C("Some", m.group(0)))))
         elif name is not None and not prime and name in pre:
-            parts.append(C("Sub", C("PreVar", name, name)))
+            parts.append(C("Sub", C("PreVar", name, C("Some", m.group(0)))))
         else:
             text_part(m.group(0))
         last = m.end()
@@ -473,8 +472,14 @@ def load_model(j):
 # Isabelle terms of the values of ir.py.
 
 def _isa_string(s):
-    assert all(" " <= ch <= "~" and ch not in "'\\" for ch in s), s
-    return "''" + s + "''"
+    """The Isabelle term of the string s. A literal cannot hold the quote ', so each quote is the character
+    CHR 0x27, appended to the literal before it."""
+    assert all(" " <= ch <= "~" and ch != "\\" for ch in s), s
+    pieces = s.split("'")
+    if len(pieces) == 1:
+        return "''" + s + "''"
+    terms = [t for i, p in enumerate(pieces) for t in (["''" + p + "''"] if p else []) + (["[CHR 0x27]"] if i < len(pieces) - 1 else [])]
+    return "(" + " @ ".join(terms) + ")"
 
 
 def _bracketed(x) -> bool:

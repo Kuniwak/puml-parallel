@@ -33,10 +33,8 @@ def name(n):
 def render(e, within="none"):
     """The rendering of e. within is what holds e: none, a conjunction, an opaque, or a node in the marker brackets."""
     t = e.tag
-    if t in ("ChanParam", "PreVar"):
-        return "$" + e[2]
-    if t == "PostVar":
-        return "$" + e[2] + "'"
+    if t in ("ChanParam", "PreVar", "PostVar"):
+        return e[2][1] if e[2].tag == "Some" else "$" + e[1] + ("'" if t == "PostVar" else "")
     if t == "Opaque":
         s = "".join(p[1] if p.tag == "Text" else render(p[1], "opaque") for p in e[1])
     elif t == "Conj":
@@ -123,7 +121,7 @@ def closing(text, i):
 
 def opaque(text, pre, post, prm):
     """The opaque of text, whose identifiers $x (a pre-state variable or a channel parameter) and $x' (a post-state
-    variable) in pre, post or prm are Idents."""
+    variable) in pre, post or prm are Idents, each with the spelling it read as its notation."""
     parts, last = [], 0
 
     def text_part(s):
@@ -136,11 +134,11 @@ def opaque(text, pre, post, prm):
         text_part(text[last:m.start()])
         x, prime = m.group(1), m.group(2)
         if prime and x in post:
-            parts.append(C("Sub", C("PostVar", x, x)))
+            parts.append(C("Sub", C("PostVar", x, C("Some", m.group(0)))))
         elif not prime and x in prm:
-            parts.append(C("Sub", C("ChanParam", x, x)))
+            parts.append(C("Sub", C("ChanParam", x, C("Some", m.group(0)))))
         elif not prime and x in pre:
-            parts.append(C("Sub", C("PreVar", x, x)))
+            parts.append(C("Sub", C("PreVar", x, C("Some", m.group(0)))))
         else:
             text_part(m.group(0))
         last = m.end()

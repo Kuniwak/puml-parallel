@@ -11,11 +11,11 @@ type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd |
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
 type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
 type Conjunction = {"type": "CONJUNCTION"; "operands": IST[]};
-type Ident = {"type": "CHANNEL_PARAM"; "name": string; "notation": string} |
-             {"type": "PRE_STATE_VAR"; "name": string; "notation": string} |
-             {"type": "POST_STATE_VAR"; "name": string; "notation": string};
-// name はツールが識別子を扱う名前、notation は glue がそれを表現に書く表記である
-// glue は name を notation で読み書きしてよい（例：Perl や自然言語の glue は状態変数 x を $x と書く）
+type Ident = {"type": "CHANNEL_PARAM"; "name": string; "notation": string | undefined} |
+             {"type": "PRE_STATE_VAR"; "name": string; "notation": string | undefined} |
+             {"type": "POST_STATE_VAR"; "name": string; "notation": string | undefined};
+// name はツールが識別子を扱う名前、notation は parse が表現から読んだ識別子の綴りである
+// （例：Isabelle の n' は name が n の事後の状態変数であり、自然言語の $x は name が x の識別子である）
 type MemberAccess = {"type": "MEMBER_ACCESS"; "expr": IST; "member_name": string};
 type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
 type Fst = {"type": "FST"; "expr": IST}; // fst expr
@@ -60,6 +60,8 @@ parse が返す IST は、最上位の連言だけを解析する。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
 
 合成のとき、ツールは `opaque` の `Ident` の部品を別の IST に置き換えてよい（例：Promotion で局所の変数をインスタンスの変数に置き換える）。
+ツールが名前を変える `Ident` とツールが生成する `Ident` は、`notation` をもたない。
+`notation` は parse が元の名前について読んだ綴りであり、変えた名前の綴りでも、生成した `Ident` の綴りでもないからである（例：事後の状態変数 `n` の綴り `n'` に接尾辞 `_1` を付けた `n'_1` は、事後の状態変数 `n_1` の綴りでない）。
 `relabel`・`keep`・`put`・`remove` の `var_name` と `names` は状態変数の名前の文字列であり、`Ident` でない。
 したがって、ツールは `Ident` を置き換えるとき、これらの名前を変えない。
 render は、子の節や部品と周りの結合の強さがずれないように括弧を補う。

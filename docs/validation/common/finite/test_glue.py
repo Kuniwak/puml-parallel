@@ -5,6 +5,7 @@ from unittest import mock
 
 import load  # noqa: F401  (the import path)
 import glue
+import ir
 from ir import C
 from glue import parse, render_isabelle
 
@@ -13,8 +14,21 @@ def text(s):
     return C("Opaque", [C("Text", s)])
 
 
+def read(tag, name, notation):
+    """The part of the identifier of the kind tag and the name that parse reads spelled notation."""
+    return C("Sub", C(tag, name, C("Some", notation)))
+
+
 def cp(x):
-    return C("Sub", C("ChanParam", x, x))
+    return read("ChanParam", x, x)
+
+
+def pre(x):
+    return read("PreVar", x, x)
+
+
+def post(x):
+    return read("PostVar", x, x + "'")
 
 
 def opaques(e):
@@ -31,8 +45,7 @@ class ParseTest(unittest.TestCase):
     def test_parse_cuts_the_identifiers_of_each_conjunct(self):
         self.assertEqual(parse("0 < x \\<and> n' = n + x", pre=["n"], post=["n"], prm=["x"]),
                          C("Conj", [C("Opaque", [C("Text", "0 < "), cp("x")]),
-                                    C("Opaque", [C("Sub", C("PostVar", "n", "n")), C("Text", " = "),
-                                                 C("Sub", C("PreVar", "n", "n")), C("Text", " + "), cp("x")])]))
+                                    C("Opaque", [post("n"), C("Text", " = "), pre("n"), C("Text", " + "), cp("x")])]))
 
     def test_parse_splits_before_a_binder_and_leaves_the_binder_whole(self):
         self.assertEqual(parse("a \\<and> \\<forall>x. p x \\<and> q x"),
@@ -59,16 +72,14 @@ class ScopeTest(unittest.TestCase):
     occurrence in a string literal refers to no name."""
 
     def test_parse_leaves_an_identifier_out_of_the_scope_as_text(self):
-        self.assertEqual(parse("n' = m + 1", pre=["n"], post=["n"]),
-                         C("Opaque", [C("Sub", C("PostVar", "n", "n")), C("Text", " = m + 1")]))
+        self.assertEqual(parse("n' = m + 1", pre=["n"], post=["n"]), C("Opaque", [post("n"), C("Text", " = m + 1")]))
 
     def test_parse_gives_a_name_in_a_pre_and_in_a_post_position_the_kind_of_its_position(self):
         self.assertEqual(parse("n' = n + 1", pre=["n"], post=["n"]),
-                         C("Opaque", [C("Sub", C("PostVar", "n", "n")), C("Text", " = "),
-                                      C("Sub", C("PreVar", "n", "n")), C("Text", " + 1")]))
+                         C("Opaque", [post("n"), C("Text", " = "), pre("n"), C("Text", " + 1")]))
 
     def test_counterexample_a_name_in_a_post_position_not_in_the_post_state_variables_stays_text(self):
-        self.assertEqual(parse("n' = n", pre=["n"]), C("Opaque", [C("Text", "n' = "), C("Sub", C("PreVar", "n", "n"))]))
+        self.assertEqual(parse("n' = n", pre=["n"]), C("Opaque", [C("Text", "n' = "), pre("n")]))
 
     def test_parse_reads_a_name_both_a_channel_parameter_and_a_pre_state_variable_as_the_channel_parameter(self):
         self.assertEqual(parse("n < 3", pre=["n"], prm=["n"]), C("Opaque", [cp("n"), C("Text", " < 3")]))
@@ -82,7 +93,31 @@ class ScopeTest(unittest.TestCase):
 
     def test_counterexample_a_parse_skipping_only_double_quoted_strings_takes_a_name_in_an_isabelle_string(self):
         with mock.patch.object(glue, "_STRING", r'"[^"]*"'):
-            self.assertIn(C("Sub", C("PostVar", "n", "n")), parse("x = ''n''", pre=["n"], post=["n"])[1])
+            self.assertIn(post("n"), parse("x = ''n''", pre=["n"], post=["n"])[1])
+
+
+class NotationTest(unittest.TestCase):
+    """An identifier parse reads has the spelling it read as its notation, and render writes it; an identifier a tool
+    renamed or generated has none, and render spells it from its name and its kind (INNER_SYNTAX_TREE_ja.md)."""
+
+    PARSED = parse("n' = n + x", pre=["n"], post=["n"], prm=["x"])
+
+    def test_parse_gives_each_identifier_the_spelling_it_read_as_its_notation(self):
+        self.assertEqual(self.PARSED, C("Opaque", [post("n"), C("Text", " = "), pre("n"), C("Text", " + "), cp("x")]))
+
+    def test_render_spells_a_renamed_identifier_from_its_name_and_its_kind(self):
+        self.assertEqual(render_isabelle(ir.rename("_1", self.PARSED)), "n_1' = n_1 + x_1")
+
+    def test_counterexample_a_rename_that_suffixes_the_notation_too_writes_the_suffix_after_the_prime(self):
+        suffixed = ir.map_ident(lambda i: C(i.tag, i[1] + "_1", C("Some", i[2][1] + "_1")), self.PARSED)
+        self.assertEqual(render_isabelle(suffixed), "n'_1 = n_1 + x_1")
+
+    def test_render_writes_the_frame_keep_generates_as_the_post_variable_equal_to_the_pre_variable(self):
+        self.assertEqual(render_isabelle(ir.keep("n_1")), "n_1' = n_1")
+
+    def test_counterexample_a_keep_that_gives_its_identifiers_their_names_as_notation_writes_a_tautology(self):
+        named = C("Keep", "n_1", C("PostVar", "n_1", C("Some", "n_1")), C("PreVar", "n_1", C("Some", "n_1")))
+        self.assertEqual(render_isabelle(named), "n_1 = n_1")
 
 
 class RoundTripTest(unittest.TestCase):
