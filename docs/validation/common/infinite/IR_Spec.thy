@@ -1,6 +1,8 @@
 theory IR_Spec imports Main begin
 
-(* 内部表現の型。1つの表現（Repr の1つの添字）について書く。演算は表現ごとに同じ形で施す。 *)
+(* 内部表現の型。1つの表現（Repr の1つの添字）について書く。演算は表現ごとに同じ形で施す。
+   型の引数 't は、ガード・事後条件・リテラル・送る値の式・constrain の値の位置の型である。
+   演算は 't を IST（ist）にした内部表現の上で定め、表現の文字列の内部表現は 't を string にしたものである。 *)
 type_synonym state_id = string
 type_synonym var_name = string
 type_synonym chan_name = string
@@ -36,14 +38,15 @@ datatype ist =
   | Remove var_name ist ist ist     (* 組み込み関数 remove の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
 and part = Text string | Sub ist
 
-datatype event =
+datatype 't event_t =
     EvName chan_name                 (* EVENT *)
-  | Tau "event option"               (* TAU：original *)
+  | Tau "'t event_t option"          (* TAU：original *)
   | Tick
-  | Chan chan_name ist               (* CHAN：リテラル *)
+  | Chan chan_name 't                (* CHAN：リテラル *)
   | Recv chan_name string            (* RECV：束縛する識別子 *)
-  | Send chan_name ist               (* SEND：送る値の式 *)
-  | Inst dict_name string event      (* INST：辞書の名前、キーの識別子、局所の図のイベント *)
+  | Send chan_name 't                (* SEND：送る値の式 *)
+  | Inst dict_name string "'t event_t"  (* INST：辞書の名前、キーの識別子、局所の図のイベント *)
+type_synonym event = "ist event_t"
 
 record state =
   st_name :: string
@@ -59,69 +62,77 @@ datatype edge_name =
   | Lifted state_id edge_name                          (* LIFTED：promote、local *)
   | Combined "edge_name list"                          (* COMBINED：edges *)
 
-record edge =
+record 't edge_t =
   e_name :: edge_name
   e_src :: state_id
   e_dst :: state_id
-  e_event :: event
-  e_guard :: ist
-  e_post :: ist
+  e_event :: "'t event_t"
+  e_guard :: 't
+  e_post :: 't
   e_reads :: "var_name list option"
   e_writes :: "var_name list option"
+type_synonym edge = "ist edge_t"
 
-record start_edge =
+record 't start_edge_t =
   s_name :: edge_name
   s_dst :: state_id
-  s_post :: ist
+  s_post :: 't
+type_synonym start_edge = "ist start_edge_t"
 
 record end_edge =
   t_name :: edge_name
   t_src :: state_id
 
-record local_start_edge =
+record 't local_start_edge_t =
   ls_name :: edge_name
   ls_dst :: state_id
-  ls_event :: event
-  ls_guard :: ist
-  ls_post :: ist
+  ls_event :: "'t event_t"
+  ls_guard :: 't
+  ls_post :: 't
+type_synonym local_start_edge = "ist local_start_edge_t"
 
-record local_end_edge =
+record 't local_end_edge_t =
   le_name :: edge_name
   le_src :: state_id
-  le_event :: event
-  le_guard :: ist
+  le_event :: "'t event_t"
+  le_guard :: 't
+type_synonym local_end_edge = "ist local_end_edge_t"
 
 (* sync：チャネル名と、組み合わせる辞書の名前とその ID の引数名を書かれた順に並べたもの。 *)
 type_synonym sync = "chan_name \<times> (dict_name \<times> string) list"
 
 (* constrain の対象：書かれた形ごとに、局所の図の辺のイベントと照合する。 *)
-datatype constrain_form = CRecv chan_name string | CSend chan_name string | CLit chan_name ist | CEvent chan_name | CTau
+datatype 't constrain_form_t = CRecv chan_name string | CSend chan_name string | CLit chan_name 't | CEvent chan_name | CTau
+type_synonym constrain_form = "ist constrain_form_t"
 
-datatype local_model = Local
+datatype 't local_model_t = Local
   (l_states: "(state_id \<times> state) list")
   (l_channels: "(chan_name \<times> ty) list")
-  (l_starts: "local_start_edge list")
-  (l_edges: "edge list")
-  (l_ends: "local_end_edge list")
-  (l_promotes: "(state_id \<times> promote) list")
+  (l_starts: "'t local_start_edge_t list")
+  (l_edges: "'t edge_t list")
+  (l_ends: "'t local_end_edge_t list")
+  (l_promotes: "(state_id \<times> 't promote_t) list")
   (l_syncs: "sync list")
-and promote = Promote
+and 't promote_t = Promote
   (p_parent: state_id)
   (p_dict: dict_name)
   (p_id_param: string)
   (p_id_type: ty)
   (p_item_type: ty)
-  (p_model: "local_model option")
-  (p_constrains: "(constrain_form \<times> ist) list")
+  (p_model: "'t local_model_t option")
+  (p_constrains: "('t constrain_form_t \<times> 't) list")
+type_synonym local_model = "ist local_model_t"
+type_synonym promote = "ist promote_t"
 
-record model =
+record 't model_t =
   m_states :: "(state_id \<times> state) list"
   m_channels :: "(chan_name \<times> ty) list"
-  m_start :: start_edge
-  m_edges :: "edge list"
+  m_start :: "'t start_edge_t"
+  m_edges :: "'t edge_t list"
   m_ends :: "end_edge list"
-  m_promotes :: "(state_id \<times> promote) list"
+  m_promotes :: "(state_id \<times> 't promote_t) list"
   m_syncs :: "sync list"
+type_synonym model = "ist model_t"
 
 (* 演算の結果：合成したモデルか、エラーの理由。 *)
 datatype 'a result = Ok 'a | Err string

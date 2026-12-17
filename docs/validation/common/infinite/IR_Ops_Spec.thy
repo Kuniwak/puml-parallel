@@ -500,7 +500,7 @@ definition with_model :: "promote \<Rightarrow> local_model option \<Rightarrow>
   "with_model p L = Promote (p_parent p) (p_dict p) (p_id_param p) (p_id_type p) (p_item_type p) L (p_constrains p)"
 
 lemma inner_smaller:
-  "(i, p) \<in> set ps \<Longrightarrow> p_model p = Some L \<Longrightarrow> size L < Suc (size_list (size_prod (\<lambda>x. 0) size) ps)"
+  "(i, p) \<in> set ps \<Longrightarrow> p_model p = Some L \<Longrightarrow> size L < Suc (n + size_list (size_prod (\<lambda>x. 0) size) ps)"
 proof -
   assume m: "(i, p) \<in> set ps" and l: "p_model p = Some L"
   from l have "size L < size p" by (cases p) auto
