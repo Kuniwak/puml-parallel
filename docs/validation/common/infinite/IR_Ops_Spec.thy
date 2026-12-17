@@ -311,16 +311,15 @@ proof -
   finally show ?thesis by simp
 qed
 
-(* 入れ子の Promotion：内側の局所の図から順に持ち上げ、promote をもたない局所の図にする。
-   局所の図は sync をもたない。 *)
+(* 入れ子の Promotion：内側の局所の図から順に持ち上げ、promote と sync をもたない局所の図にする。 *)
 function (sequential) flatten :: "local_model \<Rightarrow> local_model result" where
-  "flatten (Local sts chs ss es ts ps) = (
+  "flatten (Local sts chs ss es ts ps sy) = (
      let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      if list_ex (\<lambda>(i, p, r). case r of Some (Err e) \<Rightarrow> True | _ \<Rightarrow> False) inner then Err ''error in an inner Promotion''
      else let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core sts chs ps' [] of
+     (case promote_core sts chs ps' sy of
        Err e \<Rightarrow> Err e
-     | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [])))"
+     | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [] [])))"
   by pat_completeness auto
 termination
   by (relation "measure size") (auto intro: inner_smaller)

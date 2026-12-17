@@ -102,7 +102,7 @@ definition rc_local :: local_model where
         e_guard = Opaque [T ''100 < '', pre ''amount''], e_post = Opaque [post ''amount'', T '' = 100''],
         e_reads = None, e_writes = None\<rparr>]
      [\<lparr>le_id = ''le2'', le_src = ''accepted'', le_event = EvName ''remove'', le_guard = Opaque [T ''True'']\<rparr>]
-     []"
+     [] []"
 
 definition rc_promote :: promote where
   "rc_promote = Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'') (Some rc_local) []"
@@ -150,6 +150,27 @@ lemma "(case promote (rc2\<lparr>m_syncs := [(''arrive'', [(''receipts'', ''k'')
                                         (''remove'', [(''receipts'', ''k''), (''shelves'', ''j'')])]\<rparr>)
         of Ok m \<Rightarrow> map_of (m_channels m) ''arrive'' | Err e \<Rightarrow> None) =
   Some (TyTuple (TyTuple (TyName ''ReceiptId'') nat_ty) (TyTuple (TyName ''ShelfId'') nat_ty))"
+  by eval
+
+(* A local diagram that promotes two dictionaries in its state shelf (nested Promotion), with its own syncs. *)
+definition nest_local :: "sync list \<Rightarrow> local_model" where
+  "nest_local sy = Local
+     [(''shelf'', \<lparr>st_name = ''Shelf'', st_parent = None, st_vars = [(''receipts'', TyName ''dict''), (''shelves'', TyName ''dict'')]\<rparr>),
+      (''shelfR'', \<lparr>st_name = ''receipts'', st_parent = Some ''shelf'', st_vars = []\<rparr>),
+      (''shelfS'', \<lparr>st_name = ''shelves'', st_parent = Some ''shelf'', st_vars = []\<rparr>)]
+     [] [] [] []
+     [(''shelfR'', Promote ''shelf'' ''receipts'' ''k'' (TyName ''ReceiptId'') (Some rc_local) []),
+      (''shelfS'', Promote ''shelf'' ''shelves'' ''j'' (TyName ''ShelfId'') (Some rc_local) [])]
+     sy"
+
+(* Counterexample: a local diagram's syncs are not dropped; without them its two dictionaries clash,
+   with them the synced channel is the nested pair, as in the enclosing diagram. *)
+lemma "flatten (nest_local []) = Err ''channel type clash between promotions''"
+  by eval
+
+lemma "(case flatten (nest_local [(c, [(''receipts'', ''k''), (''shelves'', ''j'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
+        of Ok L \<Rightarrow> (map_of (l_channels L) ''arrive'', l_promotes L, l_syncs L) | Err e \<Rightarrow> (None, [], [])) =
+  (Some (TyTuple (TyTuple (TyName ''ReceiptId'') nat_ty) (TyTuple (TyName ''ShelfId'') nat_ty)), [], [])"
   by eval
 
 (* Counterexample: tau cannot be synced. *)

@@ -138,6 +138,7 @@ type LocalModel = { // Promotion の !include で取り込まれた局所の図�
   "promotes": {
     [id in StateID]: Promote;
   };
+  "syncs": Sync[]; // 書かれた順
 };
 ```
 
@@ -246,6 +247,9 @@ record local_end_edge =
   le_event :: event
   le_guard :: ist
 
+(* sync：チャネル名と、組み合わせる辞書とその ID の引数名を書かれた順に並べたもの。 *)
+type_synonym sync = "chan_name \<times> (var_name \<times> string) list"
+
 (* constrain の対象：書かれた形ごとに、局所の図の辺のイベントと照合する。 *)
 datatype constrain_form = CRecv chan_name string | CSend chan_name string | CLit chan_name ist
 
@@ -256,6 +260,7 @@ datatype local_model = Local
   (l_edges: "edge list")
   (l_ends: "local_end_edge list")
   (l_promotes: "(state_id \<times> promote) list")
+  (l_syncs: "sync list")
 and promote = Promote
   (p_parent: state_id)
   (p_dict: var_name)
@@ -263,9 +268,6 @@ and promote = Promote
   (p_id_type: ty)
   (p_model: "local_model option")
   (p_constrains: "(constrain_form \<times> ist) list")
-
-(* sync：チャネル名と、組み合わせる辞書とその ID の引数名を書かれた順に並べたもの。 *)
-type_synonym sync = "chan_name \<times> (var_name \<times> string) list"
 
 record model =
   m_states :: "(state_id \<times> state) list"
@@ -598,16 +600,15 @@ proof -
   finally show ?thesis by simp
 qed
 
-(* 入れ子の Promotion：内側の局所の図から順に持ち上げ、promote をもたない局所の図にする。
-   局所の図は sync をもたない。 *)
+(* 入れ子の Promotion：内側の局所の図から順に持ち上げ、promote と sync をもたない局所の図にする。 *)
 function (sequential) flatten :: "local_model \<Rightarrow> local_model result" where
-  "flatten (Local sts chs ss es ts ps) = (
+  "flatten (Local sts chs ss es ts ps sy) = (
      let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      if list_ex (\<lambda>(i, p, r). case r of Some (Err e) \<Rightarrow> True | _ \<Rightarrow> False) inner then Err ''error in an inner Promotion''
      else let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core sts chs ps' [] of
+     (case promote_core sts chs ps' sy of
        Err e \<Rightarrow> Err e
-     | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [])))"
+     | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [] [])))"
   by pat_completeness auto
 termination
   by (relation "measure size") (auto intro: inner_smaller)
@@ -692,7 +693,7 @@ note as sync1
 end note
 ```
 
-`sync e : m₁(p₁), m₂(p₂)` は、内部表現の `m_syncs` の要素 `(e, [(m₁, p₁), (m₂, p₂)])` になる。
+`sync e : m₁(p₁), m₂(p₂)` は、それを書いた図の内部表現の `m_syncs`（局所の図では `l_syncs`）の要素 `(e, [(m₁, p₁), (m₂, p₂)])` になる。
 
 #### constrain
 

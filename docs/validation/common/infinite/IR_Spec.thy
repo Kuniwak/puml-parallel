@@ -71,6 +71,9 @@ record local_end_edge =
   le_event :: event
   le_guard :: ist
 
+(* sync：チャネル名と、組み合わせる辞書とその ID の引数名を書かれた順に並べたもの。 *)
+type_synonym sync = "chan_name \<times> (var_name \<times> string) list"
+
 (* constrain の対象：書かれた形ごとに、局所の図の辺のイベントと照合する。 *)
 datatype constrain_form = CRecv chan_name string | CSend chan_name string | CLit chan_name ist
 
@@ -81,6 +84,7 @@ datatype local_model = Local
   (l_edges: "edge list")
   (l_ends: "local_end_edge list")
   (l_promotes: "(state_id \<times> promote) list")
+  (l_syncs: "sync list")
 and promote = Promote
   (p_parent: state_id)
   (p_dict: var_name)
@@ -88,9 +92,6 @@ and promote = Promote
   (p_id_type: ty)
   (p_model: "local_model option")
   (p_constrains: "(constrain_form \<times> ist) list")
-
-(* sync：チャネル名と、組み合わせる辞書とその ID の引数名を書かれた順に並べたもの。 *)
-type_synonym sync = "chan_name \<times> (var_name \<times> string) list"
 
 record model =
   m_states :: "(state_id \<times> state) list"
