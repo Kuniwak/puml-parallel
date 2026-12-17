@@ -5,7 +5,8 @@
 ツールは言語固有の表現に依存しない。
 
 ```typescript
-type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | At | Equal | Implies | Absent | Others;
+type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | At | Equal | Implies | Absent |
+           Product | Relabel | Keep | Put | Remove;
 
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
 type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
@@ -24,7 +25,12 @@ type At = {"type": "AT"; "dict": IST; "key": IST; "state": StateID}; // at dict 
 type Equal = {"type": "EQUAL"; "lhs": IST; "rhs": IST}; // eq lhs rhs
 type Implies = {"type": "IMPLIES"; "premise": IST; "conclusion": IST}; // implies premise conclusion
 type Absent = {"type": "ABSENT"; "dict": IST; "key": IST}; // absent dict key
-type Others = {"type": "OTHERS"; "post": IST; "pre": IST; "key": IST}; // 事後の辞書と事前の辞書は、キー以外で等しい
+type Product = {"type": "PRODUCT"; "operands": IST[]}; // product operands
+type Relabel = {"type": "RELABEL"; "post": IST; "names": [string, string][]}; // relabel post names
+type Keep = {"type": "KEEP"; "var_name": string; "post": IST; "pre": IST}; // keep var_name post pre
+type Put = {"type": "PUT"; "var_name": string; "post": IST; "pre": IST; "key": IST; "state": StateID; "local_post": IST};
+// put var_name post pre key state local_post
+type Remove = {"type": "REMOVE"; "var_name": string; "post": IST; "pre": IST; "key": IST}; // remove var_name post pre key
 ```
 
 | 種類            | 型             | parse | render | 意味                                                             |
@@ -41,7 +47,11 @@ type Others = {"type": "OTHERS"; "post": IST; "pre": IST; "key": IST}; // 事後
 | `equal`         | `Equal`        |       | v      | 組み込み関数 `eq` の適用。                                       |
 | `implies`       | `Implies`      |       | v      | 組み込み関数 `implies` の適用。                                  |
 | `absent`        | `Absent`       |       | v      | 組み込み関数 `absent` の適用。                                   |
-| `others`        | `Others`       |       | v      | 事後の辞書と事前の辞書がキー以外のキーで等しければ真。           |
+| `product`       | `Product`      |       | v      | 組み込み関数 `product` の適用。                                  |
+| `relabel`       | `Relabel`      |       | v      | 組み込み関数 `relabel` の適用。                                  |
+| `keep`          | `Keep`         |       | v      | 組み込み関数 `keep` の適用。                                     |
+| `put`           | `Put`          |       | v      | 組み込み関数 `put` の適用。                                      |
+| `remove`        | `Remove`       |       | v      | 組み込み関数 `remove` の適用。                                   |
 
 parse が返す IST は、最上位の連言だけを解析する。
 すなわち、parse が返すのは `opaque` か、`opaque` を被演算子とする `conjunction` である。
@@ -50,6 +60,8 @@ parse が返す IST は、最上位の連言だけを解析する。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
 
 合成のとき、ツールは `opaque` の `Ident` の部品を別の IST に置き換えてよい（例：Promotion で局所の変数をインスタンスの変数に置き換える）。
+`relabel`・`keep`・`put`・`remove` の `var_name` と `names` は状態変数の名前の文字列であり、`Ident` でない。
+したがって、ツールは `Ident` を置き換えるとき、これらの名前を変えない。
 render は、子の節や部品と周りの結合の強さがずれないように括弧を補う。
 `opaque` の部品の文字列は、図に書かれた表現のまま render に渡す。
 render は `opaque` の部品の文字列を書き換えない。

@@ -218,7 +218,11 @@ datatype ist =
   | Equal ist ist                   (* 組み込み関数 eq の適用 *)
   | Implies ist ist                 (* 組み込み関数 implies の適用：含意 *)
   | Absent ist ist                  (* 組み込み関数 absent の適用：辞書、キー *)
-  | Others ist ist ist              (* 事後の辞書、事前の辞書、キー：キー以外のインスタンスは等しい *)
+  | Product "ist list"              (* 組み込み関数 product の適用：事後条件の積 *)
+  | Relabel ist "(var_name \<times> var_name) list"  (* 組み込み関数 relabel の適用：事後条件、状態変数の改名 *)
+  | Keep var_name ist ist           (* 組み込み関数 keep の適用：状態変数の名前、事後の値、事前の値 *)
+  | Put var_name ist ist ist state_id ist  (* 組み込み関数 put の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
+  | Remove var_name ist ist ist     (* 組み込み関数 remove の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
 and part = Text string | Sub ist
 
 datatype event =
@@ -324,7 +328,8 @@ theory IR_Ops_Spec imports IR_Spec begin
 
 section \<open>IST の書き換え\<close>
 
-(* IST の識別子（チャネルパラメータと事前・事後の状態変数）のそれぞれを、f が返す IST に置き換える。 *)
+(* IST の識別子（チャネルパラメータと事前・事後の状態変数）のそれぞれを、f が返す IST に置き換える。
+   事後条件の組み込み関数がもつ状態変数の名前は識別子でないので変えない。 *)
 fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" and map_ident_part :: "(ist \<Rightarrow> ist) \<Rightarrow> part \<Rightarrow> part" where
   "map_ident f (Opaque ps) = Opaque (map (map_ident_part f) ps)"
 | "map_ident f (Conj gs) = Conj (map (map_ident f) gs)"
@@ -340,7 +345,11 @@ fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" a
 | "map_ident f (Equal a b) = Equal (map_ident f a) (map_ident f b)"
 | "map_ident f (Implies a b) = Implies (map_ident f a) (map_ident f b)"
 | "map_ident f (Absent d k) = Absent (map_ident f d) (map_ident f k)"
-| "map_ident f (Others d d0 k) = Others (map_ident f d) (map_ident f d0) (map_ident f k)"
+| "map_ident f (Product ps) = Product (map (map_ident f) ps)"
+| "map_ident f (Relabel p m) = Relabel (map_ident f p) m"
+| "map_ident f (Keep v a b) = Keep v (map_ident f a) (map_ident f b)"
+| "map_ident f (Put d a b k s p) = Put d (map_ident f a) (map_ident f b) (map_ident f k) s (map_ident f p)"
+| "map_ident f (Remove d a b k) = Remove d (map_ident f a) (map_ident f b) (map_ident f k)"
 | "map_ident_part f (Text s) = Text s"
 | "map_ident_part f (Sub e) = Sub (map_ident f e)"
 
@@ -391,9 +400,13 @@ fun binders :: "event \<Rightarrow> string list" where
 fun digits :: "nat \<Rightarrow> string" where
   "digits n = (if n < 10 then [char_of (48 + n)] else digits (n div 10) @ [char_of (48 + n mod 10)])"
 
-(* 事後の状態変数 v が事前の値と等しい、という条件。 *)
-definition unchanged :: "var_name \<Rightarrow> ist" where
-  "unchanged v = Equal (PostVar v v) (PreVar v v)"
+(* 状態変数 v が事前の値を保つ事後条件。 *)
+definition keep :: "var_name \<Rightarrow> ist" where
+  "keep v = Keep v (PostVar v v) (PreVar v v)"
+
+(* 状態 ID の状態の状態変数の名前。 *)
+definition state_vars :: "(state_id \<times> state) list \<Rightarrow> state_id \<Rightarrow> var_name list" where
+  "state_vars sts i = (case map_of sts i of Some st \<Rightarrow> map fst (st_vars st) | None \<Rightarrow> [])"
 
 definition conj :: "ist list \<Rightarrow> ist" where
   "conj gs = Conj gs"
@@ -481,32 +494,37 @@ definition hints_join :: "'a list option \<Rightarrow> 'a list option \<Rightarr
 definition rn_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> var_name list option" where
   "rn_hint x h = map_option (map (\<lambda>v. v @ x)) h"
 
-(* 同期する2本の辺から1本の辺を作る。 *)
-definition sync_edge :: "edge \<Rightarrow> edge \<Rightarrow> edge option" where
-  "sync_edge a b = (case unify (rename_event ''_1'' (e_event a)) (rename_event ''_2'' (e_event b)) of
+(* 並行合成の一方の図の事後条件：識別子に接尾辞 x を付け、事後状態の状態変数 vs を積の状態の状態変数に改名する。 *)
+definition side :: "string \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> ist" where
+  "side x vs p = Relabel (rename x p) [(v, v @ x). v \<leftarrow> vs]"
+
+(* 同期する2本の辺から1本の辺を作る。sl と sr は左右の図の状態である。 *)
+definition sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> edge \<Rightarrow> edge option" where
+  "sync_edge sl sr a b = (case unify (rename_event ''_1'' (e_event a)) (rename_event ''_2'' (e_event b)) of
      None \<Rightarrow> None
    | Some (ev, extra, \<sigma>a, \<sigma>b) \<Rightarrow> Some \<lparr>e_name = Synced (e_name a) (e_name b),
        e_src = pair_id (e_src a) (e_src b), e_dst = pair_id (e_dst a) (e_dst b), e_event = ev,
        e_guard = conj ([substs \<sigma>a (rename ''_1'' (e_guard a)), substs \<sigma>b (rename ''_2'' (e_guard b))] @ extra),
-       e_post = conj [substs \<sigma>a (rename ''_1'' (e_post a)), substs \<sigma>b (rename ''_2'' (e_post b))],
+       e_post = Product [substs \<sigma>a (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
+                         substs \<sigma>b (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
        e_reads = hints_join (rn_hint ''_1'' (e_reads a)) (rn_hint ''_2'' (e_reads b)),
        e_writes = hints_join (rn_hint ''_1'' (e_writes a)) (rn_hint ''_2'' (e_writes b))\<rparr>)"
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
-definition left_edge :: "edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
-  "left_edge a r = \<lparr>e_name = OnRight (e_name a) (fst r),
+definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
+  "left_edge sl a r = \<lparr>e_name = OnRight (e_name a) (fst r),
        e_src = pair_id (e_src a) (fst r), e_dst = pair_id (e_dst a) (fst r),
        e_event = rename_event ''_1'' (e_event a),
        e_guard = rename ''_1'' (e_guard a),
-       e_post = conj (rename ''_1'' (e_post a) # map (\<lambda>(v, _). unchanged (v @ ''_2'')) (st_vars (snd r))),
+       e_post = Product (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep (v @ ''_2'')) (st_vars (snd r))),
        e_reads = rn_hint ''_1'' (e_reads a), e_writes = rn_hint ''_1'' (e_writes a)\<rparr>"
 
-definition right_edge :: "state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
-  "right_edge l b = \<lparr>e_name = OnLeft (fst l) (e_name b),
+definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
+  "right_edge sr l b = \<lparr>e_name = OnLeft (fst l) (e_name b),
        e_src = pair_id (fst l) (e_src b), e_dst = pair_id (fst l) (e_dst b),
        e_event = rename_event ''_2'' (e_event b),
        e_guard = rename ''_2'' (e_guard b),
-       e_post = conj (rename ''_2'' (e_post b) # map (\<lambda>(v, _). unchanged (v @ ''_1'')) (st_vars (snd l))),
+       e_post = Product (map (\<lambda>(v, _). keep (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
        e_reads = rn_hint ''_2'' (e_reads b), e_writes = rn_hint ''_2'' (e_writes b)\<rparr>"
 
 definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
@@ -531,10 +549,11 @@ definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \
        m_channels = merge_channels (m_channels L) (m_channels R),
        m_start = \<lparr>s_name = Synced (s_name (m_start L)) (s_name (m_start R)),
          s_dst = pair_id (s_dst (m_start L)) (s_dst (m_start R)),
-         s_post = conj [rename ''_1'' (s_post (m_start L)), rename ''_2'' (s_post (m_start R))]\<rparr>,
-       m_edges = [e. a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-         @ [left_edge a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
-         @ [right_edge l b. l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b],
+         s_post = Product [side ''_1'' (state_vars (m_states L) (s_dst (m_start L))) (s_post (m_start L)),
+                           side ''_2'' (state_vars (m_states R) (s_dst (m_start R))) (s_post (m_start R))]\<rparr>,
+       m_edges = [e. a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (m_states L) (m_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+         @ [left_edge (m_states L) a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
+         @ [right_edge (m_states R) l b. l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b],
        m_ends = [\<lparr>t_name = Synced (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> m_ends L, b \<leftarrow> m_ends R],
        m_promotes = [],
        m_syncs = m_syncs L @ m_syncs R\<rparr>)"
@@ -558,6 +577,14 @@ definition localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarro
 (* 局所の図のイベントの式を、辞書 d のキー k のインスタンスの式にする。 *)
 definition localize_event :: "var_name \<Rightarrow> ist \<Rightarrow> event \<Rightarrow> event" where
   "localize_event d k = map_event (localize d k) id"
+
+(* 辞書 d のキー k のインスタンスを、局所の状態 s と、局所の事後条件 p の事後状態にする事後条件。 *)
+definition put_inst :: "var_name \<Rightarrow> ist \<Rightarrow> state_id \<Rightarrow> ist \<Rightarrow> ist" where
+  "put_inst d k s p = Put d (PostVar d d) (PreVar d d) k s (localize d k p)"
+
+(* 辞書 d のキー k のインスタンスを消す事後条件。 *)
+definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
+  "remove_inst d k = Remove d (PostVar d d) (PreVar d d) k"
 
 (* 局所の図のイベントを、辞書 d のキーの識別子 k のインスタンスのイベントにする。
    局所の tau と局所で隠蔽したイベントは内部イベントのままであり、インスタンスのイベントを元のイベントにもつ。
@@ -583,30 +610,30 @@ record gen_edge =
   g_dict :: var_name             (* 書き換える辞書 *)
   g_edge :: edge
 
-(* 局所の図の辺の1本を、辞書の辺に持ち上げる。pre と post は、キーを受けて局所の状態についての条件を返す。
+(* 局所の図の辺の1本を、辞書の辺に持ち上げる。pre はキーを受けて局所の状態についての条件を、post はキーを受けて事後条件を返す。
    keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
    ヒント：持ち上げた辺のガードと事後条件は辞書 d だけを読み、辞書 d は keeps のときに限り変わらない。
    constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
-definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> edge_name \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
-  "lift_one j p n ev g pst pre post keeps = (
+definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> edge_name \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
+  "lift_one j p n ev g pre post keeps = (
      let d = p_dict p; k = p_id_param p; key = ChanParam k k; loc = localize d key;
          cs = concat [(case constrain_guard loc f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (f, c) \<leftarrow> p_constrains p] in
      \<lparr>g_local = localize_event d key ev, g_key = k, g_dict = d,
       g_edge = \<lparr>e_name = Lifted j n, e_src = p_parent p, e_dst = p_parent p, e_event = lift_event d k ev,
         e_guard = conj ([pre key, loc g] @ cs),
-        e_post = conj [post key, loc pst, Others (PostVar d d) (PreVar d d) key],
+        e_post = post key,
         e_reads = (if cs = [] then Some [d] else None), e_writes = Some (if keeps then [] else [d])\<rparr>\<rparr>)"
 
 (* promote の状態 j の辞書に、局所の図 L の辺を持ち上げる。 *)
 definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
   "lift_local j p L = (let d = p_dict p in
-     [lift_one j p (ls_name s) (ls_event s) (ls_guard s) (ls_post s)
-        (\<lambda>k. Absent (PreVar d d) k) (\<lambda>k. At (PostVar d d) k (ls_dst s)) False. s \<leftarrow> l_starts L]
-   @ [lift_one j p (e_name e) (e_event e) (e_guard e) (e_post e)
-        (\<lambda>k. At (PreVar d d) k (e_src e)) (\<lambda>k. At (PostVar d d) k (e_dst e))
+     [lift_one j p (ls_name s) (ls_event s) (ls_guard s)
+        (\<lambda>k. Absent (PreVar d d) k) (\<lambda>k. put_inst d k (ls_dst s) (ls_post s)) False. s \<leftarrow> l_starts L]
+   @ [lift_one j p (e_name e) (e_event e) (e_guard e)
+        (\<lambda>k. At (PreVar d d) k (e_src e)) (\<lambda>k. put_inst d k (e_dst e) (e_post e))
         (e_src e = e_dst e \<and> e_writes e = Some []). e \<leftarrow> l_edges L]
-   @ [lift_one j p (le_name e) (le_event e) (le_guard e) (Conj [])
-        (\<lambda>k. At (PreVar d d) k (le_src e)) (\<lambda>k. Absent (PostVar d d) k) False. e \<leftarrow> l_ends L])"
+   @ [lift_one j p (le_name e) (le_event e) (le_guard e)
+        (\<lambda>k. At (PreVar d d) k (le_src e)) (\<lambda>k. remove_inst d k) False. e \<leftarrow> l_ends L])"
 
 (* 局所の図の辺のイベント。 *)
 definition local_events :: "local_model \<Rightarrow> event list" where
@@ -638,7 +665,7 @@ definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name 
        Some (map g_dict gs, \<lparr>e_name = Combined (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es),
          e_event = foldr (\<lambda>(d, q) e. Inst d q e) args u,
          e_guard = conj ([substs \<sigma> g. (\<sigma>, g, p) \<leftarrow> zip \<sigma>s' gps] @ extra),
-         e_post = conj [substs \<sigma> p. (\<sigma>, g, p) \<leftarrow> zip \<sigma>s' gps],
+         e_post = Product [substs \<sigma> p. (\<sigma>, g, p) \<leftarrow> zip \<sigma>s' gps],
          e_reads = foldr hints_join (map e_reads es) (Some []),
          e_writes = foldr hints_join (map e_writes es) (Some [])\<rparr>)))"
 
@@ -656,8 +683,8 @@ definition apply_sync :: "(var_name \<times> gen_edge list) list \<Rightarrow> s
 (* 親の状態の状態変数のうち、書き換える辞書でないものは変えない。 *)
 definition finish :: "(state_id \<times> state) list \<Rightarrow> var_name list \<times> edge \<Rightarrow> edge" where
   "finish sts r = (case r of (ds, e) \<Rightarrow>
-     let vs = (case map_of sts (e_src e) of Some st \<Rightarrow> map fst (st_vars st) | None \<Rightarrow> []) in
-     e\<lparr>e_post := conj [e_post e, conj (map unchanged (filter (\<lambda>v. v \<notin> set ds) vs))]\<rparr>)"
+     let ks = map keep (filter (\<lambda>v. v \<notin> set ds) (state_vars sts (e_src e))) in
+     e\<lparr>e_post := (case e_post e of Product fs \<Rightarrow> Product (fs @ ks) | f \<Rightarrow> Product (f # ks))\<rparr>)"
 
 (* 辞書の局所の図：その辞書の promote の状態のうち、局所の図をもつただ1つのもののモデル。 *)
 definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> var_name \<Rightarrow> local_model option" where
@@ -781,7 +808,13 @@ end
 ```
 
 並行合成の同期は CSP のインターフェース並行合成に従い、同期の集合にないイベントの辺は片側だけが動き、終端は両側が終端するときに限る（分散終端）。
-`left_edge`・`right_edge` が他方の図の状態変数を、`finish` が親の状態の辞書でない状態変数を、変えない条件を加えるのは、事後条件が書かない事後の状態変数が任意の値をとるからである（[`MODEL_ja.md`](MODEL_ja.md)）。
+演算は、生成した辺の事後条件を組み込み関数 `product`・`relabel`・`keep`・`put`・`remove`（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み関数)）で組み立てる。
+`product` の意味は、有限モードでは事後状態の部分写像のリストの直積であり、無限モードでは連言である。
+`relabel` は、有限モードの事後条件が返す状態変数の名前を、合成した図の状態変数の名前に改める。
+有限モードの事後条件は状態変数の名前を `Ident` でなく文字列として書くので、`rename` はその名前を改めないからである。
+`left_edge`・`right_edge` は他方の図の状態変数に、`finish` は親の状態の辞書でない状態変数に、`keep` を加える。
+片側の図の事後条件は、無限モードでは他方の図の状態変数を書かず（書かない事後の状態変数は任意の値をとる。[`MODEL_ja.md`](MODEL_ja.md#意味論)）、有限モードでは他方の図の状態変数の値を返さないからである。
+`lift_one` は、局所の図の事後条件を `put` で辞書のキーのインスタンスに施し、インスタンスを消す辺の事後条件を `remove` にする。
 `constrain` をもたない Promotion は Z の free promotion に、`constrain` をもつ Promotion は Z の constrained promotion に従う。
 演算は、生成した辺の `reads`・`writes` を元の辺の宣言から導く（`sync_edge`・`left_edge`・`right_edge`・`lift_one`・`combine`）。
 元の辺の宣言が [`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes) の意味で正しければ、導いた宣言も正しい。

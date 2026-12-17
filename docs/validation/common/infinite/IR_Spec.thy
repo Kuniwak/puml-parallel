@@ -24,7 +24,11 @@ datatype ist =
   | Equal ist ist                   (* 組み込み関数 eq の適用 *)
   | Implies ist ist                 (* 組み込み関数 implies の適用：含意 *)
   | Absent ist ist                  (* 組み込み関数 absent の適用：辞書、キー *)
-  | Others ist ist ist              (* 事後の辞書、事前の辞書、キー：キー以外のインスタンスは等しい *)
+  | Product "ist list"              (* 組み込み関数 product の適用：事後条件の積 *)
+  | Relabel ist "(var_name \<times> var_name) list"  (* 組み込み関数 relabel の適用：事後条件、状態変数の改名 *)
+  | Keep var_name ist ist           (* 組み込み関数 keep の適用：状態変数の名前、事後の値、事前の値 *)
+  | Put var_name ist ist ist state_id ist  (* 組み込み関数 put の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
+  | Remove var_name ist ist ist     (* 組み込み関数 remove の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
 and part = Text string | Sub ist
 
 datatype event =

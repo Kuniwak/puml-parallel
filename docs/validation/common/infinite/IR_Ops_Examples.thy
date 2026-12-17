@@ -61,13 +61,21 @@ lemma "(case par_out of Ok m \<Rightarrow> (map fst (m_states m), s_dst (m_start
   ([''idle__c0'', ''idle__c1'', ''done__c0'', ''done__c1''], ''idle__c0'', [])"
   by eval
 
+(* The posts of parallel are products: each side's post, renamed apart and relabelled into the product's variables.
+   The coin box's post gives n, which is n_1 of the product; the customer's post gives no variable. *)
+lemma "(case par_out of Ok m \<Rightarrow> (s_post (m_start m), e_post (hd (m_edges m))) | Err e \<Rightarrow> (Conj [], Conj [])) =
+  (Product [Relabel (Opaque [post ''n_1'', T '' = 0'']) [(''n'', ''n_1'')], Relabel (Opaque [T ''True'']) []],
+   Product [Relabel (Opaque [post ''n_1'', T '' = '', pre ''n_1'', T '' + '', Sub (Opaque [T ''3''])]) [(''n'', ''n_1'')],
+            Relabel (Opaque [T ''True'']) []])"
+  by eval
+
 (* Counterexample: an edge outside the sync set is not dropped; it moves on its own in every state of the other side,
-   and the other side's state variables stay unchanged. *)
+   and the other side's state variables keep their values. *)
 lemma "(case parallel [] cb cu of Ok m \<Rightarrow> length (m_edges m) | Err e \<Rightarrow> 0) = 8"
   by eval
 
 lemma "(case parallel [] cu cb of Ok m \<Rightarrow> e_post (hd (m_edges m)) | Err e \<Rightarrow> Conj []) =
-  Conj [Opaque [T ''True''], unchanged ''n_2'']"
+  Product [Relabel (Opaque [T ''True'']) [], keep ''n_2'']"
   by eval
 
 (* Instance events against plain events. A plain receive takes the pair of the key and the local value. *)
@@ -109,7 +117,7 @@ definition cap_l :: edge where
 definition cap_r :: edge where
   "cap_r = \<lparr>e_name = dn ''b'' ''c!j'' ''b'', e_src = ''b'', e_dst = ''b'', e_event = Inst ''qs'' ''j'' (Send ''c'' (Opaque [prm ''j'', T '' * 2''])),
      e_guard = Opaque [prm ''j'', T '' ok2''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>"
-lemma "(case sync_edge cap_l cap_r of Some e \<Rightarrow> (e_event e, e_guard e) | None \<Rightarrow> (Tick, Conj [])) =
+lemma "(case sync_edge [] [] cap_l cap_r of Some e \<Rightarrow> (e_event e, e_guard e) | None \<Rightarrow> (Tick, Conj [])) =
   (Inst ''rs'' ''k_1'' (Send ''c'' (Opaque [prm ''k_1'', T '' * 2''])),
    Conj [Opaque [Sub (Opaque [prm ''k_1'', T '' * 2'']), T '' ok''], Opaque [prm ''k_1'', T '' ok2'']])"
   by eval
@@ -206,10 +214,13 @@ lemma "(case rc_out of Ok m \<Rightarrow> (map fst (m_states m), map (\<lambda>e
    read the received value v as it is, and the key k. *)
 lemma "(case rc_out of Ok m \<Rightarrow> (e_guard (hd (m_edges m)), e_post (hd (m_edges m))) | Err e \<Rightarrow> (Conj [], Conj [])) =
   (Conj [Absent (PreVar ''receipts'' ''receipts'') rk, Opaque [T ''0 < '', prm ''v'']],
-   Conj [Conj [At (PostVar ''receipts'' ''receipts'') rk ''pending'',
-               Opaque [Sub (Member (Snd (Subscript (PostVar ''receipts'' ''receipts'') rk)) ''amount''), T '' = '', prm ''v''],
-               Others (PostVar ''receipts'' ''receipts'') (PreVar ''receipts'' ''receipts'') rk],
-         Conj []])"
+   Product [Put ''receipts'' (PostVar ''receipts'' ''receipts'') (PreVar ''receipts'' ''receipts'') rk ''pending''
+              (Opaque [Sub (Member (Snd (Subscript (PostVar ''receipts'' ''receipts'') rk)) ''amount''), T '' = '', prm ''v''])])"
+  by eval
+
+(* The removing edge removes the instance; the other instances and the other variables keep their values. *)
+lemma "(case rc_out of Ok m \<Rightarrow> e_post (last (m_edges m)) | Err e \<Rightarrow> Conj []) =
+  Product [Remove ''receipts'' (PostVar ''receipts'' ''receipts'') (PreVar ''receipts'' ''receipts'') rk]"
   by eval
 
 (* A local send stays a send: its value is the instance's, determined by the key, and no guard compares a sampled value. *)
@@ -332,6 +343,18 @@ lemma "(case promote outer of Ok m \<Rightarrow> (map_of (m_channels m) ''arrive
    [Inst ''areas'' ''a'' (inst (Inst ''shelves'' ''j'' (Recv ''arrive'' ''v_1'')))])"
   by eval
 
+(* Nested: the outer put stores the shelf, whose post is the inner product of the two puts. Localizing reads the inner
+   dictionaries as members of the area instance, and keeps the names the inner post gives. *)
+abbreviation aPost :: "string \<Rightarrow> ist" where "aPost x \<equiv> Member (Snd (Subscript (PostVar ''areas'' ''areas'') (cp ''a''))) x"
+abbreviation aPre :: "string \<Rightarrow> ist" where "aPre x \<equiv> Member (Snd (Subscript (PreVar ''areas'' ''areas'') (cp ''a''))) x"
+lemma "(case promote outer of Ok m \<Rightarrow> [e_post e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''] | Err e \<Rightarrow> []) =
+  [Product [Put ''areas'' (PostVar ''areas'' ''areas'') (PreVar ''areas'' ''areas'') (cp ''a'') ''shelf''
+     (Product [Put ''receipts'' (aPost ''receipts'') (aPre ''receipts'') (cp ''k'') ''pending''
+                 (Opaque [Sub (Member (Snd (Subscript (aPost ''receipts'') (cp ''k''))) ''amount''), T '' = '', prm ''v_1'']),
+               Put ''shelves'' (aPost ''shelves'') (aPre ''shelves'') (cp ''j'') ''pending''
+                 (Opaque [Sub (Member (Snd (Subscript (aPost ''shelves'') (cp ''j''))) ''amount''), T '' = '', prm ''v_1''])])]]"
+  by eval
+
 (* Counterexample: an inner and an outer Promotion with one dictionary name are an error (one key list per name). *)
 lemma "promote (outer\<lparr>m_states := [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
                                   (''runningAreas'', \<lparr>st_name = ''areas'', st_parent = Some ''running'', st_vars = []\<rparr>)],
@@ -416,7 +439,7 @@ definition hints :: "model result \<Rightarrow> (var_name list option \<times> v
    neither reads nor writes n_2, so n_2 is in neither. *)
 lemma "(case parallel [] cbh cbh of Ok m \<Rightarrow> (e_reads (hd (m_edges m)), e_writes (hd (m_edges m)), e_post (hd (m_edges m)))
         | Err e \<Rightarrow> (None, None, Conj [])) =
-  (Some [''n_1''], Some [''n_1''], Conj [rename ''_1'' (e_post cb_e0), unchanged ''n_2''])"
+  (Some [''n_1''], Some [''n_1''], Product [Relabel (rename ''_1'' (e_post cb_e0)) [(''n'', ''n_1'')], keep ''n_2''])"
   by eval
 
 (* parallel: a synced edge has the union of the two edges' hints. *)
@@ -473,28 +496,28 @@ proof -
   ultimately show ?thesis by (simp only: comp2_eq distinct_map)
 qed
 
-lemma sync_edge_name: "sync_edge a b = Some e \<Longrightarrow> e_name e = Synced (e_name a) (e_name b)"
+lemma sync_edge_name: "sync_edge sl sr a b = Some e \<Longrightarrow> e_name e = Synced (e_name a) (e_name b)"
   by (auto simp: sync_edge_def split: option.splits prod.splits)
 
 lemma synced_names:
-  "map e_name [e. a \<leftarrow> xs, b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-   = [Synced (e_name a) (e_name b). a \<leftarrow> xs, b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge a b \<noteq> None]"
+  "map e_name [e. a \<leftarrow> xs, b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge sl sr a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+   = [Synced (e_name a) (e_name b). a \<leftarrow> xs, b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge sl sr a b \<noteq> None]"
 proof (induct xs)
   case Nil then show ?case by simp
 next
   case (Cons a xs)
-  have "map e_name [e. b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-        = [Synced (e_name a) (e_name b). b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge a b \<noteq> None]"
+  have "map e_name [e. b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge sl sr a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+        = [Synced (e_name a) (e_name b). b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge sl sr a b \<noteq> None]"
     by (induct ys) (auto simp: sync_edge_name split: option.splits cong: if_cong)
   with Cons show ?case by (simp cong: if_cong)
 qed
 
 lemma left_names:
-  "map e_name [left_edge a r. a \<leftarrow> xs, \<not> synced S a, r \<leftarrow> ys] = [OnRight (e_name a) (fst r). a \<leftarrow> xs, r \<leftarrow> ys, \<not> synced S a]"
+  "map e_name [left_edge sl a r. a \<leftarrow> xs, \<not> synced S a, r \<leftarrow> ys] = [OnRight (e_name a) (fst r). a \<leftarrow> xs, r \<leftarrow> ys, \<not> synced S a]"
   by (induct xs) (auto simp: left_edge_def comp1_eq)
 
 lemma right_names:
-  "map e_name [right_edge l b. l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b] = [OnLeft (fst l) (e_name b). l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b]"
+  "map e_name [right_edge sr l b. l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b] = [OnLeft (fst l) (e_name b). l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b]"
   by (induct xs) (auto simp: right_edge_def comp1_eq)
 
 lemma distinct_names: "distinct (map e_name es) \<Longrightarrow> distinct es \<and> inj_on e_name (set es)"
@@ -546,7 +569,7 @@ theorem parallel_names_distinct:
     and sl: "distinct (map fst (m_states L))" and sr: "distinct (map fst (m_states R))"
   shows "distinct (map e_name (m_edges M))"
 proof -
-  let ?A = "[Synced (e_name a) (e_name b). a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a \<and> synced S b \<and> sync_edge a b \<noteq> None]"
+  let ?A = "[Synced (e_name a) (e_name b). a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a \<and> synced S b \<and> sync_edge (m_states L) (m_states R) a b \<noteq> None]"
   let ?B = "[OnRight (e_name a) (fst r). a \<leftarrow> m_edges L, r \<leftarrow> m_states R, \<not> synced S a]"
   let ?C = "[OnLeft (fst l) (e_name b). l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b]"
   from ok have "map e_name (m_edges M) = ?A @ ?B @ ?C"
