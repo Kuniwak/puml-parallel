@@ -289,8 +289,24 @@ def read(text):
     if len(lines) < 2 or not lines[1].startswith("' CSDF-LANG "):
         raise ReadError("a diagram that declares no CSDF-LANG: it declares its representations on the line after @startuml")
     langs = lines[1].split()[2:]
-    r = Reader([x.strip() for x in lines[2:-1]], langs, prefix_pattern(langs))
+    r = Reader(unignored([x.strip() for x in lines[2:-1]]), langs, prefix_pattern(langs))
     return {"version": VERSION, "langs": langs, **r.body([]), "raw": text}
+
+
+def unignored(lines):
+    """The lines outside the ignore regions (SYNTAX_ja.md's ignoreRegion): a region closes at the first
+    CSDF-IGNORE-END after its CSDF-IGNORE-BEGIN. ReadError when a region is not closed."""
+    out, inside = [], False
+    for line in lines:
+        if not inside and line == "' CSDF-IGNORE-BEGIN":
+            inside = True
+        elif inside and line == "' CSDF-IGNORE-END":
+            inside = False
+        elif not inside:
+            out.append(line)
+    if inside:
+        raise ReadError("an ignore region without CSDF-IGNORE-END")
+    return out
 
 
 class Reader:

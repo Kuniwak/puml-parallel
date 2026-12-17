@@ -14,6 +14,7 @@ PlantUML にとっては行コメントなので、描画されない。
 | `CSDF-HINT-READS`  | 辺 | 辺が読む事前の状態変数を宣言する |
 | `CSDF-HINT-WRITES` | 辺 | 辺が書く事後の状態変数を宣言する |
 | `CSDF-LINT-DISABLE` | 辺 | CSDF ツールの lint の規則を止める |
+| `CSDF-IGNORE-BEGIN`・`CSDF-IGNORE-END` | なし | 囲んだ行を CSDF のツールが読まないようにする |
 
 
 ## CSDF-LANG
@@ -54,6 +55,21 @@ idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 合成の演算が生成した辺の `reads` と `writes` は、演算が元の辺の宣言から導く（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
 宣言の誤りはユーザーの責任であり、誤った宣言のもとでの削減の結果は保証しない。
 宣言のない辺があるとき、ドライバーはそれを要する削減を行わない。
+
+
+## CSDF-IGNORE-BEGIN と CSDF-IGNORE-END
+
+```plantuml
+' CSDF-IGNORE-BEGIN
+note "描画だけのための注記" as N1
+left to right direction
+' CSDF-IGNORE-END
+```
+
+`CSDF-IGNORE-BEGIN` の行から次の `CSDF-IGNORE-END` の行までを、無視する領域という（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `ignoreRegion`）。
+CSDF のツールは、無視する領域の行を読まない。
+PlantUML は、無視する領域の行を他の行と同じく描画する。
+したがって、図は、描画だけのための行（CSDF の文法が受け付けない PlantUML の記述を含む）を無視する領域に書ける。
 
 
 ## CSDF-LINT-DISABLE

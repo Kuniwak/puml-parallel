@@ -172,6 +172,34 @@ class RoundTripTest(unittest.TestCase):
             with self.subTest(states=list(m["states"]), langs=m["langs"]):
                 self.assertEqual(without_names(read(write(m))), without_names(m))
 
+    def with_regions(self, text):
+        """text with two ignore regions after its CSDF-LANG line: one with lines the grammar refuses, one with an
+        edge that the diagram does not have."""
+        head, rest = text.split("\n", 2)[:2], text.split("\n", 2)[2]
+        regions = ("' CSDF-IGNORE-BEGIN\nleft to right direction\n' CSDF-IGNORE-END\n"
+                   "' CSDF-IGNORE-BEGIN\nIdle --> Idle : nonsense\n' CSDF-IGNORE-END\n")
+        return "\n".join(head) + "\n" + regions + rest
+
+    def test_the_lines_of_an_ignore_region_are_not_read(self):
+        m = example("parallel", "output")
+        self.assertEqual(without_names(read(self.with_regions(write(m)))), without_names(read(write(m))))
+
+    def test_counterexample_a_region_closed_at_the_last_end_drops_what_lies_between_two_regions(self):
+        text = write(example("parallel", "output"))
+        lines = text.split("\n")
+        between = ["' CSDF-IGNORE-BEGIN", "' CSDF-IGNORE-END"] + [lines[2]] + ["' CSDF-IGNORE-BEGIN", "' CSDF-IGNORE-END"]
+        regioned = "\n".join(lines[:2] + between + lines[3:])
+        self.assertEqual(without_names(read(regioned)), without_names(read(text)))
+        greedy = "\n".join(lines[:2] + lines[3:])
+        with self.assertRaises(KeyError):  # the state declared between the regions is gone
+            read(greedy)
+
+    def test_an_ignore_region_without_its_end_is_refused(self):
+        text = write(example("parallel", "output"))
+        lines = text.split("\n")
+        with self.assertRaises(ReadError):
+            read("\n".join(lines[:2] + ["' CSDF-IGNORE-BEGIN"] + lines[2:]))
+
     def test_the_edges_read_are_named_as_drawn(self):
         r = read(write(example("parallel", "output")))
         self.assertTrue(all(e["name"]["type"] == "DRAWN" for e in [r["start_edge"]] + r["edges"] + r["end_edges"]))

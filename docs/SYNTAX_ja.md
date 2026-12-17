@@ -10,9 +10,9 @@ PlantUML が受け付けない記述（例：状態名の中の `\"`）は CSDF 
 ```abnf
 diagram       = "@startuml" [SP diagramName] LF representationsLine diagramBody "@enduml" LF
 diagramName   = 1*unicode_char
-diagramBody   = *(stateDecl / promoteDecl / channelsDecl / annotationLine) 1*(startEdgeDecl / localStartEdgeDecl) *(edgeDecl / endEdgeDecl / localEndEdgeDecl / syncNote / constrainNote / annotationLine)
+diagramBody   = *(stateDecl / promoteDecl / channelsDecl / annotationLine / ignoreRegion) 1*(startEdgeDecl / localStartEdgeDecl) *(edgeDecl / endEdgeDecl / localEndEdgeDecl / syncNote / constrainNote / annotationLine / ignoreRegion)
 
-stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl / promoteDecl / edgeDecl / endEdgeDecl / localEndEdgeDecl / annotationLine) "}"] LF *stateVarDecl
+stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl / promoteDecl / edgeDecl / endEdgeDecl / localEndEdgeDecl / annotationLine / ignoreRegion) "}"] LF *stateVarDecl
 stateVarDecl  = stateID ":" [lang ":"] var ";" type LF
 stateName     = DQUOTE 1*(unicode_char_except_dquote_and_backslash / "\\") DQUOTE
 
@@ -29,7 +29,11 @@ constrainNote = "note" SP ("left" / "right" / "top" / "bottom") SP "of" SP state
 constrainDecl = "constrain" SP [lang ":"] event ";" guard
 
 representationsLine = "'" SP "CSDF-LANG" 1*(SP name) LF
-annotationLine = "'" SP "CSDF-" name *unicode_char LF ; name は LANG 以外であり、名前と引数は ANNOTATION_ja.md で定める
+annotationLine = "'" SP "CSDF-" name *unicode_char LF ; name は LANG・IGNORE-BEGIN・IGNORE-END 以外であり、名前と引数は ANNOTATION_ja.md で定める
+ignoreRegion  = ignoreBegin *ignoreLine ignoreEnd
+ignoreBegin   = "'" SP "CSDF-IGNORE-BEGIN" LF
+ignoreEnd     = "'" SP "CSDF-IGNORE-END" LF
+ignoreLine    = *unicode_char LF ; ignoreEnd に当たらない行
 
 startEdgeDecl = "[*]" SP "-->" SP stateID [":" [lang ":"] post] LF
 edgeDecl      = stateID SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
@@ -77,7 +81,9 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 `<<promote>>` の複合状態の本体は、局所の図のファイルを取り込む `!include` の行か、局所の図の宣言を展開して直接書いた `diagramBody` である。
 展開して書いた局所の図（`diagramBody`）は `CSDF-LANG` の行をもたない。
 展開して書いた局所の図の辺と各宣言は、囲む図の `CSDF-LANG` が宣言した表現ごとに、囲む図の辺と各宣言と同じく表現の名前を付けて書く（意味解析の条件2）。
-アノテーションの行（`annotationLine`）の名前は `LANG` 以外の名前であり、名前と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
+アノテーションの行（`annotationLine`）の名前は `LANG`・`IGNORE-BEGIN`・`IGNORE-END` 以外の名前であり、名前と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
+無視する領域（`ignoreRegion`）は、最初に現れる `CSDF-IGNORE-END` の行で閉じる。
+構文解析器は、無視する領域の行を読まない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-ignore-begin-と-csdf-ignore-end)）。
 すなわち、`CSDF-LANG` は、`diagramBody` の前の `representationsLine` にだけ書く。
 これにより、構文解析器は、`diagramBody` を読む前に図の表現を知り、ラベルの表現の名前が宣言の順に並ぶか、1つの表現だけを宣言した図のラベルが表現の名前と `:` で始まらないかを検査できる。
 
