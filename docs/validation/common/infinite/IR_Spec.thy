@@ -1,0 +1,108 @@
+theory IR_Spec imports Main begin
+
+(* 内部表現の型。1つの表現（Repr の1つの添字）について書く。演算は表現ごとに同じ形で施す。 *)
+type_synonym state_id = string
+type_synonym var_name = string
+type_synonym chan_name = string
+type_synonym edge_id = string
+
+(* チャネルパラメータの型と状態変数の型。組は Pair で表し、glue が言語の型に render する。 *)
+datatype ty = TyName string | TyPair ty ty
+
+(* 内部構文木（INNER_SYNTAX_TREE_ja.md）。Ident は名前と表記をもつ。 *)
+datatype ist =
+    Opaque "part list"
+  | Conj "ist list"
+  | ChanParam string string         (* 名前、表記 *)
+  | PreVar string string
+  | PostVar string string
+  | Member ist string
+  | Subscript ist ist
+  | Pair ist ist
+  | Fst ist
+  | Snd ist
+  | At ist ist state_id             (* 辞書、キー、局所の状態 *)
+  | Equal ist ist
+  | Absent ist ist                  (* 辞書、キー：キーのインスタンスが存在しない *)
+  | Others ist ist ist              (* 事後の辞書、事前の辞書、キー：キー以外のインスタンスは等しい *)
+and part = Text string | Sub ist
+
+datatype event =
+    EvName chan_name                 (* EVENT *)
+  | Tau "event option"               (* TAU：original *)
+  | Tick
+  | Chan chan_name ist               (* CHAN：リテラル *)
+  | Recv chan_name string            (* RECV：束縛する識別子 *)
+  | Send chan_name ist               (* SEND：送る値の式 *)
+
+record state =
+  st_name :: string
+  st_parent :: "state_id option"
+  st_vars :: "(var_name \<times> ty) list"
+
+record edge =
+  e_id :: edge_id
+  e_src :: state_id
+  e_dst :: state_id
+  e_event :: event
+  e_guard :: ist
+  e_post :: ist
+  e_reads :: "var_name list option"
+  e_writes :: "var_name list option"
+
+record start_edge =
+  s_id :: edge_id
+  s_dst :: state_id
+  s_post :: ist
+
+record end_edge =
+  t_id :: edge_id
+  t_src :: state_id
+
+record local_start_edge =
+  ls_id :: edge_id
+  ls_dst :: state_id
+  ls_event :: event
+  ls_guard :: ist
+  ls_post :: ist
+
+record local_end_edge =
+  le_id :: edge_id
+  le_src :: state_id
+  le_event :: event
+  le_guard :: ist
+
+(* constrain の対象：書かれた形ごとに、局所の図の辺のイベントと照合する。 *)
+datatype constrain_form = CRecv chan_name string | CSend chan_name string | CLit chan_name ist
+
+datatype local_model = Local
+  (l_states: "(state_id \<times> state) list")
+  (l_channels: "(chan_name \<times> ty) list")
+  (l_starts: "local_start_edge list")
+  (l_edges: "edge list")
+  (l_ends: "local_end_edge list")
+  (l_promotes: "(state_id \<times> promote) list")
+and promote = Promote
+  (p_parent: state_id)
+  (p_dict: var_name)
+  (p_id_param: string)
+  (p_id_type: ty)
+  (p_model: "local_model option")
+  (p_constrains: "(constrain_form \<times> ist) list")
+
+(* sync：チャネル名と、組み合わせる辞書とその ID の引数名を書かれた順に並べたもの。 *)
+type_synonym sync = "chan_name \<times> (var_name \<times> string) list"
+
+record model =
+  m_states :: "(state_id \<times> state) list"
+  m_channels :: "(chan_name \<times> ty) list"
+  m_start :: start_edge
+  m_edges :: "edge list"
+  m_ends :: "end_edge list"
+  m_promotes :: "(state_id \<times> promote) list"
+  m_syncs :: "sync list"
+
+(* 演算の結果：合成したモデルか、エラーの理由。 *)
+datatype 'a result = Ok 'a | Err string
+
+end

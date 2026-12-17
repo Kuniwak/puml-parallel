@@ -4,6 +4,9 @@ session CSDF_Validation = HOL +
   theories
     "common/infinite/Model_Spec"
     "common/infinite/Examples_Spec"
+    "common/infinite/IR_Spec"
+    "common/infinite/IR_Ops_Spec"
+    "common/infinite/IR_Ops_Examples"
     "common/infinite/Model"
     "common/infinite/Coin_Box"
     "1/infinite/Step"

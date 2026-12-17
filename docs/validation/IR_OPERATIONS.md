@@ -10,3 +10,7 @@
 | `parallel` | 並行合成 | コインボックスと客、同期するイベント `coin`・`vend` |
 | `promotion-single` | Promotion | 入荷の局所の図（`tau` を含む）を1段 Promotion する大局の図 |
 | `promotion-nested` | Promotion | 棚の局所の図がさらに箱の局所の図を Promotion する、2段の Promotion |
+
+`common/infinite/IR_Ops_Examples.thy` は、`hide`・`parallel`・`promotion-single` の入力を Isabelle で書き、[`../INTERNAL_REPRESENTATION_ja.md`](../INTERNAL_REPRESENTATION_ja.md) の演算の関数に通して、出力の辺・イベント・チャネルがこの例の出力と一致することを確かめる。
+同じ理論は、演算がエラーにする入力（状態 ID の衝突、チャネルの型の食い違い、`tau` の sync）と、同期しない辺を落とさないことも確かめる。
+JSON の出力の文字列は、IST を `isabelle` の glue で render したものである。
