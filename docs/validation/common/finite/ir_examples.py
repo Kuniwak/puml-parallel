@@ -10,11 +10,10 @@ test_ir_ops.py runs them as finite-mode models against compose.py and examples.p
 """
 import json
 import os
-import re
 
 import ir
 from ir import C, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model
-from glue import model_json, isabelle_term
+from glue import model_json, isabelle_term, parse as ex
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VALIDATION = os.path.join(HERE, "..", "..")
@@ -22,34 +21,6 @@ THEORY = os.path.join(HERE, "..", "infinite", "IR_Ops_Generated.thy")
 
 TRUE = C("Opaque", [C("Text", "True")])
 TAU = C("Tau", C("None"))
-
-
-def ex(text, pre=(), post=(), prm=()):
-    """The opaque IST of text: an identifier in pre, post (written with a prime) or prm is an Ident; a string
-    literal in double quotes stays text."""
-    parts = []
-
-    def text_part(s):
-        if parts and parts[-1].tag == "Text":
-            parts[-1] = C("Text", parts[-1][1] + s)
-        elif s:
-            parts.append(C("Text", s))
-
-    last = 0
-    for m in re.finditer(r'"[^"]*"|([A-Za-z_][A-Za-z0-9_]*)(\'?)', text):
-        text_part(text[last:m.start()])
-        name, prime = m.group(1), m.group(2)
-        if name is not None and prime and name in post:
-            parts.append(C("Sub", C("PostVar", name, name)))
-        elif name is not None and not prime and name in prm:
-            parts.append(C("Sub", C("ChanParam", name, name)))
-        elif name is not None and not prime and name in pre:
-            parts.append(C("Sub", C("PreVar", name, name)))
-        else:
-            text_part(m.group(0))
-        last = m.end()
-    text_part(text[last:])
-    return C("Opaque", parts)
 
 
 def nat(name="nat"):

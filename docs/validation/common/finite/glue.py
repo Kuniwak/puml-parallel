@@ -8,6 +8,7 @@ Three renderings of an IST:
             parameters and the post-state _post. It stands in for an infinite-mode language in the D4 check.
 The builtins of BUILTIN_ja.md have one definition per rendering below.
 """
+import re
 from dataclasses import fields
 
 from ir import C, map_of
@@ -174,6 +175,34 @@ def render_python(e, predicate=False):
 
 def evaluate(e, env, predicate=False):
     return eval(render_python(e, predicate), dict(BUILTINS), dict(env))
+
+
+def parse(text, pre=(), post=(), prm=()):
+    """The opaque IST of text, as the isabelle glue parses it; the python examples use it too.
+    An identifier in pre, post (written with a prime) or prm is an Ident; a string literal in double quotes stays text."""
+    parts = []
+
+    def text_part(s):
+        if parts and parts[-1].tag == "Text":
+            parts[-1] = C("Text", parts[-1][1] + s)
+        elif s:
+            parts.append(C("Text", s))
+
+    last = 0
+    for m in re.finditer(r'"[^"]*"|([A-Za-z_][A-Za-z0-9_]*)(\'?)', text):
+        text_part(text[last:m.start()])
+        name, prime = m.group(1), m.group(2)
+        if name is not None and prime and name in post:
+            parts.append(C("Sub", C("PostVar", name, name)))
+        elif name is not None and not prime and name in prm:
+            parts.append(C("Sub", C("ChanParam", name, name)))
+        elif name is not None and not prime and name in pre:
+            parts.append(C("Sub", C("PreVar", name, name)))
+        else:
+            text_part(m.group(0))
+        last = m.end()
+    text_part(text[last:])
+    return C("Opaque", parts)
 
 
 # The IR JSON (INTERNAL_REPRESENTATION_ja.md#型), with the one representation isabelle.
