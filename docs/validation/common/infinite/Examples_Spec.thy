@@ -22,7 +22,7 @@ definition cb_edges :: "(state_id \<times> edge \<times> state_id option) list" 
 fun cb_label :: "edge \<Rightarrow> edge_name \<times> (chan, nat) event" where
   "cb_label ECoin = (''idle --> idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x'', Recv Coin)"
 | "cb_label EVend = (''idle --> done : vend ; n >= 2 ; n' = n - 2'', Sig Vend)"
-| "cb_label ERefund = (''idle --> idle : tau ; n == 3 ; n' = 0'', Tau)"
+| "cb_label ERefund = (''idle --> idle : tau ; n == 3 ; n' = 0'', Tau None)"
 | "cb_label EEnd = (''done --> [*]'', Tick)"
 
 fun cb_input :: "chan \<Rightarrow> nat list" where "cb_input Coin = [1, 2]" | "cb_input Vend = []"
@@ -73,14 +73,27 @@ lemma cb_leaves_length:
   "length (cb_leaves e s b) = (case e of ECoin \<Rightarrow> 2 | EVend \<Rightarrow> 1 | ERefund \<Rightarrow> 1 | EEnd \<Rightarrow> 0)"
   by (induct e s b rule: cb_leaves.induct) auto
 
+fun cb_ser :: "state \<Rightarrow> json list" where "cb_ser (_, n) = [JNum (int n)]"
+fun cb_ser_param :: "(chan, nat) bound_event \<Rightarrow> json list" where
+  "cb_ser_param (BVal _ x) = [JNum (int x)]" | "cb_ser_param _ = []"
+
+lemma cb_guard_json_ok:
+  "binds v (snd (cb_label e)) b \<Longrightarrow> cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
+  by (cases s; cases e) auto
+
+lemma cb_lands_finite:
+  "(p, e, Some q) \<in> set cb_edges \<Longrightarrow> cb_state_id s = p \<Longrightarrow> s' \<in> set (cb_trans_finite e s b) \<Longrightarrow> cb_state_id s' = q"
+  by (induct e s b rule: cb_trans_finite.induct) (auto simp: cb_edges_def)
+
+lemma cb_lands_infinite:
+  "(p, e, Some q) \<in> set cb_edges \<Longrightarrow> cb_state_id s = p \<Longrightarrow> cb_trans_infinite e s b s' \<Longrightarrow> cb_state_id s' = q"
+  by (induct e s b s' rule: cb_trans_infinite.induct) (auto simp: cb_edges_def)
+
 interpretation coin_box: model
-  cb_init_finite cb_init_infinite "[''idle'', ''done'']" "\<lambda>_. [(''n'', ''nat'')]" cb_state_id
-  cb_edges cb_label "\<lambda>_ _. 0" "\<lambda>_ _. 0" cb_input cb_guard cb_guard cb_guard_json cb_guard_json
-  cb_tree cb_leaves cb_trans_finite cb_trans_infinite
-proof
-  fix s assume "s \<in> set cb_init_finite" then show "cb_init_infinite s"
-    by (simp add: cb_init_finite_def cb_init_infinite_def)
-next
+  "[''idle'', ''done'']" "\<lambda>_. [(''n'', ''nat'')]" cb_state_id cb_edges cb_label cb_tree cb_ser cb_ser_param
+  cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_guard_json cb_leaves cb_trans_finite
+  cb_init_infinite "\<lambda>_ _. 0" cb_guard cb_guard_json cb_trans_infinite
+proof unfold_locales
   fix e s b show "leaf_ids (cb_tree e) = [0..<length (cb_leaves e s b)]"
     by (cases e) (simp_all add: cb_leaves_length upt_rec)
 next
@@ -89,8 +102,39 @@ next
 next
   fix e s b s' assume "s' \<in> set (cb_trans_finite e s b)" then show "cb_trans_infinite e s b s'"
     by (induct e s b rule: cb_trans_finite.induct) auto
-qed simp_all
+next
+  fix e s b assume "b \<in> set (bind 0 cb_input (snd (cb_label e)))"
+  then show "cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
+    by (rule cb_guard_json_ok[OF bind_binds])
+next
+  fix e s b assume "binds 0 (snd (cb_label e)) b"
+  then show "cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
+    by (rule cb_guard_json_ok)
+qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def
+         intro: cb_lands_finite cb_lands_infinite)
 
+(* A counterexample: an end edge labelled with a visible event breaks end_is_tick. *)
+lemma "\<not> model_struct [''idle'', ''done''] cb_edges
+         (\<lambda>e. if e = EEnd then (''done --> [*]'', Sig Vend :: (chan, nat) event) else cb_label e)"
+  by (auto simp: model_struct_def cb_edges_def)
+
+(* A counterexample: a structural guard that ignores its arguments breaks guard_json_finite_sound. *)
+lemma "\<not> (\<forall>e s b. b \<in> set (bind (0 :: nat) cb_input (snd (cb_label e))) \<longrightarrow>
+         (\<lambda>_ _. True) e (cb_ser s @ cb_ser_param b) = cb_guard e s b)"
+proof -
+  have "BVal Coin 1 \<in> set (bind (0 :: nat) cb_input (snd (cb_label ECoin)))" by simp
+  moreover have "\<not> cb_guard ECoin (Idle, 3) (BVal Coin 1)" by simp
+  ultimately show ?thesis by (metis append_Cons)
+qed
+
+(* A counterexample: a post-state outside the edge's destination breaks trans_finite_lands. *)
+lemma "\<not> (\<forall>p e q s b s'. (p, e, Some q) \<in> set cb_edges \<longrightarrow> cb_state_id s = p \<longrightarrow>
+         s' \<in> set ((\<lambda>_ _ _. [(Done, 0)]) e s b) \<longrightarrow> cb_state_id s' = q)"
+proof -
+  have "(''idle'', ECoin, Some ''idle'') \<in> set cb_edges" by (simp add: cb_edges_def)
+  moreover have "cb_state_id (Idle, 0) = ''idle''" "cb_state_id (Done, 0) \<noteq> ''idle''" by simp_all
+  ultimately show ?thesis by (metis list.set_intros(1))
+qed
 
 (* A counterexample: numbering both leaves of the coin edge 0 breaks leaves_numbered,
    so a model with that tree is not an interpretation. *)
@@ -111,7 +155,7 @@ fun cu_state_id :: "cloc \<Rightarrow> state_id" where
   "cu_state_id C0 = ''c0''" | "cu_state_id C1 = ''c1''" | "cu_state_id C2 = ''c2''"
 
 fun cu_label :: "cedge \<Rightarrow> edge_name \<times> (chan, nat) event" where
-  "cu_label KCoin = (''c0 --> c1 : coin!three'', Send Coin ''three'')"
+  "cu_label KCoin = (''c0 --> c1 : coin!three'', Send Coin)"
 | "cu_label KVend = (''c1 --> c2 : vend'', Sig Vend)"
 | "cu_label KEnd = (''c2 --> [*]'', Tick)"
 
@@ -126,13 +170,14 @@ fun cu_trans_infinite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) bou
 | "cu_trans_infinite KEnd _ _ _ \<longleftrightarrow> False"
 
 interpretation customer: model
-  "[C0]" "\<lambda>s. s = C0" "[''c0'', ''c1'', ''c2'']" "\<lambda>_. []" cu_state_id
+  "[''c0'', ''c1'', ''c2'']" "\<lambda>_. []" cu_state_id
   "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  cu_label cu_send cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. True" "\<lambda>_ _. True" "\<lambda>_ _. True"
-  "\<lambda>_. And []" "\<lambda>_ _ _. []" cu_trans_finite cu_trans_infinite
-proof
+  cu_label "\<lambda>_. And []" "\<lambda>_. []" "\<lambda>_. []"
+  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _. True" "\<lambda>_ _ _. []" cu_trans_finite
+  "\<lambda>s. s = C0" cu_send "\<lambda>_ _ _. True" "\<lambda>_ _. True" cu_trans_infinite
+proof unfold_locales
   fix e s b s' assume "s' \<in> set (cu_trans_finite e s b)" then show "cu_trans_infinite e s b s'"
     by (cases e) auto
-qed simp_all
+qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
 
 end
