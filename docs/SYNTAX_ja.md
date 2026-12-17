@@ -29,7 +29,7 @@ constrainNote = "note" SP ("left" / "right" / "top" / "bottom") SP "of" SP state
 constrainDecl = "constrain" SP [lang ":"] event ";" guard
 
 representationsLine = "'" SP "CSDF-LANG" 2*(SP name) LF
-annotationLine = "'" SP "CSDF-" name *unicode_char LF ; 名前と引数は ANNOTATION_ja.md で定める
+annotationLine = "'" SP "CSDF-" name *unicode_char LF ; name は LANG 以外であり、名前と引数は ANNOTATION_ja.md で定める
 
 startEdgeDecl = "[*]" SP "-->" SP stateID [":" [lang ":"] post] LF
 edgeDecl      = stateID SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
@@ -70,8 +70,10 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 終端の辺 `s --> [*]` は ✓ の辺であり、ラベルをもたない。
 イベントとガードをもつ開始の辺（`localStartEdgeDecl`）と終端の辺（`localEndEdgeDecl`）は、局所の図のインスタンスを作る辺と消す辺である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）。
 `<<promote>>` の複合状態の本体は、局所の図のファイルを取り込む `!include` の行か、局所の図の宣言を展開して直接書いた `diagramBody` である。
-展開して書いた局所の図は、囲む図の表現をもつので、`CSDF-LANG` を宣言しない。
-アノテーションの行（`annotationLine`）の名前と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
+展開して書いた局所の図（`diagramBody`）は、囲む図の表現をもつ。
+アノテーションの行（`annotationLine`）の名前は `LANG` 以外の名前であり、名前と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
+すなわち、`CSDF-LANG` は、`diagramBody` の前の `representationsLine` にだけ書く。
+これにより、構文解析器は、`diagramBody` を読む前に図の表現を知り、ラベルの表現の名前が宣言の順に並ぶかを検査できる。
 
 
 ## 意味解析

@@ -128,6 +128,8 @@ def read(text, lang=None):
             g = re.fullmatch(r"channel " + tag + r"(\w+) : (.*)", line)
             ch = m["channels"].setdefault(g.group(1), {"name": g.group(1), "param_type": {"type": "NAME", "name": []}})
             ch["param_type"]["name"].append(g.group(2))
+        elif re.match(r"' CSDF-LANG( |$)", line):
+            raise ReadError("CSDF-LANG in the body of a diagram: it is written only as the representations line")
         elif line.startswith("' CSDF-HINT-"):
             g = line.split()
             hints[g[1][len("CSDF-HINT-"):].lower()] = g[2:]

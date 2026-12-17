@@ -105,6 +105,12 @@ class LanguageTest(unittest.TestCase):
         with self.assertRaises(ReadError):
             read(write(twofold(example("parallel", "output"), "python")), "isabelle")
 
+    def test_the_reader_refuses_csdf_lang_in_the_body_of_a_diagram(self):
+        for m in (example("parallel", "output"), twofold(example("parallel", "output"), "python")):
+            text = write(m).replace("@enduml", "' CSDF-LANG isabelle python\n@enduml")
+            with self.subTest(langs=m["langs"]), self.assertRaises(ReadError):
+                read(text, lang_of(m))
+
     def test_counterexample_a_reader_that_implies_en_breaks_the_round_trip(self):
         m = example("parallel", "output")
         implied = read(write(m), "en")
