@@ -113,7 +113,7 @@ type CST = {
   "decls": Decl[]; // 書かれた順
 };
 
-type Decl = StateDecl | PromoteDecl | ChannelsDecl | StartEdgeDecl | EdgeDecl | EndEdgeDecl | SyncNote | ConstrainNote;
+type Decl = StateDecl | PromoteDecl | ChannelsDecl | StartEdgeDecl | LocalStartEdgeDecl | EdgeDecl | EndEdgeDecl | LocalEndEdgeDecl | SyncNote | ConstrainNote;
 
 type StateDecl = {
   "type": "STATE";
@@ -146,6 +146,16 @@ type StartEdgeDecl = {
   "line": number;
   "dst": string;
   "lang": string | undefined; // ラベル先頭の表現の名前
+  "post": string | undefined;
+};
+
+type LocalStartEdgeDecl = { // イベントをもつ開始の辺（localStartEdgeDecl）
+  "type": "LOCAL_START_EDGE";
+  "line": number;
+  "dst": string;
+  "lang": string | undefined; // ラベル先頭の表現の名前
+  "event": EventDecl;
+  "guard": string | undefined;
   "post": string | undefined;
 };
 
@@ -182,5 +192,14 @@ type EndEdgeDecl = {
   "type": "END_EDGE";
   "line": number;
   "src": string;
+};
+
+type LocalEndEdgeDecl = { // イベントをもつ終端の辺（localEndEdgeDecl）
+  "type": "LOCAL_END_EDGE";
+  "line": number;
+  "src": string;
+  "lang": string | undefined; // ラベル先頭の表現の名前
+  "event": EventDecl;
+  "guard": string | undefined;
 };
 ```
