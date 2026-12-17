@@ -180,8 +180,7 @@ emit は、合成し終わった内部表現から1つのモデルを生成す�
 
 各演算の仕様は、下の Isabelle の関数そのものである。
 すなわち、各演算の事前条件は真であり、事後条件は「出力は関数の値に等しい」である。
-関数の値の辺は、辺の一時的な ID の代わりに辺の名前をもつ。
-出力の辺の ID は、ツールが辺の名前に一対一に振る（[辺の名前](#辺の名前)）。
+関数の値の辺は、辺の一時的な ID の代わりに辺の名前をもつ（ID と名前の対応は[辺の名前](#辺の名前)で定める）。
 関数は1つの表現について書いてあり、CSDF ツールは表現ごとに同じ形で施す。
 関数が `Err` を返す入力では、CSDF ツールはエラーを返す。
 
@@ -664,7 +663,8 @@ end
 並行合成の同期は CSP のインターフェース並行合成に従い、同期の集合にないイベントの辺は片側だけが動き、終端は両側が終端するときに限る（分散終端）。
 `left_edge`・`right_edge` が他方の図の状態変数を、`finish` が親の状態の辞書でない状態変数を、変えない条件を加えるのは、事後条件が書かない事後の状態変数が任意の値をとるからである（[`MODEL_ja.md`](MODEL_ja.md)）。
 `constrain` をもたない Promotion は Z の free promotion に、`constrain` をもつ Promotion は Z の constrained promotion に従う。
-生成した辺の `reads`・`writes`（`sync_edge`・`left_edge`・`right_edge`・`lift_one`・`combine`）は、元の辺の宣言が [`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes) の意味で正しいとき、生成した辺についても正しい宣言になるように導く。
+演算は、生成した辺の `reads`・`writes` を元の辺の宣言から導く（`sync_edge`・`left_edge`・`right_edge`・`lift_one`・`combine`）。
+元の辺の宣言が [`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes) の意味で正しければ、導いた宣言も正しい。
 
 
 ### Promotion の記法
