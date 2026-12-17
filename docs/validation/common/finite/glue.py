@@ -1,0 +1,413 @@
+"""Glues for the internal representation of ir.py: render an IST, write the IR JSON, write an Isabelle term,
+and read an IR whose guards and posts are Python as a finite-mode model (model.Model).
+
+Three renderings of an IST:
+  isabelle: the isabelle glue's string (infinite mode); the JSON of the examples holds it;
+  python:   a Python expression in finite mode: a guard is a bool, a post a list of partial post-states;
+  predicate: a Python expression in infinite mode: a guard or a post is a bool over the pre-state, the channel
+            parameters and the post-state _post. It stands in for an infinite-mode language in the D4 check.
+The builtins of BUILTIN_ja.md have one definition per rendering below.
+"""
+from dataclasses import fields
+
+from ir import C, map_of
+from model import Model, TAU, TICK, Hidden, Inst, Leaf
+
+
+# The builtins.
+
+class fdict(dict):
+    """A dictionary value of a state variable: a dict that can be part of a state, which must be hashable."""
+
+    def __hash__(self):
+        return hash(frozenset(self.items()))
+
+
+def product(ps):
+    out = [{}]
+    for p in ps:
+        out = [{**a, **b} for a in out for b in p]
+    return out
+
+
+def relabel(p, names):
+    return [{names.get(v, v): x for v, x in s.items()} for s in p]
+
+
+def keep(v, pre):
+    return [{v: pre}]
+
+
+def put(d, pre, k, s, local):
+    return [{d: fdict({**pre, k: (s, fdict(r))})} for r in local]
+
+
+def remove(d, pre, k):
+    return [{d: fdict({x: y for x, y in pre.items() if x != k})}]
+
+
+def at(d, k, s):
+    return k in d and d[k][0] == s
+
+
+def absent(d, k):
+    return k not in d
+
+
+def others_eq(post, pre, k):
+    """The instances of the keys other than k are equal in post and in pre."""
+    return {x: y for x, y in post.items() if x != k} == {x: y for x, y in pre.items() if x != k}
+
+
+BUILTINS = {"fdict": fdict, "product": product, "relabel": relabel, "keep": keep, "put": put,
+            "remove": remove, "at": at, "absent": absent, "others_eq": others_eq}
+
+
+# Rendering.
+
+def _atomic(e):
+    if e.tag in ("ChanParam", "PreVar", "PostVar", "Tuple"):
+        return True
+    if e.tag == "Opaque" and len(e[1]) == 1:
+        p = e[1][0]
+        return (p.tag == "Text" and " " not in p[1].strip()) or (p.tag == "Sub" and _atomic(p[1]))
+    return False
+
+
+def render_isabelle(e):
+    r, t = render_isabelle, e.tag
+
+    def a(x):
+        return r(x) if _atomic(x) else "(" + r(x) + ")"
+
+    if t == "Opaque":
+        return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
+    if t in ("Conj", "Product"):
+        return " \\<and> ".join(a(g) for g in e[1]) if e[1] else "True"
+    if t in ("ChanParam", "PreVar"):
+        return e[2]
+    if t == "PostVar":
+        return e[2] + "'"
+    if t == "Member":
+        return e[2] + " " + a(e[1])
+    if t == "Subscript":
+        return "the (" + a(e[1]) + " " + a(e[2]) + ")"
+    if t in ("Fst", "Snd"):
+        return t.lower() + " " + a(e[1])
+    if t == "Tuple":
+        return "(" + r(e[1]) + ", " + r(e[2]) + ")"
+    if t == "At":
+        return "at " + a(e[1]) + " " + a(e[2]) + " ''" + e[3] + "''"
+    if t in ("Equal", "Keep"):
+        x, y = (e[1], e[2]) if t == "Equal" else (e[2], e[3])
+        return a(x) + " = " + a(y)
+    if t == "Implies":
+        return a(e[1]) + " \\<longrightarrow> " + a(e[2])
+    if t == "Absent":
+        return "absent " + a(e[1]) + " " + a(e[2])
+    if t == "Relabel":
+        return r(e[1])
+    if t == "Put":
+        return "put " + a(e[2]) + " " + a(e[3]) + " " + a(e[4]) + " ''" + e[5] + "'' " + a(e[6])
+    if t == "Remove":
+        return "remove " + a(e[2]) + " " + a(e[3]) + " " + a(e[4])
+    raise ValueError(t)
+
+
+def render_python(e, predicate=False):
+    """The python rendering, or the predicate rendering when predicate is true."""
+    def r(x):
+        return render_python(x, predicate)
+
+    def a(x):
+        return r(x) if _atomic(x) else "(" + r(x) + ")"
+
+    t = e.tag
+    if t == "Opaque":
+        return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
+    if t == "Conj" or (predicate and t == "Product"):
+        return " and ".join(a(g) for g in e[1]) if e[1] else "True"
+    if t in ("ChanParam", "PreVar"):
+        return e[2]
+    if t == "PostVar":
+        return "_post[" + repr(e[2]) + "]"
+    if t == "Member":
+        return a(e[1]) + "[" + repr(e[2]) + "]"
+    if t == "Subscript":
+        return a(e[1]) + "[" + r(e[2]) + "]"
+    if t in ("Fst", "Snd"):
+        return a(e[1]) + ("[0]" if t == "Fst" else "[1]")
+    if t == "Tuple":
+        return "(" + r(e[1]) + ", " + r(e[2]) + ")"
+    if t == "At":
+        return "at(" + r(e[1]) + ", " + r(e[2]) + ", " + repr(e[3]) + ")"
+    if t == "Equal" or (predicate and t == "Keep"):
+        x, y = (e[1], e[2]) if t == "Equal" else (e[2], e[3])
+        return "(" + r(x) + " == " + r(y) + ")"
+    if t == "Implies":
+        return "((not " + a(e[1]) + ") or " + a(e[2]) + ")"
+    if t == "Absent":
+        return "absent(" + r(e[1]) + ", " + r(e[2]) + ")"
+    if predicate and t == "Relabel":
+        return r(e[1])
+    if predicate and t == "Put":
+        return ("(at(" + r(e[2]) + ", " + r(e[4]) + ", " + repr(e[5]) + ") and others_eq(" + r(e[2]) + ", " + r(e[3]) +
+                ", " + r(e[4]) + ") and " + a(e[6]) + ")")
+    if predicate and t == "Remove":
+        return "(absent(" + r(e[2]) + ", " + r(e[4]) + ") and others_eq(" + r(e[2]) + ", " + r(e[3]) + ", " + r(e[4]) + "))"
+    if t == "Product":
+        return "product([" + ", ".join(r(p) for p in e[1]) + "])"
+    if t == "Relabel":
+        return "relabel(" + r(e[1]) + ", " + repr(dict(e[2])) + ")"
+    if t == "Keep":
+        return "keep(" + repr(e[1]) + ", " + r(e[3]) + ")"
+    if t == "Put":
+        return "put(" + repr(e[1]) + ", " + r(e[3]) + ", " + r(e[4]) + ", " + repr(e[5]) + ", " + r(e[6]) + ")"
+    if t == "Remove":
+        return "remove(" + repr(e[1]) + ", " + r(e[3]) + ", " + r(e[4]) + ")"
+    raise ValueError(t)
+
+
+def evaluate(e, env, predicate=False):
+    return eval(render_python(e, predicate), dict(BUILTINS), dict(env))
+
+
+# The IR JSON (INTERNAL_REPRESENTATION_ja.md#型), with the one representation isabelle.
+
+def ty_json(t):
+    return {"type": "NAME", "name": [t[1]]} if t.tag == "TyName" else {"type": "TUPLE", "fst": ty_json(t[1]), "snd": ty_json(t[2])}
+
+
+def ty_isabelle(t):
+    if t.tag == "TyName":
+        return t[1]
+    a = ty_isabelle(t[1])
+    return ("(" + a + ")" if t[1].tag == "TyTuple" else a) + " \\<times> " + ty_isabelle(t[2])
+
+
+def name_json(n):
+    t = n.tag
+    if t == "Drawn":
+        return {"type": "DRAWN", "scope": list(n[1]), "src": n[2], "labels": list(n[3]), "dst": n[4]}
+    if t == "Synced":
+        return {"type": "SYNCED", "left": name_json(n[1]), "right": name_json(n[2])}
+    if t == "OnRight":
+        return {"type": "ON_RIGHT", "left": name_json(n[1]), "right_state": n[2]}
+    if t == "OnLeft":
+        return {"type": "ON_LEFT", "left_state": n[1], "right": name_json(n[2])}
+    if t == "Lifted":
+        return {"type": "LIFTED", "promote": n[1], "local": name_json(n[2])}
+    return {"type": "COMBINED", "edges": [name_json(x) for x in n[1]]}
+
+
+def event_json(e):
+    t = e.tag
+    if t == "EvName":
+        return {"type": "EVENT", "name": e[1]}
+    if t == "Tau":
+        return {"type": "TAU", "original": event_json(e[1][1]) if e[1].tag == "Some" else None}
+    if t == "Tick":
+        return {"type": "TICK"}
+    if t == "Chan":
+        return {"type": "CHAN", "name": e[1], "literal": [render_isabelle(e[2])]}
+    if t == "Recv":
+        return {"type": "RECV", "name": e[1], "free_ident": [e[2]]}
+    if t == "Send":
+        return {"type": "SEND", "name": e[1], "expr": [render_isabelle(e[2])]}
+    return {"type": "INST", "dict": e[1], "key_ident": [e[2]], "event": event_json(e[3])}
+
+
+def _states_json(sts):
+    return {i: {"name": s.st_name, "parent": s.st_parent, "vars": {v: [ty_isabelle(t)] for v, t in s.st_vars}} for i, s in sts}
+
+
+def _edge_json(e, i):
+    return {"type": "EDGE", "id": "e" + str(i), "name": name_json(e.e_name), "src": e.e_src, "dst": e.e_dst,
+            "event": event_json(e.e_event), "guard": [render_isabelle(e.e_guard)], "post": [render_isabelle(e.e_post)],
+            "hints": {"reads": e.e_reads, "writes": e.e_writes}}
+
+
+def _form_json(f):
+    form = {"CRecv": "RECV", "CSend": "SEND", "CLit": "CHAN"}[f.tag]
+    return form, f[1], f[2] if f.tag != "CLit" else render_isabelle(f[2])
+
+
+def _promotes_json(ps):
+    return {i: {"parent": p.p_parent, "dict": p.p_dict, "id_param": [p.p_id_param], "id_type": [ty_isabelle(p.p_id_type)],
+                "item_type": [p.item_type], "model": None if p.p_model is None else local_json(p.p_model),
+                "constrains": [{"form": form, "name": c, "arg": [arg], "guard": [render_isabelle(g)]}
+                               for (form, c, arg), g in [(_form_json(f), g) for f, g in p.p_constrains]]}
+            for i, p in ps}
+
+
+def _syncs_json(sy):
+    return [{"channel": c, "args": [{"dict": d, "id_param": [q]} for d, q in args]} for c, args in sy]
+
+
+def local_json(L):
+    return {"states": _states_json(L.l_states), "channels": {c: {"name": c, "param_type": ty_json(t)} for c, t in L.l_channels},
+            "start_edges": [{"type": "LOCAL_START_EDGE", "id": "ls" + str(i), "name": name_json(s.ls_name), "dst": s.ls_dst,
+                             "event": event_json(s.ls_event), "guard": [render_isabelle(s.ls_guard)],
+                             "post": [render_isabelle(s.ls_post)]} for i, s in enumerate(L.l_starts)],
+            "edges": [_edge_json(e, i) for i, e in enumerate(L.l_edges)],
+            "end_edges": [{"type": "LOCAL_END_EDGE", "id": "le" + str(i), "name": name_json(t.le_name), "src": t.le_src,
+                           "event": event_json(t.le_event), "guard": [render_isabelle(t.le_guard)]} for i, t in enumerate(L.l_ends)],
+            "promotes": _promotes_json(L.l_promotes), "syncs": _syncs_json(L.l_syncs)}
+
+
+def model_json(m):
+    return {"version": "1.0.0", "langs": ["isabelle"], "states": _states_json(m.m_states),
+            "channels": {c: {"name": c, "param_type": ty_json(t)} for c, t in m.m_channels},
+            "start_edge": {"type": "START_EDGE", "id": "s0", "name": name_json(m.m_start.s_name), "dst": m.m_start.s_dst,
+                           "post": [render_isabelle(m.m_start.s_post)]},
+            "edges": [_edge_json(e, i) for i, e in enumerate(m.m_edges)],
+            "end_edges": [{"type": "END_EDGE", "id": "t" + str(i), "name": name_json(t.t_name), "src": t.t_src,
+                           "event": {"type": "TICK"}} for i, t in enumerate(m.m_ends)],
+            "promotes": _promotes_json(m.m_promotes), "syncs": _syncs_json(m.m_syncs), "raw": ""}
+
+
+# Isabelle terms of the values of ir.py.
+
+def _isa_string(s):
+    assert all(" " <= ch <= "~" and ch not in "'\\" for ch in s), s
+    return "''" + s + "''"
+
+
+def _bracketed(x) -> bool:
+    """Whether the Isabelle term of x needs no parentheses as an argument."""
+    if isinstance(x, C):
+        return not x.args
+    return x is None or isinstance(x, (str, list, tuple)) or type(x).__name__ not in ("Local", "Promote")
+
+
+def isabelle_term(x):
+    def a(y):
+        return isabelle_term(y) if _bracketed(y) else "(" + isabelle_term(y) + ")"
+
+    if x is None:
+        return "None"
+    if isinstance(x, C):
+        return " ".join([x.tag] + [a(y) for y in x.args])
+    if isinstance(x, str):
+        return _isa_string(x)
+    if isinstance(x, list):
+        return "[" + ", ".join(isabelle_term(y) for y in x) + "]"
+    if isinstance(x, tuple):
+        return "(" + ", ".join(isabelle_term(y) for y in x) + ")"
+
+    def val(f):
+        v = getattr(x, f.name)
+        return "Some " + a(v) if f.metadata.get("option") and v is not None else isabelle_term(v)
+
+    fs = [f for f in fields(x) if f.metadata.get("isabelle", True)]
+    if type(x).__name__ in ("Local", "Promote"):
+        return " ".join([type(x).__name__] + ["(" + val(f) + ")" for f in fs])
+    return "\\<lparr>" + ", ".join(f.name + " = " + val(f) for f in fs) + "\\<rparr>"
+
+
+# Reading an IR whose expressions are Python as a finite-mode model.
+
+def unbound(e, value):
+    """The unbound event of model.py for the IR event e; value evaluates a literal."""
+    t = e.tag
+    if t == "EvName":
+        return (e[1],)
+    if t == "Tau":
+        return TAU if e[1].tag == "None" else Hidden(unbound(e[1][1], value))
+    if t == "Tick":
+        return TICK
+    if t == "Chan":
+        return (e[1], "!", value(e[2]))
+    if t == "Recv":
+        return (e[1], "?")
+    if t == "Send":
+        return (e[1], "!")
+    return Inst(e[1], unbound(e[3], value))
+
+
+def binding(e, b):
+    """The channel parameters the IR event e binds in the bound event b."""
+    if e.tag == "Tau" and e[1].tag == "Some":
+        return binding(e[1][1], b.event)
+    if e.tag == "Inst":
+        return {e[2]: b.key, **binding(e[3], b.event)}
+    if e.tag == "Recv":
+        return {e[2]: b[1]}
+    return {}
+
+
+def send_expr(e, ks):
+    """The expression the IR event e sends, and the channel parameters the keys ks (outer first) bind."""
+    if e.tag == "Tau":
+        return send_expr(e[1][1], ks)
+    if e.tag == "Inst":
+        v, env = send_expr(e[3], ks[1:])
+        return v, {e[2]: ks[0], **env}
+    return e[2], {}
+
+
+def interpret(m, inputs, keys):
+    """The finite-mode model of the IR m, whose guards, posts and sends are Python."""
+    names = {i: [v for v, _ in s.st_vars] for i, s in m.m_states}
+
+    def mk(i, d):
+        return (i,) + tuple(d[v] for v in names[i])
+
+    def env(s, e, b):
+        return {**dict(zip(names[s[0]], s[1:])), **binding(e.e_event, b)}
+
+    edges = [(e.e_src, i, e.e_dst) for i, e in enumerate(m.m_edges)] + [(t.t_src, ("end", j), None) for j, t in enumerate(m.m_ends)]
+    value = lambda x: evaluate(x, {})
+
+    def label(i):
+        if isinstance(i, tuple):
+            return repr(m.m_ends[i[1]].t_name), TICK
+        return repr(m.m_edges[i].e_name), unbound(m.m_edges[i].e_event, value)
+
+    def guard(i, s, b):
+        return isinstance(i, tuple) or evaluate(m.m_edges[i].e_guard, env(s, m.m_edges[i], b))
+
+    def trans(i, s, b):
+        e = m.m_edges[i]
+        return [mk(e.e_dst, d) for d in evaluate(e.e_post, env(s, e, b))]
+
+    def send(i, s, ks):
+        """The driver binds before it evaluates the guard, so a send must give a value for every key; a send that
+        reads the instance of a key that has none gives None, and the guard rejects that key."""
+        v, bound = send_expr(m.m_edges[i].e_event, ks)
+        try:
+            return evaluate(v, {**dict(zip(names[s[0]], s[1:])), **bound})
+        except (KeyError, IndexError, TypeError):
+            return None
+
+    def no_json(e, js):
+        raise NotImplementedError("guard_json")
+
+    return Model(init=lambda: [mk(m.m_start.s_dst, d) for d in evaluate(m.m_start.s_post, {})],
+                 states=list(names), decl=lambda i: list(map_of(m.m_states, i).st_vars), state_id=lambda s: s[0],
+                 edges=edges, label=label, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],
+                 guard_tree=lambda i: Leaf(0), guard_json=no_json, trans=trans, send=send, keys=keys)
+
+
+def lts(m):
+    """The initial states and the transitions (s, bound event, s' or None for tick) reachable in m."""
+    from model import bind
+    init = set(m.init())
+    seen, todo, steps = set(init), list(init), set()
+    while todo:
+        s = todo.pop()
+        for src, e, dst in m.edges:
+            if src != m.state_id(s):
+                continue
+            for b in bind(m, m.label(e)[1], lambda ks, e=e, s=s: m.send(e, s, ks)):
+                if not m.guard(e, s, b):
+                    continue
+                if dst is None:
+                    steps.add((s, b, None))
+                    continue
+                for t in m.trans(e, s, b):
+                    steps.add((s, b, t))
+                    if t not in seen:
+                        seen.add(t)
+                        todo.append(t)
+    return init, steps

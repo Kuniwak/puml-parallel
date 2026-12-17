@@ -1,0 +1,183 @@
+import itertools
+import unittest
+from dataclasses import replace
+
+import load  # noqa: F401  (the import path)
+import ir
+import examples
+from ir import C
+from compose import compose
+from glue import interpret, lts, evaluate, binding, fdict
+from ir_examples import (coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py)
+from model import Model, Hidden, bind
+
+INPUTS = {"coin": [1, 2, 3], "arrive": [10, 20]}
+KEYS = {"rs": [1, 2], "qs": [1, 2]}
+
+
+def ok(r):
+    assert r.tag == "Ok", r
+    return r[1]
+
+
+def run(m):
+    return interpret(m, INPUTS, KEYS)
+
+
+def flat_pair(s):
+    """A state of compose (a pair of states) as the state of the IR's parallel composition."""
+    (a, *xs), (b, *ys) = s
+    return (ir.pair_id(a, b), *xs, *ys)
+
+
+def mapped(result, f):
+    init, steps = result
+    return {f(s) for s in init}, {(f(s), b, None if t is None else f(t)) for s, b, t in steps}
+
+
+def hidden(m: Model, H) -> Model:
+    """Hiding on a finite-mode model: the events of H become internal events that keep the original."""
+    def label(e):
+        name, u = m.label(e)
+        c = u.event if hasattr(u, "dict") else u
+        return name, Hidden(u) if isinstance(c, tuple) and c[0] in H else u
+    return replace(m, label=label)
+
+
+def map_nodes(f, e):
+    """Apply f to every node of an IST, children first."""
+    if not isinstance(e, C):
+        return e
+    if e.tag in ("Opaque",):
+        return f(C("Opaque", [p if p.tag == "Text" else C("Sub", map_nodes(f, p[1])) for p in e[1]]))
+    if e.tag in ("Conj", "Product"):
+        return f(C(e.tag, [map_nodes(f, g) for g in e[1]]))
+    return f(C(e.tag, *[map_nodes(f, a) for a in e.args]))
+
+
+def mutate(m, f):
+    """The model m with f applied to every node of its posts."""
+    return replace(m, m_start=replace(m.m_start, s_post=map_nodes(f, m.m_start.s_post)),
+                   m_edges=[replace(e, e_post=map_nodes(f, e.e_post)) for e in m.m_edges])
+
+
+def d4_mismatches(fin, prd, universe):
+    """The places where the finite rendering of a post lists other post-states than the infinite rendering admits
+    among the candidates: (edge index or "start", pre-state, bound event). fin and prd are one model in the python
+    and the predicate representation; universe gives the candidate values of each state variable."""
+    fm = run(fin)
+    names = {i: [v for v, _ in s.st_vars] for i, s in fin.m_states}
+
+    def candidates(i):
+        return [(i, *xs) for xs in itertools.product(*[universe[v] for v in names[i]])]
+
+    def admitted(post, env, i):
+        return {t for t in candidates(i) if evaluate(post, {**env, "_post": dict(zip(names[i], t[1:]))}, predicate=True)}
+
+    def listed(thunk):
+        try:
+            return set(thunk())
+        except (KeyError, TypeError):
+            return {"a post-state the state cannot hold"}
+
+    bad = []
+    if listed(fm.init) != admitted(prd.m_start.s_post, {}, prd.m_start.s_dst):
+        bad.append(("start", None, None))
+    for i, (fe, pe) in enumerate(zip(fin.m_edges, prd.m_edges)):
+        for s in candidates(fe.e_src):
+            for b in bind(fm, fm.label(i)[1], lambda ks, i=i, s=s: fm.send(i, s, ks)):
+                if fm.guard(i, s, b):
+                    env = {**dict(zip(names[s[0]], s[1:])), **binding(pe.e_event, b)}
+                    if listed(lambda: fm.trans(i, s, b)) != admitted(pe.e_post, env, pe.e_dst):
+                        bad.append((i, s, b))
+    return bad
+
+
+class CrossCheckTest(unittest.TestCase):
+    """The operations of ir.py, read as finite-mode models, against the models compose.py and examples.py build."""
+
+    def assert_parallel_is_compose(self, S, L, R):
+        self.assertEqual(lts(run(ok(ir.parallel(S, L, R)))),
+                         mapped(lts(compose(run(L), run(R), set(S), INPUTS)), flat_pair))
+
+    def test_a_receive_synchronises_with_a_literal(self):
+        self.assert_parallel_is_compose(["coin", "vend"], coin_box_py(), customer_py())
+
+    def test_a_receive_synchronises_with_a_send_whose_value_the_model_gives(self):
+        self.assert_parallel_is_compose(["coin", "vend"], coin_box_py(), payer_py())
+
+    def test_two_sends_synchronise_when_their_values_agree(self):
+        self.assert_parallel_is_compose(["coin", "vend"], payer_py(), payer_py())
+
+    def test_an_instance_send_synchronises_with_a_plain_receive_of_the_key_and_the_value(self):
+        self.assert_parallel_is_compose(["accept"], ok(ir.promote(receipts_py())), listener_py())
+
+    def test_two_instance_events_synchronise_on_one_key(self):
+        self.assert_parallel_is_compose(["accept"], ok(ir.promote(receipts_py())), ok(ir.promote(auditor_py())))
+
+    def test_counterexample_a_composition_without_an_edge_differs(self):
+        m = ok(ir.parallel(["coin", "vend"], coin_box_py(), payer_py()))
+        self.assertNotEqual(lts(run(replace(m, m_edges=m.m_edges[1:]))),
+                            mapped(lts(compose(run(coin_box_py()), run(payer_py()), {"coin", "vend"}, INPUTS)), flat_pair))
+
+    def test_hide_makes_the_hidden_events_internal(self):
+        m = coin_box_py()
+        self.assertEqual(lts(run(ok(ir.hide(["vend"], m)))), lts(hidden(run(m), {"vend"})))
+
+    def test_counterexample_hiding_nothing_differs(self):
+        m = coin_box_py()
+        self.assertNotEqual(lts(run(ok(ir.hide([], m)))), lts(hidden(run(m), {"vend"})))
+
+    def test_promote_is_the_receipts_of_examples(self):
+        def as_examples(s):
+            return s[0], tuple(sorted((k, (st, r["n"])) for k, (st, r) in s[1].items()))
+        self.assertEqual(mapped(lts(run(ok(ir.promote(receipts_py())))), as_examples), lts(examples.receipts))
+
+    def test_counterexample_a_promotion_that_keeps_a_removed_instance_differs(self):
+        m = ok(ir.promote(receipts_py()))
+        kept = mutate(m, lambda e: ir.keep("rs") if e.tag == "Remove" else e)
+
+        def as_examples(s):
+            return s[0], tuple(sorted((k, (st, r["n"])) for k, (st, r) in s[1].items()))
+        self.assertNotEqual(mapped(lts(run(kept)), as_examples), lts(examples.receipts))
+
+
+class D4Test(unittest.TestCase):
+    """D4: the finite rendering of a composed post lists exactly the post-states its infinite rendering admits,
+    when the finite and the infinite posts of the operands agree."""
+    PAR = {"n_1": range(0, 7), "m_2": [3, 4]}
+    _inst = [None] + [(st, fdict({"n": v})) for st in ("pending", "accepted") for v in (10, 20)]
+    RS = {"rs": [fdict({k: x for k, x in zip((1, 2), xs) if x is not None}) for xs in itertools.product(_inst, _inst)],
+          "total": [0, 1]}
+
+    def par(self, pred):
+        return ok(ir.parallel(["coin", "vend"], coin_box_py(pred), payer_py(pred)))
+
+    def rc(self, pred):
+        return ok(ir.promote(receipts_py(pred, total=True)))
+
+    def test_parallel_lists_exactly_the_admitted_post_states(self):
+        self.assertEqual(d4_mismatches(self.par(False), self.par(True), self.PAR), [])
+
+    def test_promote_lists_exactly_the_admitted_post_states(self):
+        self.assertEqual(d4_mismatches(self.rc(False), self.rc(True), self.RS), [])
+
+    def test_counterexample_a_side_without_the_frame_of_the_other_side(self):
+        no_keep = lambda e: C("Product", [f for f in e[1] if f.tag != "Keep"]) if e.tag == "Product" else e
+        self.assertNotEqual(d4_mismatches(mutate(self.par(False), no_keep), mutate(self.par(True), no_keep), self.PAR), [])
+
+    def test_counterexample_a_side_whose_post_states_keep_the_names_of_the_operand(self):
+        no_relabel = lambda e: e[1] if e.tag == "Relabel" else e
+        self.assertNotEqual(d4_mismatches(mutate(self.par(False), no_relabel), mutate(self.par(True), no_relabel), self.PAR), [])
+
+    def test_counterexample_a_put_whose_infinite_rendering_lets_the_other_instances_change(self):
+        loose = lambda e: C("Conj", [C("At", e[2], e[4], e[5]), e[6]]) if e.tag == "Put" else e
+        self.assertNotEqual(d4_mismatches(self.rc(False), mutate(self.rc(True), loose), self.RS), [])
+
+    def test_counterexample_a_promotion_without_the_frame_of_the_other_state_variables(self):
+        no_keep = lambda e: C("Product", [f for f in e[1] if f.tag != "Keep"]) if e.tag == "Product" else e
+        self.assertNotEqual(d4_mismatches(mutate(self.rc(False), no_keep), mutate(self.rc(True), no_keep), self.RS), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
