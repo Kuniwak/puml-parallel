@@ -23,7 +23,8 @@ datatype ('n, 'v) bound_event =
   | BTick                               (* ✓ *)
   | BSig 'n                             (* チャネルパラメータをもたない c *)
   | BVal 'n 'v                          (* c.v *)
-  | BInst 'v "('n, 'v) bound_event"     (* キー k のインスタンスの、局所の図のイベントを束縛したもの *)
+  | BInst 'v "('n, 'v) bound_event"     (* キー k のインスタンスの、局所の図のイベントを束縛したもの。
+                                           そのチャネルパラメータは、局所の図のイベントがチャネルパラメータ v をもつとき組 (k, v)、もたないとき k である *)
 
 (* 内部イベント：最も外側の構成子が BTau の束縛したイベントは、中身によらず内部イベントである。 *)
 fun internal :: "('n, 'v) bound_event \<Rightarrow> bool" where
