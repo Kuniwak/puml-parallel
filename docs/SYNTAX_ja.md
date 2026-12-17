@@ -8,8 +8,9 @@ PlantUML が受け付けない記述（例：状態名の中の `\"`）は CSDF 
 ## 文法規則
 
 ```abnf
-diagram       = "@startuml" [SP diagramName] LF [representationsLine] *(stateDecl / promoteDecl / channelsDecl / annotationLine) 1*(startEdgeDecl / localStartEdgeDecl) *(edgeDecl / endEdgeDecl / localEndEdgeDecl / syncNote / constrainNote / annotationLine) "@enduml" LF
+diagram       = "@startuml" [SP diagramName] LF [representationsLine] diagramBody "@enduml" LF
 diagramName   = 1*unicode_char
+diagramBody   = *(stateDecl / promoteDecl / channelsDecl / annotationLine) 1*(startEdgeDecl / localStartEdgeDecl) *(edgeDecl / endEdgeDecl / localEndEdgeDecl / syncNote / constrainNote / annotationLine)
 
 stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl / promoteDecl / edgeDecl / endEdgeDecl / localEndEdgeDecl / annotationLine) "}"] LF *stateVarDecl
 stateVarDecl  = stateID ":" [lang ":"] var ";" type LF
