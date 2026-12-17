@@ -203,6 +203,8 @@ lemma bind_binds: "b \<in> set (bind v keys inp e) \<Longrightarrow> binds v e b
 end
 ```
 
+モデルは、構成要素のほかに、emit が埋め込む内部表現の `version`・内部表現の同一性・表現の番号をもつ（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
+
 モデルは部品を与えるだけであり、部品の組み立てはドライバーが行う。
 ドライバーは、ラベル子が返す値を束縛していないイベントから、束縛したイベントを作る。
 これを束縛と呼ぶ。
