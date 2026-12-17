@@ -13,6 +13,7 @@ PlantUML にとっては行コメントなので、描画されない。
 | `CSDF-LANG`    | なし | 言語名を宣言する                           |
 | `CSDF-HINT-READS`  | 辺 | 辺が読む事前の状態変数を宣言する |
 | `CSDF-HINT-WRITES` | 辺 | 辺が書く事後の状態変数を宣言する |
+| `CSDF-LINT-DISABLE` | 辺 | CSDF ツールの lint の規則を止める |
 
 
 ## CSDF-LANG

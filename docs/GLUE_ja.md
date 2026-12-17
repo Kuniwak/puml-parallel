@@ -165,7 +165,8 @@ type EmitRequest = {
 
 #### 出力
 
-emit がエラーを返す入力は言語処理系によって違うので、この文書は定めない。
+emit は、`lang_index` が `model` の `langs` の添字の範囲外のとき、エラーを返す。
+emit がほかにエラーを返す入力は言語処理系によって違うので、この文書は定めない。
 
 もし成功したら、
 
@@ -282,9 +283,10 @@ type LintRequest = {
 lint が報告する内容は言語処理系によって違うので、この文書は定めない。
 
 ```typescript
-type Severity = "ERROR" // 実行すると確実に問題が発生する。
-              | "WARNING" // 問題が発生する可能性がある。
-              | "STYLE_PROBLEM" // コーディングスタイルだけの問題。
+type Severity = "ERROR" // 確実に誤りである。
+              | "WARN" // 書き手の意図とおそらく違う。
+              | "HINT" // 疑わしいが、意図どおりでありうる。
+              | "STYLE_PROBLEM" // 意味ではなく書き方だけの問題。
 
 type LintResponse = {
   "protocol": 4;
