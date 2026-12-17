@@ -286,6 +286,16 @@ lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> [] | Ok m \<Ri
           Opaque [Sub (Tuple (cp ''k_1'') (Opaque [Sub (rename ''_1'' amount_k)])), T '' ok'']])]"
   by eval
 
+(* The dictionary keeps its name through parallel composition, which renames the state variable that holds it: the
+   instance events, and the key enumerator keys_receipts of DEFS_ja.md, name the dictionary receipts, not the variable
+   receipts_1. *)
+lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> ([], []) | Ok m \<Rightarrow>
+         (case parallel [''report''] m outer_rx of Err e \<Rightarrow> ([], []) | Ok m' \<Rightarrow>
+           (map fst (st_vars (snd (hd (m_states m')))),
+            remdups (concat [(case e_event e of Inst d k x \<Rightarrow> [d] | _ \<Rightarrow> []). e \<leftarrow> m_edges m'])))) =
+  ([''receipts_1''], [''receipts''])"
+  by eval
+
 (* Counterexample: two promotions whose local diagrams give one channel different types are an error unless synced. *)
 definition rc2 :: model where
   "rc2 = rc\<lparr>m_states := m_states rc @ [(''shelf'', \<lparr>st_name = ''s'', st_parent = Some ''running'', st_vars = []\<rparr>)],
