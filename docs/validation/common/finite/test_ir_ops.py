@@ -310,6 +310,40 @@ class ConstrainTest(unittest.TestCase):
         guard = load_model(model_json(m)).m_promotes[0][1].p_constrains[0][1]
         self.assertEqual(guard, C("Opaque", [C("Text", "total < "), C("Sub", C("PreVar", "receipts", C("Some", "receipts")))]))
 
+    def keyed(self):
+        """receipts_in_two_states whose block in paused names its key j, with a constrain on accept that reads the key."""
+        m = self.receipts_in_two_states([])
+        (i, p), (j, q) = m.m_promotes
+        cs = [(C("CEvent", "accept"), glue.parse("j > 0", prm=["j"]))]
+        return replace(m, m_promotes=[(i, p), (j, replace(q, p_id_param="j", p_constrains=cs))])
+
+    def keyed_guards(self, m):
+        """The source, the key and the last conjunct of the guard of each edge promote gives m on the local event accept."""
+        return [(e.e_src, e.e_event[2], e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges
+                if e.e_event.tag == "Inst" and e.e_event[3] == C("EvName", "accept")]
+
+    def test_the_guard_of_a_constrain_reads_the_key_its_block_names_as_the_key_of_each_lifted_edge(self):
+        def held(k):
+            return C("Opaque", [C("Sub", C("ChanParam", k, C("None"))), C("Text", " > 0")])
+        self.assertEqual(self.keyed_guards(self.keyed()), [("running", "k", held("k")), ("paused", "j", held("j"))])
+
+    def test_the_glue_reads_the_key_in_the_guard_of_a_constrain(self):
+        m = self.keyed()
+        guard = load_model(model_json(m)).m_promotes[1][1].p_constrains[0][1]
+        self.assertEqual(guard, C("Opaque", [C("Sub", C("ChanParam", "j", C("Some", "j"))), C("Text", " > 0")]))
+
+    def test_counterexample_a_constrain_whose_key_is_not_renamed_reads_a_name_the_lifted_edge_does_not_bind(self):
+        kept = ir.dict_constrains
+        with mock.patch.object(ir, "dict_constrains", lambda ps, d: [("", f, g) for a, f, g in kept(ps, d)]):
+            got = self.keyed_guards(self.keyed())
+        self.assertEqual(got[0][:2], ("running", "k"))
+        self.assertEqual(got[0][2][1][0][1], C("ChanParam", "j", C("Some", "j")))
+
+    def test_a_receive_constrain_whose_argument_is_named_as_the_key_reads_the_received_value(self):
+        m = self.receipts_in_two_states([(C("CRecv", "arrive", "k"), glue.parse("k > 0", prm=["k"]))])
+        held = C("Opaque", [C("Sub", C("ChanParam", "v", C("None"))), C("Text", " > 0")])
+        self.assertEqual(self.guards(m, C("Recv", "arrive", "v")), [("running", held), ("paused", held)])
+
     def test_counterexample_a_constrain_on_an_event_without_a_value_matches_no_receive(self):
         m = self.receipts_in_two_states([(C("CEvent", "arrive"), glue.parse("cond"))])
         self.assertEqual(ir.promote(m), ir.err("a constrain matches no edge"))

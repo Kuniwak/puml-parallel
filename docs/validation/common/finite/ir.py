@@ -495,20 +495,20 @@ def lift_event(d, k, e):
     return C("Inst", d, k, localize_event(d, C("ChanParam", k, C("None")), e))
 
 
-def constrain_guard(loc, f, g, e):
+def constrain_guard(loc, kappa, f, g, e):
     if f.tag == "CRecv" and e.tag == "Recv":
-        return substs([(f[2], C("ChanParam", e[2], C("None")))], g) if f[1] == e[1] else None
+        return substs([(f[2], C("ChanParam", e[2], C("None")))] + kappa, g) if f[1] == e[1] else None
     if f.tag == "CSend" and e.tag == "Send":
-        return substs([(f[2], loc(e[2]))], g) if f[1] == e[1] else None
+        return substs([(f[2], loc(e[2]))] + kappa, g) if f[1] == e[1] else None
     if f.tag == "CLit":
         d, w = ev_name(e), ev_value(e)
         if d is not None and w is not None:
-            return C("Implies", C("Equal", loc(w), f[2]), g) if f[1] == d else None
+            return C("Implies", C("Equal", loc(w), f[2]), substs(kappa, g)) if f[1] == d else None
         return None
     if f.tag == "CEvent" and e.tag == "EvName":
-        return g if f[1] == e[1] else None
+        return substs(kappa, g) if f[1] == e[1] else None
     if f.tag == "CTau" and e.tag == "Tau":
-        return g
+        return substs(kappa, g)
     return None
 
 
@@ -516,7 +516,7 @@ def lift_one(j, p, cons, n, ev, g, pre, post, keeps):
     d, k = p.p_dict, p.p_id_param
     key = C("ChanParam", k, C("None"))
     loc = lambda v: localize(d, key, v)
-    cs = [c for f, c0 in cons for c in [constrain_guard(loc, f, c0, ev)] if c is not None]
+    cs = [c for a, f, c0 in cons for c in [constrain_guard(loc, [(a, key)], f, c0, ev)] if c is not None]
     return GenEdge(localize_event(d, key, ev), k, d,
                    Edge(C("Lifted", j, n), p.p_parent, p.p_parent, lift_event(d, k, ev),
                         conj([pre(key), loc(g)] + cs), post(key),
@@ -606,7 +606,7 @@ def dict_model(ps, d):
 
 
 def dict_constrains(ps, d):
-    return [c for i, p in ps if p.p_dict == d for c in p.p_constrains]
+    return [(p.p_id_param, f, g) for i, p in ps if p.p_dict == d for f, g in p.p_constrains]
 
 
 def dict_key_ty(ps, d):
@@ -692,8 +692,8 @@ def promote_core(sts, chs, ps, syncs):
     if e is not None:
         return err(e)
     chans = [(c, t) for d in dicts for c, t in dict_channels(ps, d) if not synced_by(d, c)] + [sync_channel(ps, s) for s in syncs]
-    if any(not any(constrain_guard(lambda v: v, f, g, ev) is not None for ev in local_events(dict_model(ps, d)))
-           for d in dicts for f, g in dict_constrains(ps, d)):
+    if any(not any(constrain_guard(lambda v: v, [], f, g, ev) is not None for ev in local_events(dict_model(ps, d)))
+           for d in dicts for a, f, g in dict_constrains(ps, d)):
         return err("a constrain matches no edge")
     if any(c == c2 and t != t2 for c, t in chans for c2, t2 in chans):
         return err("channel type clash between promotions")

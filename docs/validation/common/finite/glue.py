@@ -440,7 +440,8 @@ def _promotes(j, states):
     return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], C("TyName", p["id_type"][0]), C("TyName", p["item_type"][0]),
                         None if p["model"] is None else _local(p["model"]),
                         [(form(c), parse(c["guard"][0], pre=common(p["dict"]),
-                                         prm=c["arg"][:1] if c["form"] in ("RECV", "SEND") else [])) for c in p["constrains"]]))
+                                         prm=(c["arg"][:1] if c["form"] in ("RECV", "SEND") else []) + p["id_param"][:1]))
+                         for c in p["constrains"]]))
             for i, p in j.items()]
 
 
