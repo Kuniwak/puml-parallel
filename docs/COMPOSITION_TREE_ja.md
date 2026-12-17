@@ -6,10 +6,10 @@
 ```json
 {
   "op": "HIDE",
-  "events": [{"type": "CHANNEL", "name": "a"}, {"type": "EVENT", "name": "b"}],
+  "events": ["a", "b"],
   "proc": {
     "op": "INTERFACE_PARALLEL",
-    "sync": [{"type": "CHANNEL", "name": "a"}],
+    "sync": ["a"],
     "procs": [
       {"op": "REFER", "path": "path/to/A.puml"},
       {"op": "REFER", "path": "path/to/B.puml"}
@@ -24,8 +24,7 @@
 ```typescript
 type Proc = Refer | Hide | InterfaceParallel;
 
-type EventSetElem = {"type": "EVENT"; "name": EventID} // チャネルパラメータをもたないイベント e
-                  | {"type": "CHANNEL"; "name": ChannelID}; // チャネル c のすべてのイベント {|c|}
+type EventSetElem = EventID | ChannelID; // チャネルパラメータをもたないイベント e、またはチャネル c のすべてのイベント {|c|}
 
 type Refer = {
   "op": "REFER";
@@ -57,9 +56,9 @@ CSDF ツールは、パスが空の `REFER` をエラーにする。
 プロセスが3つ以上なら、同じ同期集合で左から順に畳み込む。
 
 `events` と `sync` の名前は、子のプロセスのイベントとチャネルに照合する（Promotion の局所の図のイベントは大局の図ではチャネルである）。
+名前がイベントとチャネルのどちらを指すかは、名前で決まる（並行合成は、1つの名前がイベントとチャネルの両方を指すことをエラーにする）。
 どの子のプロセスにも現れない名前は、`HIDE` と `INTERFACE_PARALLEL` が施す関数 `hide` と `parallels` がエラーにする（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
-種類の食い違う名前（`EVENT` と書いた名前がチャネルであるなど）は、合成木がエラーにする。
-関数は名前だけを受け、種類を書くのは合成木だけだからである。
+したがって、合成木は、同じ名前を与えたコマンドのパイプライン（csdfhide の `-events`、csdfparallel の `-sync`）と同じ入力を受け付け、同じ値になる。
 
 合成木の式は、CSDF ツールのモデルの内部表現の上で評価され、新たな内部表現を作る。
 glue はこれを emit する（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) を参照）。
