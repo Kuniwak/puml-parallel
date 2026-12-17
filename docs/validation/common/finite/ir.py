@@ -401,12 +401,23 @@ def merge_channels(cs, ds):
     return cs + [(d, t) for d, t in ds if d not in names]
 
 
+def plain_names(m):
+    return [e.e_event[1] for e in m.m_edges if e.e_event.tag == "EvName"]
+
+
+def names_clash(L, R):
+    return (any(n in [c for c, _ in R.m_channels] for n in plain_names(L))
+            or any(n in [c for c, _ in L.m_channels] for n in plain_names(R)))
+
+
 def parallel(S, L, R):
     sts = [(pair_id(a[0], b[0]), pair_state(a[1], b[1])) for a in L.m_states for b in R.m_states]
     if L.m_promotes or R.m_promotes:
         return err("Promotion before parallel composition")
     if not channels_agree(L.m_channels, R.m_channels):
         return err("channel type mismatch")
+    if names_clash(L, R):
+        return err("an event and a channel share a name")
     if any(synced(S, a) and synced(S, b) and ev_name(a.e_event) == ev_name(b.e_event) and unify(a.e_event, b.e_event) is None
            for a in L.m_edges for b in R.m_edges):
         return err("an event and a channel share a name")

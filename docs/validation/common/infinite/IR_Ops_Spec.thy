@@ -223,11 +223,22 @@ definition channels_agree :: "(chan_name \<times> ty) list \<Rightarrow> (chan_n
 definition merge_channels :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list" where
   "merge_channels cs ds = cs @ filter (\<lambda>(d, _). d \<notin> fst ` set cs) ds"
 
+(* 図の辺のイベントのうち、チャネルパラメータをもたないイベントの名前。 *)
+definition plain_names :: "model \<Rightarrow> chan_name list" where
+  "plain_names m = concat [(case e_event e of EvName n \<Rightarrow> [n] | _ \<Rightarrow> []). e \<leftarrow> m_edges m]"
+
+(* 一方の図のチャネルパラメータをもたないイベントと、他方の図のチャネルとが、名前を共有するとき真。
+   同期するか否かによらない。合成した図で、1つの名前がイベントとチャネルの両方を指すからである。 *)
+definition names_clash :: "model \<Rightarrow> model \<Rightarrow> bool" where
+  "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (plain_names L). n \<in> fst ` set (m_channels R)) \<or>
+                         (\<exists>n \<in> set (plain_names R). n \<in> fst ` set (m_channels L))"
+
 definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \<Rightarrow> model result" where
   "parallel S L R = (
      let sts = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R] in
      if m_promotes L \<noteq> [] \<or> m_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
      else if \<not> channels_agree (m_channels L) (m_channels R) then Err ''channel type mismatch''
+     else if names_clash L R then Err ''an event and a channel share a name''
      else if (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and>
                 ev_name (e_event a) = ev_name (e_event b) \<and> unify (e_event a) (e_event b) = None)
        then Err ''an event and a channel share a name''

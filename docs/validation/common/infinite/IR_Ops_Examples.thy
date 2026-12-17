@@ -136,6 +136,13 @@ lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (EvName ''c'') = None"
       "parallel [''coin''] cb cu \<noteq> Err ''an event and a channel share a name''"
   by eval+
 
+(* Counterexample: an event in one operand and a channel of the same name in the other are an error unsynced too:
+   the composition would have the name both as an event and as a channel. *)
+lemma "parallel [] cb ev_coin = Err ''an event and a channel share a name''"
+      "parallel [] ev_coin cb = Err ''an event and a channel share a name''"
+      "parallel [] cb cu \<noteq> Err ''an event and a channel share a name''"
+  by eval+
+
 (* Counterexample: joining two IDs by __ is not injective; (a__b, c) and (a, b__c) both gave a__b__c. pair_id keeps them apart. *)
 lemma "''a__b'' @ ''__'' @ ''c'' = ''a'' @ ''__'' @ ''b__c''"
   by simp

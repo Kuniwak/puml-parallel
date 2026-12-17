@@ -229,6 +229,26 @@ class VarsOrderTest(unittest.TestCase):
         as_object = {v: [glue.ty_isabelle(t)] for v, t in dict(self.PRODUCT.m_states)["T__M"].st_vars}
         self.assertEqual(list(json.loads(json.dumps(as_object, sort_keys=True))), ["m_2", "n_1", "t_1"])
 
+class NameClashTest(unittest.TestCase):
+    """An event without a value in one operand and a channel of the same name in the other are an error, whether or
+    not the composition syncs them: the composition would have the name both as an event and as a channel."""
+
+    def ticker(self):
+        """A diagram whose one edge is the event coin without a value."""
+        m = meter_py()
+        return replace(m, m_channels=[], m_edges=[replace(e, e_event=C("EvName", "coin")) for e in m.m_edges])
+
+    def test_an_event_and_a_channel_of_one_name_are_an_error_unsynced(self):
+        for left, right in ((tally_py(), self.ticker()), (self.ticker(), tally_py())):
+            with self.subTest(left=left.m_states[0][0]):
+                self.assertEqual(ir.parallel([], left, right), ir.err("an event and a channel share a name"))
+
+    def test_an_event_and_a_channel_of_one_name_are_an_error_synced(self):
+        self.assertEqual(ir.parallel(["coin"], tally_py(), self.ticker()), ir.err("an event and a channel share a name"))
+
+    def test_counterexample_two_events_of_one_name_unsynced_compose(self):
+        self.assertEqual(ir.parallel([], self.ticker(), self.ticker()).tag, "Ok")
+
 class ConstrainTest(unittest.TestCase):
     """A constrain belongs to the dictionary: written on one block, it holds on the dictionary's edges of every block."""
 
