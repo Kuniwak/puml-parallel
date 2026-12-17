@@ -201,6 +201,7 @@ csdfiremit は、引数 `-lang-index` の番号の表現の言語グルーを起
 
 csdfiremit は、内部表現を読む。
 引数 `-lang-index` は表現の番号であり、番号は `langs` の添字（0 始まり）である。
+csdfiremit は、`-lang-index` の番号を emit のリクエストの `lang_index` にし、内部表現を `model` にする。
 引数 `-defs` を与えたとき、csdfiremit はそのパスを emit のリクエストの `defs` にする。
 csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_dir` にする。
 
@@ -213,7 +214,9 @@ csdfiremit は、次のときエラーを返す。
 2. 言語グルーが起動できないか、emit をサポートしない。
 3. emit がエラーを返す。
 4. `-out-dir` が与えられない。
+5. `-lang-index` の番号が `langs` の添字の範囲外である。
 
 条件1は、emit が合成し終わった内部表現からモデルを生成し、言語グルーが合成の処理をもたないからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
 条件4は、利用者が与えないディレクトリに emit がファイルを書かないためである。
+条件5は、csdfiremit が、起動する言語グルーを `-lang-index` の番号の表現の言語で決めるからである。
 それ以外のとき、csdfiremit は、emit のレスポンスの `files` を1行に1つ標準出力に書く。
