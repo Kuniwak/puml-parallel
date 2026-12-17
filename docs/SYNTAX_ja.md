@@ -8,10 +8,10 @@ PlantUML が受け付けない記述（例：状態名の中の `\"`）は CSDF 
 ## 文法規則
 
 ```abnf
-diagram       = "@startuml" [SP diagramName] LF [representationsLine] *(stateDecl / promoteDecl / channelsDecl) startEdgeDecl *(edgeDecl / endEdgeDecl / syncNote / constrainNote) "@enduml" LF
+diagram       = "@startuml" [SP diagramName] LF [representationsLine] *(stateDecl / promoteDecl / channelsDecl / annotationLine) 1*(startEdgeDecl / localStartEdgeDecl) *(edgeDecl / endEdgeDecl / localEndEdgeDecl / syncNote / constrainNote / annotationLine) "@enduml" LF
 diagramName   = 1*unicode_char
 
-stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl / promoteDecl / edgeDecl / endEdgeDecl) "}"] LF *stateVarDecl
+stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl / promoteDecl / edgeDecl / endEdgeDecl / localEndEdgeDecl / annotationLine) "}"] LF *stateVarDecl
 stateVarDecl  = stateID ":" [lang ":"] var ";" type LF
 stateName     = DQUOTE 1*(unicode_char_except_dquote_and_backslash / "\\") DQUOTE
 
@@ -28,11 +28,14 @@ constrainNote = "note" SP ("left" / "right" / "top" / "bottom") SP "of" SP state
 constrainDecl = "constrain" SP [lang ":"] event ";" guard
 
 representationsLine = "'" SP "CSDF-LANG" 2*(SP name) LF
+annotationLine = "'" SP "CSDF-" name *unicode_char LF ; 名前と引数は ANNOTATION_ja.md で定める
 
 startEdgeDecl = "[*]" SP "-->" SP stateID [":" [lang ":"] post] LF
 edgeDecl      = stateID SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
 lang          = name
 endEdgeDecl   = stateID SP "-->" SP "[*]" LF
+localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
+localEndEdgeDecl   = stateID SP "-->" SP "[*]" ":" [lang ":"] event [";" guard] LF
 
 event         = "tau" / name / channel ("." / "?" / "!") opaque ; tau は内部イベント。name と channel に tau は使えない
 opaque        = 1*unicode_char_except_semicolon_and_separator ; 値は省略できない
@@ -49,7 +52,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 `CSDF-LANG` を宣言した図では、1つの辺を表現ごとに1本ずつ、ラベルの先頭に表現の名前を付けて書く。
 同じ辺の表現は、宣言した表現の順に連続して書く。
 連続した宣言は、遷移元と遷移先が同じで、表現の名前が宣言の順に並んでいなければならない。
-欠落や順序の誤り、遷移元・遷移先の不一致は構文エラーである。
+順序の誤りと遷移元・遷移先の不一致は構文エラーである。
 開始の辺、状態変数の宣言、promote の引数の宣言、`channel`・`sync`・`constrain` の宣言も同様である。
 宣言のない図では表現の名前を書けない。
 同じ状態変数の宣言の表現どうしで、状態変数の名前が食い違うのは構文エラーである（表現ごとに異なるのは型だけである）。
@@ -64,18 +67,26 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 `~` は PlantUML と同じに扱う。
 
 終端の辺 `s --> [*]` は ✓ の辺であり、ラベルをもたない。
-局所の図でない図では、終端の辺が出る状態からほかの辺は出ない。
-したがって ✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
+イベントとガードをもつ開始の辺（`localStartEdgeDecl`）と終端の辺（`localEndEdgeDecl`）は、局所の図のインスタンスを作る辺と消す辺である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）。
+アノテーションの行（`annotationLine`）の名前と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
+
+
+## 意味解析
+
+意味解析は、構文として正しい図が次の条件を満たすかを検査する。
+
+1. 局所の図でない図では、終端の辺が出る状態からほかの辺は出ない。
+2. `CSDF-LANG` を宣言した図では、各辺・開始の辺・状態変数の宣言・promote の引数の宣言・`channel`・`sync`・`constrain` の宣言が、宣言したすべての表現の定義をもつ。
+3. 局所の図の開始の辺と終端の辺はイベントをもち、局所の図でない図の開始の辺と終端の辺はイベントをもたない。
+4. 局所の図でない図は、開始の辺をちょうど1本もつ。
+
+局所の図とは `<<promote>>` の複合状態の本体の図であり、本体を `!include` で書いたか展開して直接書いたかによらない。
+条件1により、✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
 ほかのイベントと並べて終了を選ばせたいときは、`tau` の辺で終了だけの状態に移る（例：`idle --> idle_term : tau` と `idle_term --> [*]`）。
 
-開始の辺と終端の辺は、イベントとガードをもつ次の形でも書ける（どの図でどちらの形を許すかは [`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion) で定める）：
-
-```abnf
-localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
-localEndEdgeDecl   = stateID SP "-->" SP "[*]" ":" [lang ":"] event [";" guard] LF
-```
-
-アノテーション（`' CSDF-<名前>` で始まる行）は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
+`csdflint` は、条件を満たさない箇所を報告する。
+意味解析を要するコマンド（内部表現を作るコマンド）は、条件を満たさない図をエラーにする。
+`csdfparse` は意味解析をしない。
 
 
 ## データ構造
