@@ -6,64 +6,53 @@ theory IR_Ops_Spec imports IR_Spec begin
 
 section \<open>IST の書き換え\<close>
 
+(* IST の識別子（チャネルパラメータと事前・事後の状態変数）のそれぞれを、f が返す IST に置き換える。 *)
+fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" and map_ident_part :: "(ist \<Rightarrow> ist) \<Rightarrow> part \<Rightarrow> part" where
+  "map_ident f (Opaque ps) = Opaque (map (map_ident_part f) ps)"
+| "map_ident f (Conj gs) = Conj (map (map_ident f) gs)"
+| "map_ident f (ChanParam n t) = f (ChanParam n t)"
+| "map_ident f (PreVar n t) = f (PreVar n t)"
+| "map_ident f (PostVar n t) = f (PostVar n t)"
+| "map_ident f (Member e m) = Member (map_ident f e) m"
+| "map_ident f (Subscript e i) = Subscript (map_ident f e) (map_ident f i)"
+| "map_ident f (Fst e) = Fst (map_ident f e)"
+| "map_ident f (Snd e) = Snd (map_ident f e)"
+| "map_ident f (Tuple a b) = Tuple (map_ident f a) (map_ident f b)"
+| "map_ident f (At d k s) = At (map_ident f d) (map_ident f k) s"
+| "map_ident f (Equal a b) = Equal (map_ident f a) (map_ident f b)"
+| "map_ident f (Implies a b) = Implies (map_ident f a) (map_ident f b)"
+| "map_ident f (Absent d k) = Absent (map_ident f d) (map_ident f k)"
+| "map_ident f (Others d d0 k) = Others (map_ident f d) (map_ident f d0) (map_ident f k)"
+| "map_ident_part f (Text s) = Text s"
+| "map_ident_part f (Sub e) = Sub (map_ident f e)"
+
+(* イベントの中の式を ex で、受信する識別子とキーの識別子を bd で置き換える。辞書の名前は変えない。 *)
+fun map_event :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<Rightarrow> string) \<Rightarrow> event \<Rightarrow> event" where
+  "map_event ex bd (Tau (Some e)) = Tau (Some (map_event ex bd e))"
+| "map_event ex bd (Chan c l) = Chan c (ex l)"
+| "map_event ex bd (Recv c x) = Recv c (bd x)"
+| "map_event ex bd (Send c v) = Send c (ex v)"
+| "map_event ex bd (Inst d k e) = Inst d (bd k) (map_event ex bd e)"
+| "map_event ex bd e = e"
+
 (* 状態変数の名前と表記に接尾辞を付ける。チャネルパラメータは変えない。 *)
-fun rename :: "string \<Rightarrow> ist \<Rightarrow> ist" and rename_part :: "string \<Rightarrow> part \<Rightarrow> part" where
-  "rename x (Opaque ps) = Opaque (map (rename_part x) ps)"
-| "rename x (Conj gs) = Conj (map (rename x) gs)"
-| "rename x (ChanParam n t) = ChanParam n t"
-| "rename x (PreVar n t) = PreVar (n @ x) (t @ x)"
-| "rename x (PostVar n t) = PostVar (n @ x) (t @ x)"
-| "rename x (Member e m) = Member (rename x e) m"
-| "rename x (Subscript e i) = Subscript (rename x e) (rename x i)"
-| "rename x (Fst e) = Fst (rename x e)"
-| "rename x (Snd e) = Snd (rename x e)"
-| "rename x (Tuple a b) = Tuple (rename x a) (rename x b)"
-| "rename x (At d k s) = At (rename x d) (rename x k) s"
-| "rename x (Equal a b) = Equal (rename x a) (rename x b)"
-| "rename x (Implies a b) = Implies (rename x a) (rename x b)"
-| "rename x (Absent d k) = Absent (rename x d) (rename x k)"
-| "rename x (Others d d0 k) = Others (rename x d) (rename x d0) (rename x k)"
-| "rename_part x (Text s) = Text s"
-| "rename_part x (Sub e) = Sub (rename x e)"
+definition rename :: "string \<Rightarrow> ist \<Rightarrow> ist" where
+  "rename x = map_ident (\<lambda>i. case i of PreVar n t \<Rightarrow> PreVar (n @ x) (t @ x) | PostVar n t \<Rightarrow> PostVar (n @ x) (t @ x) | _ \<Rightarrow> i)"
 
 (* チャネルパラメータを、σ がその名前に与える IST に同時に置き換える。 *)
-fun substs :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" and substs_part :: "(string \<times> ist) list \<Rightarrow> part \<Rightarrow> part" where
-  "substs \<sigma> (Opaque ps) = Opaque (map (substs_part \<sigma>) ps)"
-| "substs \<sigma> (Conj gs) = Conj (map (substs \<sigma>) gs)"
-| "substs \<sigma> (ChanParam m u) = (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> ChanParam m u)"
-| "substs \<sigma> (PreVar m u) = PreVar m u"
-| "substs \<sigma> (PostVar m u) = PostVar m u"
-| "substs \<sigma> (Member e m) = Member (substs \<sigma> e) m"
-| "substs \<sigma> (Subscript e i) = Subscript (substs \<sigma> e) (substs \<sigma> i)"
-| "substs \<sigma> (Fst e) = Fst (substs \<sigma> e)"
-| "substs \<sigma> (Snd e) = Snd (substs \<sigma> e)"
-| "substs \<sigma> (Tuple a b) = Tuple (substs \<sigma> a) (substs \<sigma> b)"
-| "substs \<sigma> (At d k s) = At (substs \<sigma> d) (substs \<sigma> k) s"
-| "substs \<sigma> (Equal a b) = Equal (substs \<sigma> a) (substs \<sigma> b)"
-| "substs \<sigma> (Implies a b) = Implies (substs \<sigma> a) (substs \<sigma> b)"
-| "substs \<sigma> (Absent d k) = Absent (substs \<sigma> d) (substs \<sigma> k)"
-| "substs \<sigma> (Others d d0 k) = Others (substs \<sigma> d) (substs \<sigma> d0) (substs \<sigma> k)"
-| "substs_part \<sigma> (Text s) = Text s"
-| "substs_part \<sigma> (Sub e) = Sub (substs \<sigma> e)"
+definition substs :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" where
+  "substs \<sigma> = map_ident (\<lambda>i. case i of ChanParam m u \<Rightarrow> (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i)"
 
 (* 置き換え σ の後に置き換え τ を施す置き換え。 *)
 definition then_substs :: "(string \<times> ist) list \<Rightarrow> (string \<times> ist) list \<Rightarrow> (string \<times> ist) list" where
   "then_substs \<sigma> \<tau> = map (\<lambda>(n, t). (n, substs \<tau> t)) \<sigma> @ \<tau>"
 
 (* イベントの中の式のチャネルパラメータを置き換える。受信する識別子は変えない。 *)
-fun substs_event :: "(string \<times> ist) list \<Rightarrow> event \<Rightarrow> event" where
-  "substs_event \<sigma> (Tau (Some e)) = Tau (Some (substs_event \<sigma> e))"
-| "substs_event \<sigma> (Chan c l) = Chan c (substs \<sigma> l)"
-| "substs_event \<sigma> (Send c v) = Send c (substs \<sigma> v)"
-| "substs_event \<sigma> (Inst d k e) = Inst d k (substs_event \<sigma> e)"
-| "substs_event \<sigma> e = e"
+definition substs_event :: "(string \<times> ist) list \<Rightarrow> event \<Rightarrow> event" where
+  "substs_event \<sigma> = map_event (substs \<sigma>) id"
 
-fun rename_event :: "string \<Rightarrow> event \<Rightarrow> event" where
-  "rename_event x (Tau (Some e)) = Tau (Some (rename_event x e))"
-| "rename_event x (Chan c l) = Chan c (rename x l)"
-| "rename_event x (Send c v) = Send c (rename x v)"
-| "rename_event x (Inst d k e) = Inst d k (rename_event x e)"
-| "rename_event x e = e"
+definition rename_event :: "string \<Rightarrow> event \<Rightarrow> event" where
+  "rename_event x = map_event (rename x) id"
 
 (* 事後の状態変数 v が事前の値と等しい、という条件。 *)
 definition unchanged :: "var_name \<Rightarrow> ist" where
@@ -224,32 +213,13 @@ definition hide :: "chan_name list \<Rightarrow> model \<Rightarrow> model resul
 section \<open>Promotion\<close>
 
 (* 局所の状態変数を、辞書 d のキー k のインスタンスの状態変数に置き換える。 *)
-fun localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist" and localize_part :: "var_name \<Rightarrow> ist \<Rightarrow> part \<Rightarrow> part" where
-  "localize d k (Opaque ps) = Opaque (map (localize_part d k) ps)"
-| "localize d k (Conj gs) = Conj (map (localize d k) gs)"
-| "localize d k (ChanParam n t) = ChanParam n t"
-| "localize d k (PreVar n t) = Member (Snd (Subscript (PreVar d d) k)) n"
-| "localize d k (PostVar n t) = Member (Snd (Subscript (PostVar d d) k)) n"
-| "localize d k (Member e m) = Member (localize d k e) m"
-| "localize d k (Subscript e i) = Subscript (localize d k e) (localize d k i)"
-| "localize d k (Fst e) = Fst (localize d k e)"
-| "localize d k (Snd e) = Snd (localize d k e)"
-| "localize d k (Tuple a b) = Tuple (localize d k a) (localize d k b)"
-| "localize d k (At e i s) = At (localize d k e) (localize d k i) s"
-| "localize d k (Equal a b) = Equal (localize d k a) (localize d k b)"
-| "localize d k (Implies a b) = Implies (localize d k a) (localize d k b)"
-| "localize d k (Absent e i) = Absent (localize d k e) (localize d k i)"
-| "localize d k (Others e e0 i) = Others (localize d k e) (localize d k e0) (localize d k i)"
-| "localize_part d k (Text s) = Text s"
-| "localize_part d k (Sub e) = Sub (localize d k e)"
+definition localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist" where
+  "localize d k = map_ident (\<lambda>i. case i of PreVar n t \<Rightarrow> Member (Snd (Subscript (PreVar d d) k)) n
+                                         | PostVar n t \<Rightarrow> Member (Snd (Subscript (PostVar d d) k)) n | _ \<Rightarrow> i)"
 
 (* 局所の図のイベントの式を、辞書 d のキー k のインスタンスの式にする。 *)
-fun localize_event :: "var_name \<Rightarrow> ist \<Rightarrow> event \<Rightarrow> event" where
-  "localize_event d k (Tau (Some e)) = Tau (Some (localize_event d k e))"
-| "localize_event d k (Chan c l) = Chan c (localize d k l)"
-| "localize_event d k (Send c v) = Send c (localize d k v)"
-| "localize_event d k (Inst d' k' e) = Inst d' k' (localize_event d k e)"
-| "localize_event d k e = e"
+definition localize_event :: "var_name \<Rightarrow> ist \<Rightarrow> event \<Rightarrow> event" where
+  "localize_event d k = map_event (localize d k) id"
 
 (* 局所の図のイベントを、辞書 d のキーの識別子 k のインスタンスのイベントにする。
    局所の tau と局所で隠蔽したイベントは内部イベントのままであり、インスタンスのイベントを元のイベントにもつ。
