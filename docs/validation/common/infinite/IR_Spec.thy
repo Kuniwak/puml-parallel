@@ -109,6 +109,7 @@ and promote = Promote
   (p_dict: dict_name)
   (p_id_param: string)
   (p_id_type: ty)
+  (p_item_type: ty)
   (p_model: "local_model option")
   (p_constrains: "(constrain_form \<times> ist) list")
 

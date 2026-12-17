@@ -267,7 +267,7 @@ def _form_json(f):
 
 def _promotes_json(ps):
     return {i: {"parent": p.p_parent, "dict": p.p_dict, "id_param": [p.p_id_param], "id_type": [ty_isabelle(p.p_id_type)],
-                "item_type": [p.item_type], "model": None if p.p_model is None else local_json(p.p_model),
+                "item_type": [ty_isabelle(p.p_item_type)], "model": None if p.p_model is None else local_json(p.p_model),
                 "constrains": [{"form": form, "name": c, "arg": [arg], "guard": [render_isabelle(g)]}
                                for (form, c, arg), g in [(_form_json(f), g) for f, g in p.p_constrains]]}
             for i, p in ps}
@@ -358,11 +358,10 @@ def _promotes(j, states):
         f = {"RECV": "CRecv", "SEND": "CSend", "CHAN": "CLit"}[c["form"]]
         return C(f, c["name"], c["arg"][0] if f != "CLit" else parse(c["arg"][0]))
 
-    return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], C("TyName", p["id_type"][0]),
+    return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], C("TyName", p["id_type"][0]), C("TyName", p["item_type"][0]),
                         None if p["model"] is None else _local(p["model"]),
                         [(form(c), parse(c["guard"][0], pre=_vars(states, p["parent"]),
-                                         prm=[c["arg"][0]] if c["form"] != "CHAN" else [])) for c in p["constrains"]],
-                        p["item_type"][0])) for i, p in j.items()]
+                                         prm=[c["arg"][0]] if c["form"] != "CHAN" else [])) for c in p["constrains"]])) for i, p in j.items()]
 
 
 def _syncs(j):

@@ -81,8 +81,8 @@ def receipts():
     return model([("running", State("Running", None, [("receipts", nat("(ReceiptId, Receipt) map"))])),
                   ("runningReceipts", State("receipts", "running", []))], [],
                  start("running", ex("receipts' = Map.empty", post=["receipts"])), [], [],
-                 [("runningReceipts", Promote("running", "receipts", "k", rid, local,
-                                              [(C("CRecv", "arrive", "q"), ex("q mod 10 = 0", prm=["q"]))], "Receipt"))])
+                 [("runningReceipts", Promote("running", "receipts", "k", rid, nat("Receipt"), local,
+                                              [(C("CRecv", "arrive", "q"), ex("q mod 10 = 0", prm=["q"]))]))])
 
 
 def shelves():
@@ -97,11 +97,11 @@ def shelves():
                                       ex("boxes' = Map.empty", post=["boxes"]))],
                   [], [LocalEndEdge(dn(shelf_sc, "open", "retire", "[*]"), "open", C("EvName", "retire"),
                                     ex("boxes = Map.empty", pre=["boxes"]))],
-                  [("openBoxes", Promote("open", "boxes", "b", bid, box, [], "Box"))], [])
+                  [("openBoxes", Promote("open", "boxes", "b", bid, nat("Box"), box, []))], [])
     return model([("running", State("Running", None, [("shelves", nat("(ShelfId, Shelf) map"))])),
                   ("runningShelves", State("shelves", "running", []))], [],
                  start("running", ex("shelves' = Map.empty", post=["shelves"])), [], [],
-                 [("runningShelves", Promote("running", "shelves", "s", sid, shelf, [], "Shelf"))])
+                 [("runningShelves", Promote("running", "shelves", "s", sid, nat("Shelf"), shelf, []))])
 
 
 # The operation of each example of ../../: (directory, operation, Isabelle call, its arguments for JSON, operands).
@@ -192,7 +192,7 @@ def receipts_py(pred=False, total=False):
     init = _post(pred, '[{"rs": fdict()' + (', "total": 0' if total else "") + '}]',
                  "rs' == fdict()" + (" and total' == 0" if total else ""), post=["rs", "total"])
     return model([("G", State("G", None, vs)), ("Grs", State("rs", "G", []))], [], start("G", init), [], [],
-                 [("Grs", Promote("G", "rs", "k", nat("Key"), local, []))])
+                 [("Grs", Promote("G", "rs", "k", nat("Key"), nat("Item"), local, []))])
 
 
 def listener_py(pred=False):
@@ -210,7 +210,7 @@ def auditor_py(pred=False):
                                   _post(pred, '[{"w": u}]', "w' == u", post=["w"], prm=["u"]))], [], [], [], [])
     return model([("H", State("H", None, [("qs", nat("dict"))])), ("Hqs", State("qs", "H", []))], [],
                  start("H", _post(pred, '[{"qs": fdict()}]', "qs' == fdict()", post=["qs"])), [], [],
-                 [("Hqs", Promote("H", "qs", "j", nat("Key"), local, []))])
+                 [("Hqs", Promote("H", "qs", "j", nat("Key"), nat("Seen"), local, []))])
 
 
 if __name__ == "__main__":

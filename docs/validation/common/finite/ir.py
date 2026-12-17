@@ -100,14 +100,14 @@ class Local:
 
 @dataclass(frozen=True)
 class Promote:
-    """The datatype promote; Isabelle writes it by position. item_type is the JSON's, and Isabelle has none."""
+    """The datatype promote; Isabelle writes it by position."""
     p_parent: str
     p_dict: str
     p_id_param: str
     p_id_type: C
+    p_item_type: C
     p_model: Local = field(default=None, metadata={"option": True})
     p_constrains: list = field(default_factory=list)
-    item_type: str = field(default="", metadata={"isabelle": False})
 
 
 @dataclass(frozen=True)

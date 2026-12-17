@@ -175,7 +175,7 @@ definition rc_local :: local_model where
      [] []"
 
 definition rc_promote :: promote where
-  "rc_promote = Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'') (Some rc_local) []"
+  "rc_promote = Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''Receipt'') (Some rc_local) []"
 
 definition rc :: model where
   "rc = \<lparr>m_states = [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
@@ -192,7 +192,7 @@ definition ping :: edge where
      e_reads = Some [], e_writes = Some []\<rparr>"
 
 definition rc_with :: "edge list \<Rightarrow> (constrain_form \<times> ist) list \<Rightarrow> model" where
-  "rc_with es cs = rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'')
+  "rc_with es cs = rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''Receipt'')
      (Some (Local (l_states rc_local) (l_channels rc_local @ [(''report'', nat_ty)]) (l_starts rc_local) (l_edges rc_local @ es) (l_ends rc_local) [] []))
      cs)]\<rparr>"
 
@@ -261,7 +261,7 @@ lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> [] | Ok m \<Ri
 (* Counterexample: two promotions whose local diagrams give one channel different types are an error unless synced. *)
 definition rc2 :: model where
   "rc2 = rc\<lparr>m_states := m_states rc @ [(''shelf'', \<lparr>st_name = ''s'', st_parent = Some ''running'', st_vars = []\<rparr>)],
-           m_promotes := m_promotes rc @ [(''shelf'', Promote ''running'' ''shelves'' ''j'' (TyName ''ShelfId'') (Some rc_local) [])]\<rparr>"
+           m_promotes := m_promotes rc @ [(''shelf'', Promote ''running'' ''shelves'' ''j'' (TyName ''ShelfId'') (TyName ''Shelf'') (Some rc_local) [])]\<rparr>"
 lemma "promote rc2 = Err ''channel type clash between promotions''"
   by eval
 
@@ -298,7 +298,7 @@ lemma "(case promote (rc2s [(c, [(''receipts'', ''v''), (''shelves'', ''j'')]). 
    dictionaries or a promote names its key as a local receive does. *)
 lemma "promote (rc2s [(c, [(''receipts'', ''k''), (''shelves'', ''k'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
        = Err ''an event binds one identifier twice''"
-      "promote (rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''v'' (TyName ''ReceiptId'') (Some rc_local) [])]\<rparr>)
+      "promote (rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''v'' (TyName ''ReceiptId'') (TyName ''Receipt'') (Some rc_local) [])]\<rparr>)
        = Err ''an event binds one identifier twice''"
   by eval+
 
@@ -317,8 +317,8 @@ definition nest_local :: "sync list \<Rightarrow> local_model" where
       (''shelfR'', \<lparr>st_name = ''receipts'', st_parent = Some ''shelf'', st_vars = []\<rparr>),
       (''shelfS'', \<lparr>st_name = ''shelves'', st_parent = Some ''shelf'', st_vars = []\<rparr>)]
      [] [] [] []
-     [(''shelfR'', Promote ''shelf'' ''receipts'' ''k'' (TyName ''ReceiptId'') (Some rc_local) []),
-      (''shelfS'', Promote ''shelf'' ''shelves'' ''j'' (TyName ''ShelfId'') (Some rc_local) [])]
+     [(''shelfR'', Promote ''shelf'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''Receipt'') (Some rc_local) []),
+      (''shelfS'', Promote ''shelf'' ''shelves'' ''j'' (TyName ''ShelfId'') (TyName ''Shelf'') (Some rc_local) [])]
      sy"
 
 (* Counterexample: a local diagram's syncs are not dropped; without them its two dictionaries clash,
@@ -335,7 +335,7 @@ lemma "(case flatten (nest_local (both [''arrive'', ''accept'', ''remove''])) of
 definition outer :: model where
   "outer = rc\<lparr>m_states := [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''areas'', TyName ''dict'')]\<rparr>),
                           (''runningAreas'', \<lparr>st_name = ''areas'', st_parent = Some ''running'', st_vars = []\<rparr>)],
-     m_promotes := [(''runningAreas'', Promote ''running'' ''areas'' ''a'' (TyName ''AreaId'') (Some (nest_local (both [''arrive'', ''accept'', ''remove'']))) [])]\<rparr>"
+     m_promotes := [(''runningAreas'', Promote ''running'' ''areas'' ''a'' (TyName ''AreaId'') (TyName ''Area'') (Some (nest_local (both [''arrive'', ''accept'', ''remove'']))) [])]\<rparr>"
 
 lemma "(case promote outer of Ok m \<Rightarrow> (map_of (m_channels m) ''arrive'', [e_event e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''])
          | Err e \<Rightarrow> (None, [])) =
@@ -358,7 +358,7 @@ lemma "(case promote outer of Ok m \<Rightarrow> [e_post e. e \<leftarrow> m_edg
 (* Counterexample: an inner and an outer Promotion with one dictionary name are an error (one key list per name). *)
 lemma "promote (outer\<lparr>m_states := [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
                                   (''runningAreas'', \<lparr>st_name = ''areas'', st_parent = Some ''running'', st_vars = []\<rparr>)],
-                    m_promotes := [(''runningAreas'', Promote ''running'' ''receipts'' ''a'' (TyName ''AreaId'')
+                    m_promotes := [(''runningAreas'', Promote ''running'' ''receipts'' ''a'' (TyName ''AreaId'') (TyName ''Receipt'')
                        (Some (nest_local (both [''arrive'', ''accept'', ''remove'']))) [])]\<rparr>)
        = Err ''two diagrams have dictionaries with the same name''"
   by eval
@@ -367,10 +367,10 @@ lemma "promote (outer\<lparr>m_states := [(''running'', \<lparr>st_name = ''Runn
    are an error too: they would share the key list keys_receipts. *)
 definition zones :: model where
   "zones = outer\<lparr>m_states := m_states outer @ [(''runningZones'', \<lparr>st_name = ''zones'', st_parent = Some ''running'', st_vars = []\<rparr>)],
-     m_promotes := m_promotes outer @ [(''runningZones'', Promote ''running'' ''zones'' ''z'' (TyName ''ZoneId'')
+     m_promotes := m_promotes outer @ [(''runningZones'', Promote ''running'' ''zones'' ''z'' (TyName ''ZoneId'') (TyName ''Zone'')
        (Some (Local [(''zone'', \<lparr>st_name = ''Zone'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
                      (''zoneR'', \<lparr>st_name = ''receipts'', st_parent = Some ''zone'', st_vars = []\<rparr>)]
-          [] [] [] [] [(''zoneR'', Promote ''zone'' ''receipts'' ''k'' (TyName ''ReceiptId'') (Some rc_local) [])] [])) [])]\<rparr>"
+          [] [] [] [] [(''zoneR'', Promote ''zone'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''Receipt'') (Some rc_local) [])] [])) [])]\<rparr>"
 lemma "promote zones = Err ''two diagrams have dictionaries with the same name''"
   by eval
 
@@ -392,7 +392,7 @@ lemma "promote (rc\<lparr>m_syncs := [(''ping'', [(''receipts'', ''k'')])]\<rpar
 definition rc_apart :: model where
   "rc_apart = rc2\<lparr>m_states := m_states rc @ [(''idle'', \<lparr>st_name = ''Idle'', st_parent = None, st_vars = [(''shelves'', TyName ''dict'')]\<rparr>),
                                             (''shelf'', \<lparr>st_name = ''s'', st_parent = Some ''idle'', st_vars = []\<rparr>)],
-     m_promotes := m_promotes rc @ [(''shelf'', Promote ''idle'' ''shelves'' ''j'' (TyName ''ShelfId'') (Some rc_local) [])],
+     m_promotes := m_promotes rc @ [(''shelf'', Promote ''idle'' ''shelves'' ''j'' (TyName ''ShelfId'') (TyName ''Shelf'') (Some rc_local) [])],
      m_syncs := both [''arrive'', ''accept'', ''remove'']\<rparr>"
 lemma "promote rc_apart = Err ''the dictionaries of a sync never move in one state''"
   by eval
@@ -603,10 +603,10 @@ definition rc3 :: model where
   "rc3 = rc\<lparr>m_states := m_states rc @
        [(''paused'', \<lparr>st_name = ''Paused'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
         (''pausedReceipts'', \<lparr>st_name = ''receipts'', st_parent = Some ''paused'', st_vars = []\<rparr>)],
-     m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''ReceiptId'') None [])]\<rparr>"
+     m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''Receipt'') None [])]\<rparr>"
 
 (* Counterexample: the blocks of one dictionary that disagree on the key type are an error; the first block's type is not taken. *)
-lemma "promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''OtherId'') None [])]\<rparr>)
+lemma "promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''OtherId'') (TyName ''Receipt'') None [])]\<rparr>)
        = Err ''the blocks of a dictionary disagree on the key type''"
   by eval
 

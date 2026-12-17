@@ -305,6 +305,7 @@ and promote = Promote
   (p_dict: dict_name)
   (p_id_param: string)
   (p_id_type: ty)
+  (p_item_type: ty)
   (p_model: "local_model option")
   (p_constrains: "(constrain_form \<times> ist) list")
 
@@ -762,7 +763,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
            map (finish sts) (plain @ combined))))"
 
 definition with_model :: "promote \<Rightarrow> local_model option \<Rightarrow> promote" where
-  "with_model p L = Promote (p_parent p) (p_dict p) (p_id_param p) (p_id_type p) L (p_constrains p)"
+  "with_model p L = Promote (p_parent p) (p_dict p) (p_id_param p) (p_id_type p) (p_item_type p) L (p_constrains p)"
 
 lemma inner_smaller:
   "(i, p) \<in> set ps \<Longrightarrow> p_model p = Some L \<Longrightarrow> size L < Suc (size_list (size_prod (\<lambda>x. 0) size) ps)"
