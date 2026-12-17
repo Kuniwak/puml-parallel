@@ -35,7 +35,7 @@ type Event = {"type": "EVENT"; "name": EventID}
            | {"type": "TICK"}
            | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
-           | {"type": "SEND"; "name": ChannelID; "bound_ident": Repr<string>}
+           | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>} // 送る値の式。事前の状態変数と DEFS の定数だけを読む
 
 type Hints = { // ユーザーが宣言したヒント。ツールは正しさを確かめない
   "reads": StateVarName[] | undefined; // ガードと事後条件が読む事前の状態変数。宣言がなければ undefined

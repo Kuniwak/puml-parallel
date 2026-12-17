@@ -152,7 +152,7 @@
           "event": {
             "type": "SEND",
             "name": "coin",
-            "bound_ident": [
+            "expr": [
               "3"
             ]
           },
