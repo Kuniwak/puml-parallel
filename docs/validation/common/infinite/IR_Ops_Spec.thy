@@ -15,7 +15,6 @@ fun rename :: "string \<Rightarrow> ist \<Rightarrow> ist" and rename_part :: "s
 | "rename x (PostVar n t) = PostVar (n @ x) (t @ x)"
 | "rename x (Member e m) = Member (rename x e) m"
 | "rename x (Subscript e i) = Subscript (rename x e) (rename x i)"
-| "rename x (Pair a b) = Pair (rename x a) (rename x b)"
 | "rename x (Fst e) = Fst (rename x e)"
 | "rename x (Snd e) = Snd (rename x e)"
 | "rename x (At d k s) = At (rename x d) (rename x k) s"
@@ -34,7 +33,6 @@ fun subst :: "string \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist" and 
 | "subst n t (PostVar m u) = PostVar m u"
 | "subst n t (Member e m) = Member (subst n t e) m"
 | "subst n t (Subscript e i) = Subscript (subst n t e) (subst n t i)"
-| "subst n t (Pair a b) = Pair (subst n t a) (subst n t b)"
 | "subst n t (Fst e) = Fst (subst n t e)"
 | "subst n t (Snd e) = Snd (subst n t e)"
 | "subst n t (At d k s) = At (subst n t d) (subst n t k) s"
@@ -170,7 +168,6 @@ fun localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist"
 | "localize d k (PostVar n t) = Member (Snd (Subscript (PostVar d d) k)) n"
 | "localize d k (Member e m) = Member (localize d k e) m"
 | "localize d k (Subscript e i) = Subscript (localize d k e) (localize d k i)"
-| "localize d k (Pair a b) = Pair (localize d k a) (localize d k b)"
 | "localize d k (Fst e) = Fst (localize d k e)"
 | "localize d k (Snd e) = Snd (localize d k e)"
 | "localize d k (At e i s) = At (localize d k e) (localize d k i) s"
@@ -231,10 +228,10 @@ fun proj :: "nat \<Rightarrow> nat \<Rightarrow> ist \<Rightarrow> ist" where
   "proj 0 n p = (if n \<le> 1 then p else Fst p)"
 | "proj (Suc i) n p = proj i (n - 1) (Snd p)"
 
+(* sync：右に入れ子にした組の型。sync は辞書を1つ以上もつ。 *)
 fun nest_ty :: "ty list \<Rightarrow> ty" where
-  "nest_ty [] = TyName ''unit''"
-| "nest_ty [t] = t"
-| "nest_ty (t # ts) = TyPair t (nest_ty ts)"
+  "nest_ty [t] = t"
+| "nest_ty (t # ts) = TyTuple t (nest_ty ts)"
 
 (* sync に書いた順に辞書ごとに1本ずつ選んだ辺を、1本の辺にする。 *)
 definition combine :: "chan_name \<Rightarrow> gen_edge list \<Rightarrow> gen_edge" where
@@ -268,12 +265,12 @@ definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> var_nam
   "dict_model ps d = (case concat [(case p_model p of Some L \<Rightarrow> [L] | None \<Rightarrow> []). (i, p) \<leftarrow> ps, p_dict p = d] of
      [L] \<Rightarrow> Some L | ls \<Rightarrow> None)"
 
-(* 生成する辺のチャネル：局所のチャネルパラメータの型が V なら組 K V、もたなければ K である。 *)
+(* 生成する辺のチャネル：局所のチャネルパラメータの型が V なら tuple K V、もたなければ K である。 *)
 definition gen_channels :: "promote \<Rightarrow> local_model \<Rightarrow> (chan_name \<times> ty) list" where
   "gen_channels p L = (let k = p_id_type p;
      evs = map ls_event (l_starts L) @ map e_event (l_edges L) @ map le_event (l_ends L);
      names = remdups (concat (map (\<lambda>ev. case ev of Tau x \<Rightarrow> [''tau''] | _ \<Rightarrow> (case ev_name ev of Some n \<Rightarrow> [n] | None \<Rightarrow> [])) evs)) in
-     [(n, case map_of (l_channels L) n of Some v \<Rightarrow> TyPair k v | None \<Rightarrow> k). n \<leftarrow> names])"
+     [(n, case map_of (l_channels L) n of Some v \<Rightarrow> TyTuple k v | None \<Rightarrow> k). n \<leftarrow> names])"
 
 definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> var_name \<Rightarrow> (chan_name \<times> ty) list" where
   "dict_channels ps d = (case [p. (i, p) \<leftarrow> ps, p_dict p = d] of [] \<Rightarrow> [] | p # rest \<Rightarrow>
@@ -288,6 +285,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
          chans = concat (map (dict_channels ps) dicts) in
      if list_ex (\<lambda>d. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
      else if list_ex (\<lambda>(c, args). c = ''tau'') syncs then Err ''tau cannot be synced''
+     else if list_ex (\<lambda>(c, args). args = []) syncs then Err ''a sync needs a dictionary''
      else if \<not> (\<forall>(c, t) \<in> set chans. \<forall>(c', t') \<in> set chans. c = c' \<and> c \<notin> set synced_c \<and> c \<noteq> ''tau'' \<longrightarrow> t = t')
        then Err ''channel type clash between promotions''
      else let

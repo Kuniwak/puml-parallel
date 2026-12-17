@@ -6,8 +6,8 @@ type_synonym var_name = string
 type_synonym chan_name = string
 type_synonym edge_id = string
 
-(* チャネルパラメータの型と状態変数の型。組は Pair で表し、glue が言語の型に render する。 *)
-datatype ty = TyName string | TyPair ty ty
+(* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple である。 *)
+datatype ty = TyName string | TyTuple ty ty
 
 (* 内部構文木（INNER_SYNTAX_TREE_ja.md）。Ident は名前と表記をもつ。 *)
 datatype ist =
@@ -18,7 +18,6 @@ datatype ist =
   | PostVar string string
   | Member ist string
   | Subscript ist ist
-  | Pair ist ist
   | Fst ist
   | Snd ist
   | At ist ist state_id             (* 辞書、キー、局所の状態 *)

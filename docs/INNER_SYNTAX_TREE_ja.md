@@ -5,7 +5,7 @@
 ツールは言語固有の表現に依存しない。
 
 ```typescript
-type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Pair | Fst | Snd | At | Equal | Absent | Others;
+type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | At | Equal | Absent | Others;
 
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
 type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
@@ -17,11 +17,10 @@ type Ident = {"type": "CHANNEL_PARAM"; "name": string; "notation": string} |
 // glue は name を notation で読み書きしてよい（例：Perl や自然言語の glue は状態変数 x を $x と書く）
 type MemberAccess = {"type": "MEMBER_ACCESS"; "expr": IST; "member_name": string};
 type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
-type Pair = {"type": "PAIR"; "fst": IST; "snd": IST}; // 組
-type Fst = {"type": "FST"; "expr": IST}; // 組の1つ目の値
-type Snd = {"type": "SND"; "expr": IST}; // 組の2つ目の値
-type At = {"type": "AT"; "dict": IST; "key": IST; "state": StateID}; // 辞書のキーのインスタンスが局所の状態 state にいる
-type Equal = {"type": "EQUAL"; "lhs": IST; "rhs": IST}; // 2つの値が等しい
+type Fst = {"type": "FST"; "expr": IST}; // fst expr
+type Snd = {"type": "SND"; "expr": IST}; // snd expr
+type At = {"type": "AT"; "dict": IST; "key": IST; "state": StateID}; // at dict key state
+type Equal = {"type": "EQUAL"; "lhs": IST; "rhs": IST}; // eq lhs rhs
 type Absent = {"type": "ABSENT"; "dict": IST; "key": IST}; // 辞書にキーのインスタンスがない
 type Others = {"type": "OTHERS"; "post": IST; "pre": IST; "key": IST}; // 事後の辞書と事前の辞書は、キー以外で等しい
 ```
@@ -33,11 +32,10 @@ type Others = {"type": "OTHERS"; "post": IST; "pre": IST; "key": IST}; // 事後
 | `ident`         | `Ident`        | v     | v      | 識別子。チャネルパラメータまたは事前・事後の状態変数のいずれか。 |
 | `member_access` | `MemberAccess` |       | v      | メンバーアクセス。                                               |
 | `subscript`     | `Subscript`    |       | v      | 添字アクセス。                                                   |
-| `pair`          | `Pair`         |       | v      | 組。                                                             |
-| `fst`           | `Fst`          |       | v      | 組の1つ目の値。                                                  |
-| `snd`           | `Snd`          |       | v      | 組の2つ目の値。                                                  |
-| `at`            | `At`           |       | v      | インスタンスが局所の状態にいれば真、それ以外は偽。               |
-| `equal`         | `Equal`        |       | v      | 2つの値が等しければ真。                                          |
+| `fst`           | `Fst`          |       | v      | [組み込み関数](BUILTIN_ja.md#組み込み関数) `fst` の適用。          |
+| `snd`           | `Snd`          |       | v      | 組み込み関数 `snd` の適用。                                      |
+| `at`            | `At`           |       | v      | 組み込み関数 `at` の適用。                                       |
+| `equal`         | `Equal`        |       | v      | 組み込み関数 `eq` の適用。                                       |
 | `absent`        | `Absent`       |       | v      | 辞書にキーのインスタンスがなければ真。                           |
 | `others`        | `Others`       |       | v      | 事後の辞書と事前の辞書がキー以外のキーで等しければ真。           |
 

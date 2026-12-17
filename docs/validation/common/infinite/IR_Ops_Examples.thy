@@ -116,13 +116,13 @@ definition rc :: model where
 definition rc_out :: "model result" where "rc_out = promote rc"
 
 (* promotion-single: the promote state goes, four self-loops on running appear, with the events and channels of
-   validation/promotion-single/output.json (the pair type is TyPair, not a language's tuple). *)
+   validation/promotion-single/output.json. *)
 lemma "(case rc_out of Ok m \<Rightarrow> (map fst (m_states m), map (\<lambda>e. (e_src e, e_dst e, e_event e)) (m_edges m), m_channels m)
                       | Err e \<Rightarrow> ([], [], [])) =
   ([''running''],
    [(''running'', ''running'', Recv ''arrive'' ''v''), (''running'', ''running'', Recv ''accept'' ''k''),
     (''running'', ''running'', Tau (Some (Recv ''tau'' ''k''))), (''running'', ''running'', Recv ''remove'' ''k'')],
-   [(''arrive'', TyPair (TyName ''ReceiptId'') nat_ty), (''accept'', TyName ''ReceiptId''),
+   [(''arrive'', TyTuple (TyName ''ReceiptId'') nat_ty), (''accept'', TyName ''ReceiptId''),
     (''tau'', TyName ''ReceiptId''), (''remove'', TyName ''ReceiptId'')])"
   by eval
 
@@ -149,11 +149,15 @@ lemma "(case promote (rc2\<lparr>m_syncs := [(''arrive'', [(''receipts'', ''k'')
                                         (''accept'', [(''receipts'', ''k''), (''shelves'', ''j'')]),
                                         (''remove'', [(''receipts'', ''k''), (''shelves'', ''j'')])]\<rparr>)
         of Ok m \<Rightarrow> map_of (m_channels m) ''arrive'' | Err e \<Rightarrow> None) =
-  Some (TyPair (TyPair (TyName ''ReceiptId'') nat_ty) (TyPair (TyName ''ShelfId'') nat_ty))"
+  Some (TyTuple (TyTuple (TyName ''ReceiptId'') nat_ty) (TyTuple (TyName ''ShelfId'') nat_ty))"
   by eval
 
 (* Counterexample: tau cannot be synced. *)
 lemma "promote (rc\<lparr>m_syncs := [(''tau'', [(''receipts'', ''k'')])]\<rparr>) = Err ''tau cannot be synced''"
+  by eval
+
+(* Counterexample: a sync combines the edges of one dictionary at least; one with none is an error, not a channel of no type. *)
+lemma "promote (rc\<lparr>m_syncs := [(''accept'', [])]\<rparr>) = Err ''a sync needs a dictionary''"
   by eval
 
 (* Counterexample: constrain e?q matches the receive edges on e only, and binds q to the lifted parameter. *)
