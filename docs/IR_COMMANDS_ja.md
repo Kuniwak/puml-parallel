@@ -145,7 +145,8 @@ csdfswitch は、引数 `-lang-index` の番号の表現だけをもつ内部表
 
 ### 入力
 
-番号は `langs` の添字（0 始まり）である。
+csdfswitch は、内部表現を読む。
+引数 `-lang-index` は表現の番号であり、番号は `langs` の添字（0 始まり）である。
 
 
 ### 出力
@@ -198,6 +199,8 @@ csdfiremit は、引数 `-lang-index` の番号の表現の言語グルーを起
 
 ### 入力
 
+csdfiremit は、内部表現を読む。
+引数 `-lang-index` は表現の番号であり、番号は `langs` の添字（0 始まり）である。
 引数 `-defs` を与えたとき、csdfiremit はそのパスを emit のリクエストの `defs` にする。
 csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_dir` にする。
 
