@@ -276,13 +276,56 @@ class LanguageTest(unittest.TestCase):
     def test_counterexample_a_reader_that_takes_a_prefix_of_one_representation_as_text_reads_it_into_the_post(self):
         m = example("parallel", "output")
         start = next(text for line, text in prefixed_lines(m) if line.startswith("[*] --> "))
-        with mock.patch.object(csdf_text, "prefix_pattern", lambda langs: ""):
+        with mock.patch.object(csdf_text, "prefix_pattern", lambda langs: "(?P<lang>)"):
             self.assertEqual(read(start)["start_edge"]["post"], ["isabelle: " + m["start_edge"]["post"][0]])
 
     def test_counterexample_a_reader_that_implies_a_language_breaks_the_round_trip(self):
         m = example("parallel", "output")
         implied = read(write(m).replace("' CSDF-LANG isabelle\n", "' CSDF-LANG en\n"))
         self.assertNotEqual(without_names(implied), without_names(m))
+
+
+def without_line(text, i):
+    """The diagram text without its line i."""
+    lines = text.splitlines()
+    return "\n".join(lines[:i] + lines[i + 1:]) + "\n"
+
+
+def twofold_promoting():
+    """The diagrams of promoting() of two representations, isabelle and python: the local diagrams are written inline."""
+    return [write(twofold(model_json(m), "python")) for m in promoting()]
+
+
+class DefinitionTest(unittest.TestCase):
+    def test_each_declaration_of_an_inline_local_diagram_has_a_definition_of_each_representation_of_the_enclosing_one(self):
+        for text in twofold_promoting():
+            lines = text.splitlines()
+            inside = [i for i, line in enumerate(lines) if line.startswith("  ") and ("python: " in line)]
+            self.assertTrue(inside)
+            for i in inside:
+                with self.subTest(line=lines[i]), self.assertRaises(ReadError):
+                    read(without_line(text, i))
+
+    def test_the_definitions_of_a_declaration_come_in_the_order_of_csdf_lang(self):
+        for text in twofold_promoting():
+            lines = text.splitlines()
+            for i in [i for i, line in enumerate(lines) if "python: " in line]:
+                swapped = lines[:i - 1] + [lines[i], lines[i - 1]] + lines[i + 1:]
+                with self.subTest(line=lines[i]), self.assertRaises(ReadError):
+                    read("\n".join(swapped) + "\n")
+
+    def test_counterexample_a_reader_that_takes_a_declaration_without_a_definition_drops_or_mixes_it(self):
+        with mock.patch.object(csdf_text, "undefined", lambda b, n, pending: None), \
+                mock.patch.object(csdf_text, "out_of_order", lambda langs, lang, done: None):
+            for text in twofold_promoting():
+                lines = text.splitlines()
+                last = max(i for i, line in enumerate(lines) if line.startswith("  ") and "python: " in line)
+                with self.subTest(line=lines[last]):
+                    try:
+                        r = read(without_line(text, last))
+                    except ReadError:
+                        self.fail("read without the checks")
+                    self.assertNotEqual(without_names(r), without_names(read(text)))
 
 
 def startless():

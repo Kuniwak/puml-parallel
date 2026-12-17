@@ -18,9 +18,33 @@ def prefixed(langs):
 
 
 def prefix_pattern(langs):
-    """The pattern of the prefix of a label in a diagram of the representations langs: the name of a representation in
-    a diagram of two or more, else nothing, the name of the one representation followed by : not being one."""
-    return r"\w+: " if prefixed(langs) else r"(?!" + re.escape(langs[0]) + r":)"
+    """The pattern of the prefix of a label in a diagram of the representations langs, its group lang the name of the
+    representation: the name in a diagram of two or more, else nothing, the name of the one representation followed by
+    : not being one."""
+    return r"(?P<lang>\w+): " if prefixed(langs) else r"(?P<lang>)(?!" + re.escape(langs[0]) + r":)"
+
+
+def out_of_order(langs, lang, done):
+    """Why the definition prefixed by lang cannot follow the done definitions of its declaration in a diagram of the
+    representations langs, or None: a declaration defines each representation once, in the order of CSDF-LANG."""
+    if done >= len(langs):
+        return "a declaration with a definition more than the representations CSDF-LANG declares"
+    if prefixed(langs) and lang != langs[done]:
+        return "a definition of %s where CSDF-LANG declares %s" % (lang, langs[done])
+    return None
+
+
+def undefined(b, n, pending):
+    """Why a declaration of the diagram b lacks the definition of one of the n representations, or None (condition 2 of
+    the semantic analysis of SYNTAX_ja.md); pending holds the definitions of the edges not yet complete."""
+    defined = ([c["param_type"]["name"] for c in b["channels"].values()] +
+               [v["type"] for s in b["states"].values() for v in s["vars"]] +
+               [p[f] for p in b["promotes"].values() for f in PARAMS] +
+               [a["id_param"] for y in b["syncs"] for a in y["args"]] +
+               [c["guard"] for p in b["promotes"].values() for c in p["constrains"]])
+    if pending or any(len(x) != n for x in defined):
+        return "a declaration without the definition of each representation CSDF-LANG declares"
+    return None
 
 
 def fullmatch(pattern, line):
@@ -254,6 +278,13 @@ class Reader:
         """Whether texts has a text of each representation."""
         return len(texts) == len(self.langs)
 
+    def defines(self, g, done):
+        """Checks that the line matched by g defines the representation after the done definitions of its
+        declaration."""
+        why = out_of_order(self.langs, g.group("lang"), len(done))
+        if why is not None:
+            raise ReadError(why)
+
     def body(self, scope):
         """The diagram whose declarations come next, in the promote states scope: the model of the diagram at the top
         (scope []), else the local diagram of the last promote state of scope, up to the } that closes that state.
@@ -282,20 +313,24 @@ class Reader:
                 target = g.group(1) if g else None
             elif line.startswith("channel "):
                 g = fullmatch(r"channel " + tag + r"(\w+) : (.*)", line)
-                ch = b["channels"].setdefault(g.group(1), {"name": g.group(1), "param_type": {"type": "NAME", "name": []}})
-                ch["param_type"]["name"].append(g.group(2))
+                ch = b["channels"].setdefault(g.group(2), {"name": g.group(2), "param_type": {"type": "NAME", "name": []}})
+                self.defines(g, ch["param_type"]["name"])
+                ch["param_type"]["name"].append(g.group(3))
             elif line.startswith("sync "):
                 g = fullmatch(r"sync " + tag + r"(\w+) : (.*)", line)
-                args = [re.fullmatch(r"(\w+)\((\w+)\)", a).groups() for a in g.group(2).split(", ")]
+                args = [re.fullmatch(r"(\w+)\((\w+)\)", a).groups() for a in g.group(3).split(", ")]
                 if not b["syncs"] or self.full(b["syncs"][-1]["args"][0]["id_param"]):
-                    b["syncs"].append({"channel": g.group(1), "args": [{"dict": d, "id_param": []} for d, q in args]})
+                    b["syncs"].append({"channel": g.group(2), "args": [{"dict": d, "id_param": []} for d, q in args]})
+                self.defines(g, b["syncs"][-1]["args"][0]["id_param"])
                 for a, (d, q) in zip(b["syncs"][-1]["args"], args):
                     a["id_param"].append(q)
             elif line.startswith("constrain "):
-                event, guard = fullmatch(r"constrain " + tag + r"(.*?) ; (.*)", line).groups()
+                g = fullmatch(r"constrain " + tag + r"(.*?) ; (.*)", line)
+                event, guard = g.group(2), g.group(3)
                 cs = b["promotes"][target]["constrains"]
                 if not cs or self.full(cs[-1]["guard"]):
                     cs.append(constrain_of(event))
+                self.defines(g, cs[-1]["guard"])
                 if "arg" in cs[-1]:
                     cs[-1]["arg"].append(re.fullmatch(r"\w+[.?!](.*)", event).group(1))
                 cs[-1]["guard"].append(guard)
@@ -307,16 +342,19 @@ class Reader:
             elif " --> " in line:
                 g = fullmatch(r"(\S+) --> (\S+)(?: : " + tag + r"(.*))?", line)
                 src, dst = g.group(1), g.group(2)
-                if g.group(3) is None:
+                if g.group(4) is None:
                     add_edge(b, scope, src, dst, [], hints)
                     continue
-                labels.setdefault((src, dst), []).append(g.group(3))
+                self.defines(g, labels.get((src, dst), []))
+                labels.setdefault((src, dst), []).append(g.group(4))
                 if self.full(labels[(src, dst)]):
                     add_edge(b, scope, src, dst, labels.pop((src, dst)), hints)
                     hints = {"reads": None, "writes": None}
             else:
-                i, fields = fullmatch(r"(\w+) : " + tag + r"(.*)", line).groups()
+                g = fullmatch(r"(\w+) : " + tag + r"(.*)", line)
+                i, fields = g.group(1), g.group(3)
                 if i in b["promotes"]:
+                    self.defines(g, b["promotes"][i]["id_param"])
                     for f, v in zip(PARAMS, fields.split(" ; ", 2)):
                         b["promotes"][i][f].append(v)
                 else:
@@ -324,9 +362,14 @@ class Reader:
                     vs = b["states"][i]["vars"]
                     if not any(x["name"] == v for x in vs):
                         vs.append({"name": v, "type": []})
-                    next(x for x in vs if x["name"] == v)["type"].append(t)
+                    var = next(x for x in vs if x["name"] == v)
+                    self.defines(g, var["type"])
+                    var["type"].append(t)
         if None in start_edges(b) or not start_edges(b):
             raise ReadError("a diagram without a start edge: the body of a diagram has one or more")
+        why = undefined(b, len(self.langs), labels)
+        if why is not None:
+            raise ReadError(why)
         return b
 
 
