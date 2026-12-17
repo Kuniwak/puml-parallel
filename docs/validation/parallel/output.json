@@ -137,7 +137,9 @@
       ],
       "hints": {
         "reads": null,
-        "writes": null
+        "writes": [
+          "n_1"
+        ]
       }
     },
     {
@@ -178,7 +180,9 @@
       ],
       "hints": {
         "reads": null,
-        "writes": null
+        "writes": [
+          "n_1"
+        ]
       }
     },
     {
@@ -211,7 +215,9 @@
       ],
       "hints": {
         "reads": null,
-        "writes": null
+        "writes": [
+          "n_1"
+        ]
       }
     },
     {
@@ -244,7 +250,9 @@
       ],
       "hints": {
         "reads": null,
-        "writes": null
+        "writes": [
+          "n_1"
+        ]
       }
     },
     {
@@ -277,7 +285,9 @@
       ],
       "hints": {
         "reads": null,
-        "writes": null
+        "writes": [
+          "n_1"
+        ]
       }
     }
   ],

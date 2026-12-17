@@ -351,6 +351,10 @@ def rn_hint(x, h):
     return None if h is None else [v + x for v in h]
 
 
+def writes_of(sts, e):
+    return state_vars(sts, e.e_dst) if e.e_writes is None else e.e_writes
+
+
 def side(x, vs, p):
     return C("Relabel", rename(x, p), [(v, v + x) for v in vs])
 
@@ -365,21 +369,21 @@ def sync_edge(sl, sr, a, b):
                 C("Product", [substs(sa, side("_1", state_vars(sl, a.e_dst), a.e_post)),
                               substs(sb, side("_2", state_vars(sr, b.e_dst), b.e_post))]),
                 hints_join(rn_hint("_1", a.e_reads), rn_hint("_2", b.e_reads)),
-                hints_join(rn_hint("_1", a.e_writes), rn_hint("_2", b.e_writes)))
+                [v + "_1" for v in writes_of(sl, a)] + [v + "_2" for v in writes_of(sr, b)])
 
 
 def left_edge(sl, a, r):
     return Edge(C("OnRight", a.e_name, r[0]), pair_id(a.e_src, r[0]), pair_id(a.e_dst, r[0]),
                 rename_event("_1", a.e_event), rename("_1", a.e_guard),
                 C("Product", [side("_1", state_vars(sl, a.e_dst), a.e_post)] + [keep(v + "_2") for v, _ in r[1].st_vars]),
-                rn_hint("_1", a.e_reads), rn_hint("_1", a.e_writes))
+                rn_hint("_1", a.e_reads), [v + "_1" for v in writes_of(sl, a)])
 
 
 def right_edge(sr, l, b):
     return Edge(C("OnLeft", l[0], b.e_name), pair_id(l[0], b.e_src), pair_id(l[0], b.e_dst),
                 rename_event("_2", b.e_event), rename("_2", b.e_guard),
                 C("Product", [keep(v + "_1") for v, _ in l[1].st_vars] + [side("_2", state_vars(sr, b.e_dst), b.e_post)]),
-                rn_hint("_2", b.e_reads), rn_hint("_2", b.e_writes))
+                rn_hint("_2", b.e_reads), [v + "_2" for v in writes_of(sr, b)])
 
 
 def synced(S, e):

@@ -13,7 +13,8 @@ import examples
 from ir import C
 from compose import compose
 from glue import interpret, lts, evaluate, binding, fdict, load_model, model_json
-from ir_examples import (VALIDATION, cases, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py)
+from ir_examples import (VALIDATION, cases, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py,
+                          tally_py, meter_py)
 from model import Model, Hidden, bind
 
 INPUTS = {"coin": [1, 2, 3], "arrive": [10, 20]}
@@ -97,6 +98,58 @@ def d4_mismatches(fin, prd, universe):
                         bad.append((i, s, b))
     return bad
 
+
+def hint_violations(m, universe):
+    """The hints of the edges of the IR m that break model_hints of MODEL_ja.md in m's finite-mode model, over the
+    pre-states whose state variables take the values universe gives: (edge index, "reads" or "writes")."""
+    fm = run(m)
+    names = {i: [v for v, _ in s.st_vars] for i, s in m.m_states}
+
+    def value(s, x):
+        return dict(zip(names[s[0]], s[1:])).get(x)
+
+    def states(i):
+        return [(i, *xs) for xs in itertools.product(*[universe[v] for v in names[i]])]
+
+    bad = set()
+    for i, e in enumerate(m.m_edges):
+        def compared(t):
+            """The variables of the post-state t whose values reads decides: writes, or every variable of t."""
+            return tuple(value(t, x) for x in (names[t[0]] if e.e_writes is None else e.e_writes))
+
+        for s in states(e.e_src):
+            for b in bind(fm, fm.label(i)[1], lambda ks, s=s: fm.send(i, s, ks)):
+                if e.e_writes is not None and any(value(t, x) != value(s, x) for t in fm.trans(i, s, b)
+                                                  for x in names[t[0]] if x not in e.e_writes):
+                    bad.add((i, "writes"))
+                for s2 in states(e.e_src) if e.e_reads is not None else []:
+                    if all(value(s, x) == value(s2, x) for x in e.e_reads) and (
+                            fm.guard(i, s, b) != fm.guard(i, s2, b)
+                            or (e.e_event.tag == "Send" and fm.send(i, s, ()) != fm.send(i, s2, ()))
+                            or {compared(t) for t in fm.trans(i, s, b)} != {compared(t) for t in fm.trans(i, s2, b)}):
+                        bad.add((i, "reads"))
+    return sorted(bad)
+
+
+class HintsTest(unittest.TestCase):
+    """The hints parallel composition derives hold of the composition (model_hints of MODEL_ja.md) when the operands'
+    hints hold of the operands, one operand declaring writes and the other leaving them out."""
+    UNIVERSE = {"n": [0, 1], "t": [0, 1], "m": [0, 3], "n_1": [0, 1], "t_1": [0, 1], "m_2": [0, 3]}
+
+    def composition(self):
+        return ok(ir.parallel(["coin"], tally_py(), meter_py()))
+
+    def test_the_operands_hints_hold(self):
+        self.assertEqual(hint_violations(tally_py(), self.UNIVERSE), [])
+        self.assertEqual(hint_violations(meter_py(), self.UNIVERSE), [])
+
+    def test_the_hints_parallel_composition_derives_hold(self):
+        self.assertEqual(hint_violations(self.composition(), self.UNIVERSE), [])
+
+    def test_counterexample_an_undeclared_writes_copied_onto_a_composed_edge_breaks_its_reads(self):
+        m = self.composition()
+        copied = replace(m, m_edges=[replace(e, e_writes=None) for e in m.m_edges])
+        self.assertEqual(hint_violations(copied, self.UNIVERSE), [(0, "reads"), (1, "reads")])
 
 class GeneratedFilesTest(unittest.TestCase):
     def test_the_json_and_the_isabelle_check_are_what_ir_examples_writes(self):

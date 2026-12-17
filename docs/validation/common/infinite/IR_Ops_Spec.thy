@@ -172,6 +172,12 @@ definition hints_join :: "'a list option \<Rightarrow> 'a list option \<Rightarr
 definition rn_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> var_name list option" where
   "rn_hint x h = map_option (map (\<lambda>v. v @ x)) h"
 
+(* 辺が書く状態変数：writes の宣言、宣言がなければ遷移先の状態のすべての状態変数（MODEL_ja.md の model_hints）。
+   並行合成は、生成した辺の writes をこれで導く。宣言のない writes をそのまま写すと、reads が比べる状態変数に、
+   keep が事前の値に保つ他方の図の状態変数が加わり、宣言が誤りになるからである。 *)
+definition writes_of :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> var_name list" where
+  "writes_of sts e = (case e_writes e of Some ws \<Rightarrow> ws | None \<Rightarrow> state_vars sts (e_dst e))"
+
 (* 並行合成の一方の図の事後条件：識別子に接尾辞 x を付け、事後状態の状態変数 vs を積の状態の状態変数に改名する。 *)
 definition side :: "string \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> ist" where
   "side x vs p = Relabel (rename x p) [(v, v @ x). v \<leftarrow> vs]"
@@ -186,7 +192,7 @@ definition sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id 
        e_post = Product [substs \<sigma>a (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
                          substs \<sigma>b (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
        e_reads = hints_join (rn_hint ''_1'' (e_reads a)) (rn_hint ''_2'' (e_reads b)),
-       e_writes = hints_join (rn_hint ''_1'' (e_writes a)) (rn_hint ''_2'' (e_writes b))\<rparr>)"
+       e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a) @ map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>)"
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
 definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
@@ -195,7 +201,7 @@ definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rig
        e_event = rename_event ''_1'' (e_event a),
        e_guard = rename ''_1'' (e_guard a),
        e_post = Product (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep (v @ ''_2'')) (st_vars (snd r))),
-       e_reads = rn_hint ''_1'' (e_reads a), e_writes = rn_hint ''_1'' (e_writes a)\<rparr>"
+       e_reads = rn_hint ''_1'' (e_reads a), e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a))\<rparr>"
 
 definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
   "right_edge sr l b = \<lparr>e_name = OnLeft (fst l) (e_name b),
@@ -203,7 +209,7 @@ definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id 
        e_event = rename_event ''_2'' (e_event b),
        e_guard = rename ''_2'' (e_guard b),
        e_post = Product (map (\<lambda>(v, _). keep (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
-       e_reads = rn_hint ''_2'' (e_reads b), e_writes = rn_hint ''_2'' (e_writes b)\<rparr>"
+       e_reads = rn_hint ''_2'' (e_reads b), e_writes = Some (map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>"
 
 definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
   "synced S e \<longleftrightarrow> (case ev_name (e_event e) of Some n \<Rightarrow> n \<in> set S | None \<Rightarrow> False)"

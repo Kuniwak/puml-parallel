@@ -447,8 +447,42 @@ lemma "hints (parallel [''coin'', ''vend''] cbh (cbh\<lparr>m_ends := []\<rparr>
   [(Some [''n_1'', ''n_2''], Some [''n_1'', ''n_2'']), (Some [''n_1'', ''n_2''], Some [''n_1'', ''n_2''])]"
   by eval
 
-(* Counterexample: a synced edge one of whose edges declares no hints declares none, not the other edge's. *)
-lemma "hints (parallel [''coin'', ''vend''] cbh cu) = [(None, None), (None, None)]"
+(* Counterexample: a synced edge one of whose edges declares no reads declares none, not the other edge's.
+   It writes what the other edge declares, and every variable of the destination of the edge without writes,
+   of which the customer's states have none. *)
+lemma "hints (parallel [''coin'', ''vend''] cbh cu) = [(None, Some [''n_1'']), (None, Some [''n_1''])]"
+  by eval
+
+(* One operand declares writes and the other leaves them out. The tally's coin?x reads and writes n and keeps t;
+   its reset sets n and t, so it reads nothing and declares no writes. The meter's coin!3 sets m, reading nothing
+   and declaring no writes. An edge without writes writes every variable of its destination. *)
+definition tl_reset :: edge where
+  "tl_reset = \<lparr>e_name = dn ''t'' ''reset'' ''t'', e_src = ''t'', e_dst = ''t'', e_event = EvName ''reset'',
+     e_guard = Opaque [T ''True''], e_post = Opaque [post ''n'', T '' = 0 & '', post ''t'', T '' = 0''],
+     e_reads = Some [], e_writes = None\<rparr>"
+definition tally :: model where
+  "tally = cu\<lparr>m_states := [(''t'', \<lparr>st_name = ''T'', st_parent = None, st_vars = [(''n'', nat_ty), (''t'', nat_ty)]\<rparr>)],
+     m_start := \<lparr>s_name = Drawn [] ''[*]'' [] ''t'', s_dst = ''t'', s_post = Opaque [post ''n'', T '' = 0 & '', post ''t'', T '' = 0'']\<rparr>,
+     m_edges := [\<lparr>e_name = dn ''t'' ''coin?x'' ''t'', e_src = ''t'', e_dst = ''t'', e_event = Recv ''coin'' ''x'',
+                    e_guard = Opaque [T ''True''],
+                    e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'', T '' & '', post ''t'', T '' = '', pre ''t''],
+                    e_reads = Some [''n''], e_writes = Some [''n'']\<rparr>, tl_reset]\<rparr>"
+definition meter :: model where
+  "meter = cu\<lparr>m_states := [(''m'', \<lparr>st_name = ''M'', st_parent = None, st_vars = [(''m'', nat_ty)]\<rparr>)],
+     m_start := \<lparr>s_name = Drawn [] ''[*]'' [] ''m'', s_dst = ''m'', s_post = Opaque [post ''m'', T '' = 0'']\<rparr>,
+     m_edges := [\<lparr>e_name = dn ''m'' ''coin!3'' ''m'', e_src = ''m'', e_dst = ''m'', e_event = Chan ''coin'' (Opaque [T ''3'']),
+                    e_guard = Opaque [T ''True''], e_post = Opaque [post ''m'', T '' = 3''], e_reads = Some [], e_writes = None\<rparr>]\<rparr>"
+
+(* The synced coin writes n_1, as the tally declares, and m_2, every variable of the meter's destination;
+   the reset moving alone writes n_1 and t_1, every variable of the tally's destination. *)
+lemma "hints (parallel [''coin''] tally meter) = [(Some [''n_1''], Some [''n_1'', ''m_2'']), (Some [], Some [''n_1'', ''t_1''])]"
+  by eval
+
+(* Counterexample: the reset's writes copied as they are declared, none, would have its reads decide every variable
+   of the product state, m_2 among them, which the frame keeps at its value before. The derived writes leave m_2 out. *)
+lemma "(case parallel [''coin''] tally meter of Ok m \<Rightarrow> (e_post (last (m_edges m)), e_writes (last (m_edges m)))
+        | Err e \<Rightarrow> (Conj [], None)) =
+  (Product [Relabel (rename ''_1'' (e_post tl_reset)) [(''n'', ''n_1''), (''t'', ''t_1'')], keep ''m_2''], Some [''n_1'', ''t_1''])"
   by eval
 
 (* hide keeps the hints. *)

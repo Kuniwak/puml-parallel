@@ -213,6 +213,21 @@ def auditor_py(pred=False):
                  [("Hqs", Promote("H", "qs", "j", nat("Key"), nat("Seen"), local, []))])
 
 
+def tally_py():
+    """A diagram whose edges declare their hints: coin?x adds x to n and keeps t, reading and writing n; reset sets n
+    and t to 0, reading nothing and declaring no writes, so that it writes every variable of its destination."""
+    p = lambda s: ex(s, pre=["n", "t"], post=["n", "t"], prm=["x"])
+    return model([("T", State("T", None, [("n", nat()), ("t", nat())]))], [("coin", nat())], start("T", p('[{"n": 0, "t": 0}]')),
+                 [Edge(dn([], "T", "coin?x", "T"), "T", "T", C("Recv", "coin", "x"), TRUE, p('[{"n": n + x, "t": t}]'), ["n"], ["n"]),
+                  Edge(dn([], "T", "reset", "T"), "T", "T", C("EvName", "reset"), TRUE, p('[{"n": 0, "t": 0}]'), [], None)], [])
+
+
+def meter_py():
+    """A diagram that sends 3 on coin and sets m to 3, reading nothing and declaring no writes."""
+    p = lambda s: ex(s, pre=["m"], post=["m"])
+    return model([("M", State("M", None, [("m", nat())]))], [("coin", nat())], start("M", p('[{"m": 0}]')),
+                 [Edge(dn([], "M", "coin!3", "M"), "M", "M", C("Chan", "coin", ex("3")), TRUE, p('[{"m": 3}]'), [], None)], [])
+
 if __name__ == "__main__":
     for path, text in files().items():
         with open(path, "w", encoding="utf-8") as f:
