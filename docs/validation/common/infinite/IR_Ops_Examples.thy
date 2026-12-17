@@ -70,6 +70,44 @@ lemma "(case parallel [] cu cb of Ok m \<Rightarrow> e_post (hd (m_edges m)) | E
   Conj [Opaque [T ''True''], unchanged ''n_2'']"
   by eval
 
+(* Instance events against plain events. A plain receive takes the pair of the key and the local value. *)
+abbreviation cp :: "string \<Rightarrow> ist" where "cp v \<equiv> ChanParam v v"
+definition w3 :: ist where "w3 = Opaque [T ''w'']"
+
+lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (Recv ''c'' ''y'') =
+         Some (Inst ''rs'' ''k'' (Recv ''c'' ''x''), [], [], [(''y'', Tuple (cp ''k'') (cp ''x''))])"
+      "unify (Recv ''c'' ''y'') (Inst ''rs'' ''k'' (Send ''c'' (Opaque [pre ''n'']))) =
+         Some (Inst ''rs'' ''k'' (Send ''c'' (Opaque [pre ''n''])), [], [(''y'', Tuple (cp ''k'') (Opaque [pre ''n'']))], [])"
+      "unify (Inst ''rs'' ''k'' (EvName ''c'')) (Recv ''c'' ''y'') = Some (Inst ''rs'' ''k'' (EvName ''c''), [], [], [(''y'', cp ''k'')])"
+      "unify (Inst ''rs'' ''k'' (Inst ''xs'' ''j'' (Recv ''c'' ''x''))) (Recv ''c'' ''y'') =
+         Some (Inst ''rs'' ''k'' (Inst ''xs'' ''j'' (Recv ''c'' ''x'')), [], [], [(''y'', Tuple (cp ''k'') (Tuple (cp ''j'') (cp ''x'')))])"
+  by eval+
+
+(* A plain send or literal decides the instance: its received parts become projections of the sent value,
+   and its determined parts become guards; the composed event is the plain send. *)
+lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (Send ''c'' w3) = Some (Send ''c'' w3, [], [(''k'', Fst w3), (''x'', Snd w3)], [])"
+      "unify (Send ''c'' w3) (Inst ''rs'' ''k'' (Send ''c'' (Opaque [pre ''n'']))) =
+         Some (Send ''c'' w3, [Equal (Opaque [pre ''n'']) (Snd w3)], [], [(''k'', Fst w3)])"
+      "unify (Inst ''rs'' ''k'' (EvName ''c'')) (Chan ''c'' w3) = Some (Chan ''c'' w3, [], [(''k'', w3)], [])"
+      "unify (Inst ''rs'' ''k'' (Inst ''xs'' ''j'' (Recv ''c'' ''x''))) (Send ''c'' w3) =
+         Some (Send ''c'' w3, [], [(''k'', Fst w3), (''j'', Fst (Snd w3)), (''x'', Snd (Snd w3))], [])"
+  by eval+
+
+(* Two instance events: the keys are unified, the right one renamed to the left one, simultaneously with the local parts. *)
+lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (Inst ''qs'' ''x'' (Recv ''c'' ''k'')) =
+         Some (Inst ''rs'' ''k'' (Recv ''c'' ''x''), [], [], [(''x'', cp ''k''), (''k'', cp ''x'')])"
+      "substs [(''x'', cp ''k''), (''k'', cp ''x'')] (Conj [cp ''x'', cp ''k'']) = Conj [cp ''k'', cp ''x'']"
+  by eval+
+
+(* Counterexample: an instance event and a plain event without a value do not unify, and parallel composition
+   reports the name instead of dropping both edges. *)
+definition ev_coin :: model where
+  "ev_coin = cu\<lparr>m_channels := [], m_edges := [(hd (m_edges cu))\<lparr>e_event := EvName ''coin''\<rparr>]\<rparr>"
+lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (EvName ''c'') = None"
+      "parallel [''coin''] cb ev_coin = Err ''an event and a channel share a name''"
+      "parallel [''coin''] cb cu \<noteq> Err ''an event and a channel share a name''"
+  by eval+
+
 (* Counterexample: state IDs that collide once joined by __ are an error, not a silent merge. *)
 definition collide :: "string \<Rightarrow> model" where
   "collide i = cu\<lparr>m_states := [(i, \<lparr>st_name = i, st_parent = None, st_vars = []\<rparr>)], m_edges := []\<rparr>"

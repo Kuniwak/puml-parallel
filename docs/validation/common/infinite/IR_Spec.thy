@@ -19,6 +19,7 @@ datatype ist =
   | Subscript ist ist
   | Fst ist
   | Snd ist
+  | Tuple ist ist                   (* 組み込み関数 tuple の適用：2つの値の組 *)
   | At ist ist state_id             (* 辞書、キー、局所の状態 *)
   | Equal ist ist
   | Absent ist ist                  (* 辞書、キー：キーのインスタンスが存在しない *)
@@ -32,6 +33,7 @@ datatype event =
   | Chan chan_name ist               (* CHAN：リテラル *)
   | Recv chan_name string            (* RECV：束縛する識別子 *)
   | Send chan_name ist               (* SEND：送る値の式 *)
+  | Inst var_name string event       (* INST：辞書、キーの識別子、局所の図のイベント *)
 
 record state =
   st_name :: string

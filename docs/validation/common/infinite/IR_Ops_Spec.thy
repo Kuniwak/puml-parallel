@@ -17,6 +17,7 @@ fun rename :: "string \<Rightarrow> ist \<Rightarrow> ist" and rename_part :: "s
 | "rename x (Subscript e i) = Subscript (rename x e) (rename x i)"
 | "rename x (Fst e) = Fst (rename x e)"
 | "rename x (Snd e) = Snd (rename x e)"
+| "rename x (Tuple a b) = Tuple (rename x a) (rename x b)"
 | "rename x (At d k s) = At (rename x d) (rename x k) s"
 | "rename x (Equal a b) = Equal (rename x a) (rename x b)"
 | "rename x (Absent d k) = Absent (rename x d) (rename x k)"
@@ -35,6 +36,7 @@ fun substs :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" a
 | "substs \<sigma> (Subscript e i) = Subscript (substs \<sigma> e) (substs \<sigma> i)"
 | "substs \<sigma> (Fst e) = Fst (substs \<sigma> e)"
 | "substs \<sigma> (Snd e) = Snd (substs \<sigma> e)"
+| "substs \<sigma> (Tuple a b) = Tuple (substs \<sigma> a) (substs \<sigma> b)"
 | "substs \<sigma> (At d k s) = At (substs \<sigma> d) (substs \<sigma> k) s"
 | "substs \<sigma> (Equal a b) = Equal (substs \<sigma> a) (substs \<sigma> b)"
 | "substs \<sigma> (Absent d k) = Absent (substs \<sigma> d) (substs \<sigma> k)"
@@ -46,6 +48,7 @@ fun rename_event :: "string \<Rightarrow> event \<Rightarrow> event" where
   "rename_event x (Tau (Some e)) = Tau (Some (rename_event x e))"
 | "rename_event x (Chan c l) = Chan c (rename x l)"
 | "rename_event x (Send c v) = Send c (rename x v)"
+| "rename_event x (Inst d k e) = Inst d k (rename_event x e)"
 | "rename_event x e = e"
 
 (* 事後の状態変数 v が事前の値と等しい、という条件。 *)
@@ -57,13 +60,34 @@ definition conj :: "ist list \<Rightarrow> ist" where
 
 section \<open>並行合成\<close>
 
-(* イベントの名前：同期の判定に使う。tau と ✓ は名前をもたない。 *)
+(* イベントの名前：同期の判定に使う。tau と ✓ は名前をもたない。インスタンスのイベントの名前は局所の図のイベントの名前である。 *)
 fun ev_name :: "event \<Rightarrow> chan_name option" where
   "ev_name (EvName n) = Some n"
 | "ev_name (Chan c _) = Some c"
 | "ev_name (Recv c _) = Some c"
 | "ev_name (Send c _) = Some c"
+| "ev_name (Inst d k e) = ev_name e"
 | "ev_name _ = None"
+
+(* イベントの値（チャネルパラメータ）の IST。インスタンスのイベントの値は、キーと局所の図のイベントの値の組であり、
+   局所の図のイベントが値をもたなければキーである。 *)
+fun ev_value :: "event \<Rightarrow> ist option" where
+  "ev_value (Chan c l) = Some l"
+| "ev_value (Send c v) = Some v"
+| "ev_value (Recv c x) = Some (ChanParam x x)"
+| "ev_value (Inst d k e) = Some (case ev_value e of Some v \<Rightarrow> Tuple (ChanParam k k) v | None \<Rightarrow> ChanParam k k)"
+| "ev_value _ = None"
+
+(* インスタンスのイベントを、他方が送る値 w に合わせる。受信する部分（キーと局所の受信）は w の対応する部分に置き換え、
+   値の決まった部分（局所の送信とリテラル）は w の対応する部分に等しいというガードにする。 *)
+fun match_value :: "event \<Rightarrow> ist \<Rightarrow> ist list \<times> (string \<times> ist) list" where
+  "match_value (Recv c x) w = ([], [(x, w)])"
+| "match_value (Send c v) w = ([Equal v w], [])"
+| "match_value (Chan c l) w = ([Equal l w], [])"
+| "match_value (Inst d k e) w = (case ev_value e of
+     None \<Rightarrow> ([], [(k, w)])
+   | Some _ \<Rightarrow> (case match_value e (Snd w) of (gs, \<sigma>) \<Rightarrow> (gs, (k, Fst w) # \<sigma>)))"
+| "match_value e w = ([], [])"
 
 (* 同期する2つのイベントの単一化。結果は、イベント、加えるガード、左右のチャネルパラメータの置き換えである。 *)
 fun unify :: "event \<Rightarrow> event \<Rightarrow> (event \<times> ist list \<times> (string \<times> ist) list \<times> (string \<times> ist) list) option" where
@@ -77,6 +101,20 @@ fun unify :: "event \<Rightarrow> event \<Rightarrow> (event \<times> ist list \
 | "unify (Recv c x) (Send d v) = (if c = d then Some (Send d v, [], [(x, v)], []) else None)"
 | "unify (Send c v) (Recv d y) = (if c = d then Some (Send c v, [], [], [(y, v)]) else None)"
 | "unify (Recv c x) (Recv d y) = (if c = d then Some (Recv c x, [], [], [(y, ChanParam x x)]) else None)"
+| "unify (Inst d k e) (Inst d' k' e') = (case unify e e' of
+     Some (u, gs, \<sigma>a, \<sigma>b) \<Rightarrow> Some (Inst d k u, gs, \<sigma>a, (k', ChanParam k k) # \<sigma>b) | None \<Rightarrow> None)"
+| "unify (Inst d k e) (Recv c y) = (case (ev_name e, ev_value (Inst d k e)) of
+     (Some c', Some w) \<Rightarrow> if c = c' then Some (Inst d k e, [], [], [(y, w)]) else None | _ \<Rightarrow> None)"
+| "unify (Recv c x) (Inst d k e) = (case (ev_name e, ev_value (Inst d k e)) of
+     (Some c', Some w) \<Rightarrow> if c = c' then Some (Inst d k e, [], [(x, w)], []) else None | _ \<Rightarrow> None)"
+| "unify (Inst d k e) (Send c v) = (if ev_name e = Some c then
+     (case match_value (Inst d k e) v of (gs, \<sigma>) \<Rightarrow> Some (Send c v, gs, \<sigma>, [])) else None)"
+| "unify (Send c v) (Inst d k e) = (if ev_name e = Some c then
+     (case match_value (Inst d k e) v of (gs, \<sigma>) \<Rightarrow> Some (Send c v, gs, [], \<sigma>)) else None)"
+| "unify (Inst d k e) (Chan c l) = (if ev_name e = Some c then
+     (case match_value (Inst d k e) l of (gs, \<sigma>) \<Rightarrow> Some (Chan c l, gs, \<sigma>, [])) else None)"
+| "unify (Chan c l) (Inst d k e) = (if ev_name e = Some c then
+     (case match_value (Inst d k e) l of (gs, \<sigma>) \<Rightarrow> Some (Chan c l, gs, [], \<sigma>)) else None)"
 | "unify _ _ = None"
 
 (* 2つの状態 ID から、積の状態の状態 ID を作る。 *)
@@ -137,6 +175,9 @@ definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \
      let sts = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R] in
      if m_promotes L \<noteq> [] \<or> m_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
      else if \<not> channels_agree (m_channels L) (m_channels R) then Err ''channel type mismatch''
+     else if (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and>
+                ev_name (e_event a) = ev_name (e_event b) \<and> unify (e_event a) (e_event b) = None)
+       then Err ''an event and a channel share a name''
      else if \<not> distinct (map fst sts) then Err ''state ID collision''
      else Ok \<lparr>m_states = sts,
        m_channels = merge_channels (m_channels L) (m_channels R),
@@ -172,6 +213,7 @@ fun localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist"
 | "localize d k (Subscript e i) = Subscript (localize d k e) (localize d k i)"
 | "localize d k (Fst e) = Fst (localize d k e)"
 | "localize d k (Snd e) = Snd (localize d k e)"
+| "localize d k (Tuple a b) = Tuple (localize d k a) (localize d k b)"
 | "localize d k (At e i s) = At (localize d k e) (localize d k i) s"
 | "localize d k (Equal a b) = Equal (localize d k a) (localize d k b)"
 | "localize d k (Absent e i) = Absent (localize d k e) (localize d k i)"

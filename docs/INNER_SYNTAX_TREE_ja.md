@@ -5,7 +5,7 @@
 ツールは言語固有の表現に依存しない。
 
 ```typescript
-type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | At | Equal | Absent | Others;
+type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | At | Equal | Absent | Others;
 
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
 type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
@@ -19,6 +19,7 @@ type MemberAccess = {"type": "MEMBER_ACCESS"; "expr": IST; "member_name": string
 type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
 type Fst = {"type": "FST"; "expr": IST}; // fst expr
 type Snd = {"type": "SND"; "expr": IST}; // snd expr
+type Tuple = {"type": "TUPLE"; "fst": IST; "snd": IST}; // tuple fst snd
 type At = {"type": "AT"; "dict": IST; "key": IST; "state": StateID}; // at dict key state
 type Equal = {"type": "EQUAL"; "lhs": IST; "rhs": IST}; // eq lhs rhs
 type Absent = {"type": "ABSENT"; "dict": IST; "key": IST}; // 辞書にキーのインスタンスがない
@@ -34,6 +35,7 @@ type Others = {"type": "OTHERS"; "post": IST; "pre": IST; "key": IST}; // 事後
 | `subscript`     | `Subscript`    |       | v      | 添字アクセス。                                                   |
 | `fst`           | `Fst`          |       | v      | [組み込み関数](BUILTIN_ja.md#組み込み関数) `fst` の適用。          |
 | `snd`           | `Snd`          |       | v      | 組み込み関数 `snd` の適用。                                      |
+| `tuple`         | `Tuple`        |       | v      | 組み込み関数 `tuple` の適用。                                    |
 | `at`            | `At`           |       | v      | 組み込み関数 `at` の適用。                                       |
 | `equal`         | `Equal`        |       | v      | 組み込み関数 `eq` の適用。                                       |
 | `absent`        | `Absent`       |       | v      | 辞書にキーのインスタンスがなければ真。                           |
