@@ -104,6 +104,31 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(parse("a かつ b"), text("a かつ b"))
 
 
+class ScopeTest(unittest.TestCase):
+    """parse makes Idents of exactly the occurrences $x and $x' of the names it is given, each of the kind of its
+    position; a name written otherwise, as render writes a name in <| |>, refers to no name."""
+
+    def test_parse_leaves_an_identifier_out_of_the_scope_as_text(self):
+        self.assertEqual(parse("$m は 1 より大きい", pre=["n"], post=["n"]), text("$m は 1 より大きい"))
+
+    def test_parse_gives_a_name_in_a_pre_and_in_a_post_position_the_kind_of_its_position(self):
+        self.assertEqual(parse("$n' は $n より 1 大きい", pre=["n"], post=["n"]),
+                         C("Opaque", [C("Sub", C("PostVar", "n", "n")), C("Text", " は "), C("Sub", pre("n")),
+                                      C("Text", " より 1 大きい")]))
+
+    def test_counterexample_a_name_in_a_post_position_not_in_the_post_state_variables_stays_text(self):
+        self.assertEqual(parse("$n' は $n", pre=["n"]), C("Opaque", [C("Text", "$n' は "), C("Sub", pre("n"))]))
+
+    def test_parse_reads_a_name_both_a_channel_parameter_and_a_pre_state_variable_as_the_channel_parameter(self):
+        self.assertEqual(parse("$n は 3 より小さい", pre=["n"], prm=["n"]),
+                         C("Opaque", [C("Sub", cp("n")), C("Text", " は 3 より小さい")]))
+
+    def test_parse_leaves_a_name_written_without_the_dollar_as_text(self):
+        for s in ["<|n|>を変えない", "n は 0"]:
+            with self.subTest(text=s):
+                self.assertEqual(parse(s, pre=["n"], post=["n"], prm=["n"]), text(s))
+
+
 class RenderTest(unittest.TestCase):
     def test_render_encloses_a_predicate_node_in_marker_brackets(self):
         self.assertEqual(render(C("Equal", cp("l"), cp("v"))), "{|$l は $v に等しい|}")

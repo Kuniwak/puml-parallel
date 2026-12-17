@@ -353,8 +353,9 @@ def model_json(m):
             "promotes": _promotes_json(m.m_promotes), "syncs": _syncs_json(m.m_syncs), "raw": ""}
 
 
-# Reading the IR JSON back, with the isabelle glue's parse: a guard reads the pre-state and the event's channel
-# parameters, a post reads also the post-state, and a send reads the pre-state.
+# Reading the IR JSON back, with the isabelle glue's parse and the names each text may refer to
+# (INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前): a guard and a send value, the pre-state and the identifiers the
+# edge's event binds; a post, also the post-state.
 
 def _ty(j):
     return C("TyName", j["name"][0]) if j["type"] == "NAME" else C("TyTuple", _ty(j["fst"]), _ty(j["snd"]))
@@ -375,12 +376,12 @@ def _name(j):
     return C("Combined", [_name(x) for x in j["edges"]])
 
 
-def _event(j, pre):
+def _event(j, pre, prm):
     t = j["type"]
     if t == "EVENT":
         return C("EvName", j["name"])
     if t == "TAU":
-        return C("Tau", C("None") if j["original"] is None else C("Some", _event(j["original"], pre)))
+        return C("Tau", C("None") if j["original"] is None else C("Some", _event(j["original"], pre, prm)))
     if t == "TICK":
         return C("Tick")
     if t == "CHAN":
@@ -388,8 +389,15 @@ def _event(j, pre):
     if t == "RECV":
         return C("Recv", j["name"], j["free_ident"][0])
     if t == "SEND":
-        return C("Send", j["name"], parse(j["expr"][0], pre=pre))
-    return C("Inst", j["dict"], j["key_ident"][0], _event(j["event"], pre))
+        return C("Send", j["name"], parse(j["expr"][0], pre=pre, prm=prm))
+    return C("Inst", j["dict"], j["key_ident"][0], _event(j["event"], pre, prm))
+
+
+def _scoped_event(j, pre):
+    """The event of j, whose send values may refer to pre and to the identifiers the event binds (the keys of its
+    instances), and those identifiers."""
+    prm = binders(_event(j, (), ()))
+    return _event(j, pre, prm), prm
 
 
 def _vars(states, i):
@@ -402,9 +410,9 @@ def _states(j):
 
 def _edge(j, states):
     pre, post = _vars(states, j["src"]), _vars(states, j["dst"])
-    ev = _event(j["event"], pre)
-    return Edge(_name(j["name"]), j["src"], j["dst"], ev, parse(j["guard"][0], pre=pre, prm=binders(ev)),
-                parse(j["post"][0], pre=pre, post=post, prm=binders(ev)), j["hints"]["reads"], j["hints"]["writes"])
+    ev, prm = _scoped_event(j["event"], pre)
+    return Edge(_name(j["name"]), j["src"], j["dst"], ev, parse(j["guard"][0], pre=pre, prm=prm),
+                parse(j["post"][0], pre=pre, post=post, prm=prm), j["hints"]["reads"], j["hints"]["writes"])
 
 
 def _promotes(j, states):
@@ -426,14 +434,14 @@ def _local(j):
     sts = j["states"]
     starts = []
     for s in j["start_edges"]:
-        ev = _event(s["event"], [])
-        starts.append(LocalStartEdge(_name(s["name"]), s["dst"], ev, parse(s["guard"][0], prm=binders(ev)),
-                                     parse(s["post"][0], post=_vars(sts, s["dst"]), prm=binders(ev))))
+        ev, prm = _scoped_event(s["event"], [])
+        starts.append(LocalStartEdge(_name(s["name"]), s["dst"], ev, parse(s["guard"][0], prm=prm),
+                                     parse(s["post"][0], post=_vars(sts, s["dst"]), prm=prm)))
     ends = []
     for t in j["end_edges"]:
         pre = _vars(sts, t["src"])
-        ev = _event(t["event"], pre)
-        ends.append(LocalEndEdge(_name(t["name"]), t["src"], ev, parse(t["guard"][0], pre=pre, prm=binders(ev))))
+        ev, prm = _scoped_event(t["event"], pre)
+        ends.append(LocalEndEdge(_name(t["name"]), t["src"], ev, parse(t["guard"][0], pre=pre, prm=prm)))
     return Local(_states(sts), [(c, _ty(x["param_type"])) for c, x in j["channels"].items()], starts,
                  [_edge(e, sts) for e in j["edges"]], ends, _promotes(j["promotes"], sts), _syncs(j["syncs"]))
 

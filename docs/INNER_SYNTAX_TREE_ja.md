@@ -56,7 +56,7 @@ type Remove = {"type": "REMOVE"; "var_name": string; "post": IST; "pre": IST; "k
 parse が返す IST は、最上位の連言だけを解析する。
 すなわち、parse が返すのは `opaque` か、`opaque` を被演算子とする `conjunction` である。
 被演算子の中の連言は解析せず `opaque` のままにする。
-`opaque` の中では識別子だけを切り出し、`Ident` の部品にする（例：`n' = n + 1` は `n'`・` = `・`n`・` + 1` の4つの部品になる）。
+`opaque` の中では、parse のリクエストが与える名前を指す識別子だけを切り出し、`Ident` の部品にする（[`GLUE_ja.md`](GLUE_ja.md#parse)。例：事前と事後の状態変数の名前に `n` が与えられたとき、`n' = n + 1` は `n'`・` = `・`n`・` + 1` の4つの部品になる）。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
 
 合成のとき、ツールは `opaque` の `Ident` の部品を別の IST に置き換えてよい（例：Promotion で局所の変数をインスタンスの変数に置き換える）。

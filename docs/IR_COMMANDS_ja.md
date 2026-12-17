@@ -103,7 +103,8 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 名前のリストは、名前をコンマで区切って並べる。
 csdfparallel は、内部表現が1つなら関数を施さず、3つ以上なら同じ名前のリストで左から順に畳み込む。
 
-演算のコマンドは、内部表現の表現ごとに、ガード・事後条件・イベントの値・`constrain` のガードの文字列を、その表現の言語グルーの parse で IST にする。
+演算のコマンドは、内部表現の表現ごとに、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の文字列を、その表現の言語グルーの parse で IST にする。
+演算のコマンドは、parse のリクエストの各文字列の `channel_params`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
 演算のコマンドは、表現ごとに関数を施し、関数の値の IST を、その表現の言語グルーの render で文字列にする。
 演算のコマンドは、次のときエラーを返す。
 

@@ -197,6 +197,8 @@ type EmitResponse = {
 
 parse は各言語の表現から IST へ変換する。
 識別子の `name` は表現に依存しない状態変数やチャネルパラメータの名前であり、言語固有の綴り（例：Perl の `$`）は parse が外す。
+parse は、構文解析する文字列ごとに、その文字列が指しうるチャネルパラメータ・事前の状態変数・事後の状態変数の名前を受け取る。
+文字列だけからは、識別子がそれらのどれを指すか、またはどれも指さないかが決まらないからである。
 
 #### 入力
 
@@ -205,7 +207,14 @@ type ParseRequest = {
   "method": "PARSE";
   "protocol": 4;
   "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
-  "texts": string[]; // 構文解析するガードまたは事後条件の文字列。図に書かれたまま。
+  "texts": ParseText[];
+};
+
+type ParseText = {
+  "text": string; // 構文解析する文字列（ガード・事後条件・イベントの値など）。内部表現に書かれたまま。
+  "channel_params": string[]; // text が指しうるチャネルパラメータの名前
+  "pre_state_vars": StateVarName[]; // text が指しうる事前の状態変数の名前
+  "post_state_vars": StateVarName[]; // text が指しうる事後の状態変数の名前
 };
 ```
 
@@ -213,7 +222,13 @@ type ParseRequest = {
 #### 出力
 
 parse が受け付ける文字列は各言語の構文解析器によって決まるので、この文書はそれを述語 `valid lang s`（表現 `lang` で文字列 `s` が構文として正しいとき真）として扱い、中身を定めない。
-parse は、`texts` の各文字列 `s` について、`valid lang s` が真のとき `{"ok": true; "ist": ...}` を返し、偽のとき `{"ok": false; ...}` を返す。
+parse は、`texts` の各要素の `text` の文字列 `s` について、`valid lang s` が真のとき `{"ok": true; "ist": ...}` を返し、偽のとき `{"ok": false; ...}` を返す。
+
+`{"ok": true; "ist": ...}` の `ist` の `Ident` は、`text` の中で、要素の `channel_params`・`pre_state_vars`・`post_state_vars` の名前を指す出現のちょうど全体である。
+`channel_params` の名前を指す出現は `CHANNEL_PARAM` の、`pre_state_vars` の名前を指す出現は `PRE_STATE_VAR` の、`post_state_vars` の名前を指す出現は `POST_STATE_VAR` の `Ident` になる（例：`pre_state_vars` と `post_state_vars` が `n` をもつとき、Isabelle の `n' = n + 1` では、`n'` が事後の状態変数 `n` を指し、`n` が事前の状態変数 `n` を指す）。
+同じ名前が `channel_params` と `pre_state_vars` の両方にあるとき、その名前を指す出現は `CHANNEL_PARAM` になる。
+出現が名前を指すか否かは各言語の構文で決まるので、この文書はそれを `valid lang s` と同じく述語として扱い、中身を定めない（例：文字列リテラルの中の名前はどの名前も指さない）。
+名前を指さない出現は、`Ident` にならず、`OPAQUE_TEXT` の部品の文字列の一部になる。
 
 成功したら、
 

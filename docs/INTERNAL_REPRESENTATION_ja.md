@@ -40,7 +40,7 @@ type Event = {"type": "EVENT"; "name": EventID}
            | {"type": "TICK"}
            | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
-           | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>} // 送る値の式。事前の状態変数と DEFS の定数だけを読む
+           | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>} // 送る値の式
            | {"type": "INST"; "dict": DictName; "key_ident": Repr<string>; "event": Event} // Promotion が生成するインスタンスのイベント。辞書の名前、キーの識別子、局所の図のイベント
 
 type Hints = { // ANNOTATION_ja.md の CSDF-HINT-READS・CSDF-HINT-WRITES
@@ -156,6 +156,27 @@ type LocalModel = { // Promotion の !include で取り込まれた局所の図�
   "syncs": Sync[]; // 書かれた順
 };
 ```
+
+### 文字列が指しうる名前
+
+内部表現の文字列が指しうる名前は、チャネルパラメータ・事前の状態変数・事後の状態変数であり、文字列の場所で次の表のように決まる。
+DEFS の定数はどの文字列も指しうるので、表に含めない。
+
+| 文字列                                                 | チャネルパラメータ                          | 事前の状態変数          | 事後の状態変数 |
+|:------------------------------------------------------:|:-------------------------------------------:|:-----------------------:|:--------------:|
+| `Edge`・`LocalStartEdge`・`LocalEndEdge` の `guard`    | 束縛                                        | 遷移元                  | なし           |
+| `Edge`・`StartEdge`・`LocalStartEdge` の `post`        | 束縛                                        | 遷移元                  | 遷移先         |
+| `SEND` の `expr`                                       | 束縛                                        | 遷移元                  | なし           |
+| `CHAN` の `literal`                                    | なし                                        | なし                    | なし           |
+| `constrains` の `guard`                                | `form` が `RECV`・`SEND` のとき `arg`       | `parent` の状態の `vars` | なし           |
+| `form` が `CHAN` の `constrains` の `arg`               | なし                                        | なし                    | なし           |
+
+束縛とは、文字列をもつ辺のイベントが束縛する識別子であり、`RECV` の `free_ident`、`INST` の `key_ident`、および `INST` の `event` と `TAU` の `original` が束縛する識別子である（[合成](#合成)の関数 `binders`）。
+`StartEdge` はイベントをもたないので、束縛をもたない。
+遷移元と遷移先は、文字列をもつ辺の遷移元と遷移先の状態の `vars` の名前であり、`StartEdge` と `LocalStartEdge` では遷移元は空である。
+状態は、辺と同じ `Model` または `LocalModel` の状態である。
+表現 `i` の文字列は、`free_ident`・`key_ident`・`arg` の `i` 番目の名前を指しうる。
+`SEND` の `expr` が束縛を指しうるのは、Promotion がインスタンスの送る値の式をキーの識別子で書くからである（[合成](#合成)の関数 `localize`）。
 
 
 ## 辺の名前

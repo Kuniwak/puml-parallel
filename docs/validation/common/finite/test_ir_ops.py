@@ -3,8 +3,10 @@ import json
 import os
 import unittest
 from dataclasses import replace
+from unittest import mock
 
 import load  # noqa: F401  (the import path)
+import glue
 import ir
 import ir_examples
 import examples
@@ -113,6 +115,29 @@ class GeneratedFilesTest(unittest.TestCase):
                 self.assertEqual(models, operands)
                 with open(os.path.join(VALIDATION, d, "output.json"), encoding="utf-8") as f:
                     self.assertEqual(model_json(ok(ops[j["operation"]](j, models))), json.load(f))
+
+
+class ReadBackTest(unittest.TestCase):
+    """The output of Promotion, written as the IR JSON and read back with the names each text may refer to
+    (INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前), composes as the output itself: an identifier the operation
+    generates is read back as the identifier it is."""
+
+    def assert_read_back_composes_alike(self, S, L, R):
+        def read_back(m):
+            return load_model(model_json(m))
+        self.assertEqual(model_json(ok(ir.parallel(S, read_back(L), read_back(R)))), model_json(ok(ir.parallel(S, L, R))))
+
+    def test_an_instance_send_read_back_composes_as_the_instance_send(self):
+        self.assert_read_back_composes_alike(["accept"], ok(ir.promote(receipts_py())), listener_py())
+
+    def test_two_instance_events_read_back_compose_as_the_instance_events(self):
+        self.assert_read_back_composes_alike(["accept"], ok(ir.promote(receipts_py())), ok(ir.promote(auditor_py())))
+
+    def test_counterexample_a_send_read_without_the_keys_of_its_instances_composes_otherwise(self):
+        def keyless(j, pre):
+            return glue._event(j, pre, ()), glue.binders(glue._event(j, (), ()))
+        with mock.patch.object(glue, "_scoped_event", keyless), self.assertRaises(AssertionError):
+            self.assert_read_back_composes_alike(["accept"], ok(ir.promote(receipts_py())), listener_py())
 
 
 class DictionaryBlocksTest(unittest.TestCase):
