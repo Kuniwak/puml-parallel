@@ -4,6 +4,10 @@ theory IR_Spec imports Main begin
 type_synonym state_id = string
 type_synonym var_name = string
 type_synonym chan_name = string
+(* 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前。キー列挙子とインスタンスのイベントは、辞書をこの名前で指す。
+   Promotion の時点では、辞書の名前は、親の状態がインスタンスを保持する状態変数の名前でもある。
+   並行合成は状態変数の名前に接尾辞を付けるが、辞書の名前を変えない。 *)
+type_synonym dict_name = string
 
 (* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple である。 *)
 datatype ty = TyName string | TyTuple ty ty
@@ -38,7 +42,7 @@ datatype event =
   | Chan chan_name ist               (* CHAN：リテラル *)
   | Recv chan_name string            (* RECV：束縛する識別子 *)
   | Send chan_name ist               (* SEND：送る値の式 *)
-  | Inst var_name string event       (* INST：辞書、キーの識別子、局所の図のイベント *)
+  | Inst dict_name string event      (* INST：辞書の名前、キーの識別子、局所の図のイベント *)
 
 record state =
   st_name :: string
@@ -86,8 +90,8 @@ record local_end_edge =
   le_event :: event
   le_guard :: ist
 
-(* sync：チャネル名と、組み合わせる辞書とその ID の引数名を書かれた順に並べたもの。 *)
-type_synonym sync = "chan_name \<times> (var_name \<times> string) list"
+(* sync：チャネル名と、組み合わせる辞書の名前とその ID の引数名を書かれた順に並べたもの。 *)
+type_synonym sync = "chan_name \<times> (dict_name \<times> string) list"
 
 (* constrain の対象：書かれた形ごとに、局所の図の辺のイベントと照合する。 *)
 datatype constrain_form = CRecv chan_name string | CSend chan_name string | CLit chan_name ist
@@ -102,7 +106,7 @@ datatype local_model = Local
   (l_syncs: "sync list")
 and promote = Promote
   (p_parent: state_id)
-  (p_dict: var_name)
+  (p_dict: dict_name)
   (p_id_param: string)
   (p_id_type: ty)
   (p_model: "local_model option")

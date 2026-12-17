@@ -267,7 +267,7 @@ definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
 (* 局所の図のイベントを、辞書 d のキーの識別子 k のインスタンスのイベントにする。
    局所の tau と局所で隠蔽したイベントは内部イベントのままであり、インスタンスのイベントを元のイベントにもつ。
    局所の図は ✓ をもたない（promote_core がエラーにする）。 *)
-fun lift_event :: "var_name \<Rightarrow> string \<Rightarrow> event \<Rightarrow> event" where
+fun lift_event :: "dict_name \<Rightarrow> string \<Rightarrow> event \<Rightarrow> event" where
   "lift_event d k (Tau t) = Tau (Some (Inst d k (localize_event d (ChanParam k k) (Tau t))))"
 | "lift_event d k e = Inst d k (localize_event d (ChanParam k k) e)"
 
@@ -285,7 +285,7 @@ fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> constrain_form \<R
 record gen_edge =
   g_local :: event               (* 局所の図のイベントの式をインスタンスの式にしたもの *)
   g_key :: string                (* キーの識別子 *)
-  g_dict :: var_name             (* 書き換える辞書 *)
+  g_dict :: var_name             (* 書き換える辞書の状態変数 *)
   g_edge :: edge
 
 (* 局所の図の辺の1本を、辞書の辺に持ち上げる。pre はキーを受けて局所の状態についての条件を、post はキーを受けて事後条件を返す。
@@ -352,7 +352,7 @@ fun choices :: "'a list list \<Rightarrow> 'a list list" where
 | "choices (xs # xss) = [x # ys. x \<leftarrow> xs, ys \<leftarrow> choices xss]"
 
 (* 組み合わせるのは、同じ親の状態の辺どうしである。 *)
-definition apply_sync :: "(var_name \<times> gen_edge list) list \<Rightarrow> sync \<Rightarrow> (var_name list \<times> edge) list" where
+definition apply_sync :: "(dict_name \<times> gen_edge list) list \<Rightarrow> sync \<Rightarrow> (var_name list \<times> edge) list" where
   "apply_sync gens s = (case s of (c, args) \<Rightarrow>
      let per = [filter (\<lambda>g. ev_name (g_local g) = Some c) (case map_of gens d of Some gs \<Rightarrow> gs | None \<Rightarrow> []). (d, q) \<leftarrow> args] in
      concat [(case combine s gs of Some r \<Rightarrow> [r] | None \<Rightarrow> []).
@@ -365,17 +365,17 @@ definition finish :: "(state_id \<times> state) list \<Rightarrow> var_name list
      e\<lparr>e_post := (case e_post e of Product fs \<Rightarrow> Product (fs @ ks) | f \<Rightarrow> Product (f # ks))\<rparr>)"
 
 (* 辞書の局所の図：その辞書の promote の状態のうち、局所の図をもつただ1つのもののモデル。 *)
-definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> var_name \<Rightarrow> local_model option" where
+definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> local_model option" where
   "dict_model ps d = (case concat [(case p_model p of Some L \<Rightarrow> [L] | None \<Rightarrow> []). (i, p) \<leftarrow> ps, p_dict p = d] of
      [L] \<Rightarrow> Some L | ls \<Rightarrow> None)"
 
 (* 辞書のキーの型：その辞書の promote の状態の ID の型。 *)
-definition dict_key_ty :: "(state_id \<times> promote) list \<Rightarrow> var_name \<Rightarrow> ty" where
+definition dict_key_ty :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> ty" where
   "dict_key_ty ps d = (case [p_id_type p. (i, p) \<leftarrow> ps, p_dict p = d] of t # ts \<Rightarrow> t | [] \<Rightarrow> TyName [])"
 
 (* 生成する辺のチャネル：インスタンスのイベントの値の型である。局所のチャネルパラメータの型が V なら tuple K V、
    もたなければ K である。局所の図のイベントがインスタンスのイベント（入れ子の Promotion）なら、V はその値の型である。 *)
-definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> var_name \<Rightarrow> (chan_name \<times> ty) list" where
+definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> (chan_name \<times> ty) list" where
   "dict_channels ps d = (case dict_model ps d of None \<Rightarrow> [] | Some L \<Rightarrow>
      [(n, case map_of (l_channels L) n of Some v \<Rightarrow> TyTuple (dict_key_ty ps d) v | None \<Rightarrow> dict_key_ty ps d).
         n \<leftarrow> remdups (concat (map (\<lambda>ev. case ev_name ev of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_events L)))])"
@@ -461,7 +461,7 @@ termination
   by (relation "measure size") (auto intro: inner_smaller)
 
 (* 図ごとの辞書の名前：局所の図の辞書の名前と、その入れ子の局所の図の図ごとの辞書の名前。 *)
-function (sequential) dict_scopes :: "local_model \<Rightarrow> var_name list list" where
+function (sequential) dict_scopes :: "local_model \<Rightarrow> dict_name list list" where
   "dict_scopes (Local sts chs ss es ts ps sy) =
      remdups (map (p_dict \<circ> snd) ps) # concat (map (\<lambda>(i, p). case map_option dict_scopes (p_model p) of Some s \<Rightarrow> s | None \<Rightarrow> []) ps)"
   by pat_completeness auto

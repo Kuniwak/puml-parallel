@@ -15,6 +15,8 @@ type StateID = string;
 
 type StateVarName = string;
 
+type DictName = string; // 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前
+
 type State = {
   "name": string;
   "parent": StateID | undefined; // 囲む状態。最も外側の状態では undefined
@@ -39,7 +41,7 @@ type Event = {"type": "EVENT"; "name": EventID}
            | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
            | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>} // 送る値の式。事前の状態変数と DEFS の定数だけを読む
-           | {"type": "INST"; "dict": StateVarName; "key_ident": Repr<string>; "event": Event} // Promotion が生成するインスタンスのイベント。辞書、キーの識別子、局所の図のイベント
+           | {"type": "INST"; "dict": DictName; "key_ident": Repr<string>; "event": Event} // Promotion が生成するインスタンスのイベント。辞書の名前、キーの識別子、局所の図のイベント
 
 type Hints = { // ANNOTATION_ja.md の CSDF-HINT-READS・CSDF-HINT-WRITES
   "reads": StateVarName[] | undefined; // 宣言がなければ undefined
@@ -106,7 +108,7 @@ type CSDFText = string;
 
 type Promote = {
   "parent": StateID; // promote の状態を囲む状態
-  "dict": StateVarName; // 要素を保持する辞書の状態変数
+  "dict": DictName; // 辞書の名前。親の状態は、同じ名前の状態変数に要素を保持する
   "id_param": Repr<string>; // 要素の ID を書く引数の名前
   "id_type": Repr<string>;
   "item_type": Repr<string>;
@@ -114,7 +116,7 @@ type Promote = {
   "constrains": {"form": "RECV" | "SEND" | "CHAN"; "name": ChannelID; "arg": Repr<string>; "guard": Repr<string>}[]; // 書かれた順
 };
 
-type Sync = {"channel": ChannelID; "args": {"dict": StateVarName; "id_param": Repr<string>}[]}; // args は書かれた順
+type Sync = {"channel": ChannelID; "args": {"dict": DictName; "id_param": Repr<string>}[]}; // args は書かれた順
 
 type Model = {
   "version": ModelVersion;
@@ -198,6 +200,10 @@ theory IR_Spec imports Main begin
 type_synonym state_id = string
 type_synonym var_name = string
 type_synonym chan_name = string
+(* 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前。キー列挙子とインスタンスのイベントは、辞書をこの名前で指す。
+   Promotion の時点では、辞書の名前は、親の状態がインスタンスを保持する状態変数の名前でもある。
+   並行合成は状態変数の名前に接尾辞を付けるが、辞書の名前を変えない。 *)
+type_synonym dict_name = string
 
 (* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple である。 *)
 datatype ty = TyName string | TyTuple ty ty
@@ -232,7 +238,7 @@ datatype event =
   | Chan chan_name ist               (* CHAN：リテラル *)
   | Recv chan_name string            (* RECV：束縛する識別子 *)
   | Send chan_name ist               (* SEND：送る値の式 *)
-  | Inst var_name string event       (* INST：辞書、キーの識別子、局所の図のイベント *)
+  | Inst dict_name string event      (* INST：辞書の名前、キーの識別子、局所の図のイベント *)
 
 record state =
   st_name :: string
@@ -280,8 +286,8 @@ record local_end_edge =
   le_event :: event
   le_guard :: ist
 
-(* sync：チャネル名と、組み合わせる辞書とその ID の引数名を書かれた順に並べたもの。 *)
-type_synonym sync = "chan_name \<times> (var_name \<times> string) list"
+(* sync：チャネル名と、組み合わせる辞書の名前とその ID の引数名を書かれた順に並べたもの。 *)
+type_synonym sync = "chan_name \<times> (dict_name \<times> string) list"
 
 (* constrain の対象：書かれた形ごとに、局所の図の辺のイベントと照合する。 *)
 datatype constrain_form = CRecv chan_name string | CSend chan_name string | CLit chan_name ist
@@ -296,7 +302,7 @@ datatype local_model = Local
   (l_syncs: "sync list")
 and promote = Promote
   (p_parent: state_id)
-  (p_dict: var_name)
+  (p_dict: dict_name)
   (p_id_param: string)
   (p_id_type: ty)
   (p_model: "local_model option")
@@ -589,7 +595,7 @@ definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
 (* 局所の図のイベントを、辞書 d のキーの識別子 k のインスタンスのイベントにする。
    局所の tau と局所で隠蔽したイベントは内部イベントのままであり、インスタンスのイベントを元のイベントにもつ。
    局所の図は ✓ をもたない（promote_core がエラーにする）。 *)
-fun lift_event :: "var_name \<Rightarrow> string \<Rightarrow> event \<Rightarrow> event" where
+fun lift_event :: "dict_name \<Rightarrow> string \<Rightarrow> event \<Rightarrow> event" where
   "lift_event d k (Tau t) = Tau (Some (Inst d k (localize_event d (ChanParam k k) (Tau t))))"
 | "lift_event d k e = Inst d k (localize_event d (ChanParam k k) e)"
 
@@ -607,7 +613,7 @@ fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> constrain_form \<R
 record gen_edge =
   g_local :: event               (* 局所の図のイベントの式をインスタンスの式にしたもの *)
   g_key :: string                (* キーの識別子 *)
-  g_dict :: var_name             (* 書き換える辞書 *)
+  g_dict :: var_name             (* 書き換える辞書の状態変数 *)
   g_edge :: edge
 
 (* 局所の図の辺の1本を、辞書の辺に持ち上げる。pre はキーを受けて局所の状態についての条件を、post はキーを受けて事後条件を返す。
@@ -674,7 +680,7 @@ fun choices :: "'a list list \<Rightarrow> 'a list list" where
 | "choices (xs # xss) = [x # ys. x \<leftarrow> xs, ys \<leftarrow> choices xss]"
 
 (* 組み合わせるのは、同じ親の状態の辺どうしである。 *)
-definition apply_sync :: "(var_name \<times> gen_edge list) list \<Rightarrow> sync \<Rightarrow> (var_name list \<times> edge) list" where
+definition apply_sync :: "(dict_name \<times> gen_edge list) list \<Rightarrow> sync \<Rightarrow> (var_name list \<times> edge) list" where
   "apply_sync gens s = (case s of (c, args) \<Rightarrow>
      let per = [filter (\<lambda>g. ev_name (g_local g) = Some c) (case map_of gens d of Some gs \<Rightarrow> gs | None \<Rightarrow> []). (d, q) \<leftarrow> args] in
      concat [(case combine s gs of Some r \<Rightarrow> [r] | None \<Rightarrow> []).
@@ -687,17 +693,17 @@ definition finish :: "(state_id \<times> state) list \<Rightarrow> var_name list
      e\<lparr>e_post := (case e_post e of Product fs \<Rightarrow> Product (fs @ ks) | f \<Rightarrow> Product (f # ks))\<rparr>)"
 
 (* 辞書の局所の図：その辞書の promote の状態のうち、局所の図をもつただ1つのもののモデル。 *)
-definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> var_name \<Rightarrow> local_model option" where
+definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> local_model option" where
   "dict_model ps d = (case concat [(case p_model p of Some L \<Rightarrow> [L] | None \<Rightarrow> []). (i, p) \<leftarrow> ps, p_dict p = d] of
      [L] \<Rightarrow> Some L | ls \<Rightarrow> None)"
 
 (* 辞書のキーの型：その辞書の promote の状態の ID の型。 *)
-definition dict_key_ty :: "(state_id \<times> promote) list \<Rightarrow> var_name \<Rightarrow> ty" where
+definition dict_key_ty :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> ty" where
   "dict_key_ty ps d = (case [p_id_type p. (i, p) \<leftarrow> ps, p_dict p = d] of t # ts \<Rightarrow> t | [] \<Rightarrow> TyName [])"
 
 (* 生成する辺のチャネル：インスタンスのイベントの値の型である。局所のチャネルパラメータの型が V なら tuple K V、
    もたなければ K である。局所の図のイベントがインスタンスのイベント（入れ子の Promotion）なら、V はその値の型である。 *)
-definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> var_name \<Rightarrow> (chan_name \<times> ty) list" where
+definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> (chan_name \<times> ty) list" where
   "dict_channels ps d = (case dict_model ps d of None \<Rightarrow> [] | Some L \<Rightarrow>
      [(n, case map_of (l_channels L) n of Some v \<Rightarrow> TyTuple (dict_key_ty ps d) v | None \<Rightarrow> dict_key_ty ps d).
         n \<leftarrow> remdups (concat (map (\<lambda>ev. case ev_name ev of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_events L)))])"
@@ -783,7 +789,7 @@ termination
   by (relation "measure size") (auto intro: inner_smaller)
 
 (* 図ごとの辞書の名前：局所の図の辞書の名前と、その入れ子の局所の図の図ごとの辞書の名前。 *)
-function (sequential) dict_scopes :: "local_model \<Rightarrow> var_name list list" where
+function (sequential) dict_scopes :: "local_model \<Rightarrow> dict_name list list" where
   "dict_scopes (Local sts chs ss es ts ps sy) =
      remdups (map (p_dict \<circ> snd) ps) # concat (map (\<lambda>(i, p). case map_option dict_scopes (p_model p) of Some s \<Rightarrow> s | None \<Rightarrow> []) ps)"
   by pat_completeness auto
