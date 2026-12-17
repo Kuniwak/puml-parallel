@@ -9,21 +9,25 @@ abbreviation prm :: "string \<Rightarrow> part" where "prm v \<equiv> Sub (ChanP
 
 definition nat_ty :: ty where "nat_ty = TyName ''nat''"
 
+(* The name of an edge drawn in the enclosing diagram, and in the local diagram of runningReceipts. *)
+abbreviation dn :: "string \<Rightarrow> string \<Rightarrow> string \<Rightarrow> edge_name" where "dn s l t \<equiv> Drawn [] s [l] t"
+abbreviation ln :: "string \<Rightarrow> string \<Rightarrow> string \<Rightarrow> edge_name" where "ln s l t \<equiv> Drawn [''runningReceipts''] s [l] t"
+
 (* The coin box (validation/hide/input.json). *)
 definition cb_e0 :: edge where
-  "cb_e0 = \<lparr>e_id = ''e0'', e_src = ''idle'', e_dst = ''idle'', e_event = Recv ''coin'' ''x'',
+  "cb_e0 = \<lparr>e_name = dn ''idle'' ''coin?x'' ''idle'', e_src = ''idle'', e_dst = ''idle'', e_event = Recv ''coin'' ''x'',
      e_guard = Opaque [T ''0 < '', prm ''x'', T '' & '', pre ''n'', T '' + '', prm ''x'', T '' <= 3''],
      e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x''], e_reads = None, e_writes = None\<rparr>"
 definition cb_e1 :: edge where
-  "cb_e1 = \<lparr>e_id = ''e1'', e_src = ''idle'', e_dst = ''done'', e_event = EvName ''vend'',
+  "cb_e1 = \<lparr>e_name = dn ''idle'' ''vend'' ''done'', e_src = ''idle'', e_dst = ''done'', e_event = EvName ''vend'',
      e_guard = Opaque [T ''2 <= '', pre ''n''], e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' - 2''],
      e_reads = None, e_writes = None\<rparr>"
 definition cb :: model where
   "cb = \<lparr>m_states = [(''idle'', \<lparr>st_name = ''Idle'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>),
                     (''done'', \<lparr>st_name = ''Done'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>)],
      m_channels = [(''coin'', nat_ty)],
-     m_start = \<lparr>s_id = ''s0'', s_dst = ''idle'', s_post = Opaque [post ''n'', T '' = 0'']\<rparr>,
-     m_edges = [cb_e0, cb_e1], m_ends = [\<lparr>t_id = ''t0'', t_src = ''done''\<rparr>], m_promotes = [], m_syncs = []\<rparr>"
+     m_start = \<lparr>s_name = dn ''[*]'' ''n = 0'' ''idle'', s_dst = ''idle'', s_post = Opaque [post ''n'', T '' = 0'']\<rparr>,
+     m_edges = [cb_e0, cb_e1], m_ends = [\<lparr>t_name = Drawn [] ''done'' [] ''[*]'', t_src = ''done''\<rparr>], m_promotes = [], m_syncs = []\<rparr>"
 
 (* hide: vend becomes tau with vend as its original; nothing else changes (validation/hide/output.json). *)
 lemma "hide [''vend''] cb = Ok (cb\<lparr>m_edges := [cb_e0, cb_e1\<lparr>e_event := Tau (Some (EvName ''vend''))\<rparr>]\<rparr>)"
@@ -34,10 +38,10 @@ definition cu :: model where
   "cu = \<lparr>m_states = [(''c0'', \<lparr>st_name = ''C0'', st_parent = None, st_vars = []\<rparr>),
                     (''c1'', \<lparr>st_name = ''C1'', st_parent = None, st_vars = []\<rparr>)],
      m_channels = [(''coin'', nat_ty)],
-     m_start = \<lparr>s_id = ''s0'', s_dst = ''c0'', s_post = Opaque [T ''True'']\<rparr>,
-     m_edges = [\<lparr>e_id = ''e0'', e_src = ''c0'', e_dst = ''c1'', e_event = Send ''coin'' (Opaque [T ''3'']),
+     m_start = \<lparr>s_name = Drawn [] ''[*]'' [] ''c0'', s_dst = ''c0'', s_post = Opaque [T ''True'']\<rparr>,
+     m_edges = [\<lparr>e_name = dn ''c0'' ''coin!3'' ''c1'', e_src = ''c0'', e_dst = ''c1'', e_event = Send ''coin'' (Opaque [T ''3'']),
                   e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>,
-                \<lparr>e_id = ''e1'', e_src = ''c1'', e_dst = ''c1'', e_event = EvName ''vend'',
+                \<lparr>e_name = dn ''c1'' ''vend'' ''c1'', e_src = ''c1'', e_dst = ''c1'', e_event = EvName ''vend'',
                   e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>],
      m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
 
@@ -94,14 +98,14 @@ definition rc_local :: local_model where
      [(''pending'', \<lparr>st_name = ''Pending'', st_parent = None, st_vars = [(''amount'', nat_ty)]\<rparr>),
       (''accepted'', \<lparr>st_name = ''Accepted'', st_parent = None, st_vars = [(''amount'', nat_ty)]\<rparr>)]
      [(''arrive'', nat_ty)]
-     [\<lparr>ls_id = ''ls0'', ls_dst = ''pending'', ls_event = Recv ''arrive'' ''v'',
+     [\<lparr>ls_name = ln ''[*]'' ''arrive?v'' ''pending'', ls_dst = ''pending'', ls_event = Recv ''arrive'' ''v'',
         ls_guard = Opaque [T ''0 < '', prm ''v''], ls_post = Opaque [post ''amount'', T '' = '', prm ''v'']\<rparr>]
-     [\<lparr>e_id = ''le0'', e_src = ''pending'', e_dst = ''accepted'', e_event = EvName ''accept'',
+     [\<lparr>e_name = ln ''pending'' ''accept'' ''accepted'', e_src = ''pending'', e_dst = ''accepted'', e_event = EvName ''accept'',
         e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>,
-      \<lparr>e_id = ''le1'', e_src = ''pending'', e_dst = ''pending'', e_event = Tau None,
+      \<lparr>e_name = ln ''pending'' ''tau'' ''pending'', e_src = ''pending'', e_dst = ''pending'', e_event = Tau None,
         e_guard = Opaque [T ''100 < '', pre ''amount''], e_post = Opaque [post ''amount'', T '' = 100''],
         e_reads = None, e_writes = None\<rparr>]
-     [\<lparr>le_id = ''le2'', le_src = ''accepted'', le_event = EvName ''remove'', le_guard = Opaque [T ''True'']\<rparr>]
+     [\<lparr>le_name = ln ''accepted'' ''remove'' ''[*]'', le_src = ''accepted'', le_event = EvName ''remove'', le_guard = Opaque [T ''True'']\<rparr>]
      [] []"
 
 definition rc_promote :: promote where
@@ -110,7 +114,7 @@ definition rc_promote :: promote where
 definition rc :: model where
   "rc = \<lparr>m_states = [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
                     (''runningReceipts'', \<lparr>st_name = ''receipts'', st_parent = Some ''running'', st_vars = []\<rparr>)],
-     m_channels = [], m_start = \<lparr>s_id = ''s0'', s_dst = ''running'', s_post = Opaque [post ''receipts'', T '' = empty'']\<rparr>,
+     m_channels = [], m_start = \<lparr>s_name = dn ''[*]'' ''receipts = empty'' ''running'', s_dst = ''running'', s_post = Opaque [post ''receipts'', T '' = empty'']\<rparr>,
      m_edges = [], m_ends = [], m_promotes = [(''runningReceipts'', rc_promote)], m_syncs = []\<rparr>"
 
 definition rc_out :: "model result" where "rc_out = promote rc"
@@ -219,7 +223,7 @@ lemma "hints (hide [''vend''] cbh) = hints (Ok cbh)"
 
 (* A self-loop of the receipt that declares it changes nothing. *)
 definition ping :: edge where
-  "ping = \<lparr>e_id = ''le3'', e_src = ''pending'', e_dst = ''pending'', e_event = EvName ''ping'',
+  "ping = \<lparr>e_name = ln ''pending'' ''ping'' ''pending'', e_src = ''pending'', e_dst = ''pending'', e_event = EvName ''ping'',
      e_guard = Opaque [T ''True''], e_post = Opaque [post ''amount'', T '' = '', pre ''amount''],
      e_reads = Some [], e_writes = Some []\<rparr>"
 
@@ -247,6 +251,105 @@ lemma "(case promote (rc2\<lparr>m_syncs := [(c, [(''receipts'', ''k''), (''shel
           Ok m \<Rightarrow> [(e_reads e, e_writes e). e \<leftarrow> m_edges m, e_event e = Recv ''accept'' ''accept'']
         | Err e \<Rightarrow> []) =
   [(Some [''receipts'', ''shelves''], Some [''receipts'', ''shelves''])]"
+  by eval
+
+section \<open>Edge names\<close>
+
+lemma comp1_eq: "concat (map (\<lambda>y. if P y then [f y] else []) ys) = map f (filter P ys)"
+  by (induct ys) auto
+
+lemma comp2_eq:
+  "[f x y. x \<leftarrow> xs, y \<leftarrow> ys, P x y] = map (\<lambda>(x, y). f x y) (filter (\<lambda>(x, y). P x y) (List.product xs ys))"
+  by (induct xs) (auto simp: comp1_eq filter_map comp_def)
+
+lemma distinct_comp2:
+  assumes "distinct xs" "distinct ys" "inj_on (\<lambda>(x, y). f x y) (set xs \<times> set ys)"
+  shows "distinct [f x y. x \<leftarrow> xs, y \<leftarrow> ys, P x y]"
+proof -
+  have "distinct (filter (\<lambda>(x, y). P x y) (List.product xs ys))"
+    using assms(1,2) by (simp add: distinct_product)
+  moreover have "inj_on (\<lambda>(x, y). f x y) (set (filter (\<lambda>(x, y). P x y) (List.product xs ys)))"
+    using assms(3) by (rule inj_on_subset) auto
+  ultimately show ?thesis by (simp only: comp2_eq distinct_map)
+qed
+
+lemma sync_edge_name: "sync_edge a b = Some e \<Longrightarrow> e_name e = Synced (e_name a) (e_name b)"
+  by (auto simp: sync_edge_def split: option.splits prod.splits)
+
+lemma synced_names:
+  "map e_name [e. a \<leftarrow> xs, b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+   = [Synced (e_name a) (e_name b). a \<leftarrow> xs, b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge a b \<noteq> None]"
+proof (induct xs)
+  case Nil then show ?case by simp
+next
+  case (Cons a xs)
+  have "map e_name [e. b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+        = [Synced (e_name a) (e_name b). b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge a b \<noteq> None]"
+    by (induct ys) (auto simp: sync_edge_name split: option.splits cong: if_cong)
+  with Cons show ?case by (simp cong: if_cong)
+qed
+
+lemma left_names:
+  "map e_name [left_edge a r. a \<leftarrow> xs, \<not> synced S a, r \<leftarrow> ys] = [OnRight (e_name a) (fst r). a \<leftarrow> xs, r \<leftarrow> ys, \<not> synced S a]"
+  by (induct xs) (auto simp: left_edge_def comp1_eq)
+
+lemma right_names:
+  "map e_name [right_edge l b. l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b] = [OnLeft (fst l) (e_name b). l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b]"
+  by (induct xs) (auto simp: right_edge_def comp1_eq)
+
+lemma distinct_names: "distinct (map e_name es) \<Longrightarrow> distinct es \<and> inj_on e_name (set es)"
+  by (simp add: distinct_map)
+
+(* parallel names its edges apart: if the edge names and the state IDs of each operand are distinct,
+   so are the edge names of the composition. *)
+theorem parallel_names_distinct:
+  assumes ok: "parallel S L R = Ok M"
+    and dl: "distinct (map e_name (m_edges L))" and dr: "distinct (map e_name (m_edges R))"
+    and sl: "distinct (map fst (m_states L))" and sr: "distinct (map fst (m_states R))"
+  shows "distinct (map e_name (m_edges M))"
+proof -
+  let ?A = "[Synced (e_name a) (e_name b). a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a \<and> synced S b \<and> sync_edge a b \<noteq> None]"
+  let ?B = "[OnRight (e_name a) (fst r). a \<leftarrow> m_edges L, r \<leftarrow> m_states R, \<not> synced S a]"
+  let ?C = "[OnLeft (fst l) (e_name b). l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b]"
+  from ok have "map e_name (m_edges M) = ?A @ ?B @ ?C"
+    by (auto simp: parallel_def synced_names left_names right_names Let_def split: if_splits)
+  moreover have "distinct ?A"
+    using distinct_names[OF dl] distinct_names[OF dr] by (intro distinct_comp2) (auto simp: inj_on_def)
+  moreover have "distinct ?B"
+    using distinct_names[OF dl] sr by (intro distinct_comp2) (auto simp: inj_on_def distinct_map)
+  moreover have "distinct ?C"
+    using distinct_names[OF dr] sl by (intro distinct_comp2) (auto simp: inj_on_def distinct_map)
+  moreover have "set ?A \<inter> set ?B = {}" "set ?A \<inter> set ?C = {}" "set ?B \<inter> set ?C = {}"
+    by auto
+  ultimately show ?thesis by auto
+qed
+
+(* A diagram with one state s and one self-loop on it. *)
+definition one_loop :: "state_id \<Rightarrow> model" where
+  "one_loop s = cu\<lparr>m_states := [(s, \<lparr>st_name = s, st_parent = None, st_vars = []\<rparr>)],
+     m_start := \<lparr>s_name = Drawn [] ''[*]'' [] s, s_dst = s, s_post = Opaque [T ''True'']\<rparr>,
+     m_edges := [\<lparr>e_name = dn s ''vend'' s, e_src = s, e_dst = s, e_event = EvName ''vend'',
+                   e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>]\<rparr>"
+
+(* Counterexample: the IDs that joined two IDs by __ collided. With the edge IDs s and u, the left edge moving in
+   the right state u and the right edge moving in the left state s both got s__u. Their names differ. *)
+lemma "(case parallel [] (one_loop ''s'') (one_loop ''u'') of Ok m \<Rightarrow> map e_name (m_edges m) | Err e \<Rightarrow> []) =
+  [OnRight (dn ''s'' ''vend'' ''s'') ''u'', OnLeft ''s'' (dn ''u'' ''vend'' ''u'')]"
+  by eval
+
+(* One dictionary moved in two states; pausedReceipts has no body. *)
+definition rc3 :: model where
+  "rc3 = rc\<lparr>m_states := m_states rc @
+       [(''paused'', \<lparr>st_name = ''Paused'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
+        (''pausedReceipts'', \<lparr>st_name = ''receipts'', st_parent = Some ''paused'', st_vars = []\<rparr>)],
+     m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''ReceiptId'') None [])]\<rparr>"
+
+(* Counterexample: the IDs that joined the dictionary and the local edge's ID gave the two lifted copies of a local
+   edge one ID. Their names differ by the promote state. *)
+lemma "(case promote rc3 of Ok m \<Rightarrow> map e_name (m_edges m) | Err e \<Rightarrow> []) =
+  [Lifted j n. j \<leftarrow> [''runningReceipts'', ''pausedReceipts''],
+     n \<leftarrow> [ln ''[*]'' ''arrive?v'' ''pending'', ln ''pending'' ''accept'' ''accepted'', ln ''pending'' ''tau'' ''pending'',
+          ln ''accepted'' ''remove'' ''[*]'']]"
   by eval
 
 end

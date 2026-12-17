@@ -12,5 +12,6 @@
 | `promotion-nested` | Promotion | 棚の局所の図がさらに箱の局所の図を Promotion する、2段の Promotion |
 
 `common/infinite/IR_Ops_Examples.thy` は、`hide`・`parallel`・`promotion-single` の入力を Isabelle で書き、[`../INTERNAL_REPRESENTATION_ja.md`](../INTERNAL_REPRESENTATION_ja.md) の演算の関数に通して、出力の辺・イベント・チャネルがこの例の出力と一致することを確かめる。
-同じ理論は、演算がエラーにする入力（状態 ID の衝突、チャネルの型の食い違い、`tau` の sync）と、同期しない辺を落とさないことも確かめる。
+同じ理論は、演算がエラーにする入力と、誤った実装がしうることの反例（同期しない辺を落とす、局所の図の sync を落とす、ヒントを誤る、生成した辺に同じ名前を付ける）も確かめる。
+並行合成について、入力の辺の名前と状態 ID がそれぞれ異なれば出力の辺の名前も異なることを証明する。
 JSON の出力の文字列は、IST を `isabelle` の glue で render したものである。

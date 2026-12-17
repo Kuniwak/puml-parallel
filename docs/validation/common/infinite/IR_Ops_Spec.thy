@@ -2,7 +2,7 @@ theory IR_Ops_Spec imports IR_Spec begin
 
 (* 演算の仕様は関数そのものである。
    事前条件は真であり、事後条件は「出力はこの関数の値に等しい」である。
-   ただし、辺の一時的な ID は不透明なので、出力は辺の ID の付け替え（単射）を除いて等しければよい。 *)
+   関数の値の辺は、辺の一時的な ID の代わりに辺の名前をもつ。 *)
 
 section \<open>IST の書き換え\<close>
 
@@ -79,6 +79,7 @@ fun unify :: "event \<Rightarrow> event \<Rightarrow> (event \<times> ist list \
 | "unify (Recv c x) (Recv d y) = (if c = d then Some (Recv c x, [], id, subst y (ChanParam x x)) else None)"
 | "unify _ _ = None"
 
+(* 2つの状態 ID から、積の状態の状態 ID を作る。 *)
 definition pair_id :: "string \<Rightarrow> string \<Rightarrow> string" where
   "pair_id a b = a @ ''__'' @ b"
 
@@ -97,7 +98,7 @@ definition rn_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> v
 definition sync_edge :: "edge \<Rightarrow> edge \<Rightarrow> edge option" where
   "sync_edge a b = (case unify (rename_event ''_1'' (e_event a)) (rename_event ''_2'' (e_event b)) of
      None \<Rightarrow> None
-   | Some (ev, extra, fa, fb) \<Rightarrow> Some \<lparr>e_id = pair_id (e_id a) (e_id b),
+   | Some (ev, extra, fa, fb) \<Rightarrow> Some \<lparr>e_name = Synced (e_name a) (e_name b),
        e_src = pair_id (e_src a) (e_src b), e_dst = pair_id (e_dst a) (e_dst b), e_event = ev,
        e_guard = conj ([fa (rename ''_1'' (e_guard a)), fb (rename ''_2'' (e_guard b))] @ extra),
        e_post = conj [fa (rename ''_1'' (e_post a)), fb (rename ''_2'' (e_post b))],
@@ -106,7 +107,7 @@ definition sync_edge :: "edge \<Rightarrow> edge \<Rightarrow> edge option" wher
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
 definition left_edge :: "edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
-  "left_edge a r = \<lparr>e_id = pair_id (e_id a) (fst r),
+  "left_edge a r = \<lparr>e_name = OnRight (e_name a) (fst r),
        e_src = pair_id (e_src a) (fst r), e_dst = pair_id (e_dst a) (fst r),
        e_event = rename_event ''_1'' (e_event a),
        e_guard = rename ''_1'' (e_guard a),
@@ -114,7 +115,7 @@ definition left_edge :: "edge \<Rightarrow> state_id \<times> state \<Rightarrow
        e_reads = rn_hint ''_1'' (e_reads a), e_writes = rn_hint ''_1'' (e_writes a)\<rparr>"
 
 definition right_edge :: "state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
-  "right_edge l b = \<lparr>e_id = pair_id (fst l) (e_id b),
+  "right_edge l b = \<lparr>e_name = OnLeft (fst l) (e_name b),
        e_src = pair_id (fst l) (e_src b), e_dst = pair_id (fst l) (e_dst b),
        e_event = rename_event ''_2'' (e_event b),
        e_guard = rename ''_2'' (e_guard b),
@@ -139,13 +140,13 @@ definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \
      else if \<not> distinct (map fst sts) then Err ''state ID collision''
      else Ok \<lparr>m_states = sts,
        m_channels = merge_channels (m_channels L) (m_channels R),
-       m_start = \<lparr>s_id = pair_id (s_id (m_start L)) (s_id (m_start R)),
+       m_start = \<lparr>s_name = Synced (s_name (m_start L)) (s_name (m_start R)),
          s_dst = pair_id (s_dst (m_start L)) (s_dst (m_start R)),
          s_post = conj [rename ''_1'' (s_post (m_start L)), rename ''_2'' (s_post (m_start R))]\<rparr>,
        m_edges = [e. a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
          @ [left_edge a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
          @ [right_edge l b. l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b],
-       m_ends = [\<lparr>t_id = pair_id (t_id a) (t_id b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> m_ends L, b \<leftarrow> m_ends R],
+       m_ends = [\<lparr>t_name = Synced (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> m_ends L, b \<leftarrow> m_ends R],
        m_promotes = [],
        m_syncs = m_syncs L @ m_syncs R\<rparr>)"
 
@@ -207,25 +208,26 @@ record gen_edge =
    keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
    ヒント：持ち上げた辺のガードと事後条件は辞書 d だけを読み、辞書 d は keeps のときに限り変わらない。
    constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
-definition lift_one :: "promote \<Rightarrow> edge_id \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
-  "lift_one p i ev g pst pre post keeps = (case lift_event (p_id_param p) ev of (ev', q, key, extra, f) \<Rightarrow>
+definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> edge_name \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
+  "lift_one j p n ev g pst pre post keeps = (case lift_event (p_id_param p) ev of (ev', q, key, extra, f) \<Rightarrow>
      let d = p_dict p; loc = (\<lambda>x. localize d key (f x));
          cs = [subst q' (ChanParam q q) c. (form, c) \<leftarrow> p_constrains p,
                  q' \<leftarrow> (case constrain_matches form ev of Some q' \<Rightarrow> [q'] | None \<Rightarrow> [])] in
      \<lparr>g_chan = ev_name ev, g_param = q, g_dicts = [d],
-      g_edge = \<lparr>e_id = pair_id d i, e_src = p_parent p, e_dst = p_parent p, e_event = ev',
+      g_edge = \<lparr>e_name = Lifted j n, e_src = p_parent p, e_dst = p_parent p, e_event = ev',
         e_guard = conj ([pre key, loc g] @ map loc extra @ cs),
         e_post = conj [post key, loc pst, Others (PostVar d d) (PreVar d d) key],
         e_reads = (if cs = [] then Some [d] else None), e_writes = Some (if keeps then [] else [d])\<rparr>\<rparr>)"
 
-definition lift_local :: "promote \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
-  "lift_local p L = (let d = p_dict p in
-     [lift_one p (ls_id s) (ls_event s) (ls_guard s) (ls_post s)
+(* promote の状態 j の辞書に、局所の図 L の辺を持ち上げる。 *)
+definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
+  "lift_local j p L = (let d = p_dict p in
+     [lift_one j p (ls_name s) (ls_event s) (ls_guard s) (ls_post s)
         (\<lambda>k. Absent (PreVar d d) k) (\<lambda>k. At (PostVar d d) k (ls_dst s)) False. s \<leftarrow> l_starts L]
-   @ [lift_one p (e_id e) (e_event e) (e_guard e) (e_post e)
+   @ [lift_one j p (e_name e) (e_event e) (e_guard e) (e_post e)
         (\<lambda>k. At (PreVar d d) k (e_src e)) (\<lambda>k. At (PostVar d d) k (e_dst e))
         (e_src e = e_dst e \<and> e_writes e = Some []). e \<leftarrow> l_edges L]
-   @ [lift_one p (le_id e) (le_event e) (le_guard e) (Conj [])
+   @ [lift_one j p (le_name e) (le_event e) (le_guard e) (Conj [])
         (\<lambda>k. At (PreVar d d) k (le_src e)) (\<lambda>k. Absent (PostVar d d) k) False. e \<leftarrow> l_ends L])"
 
 (* sync：右に入れ子にした n 個の組の i 番目の射影。 *)
@@ -243,7 +245,7 @@ definition combine :: "chan_name \<Rightarrow> gen_edge list \<Rightarrow> gen_e
   "combine c gs = (let n = length gs; p = ChanParam c c;
      sub = (\<lambda>i g x. subst (g_param g) (proj i n p) x); es = map g_edge gs in
      \<lparr>g_chan = Some c, g_param = c, g_dicts = concat (map g_dicts gs),
-      g_edge = \<lparr>e_id = foldr pair_id (map e_id es) [], e_src = e_src (hd es), e_dst = e_dst (hd es),
+      g_edge = \<lparr>e_name = Combined (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es),
         e_event = Recv c c,
         e_guard = conj [sub i g (e_guard (g_edge g)). (i, g) \<leftarrow> zip [0..<n] gs],
         e_post = conj [sub i g (e_post (g_edge g)). (i, g) \<leftarrow> zip [0..<n] gs],
@@ -295,7 +297,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
      else if \<not> (\<forall>(c, t) \<in> set chans. \<forall>(c', t') \<in> set chans. c = c' \<and> c \<notin> set synced_c \<and> c \<noteq> ''tau'' \<longrightarrow> t = t')
        then Err ''channel type clash between promotions''
      else let
-         gens = map (\<lambda>d. (d, concat [lift_local p (the (dict_model ps d)). (i, p) \<leftarrow> ps, p_dict p = d])) dicts;
+         gens = map (\<lambda>d. (d, concat [lift_local i p (the (dict_model ps d)). (i, p) \<leftarrow> ps, p_dict p = d])) dicts;
          plain = [g. (d, gs) \<leftarrow> gens, g \<leftarrow> gs, case g_chan g of Some c \<Rightarrow> c \<notin> set synced_c | None \<Rightarrow> True];
          combined = concat (map (apply_sync gens) syncs);
          sync_ch = [(c, nest_ty [the (map_of (dict_channels ps d) c). (d, q) \<leftarrow> args]). (c, args) \<leftarrow> syncs];

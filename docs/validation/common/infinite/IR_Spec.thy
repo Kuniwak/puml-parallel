@@ -4,7 +4,6 @@ theory IR_Spec imports Main begin
 type_synonym state_id = string
 type_synonym var_name = string
 type_synonym chan_name = string
-type_synonym edge_id = string
 
 (* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple である。 *)
 datatype ty = TyName string | TyTuple ty ty
@@ -39,8 +38,17 @@ record state =
   st_parent :: "state_id option"
   st_vars :: "(var_name \<times> ty) list"
 
+(* 辺の名前（EdgeName）。 *)
+datatype edge_name =
+    Drawn "state_id list" string "string list" string  (* DRAWN：scope、src、labels、dst *)
+  | Synced edge_name edge_name                         (* SYNCED：left、right *)
+  | OnRight edge_name state_id                         (* ON_RIGHT：left、right_state *)
+  | OnLeft state_id edge_name                          (* ON_LEFT：left_state、right *)
+  | Lifted state_id edge_name                          (* LIFTED：promote、local *)
+  | Combined "edge_name list"                          (* COMBINED：edges *)
+
 record edge =
-  e_id :: edge_id
+  e_name :: edge_name
   e_src :: state_id
   e_dst :: state_id
   e_event :: event
@@ -50,23 +58,23 @@ record edge =
   e_writes :: "var_name list option"
 
 record start_edge =
-  s_id :: edge_id
+  s_name :: edge_name
   s_dst :: state_id
   s_post :: ist
 
 record end_edge =
-  t_id :: edge_id
+  t_name :: edge_name
   t_src :: state_id
 
 record local_start_edge =
-  ls_id :: edge_id
+  ls_name :: edge_name
   ls_dst :: state_id
   ls_event :: event
   ls_guard :: ist
   ls_post :: ist
 
 record local_end_edge =
-  le_id :: edge_id
+  le_name :: edge_name
   le_src :: state_id
   le_event :: event
   le_guard :: ist
