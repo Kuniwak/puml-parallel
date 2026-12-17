@@ -8,6 +8,8 @@ session CSDF_Validation = HOL +
     "common/infinite/IR_Ops_Spec"
     "common/infinite/IR_Ops_Examples"
     "common/infinite/IR_Ops_Generated"
+    "common/infinite/IR_Commands_Spec"
+    "common/infinite/IR_Commands_Examples"
     "common/infinite/Model"
     "common/infinite/Coin_Box"
     "1/infinite/Step"

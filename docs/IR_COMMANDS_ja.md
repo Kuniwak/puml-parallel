@@ -158,6 +158,70 @@ csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTA
 ガードと事後条件の文字列は元の文字列のままなので、合成の演算が生成した節は、演算のコマンドの出力と同じく、次の parse の結果の `opaque` の中身になる。
 
 
+## 事後条件の理論
+
+演算のコマンドと csdfswitch の事後条件を、Isabelle の理論として次に定める。
+理論は、内部表現の JSON を、`langs` と、表現ごとの文字列の内部表現（`text_model`）のリストで表す。
+`text_model` は、[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の理論の内部表現の、IST の位置に表現の文字列をもつものである。
+言語グルーの parse と render は、理論の locale `ir_commands` の引数である。
+この理論は [`validation/common/infinite/IR_Commands_Spec.thy`](validation/common/infinite/IR_Commands_Spec.thy) と同じであり、Isabelle でビルドできる。
+
+```isabelle
+theory IR_Commands_Spec imports IR_Ops_Spec begin
+
+(* 表現の文字列の内部表現：ガード・事後条件・リテラル・送る値の式・constrain の値の位置に、その表現の文字列をもつ。 *)
+type_synonym text_model = "string model_t"
+
+(* 内部表現の JSON（型 Model）：言語名のリスト langs と、表現ごとの文字列の内部表現のリスト。
+   表現 i の文字列の内部表現は、JSON の各 Repr の i 番目の要素からなる。
+   JSON の version・辺の一時的な ID・raw は、ここに現れない。 *)
+record ir =
+  ir_langs :: "string list"
+  ir_reprs :: "text_model list"
+
+(* csdfswitch：番号 i の表現だけをもつ内部表現。言語グルーを使わない。 *)
+definition csdfswitch :: "nat \<Rightarrow> ir \<Rightarrow> ir result" where
+  "csdfswitch i M = (if i < length (ir_langs M) then Ok \<lparr>ir_langs = [ir_langs M ! i], ir_reprs = [ir_reprs M ! i]\<rparr>
+     else Err ''the index is out of the representations'')"
+
+(* 演算のコマンド。parse l は、言語 l のグルーの parse を、文字列の内部表現の各文字列に、
+   文字列が指しうる名前（INTERNAL_REPRESENTATION_ja.md）を与えて施した内部表現を返し、
+   どれかの文字列に {"ok": false} を返すとき None を返す。
+   render l は、言語 l のグルーの render を、内部表現の各 IST に施した文字列の内部表現を返す。 *)
+locale ir_commands =
+  fixes parse :: "string \<Rightarrow> text_model \<Rightarrow> model option"
+    and render :: "string \<Rightarrow> model \<Rightarrow> text_model"
+begin
+
+(* 表現 i ごとに、各内部表現の表現 i の文字列の内部表現を言語 l で parse し、関数 f を施し、言語 l で render する。
+   出力は、その値を表現の順に並べたものである。 *)
+definition each_repr :: "(model list \<Rightarrow> model result) \<Rightarrow> string \<Rightarrow> text_model list \<Rightarrow> text_model option" where
+  "each_repr f l ts = (case those (map (parse l) ts) of
+     None \<Rightarrow> None
+   | Some ms \<Rightarrow> (case f ms of Ok m \<Rightarrow> Some (render l m) | Err e \<Rightarrow> None))"
+
+definition run :: "(model list \<Rightarrow> model result) \<Rightarrow> ir list \<Rightarrow> ir result" where
+  "run f Ms = (case Ms of [] \<Rightarrow> Err ''no IR''
+   | M # _ \<Rightarrow> if \<exists>N \<in> set Ms. ir_langs N \<noteq> ir_langs M then Err ''the IRs disagree on the langs''
+     else (case those (map (\<lambda>(i, l). each_repr f l (map (\<lambda>N. ir_reprs N ! i) Ms)) (enumerate 0 (ir_langs M))) of
+       Some rs \<Rightarrow> Ok \<lparr>ir_langs = ir_langs M, ir_reprs = rs\<rparr>
+     | None \<Rightarrow> Err ''a representation fails to parse, to compose or to render''))"
+
+definition csdfpromote :: "ir \<Rightarrow> ir result" where
+  "csdfpromote M = run (\<lambda>ms. promote (hd ms)) [M]"
+
+definition csdfhide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
+  "csdfhide H M = run (\<lambda>ms. hide H (hd ms)) [M]"
+
+definition csdfparallel :: "chan_name list \<Rightarrow> ir list \<Rightarrow> ir result" where
+  "csdfparallel S Ms = run (\<lambda>ms. parallels S (hd ms) (tl ms)) Ms"
+
+end
+
+end
+```
+
+
 ## 演算のコマンド
 
 演算のコマンドとは、内部表現に合成の演算を施す csdfpromote・csdfparallel・csdfhide である。
@@ -178,17 +242,14 @@ csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTA
 
 演算のコマンドは、内部表現の表現ごとに、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の文字列を、その表現の言語グルーの parse で IST にする。
 演算のコマンドは、parse のリクエストの各文字列の `channel_params`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
-演算のコマンドは、表現ごとに関数を施し、関数の値の IST を、その表現の言語グルーの render で文字列にする。
+演算のコマンドは、関数の値の IST を、その表現の言語グルーの render で文字列にする。
 演算のコマンドは、次のときエラーを返す。
 
 1. `langs` のどれかの言語のグルーが、parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。
-2. parse が、どれかの文字列に `{"ok": false}` を返す。
-3. 言語グルーがエラーを返す。
-4. csdfparallel の内部表現の `langs` が互いに等しくない。
-5. どれかの表現で、関数が `Err` を返す。
+2. 言語グルーがエラーを返す。
+3. 理論のコマンドの関数（`csdfpromote`・`csdfparallel`・`csdfhide`）が `Err` を返す。
 
-それ以外のとき、出力の内部表現は、表現ごとの関数の値を表現の順に並べたものに、辺の一時的な ID を除いて等しい。
-出力の `langs` は入力の `langs` である。
+それ以外のとき、出力の内部表現は、理論のコマンドの関数が返す `Ok` の値である。
 出力の `raw` は空の文字列である。
 演算の出力に対応する図の文字列はないからである。
 
@@ -209,10 +270,9 @@ csdfswitch は、内部表現を読む。
 
 ### 出力
 
-csdfswitch は、番号が `langs` の添字の範囲外のとき、エラーを返す。
-
-それ以外のとき、出力の内部表現は、入力の内部表現の `langs` とすべての表現ごとの値（`Repr`）を、番号の要素だけのリストにしたものである。
-出力の辺の名前は入力の辺の名前のままであり、出力の `raw` は空の文字列である。
+csdfswitch は、理論の関数 `csdfswitch` が `Err` を返すとき、エラーを返す。
+それ以外のとき、出力の内部表現は、`csdfswitch` が返す `Ok` の値であり、出力の `raw` は空の文字列である。
+したがって、出力の辺の名前は入力の辺の名前のままである。
 辺の名前を変えないのは、表現どうしの差分テスト（[`DRIVER_ja.md`](DRIVER_ja.md)）が、異なる表現から作ったモデルの辺を辺の名前で対応づけるからである。
 
 
