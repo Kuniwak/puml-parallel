@@ -79,6 +79,30 @@ def unflat(u, w):
     return BInst(w, unflat(u.event, None))
 
 
+def flat_params(u, w):
+    """The JSON parameters, the outer key first, of the bound event of the instance pattern u whose value is the JSON w."""
+    if isinstance(u, Inst):
+        return [w[0]] + flat_params(u.event, w[1]) if has_value(u.event) else [w]
+    return [w] if has_value(u) else []
+
+
+def nested_value(u, ps):
+    """The JSON value of the bound event of the instance pattern u whose JSON parameters are ps (flat_params' inverse)."""
+    if isinstance(u, Inst):
+        return [ps[0], nested_value(u.event, ps[1:])] if has_value(u.event) else ps[0]
+    return ps[0]
+
+
+def side_params(side, u, ps):
+    """The JSON parameters that a side whose pattern is side sees of a synchronised edge whose pattern is u and whose
+    JSON parameters are ps, as as_pattern gives the bound event it sees."""
+    if isinstance(side, Inst) == isinstance(u, Inst):
+        return ps
+    if isinstance(u, Inst):
+        return [nested_value(u, ps)]
+    return flat_params(side, ps[0])
+
+
 def unify(p, q):
     """The unbound event both patterns stand for and the side (1 or 2) whose send gives its value, or None."""
     if p == TICK and q == TICK:
@@ -239,8 +263,7 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         return next(a for a, x, _ in edges if x == e)
 
     def guard_json(e, js):
-        """Each side reads the parameters of the composition's bound event, as for two patterns of one kind
-        (both plain or both instance events)."""
+        """Each side reads its own state variables and the parameters of the bound event it sees (side_params)."""
         a, b = src(e)
         k1, k2 = len(m1.decl(a)), len(m2.decl(b))
         v1, v2, rest = js[:k1], js[k1:k1 + k2], js[k1 + k2:]
@@ -248,7 +271,9 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
             return m1.guard_json(e[1], v1 + rest)
         if e[0] == "R":
             return m2.guard_json(e[2], v2 + rest)
-        return m1.guard_json(e[1], v1 + rest) and m2.guard_json(e[2], v2 + rest)
+        u = info[e][1]
+        return (m1.guard_json(e[1], v1 + side_params(m1.label(e[1])[1], u, rest)) and
+                m2.guard_json(e[2], v2 + side_params(m2.label(e[2])[1], u, rest)))
 
     def trans(e, s, b):
         """A synchronised step whose sides send different values has no post-state."""
