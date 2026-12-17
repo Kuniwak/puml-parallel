@@ -265,4 +265,80 @@ lemma "map internal (bind (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (Tau (Some
 lemma "\<not> internal (BInst (1 :: nat) (BTau None :: (string, nat) bound_event))"
   by simp
 
+(* 対称判定子：ロックは保持者 0 と 1 を区別しないので、0 と 1 を同じ類にする対称判定子について model_symmetry を満たす。
+   Free --take?x--> Held x --rel--> Free。入力子は 0 と 1 を並べる。 *)
+datatype lchan = Take | Rel
+datatype lloc = Free | Held nat
+datatype ledge = LTake | LRel
+
+fun lk_state_id :: "lloc \<Rightarrow> state_id" where "lk_state_id Free = ''free''" | "lk_state_id (Held _) = ''held''"
+
+fun lk_label :: "ledge \<Rightarrow> edge_name \<times> (lchan, nat) event" where
+  "lk_label LTake = (''free --> held : take?x ; ; h' = x'', Recv Take)"
+| "lk_label LRel = (''held --> free : rel'', Sig Rel)"
+
+fun lk_input :: "lchan \<Rightarrow> nat list" where "lk_input Take = [0, 1]" | "lk_input Rel = []"
+
+fun lk_trans :: "ledge \<Rightarrow> lloc \<Rightarrow> (lchan, nat) bound_event \<Rightarrow> lloc list" where
+  "lk_trans LTake Free (BVal Take v) = [Held v]"
+| "lk_trans LRel (Held _) _ = [Free]"
+| "lk_trans _ _ _ = []"
+
+fun lk_perm :: "(nat \<Rightarrow> nat) \<Rightarrow> lloc \<Rightarrow> lloc" where
+  "lk_perm \<pi> Free = Free" | "lk_perm \<pi> (Held v) = Held (\<pi> v)"
+
+definition lk_sym :: "nat \<Rightarrow> nat \<Rightarrow> bool" where "lk_sym v w \<longleftrightarrow> v = w \<or> (v < 2 \<and> w < 2)"
+
+lemma lk_admissible_input: "admissible lk_sym \<pi> \<Longrightarrow> v < 2 \<longleftrightarrow> \<pi> v < 2"
+  unfolding admissible_def lk_sym_def by (metis not_less)
+
+lemma lk_trans_iff: "s' \<in> set (lk_trans e s b) \<longleftrightarrow>
+    (e = LTake \<and> s = Free \<and> (\<exists>v. b = BVal Take v \<and> s' = Held v)) \<or> (e = LRel \<and> (\<exists>w. s = Held w) \<and> s' = Free)"
+  by (cases "(e, s, b)" rule: lk_trans.cases) auto
+
+lemma perm_bound_val: "perm_bound \<pi> b = BVal c w \<longleftrightarrow> (\<exists>v. b = BVal c v \<and> w = \<pi> v)"
+  by (cases "(\<pi>, b)" rule: perm_bound.cases) auto
+
+lemma lk_perm_free: "lk_perm \<pi> s = Free \<longleftrightarrow> s = Free" by (cases s) auto
+lemma lk_perm_held: "lk_perm \<pi> s = Held w \<longleftrightarrow> (\<exists>v. s = Held v \<and> w = \<pi> v)" by (cases s) auto
+
+interpretation lock: model_symmetry
+  lk_state_id "[(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]" lk_label "\<lambda>_. And []"
+  "\<lambda>_. None" "\<lambda>_. None"
+  "[Free]" "\<lambda>_ _ _. 0" "\<lambda>_. []" lk_input "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" lk_trans lk_sym lk_perm
+proof unfold_locales
+  show "equivp lk_sym" by (rule equivpI) (auto simp: reflp_def symp_def transp_def lk_sym_def)
+next
+  fix s show "lk_perm id s = s" by (cases s) auto
+next
+  fix \<pi> \<sigma> s show "lk_perm (\<pi> \<circ> \<sigma>) s = lk_perm \<pi> (lk_perm \<sigma> s)" by (cases s) auto
+next
+  fix \<pi> s show "lk_state_id (lk_perm \<pi> s) = lk_state_id s" by (cases s) auto
+next
+  fix \<pi> s show "s \<in> set [Free] \<longleftrightarrow> lk_perm \<pi> s \<in> set [Free]" by (cases s) auto
+next
+  fix \<pi> v c assume "admissible lk_sym \<pi>"
+  then show "v \<in> set (lk_input c) \<longleftrightarrow> \<pi> v \<in> set (lk_input c)"
+    using lk_admissible_input[of \<pi>] by (cases c) (auto simp: less_2_cases_iff)
+next
+  fix \<pi> s' e s b assume "admissible lk_sym \<pi>"
+  then have "inj \<pi>" by (simp add: admissible_def bij_is_inj)
+  then show "s' \<in> set (lk_trans e s b) \<longleftrightarrow> lk_perm \<pi> s' \<in> set (lk_trans e (lk_perm \<pi> s) (perm_bound \<pi> b))"
+    by (auto simp: lk_trans_iff perm_bound_val lk_perm_free lk_perm_held inj_eq)
+next
+  fix p e q s' s b assume "(p, e, Some q) \<in> set [(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]"
+    "lk_state_id s = p" "s' \<in> set (lk_trans e s b)"
+  then show "lk_state_id s' = q" by (auto simp: lk_trans_iff)
+qed auto
+
+(* 反例：0 と 1 を同じ類にしない対称判定子（すべての値を1つの類にする）では、0 を 5 に移す置換が入力子を閉じない。 *)
+lemma "admissible (\<lambda>_ _. True) (\<lambda>n::nat. if n = 0 then 5 else if n = 5 then 0 else n) \<and>
+       0 \<in> set (lk_input Take) \<and> (\<lambda>n::nat. if n = 0 then 5 else if n = 5 then 0 else n) 0 \<notin> set (lk_input Take)"
+  unfolding admissible_def by (auto intro!: o_bij[where g = "\<lambda>n::nat. if n = 0 then 5 else if n = 5 then 0 else n"] simp: fun_eq_iff)
+
+(* 反例：コインボックスは n を区別するので、0 と 1 を入れ替える置換について trans_perm を破る。 *)
+lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (BVal Coin 1)) \<and>
+       (Idle, 0) \<notin> set (cb_trans_finite ECoin (Idle, 1) (perm_bound (\<lambda>n::nat. if n = 0 then 1 else if n = 1 then 0 else n) (BVal Coin 1)))"
+  by simp
+
 end

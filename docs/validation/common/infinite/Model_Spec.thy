@@ -151,6 +151,40 @@ locale model_hints = model_finite +
        (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
          ` set (trans_finite e s2 b)"
 
+(* 束縛したイベントのチャネルパラメータとキーに、値の置換 \<pi> を施す。 *)
+fun perm_bound :: "('v \<Rightarrow> 'v) \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> ('n, 'v) bound_event" where
+  "perm_bound \<pi> (BTau None) = BTau None"
+| "perm_bound \<pi> (BTau (Some b)) = BTau (Some (perm_bound \<pi> b))"
+| "perm_bound \<pi> BTick = BTick"
+| "perm_bound \<pi> (BSig c) = BSig c"
+| "perm_bound \<pi> (BVal c v) = BVal c (\<pi> v)"
+| "perm_bound \<pi> (BInst k b) = BInst (\<pi> k) (perm_bound \<pi> b)"
+
+(* 対称判定子 is_sym が許す置換：値の全単射であって、各値を is_sym が真を返す値に移すもの。
+   対称な型でない値 v については、is_sym v w は v = w のときだけ真である。 *)
+definition admissible :: "('v \<Rightarrow> 'v \<Rightarrow> bool) \<Rightarrow> ('v \<Rightarrow> 'v) \<Rightarrow> bool" where
+  "admissible is_sym \<pi> \<longleftrightarrow> bij \<pi> \<and> (\<forall>v. is_sym v (\<pi> v))"
+
+(* 対称判定子の意味：有界モデル検査ドライバーは、有限モードのモデルがこれを満たすと仮定して、
+   置換で移り合う状態を1つの状態として訪問済みを記録する。ユーザーがこれを保証し、ツールは確かめない。
+   is_sym は DEFS の対称判定子を値の上の1つの関係にまとめたものであり、perm は emit が生成する置換子である。
+   モニターについての条件（置換を施したトレースに同じ判定を返す）は、モニターが理論の外にあるので DEFS_ja.md に文で書く。 *)
+locale model_symmetry = model_finite +
+  fixes is_sym :: "'v \<Rightarrow> 'v \<Rightarrow> bool"
+    and perm :: "('v \<Rightarrow> 'v) \<Rightarrow> 's \<Rightarrow> 's"
+  assumes sym_equiv: "equivp is_sym"
+    and perm_id: "perm id s = s"
+    and perm_comp: "perm (\<pi> \<circ> \<sigma>) s = perm \<pi> (perm \<sigma> s)"
+    and perm_state_id: "admissible is_sym \<pi> \<Longrightarrow> state_id (perm \<pi> s) = state_id s"
+    and init_perm: "admissible is_sym \<pi> \<Longrightarrow> s \<in> set init_finite \<longleftrightarrow> perm \<pi> s \<in> set init_finite"
+    and input_perm: "admissible is_sym \<pi> \<Longrightarrow> v \<in> set (input_finite c) \<longleftrightarrow> \<pi> v \<in> set (input_finite c)"
+    and keys_perm: "admissible is_sym \<pi> \<Longrightarrow> k \<in> set (keys_finite d) \<longleftrightarrow> \<pi> k \<in> set (keys_finite d)"
+    and send_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow> has_send (snd (label e)) \<Longrightarrow>
+       send_finite e (perm \<pi> s) (map \<pi> ks) = \<pi> (send_finite e s ks)"
+    and guard_perm: "admissible is_sym \<pi> \<Longrightarrow> guard_finite e (perm \<pi> s) (perm_bound \<pi> b) = guard_finite e s b"
+    and trans_perm: "admissible is_sym \<pi> \<Longrightarrow>
+       s' \<in> set (trans_finite e s b) \<longleftrightarrow> perm \<pi> s' \<in> set (trans_finite e (perm \<pi> s) (perm_bound \<pi> b))"
+
 (* 有限モードの束縛は無限モードの束縛に含まれる。 *)
 lemma bind_binds: "b \<in> set (bind send keys inp ks e) \<Longrightarrow> binds send ks e b"
   by (induct send keys inp ks e arbitrary: b rule: bind.induct) auto
