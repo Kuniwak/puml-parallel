@@ -147,6 +147,25 @@ proof unfold_locales
     by (cases e) auto
 qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
 
+(* send_sound は c!式 をもつ辺だけに課す：c!式 をもたない vend の辺で両モードの送信値子が異なっても、モデルである。
+   送信値子の値は c!式 の束縛にだけ使うので、ほかの辺の値は意味をもたない。 *)
+fun cu_send_other :: "cedge \<Rightarrow> cloc \<Rightarrow> nat list \<Rightarrow> nat" where "cu_send_other KCoin _ _ = 3" | "cu_send_other _ _ _ = 7"
+
+interpretation customer_other: model
+  cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
+  cu_label "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
+  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
+  "\<lambda>s. s = C0" cu_send_other "\<lambda>_ _ _. True" cu_trans_infinite
+proof unfold_locales
+  fix e s b s' assume "s' \<in> set (cu_trans_finite e s b)" then show "cu_trans_infinite e s b s'"
+    by (cases e) auto
+qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
+
+(* 反例：c!式 をもつ coin の辺で送信値子が異なれば send_sound を破る。 *)
+lemma "\<not> (\<forall>p e q s ks. (p, e, q) \<in> set [(''c0'', KCoin, Some ''c1'')] \<longrightarrow> has_send (snd (cu_label e)) \<longrightarrow>
+         cu_send e s ks = (\<lambda>_ _ _. 4::nat) e s ks)"
+  by auto
+
 
 (* 辺のヒント：コインボックスのヒントは model_hints を満たす。状態変数は n だけである。 *)
 fun cb_var :: "state \<Rightarrow> var_name \<Rightarrow> nat option" where

@@ -69,6 +69,13 @@ fun internal :: "('n, 'v) bound_event \<Rightarrow> bool" where
   "internal (BTau _) = True"
 | "internal _ = False"
 
+(* イベントが c!式 をもつか：送信値子の値を束縛に使うのは、このイベントの辺だけである。 *)
+fun has_send :: "('n, 'v) event \<Rightarrow> bool" where
+  "has_send (Send c) = True"
+| "has_send (Tau (Some e)) = has_send e"
+| "has_send (Inst d e) = has_send e"
+| "has_send _ = False"
+
 (* 有限モードの束縛：送信値の関数 send、キー列挙子 keys、入力子 inp、それまでに束縛したキーのリスト ks
    （外側のインスタンスのキーが先）から、束縛したイベントのリストを返す。
    c!式 は、send が ks から返す値に束縛する。
@@ -157,7 +164,7 @@ locale model =
     init_finite send_finite keys_finite input_finite guard_finite leaves_finite trans_finite
     init_infinite send_infinite guard_infinite trans_infinite +
   assumes init_sound:  "s \<in> set init_finite \<Longrightarrow> init_infinite s"
-    and send_sound:    "send_finite e s ks = send_infinite e s ks"
+    and send_sound:    "(p, e, q) \<in> set edges \<Longrightarrow> has_send (snd (label e)) \<Longrightarrow> send_finite e s ks = send_infinite e s ks"
     and guard_sound:   "guard_finite e s b = guard_infinite e s b"
     and trans_sound:   "s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
 
