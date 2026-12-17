@@ -68,7 +68,8 @@ BUILTINS = {"fdict": fdict, "product": product, "relabel": relabel, "keep": keep
 # back the text, splits the text into conjuncts; an operator looser than the conjunction there makes the text no
 # conjunction; a binder, if, let or case there takes the rest of the text.
 
-_TOKEN = re.compile(r"''.*?''|\"[^\"]*\"|\\<[A-Za-z]+>|-->|<->|==>|[A-Za-z_][A-Za-z0-9_']*|\s+|.", re.S)
+_STRING = r"''.*?''|\"[^\"]*\""
+_TOKEN = re.compile(_STRING + r"|\\<[A-Za-z]+>|-->|<->|==>|[A-Za-z_][A-Za-z0-9_']*|\s+|.", re.S)
 _OPEN = {"(", "[", "{", "\\<lparr>", "\\<lbrakk>", "\u2987"}
 _CLOSE = {")", "]", "}", "\\<rparr>", "\\<rbrakk>", "\u2988"}
 _CONJ = {"\\<and>"}
