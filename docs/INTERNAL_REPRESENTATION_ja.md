@@ -40,9 +40,9 @@ type Event = {"type": "EVENT"; "name": EventID}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
            | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>} // 送る値の式。事前の状態変数と DEFS の定数だけを読む
 
-type Hints = { // ユーザーが宣言したヒント。ツールは正しさを確かめない
-  "reads": StateVarName[] | undefined; // ガードと事後条件が読む事前の状態変数。宣言がなければ undefined
-  "writes": StateVarName[] | undefined; // 事後条件が書く事後の状態変数。宣言がなければ undefined
+type Hints = { // ANNOTATION_ja.md の CSDF-HINT-READS・CSDF-HINT-WRITES
+  "reads": StateVarName[] | undefined; // 宣言がなければ undefined
+  "writes": StateVarName[] | undefined; // 宣言がなければ undefined
 };
 
 type EdgeEphemeralID = string; // 1回のビルドの中だけで辺を指す一時的な ID

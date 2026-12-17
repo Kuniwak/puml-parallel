@@ -14,6 +14,7 @@ type Ident = {"type": "CHANNEL_PARAM"; "name": string; "notation": string} |
              {"type": "PRE_STATE_VAR"; "name": string; "notation": string} |
              {"type": "POST_STATE_VAR"; "name": string; "notation": string};
 // name はツールが識別子を扱う名前、notation は glue がそれを表現に書く表記である
+// glue は name を notation で読み書きしてよい（例：Perl や自然言語の glue は状態変数 x を $x と書く）
 type MemberAccess = {"type": "MEMBER_ACCESS"; "expr": IST; "member_name": string};
 type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
 type Pair = {"type": "PAIR"; "fst": IST; "snd": IST}; // 組
