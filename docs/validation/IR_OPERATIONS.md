@@ -19,6 +19,7 @@ JSON の式の文字列は、IST を `isabelle` の glue（`common/finite/glue.p
 `python3 ir_examples.py` は、この例の `input.json`・`output.json` と、`common/infinite/IR_Ops_Generated.thy` を書く。
 `IR_Ops_Generated.thy` は、Isabelle の演算の関数がこの例の入力に対して `ir.py` と同じ出力を返すことを確かめる。
 `common/finite/test_ir_ops.py` は、これらのファイルが `ir_examples.py` の書くものと一致することを確かめる。
+同じテストは、`input.json` を `glue.py` の `load_model` で内部表現に読み、それに `ir.py` の演算を施した値の JSON が `output.json` に等しいことも確かめる。
 
 `common/infinite/IR_Ops_Examples.thy` は、Isabelle で書いた入力を演算の関数に通して、出力の辺・イベント・チャネル・事後条件を確かめる。
 同じ理論は、演算がエラーにする入力と、誤った実装がしうることの反例（同期しない辺を落とす、局所の図の sync を落とす、ヒントを誤る、生成した辺に同じ名前を付ける）も確かめる。

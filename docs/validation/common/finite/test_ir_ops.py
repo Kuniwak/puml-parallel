@@ -1,4 +1,6 @@
 import itertools
+import json
+import os
 import unittest
 from dataclasses import replace
 
@@ -7,8 +9,8 @@ import ir
 import examples
 from ir import C
 from compose import compose
-from glue import interpret, lts, evaluate, binding, fdict
-from ir_examples import (files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py)
+from glue import interpret, lts, evaluate, binding, fdict, load_model, model_json
+from ir_examples import (VALIDATION, cases, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py)
 from model import Model, Hidden, bind
 
 INPUTS = {"coin": [1, 2, 3], "arrive": [10, 20]}
@@ -98,6 +100,18 @@ class GeneratedFilesTest(unittest.TestCase):
         for path, text in files().items():
             with self.subTest(path=path), open(path, encoding="utf-8") as f:
                 self.assertEqual(f.read(), text, "run python3 ir_examples.py")
+
+    def test_the_operations_run_over_the_json(self):
+        ops = {"hide": lambda j, ms: ir.hide(j["hide"], *ms), "parallel": lambda j, ms: ir.parallel(j["sync"], *ms),
+               "promote": lambda j, ms: ir.promote(*ms)}
+        for d, op, run, call, args, operands in cases():
+            with self.subTest(example=d):
+                with open(os.path.join(VALIDATION, d, "input.json"), encoding="utf-8") as f:
+                    j = json.load(f)
+                models = [load_model(m) for m in (j["operands"] if "operands" in j else [j["operand"]])]
+                self.assertEqual(models, operands)
+                with open(os.path.join(VALIDATION, d, "output.json"), encoding="utf-8") as f:
+                    self.assertEqual(model_json(ok(ops[j["operation"]](j, models))), json.load(f))
 
 
 class CrossCheckTest(unittest.TestCase):

@@ -11,7 +11,7 @@ The builtins of BUILTIN_ja.md have one definition per rendering below.
 import re
 from dataclasses import fields
 
-from ir import C, map_of
+from ir import C, map_of, binders, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
 from model import Model, TAU, TICK, Hidden, Inst, Leaf
 
 
@@ -297,6 +297,101 @@ def model_json(m):
             "end_edges": [{"type": "END_EDGE", "id": "t" + str(i), "name": name_json(t.t_name), "src": t.t_src,
                            "event": {"type": "TICK"}} for i, t in enumerate(m.m_ends)],
             "promotes": _promotes_json(m.m_promotes), "syncs": _syncs_json(m.m_syncs), "raw": ""}
+
+
+# Reading the IR JSON back, with the isabelle glue's parse: a guard reads the pre-state and the event's channel
+# parameters, a post reads also the post-state, and a send reads the pre-state.
+
+def _ty(j):
+    return C("TyName", j["name"][0]) if j["type"] == "NAME" else C("TyTuple", _ty(j["fst"]), _ty(j["snd"]))
+
+
+def _name(j):
+    t = j["type"]
+    if t == "DRAWN":
+        return C("Drawn", j["scope"], j["src"], j["labels"], j["dst"])
+    if t == "SYNCED":
+        return C("Synced", _name(j["left"]), _name(j["right"]))
+    if t == "ON_RIGHT":
+        return C("OnRight", _name(j["left"]), j["right_state"])
+    if t == "ON_LEFT":
+        return C("OnLeft", j["left_state"], _name(j["right"]))
+    if t == "LIFTED":
+        return C("Lifted", j["promote"], _name(j["local"]))
+    return C("Combined", [_name(x) for x in j["edges"]])
+
+
+def _event(j, pre):
+    t = j["type"]
+    if t == "EVENT":
+        return C("EvName", j["name"])
+    if t == "TAU":
+        return C("Tau", C("None") if j["original"] is None else C("Some", _event(j["original"], pre)))
+    if t == "TICK":
+        return C("Tick")
+    if t == "CHAN":
+        return C("Chan", j["name"], parse(j["literal"][0]))
+    if t == "RECV":
+        return C("Recv", j["name"], j["free_ident"][0])
+    if t == "SEND":
+        return C("Send", j["name"], parse(j["expr"][0], pre=pre))
+    return C("Inst", j["dict"], j["key_ident"][0], _event(j["event"], pre))
+
+
+def _vars(states, i):
+    return list(states[i]["vars"]) if i in states else []
+
+
+def _states(j):
+    return [(i, State(s["name"], s["parent"], [(v, C("TyName", t[0])) for v, t in s["vars"].items()])) for i, s in j.items()]
+
+
+def _edge(j, states):
+    pre, post = _vars(states, j["src"]), _vars(states, j["dst"])
+    ev = _event(j["event"], pre)
+    return Edge(_name(j["name"]), j["src"], j["dst"], ev, parse(j["guard"][0], pre=pre, prm=binders(ev)),
+                parse(j["post"][0], pre=pre, post=post, prm=binders(ev)), j["hints"]["reads"], j["hints"]["writes"])
+
+
+def _promotes(j, states):
+    def form(c):
+        f = {"RECV": "CRecv", "SEND": "CSend", "CHAN": "CLit"}[c["form"]]
+        return C(f, c["name"], c["arg"][0] if f != "CLit" else parse(c["arg"][0]))
+
+    return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], C("TyName", p["id_type"][0]),
+                        None if p["model"] is None else _local(p["model"]),
+                        [(form(c), parse(c["guard"][0], pre=_vars(states, p["parent"]),
+                                         prm=[c["arg"][0]] if c["form"] != "CHAN" else [])) for c in p["constrains"]],
+                        p["item_type"][0])) for i, p in j.items()]
+
+
+def _syncs(j):
+    return [(s["channel"], [(a["dict"], a["id_param"][0]) for a in s["args"]]) for s in j]
+
+
+def _local(j):
+    sts = j["states"]
+    starts = []
+    for s in j["start_edges"]:
+        ev = _event(s["event"], [])
+        starts.append(LocalStartEdge(_name(s["name"]), s["dst"], ev, parse(s["guard"][0], prm=binders(ev)),
+                                     parse(s["post"][0], post=_vars(sts, s["dst"]), prm=binders(ev))))
+    ends = []
+    for t in j["end_edges"]:
+        pre = _vars(sts, t["src"])
+        ev = _event(t["event"], pre)
+        ends.append(LocalEndEdge(_name(t["name"]), t["src"], ev, parse(t["guard"][0], pre=pre, prm=binders(ev))))
+    return Local(_states(sts), [(c, _ty(x["param_type"])) for c, x in j["channels"].items()], starts,
+                 [_edge(e, sts) for e in j["edges"]], ends, _promotes(j["promotes"], sts), _syncs(j["syncs"]))
+
+
+def load_model(j):
+    """The IR of the IR JSON j (model_json's inverse on the examples)."""
+    sts, s = j["states"], j["start_edge"]
+    return IR(_states(sts), [(c, _ty(x["param_type"])) for c, x in j["channels"].items()],
+                 StartEdge(_name(s["name"]), s["dst"], parse(s["post"][0], post=_vars(sts, s["dst"]))),
+                 [_edge(e, sts) for e in j["edges"]], [EndEdge(_name(t["name"]), t["src"]) for t in j["end_edges"]],
+                 _promotes(j["promotes"], sts), _syncs(j["syncs"]))
 
 
 # Isabelle terms of the values of ir.py.
