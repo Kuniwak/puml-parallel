@@ -44,6 +44,15 @@ csdfparallel -sync coin,vend a.json b.json | csdfhide -events vend | csdfiremit 
 csdfir は、図または[合成木](COMPOSITION_TREE_ja.md)を読み、内部表現を書く。
 csdfir は、入力の最初の空白でない文字が `{` のとき入力を合成木として読み、それ以外のとき図として読む。
 
+csdfir が読む図とは、入力の図、合成木が参照する図、およびそれらが `!include` で取り込む局所の図である。
+csdfir は、`CSDF-LANG` を宣言しない図を、引数 `-lang` の言語名だけを表現の言語とする図として読む（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
+csdfir は、次のときエラーを返す。
+
+1. csdfir が読む図のどれかが `CSDF-LANG` を宣言せず、`-lang` が与えられない。
+2. csdfir が読む図のどれかが `CSDF-LANG` を宣言し、`-lang` が与えられる。
+
+条件2は、`CSDF-LANG` を宣言した図に効かない `-lang` を、効いたと利用者が錯覚しないためである。
+
 
 ### 図
 
@@ -53,9 +62,10 @@ csdfir は、次のときエラーを返す。
 1. 図が構文として正しくない。
 2. 図が意味解析の条件を満たさない。
 3. `!include` のファイルが読めない。
+4. `!include` で取り込む局所の図の `langs` が、取り込む図の `langs` と異なる。
 
 csdfir は、図の各宣言を、内部表現の対応する値にする。
-`langs` は `CSDF-LANG` の宣言であり、宣言のない図では `["en"]` である。
+`langs` は、`CSDF-LANG` を宣言した図では宣言した言語名を宣言の順に並べたものであり、宣言しない図では `-lang` の言語名だけのリストである。
 辺の名前は、図に書いた辺の名前（`DRAWN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
 ガード・事後条件・イベントの値は、表現ごとに図に書いた文字列のままである。
 `raw` は、csdfir が読んだ図の文字列である。
@@ -137,11 +147,13 @@ csdfirwrite は、内部表現が次のどれかをもつとき、エラーを�
 条件2〜4は、図の記法が、組の型・インスタンスのイベント・隠蔽した辺の元のイベントを書く構文をもたないからである。
 
 それ以外のとき、csdfirwrite は、内部表現の各値を図の対応する宣言にする。
+csdfirwrite は、`langs` が2つ以上の言語名をもつとき `CSDF-LANG` を宣言し、1つだけもつとき宣言しない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
 `parent` をもつ状態は、`parent` の状態の宣言の本体に書く。
 辺のヒントは、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
 ガード・事後条件・イベントの値は、表現ごとに内部表現の文字列のまま書く。
 
 csdfirwrite が書いた図を csdfir が読んで作る内部表現は、元の内部表現と、辺の名前・辺の一時的な ID・`raw` を除いて等しい。
+ただし、csdfir には、`langs` が1つだけもつ言語名を `-lang` に与える。
 辺の名前は、書き出した図に書いた辺の名前（`DRAWN`）になる。
 ガードと事後条件の文字列は元の文字列のままなので、合成の演算が生成した節は、演算のコマンドの出力と同じく、次の parse の結果の `opaque` の中身になる。
 

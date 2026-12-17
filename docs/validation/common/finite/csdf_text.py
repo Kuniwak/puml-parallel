@@ -1,12 +1,17 @@
 """The writer of IR_COMMANDS_ja.md (csdfirwrite), from the IR JSON to a diagram, and the part of csdfir that builds the
 IR JSON from what the writer writes. The guards, the posts and the other texts of each representation are written and
-read as they are."""
+read as they are. A diagram declares CSDF-LANG and prefixes each label by the name of its representation only when it
+has two or more representations (SYNTAX_ja.md); csdfir reads one that declares none in the language of -lang."""
 import re
 
 VERSION = "1.0.0"
 
 
 class WriteError(Exception):
+    pass
+
+
+class ReadError(Exception):
     pass
 
 
@@ -48,7 +53,12 @@ def write(m):
     if why is not None:
         raise WriteError(why)
     langs = m["langs"]
-    out = ["@startuml", "' CSDF-LANG " + " ".join(langs)]
+    declared = len(langs) >= 2
+    out = ["@startuml"] + (["' CSDF-LANG " + " ".join(langs)] if declared else [])
+
+    def tagged(lang):
+        """The prefix of a label of the representation lang: its name in a diagram that declares CSDF-LANG."""
+        return lang + ": " if declared else ""
 
     def state(i, depth):
         s, pad = m["states"][i], "  " * depth
@@ -58,7 +68,7 @@ def write(m):
             state(j, depth + 1)
         if children:
             out.append(pad + "}")
-        out.extend(pad + i + " : " + lang + ": " + v + " ; " + t[k] for v, t in s["vars"].items()
+        out.extend(pad + i + " : " + tagged(lang) + v + " ; " + t[k] for v, t in s["vars"].items()
                    for k, lang in enumerate(langs))
 
     for i, s in m["states"].items():
@@ -66,14 +76,14 @@ def write(m):
             state(i, 0)
     if m["channels"]:
         out.append("note as channels")
-        out.extend("channel " + lang + ": " + c + " : " + ch["param_type"]["name"][k]
+        out.extend("channel " + tagged(lang) + c + " : " + ch["param_type"]["name"][k]
                    for c, ch in m["channels"].items() for k, lang in enumerate(langs))
         out.append("end note")
     s = m["start_edge"]
-    out.extend("[*] --> " + s["dst"] + " : " + lang + ": " + s["post"][k] for k, lang in enumerate(langs))
+    out.extend("[*] --> " + s["dst"] + " : " + tagged(lang) + s["post"][k] for k, lang in enumerate(langs))
     for e in m["edges"]:
         out.extend(hint_lines(e))
-        out.extend(e["src"] + " --> " + e["dst"] + " : " + lang + ": " + event_text(e["event"], k) + " ; " +
+        out.extend(e["src"] + " --> " + e["dst"] + " : " + tagged(lang) + event_text(e["event"], k) + " ; " +
                    e["guard"][k] + " ; " + e["post"][k] for k, lang in enumerate(langs))
     out.extend(e["src"] + " --> [*]" for e in m["end_edges"])
     return "\n".join(out + ["@enduml"]) + "\n"
@@ -91,14 +101,22 @@ def event_of(texts):
     return {"type": key[0], "name": m.group(1), key[1]: values}
 
 
-def read(text):
-    """The IR JSON of a diagram the writer writes."""
+def read(text, lang=None):
+    """The IR JSON of a diagram the writer writes. lang is csdfir's -lang: the language of the one representation of a
+    diagram that declares no CSDF-LANG. ReadError when such a diagram comes without lang, or a diagram that declares
+    CSDF-LANG comes with it."""
     lines = text.splitlines()
-    langs = lines[1].split()[2:]
+    declared = len(lines) > 1 and lines[1].startswith("' CSDF-LANG ")
+    if declared and lang is not None:
+        raise ReadError("-lang for a diagram that declares CSDF-LANG")
+    if not declared and lang is None:
+        raise ReadError("a diagram that declares no CSDF-LANG needs -lang")
+    langs = lines[1].split()[2:] if declared else [lang]
+    tag = r"\w+: " if declared else ""
     m = {"version": VERSION, "langs": langs, "states": {}, "channels": {}, "start_edge": None, "edges": [],
          "end_edges": [], "promotes": {}, "syncs": [], "raw": text}
     parents, hints, labels = [None], {"reads": None, "writes": None}, {}
-    for line in (x.strip() for x in lines[2:-1]):
+    for line in (x.strip() for x in lines[(2 if declared else 1):-1]):
         if line == "}":
             parents.pop()
         elif line.startswith("state "):
@@ -107,9 +125,9 @@ def read(text):
             if g.group(3):
                 parents.append(g.group(2))
         elif line.startswith("channel "):
-            g = re.fullmatch(r"channel (\w+): (\w+) : (.*)", line)
-            ch = m["channels"].setdefault(g.group(2), {"name": g.group(2), "param_type": {"type": "NAME", "name": []}})
-            ch["param_type"]["name"].append(g.group(3))
+            g = re.fullmatch(r"channel " + tag + r"(\w+) : (.*)", line)
+            ch = m["channels"].setdefault(g.group(1), {"name": g.group(1), "param_type": {"type": "NAME", "name": []}})
+            ch["param_type"]["name"].append(g.group(2))
         elif line.startswith("' CSDF-HINT-"):
             g = line.split()
             hints[g[1][len("CSDF-HINT-"):].lower()] = g[2:]
@@ -119,14 +137,14 @@ def read(text):
                                    "name": {"type": "DRAWN", "scope": [], "src": src, "labels": [], "dst": "[*]"},
                                    "src": src, "event": {"type": "TICK"}})
         elif " --> " in line:
-            g = re.fullmatch(r"(\S+) --> (\w+) : (\w+): (.*)", line)
-            labels.setdefault((g.group(1), g.group(2)), []).append(g.group(4))
+            g = re.fullmatch(r"(\S+) --> (\w+) : " + tag + r"(.*)", line)
+            labels.setdefault((g.group(1), g.group(2)), []).append(g.group(3))
             if len(labels[(g.group(1), g.group(2))]) == len(langs):
                 add_edge(m, g.group(1), g.group(2), labels.pop((g.group(1), g.group(2))), hints)
                 hints = {"reads": None, "writes": None}
         elif line not in ("note as channels", "end note"):
-            g = re.fullmatch(r"(\w+) : (\w+): (\w+) ; (.*)", line)
-            m["states"][g.group(1)]["vars"].setdefault(g.group(3), []).append(g.group(4))
+            g = re.fullmatch(r"(\w+) : " + tag + r"(\w+) ; (.*)", line)
+            m["states"][g.group(1)]["vars"].setdefault(g.group(2), []).append(g.group(3))
     return m
 
 

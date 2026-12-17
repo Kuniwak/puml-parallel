@@ -1,6 +1,7 @@
 """The writer of IR_COMMANDS_ja.md (csdfirwrite) against the reader that builds an IR from the diagram it writes
-(csdfir): what the reader gives back is the IR written, but for the edge names, the edge IDs and the raw text; and the
-writer refuses an IR the diagram syntax cannot express."""
+(csdfir): what the reader gives back is the IR written, but for the edge names, the edge IDs and the raw text; the
+writer refuses an IR the diagram syntax cannot express; and a diagram declares CSDF-LANG only for two or more
+representations, so the reader takes the language of a diagram that declares none from -lang."""
 import copy
 import json
 import os
@@ -9,7 +10,7 @@ from unittest import mock
 
 import load  # noqa: F401  (the import path)
 import csdf_text
-from csdf_text import read, write, WriteError
+from csdf_text import read, write, WriteError, ReadError
 from ir_examples import VALIDATION
 
 EDGE_LISTS = ("edges", "end_edges")
@@ -39,25 +40,75 @@ def grouped(m):
     return m
 
 
+def twofold(m, lang):
+    """m with a second representation, of the language lang, whose texts are those of the first."""
+    m = copy.deepcopy(m)
+    m["langs"] = m["langs"] + [lang]
+    for s in m["states"].values():
+        s["vars"] = {v: t + t for v, t in s["vars"].items()}
+    for c in m["channels"].values():
+        c["param_type"]["name"] = c["param_type"]["name"] * 2
+    m["start_edge"]["post"] = m["start_edge"]["post"] * 2
+    for e in m["edges"]:
+        e["guard"], e["post"] = e["guard"] * 2, e["post"] * 2
+        for k in ("literal", "free_ident", "expr"):
+            if k in e["event"]:
+                e["event"][k] = e["event"][k] * 2
+    return m
+
+
 def writable():
     j = example("parallel", "input")
     return [j["operands"][0], j["operands"][1], example("parallel", "output"), grouped(j["operands"][0])]
 
 
+def lang_of(m):
+    """The -lang that reads back the diagram of m: the language of its one representation, or None."""
+    return m["langs"][0] if len(m["langs"]) == 1 else None
+
+
 class RoundTripTest(unittest.TestCase):
     def test_reading_the_diagram_written_gives_back_the_ir_but_for_the_names_and_the_raw_text(self):
-        for m in writable():
-            with self.subTest(states=list(m["states"])):
-                self.assertEqual(without_names(read(write(m))), without_names(m))
+        for m in writable() + [twofold(m, "python") for m in writable()]:
+            with self.subTest(states=list(m["states"]), langs=m["langs"]):
+                self.assertEqual(without_names(read(write(m), lang_of(m))), without_names(m))
 
     def test_the_edges_read_are_named_as_drawn(self):
-        r = read(write(example("parallel", "output")))
+        r = read(write(example("parallel", "output")), "isabelle")
         self.assertTrue(all(e["name"]["type"] == "DRAWN" for e in [r["start_edge"]] + r["edges"] + r["end_edges"]))
 
     def test_counterexample_a_writer_leaving_out_the_hints_loses_them(self):
         with mock.patch.object(csdf_text, "hint_lines", lambda e: []):
             m = writable()[-1]
-            self.assertNotEqual(without_names(read(write(m))), without_names(m))
+            self.assertNotEqual(without_names(read(write(m), lang_of(m))), without_names(m))
+
+
+class LanguageTest(unittest.TestCase):
+    def test_a_diagram_of_one_representation_declares_no_csdf_lang_and_prefixes_no_label(self):
+        text = write(example("parallel", "output"))
+        self.assertNotIn("CSDF-LANG", text)
+        self.assertNotIn("isabelle:", text)
+
+    def test_a_diagram_of_two_representations_declares_them_and_prefixes_each_label(self):
+        text = write(twofold(example("parallel", "output"), "python"))
+        self.assertIn("' CSDF-LANG isabelle python\n", text)
+        self.assertIn(" : python: ", text)
+
+    def test_the_reader_reads_a_diagram_that_declares_no_csdf_lang_in_the_language_of_lang(self):
+        self.assertEqual(read(write(example("parallel", "output")), "isabelle")["langs"], ["isabelle"])
+
+    def test_the_reader_refuses_a_diagram_that_declares_no_csdf_lang_without_lang(self):
+        with self.assertRaises(ReadError):
+            read(write(example("parallel", "output")))
+
+    def test_the_reader_refuses_lang_for_a_diagram_that_declares_csdf_lang(self):
+        with self.assertRaises(ReadError):
+            read(write(twofold(example("parallel", "output"), "python")), "isabelle")
+
+    def test_counterexample_a_reader_that_implies_en_breaks_the_round_trip(self):
+        m = example("parallel", "output")
+        implied = read(write(m), "en")
+        self.assertNotEqual(without_names(implied), without_names(m))
 
 
 class RefusalTest(unittest.TestCase):
@@ -70,7 +121,7 @@ class RefusalTest(unittest.TestCase):
     def test_counterexample_a_hidden_edge_written_as_tau_reads_back_without_its_original_event(self):
         m = example("hide", "output")
         with mock.patch.object(csdf_text, "refusal", lambda m: None):
-            self.assertNotEqual(without_names(read(write(m))), without_names(m))
+            self.assertNotEqual(without_names(read(write(m), lang_of(m))), without_names(m))
 
 
 if __name__ == "__main__":

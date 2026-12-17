@@ -22,9 +22,10 @@ PlantUML にとっては行コメントなので、描画されない。
 ' CSDF-LANG en python python
 ```
 
-`CSDF-LANG` は図の表現を宣言順に並べる。
+`CSDF-LANG` は、図の2つ以上の表現の言語名を宣言順に並べる。
 同じ言語を複数宣言してもよい。
-`CSDF-LANG` が宣言されていない図は、暗黙に `en` ただ1つが指定されたものとして扱う。
+`CSDF-LANG` を宣言しない図は、表現を1つだけもつ。
+その表現の言語名は図に書かず、内部表現を作るコマンドの引数 `-lang` で与える（[`IR_COMMANDS_ja.md`](IR_COMMANDS_ja.md#csdfir)）。
 
 
 ## CSDF-HINT-READS と CSDF-HINT-WRITES
