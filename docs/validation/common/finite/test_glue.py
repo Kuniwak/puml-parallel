@@ -102,6 +102,20 @@ class BuiltinTest(unittest.TestCase):
         self.assertEqual(glue.product([[a1, a2], [b1, b2]]), [{**a1, **b1}, {**a1, **b2}, {**a2, **b1}, {**a2, **b2}])
 
 
+class LocalStateTest(unittest.TestCase):
+    """A guard of the global diagram reads the local state an instance is in with the builtin function at
+    (BUILTIN_ja.md), written in its text: parse gives no IST At, a node the tools generate and render alone takes."""
+
+    GUARD = parse("at(receipts, 1, 'pending')", pre=["receipts"])
+
+    def test_a_guard_reads_the_local_state_of_an_instance_with_the_builtin_at(self):
+        record = glue.fdict({"amount": 3})
+        self.assertTrue(glue.evaluate(self.GUARD, {"receipts": glue.fdict({1: ("pending", record)})}))
+        self.assertFalse(glue.evaluate(self.GUARD, {"receipts": glue.fdict({1: ("accepted", record)})}))
+
+    def test_counterexample_parse_gives_no_at_node(self):
+        self.assertEqual(self.GUARD, C("Opaque", [C("Text", "at("), pre("receipts"), C("Text", ", 1, 'pending')")]))
+
 class NotationTest(unittest.TestCase):
     """An identifier parse reads has the spelling it read as its notation, and render writes it; an identifier a tool
     renamed or generated has none, and render spells it from its name and its kind (INNER_SYNTAX_TREE_ja.md)."""
