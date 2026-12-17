@@ -19,6 +19,11 @@ Inner Syntax Tree のこと。[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.m
 CSDF で扱うイベント・ガード・事後条件の3つ組をラベルとするラベル付き状態遷移モデルのこと。[`MODEL_ja.md`](MODEL_ja.md) を参照。
 
 
+## 内部表現のコマンド
+
+内部表現を作り、合成の演算を施し、図に書き出し、言語グルーの emit に渡す CSDF ツール。[`IR_COMMANDS_ja.md`](IR_COMMANDS_ja.md) を参照。
+
+
 ## ドライバー
 
 モデルを入力とし、さまざまな機能を付与するコンポーネント。
