@@ -64,13 +64,14 @@ BUILTINS = {"fdict": fdict, "product": product, "relabel": relabel, "keep": keep
             "remove": remove, "at": at, "absent": absent, "others_eq": others_eq}
 
 
-# The top level of an isabelle text. A conjunction there splits the text into conjuncts; an operator looser than
-# the conjunction there makes the text no conjunction; a binder, if, let or case there takes the rest of the text.
+# The top level of an isabelle text. A conjunction there, spelled as render spells it so that a render of a parse gives
+# back the text, splits the text into conjuncts; an operator looser than the conjunction there makes the text no
+# conjunction; a binder, if, let or case there takes the rest of the text.
 
 _TOKEN = re.compile(r"''.*?''|\"[^\"]*\"|\\<[A-Za-z]+>|-->|<->|==>|[A-Za-z_][A-Za-z0-9_']*|\s+|.", re.S)
 _OPEN = {"(", "[", "{", "\\<lparr>", "\\<lbrakk>", "\u2987"}
 _CLOSE = {")", "]", "}", "\\<rparr>", "\\<rbrakk>", "\u2988"}
-_CONJ = {"&", "\\<and>", "\u2227"}
+_CONJ = {"\\<and>"}
 _LOOSER = {"|", "\\<or>", "\u2228", "-->", "\\<longrightarrow>", "\u27f6", "<->", "\\<longleftrightarrow>", "\u27f7",
            "==>", "\\<Longrightarrow>", "\u27f9", "\\<equiv>", "\u2261"}
 _SCOPES = {"\\<forall>", "\u2200", "ALL", "\\<exists>", "\u2203", "EX", "\\<lambda>", "\u03bb", "%", "THE", "SOME",

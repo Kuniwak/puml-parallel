@@ -55,7 +55,7 @@ def coin_box():
     p = lambda s: ex(s, pre=["n"], post=["n"], prm=["x"])
     return model([("idle", State("Idle", None, v)), ("done", State("Done", None, v))], [("coin", nat())],
                  start("idle", p("n' = 0")),
-                 [edge([], "idle", "idle", "coin?x", C("Recv", "coin", "x"), g("0 < x & n + x <= 3"), p("n' = n + x")),
+                 [edge([], "idle", "idle", "coin?x", C("Recv", "coin", "x"), g("0 < x \\<and> n + x <= 3"), p("n' = n + x")),
                   edge([], "idle", "done", "vend", C("EvName", "vend"), g("2 <= n"), p("n' = n - 2")),
                   edge([], "idle", "idle", "tau", TAU, g("n = 3"), p("n' = 0"))],
                  [end("done")])
