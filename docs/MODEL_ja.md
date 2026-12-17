@@ -8,6 +8,31 @@
 インスタンスのイベントとは、[Promotion](INTERNAL_REPRESENTATION_ja.md#promotion-の記法) の辞書のあるキーのインスタンスが局所の図のイベントを起こすことであり、Promotion が生成する。
 
 モデルは次の構成要素からなり、ユーザーが各言語の処理系でコンパイルし、ドライバーと組み合わせて利用する。
+表の「理論の名前」は、下の理論で構成要素を表す名前であり、`_finite` は有限モードの構成要素、`_infinite` は無限モードの構成要素である。
+表の「状態」は言語グルーが与える状態の型の値であり、「辺」は辺の一時的な ID（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）である。
+束縛したイベントとは、イベントのチャネルパラメータとインスタンスのキーに値を与えたイベントである。
+
+| 構成要素                     | 理論の名前                                 | 定義 |
+|:----------------------------:|:------------------------------------------:|:----:|
+| 状態列挙子                   | `states`                                   | 図のすべての状態 ID のリスト。 |
+| 状態宣言子                   | `decl`                                     | 状態 ID から、その状態の状態変数の名前と型の名前の組を宣言の順に並べたリストを返す関数。 |
+| 状態 ID 子                   | `state_id`                                 | 状態から、その状態の状態 ID を返す関数。 |
+| 辺列挙子                     | `edges`                                    | 遷移元の状態 ID・辺・遷移先の状態 ID の組をすべて並べたリスト。終端の辺の遷移先は `None` である。 |
+| ラベル子                     | `label`                                    | 辺から、辺の名前と、値を束縛する前のイベントの組を返す関数。 |
+| ガード構造子                 | `guard_tree`                               | 辺から、ガードの論理結合子の構文木を返す関数。 |
+| 状態の直列化子               | `ser_state`                                | 状態から、状態変数の値を状態宣言子の順に DEFS の serialize で JSON にしたリストを返す関数。 |
+| チャネルパラメータの直列化子 | `ser_param`                                | 束縛したイベントから、そのチャネルパラメータを1つにつき JSON の1要素として並べたリストを返す関数。インスタンスのイベントでは外側のインスタンスのキーから順に並べ、局所の図のイベントのチャネルパラメータを最後に置く。 |
+| 辺のヒント                   | `reads`・`writes`                          | 辺から、辺が読む事前の状態変数と書く事後の状態変数の名前のリストを返す関数。宣言のない辺には `None` を返す（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)）。 |
+| 初期化子                     | `init_finite`・`init_infinite`             | 有限モードでは初期状態のリスト、無限モードでは状態が初期状態であるか否かを返す述語。 |
+| 送信値子                     | `send_finite`・`send_infinite`             | `c!式` の辺・事前状態・束縛したキーのリスト（外側のインスタンスのキーが先）から、式の値（送る値）を返す関数。ほかの辺について返す値は束縛に使わない。 |
+| キー列挙子                   | `keys_finite`                              | 辞書の名前から、インスタンスのイベントのキーとして試す値のリストを返す関数。事前状態によらない。 |
+| 入力子                       | `input_finite`                             | チャネルから、受信の値として試す値のリストを返す関数。事前状態によらない。 |
+| ガード評価子                 | `guard_finite`・`guard_infinite`           | 辺・事前状態・束縛したイベントから、ガードの真偽値を返す関数。 |
+| 構造ガード評価子             | `guard_json_finite`・`guard_json_infinite` | 辺と、状態の直列化子が返すリストにチャネルパラメータの直列化子が返すリストを連結したリストから、ガードの真偽値を返す関数。 |
+| ガード解析子                 | `leaves_finite`                            | 辺・事前状態・束縛したイベントから、ガード構造子の構文木の葉の真偽値を葉の番号の順に並べたリストを返す関数。 |
+| 遷移子                       | `trans_finite`・`trans_infinite`           | 辺・事前状態・束縛したイベントから、有限モードでは事後状態のリストを返す関数、無限モードでは状態が事後状態であるか否かを返す述語。 |
+
+束縛とは、ドライバーが、ラベル子が返すイベントから束縛したイベントを作ることである。
 
 構成要素の型と健全性条件を、Isabelle の理論として次に定める。
 `model_struct` はモードによらない構成要素、`model_finite` は有限モード、`model_infinite` は無限モード、`model` は両モードを与えるモデルである。
@@ -49,29 +74,30 @@ fun internal :: "('n, 'v) bound_event \<Rightarrow> bool" where
   "internal (BTau _) = True"
 | "internal _ = False"
 
-(* 有限モードの束縛：送信値 v、キー列挙子 keys、入力子 inp から、束縛したイベントのリストを返す。
-   v は、それまでに束縛したキーのリスト（外側のインスタンスのキーが先）から送る値を返す。
-   インスタンスのイベントは、キーを辞書のキー列挙子の値に束縛し、局所の図のイベントをその形で束縛する。 *)
-fun bind :: "('v list \<Rightarrow> 'v) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event list" where
-  "bind v keys inp (Tau None) = [BTau None]"
-| "bind v keys inp (Tau (Some e)) = map (\<lambda>b. BTau (Some b)) (bind v keys inp e)"
-| "bind v keys inp Tick = [BTick]"
-| "bind v keys inp (Sig c) = [BSig c]"
-| "bind v keys inp (Lit c x) = [BVal c x]"
-| "bind v keys inp (Send c) = [BVal c (v [])]"
-| "bind v keys inp (Recv c) = map (BVal c) (inp c)"
-| "bind v keys inp (Inst d e) = concat (map (\<lambda>k. map (BInst k) (bind (\<lambda>ks. v (k # ks)) keys inp e)) (keys d))"
+(* 有限モードの束縛：送信値の関数 send、キー列挙子 keys、入力子 inp、それまでに束縛したキーのリスト ks
+   （外側のインスタンスのキーが先）から、束縛したイベントのリストを返す。
+   c!式 は、send が ks から返す値に束縛する。
+   インスタンスのイベントは、キーを辞書のキー列挙子の値 k に束縛し、局所の図のイベントを ks @ [k] で束縛する。 *)
+fun bind :: "('v list \<Rightarrow> 'v) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event list" where
+  "bind send keys inp ks (Tau None) = [BTau None]"
+| "bind send keys inp ks (Tau (Some e)) = map (\<lambda>b. BTau (Some b)) (bind send keys inp ks e)"
+| "bind send keys inp ks Tick = [BTick]"
+| "bind send keys inp ks (Sig c) = [BSig c]"
+| "bind send keys inp ks (Lit c x) = [BVal c x]"
+| "bind send keys inp ks (Send c) = [BVal c (send ks)]"
+| "bind send keys inp ks (Recv c) = map (BVal c) (inp c)"
+| "bind send keys inp ks (Inst d e) = concat (map (\<lambda>k. map (BInst k) (bind send keys inp (ks @ [k]) e)) (keys d))"
 
 (* 無限モードの束縛：受信の値とキーは、その型のすべての値である。 *)
-fun binds :: "('v list \<Rightarrow> 'v) \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool" where
-  "binds v (Tau None) b \<longleftrightarrow> b = BTau None"
-| "binds v (Tau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = BTau (Some b') \<and> binds v e b')"
-| "binds v Tick b \<longleftrightarrow> b = BTick"
-| "binds v (Sig c) b \<longleftrightarrow> b = BSig c"
-| "binds v (Lit c x) b \<longleftrightarrow> b = BVal c x"
-| "binds v (Send c) b \<longleftrightarrow> b = BVal c (v [])"
-| "binds v (Recv c) b \<longleftrightarrow> (\<exists>x. b = BVal c x)"
-| "binds v (Inst d e) b \<longleftrightarrow> (\<exists>k b'. b = BInst k b' \<and> binds (\<lambda>ks. v (k # ks)) e b')"
+fun binds :: "('v list \<Rightarrow> 'v) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool" where
+  "binds send ks (Tau None) b \<longleftrightarrow> b = BTau None"
+| "binds send ks (Tau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = BTau (Some b') \<and> binds send ks e b')"
+| "binds send ks Tick b \<longleftrightarrow> b = BTick"
+| "binds send ks (Sig c) b \<longleftrightarrow> b = BSig c"
+| "binds send ks (Lit c x) b \<longleftrightarrow> b = BVal c x"
+| "binds send ks (Send c) b \<longleftrightarrow> b = BVal c (send ks)"
+| "binds send ks (Recv c) b \<longleftrightarrow> (\<exists>x. b = BVal c x)"
+| "binds send ks (Inst d e) b \<longleftrightarrow> (\<exists>k b'. b = BInst k b' \<and> binds send (ks @ [k]) e b')"
 
 (* JSON の値。 *)
 datatype json = JNull | JBool bool | JNum int | JStr string
@@ -100,19 +126,13 @@ locale model_struct =
   fixes states     :: "state_id list"                                    (* 状態列挙子 *)
     and decl       :: "state_id \<Rightarrow> (var_name \<times> type_name) list"            (* 状態宣言子 *)
     and state_id   :: "'s \<Rightarrow> state_id"                                    (* 状態 ID 子 *)
-    (* 辺列挙子：遷移元・辺・遷移先の組をすべて並べる。終端の辺の遷移先は None である。 *)
-    and edges      :: "(state_id \<times> 'e \<times> state_id option) list"
-    (* ラベル子：辺の名前と、値を束縛する前のイベント。 *)
-    and label      :: "'e \<Rightarrow> edge_name \<times> ('n, 'v) event"
+    and edges      :: "(state_id \<times> 'e \<times> state_id option) list"           (* 辺列挙子 *)
+    and label      :: "'e \<Rightarrow> edge_name \<times> ('n, 'v) event"                (* ラベル子 *)
     and guard_tree :: "'e \<Rightarrow> gtree"                                       (* ガード構造子 *)
-    (* 状態の直列化子：状態変数の値を、状態宣言子の順に DEFS の serialize で JSON にしたもの。 *)
-    and ser_state  :: "'s \<Rightarrow> json list"
-    (* チャネルパラメータの直列化子：束縛したイベントのチャネルパラメータを1つにつき JSON の1要素として並べる。
-       インスタンスのイベントでは外側のインスタンスのキーから順に並べ、局所の図のイベントのチャネルパラメータを最後に置く。 *)
-    and ser_param  :: "('n, 'v) bound_event \<Rightarrow> json list"
-    (* 辺のヒント（ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes）：reads と writes。None は宣言がないことを表す。 *)
-    and reads      :: "'e \<Rightarrow> var_name list option"
-    and writes     :: "'e \<Rightarrow> var_name list option"
+    and ser_state  :: "'s \<Rightarrow> json list"                                   (* 状態の直列化子 *)
+    and ser_param  :: "('n, 'v) bound_event \<Rightarrow> json list"                 (* チャネルパラメータの直列化子 *)
+    and reads      :: "'e \<Rightarrow> var_name list option"                        (* 辺のヒント *)
+    and writes     :: "'e \<Rightarrow> var_name list option"                        (* 辺のヒント *)
   assumes edges_distinct: "distinct (map (\<lambda>(_, e, _). e) edges)"
     and names_distinct:   "distinct (map (\<lambda>(_, e, _). fst (label e)) edges)"
     and end_is_tick:      "(p, e, q) \<in> set edges \<Longrightarrow> (q = None) = (snd (label e) = Tick)"
@@ -125,37 +145,32 @@ locale model_struct =
 (* 有限モードの構成要素。 *)
 locale model_finite = model_struct +
   fixes init_finite       :: "'s list"                                          (* 初期化子 *)
-    (* 送信値子：c!式 の辺と事前状態と束縛したキーのリスト（外側のインスタンスのキーが先）から、式の値を返す。
-       それ以外の辺の値は束縛に使わない。 *)
-    and send_finite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v list \<Rightarrow> 'v"
-    (* キー列挙子：辞書の名前から、インスタンスのイベントのキーとして試す値を返す。事前状態によらない。 *)
-    and keys_finite       :: "'n \<Rightarrow> 'v list"
-    (* 入力子：チャネルで試す受信の値。事前状態によらない。 *)
-    and input_finite      :: "'n \<Rightarrow> 'v list"
+    and send_finite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v list \<Rightarrow> 'v"                         (* 送信値子 *)
+    and keys_finite       :: "'n \<Rightarrow> 'v list"                                  (* キー列挙子 *)
+    and input_finite      :: "'n \<Rightarrow> 'v list"                                  (* 入力子 *)
     and guard_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool"         (* ガード評価子 *)
-    (* 構造ガード評価子：ガード評価子を、状態とチャネルパラメータの JSON で評価する。 *)
-    and guard_json_finite :: "'e \<Rightarrow> json list \<Rightarrow> bool"
+    and guard_json_finite :: "'e \<Rightarrow> json list \<Rightarrow> bool"                       (* 構造ガード評価子 *)
     and leaves_finite     :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool list"    (* ガード解析子 *)
     and trans_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> 's list"      (* 遷移子 *)
   assumes init_finite_declared: "s \<in> set init_finite \<Longrightarrow> state_id s \<in> set states"
     and leaves_numbered:  "leaf_ids (guard_tree e) = [0..<length (leaves_finite e s b)]"
     and leaves_sound:     "guard_finite e s b = evaluate (guard_tree e) (leaves_finite e s b)"
     and guard_json_finite_sound:
-      "b \<in> set (bind (send_finite e s) keys_finite input_finite (snd (label e))) \<Longrightarrow>
+      "b \<in> set (bind (send_finite e s) keys_finite input_finite [] (snd (label e))) \<Longrightarrow>
        guard_json_finite e (ser_state s @ ser_param b) = guard_finite e s b"
     and trans_finite_lands:
       "(p, e, Some q) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = q"
 
 (* 無限モードの構成要素。無限モードの入力子とキー列挙子はその型のすべての値を受け付ける述語なので、ここには現れない。 *)
 locale model_infinite = model_struct +
-  fixes init_infinite       :: "'s \<Rightarrow> bool"
-    and send_infinite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v list \<Rightarrow> 'v"
-    and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool"
-    and guard_json_infinite :: "'e \<Rightarrow> json list \<Rightarrow> bool"
-    and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> 's \<Rightarrow> bool"
+  fixes init_infinite       :: "'s \<Rightarrow> bool"                                     (* 初期化子 *)
+    and send_infinite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v list \<Rightarrow> 'v"                       (* 送信値子 *)
+    and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool"       (* ガード評価子 *)
+    and guard_json_infinite :: "'e \<Rightarrow> json list \<Rightarrow> bool"                     (* 構造ガード評価子 *)
+    and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
   assumes init_infinite_declared: "init_infinite s \<Longrightarrow> state_id s \<in> set states"
     and guard_json_infinite_sound:
-      "binds (send_infinite e s) (snd (label e)) b \<Longrightarrow>
+      "binds (send_infinite e s) [] (snd (label e)) b \<Longrightarrow>
        guard_json_infinite e (ser_state s @ ser_param b) = guard_infinite e s b"
     and trans_infinite_lands:
       "(p, e, Some q) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = q"
@@ -197,8 +212,8 @@ locale model_hints = model_finite +
          ` set (trans_finite e s2 b)"
 
 (* 有限モードの束縛は無限モードの束縛に含まれる。 *)
-lemma bind_binds: "b \<in> set (bind v keys inp e) \<Longrightarrow> binds v e b"
-  by (induct v keys inp e arbitrary: b rule: bind.induct) auto
+lemma bind_binds: "b \<in> set (bind send keys inp ks e) \<Longrightarrow> binds send ks e b"
+  by (induct send keys inp ks e arbitrary: b rule: bind.induct) auto
 
 end
 ```
@@ -206,9 +221,9 @@ end
 モデルは、構成要素のほかに、emit が埋め込む内部表現の `version`・内部表現の同一性・表現の番号をもつ（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
 
 モデルは部品を与えるだけであり、部品の組み立てはドライバーが行う。
-ドライバーは、ラベル子が返す値を束縛していないイベントから、束縛したイベントを作る。
-これを束縛と呼ぶ。
 束縛は、有限モードでは理論の `bind`、無限モードでは `binds` が定める。
+ドライバーは、辺 `e` と事前状態 `s` の束縛を、送信値子を `e` と `s` に適用した関数（`send_finite e s` または `send_infinite e s`）と空のキーのリストから始める。
+`bind` と `binds` は、インスタンスのイベントのキーを束縛するたびにそのキーをキーのリストの末尾に加え、`c!式` を、その関数がそのときのキーのリスト `ks` から返す値に束縛する（`BVal c (send ks)`）。
 束縛はイベントの形と送信値子とキー列挙子と入力子で決まるので、ユーザーは書かず、ドライバーの固定のライブラリが組み込みで与える。
 隠蔽した辺の `tau` は元のイベントをもつので、ドライバーは元のイベントの形で束縛し、ガードと事後条件は受信した値を読める。
 構造ガード評価子も受信した値を JSON から読めるように、チャネルパラメータの直列化子は、隠蔽した辺の束縛したイベントに、元のイベントのチャネルパラメータを並べる（`ser_param_hidden`）。

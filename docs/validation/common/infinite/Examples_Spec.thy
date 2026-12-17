@@ -83,7 +83,7 @@ fun cb_ser_param :: "(chan, nat) bound_event \<Rightarrow> json list" where
   "cb_ser_param (BVal _ x) = [JNum (int x)]" | "cb_ser_param (BTau (Some b)) = cb_ser_param b" | "cb_ser_param _ = []"
 
 lemma cb_guard_json_ok:
-  "binds v (snd (cb_label e)) b \<Longrightarrow> cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
+  "binds v ks (snd (cb_label e)) b \<Longrightarrow> cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
   by (cases s; cases e) auto
 
 lemma cb_lands_finite:
@@ -109,11 +109,11 @@ next
   fix e s b s' assume "s' \<in> set (cb_trans_finite e s b)" then show "cb_trans_infinite e s b s'"
     by (induct e s b rule: cb_trans_finite.induct) auto
 next
-  fix e s b assume "b \<in> set (bind (\<lambda>_. 0) (\<lambda>_. []) cb_input (snd (cb_label e)))"
+  fix e s b assume "b \<in> set (bind (\<lambda>_. 0) (\<lambda>_. []) cb_input [] (snd (cb_label e)))"
   then show "cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
     by (rule cb_guard_json_ok[OF bind_binds])
 next
-  fix e s b assume "binds (\<lambda>_. 0) (snd (cb_label e)) b"
+  fix e s b assume "binds (\<lambda>_. 0) [] (snd (cb_label e)) b"
   then show "cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
     by (rule cb_guard_json_ok)
 qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def
@@ -132,10 +132,10 @@ lemma "\<not> model_struct [''idle'', ''done''] cb_edges
   by (auto simp: model_struct_def cb_edges_def)
 
 (* A counterexample: a structural guard that ignores its arguments breaks guard_json_finite_sound. *)
-lemma "\<not> (\<forall>e s b. b \<in> set (bind (\<lambda>_. 0 :: nat) (\<lambda>_. []) cb_input (snd (cb_label e))) \<longrightarrow>
+lemma "\<not> (\<forall>e s b. b \<in> set (bind (\<lambda>_. 0 :: nat) (\<lambda>_. []) cb_input [] (snd (cb_label e))) \<longrightarrow>
          (\<lambda>_ _. True) e (cb_ser s @ cb_ser_param b) = cb_guard e s b)"
 proof -
-  have "BVal Coin 1 \<in> set (bind (\<lambda>_. 0 :: nat) (\<lambda>_. []) cb_input (snd (cb_label ECoin)))" by simp
+  have "BVal Coin 1 \<in> set (bind (\<lambda>_. 0 :: nat) (\<lambda>_. []) cb_input [] (snd (cb_label ECoin)))" by simp
   moreover have "\<not> cb_guard ECoin (Idle, 3) (BVal Coin 1)" by simp
   ultimately show ?thesis by (metis append_Cons)
 qed
@@ -243,29 +243,29 @@ qed
 definition rs_keys :: "string \<Rightarrow> nat list" where "rs_keys d = (if d = ''rs'' then [1, 2] else [])"
 
 (* 局所の送信は、キー列挙子のキーごとに、入力子によらずそのインスタンスの送る値だけに束縛する。 *)
-lemma "bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) (Inst ''rs'' (Send ''accept'')) =
+lemma "bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Inst ''rs'' (Send ''accept'')) =
          [BInst 1 (BVal ''accept'' 10), BInst 2 (BVal ''accept'' 20)]"
   by (simp add: rs_keys_def)
 
 (* 反例：送信を (キー, 値) の受信として入力子で標本化すると、入力子にない値を束縛しない。
    入力子が空なら、局所の送信のどの値も束縛しない。 *)
-lemma "bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) (Recv ''accept'') = []"
+lemma "bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Recv ''accept'') = []"
   by simp
 
 (* 反例：キー列挙子にないキーは、有限モードでは束縛せず、無限モードでは束縛する。 *)
-lemma "BInst 3 (BVal ''accept'' 30) \<notin> set (bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) (Inst ''rs'' (Send ''accept'')))"
-      "binds (\<lambda>ks. 10 * hd ks) (Inst ''rs'' (Send ''accept'')) (BInst (3 :: nat) (BVal ''accept'' 30))"
+lemma "BInst 3 (BVal ''accept'' 30) \<notin> set (bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Inst ''rs'' (Send ''accept'')))"
+      "binds (\<lambda>ks. 10 * hd ks) [] (Inst ''rs'' (Send ''accept'')) (BInst (3 :: nat) (BVal ''accept'' 30))"
   by (simp_all add: rs_keys_def)
 
 (* 入れ子のインスタンス：外側のキーから束縛し、局所の受信は入力子の値に、局所の送信は外側から順のキーのリストで決まる値に束縛する。 *)
-lemma "bind (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) (Inst ''rs'' (Inst ''xs'' (Recv ''c''))) =
+lemma "bind (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) [] (Inst ''rs'' (Inst ''xs'' (Recv ''c''))) =
          [BInst 1 (BInst 7 (BVal ''c'' 5)), BInst 2 (BInst 7 (BVal ''c'' 5))]"
-      "bind (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) (Inst ''rs'' (Inst ''xs'' (Send ''c''))) =
+      "bind (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))) =
          [BInst 1 (BInst 7 (BVal ''c'' 17)), BInst 2 (BInst 7 (BVal ''c'' 27))]"
   by simp_all
 
 (* インスタンスの tau（Tau の中のインスタンスのイベント）は内部イベントである。 *)
-lemma "map internal (bind (\<lambda>_. 0) rs_keys (\<lambda>_. []) (Tau (Some (Inst ''rs'' (Tau None))))) = [True, True]"
+lemma "map internal (bind (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (Tau (Some (Inst ''rs'' (Tau None))))) = [True, True]"
   by (simp add: rs_keys_def)
 
 (* 反例：Tau で包まないインスタンスのイベントは、局所のイベントが tau でも内部イベントでない。 *)
