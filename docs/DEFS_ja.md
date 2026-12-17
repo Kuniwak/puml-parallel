@@ -50,6 +50,9 @@ DEFS はモデルにつき1つある。
 したがって、局所の図で受信するチャネルの入力子は、局所の図のチャネルパラメータの型の値を並べる。
 受信するチャネルの入力子か Promotion の辞書のキー列挙子が DEFS にないとき、emit するどの言語でもビルドが失敗する。
 CSDF の組み込み型と、JSON の値の型に対応する言語の型（真偽値・整数・浮動小数点数・文字列・配列・null）の serialize・deserialize は emit が生成する。
+言語の組み込み型のうち JSON の値の型に対応しない型（例：Python の `frozenset`）の serialize・deserialize も emit が生成し、その値の JSON は言語グルーが定める。
+emit が生成する serialize・deserialize の名前は、表の規則に型名を当てはめた名前である。
+型名が言語の識別子に使えない文字を含むとき（例：`frozenset[int]`）、その文字を識別子に使える文字に書き換える規則は言語グルーが定める。
 組み込み型の値の JSON は [`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み型の-json) で定める。
 JSON の number は整数と浮動小数点数を区別しないので、deserialize は宣言した型に従って読む。
 ユーザーは DEFS に同じ名前の定義を書いて上書きできる。
