@@ -10,9 +10,12 @@
       "vars": [
         {
           "name": "receipts",
-          "type": [
-            "(ReceiptId, Receipt) map"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "(ReceiptId, Receipt) map"
+            ]
+          }
         }
       ]
     }

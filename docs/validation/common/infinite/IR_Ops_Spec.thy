@@ -244,7 +244,7 @@ definition key_clash :: "(dict_name \<times> ty) list \<Rightarrow> bool" where
 (* インスタンスのイベントの辞書の名前とキーの型：t はイベントのチャネルの型（キーと局所の図のイベントの値の組の型）である。 *)
 fun inst_keys :: "ty \<Rightarrow> event \<Rightarrow> (dict_name \<times> ty) list" where
   "inst_keys t (Inst d k e) = (if ev_value e = None then [(d, t)]
-     else (case t of TyTuple a b \<Rightarrow> (d, a) # inst_keys b e | TyName n \<Rightarrow> []))"
+     else (case t of TyTuple a b \<Rightarrow> (d, a) # inst_keys b e | _ \<Rightarrow> []))"
 | "inst_keys t e = []"
 
 (* Promotion した図の辞書の名前とキーの型：インスタンスのイベントとそのチャネルの型から読む。 *)

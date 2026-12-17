@@ -64,7 +64,7 @@ class InvariantTest(unittest.TestCase):
         self.assertEqual(violations(m), [3])
 
     def test_counterexample_a_promote_state_unlike_its_promote(self):
-        for field, value in (("name", "Shelves"), ("parent", None), ("vars", [{"name": "n", "type": ["nat"]}])):
+        for field, value in (("name", "Shelves"), ("parent", None), ("vars", [{"name": "n", "type": {"type": "NAME", "name": ["nat"]}}])):
             with self.subTest(field=field):
                 m = broken("promotion-nested", lambda m: m["states"]["runningShelves"].update({field: value}))
                 self.assertEqual(violations(m), [4])

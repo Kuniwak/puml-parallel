@@ -12,9 +12,12 @@
         "vars": [
           {
             "name": "shelves",
-            "type": [
-              "(ShelfId, Shelf) map"
-            ]
+            "type": {
+              "type": "NAME",
+              "name": [
+                "(ShelfId, Shelf) map"
+              ]
+            }
           }
         ]
       },
@@ -49,12 +52,18 @@
         "id_param": [
           "s"
         ],
-        "id_type": [
-          "ShelfId"
-        ],
-        "item_type": [
-          "Shelf"
-        ],
+        "id_type": {
+          "type": "NAME",
+          "name": [
+            "ShelfId"
+          ]
+        },
+        "item_type": {
+          "type": "NAME",
+          "name": [
+            "Shelf"
+          ]
+        },
         "model": {
           "states": {
             "open": {
@@ -63,9 +72,12 @@
               "vars": [
                 {
                   "name": "boxes",
-                  "type": [
-                    "(BoxId, Box) map"
-                  ]
+                  "type": {
+                    "type": "NAME",
+                    "name": [
+                      "(BoxId, Box) map"
+                    ]
+                  }
                 }
               ]
             },
@@ -137,12 +149,18 @@
               "id_param": [
                 "b"
               ],
-              "id_type": [
-                "BoxId"
-              ],
-              "item_type": [
-                "Box"
-              ],
+              "id_type": {
+                "type": "NAME",
+                "name": [
+                  "BoxId"
+                ]
+              },
+              "item_type": {
+                "type": "NAME",
+                "name": [
+                  "Box"
+                ]
+              },
               "model": {
                 "states": {
                   "stored": {
@@ -151,9 +169,12 @@
                     "vars": [
                       {
                         "name": "weight",
-                        "type": [
-                          "nat"
-                        ]
+                        "type": {
+                          "type": "NAME",
+                          "name": [
+                            "nat"
+                          ]
+                        }
                       }
                     ]
                   }

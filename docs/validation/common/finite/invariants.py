@@ -30,8 +30,8 @@ def type_names(t):
     if t["type"] == "NAME":
         yield t["name"]
     else:
-        yield from type_names(t["fst"])
-        yield from type_names(t["snd"])
+        for k in ("fst", "snd") if t["type"] == "TUPLE" else ("key", "value"):
+            yield from type_names(t[k])
 
 
 def label_reprs(m):
@@ -49,11 +49,12 @@ def label_reprs(m):
 def other_reprs(m):
     """The Repr values of m besides those of label_reprs: the types and the parameters."""
     for s in m["states"].values():
-        yield from (v["type"] for v in s["vars"])
+        yield from (n for v in s["vars"] for n in type_names(v["type"]))
     for c in m["channels"].values():
         yield from type_names(c["param_type"])
     for p in m["promotes"].values():
-        yield from (p["id_param"], p["id_type"], p["item_type"])
+        yield p["id_param"]
+        yield from (n for k in ("id_type", "item_type") for n in type_names(p[k]))
     for s in m["syncs"]:
         yield from (a["id_param"] for a in s["args"])
 

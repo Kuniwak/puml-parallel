@@ -10,9 +10,12 @@
       "vars": [
         {
           "name": "n_1",
-          "type": [
-            "nat"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       ]
     },
@@ -22,9 +25,12 @@
       "vars": [
         {
           "name": "n_1",
-          "type": [
-            "nat"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       ]
     },
@@ -34,9 +40,12 @@
       "vars": [
         {
           "name": "n_1",
-          "type": [
-            "nat"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       ]
     },
@@ -46,9 +55,12 @@
       "vars": [
         {
           "name": "n_1",
-          "type": [
-            "nat"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       ]
     },
@@ -58,9 +70,12 @@
       "vars": [
         {
           "name": "n_1",
-          "type": [
-            "nat"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       ]
     },
@@ -70,9 +85,12 @@
       "vars": [
         {
           "name": "n_1",
-          "type": [
-            "nat"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       ]
     }

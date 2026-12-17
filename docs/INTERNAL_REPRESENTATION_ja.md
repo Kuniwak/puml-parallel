@@ -17,7 +17,7 @@ type StateVarName = string;
 
 type DictName = string; // 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前
 
-type StateVar = {"name": StateVarName; "type": Repr<string>};
+type StateVar = {"name": StateVarName; "type": Ty};
 
 type State = {
   "name": string;
@@ -29,8 +29,9 @@ type EventID = string;
 
 type ChannelID = string;
 
-type Ty = {"type": "NAME"; "name": Repr<string>}
-        | {"type": "TUPLE"; "fst": Ty; "snd": Ty}; // 組み込み型 tuple
+type Ty = {"type": "NAME"; "name": Repr<string>} // 言語の型の名前
+        | {"type": "TUPLE"; "fst": Ty; "snd": Ty} // 組み込み型 tuple
+        | {"type": "DICT"; "key": Ty; "value": Ty}; // 組み込み型 dict
 
 type Channel = {
   "name": ChannelID;
@@ -116,8 +117,8 @@ type Promote = {
   "parent": StateID; // promote の状態を囲む状態
   "dict": DictName; // 辞書の名前。親の状態は、同じ名前の状態変数に要素を保持する
   "id_param": Repr<string>; // 要素の ID を書く引数の名前
-  "id_type": Repr<string>;
-  "item_type": Repr<string>;
+  "id_type": Ty;
+  "item_type": Ty;
   "model": LocalModel | undefined; // 局所の図のモデル。本体をもたない promote の状態では undefined
   "constrains": Constrain[]; // 書かれた順
 };
@@ -265,8 +266,8 @@ type_synonym chan_name = string
    並行合成は状態変数の名前に接尾辞を付けるが、辞書の名前を変えない。 *)
 type_synonym dict_name = string
 
-(* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple である。 *)
-datatype ty = TyName string | TyTuple ty ty
+(* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple、TyDict は組み込み型 dict である。 *)
+datatype ty = TyName string | TyTuple ty ty | TyDict ty ty
 
 (* 内部構文木（INNER_SYNTAX_TREE_ja.md）。Ident は名前と表記をもつ。
    表記は parse が読んだ綴りであり、演算が名前を変えた Ident と演算が生成した Ident は表記をもたない。 *)
@@ -634,7 +635,7 @@ definition key_clash :: "(dict_name \<times> ty) list \<Rightarrow> bool" where
 (* インスタンスのイベントの辞書の名前とキーの型：t はイベントのチャネルの型（キーと局所の図のイベントの値の組の型）である。 *)
 fun inst_keys :: "ty \<Rightarrow> event \<Rightarrow> (dict_name \<times> ty) list" where
   "inst_keys t (Inst d k e) = (if ev_value e = None then [(d, t)]
-     else (case t of TyTuple a b \<Rightarrow> (d, a) # inst_keys b e | TyName n \<Rightarrow> []))"
+     else (case t of TyTuple a b \<Rightarrow> (d, a) # inst_keys b e | _ \<Rightarrow> []))"
 | "inst_keys t e = []"
 
 (* Promotion した図の辞書の名前とキーの型：インスタンスのイベントとそのチャネルの型から読む。 *)

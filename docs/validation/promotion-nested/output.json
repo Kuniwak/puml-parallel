@@ -10,9 +10,12 @@
       "vars": [
         {
           "name": "shelves",
-          "type": [
-            "(ShelfId, Shelf) map"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "(ShelfId, Shelf) map"
+            ]
+          }
         }
       ]
     }

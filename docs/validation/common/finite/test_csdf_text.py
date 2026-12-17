@@ -61,15 +61,22 @@ def grouped_text():
     return text.replace('state "Idle" as idle\n', 'state "Group" as grp {\nstate "Idle" as idle\n}\n')
 
 
+def twice(t):
+    """The IR type t with each type name written twice, once per representation."""
+    if t["type"] == "NAME":
+        return {"type": "NAME", "name": t["name"] * 2}
+    return {k: twice(v) if isinstance(v, dict) else v for k, v in t.items()}
+
+
 def twofold(m, lang):
     """m with a second representation, of the language lang, whose texts are those of the first."""
     m = copy.deepcopy(m)
     m["langs"] = m["langs"] + [lang]
     for b in bodies(m):
         for s in b["states"].values():
-            s["vars"] = [{"name": v["name"], "type": v["type"] * 2} for v in s["vars"]]
+            s["vars"] = [{"name": v["name"], "type": twice(v["type"])} for v in s["vars"]]
         for c in b["channels"].values():
-            c["param_type"]["name"] = c["param_type"]["name"] * 2
+            c["param_type"] = twice(c["param_type"])
         for e in edges_of(b):
             for k in ("guard", "post"):
                 if k in e:
@@ -78,8 +85,9 @@ def twofold(m, lang):
                 if k in e.get("event", {}):
                     e["event"][k] = e["event"][k] * 2
         for p in b["promotes"].values():
-            for k in ("id_param", "id_type", "item_type"):
-                p[k] = p[k] * 2
+            p["id_param"] = p["id_param"] * 2
+            for k in ("id_type", "item_type"):
+                p[k] = twice(p[k])
             for c in p["constrains"]:
                 for k in ("arg", "guard"):
                     if k in c:
@@ -155,7 +163,16 @@ def promoting():
 def writable():
     j = example("parallel", "input")
     return ([j["operands"][0], j["operands"][1], example("parallel", "output"), hinted(j["operands"][0])] +
-            [model_json(m) for m in promoting()])
+            [model_json(m) for m in promoting()] + [tupled(), built_in_typed()])
+
+
+def built_in_typed():
+    """The coin box whose state variable n is a dict from nat to a tuple of nat and nat list."""
+    m = copy.deepcopy(example("parallel", "input")["operands"][0])
+    m["states"]["idle"]["vars"][0]["type"] = {"type": "DICT", "key": {"type": "NAME", "name": ["nat"]},
+                                              "value": {"type": "TUPLE", "fst": {"type": "NAME", "name": ["nat"]},
+                                                        "snd": {"type": "NAME", "name": ["nat list"]}}}
+    return m
 
 
 def twin_receives():
@@ -414,6 +431,20 @@ def tupled():
     return model_json(replace(m, m_promotes=[(i, replace(p, p_model=replace(p.p_model, l_channels=chans)))]))
 
 
+def shapes_apart():
+    """The coin box of two representations whose state variable n is nat in the first and a tuple in the second."""
+    text = write(twofold(example("parallel", "input")["operands"][0], "python"))
+    assert "idle : python: n ; nat" in text
+    return text.replace("idle : python: n ; nat", "idle : python: n ; tuple nat nat")
+
+
+def named_type(name):
+    """The coin box whose state variable n has the type name name."""
+    m = copy.deepcopy(example("parallel", "input")["operands"][0])
+    m["states"]["idle"]["vars"][0]["type"] = {"type": "NAME", "name": [name]}
+    return m
+
+
 def with_text(m, f):
     """The IR JSON m, a copy, changed by f."""
     m = copy.deepcopy(m)
@@ -422,7 +453,7 @@ def with_text(m, f):
 
 
 BROKEN_LINES = [("a post with a line feed", lambda m: m["start_edge"].update(post=["n' =\n0"])),
-                ("a type with a carriage return", lambda m: m["states"]["idle"]["vars"][0].update(type=["na\rt"])),
+                ("a type with a carriage return", lambda m: m["states"]["idle"]["vars"][0].update(type={"type": "NAME", "name": ["na\rt"]})),
                 ("a guard with a semicolon", lambda m: m["edges"][0]["guard"].__setitem__(0, "0 < x ; True")),
                 ("a received identifier with a semicolon", lambda m: m["edges"][0]["event"].update(free_ident=["x ; y"]))]
 
@@ -443,10 +474,31 @@ class RefusalTest(unittest.TestCase):
                     except ReadError:
                         pass
 
-    def test_the_writer_refuses_an_instance_event_and_a_tuple_type(self):
-        for name, m in [("promoted", example("promotion-single", "output")), ("tuple in a local diagram", tupled())]:
-            with self.subTest(example=name), self.assertRaises(WriteError):
-                write(m)
+    def test_the_writer_refuses_an_instance_event(self):
+        with self.assertRaises(WriteError):
+            write(example("promotion-single", "output"))
+
+    def test_a_built_in_type_is_written_by_its_word_and_its_operands(self):
+        self.assertIn("idle : n ; dict nat (tuple nat (nat list))", write(built_in_typed()))
+
+    def test_the_reader_refuses_representations_of_a_type_of_different_shapes(self):
+        with self.assertRaises(ReadError):
+            read(shapes_apart())
+
+    def test_counterexample_a_reader_that_reads_the_shape_of_the_first_representation_takes_a_tuple_as_a_name(self):
+        with mock.patch.object(csdf_text, "skeleton", lambda shape: "NAME"):
+            t = read(shapes_apart())["states"]["idle"]["vars"][0]["type"]
+        self.assertEqual(t["type"], "NAME")
+
+    def test_the_writer_refuses_a_type_name_that_reads_back_as_another_type(self):
+        for name in ("tuple nat nat", "dict nat (nat list)"):
+            with self.subTest(name=name), self.assertRaises(WriteError):
+                write(named_type(name))
+
+    def test_counterexample_a_type_name_like_a_built_in_type_written_reads_back_as_another_type(self):
+        with mock.patch.object(csdf_text, "refusal", lambda m: None):
+            m = named_type("tuple nat nat")
+            self.assertEqual(read(write(m))["states"]["idle"]["vars"][0]["type"]["type"], "TUPLE")
 
     def test_the_writer_refuses_a_local_diagram_without_a_start_edge(self):
         with self.assertRaises(WriteError):

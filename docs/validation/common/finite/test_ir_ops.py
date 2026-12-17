@@ -220,13 +220,13 @@ class VarsOrderTest(unittest.TestCase):
     def test_the_vars_of_a_product_state_keep_their_order_through_a_writer_that_sorts_keys(self):
         j = json.loads(json.dumps(model_json(self.PRODUCT), sort_keys=True))
         self.assertEqual(j["states"]["T__M"]["vars"],
-                         [{"name": "n_1", "type": ["nat"]}, {"name": "t_1", "type": ["nat"]}, {"name": "m_2", "type": ["nat"]}])
+                         [{"name": v, "type": {"type": "NAME", "name": ["nat"]}} for v in ("n_1", "t_1", "m_2")])
 
     def test_reading_the_json_back_gives_the_vars_in_their_order(self):
         self.assertEqual(load_model(model_json(self.PRODUCT)).m_states, self.PRODUCT.m_states)
 
     def test_counterexample_an_object_of_vars_loses_the_order_to_a_writer_that_sorts_keys(self):
-        as_object = {v: [glue.ty_isabelle(t)] for v, t in dict(self.PRODUCT.m_states)["T__M"].st_vars}
+        as_object = {v: glue.ty_json(t) for v, t in dict(self.PRODUCT.m_states)["T__M"].st_vars}
         self.assertEqual(list(json.loads(json.dumps(as_object, sort_keys=True))), ["m_2", "n_1", "t_1"])
 
 class NameClashTest(unittest.TestCase):

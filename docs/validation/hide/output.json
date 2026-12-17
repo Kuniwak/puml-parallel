@@ -10,9 +10,12 @@
       "vars": [
         {
           "name": "n",
-          "type": [
-            "nat"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       ]
     },
@@ -22,9 +25,12 @@
       "vars": [
         {
           "name": "n",
-          "type": [
-            "nat"
-          ]
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       ]
     }

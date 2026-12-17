@@ -49,6 +49,11 @@ guard         = *textElement
 post          = *textElement
 textElement   = unicode_char_except_semicolon
 
+type          = builtinType / typeName
+builtinType   = ("tuple" / "dict") SP typeOperand SP typeOperand ; 組み込み型（BUILTIN_ja.md）
+typeOperand   = "(" type ")" / 1*unicode_char_except_semicolon_space_and_parens
+typeName      = 1*unicode_char_except_semicolon ; builtinType に当たらない文字列。言語の型の名前
+
 stateID = name
 var     = name
 channel = name
@@ -101,12 +106,14 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 4. 局所の図でない図は、開始の辺をちょうど1本もつ。
 5. `<<promote>>` の複合状態（`promoteDecl`）は、状態の宣言（`stateDecl`）の中にある。
 6. 状態の宣言（`stateDecl`）の本体が宣言する状態は、`<<promote>>` の複合状態（`promoteDecl`）だけである。
+7. 同じ宣言の型（`type`）の表現どうしで、`typeName` を除いた形が等しい。
 
 局所の図とは `<<promote>>` の複合状態の本体の図であり、本体を `!include` で書いたか展開して直接書いたかによらない。
 条件1により、✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
 条件5は、Promotion が `<<promote>>` の複合状態を囲む状態を親の状態とするためである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion-の記法)）。
 ほかのイベントと並べて終了を選ばせたいときは、`tau` の辺で終了だけの状態に移る（例：`idle --> idle_term : tau` と `idle_term --> [*]`）。
 条件6により、本体をもつ状態の宣言は、`<<promote>>` の複合状態を囲む状態（親の状態）だけになる。
+条件7は、内部表現の型（`Ty`）が組み込み型の形をすべての表現で1つにもち、表現ごとに異なるのは言語の型の名前だけだからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#型)）。
 条件6が状態の中に状態を宣言した図を拒むのは、CSDF の状態が UML の状態機械の階層の意味（複合状態から出る辺が中のすべての状態から出る、など）をもたず、その意味を期待して書いた図を別の意味で受け付けないためである。
 
 `csdflint` は、条件を満たさない箇所を報告する。

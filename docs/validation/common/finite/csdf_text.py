@@ -1,5 +1,5 @@
 """The writer of csdfir -format csdf (IR_COMMANDS_ja.md), from the IR JSON to a diagram, the part of csdfir that builds
-the IR JSON from what the writer writes, and the kind csdfir reads its input as. The guards, the posts and the other texts of each representation are written and
+the IR JSON from what the writer writes, and the kind csdfir reads its input as. A type is written and read by SYNTAX_ja.md's type; the guards, the posts and the other texts of each representation are written and
 read as they are. A diagram declares its representations by CSDF-LANG and prefixes each label by the name of its
 representation only when it has two or more (SYNTAX_ja.md); csdfir takes the languages from CSDF-LANG alone. A promote
 is written as its <<promote>> state, whose body is the promote's local diagram written inline when the promote has one,
@@ -13,6 +13,94 @@ VERSION = "1.0.0"
 FORMS = {"?": "RECV", "!": "SEND", ".": "CHAN"}  # the form of a constrain by the mark of its event
 MARKS = {form: mark for mark, form in FORMS.items()}
 PARAMS = ("id_param", "id_type", "item_type")  # the parameters of a promote, in the order of their declaration
+TYPED = ("id_type", "item_type")  # the parameters of a promote that are types
+BUILTINS = {"tuple": ("TUPLE", "fst", "snd"), "dict": ("DICT", "key", "value")}  # SYNTAX_ja.md's builtinType
+
+
+def type_shape(s):
+    """The type text s of one representation read by SYNTAX_ja.md's type: a nested tuple of the IR type and its
+    operands, the text of a type name at each leaf. A text that is no builtinType is a type name."""
+    m = re.fullmatch(r"(tuple|dict) (.*)", s)
+    ops = operands(m.group(2)) if m else None
+    if ops is None:
+        return ("NAME", s)
+    return (BUILTINS[m.group(1)][0],) + tuple(type_shape(o) if paren else ("NAME", o) for paren, o in ops)
+
+
+def operands(s):
+    """The two typeOperands of s separated by one space, each with whether it was parenthesized, or None."""
+    out = []
+    while s and len(out) < 2:
+        if s[0] == "(":
+            depth = 0
+            for i, ch in enumerate(s):
+                depth += {"(": 1, ")": -1}.get(ch, 0)
+                if depth == 0:
+                    break
+            if depth != 0:
+                return None
+            out.append((True, s[1:i]))
+            s = s[i + 1:]
+        else:
+            m = re.match(r"[^ ()]+", s)
+            if m is None:
+                return None
+            out.append((False, m.group(0)))
+            s = s[m.end():]
+        if len(out) == 1:
+            if not s.startswith(" "):
+                return None
+            s = s[1:]
+    return out if len(out) == 2 and s == "" else None
+
+
+def skeleton(shape):
+    """The shape with its type names left out."""
+    return "NAME" if shape[0] == "NAME" else (shape[0],) + tuple(skeleton(x) for x in shape[1:])
+
+
+def read_type(texts):
+    """The IR type (Ty) of the type texts of a declaration, one per representation. ReadError when the
+    representations read as types of different shapes."""
+    shapes = [type_shape(t) for t in texts]
+    if any(skeleton(x) != skeleton(shapes[0]) for x in shapes):
+        raise ReadError("representations of a type that read as built-in types of different shapes")
+    return ty_of(shapes)
+
+
+def ty_of(shapes):
+    if shapes[0][0] == "NAME":
+        return {"type": "NAME", "name": [x[1] for x in shapes]}
+    tag, a, b = next(v for v in BUILTINS.values() if v[0] == shapes[0][0])
+    return {"type": tag, a: ty_of([x[1] for x in shapes]), b: ty_of([x[2] for x in shapes])}
+
+
+def type_text(t, k):
+    """The type text of the k-th representation of the IR type t."""
+    if t["type"] == "NAME":
+        return t["name"][k]
+    word = next(w for w, v in BUILTINS.items() if v[0] == t["type"])
+    _, a, b = BUILTINS[word]
+    return " ".join([word] + [operand_text(t[x], k) for x in (a, b)])
+
+
+def operand_text(t, k):
+    s = type_text(t, k)
+    return s if t["type"] == "NAME" and re.fullmatch(r"[^ ()]+", s) else "(" + s + ")"
+
+
+def unreadable_names(t):
+    """The type names of the IR type t that read back as another type."""
+    if t["type"] == "NAME":
+        return [s for s in t["name"] if type_shape(s) != ("NAME", s)]
+    _, a, b = next(v for v in BUILTINS.values() if v[0] == t["type"])
+    return unreadable_names(t[a]) + unreadable_names(t[b])
+
+
+def types(b):
+    """The IR types of the diagram b: of its channels, its state variables and its promotes."""
+    return ([c["param_type"] for c in b["channels"].values()] + [v["type"] for s in b["states"].values() for v in s["vars"]]
+            + [p[f] for p in b["promotes"].values() for f in TYPED])
 
 
 def prefixed(langs):
@@ -87,8 +175,8 @@ def start_edges(b):
 def refusal(m):
     """Why the diagram syntax cannot express m, or None."""
     for b in bodies(m):
-        if any(c["param_type"]["type"] == "TUPLE" for c in b["channels"].values()):
-            return "a tuple type: the diagram writes a type only as a text of a representation"
+        if any(unreadable_names(t) for t in types(b)):
+            return "a type name that reads back as another type: the diagram writes a type by SYNTAX_ja.md's type"
         for e in start_edges(b) + b["edges"] + b["end_edges"]:
             ev = e.get("event", {"type": "TICK"})
             while ev["type"] == "TAU" and ev["original"] is not None:
@@ -213,7 +301,7 @@ class Writer:
         if b["channels"]:
             out.append(pad + "note as " + note_name("channels", scope))
             out.extend(x for c, ch in b["channels"].items()
-                       for x in self.each(lambda k, t: pad + "channel " + t + c + " : " + ch["param_type"]["name"][k]))
+                       for x in self.each(lambda k, t: pad + "channel " + t + c + " : " + type_text(ch["param_type"], k)))
             out.append(pad + "end note")
         if "start_edge" in b:
             s = b["start_edge"]
@@ -249,7 +337,7 @@ class Writer:
         out.extend(x for j in children for x in self.state(b, j, scope, depth + 1))
         if children:
             out.append(pad + "}")
-        out.extend(x for v in s["vars"] for x in self.each(lambda k, p: pad + i + " : " + p + v["name"] + " ; " + v["type"][k]))
+        out.extend(x for v in s["vars"] for x in self.each(lambda k, p: pad + i + " : " + p + v["name"] + " ; " + type_text(v["type"], k)))
         return out
 
     def promote(self, p, i, scope, depth):
@@ -257,7 +345,7 @@ class Writer:
         pad, local = "  " * depth, local_of(p)
         head = pad + 'state "' + p["dict"] + '" as ' + i + " <<promote>>"
         out = [head] if local is None else [head + " {"] + self.body(local, scope + [i], depth + 1) + [pad + "}"]
-        out.extend(self.each(lambda k, t: pad + i + " : " + t + " ; ".join(p[f][k] for f in PARAMS)))
+        out.extend(self.each(lambda k, t: pad + i + " : " + t + " ; ".join(p[f][k] if f not in TYPED else type_text(p[f], k) for f in PARAMS)))
         return out
 
 
@@ -293,6 +381,17 @@ def read(text):
     langs = lines[1].split()[2:]
     r = Reader(unignored([x.strip() for x in lines[2:-1]]), langs, prefix_pattern(langs))
     return {"version": VERSION, "langs": langs, **r.body([]), "raw": text}
+
+
+def typed(b):
+    """The diagram b read, with each type of its declarations, read as its texts, turned into its IR type."""
+    for c in b["channels"].values():
+        c["param_type"] = read_type(c["param_type"]["name"])
+    for v in (v for s in b["states"].values() for v in s["vars"]):
+        v["type"] = read_type(v["type"])
+    for p in b["promotes"].values():
+        p.update({f: read_type(p[f]) for f in TYPED})
+    return b
 
 
 def unignored(lines):
@@ -416,7 +515,7 @@ class Reader:
         why = undefined(b, len(self.langs), labels)
         if why is not None:
             raise ReadError(why)
-        return b
+        return typed(b)
 
 
 def add_edge(b, scope, src, dst, labels, hints):

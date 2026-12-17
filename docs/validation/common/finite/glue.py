@@ -263,14 +263,11 @@ def _opaque(text, pre, post, prm):
 # The IR JSON (INTERNAL_REPRESENTATION_ja.md#型), with the one representation isabelle.
 
 def ty_json(t):
-    return {"type": "NAME", "name": [t[1]]} if t.tag == "TyName" else {"type": "TUPLE", "fst": ty_json(t[1]), "snd": ty_json(t[2])}
-
-
-def ty_isabelle(t):
     if t.tag == "TyName":
-        return t[1]
-    a = ty_isabelle(t[1])
-    return ("(" + a + ")" if t[1].tag == "TyTuple" else a) + " \\<times> " + ty_isabelle(t[2])
+        return {"type": "NAME", "name": [t[1]]}
+    if t.tag == "TyDict":
+        return {"type": "DICT", "key": ty_json(t[1]), "value": ty_json(t[2])}
+    return {"type": "TUPLE", "fst": ty_json(t[1]), "snd": ty_json(t[2])}
 
 
 def name_json(n):
@@ -306,7 +303,7 @@ def event_json(e):
 
 
 def _states_json(sts):
-    return {i: {"name": s.st_name, "parent": s.st_parent, "vars": [{"name": v, "type": [ty_isabelle(t)]} for v, t in s.st_vars]}
+    return {i: {"name": s.st_name, "parent": s.st_parent, "vars": [{"name": v, "type": ty_json(t)} for v, t in s.st_vars]}
             for i, s in sts}
 
 
@@ -330,8 +327,8 @@ def _constrain_json(f, g):
 def _promotes_json(ps, scope=""):
     """The promotes ps; the IDs of the edges of a local model start with the IDs of the promote states that hold it,
     so that no two edges of the IR share an ID."""
-    return {i: {"parent": p.p_parent, "dict": p.p_dict, "id_param": [p.p_id_param], "id_type": [ty_isabelle(p.p_id_type)],
-                "item_type": [ty_isabelle(p.p_item_type)],
+    return {i: {"parent": p.p_parent, "dict": p.p_dict, "id_param": [p.p_id_param], "id_type": ty_json(p.p_id_type),
+                "item_type": ty_json(p.p_item_type),
                 "model": None if p.p_model is None else local_json(p.p_model, scope + i + "."),
                 "constrains": [_constrain_json(f, g) for f, g in p.p_constrains]}
             for i, p in ps}
@@ -368,7 +365,11 @@ def model_json(m):
 # edge's event binds; a post, also the post-state.
 
 def _ty(j):
-    return C("TyName", j["name"][0]) if j["type"] == "NAME" else C("TyTuple", _ty(j["fst"]), _ty(j["snd"]))
+    if j["type"] == "NAME":
+        return C("TyName", j["name"][0])
+    if j["type"] == "DICT":
+        return C("TyDict", _ty(j["key"]), _ty(j["value"]))
+    return C("TyTuple", _ty(j["fst"]), _ty(j["snd"]))
 
 
 def _name(j):
@@ -415,7 +416,7 @@ def _vars(states, i):
 
 
 def _states(j):
-    return [(i, State(s["name"], s["parent"], [(v["name"], C("TyName", v["type"][0])) for v in s["vars"]])) for i, s in j.items()]
+    return [(i, State(s["name"], s["parent"], [(v["name"], _ty(v["type"])) for v in s["vars"]])) for i, s in j.items()]
 
 
 def _edge(j, states):
@@ -439,7 +440,7 @@ def _promotes(j, states):
         parents = [_vars(states, p["parent"]) for p in j.values() if p["dict"] == d]
         return [v for v in parents[0] if all(v in vs for vs in parents)]
 
-    return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], C("TyName", p["id_type"][0]), C("TyName", p["item_type"][0]),
+    return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], _ty(p["id_type"]), _ty(p["item_type"]),
                         None if p["model"] is None else _local(p["model"]),
                         [(form(c), parse(c["guard"][0], pre=common(p["dict"]),
                                          prm=(c["arg"][:1] if c["form"] in ("RECV", "SEND") else []) + p["id_param"][:1]))

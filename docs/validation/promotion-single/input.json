@@ -12,9 +12,12 @@
         "vars": [
           {
             "name": "receipts",
-            "type": [
-              "(ReceiptId, Receipt) map"
-            ]
+            "type": {
+              "type": "NAME",
+              "name": [
+                "(ReceiptId, Receipt) map"
+              ]
+            }
           }
         ]
       },
@@ -49,12 +52,18 @@
         "id_param": [
           "k"
         ],
-        "id_type": [
-          "ReceiptId"
-        ],
-        "item_type": [
-          "Receipt"
-        ],
+        "id_type": {
+          "type": "NAME",
+          "name": [
+            "ReceiptId"
+          ]
+        },
+        "item_type": {
+          "type": "NAME",
+          "name": [
+            "Receipt"
+          ]
+        },
         "model": {
           "states": {
             "pending": {
@@ -63,9 +72,12 @@
               "vars": [
                 {
                   "name": "amount",
-                  "type": [
-                    "nat"
-                  ]
+                  "type": {
+                    "type": "NAME",
+                    "name": [
+                      "nat"
+                    ]
+                  }
                 }
               ]
             },
@@ -75,9 +87,12 @@
               "vars": [
                 {
                   "name": "amount",
-                  "type": [
-                    "nat"
-                  ]
+                  "type": {
+                    "type": "NAME",
+                    "name": [
+                      "nat"
+                    ]
+                  }
                 }
               ]
             }

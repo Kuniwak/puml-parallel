@@ -81,6 +81,8 @@ csdfir は、図の各宣言を、内部表現の対応する値にする。
 状態の `vars` は、その状態の状態変数を図に宣言した順に並べたものである。
 辺の名前は、図に書いた辺の名前（`DRAWN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
 ガード・事後条件・イベントの値は、表現ごとに図に書いた文字列のままである。
+型（`type`）の値は、`builtinType` の `tuple` を `TUPLE` に、`dict` を `DICT` に、`typeName` を `NAME` にした `Ty` であり、`TUPLE` と `DICT` の2つの被演算子は `typeOperand` の値である。
+括弧で囲んだ `typeOperand` の値はその中の `type` の値であり、括弧で囲まない `typeOperand` の値はその文字列を `name` とする `NAME` である。
 図が省略したガードと事後条件は、空の文字列にする。
 csdfir は、各宣言の k 番目の表現の定義を、内部表現の表現ごとの値（`Repr`）の k 番目にする。
 展開して書いた局所の図の宣言でも、k 番目の表現は囲む図の `CSDF-LANG` の k 番目の表現である。
@@ -120,13 +122,14 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 
 csdfir は、`-format` が `csdf` のとき、値の内部表現が、`promotes` の局所の図のモデル（`LocalModel`）の中を含めて、次のどれかをもつならば、エラーを返す。
 
-1. `param_type` が `TUPLE` のチャネル。
+1. 型（`Ty`）の `NAME` のうち、`name` のどれかの文字列を型（`type`）として読んだ値が、その文字列を `name` とする `NAME` でないもの。
 2. `INST` のイベント（`TAU` の `original` の中を含む）。
 3. `start_edges` が空の局所の図のモデル。
 4. 改行文字（LF と CR）を含む `Repr<string>` の文字列。
 5. `;` を含む、イベントの `literal`・`free_ident`・`expr`・`key_ident` の文字列と、`guard`・`post`・`arg` の文字列。
 
-条件1と条件2は、図の記法が、組の型とインスタンスのイベントを書く構文をもたないからである。
+条件1は、図の記法が、組み込み型の形をもつ言語の型の名前を書く構文をもたないからである。
+条件2は、図の記法が、インスタンスのイベントを書く構文をもたないからである。
 条件3は、図の記法の局所の図（`diagramBody`）が1本以上の開始の辺をもつからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
 条件4と条件5は、図が文字列を図の1行に書き、ラベルのイベント・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。
 条件4と条件5は図の記法だけの制約なので、内部表現の不変条件でない。

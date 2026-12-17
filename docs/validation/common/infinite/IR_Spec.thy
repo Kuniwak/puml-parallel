@@ -9,8 +9,8 @@ type_synonym chan_name = string
    並行合成は状態変数の名前に接尾辞を付けるが、辞書の名前を変えない。 *)
 type_synonym dict_name = string
 
-(* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple である。 *)
-datatype ty = TyName string | TyTuple ty ty
+(* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple、TyDict は組み込み型 dict である。 *)
+datatype ty = TyName string | TyTuple ty ty | TyDict ty ty
 
 (* 内部構文木（INNER_SYNTAX_TREE_ja.md）。Ident は名前と表記をもつ。
    表記は parse が読んだ綴りであり、演算が名前を変えた Ident と演算が生成した Ident は表記をもたない。 *)
