@@ -1,53 +1,48 @@
 """The natural-language glue's render and parse of an IST (NATURAL_LANGUAGE_ja.md), in Japanese.
-The phrases are this module's own; the brackets and the conjunction word are what the specification fixes."""
+The phrases are this module's own; the brackets [| |] and the conjunction word are what the specification fixes."""
 import re
 
 from ir import C, empty_text
 
-MARKER, ATOM, GROUP, NAME = ("{|", "|}"), ("[|", "|]"), ("(|", "|)"), ("<|", "|>")
+ATOM = ("[|", "|]")
 CONJUNCTION = " かつ "
-VALUES = ("Member", "Subscript", "Fst", "Snd", "Tuple")
-PREDICATES = ("AtLocal", "Equal", "Implies", "Absent", "Conjoin", "RenameVars", "Keep", "Put", "Remove")
-
-
-def brackets(kind, within):
-    """The brackets that enclose a node of kind where within holds it (none, a conjunction, an opaque, or a node in
-    the marker brackets), or None: the table of NATURAL_LANGUAGE_ja.md but for the names."""
-    if kind in PREDICATES or (kind in VALUES and within == "opaque"):
-        return MARKER
-    if kind == "Opaque" and within in ("conjunction", "marker"):
-        return ATOM
-    if kind == "Conj" and within in ("conjunction", "marker"):
-        return GROUP
-    return None
 
 
 def enclosed(pair, s):
-    return s if pair is None else pair[0] + s + pair[1]
+    return pair[0] + s + pair[1]
 
 
-def name(n):
-    return enclosed(NAME, n)
+def atom(e):
+    """Whether render encloses e, an operand of the top-level conjunction, in [| |]: every operand is enclosed."""
+    return True
 
 
-def render(e, within="none"):
-    """The rendering of e. within is what holds e: none, a conjunction, an opaque, or a node in the marker brackets."""
+def render(e):
+    """The rendering of e: each operand of the top-level conjunction in [| |], everything else without brackets."""
+    if e.tag == "Conj" and e[1]:
+        return CONJUNCTION.join(enclosed(ATOM, plain(g)) if atom(g) else plain(g) for g in e[1])
+    return plain(e)
+
+
+def plain(e):
+    """The rendering of e without brackets."""
     t = e.tag
     if t in ("ChanParam", "PreVar", "PostVar"):
         return e[2][1] if e[2].tag == "Some" else "$" + e[1] + ("'" if t == "PostVar" else "")
     if t == "Opaque":
-        s = "".join(p[1] if p.tag == "Text" else render(p[1], "opaque") for p in e[1])
-    elif t == "Conj":
-        s = CONJUNCTION.join(render(g, "conjunction") for g in e[1])
-    else:
-        s = phrase(e)
-    return enclosed(brackets(t, within), s)
+        return "".join(p[1] if p.tag == "Text" else plain(p[1]) for p in e[1])
+    if t == "Conj":
+        return CONJUNCTION.join(plain(g) for g in e[1])
+    return phrase(e)
+
+
+def name(n):
+    return n
 
 
 def phrase(e):
-    """The Japanese phrase of a node the tools generate; its children are within the marker brackets."""
-    def r(x):
-        return render(x, "marker")
+    """The Japanese phrase of a node the tools generate."""
+    r = plain
 
     t = e.tag
     if t == "Member":
