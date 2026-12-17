@@ -91,10 +91,10 @@ def refusal(m):
             return "a tuple type: the diagram writes a type only as a text of a representation"
         for e in start_edges(b) + b["edges"] + b["end_edges"]:
             ev = e.get("event", {"type": "TICK"})
+            while ev["type"] == "TAU" and ev["original"] is not None:
+                ev = ev["original"]
             if ev["type"] == "INST":
                 return "an instance event: the diagram has no syntax for it"
-            if ev["type"] == "TAU" and ev["original"] is not None:
-                return "a tau with its original event: the diagram has no syntax for it"
         if not start_edges(b):
             return "a local diagram without a start edge: the body of a diagram has one or more"
     labels = [s for b in bodies(m) for r in label_reprs(b) for s in r]
@@ -117,7 +117,7 @@ def input_kind(text):
 def event_text(ev, i):
     t = ev["type"]
     if t == "TAU":
-        return "tau"
+        return "tau" if ev["original"] is None else "tau(" + event_text(ev["original"], i) + ")"
     if t == "EVENT":
         return ev["name"]
     if t == "CHAN":
@@ -275,6 +275,8 @@ def event_of(texts):
     m = re.fullmatch(r"(\w+)([.?!])(.*)", texts[0])
     if texts[0] == "tau":
         return {"type": "TAU", "original": None}
+    if all(t.startswith("tau(") and t.endswith(")") for t in texts):
+        return {"type": "TAU", "original": event_of([t[len("tau("):-1] for t in texts])}
     if m is None:
         return {"type": "EVENT", "name": texts[0]}
     values = [re.fullmatch(r"\w+[.?!](.*)", t).group(1) for t in texts]

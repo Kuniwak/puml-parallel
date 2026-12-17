@@ -12,6 +12,8 @@ from unittest import mock
 
 import load  # noqa: F401  (the import path)
 import csdf_text
+
+kept = csdf_text.event_text
 import ir
 from csdf_text import read, write, WriteError, ReadError
 from glue import model_json, parse as ex
@@ -441,9 +443,8 @@ class RefusalTest(unittest.TestCase):
                     except ReadError:
                         pass
 
-    def test_the_writer_refuses_a_hidden_edge_an_instance_event_and_a_tuple_type(self):
-        for name, m in [("hide", example("hide", "output")), ("promoted", example("promotion-single", "output")),
-                        ("tuple in a local diagram", tupled())]:
+    def test_the_writer_refuses_an_instance_event_and_a_tuple_type(self):
+        for name, m in [("promoted", example("promotion-single", "output")), ("tuple in a local diagram", tupled())]:
             with self.subTest(example=name), self.assertRaises(WriteError):
                 write(m)
 
@@ -455,9 +456,14 @@ class RefusalTest(unittest.TestCase):
         with mock.patch.object(csdf_text, "refusal", lambda m: None), self.assertRaises(ReadError):
             read(write(startless()))
 
+    def test_a_hidden_edge_is_written_with_its_original_event_and_read_back(self):
+        m = example("hide", "output")
+        self.assertIn("tau(vend)", write(m))
+        self.assertEqual(without_names(read(write(m))), without_names(m))
+
     def test_counterexample_a_hidden_edge_written_as_tau_reads_back_without_its_original_event(self):
         m = example("hide", "output")
-        with mock.patch.object(csdf_text, "refusal", lambda m: None):
+        with mock.patch.object(csdf_text, "event_text", lambda ev, i: "tau" if ev["type"] == "TAU" else kept(ev, i)):
             self.assertNotEqual(without_names(read(write(m))), without_names(m))
 
 

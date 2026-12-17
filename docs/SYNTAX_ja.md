@@ -42,7 +42,8 @@ endEdgeDecl   = stateID SP "-->" SP "[*]" LF
 localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" [lang ":"] event [";" guard [";" post]] LF
 localEndEdgeDecl   = stateID SP "-->" SP "[*]" ":" [lang ":"] event [";" guard] LF
 
-event         = "tau" / name / channel ("." / "?" / "!") opaque ; tau は内部イベント。name と channel に tau は使えない
+event         = "tau" / "tau(" visibleEvent ")" / visibleEvent ; tau は内部イベント。tau( ) の中は元のイベント
+visibleEvent  = name / channel ("." / "?" / "!") opaque ; name と channel に tau は使えない
 opaque        = 1*unicode_char_except_semicolon_and_separator ; 値は省略できない
 guard         = *textElement
 post          = *textElement
@@ -67,6 +68,8 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 これは、表現の名前を付けた書き方を、どの宣言でも同じく拒むためである（表現の名前と `:` は、イベントや状態変数の名前の位置では構文エラーになるが、開始の辺の事後条件の位置では事後条件の文字列の一部として読める）。
 同じ状態変数の宣言の表現どうしで、状態変数の名前が食い違うのは構文エラーである（表現ごとに異なるのは型だけである）。
 `.`・`?`・`!` の後ろは構文解析器にとって不透明であり、その解釈は glue が担う。
+`tau(` で始まるイベントの元のイベントは、`tau(` の後から、イベントの最後の `)` の前までである。
+元のイベントをもつ `tau` は内部イベントであり、ガードと事後条件は元のイベントが束縛する識別子を読める（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)）。
 
 書かれた形（遷移元・ラベル・遷移先）が字句として一致する辺を同じスコープに2本以上書くことはできない。
 書かれた形のラベルは、すべての表現のラベルを宣言の順に並べた組である。
@@ -82,10 +85,10 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 展開して書いた局所の図（`diagramBody`）は `CSDF-LANG` の行をもたない。
 展開して書いた局所の図の辺と各宣言は、囲む図の `CSDF-LANG` が宣言した表現ごとに、囲む図の辺と各宣言と同じく表現の名前を付けて書く（意味解析の条件2）。
 アノテーションの行（`annotationLine`）の名前は `LANG`・`IGNORE-BEGIN`・`IGNORE-END` 以外の名前であり、名前と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
-無視する領域（`ignoreRegion`）は、最初に現れる `CSDF-IGNORE-END` の行で閉じる。
-構文解析器は、無視する領域の行を読まない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-ignore-begin-と-csdf-ignore-end)）。
 すなわち、`CSDF-LANG` は、`diagramBody` の前の `representationsLine` にだけ書く。
 これにより、構文解析器は、`diagramBody` を読む前に図の表現を知り、ラベルの表現の名前が宣言の順に並ぶか、1つの表現だけを宣言した図のラベルが表現の名前と `:` で始まらないかを検査できる。
+無視する領域（`ignoreRegion`）は、最初に現れる `CSDF-IGNORE-END` の行で閉じる。
+構文解析器は、無視する領域の行を読まない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-ignore-begin-と-csdf-ignore-end)）。
 
 
 ## 意味解析
@@ -178,7 +181,7 @@ type EdgeDecl = {
   "post": string | undefined;
 };
 
-type EventDecl = {"type": "TAU"}
+type EventDecl = {"type": "TAU"; "original": EventDecl | undefined} // original は tau( ) の中の元のイベント
                | {"type": "EVENT"; "name": string}
                | {"type": "CHAN" | "RECV" | "SEND"; "name": string; "value": string}; // value は不透明
 

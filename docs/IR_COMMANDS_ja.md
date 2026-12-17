@@ -121,16 +121,15 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 csdfir は、`-format` が `csdf` のとき、値の内部表現が、`promotes` の局所の図のモデル（`LocalModel`）の中を含めて、次のどれかをもつならば、エラーを返す。
 
 1. `param_type` が `TUPLE` のチャネル。
-2. `INST` のイベント。
-3. `original` をもつ `TAU` のイベント。
-4. `start_edges` が空の局所の図のモデル。
-5. 改行文字（LF と CR）を含む `Repr<string>` の文字列。
-6. `;` を含む、イベントの `literal`・`free_ident`・`expr`・`key_ident` の文字列と、`guard`・`post`・`arg` の文字列。
+2. `INST` のイベント（`TAU` の `original` の中を含む）。
+3. `start_edges` が空の局所の図のモデル。
+4. 改行文字（LF と CR）を含む `Repr<string>` の文字列。
+5. `;` を含む、イベントの `literal`・`free_ident`・`expr`・`key_ident` の文字列と、`guard`・`post`・`arg` の文字列。
 
-条件1〜3は、図の記法が、組の型・インスタンスのイベント・隠蔽した辺の元のイベントを書く構文をもたないからである。
-条件4は、図の記法の局所の図（`diagramBody`）が1本以上の開始の辺をもつからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
-条件5と条件6は、図が文字列を図の1行に書き、ラベルのイベント・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。
-条件5と条件6は図の記法だけの制約なので、内部表現の不変条件でない。
+条件1と条件2は、図の記法が、組の型とインスタンスのイベントを書く構文をもたないからである。
+条件3は、図の記法の局所の図（`diagramBody`）が1本以上の開始の辺をもつからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
+条件4と条件5は、図が文字列を図の1行に書き、ラベルのイベント・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。
+条件4と条件5は図の記法だけの制約なので、内部表現の不変条件でない。
 
 それ以外のとき、csdfir は、値の内部表現の各値を図の対応する宣言にする。
 csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
