@@ -338,23 +338,23 @@ fun rename :: "string \<Rightarrow> ist \<Rightarrow> ist" and rename_part :: "s
 | "rename_part x (Text s) = Text s"
 | "rename_part x (Sub e) = Sub (rename x e)"
 
-(* 名前 n のチャネルパラメータを t に置き換える。 *)
-fun subst :: "string \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist" and subst_part :: "string \<Rightarrow> ist \<Rightarrow> part \<Rightarrow> part" where
-  "subst n t (Opaque ps) = Opaque (map (subst_part n t) ps)"
-| "subst n t (Conj gs) = Conj (map (subst n t) gs)"
-| "subst n t (ChanParam m u) = (if m = n then t else ChanParam m u)"
-| "subst n t (PreVar m u) = PreVar m u"
-| "subst n t (PostVar m u) = PostVar m u"
-| "subst n t (Member e m) = Member (subst n t e) m"
-| "subst n t (Subscript e i) = Subscript (subst n t e) (subst n t i)"
-| "subst n t (Fst e) = Fst (subst n t e)"
-| "subst n t (Snd e) = Snd (subst n t e)"
-| "subst n t (At d k s) = At (subst n t d) (subst n t k) s"
-| "subst n t (Equal a b) = Equal (subst n t a) (subst n t b)"
-| "subst n t (Absent d k) = Absent (subst n t d) (subst n t k)"
-| "subst n t (Others d d0 k) = Others (subst n t d) (subst n t d0) (subst n t k)"
-| "subst_part n t (Text s) = Text s"
-| "subst_part n t (Sub e) = Sub (subst n t e)"
+(* チャネルパラメータを、σ がその名前に与える IST に同時に置き換える。 *)
+fun substs :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" and substs_part :: "(string \<times> ist) list \<Rightarrow> part \<Rightarrow> part" where
+  "substs \<sigma> (Opaque ps) = Opaque (map (substs_part \<sigma>) ps)"
+| "substs \<sigma> (Conj gs) = Conj (map (substs \<sigma>) gs)"
+| "substs \<sigma> (ChanParam m u) = (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> ChanParam m u)"
+| "substs \<sigma> (PreVar m u) = PreVar m u"
+| "substs \<sigma> (PostVar m u) = PostVar m u"
+| "substs \<sigma> (Member e m) = Member (substs \<sigma> e) m"
+| "substs \<sigma> (Subscript e i) = Subscript (substs \<sigma> e) (substs \<sigma> i)"
+| "substs \<sigma> (Fst e) = Fst (substs \<sigma> e)"
+| "substs \<sigma> (Snd e) = Snd (substs \<sigma> e)"
+| "substs \<sigma> (At d k s) = At (substs \<sigma> d) (substs \<sigma> k) s"
+| "substs \<sigma> (Equal a b) = Equal (substs \<sigma> a) (substs \<sigma> b)"
+| "substs \<sigma> (Absent d k) = Absent (substs \<sigma> d) (substs \<sigma> k)"
+| "substs \<sigma> (Others d d0 k) = Others (substs \<sigma> d) (substs \<sigma> d0) (substs \<sigma> k)"
+| "substs_part \<sigma> (Text s) = Text s"
+| "substs_part \<sigma> (Sub e) = Sub (substs \<sigma> e)"
 
 fun rename_event :: "string \<Rightarrow> event \<Rightarrow> event" where
   "rename_event x (Tau (Some e)) = Tau (Some (rename_event x e))"
@@ -379,18 +379,18 @@ fun ev_name :: "event \<Rightarrow> chan_name option" where
 | "ev_name (Send c _) = Some c"
 | "ev_name _ = None"
 
-(* 同期する2つのイベントの単一化。結果は、イベント、加えるガード、左右の IST の置き換えである。 *)
-fun unify :: "event \<Rightarrow> event \<Rightarrow> (event \<times> ist list \<times> (ist \<Rightarrow> ist) \<times> (ist \<Rightarrow> ist)) option" where
-  "unify (EvName a) (EvName b) = (if a = b then Some (EvName a, [], id, id) else None)"
-| "unify (Chan c l) (Chan d m) = (if c = d then Some (Chan c l, [Equal l m], id, id) else None)"
-| "unify (Chan c l) (Send d v) = (if c = d then Some (Chan c l, [Equal l v], id, id) else None)"
-| "unify (Send c v) (Chan d l) = (if c = d then Some (Chan d l, [Equal v l], id, id) else None)"
-| "unify (Send c v) (Send d w) = (if c = d then Some (Send c v, [Equal v w], id, id) else None)"
-| "unify (Recv c x) (Chan d l) = (if c = d then Some (Chan d l, [], subst x l, id) else None)"
-| "unify (Chan c l) (Recv d y) = (if c = d then Some (Chan c l, [], id, subst y l)  else None)"
-| "unify (Recv c x) (Send d v) = (if c = d then Some (Send d v, [], subst x v, id) else None)"
-| "unify (Send c v) (Recv d y) = (if c = d then Some (Send c v, [], id, subst y v) else None)"
-| "unify (Recv c x) (Recv d y) = (if c = d then Some (Recv c x, [], id, subst y (ChanParam x x)) else None)"
+(* 同期する2つのイベントの単一化。結果は、イベント、加えるガード、左右のチャネルパラメータの置き換えである。 *)
+fun unify :: "event \<Rightarrow> event \<Rightarrow> (event \<times> ist list \<times> (string \<times> ist) list \<times> (string \<times> ist) list) option" where
+  "unify (EvName a) (EvName b) = (if a = b then Some (EvName a, [], [], []) else None)"
+| "unify (Chan c l) (Chan d m) = (if c = d then Some (Chan c l, [Equal l m], [], []) else None)"
+| "unify (Chan c l) (Send d v) = (if c = d then Some (Chan c l, [Equal l v], [], []) else None)"
+| "unify (Send c v) (Chan d l) = (if c = d then Some (Chan d l, [Equal v l], [], []) else None)"
+| "unify (Send c v) (Send d w) = (if c = d then Some (Send c v, [Equal v w], [], []) else None)"
+| "unify (Recv c x) (Chan d l) = (if c = d then Some (Chan d l, [], [(x, l)], []) else None)"
+| "unify (Chan c l) (Recv d y) = (if c = d then Some (Chan c l, [], [], [(y, l)])  else None)"
+| "unify (Recv c x) (Send d v) = (if c = d then Some (Send d v, [], [(x, v)], []) else None)"
+| "unify (Send c v) (Recv d y) = (if c = d then Some (Send c v, [], [], [(y, v)]) else None)"
+| "unify (Recv c x) (Recv d y) = (if c = d then Some (Recv c x, [], [], [(y, ChanParam x x)]) else None)"
 | "unify _ _ = None"
 
 (* 2つの状態 ID から、積の状態の状態 ID を作る。 *)
@@ -412,10 +412,10 @@ definition rn_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> v
 definition sync_edge :: "edge \<Rightarrow> edge \<Rightarrow> edge option" where
   "sync_edge a b = (case unify (rename_event ''_1'' (e_event a)) (rename_event ''_2'' (e_event b)) of
      None \<Rightarrow> None
-   | Some (ev, extra, fa, fb) \<Rightarrow> Some \<lparr>e_name = Synced (e_name a) (e_name b),
+   | Some (ev, extra, \<sigma>a, \<sigma>b) \<Rightarrow> Some \<lparr>e_name = Synced (e_name a) (e_name b),
        e_src = pair_id (e_src a) (e_src b), e_dst = pair_id (e_dst a) (e_dst b), e_event = ev,
-       e_guard = conj ([fa (rename ''_1'' (e_guard a)), fb (rename ''_2'' (e_guard b))] @ extra),
-       e_post = conj [fa (rename ''_1'' (e_post a)), fb (rename ''_2'' (e_post b))],
+       e_guard = conj ([substs \<sigma>a (rename ''_1'' (e_guard a)), substs \<sigma>b (rename ''_2'' (e_guard b))] @ extra),
+       e_post = conj [substs \<sigma>a (rename ''_1'' (e_post a)), substs \<sigma>b (rename ''_2'' (e_post b))],
        e_reads = hints_join (rn_hint ''_1'' (e_reads a)) (rn_hint ''_2'' (e_reads b)),
        e_writes = hints_join (rn_hint ''_1'' (e_writes a)) (rn_hint ''_2'' (e_writes b))\<rparr>)"
 
@@ -494,15 +494,15 @@ fun localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist"
 | "localize_part d k (Sub e) = Sub (localize d k e)"
 
 (* 局所の図のイベントを大局の図のイベントにする。k は ID の引数名である。
-   結果は、イベント、チャネルパラメータを束縛する識別子、キーの IST、加えるガード、局所の IST の置き換えである。 *)
-fun lift_event :: "string \<Rightarrow> event \<Rightarrow> event \<times> string \<times> ist \<times> ist list \<times> (ist \<Rightarrow> ist)" where
-  "lift_event k (EvName n) = (Recv n k, k, ChanParam k k, [], id)"
-| "lift_event k (Recv c x) = (Recv c x, x, Fst (ChanParam x x), [], subst x (Snd (ChanParam x x)))"
-| "lift_event k (Chan c l) = (Recv c k, k, Fst (ChanParam k k), [Equal (Snd (ChanParam k k)) l], id)"
-| "lift_event k (Send c v) = (Recv c k, k, Fst (ChanParam k k), [Equal (Snd (ChanParam k k)) v], id)"
-| "lift_event k (Tau None) = (Tau (Some (Recv ''tau'' k)), k, ChanParam k k, [], id)"
+   結果は、イベント、チャネルパラメータを束縛する識別子、キーの IST、加えるガード、局所のチャネルパラメータの置き換えである。 *)
+fun lift_event :: "string \<Rightarrow> event \<Rightarrow> event \<times> string \<times> ist \<times> ist list \<times> (string \<times> ist) list" where
+  "lift_event k (EvName n) = (Recv n k, k, ChanParam k k, [], [])"
+| "lift_event k (Recv c x) = (Recv c x, x, Fst (ChanParam x x), [], [(x, Snd (ChanParam x x))])"
+| "lift_event k (Chan c l) = (Recv c k, k, Fst (ChanParam k k), [Equal (Snd (ChanParam k k)) l], [])"
+| "lift_event k (Send c v) = (Recv c k, k, Fst (ChanParam k k), [Equal (Snd (ChanParam k k)) v], [])"
+| "lift_event k (Tau None) = (Tau (Some (Recv ''tau'' k)), k, ChanParam k k, [], [])"
 | "lift_event k (Tau (Some e)) = (case lift_event k e of (e', r) \<Rightarrow> (Tau (Some e'), r))"
-| "lift_event k Tick = (Tick, k, ChanParam k k, [], id)"
+| "lift_event k Tick = (Tick, k, ChanParam k k, [], [])"
 
 (* constrain の書かれた形と局所の図のイベントの照合。一致すれば constrain の識別子を返す。 *)
 fun constrain_matches :: "constrain_form \<Rightarrow> event \<Rightarrow> string option" where
@@ -523,9 +523,9 @@ record gen_edge =
    ヒント：持ち上げた辺のガードと事後条件は辞書 d だけを読み、辞書 d は keeps のときに限り変わらない。
    constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
 definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> edge_name \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
-  "lift_one j p n ev g pst pre post keeps = (case lift_event (p_id_param p) ev of (ev', q, key, extra, f) \<Rightarrow>
-     let d = p_dict p; loc = (\<lambda>x. localize d key (f x));
-         cs = [subst q' (ChanParam q q) c. (form, c) \<leftarrow> p_constrains p,
+  "lift_one j p n ev g pst pre post keeps = (case lift_event (p_id_param p) ev of (ev', q, key, extra, \<sigma>) \<Rightarrow>
+     let d = p_dict p; loc = (\<lambda>x. localize d key (substs \<sigma> x));
+         cs = [substs [(q', ChanParam q q)] c. (form, c) \<leftarrow> p_constrains p,
                  q' \<leftarrow> (case constrain_matches form ev of Some q' \<Rightarrow> [q'] | None \<Rightarrow> [])] in
      \<lparr>g_chan = ev_name ev, g_param = q, g_dicts = [d],
       g_edge = \<lparr>e_name = Lifted j n, e_src = p_parent p, e_dst = p_parent p, e_event = ev',
@@ -557,7 +557,7 @@ fun nest_ty :: "ty list \<Rightarrow> ty" where
 (* sync に書いた順に辞書ごとに1本ずつ選んだ辺を、1本の辺にする。 *)
 definition combine :: "chan_name \<Rightarrow> gen_edge list \<Rightarrow> gen_edge" where
   "combine c gs = (let n = length gs; p = ChanParam c c;
-     sub = (\<lambda>i g x. subst (g_param g) (proj i n p) x); es = map g_edge gs in
+     sub = (\<lambda>i g x. substs [(g_param g, proj i n p)] x); es = map g_edge gs in
      \<lparr>g_chan = Some c, g_param = c, g_dicts = concat (map g_dicts gs),
       g_edge = \<lparr>e_name = Combined (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es),
         e_event = Recv c c,
