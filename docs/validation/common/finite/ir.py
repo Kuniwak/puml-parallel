@@ -405,6 +405,10 @@ def plain_names(m):
     return [e.e_event[1] for e in m.m_edges if e.e_event.tag == "EvName"]
 
 
+def known_names(m):
+    return plain_names(m) + [c for c, _ in m.m_channels]
+
+
 def names_clash(L, R):
     return (any(n in [c for c, _ in R.m_channels] for n in plain_names(L))
             or any(n in [c for c, _ in L.m_channels] for n in plain_names(R)))
@@ -435,6 +439,19 @@ def parallel(S, L, R):
         [], L.m_syncs + R.m_syncs))
 
 
+def parallel_fold(S, m, rs):
+    if not rs:
+        return ok(m)
+    x = parallel(S, m, rs[0])
+    return parallel_fold(S, x[1], rs[1:]) if x.tag == "Ok" else x
+
+
+def parallels(S, m, rs):
+    if any(not any(n in known_names(x) for x in [m] + rs) for n in S):
+        return err("a synced name is neither an event nor a channel")
+    return parallel_fold(S, m, rs)
+
+
 # 隠蔽
 
 def hide_event(H, e):
@@ -445,6 +462,8 @@ def hide_event(H, e):
 def hide(H, m):
     if m.m_promotes:
         return err("Promotion before hiding")
+    if not all(n in known_names(m) for n in H):
+        return err("a hidden name is neither an event nor a channel")
     return ok(replace(m, m_edges=[replace(e, e_event=hide_event(H, e.e_event)) for e in m.m_edges]))
 
 

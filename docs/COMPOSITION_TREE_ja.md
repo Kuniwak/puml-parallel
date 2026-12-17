@@ -57,7 +57,9 @@ CSDF ツールは、パスが空の `REFER` をエラーにする。
 プロセスが3つ以上なら、同じ同期集合で左から順に畳み込む。
 
 `events` と `sync` の名前は、子のプロセスのイベントとチャネルに照合する（Promotion の局所の図のイベントは大局の図ではチャネルである）。
-どの子のプロセスにも現れない名前と、種類の食い違う名前（`EVENT` と書いた名前がチャネルであるなど）はエラーにする。
+どの子のプロセスにも現れない名前は、`HIDE` と `INTERFACE_PARALLEL` が施す関数 `hide` と `parallels` がエラーにする（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+種類の食い違う名前（`EVENT` と書いた名前がチャネルであるなど）は、合成木がエラーにする。
+関数は名前だけを受け、種類を書くのは合成木だけだからである。
 
 合成木の式は、CSDF ツールのモデルの内部表現の上で評価され、新たな内部表現を作る。
 glue はこれを emit する（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) を参照）。

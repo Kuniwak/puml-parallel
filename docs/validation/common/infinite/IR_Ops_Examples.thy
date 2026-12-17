@@ -143,6 +143,22 @@ lemma "parallel [] cb ev_coin = Err ''an event and a channel share a name''"
       "parallel [] cb cu \<noteq> Err ''an event and a channel share a name''"
   by eval+
 
+(* A hidden or a synced name that no operand has as an event without a value or as a channel is an error. The kinds
+   that the composition tree writes do not reach the functions, which take names only. *)
+lemma "hide [''ping''] cb = Err ''a hidden name is neither an event nor a channel''"
+      "parallels [''ping''] cb [cu] = Err ''a synced name is neither an event nor a channel''"
+      "parallels [''coin''] cb [] = Ok cb"
+      "parallels [''coin'', ''vend''] cb [cu] = parallel [''coin'', ''vend''] cb cu"
+  by eval+
+
+(* Counterexample: a synced name that only the third operand has is no error, though the first two operands lack it;
+   a check of the names in each composition of two diagrams would reject it. *)
+definition pinger :: model where
+  "pinger = cu\<lparr>m_edges := [(hd (m_edges cu))\<lparr>e_event := EvName ''ping''\<rparr>]\<rparr>"
+lemma "(case parallels [''ping''] cb [cu, pinger] of Ok m \<Rightarrow> True | Err e \<Rightarrow> False)"
+      "\<not> list_ex (\<lambda>m. ''ping'' \<in> set (known_names m)) [cb, cu]"
+  by eval+
+
 (* Counterexample: joining two IDs by __ is not injective; (a__b, c) and (a, b__c) both gave a__b__c. pair_id keeps them apart. *)
 lemma "''a__b'' @ ''__'' @ ''c'' = ''a'' @ ''__'' @ ''b__c''"
   by simp

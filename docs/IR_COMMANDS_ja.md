@@ -109,15 +109,13 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 | コマンド       | 引数                                        | 施す関数                       |
 |:--------------:|:-------------------------------------------:|:------------------------------:|
 | `csdfpromote`  | 内部表現                                    | `promote`                      |
-| `csdfparallel` | `-sync` の名前のリスト、1つ以上の内部表現   | `parallel`（`-sync` の名前）   |
+| `csdfparallel` | `-sync` の名前のリスト、1つ以上の内部表現   | `parallels`（`-sync` の名前、内部表現を並べた順） |
 | `csdfhide`     | `-events` の名前のリスト、内部表現          | `hide`（`-events` の名前）     |
 
 名前のリストは、名前をコンマで区切って並べる。
 
 
 ### 出力
-
-csdfparallel は、内部表現が1つなら関数を施さず、3つ以上なら同じ名前のリストで左から順に畳み込む。
 
 演算のコマンドは、内部表現の表現ごとに、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の文字列を、その表現の言語グルーの parse で IST にする。
 演算のコマンドは、parse のリクエストの各文字列の `channel_params`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。

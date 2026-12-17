@@ -586,6 +586,10 @@ definition merge_channels :: "(chan_name \<times> ty) list \<Rightarrow> (chan_n
 definition plain_names :: "model \<Rightarrow> chan_name list" where
   "plain_names m = concat [(case e_event e of EvName n \<Rightarrow> [n] | _ \<Rightarrow> []). e \<leftarrow> m_edges m]"
 
+(* 同期集合と隠蔽集合の名前を照合する、図の名前：チャネルパラメータをもたないイベントの名前と、チャネルの名前。 *)
+definition known_names :: "model \<Rightarrow> chan_name list" where
+  "known_names m = plain_names m @ map fst (m_channels m)"
+
 (* 一方の図のチャネルパラメータをもたないイベントと、他方の図のチャネルとが、名前を共有するとき真。
    同期するか否かによらない。合成した図で、1つの名前がイベントとチャネルの両方を指すからである。 *)
 definition names_clash :: "model \<Rightarrow> model \<Rightarrow> bool" where
@@ -614,6 +618,16 @@ definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \
        m_promotes = [],
        m_syncs = m_syncs L @ m_syncs R\<rparr>)"
 
+(* 1つ以上の図の並行合成：同じ同期集合で左から順に畳み込む。
+   同期集合のどの名前も、どれかの図の known_names になければならない。畳み込む途中の2つの図が名前をもたなくてもよい。 *)
+fun parallel_fold :: "chan_name list \<Rightarrow> model \<Rightarrow> model list \<Rightarrow> model result" where
+  "parallel_fold S m [] = Ok m"
+| "parallel_fold S m (r # rs) = (case parallel S m r of Ok m' \<Rightarrow> parallel_fold S m' rs | Err e \<Rightarrow> Err e)"
+
+definition parallels :: "chan_name list \<Rightarrow> model \<Rightarrow> model list \<Rightarrow> model result" where
+  "parallels S m rs = (if list_ex (\<lambda>n. \<not> list_ex (\<lambda>x. n \<in> set (known_names x)) (m # rs)) S
+     then Err ''a synced name is neither an event nor a channel'' else parallel_fold S m rs)"
+
 section \<open>隠蔽\<close>
 
 definition hide_event :: "chan_name list \<Rightarrow> event \<Rightarrow> event" where
@@ -621,6 +635,7 @@ definition hide_event :: "chan_name list \<Rightarrow> event \<Rightarrow> event
 
 definition hide :: "chan_name list \<Rightarrow> model \<Rightarrow> model result" where
   "hide H m = (if m_promotes m \<noteq> [] then Err ''Promotion before hiding''
+     else if \<not> list_all (\<lambda>n. n \<in> set (known_names m)) H then Err ''a hidden name is neither an event nor a channel''
      else Ok (m\<lparr>m_edges := map (\<lambda>e. e\<lparr>e_event := hide_event H (e_event e)\<rparr>) (m_edges m)\<rparr>))"
 
 section \<open>Promotion\<close>

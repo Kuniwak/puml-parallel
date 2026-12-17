@@ -249,6 +249,25 @@ class NameClashTest(unittest.TestCase):
     def test_counterexample_two_events_of_one_name_unsynced_compose(self):
         self.assertEqual(ir.parallel([], self.ticker(), self.ticker()).tag, "Ok")
 
+class UnknownNameTest(unittest.TestCase):
+    """A hidden or a synced name that no operand has as an event without a value or as a channel is an error, so that
+    a pipeline of the commands rejects what the composition tree rejects."""
+
+    def test_a_hidden_name_no_event_or_channel_has_is_an_error(self):
+        self.assertEqual(ir.hide(["ping"], tally_py()), ir.err("a hidden name is neither an event nor a channel"))
+
+    def test_a_synced_name_no_operand_has_is_an_error(self):
+        self.assertEqual(ir.parallels(["ping"], tally_py(), [meter_py()]),
+                         ir.err("a synced name is neither an event nor a channel"))
+
+    def test_the_names_of_the_events_and_of_the_channels_are_known(self):
+        self.assertEqual(ir.parallels(["coin"], tally_py(), [meter_py()]), ir.parallel(["coin"], tally_py(), meter_py()))
+        self.assertEqual(ir.hide(["reset", "coin"], tally_py()).tag, "Ok")
+
+    def test_counterexample_a_name_only_the_third_operand_has_is_known_to_the_fold(self):
+        pinger = replace(meter_py(), m_edges=[replace(e, e_event=C("EvName", "ping")) for e in meter_py().m_edges])
+        self.assertEqual(ir.parallels(["ping"], tally_py(), [meter_py(), pinger]).tag, "Ok")
+
 class ConstrainTest(unittest.TestCase):
     """A constrain belongs to the dictionary: written on one block, it holds on the dictionary's edges of every block."""
 
