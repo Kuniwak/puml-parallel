@@ -192,7 +192,6 @@ CSDFコンパイラとユーザーは健全性条件を満たすように構成�
 ## 状態空間の削減のための情報
 
 辺のヒント（`reads`・`writes`）は [`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes) で定める。
-対称性による削減に用いる対称な型は、DEFS で宣言する。
 
 
 ## 型
