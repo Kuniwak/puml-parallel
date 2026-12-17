@@ -163,6 +163,7 @@ type EmitRequest = {
   "method": "EMIT";
   "protocol": 4;
   "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "out_dir": string; // ファイルを書き出すディレクトリへのパス。相対パスの場合は CSDF ツールの cwd から計算される。
   "lang_index": number; // 出力する表現の番号。Model の langs の添字（0 始まり）。
   "model": Model; // コンパイルしたいモデルの内部表現。
 };
@@ -181,7 +182,7 @@ emit は、次のいずれかのときに限り、エラーを返す。
 6. `model` が、その `version` の内部表現として正しくない（型と不変条件を満たさない）。
 7. 出力の書き出しが失敗する（入出力のエラー）。
 
-もし成功したら、
+もし成功したら、emit はファイルを `out_dir` のディレクトリの下に書き出し、次のレスポンスを返す。
 
 ```typescript
 type EmitResponse = {

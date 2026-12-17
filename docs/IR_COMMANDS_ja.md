@@ -16,7 +16,7 @@
 ```sh
 csdfir A.puml | csdfpromote > a.json
 csdfir B.puml | csdfpromote > b.json
-csdfparallel -sync coin,vend a.json b.json | csdfhide -events vend | csdfiremit -lang-index 0
+csdfparallel -sync coin,vend a.json b.json | csdfhide -events vend | csdfiremit -lang-index 0 -out-dir model
 ```
 
 
@@ -163,11 +163,14 @@ csdfirwrite が書いた図を csdfir が読んで作る内部表現は、元の
 
 csdfiremit は、引数 `-lang-index` の番号の表現の言語グルーを起動し（[`GLUE_ja.md`](GLUE_ja.md#名前)）、内部表現を emit に渡す。
 引数 `-defs` を与えたとき、csdfiremit はそのパスを emit のリクエストの `defs` にする。
+csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_dir` にする。
 csdfiremit は、次のときエラーを返す。
 
 1. 内部表現の `promotes` が空でない。
 2. 言語グルーが起動できないか、emit をサポートしない。
 3. emit がエラーを返す。
+4. `-out-dir` が与えられない。
 
 条件1は、emit が合成し終わった内部表現からモデルを生成し、言語グルーが合成の処理をもたないからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+条件4は、利用者が与えないディレクトリに emit がファイルを書かないためである。
 それ以外のとき、csdfiremit は、emit のレスポンスの `files` を1行に1つ標準出力に書く。
