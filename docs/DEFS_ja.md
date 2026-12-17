@@ -26,7 +26,7 @@ DEFS はモデルにつき1つある。
 | serialize  | `to_json_<T>`          | `ToJSON<T>`                 |
 | deserialize | `from_json_<T>`       | `FromJSON<T>`               |
 
-定理証明支援系の言語の規約は、その言語グルーが定める。
+定理証明支援系の言語での入力子・serialize・deserialize の名前は、その言語グルーが定める。
 
 入力子は、モデルの受信するチャネルごとに1つある。
 入力子は、チャネルに名前を付けた[値列挙子](#値列挙子)である（プロパティベーステストの生成器と同じ考え方である）。
@@ -47,18 +47,18 @@ JSON として等しい2つの JSON を deserialize した値は等しい。
 ## 値列挙子
 
 値列挙子は、その言語のある型の値の標本からなるリストである。
-CSDF は、下の表の関数を言語ごとのライブラリとして与える。
-ただし、その言語の標準に同じ働きの関数があるとき、CSDF はその関数を与えず、ユーザーは標準の関数を使う（例：Python の `zip` と `itertools.product`）。
-ユーザーは、下の表の関数とその言語のリストの関数（map・filter・連結など）を使って、DEFS で入力子や自分の型の値列挙子を定義する。
+CSDF は、下の表の値列挙子と関数を言語ごとのライブラリとして与える。
+ただし、その言語の標準に同じ働きのものがあるとき、CSDF はそれを与えず、ユーザーは標準のものを使う（例：Python の `zip` と `itertools.product`）。
+ユーザーは、下の表の値列挙子と関数、およびその言語のリストの関数（map・filter・連結など）を使って、DEFS で入力子や自分の型の値列挙子を定義する。
 値列挙子は、事後条件の式から事後状態の値を選ぶのにも使ってよい。
 
-CSDF が与える関数：
+CSDF が与える値列挙子と関数：
 
-| 関数 | 型 | 意味（事前条件と事後条件） |
+| 名前 | 型 | 意味（事前条件と事後条件） |
 |:--------:|:--:|:--------------------------:|
 | `bools` | `bool list` | 事後条件：真と偽をこの順に並べる。 |
 | `nulls` | `null list` | 事後条件：null だけを並べる。 |
 | `ints lo hi step` | `int => int => int => int list` | 事前条件：`step > 0`。事後条件：`lo` から `step` ずつ増やした `hi` 以下の整数を小さい順に並べる。 |
 | `floats lo hi step` | `float => float => float => float list` | 事前条件：`step > 0`。事後条件：`lo` から `step` ずつ増やした `hi` 以下の浮動小数点数を小さい順に並べる。 |
-| `zip xs ys` | `'a list => 'b list => tuple 'a 'b list` | 事後条件：`xs` と `ys` の同じ位置の要素の `tuple` を、短い方の長さまで順に並べる。 |
-| `product xs ys` | `'a list => 'b list => tuple 'a 'b list` | 事後条件：`xs` の要素と `ys` の要素の `tuple` をすべて、`xs` の順を優先して並べる。 |
+| `zip xs ys` | `'a list => 'b list => (tuple 'a 'b) list` | 事後条件：`xs` と `ys` の同じ位置の要素の `tuple` を、短い方の長さまで順に並べる。 |
+| `product xs ys` | `'a list => 'b list => (tuple 'a 'b) list` | 事後条件：`xs` の要素と `ys` の要素の `tuple` をすべて、`xs` の順を優先して並べる。 |
