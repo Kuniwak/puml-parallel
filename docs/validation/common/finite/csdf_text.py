@@ -34,6 +34,14 @@ def out_of_order(langs, lang, done):
     return None
 
 
+def nested(parent, promote):
+    """Why a state declared in the body of the state parent (None at the top of a diagram) cannot be, or None: the body
+    of a state declares <<promote>> states alone (condition 6 of the semantic analysis of SYNTAX_ja.md)."""
+    if parent is not None and not promote:
+        return "a state declared in the body of the state %s: the body of a state declares <<promote>> states alone" % parent
+    return None
+
+
 def undefined(b, n, pending):
     """Why a declaration of the diagram b lacks the definition of one of the n representations, or None (condition 2 of
     the semantic analysis of SYNTAX_ja.md); pending holds the definitions of the edges not yet complete."""
@@ -215,7 +223,7 @@ class Writer:
         return out
 
     def state(self, b, i, scope, depth):
-        """The declaration of the state i of the diagram b, with the states in it."""
+        """The declaration of the state i of the diagram b, with the <<promote>> states in it."""
         if i in b["promotes"]:
             return self.promote(b["promotes"][i], i, scope, depth)
         s, pad = b["states"][i], "  " * depth
@@ -301,6 +309,9 @@ class Reader:
                 parents.pop()
             elif line.startswith("state "):
                 name, i, promote, block = fullmatch(r'state "(.*)" as (\w+)( <<promote>>)?( \{)?', line).groups()
+                why = nested(parents[-1], promote)
+                if why is not None:
+                    raise ReadError(why)
                 b["states"][i] = {"name": name, "parent": parents[-1], "vars": []}
                 if promote:
                     b["promotes"][i] = {"parent": parents[-1], "dict": name, "id_param": [], "id_type": [],

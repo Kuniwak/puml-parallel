@@ -71,7 +71,7 @@ def violations(j):
     es = [e for m in ms for e in edges(m)]
     broken = {
         1: any(len(r) != len(j["langs"]) for r in reprs),
-        2: any(s["parent"] is not None and s["parent"] not in m["states"] for m in ms for s in m["states"].values()),
+        2: any(s["parent"] is not None and i not in m["promotes"] for m in ms for i, s in m["states"].items()),
         3: any(i not in m["states"]
                for m in ms
                for i in [e[k] for e in edges(m) for k in ("src", "dst") if k in e]

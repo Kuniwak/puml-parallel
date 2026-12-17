@@ -15,6 +15,7 @@ import csdf_text
 import ir
 from csdf_text import read, write, WriteError, ReadError
 from glue import model_json, parse as ex
+from invariants import violations
 from ir import C, State, Promote, Local, LocalStartEdge, LocalEndEdge
 from ir_examples import VALIDATION, TRUE, dn, edge, nat, model, start, receipts, shelves
 
@@ -45,14 +46,17 @@ def without_names(m):
     return m
 
 
-def grouped(m):
-    """m with its first state drawn in an ordinary composite state and a hint on its first edge."""
+def hinted(m):
+    """m with a hint on its first edge."""
     m = copy.deepcopy(m)
-    first = next(iter(m["states"]))
-    m["states"] = {"grp": {"name": "Group", "parent": None, "vars": []}, **m["states"]}
-    m["states"][first]["parent"] = "grp"
     m["edges"][0]["hints"] = {"reads": ["n"], "writes": []}
     return m
+
+
+def grouped_text():
+    """The diagram of the first operand of ../../parallel with its state idle declared in the body of a state grp."""
+    text = write(example("parallel", "input")["operands"][0])
+    return text.replace('state "Idle" as idle\n', 'state "Group" as grp {\nstate "Idle" as idle\n}\n')
 
 
 def twofold(m, lang):
@@ -148,7 +152,7 @@ def promoting():
 
 def writable():
     j = example("parallel", "input")
-    return ([j["operands"][0], j["operands"][1], example("parallel", "output"), grouped(j["operands"][0])] +
+    return ([j["operands"][0], j["operands"][1], example("parallel", "output"), hinted(j["operands"][0])] +
             [model_json(m) for m in promoting()])
 
 
@@ -190,7 +194,7 @@ class RoundTripTest(unittest.TestCase):
 
     def test_counterexample_a_writer_leaving_out_the_hints_loses_them(self):
         with mock.patch.object(csdf_text, "hint_lines", lambda e: []):
-            m = grouped(example("parallel", "input")["operands"][0])
+            m = hinted(example("parallel", "input")["operands"][0])
             self.assertNotEqual(without_names(read(write(m))), without_names(m))
 
 
@@ -326,6 +330,16 @@ class DefinitionTest(unittest.TestCase):
                     except ReadError:
                         self.fail("read without the checks")
                     self.assertNotEqual(without_names(r), without_names(read(text)))
+
+
+class NestingTest(unittest.TestCase):
+    def test_the_reader_refuses_a_state_declared_in_the_body_of_a_state(self):
+        with self.assertRaises(ReadError):
+            read(grouped_text())
+
+    def test_counterexample_a_reader_that_takes_a_state_in_a_state_reads_an_ir_that_breaks_the_invariants(self):
+        with mock.patch.object(csdf_text, "nested", lambda parent, promote: None):
+            self.assertEqual(violations(read(grouped_text())), [2])
 
 
 def startless():

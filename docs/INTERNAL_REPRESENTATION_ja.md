@@ -21,7 +21,7 @@ type StateVar = {"name": StateVarName; "type": Repr<string>};
 
 type State = {
   "name": string;
-  "parent": StateID | undefined; // 囲む状態。最も外側の状態では undefined
+  "parent": StateID | undefined; // promote の状態では、それを囲む状態。ほかの状態では undefined
   "vars": StateVar[]; // 図に宣言した順。演算が作る状態では演算の関数が並べた順（例：並行合成の積の状態では、左の被演算子の状態変数が右より前）
 };
 
@@ -170,13 +170,14 @@ type LocalModel = { // Promotion の局所の図（promote の状態の本体の
 条件の中の辺とは、モデルの `start_edge`・`start_edges`・`edges`・`end_edges` の要素である。
 
 1. `Repr` の値は、`langs` と同じ数の要素をもつ。
-2. `parent` をもつ状態の `parent` は、同じモデルの `states` の状態 ID である。
+2. `parent` をもつ状態は、同じモデルの `promotes` の状態 ID の状態である。
 3. 辺の `src` と `dst`、`promotes` の状態 ID、および promote の `parent` は、同じモデルの `states` の状態 ID である。
 4. `promotes` の状態 ID の状態は、`name` が promote の `dict` に等しく、`parent` が promote の `parent` に等しく、`vars` が空である。
 5. すべてのモデルの辺の名前は互いに異なり、辺の一時的な ID も互いに異なる。
 6. `Repr<string>` の文字列は、改行文字（LF と CR）を含まない。
 7. イベントの `literal`・`free_ident`・`expr`・`key_ident` と、`guard`・`post`・`arg` の文字列は、`;` を含まない。
 
+条件2は、図の状態の宣言の本体が `<<promote>>` の複合状態だけを宣言するからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析) の条件6）。
 条件4は、promote とその状態が図の1つの `<<promote>>` の複合状態（`promoteDecl`）に対応し、`promoteDecl` が辞書の名前を状態の名前として書き、状態変数を宣言しないからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
 条件5は、ビルドの外では辺を辺の名前で指し、ビルドの中では辺の一時的な ID で指すからである（[辺の名前](#辺の名前)）。
 条件6と条件7は、csdfirwrite が文字列を図の1行に書き、ラベルのイベント・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。

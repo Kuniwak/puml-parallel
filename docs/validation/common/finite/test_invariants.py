@@ -53,6 +53,12 @@ class InvariantTest(unittest.TestCase):
         m = broken("promotion-nested", lambda m: boxes(m)["states"]["stored"].update(parent="open"))
         self.assertEqual(violations(m), [2])
 
+    def test_counterexample_a_state_in_a_state_that_is_no_promote_state(self):
+        def grouped(m):
+            m["states"]["grp"] = {"name": "Group", "parent": None, "vars": []}
+            m["states"]["running"]["parent"] = "grp"
+        self.assertEqual(violations(broken("promotion-nested", grouped)), [2])
+
     def test_counterexample_an_edge_to_a_state_that_no_state_of_the_model_has(self):
         m = broken("promotion-nested", lambda m: boxes(m)["start_edges"][0].update(dst="open"))
         self.assertEqual(violations(m), [3])
