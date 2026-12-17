@@ -17,13 +17,13 @@ datatype ist =
   | PostVar string string
   | Member ist string
   | Subscript ist ist
-  | Fst ist
-  | Snd ist
+  | Fst ist                         (* 組み込み関数 fst の適用 *)
+  | Snd ist                         (* 組み込み関数 snd の適用 *)
   | Tuple ist ist                   (* 組み込み関数 tuple の適用：2つの値の組 *)
-  | At ist ist state_id             (* 辞書、キー、局所の状態 *)
-  | Equal ist ist
+  | At ist ist state_id             (* 組み込み関数 at の適用：辞書、キー、局所の状態 *)
+  | Equal ist ist                   (* 組み込み関数 eq の適用 *)
   | Implies ist ist                 (* 組み込み関数 implies の適用：含意 *)
-  | Absent ist ist                  (* 辞書、キー：キーのインスタンスが存在しない *)
+  | Absent ist ist                  (* 組み込み関数 absent の適用：辞書、キー *)
   | Others ist ist ist              (* 事後の辞書、事前の辞書、キー：キー以外のインスタンスは等しい *)
 and part = Text string | Sub ist
 

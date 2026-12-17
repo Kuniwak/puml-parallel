@@ -23,7 +23,7 @@ type Tuple = {"type": "TUPLE"; "fst": IST; "snd": IST}; // tuple fst snd
 type At = {"type": "AT"; "dict": IST; "key": IST; "state": StateID}; // at dict key state
 type Equal = {"type": "EQUAL"; "lhs": IST; "rhs": IST}; // eq lhs rhs
 type Implies = {"type": "IMPLIES"; "premise": IST; "conclusion": IST}; // implies premise conclusion
-type Absent = {"type": "ABSENT"; "dict": IST; "key": IST}; // 辞書にキーのインスタンスがない
+type Absent = {"type": "ABSENT"; "dict": IST; "key": IST}; // absent dict key
 type Others = {"type": "OTHERS"; "post": IST; "pre": IST; "key": IST}; // 事後の辞書と事前の辞書は、キー以外で等しい
 ```
 
@@ -40,7 +40,7 @@ type Others = {"type": "OTHERS"; "post": IST; "pre": IST; "key": IST}; // 事後
 | `at`            | `At`           |       | v      | 組み込み関数 `at` の適用。                                       |
 | `equal`         | `Equal`        |       | v      | 組み込み関数 `eq` の適用。                                       |
 | `implies`       | `Implies`      |       | v      | 組み込み関数 `implies` の適用。                                  |
-| `absent`        | `Absent`       |       | v      | 辞書にキーのインスタンスがなければ真。                           |
+| `absent`        | `Absent`       |       | v      | 組み込み関数 `absent` の適用。                                   |
 | `others`        | `Others`       |       | v      | 事後の辞書と事前の辞書がキー以外のキーで等しければ真。           |
 
 parse が返す IST は、最上位の連言だけを解析する。
