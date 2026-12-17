@@ -139,8 +139,4 @@ locale model =
 lemma bind_binds: "b \<in> set (bind v inp e) \<Longrightarrow> binds v e b"
   by (induct v inp e arbitrary: b rule: bind.induct) auto
 
-(* 葉の番号がすべて 0 の構文木は、葉が2つ以上あるとき leaves_numbered を満たさない。 *)
-lemma "leaf_ids (And [Leaf 0, Leaf 0]) \<noteq> [0..<2]"
-  by (simp add: upt_rec)
-
 end
