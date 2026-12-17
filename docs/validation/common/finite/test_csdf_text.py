@@ -1,8 +1,8 @@
 """The writer of IR_COMMANDS_ja.md (csdfirwrite) against the reader that builds an IR from the diagram it writes
 (csdfir): what the reader gives back is the IR written, but for the edge names, the edge IDs and the raw text, also for
 an IR with promotes, whose local diagrams the writer writes inline, and with syncs and constrains; the writer refuses
-an IR the diagram syntax cannot express; and a diagram declares CSDF-LANG only for two or more representations, so the
-reader takes the language of a diagram that declares none from -lang."""
+an IR the diagram syntax cannot express; and a diagram declares its representations by CSDF-LANG, the reader taking the
+languages from it alone, and prefixes its labels by the names of their representations only when it has two or more."""
 import copy
 import json
 import os
@@ -162,19 +162,14 @@ def twin_receives():
     return model_json(ir.parallel(["c"], left, right)[1])
 
 
-def lang_of(m):
-    """The -lang that reads back the diagram of m: the language of its one representation, or None."""
-    return m["langs"][0] if len(m["langs"]) == 1 else None
-
-
 class RoundTripTest(unittest.TestCase):
     def test_reading_the_diagram_written_gives_back_the_ir_but_for_the_names_and_the_raw_text(self):
         for m in writable() + [twofold(m, "python") for m in writable()]:
             with self.subTest(states=list(m["states"]), langs=m["langs"]):
-                self.assertEqual(without_names(read(write(m), lang_of(m))), without_names(m))
+                self.assertEqual(without_names(read(write(m))), without_names(m))
 
     def test_the_edges_read_are_named_as_drawn(self):
-        r = read(write(example("parallel", "output")), "isabelle")
+        r = read(write(example("parallel", "output")))
         self.assertTrue(all(e["name"]["type"] == "DRAWN" for e in [r["start_edge"]] + r["edges"] + r["end_edges"]))
 
     def test_edges_written_alike_are_written_once(self):
@@ -185,18 +180,18 @@ class RoundTripTest(unittest.TestCase):
         once = copy.deepcopy(m)
         once["edges"] = once["edges"][:1]
         self.assertEqual(len(m["edges"]), 2)
-        self.assertEqual(without_names(read(write(m), "isabelle")), without_names(once))
+        self.assertEqual(without_names(read(write(m))), without_names(once))
 
     def test_counterexample_a_writer_that_writes_each_edge_gives_back_two_edges_of_one_name(self):
         with mock.patch.object(csdf_text, "written_once", lambda es, form: es):
-            names = [json.dumps(e["name"], sort_keys=True) for e in read(write(twin_receives()), "isabelle")["edges"]]
+            names = [json.dumps(e["name"], sort_keys=True) for e in read(write(twin_receives()))["edges"]]
         self.assertEqual(len(names), 2)
         self.assertEqual(len(set(names)), 1)
 
     def test_counterexample_a_writer_leaving_out_the_hints_loses_them(self):
         with mock.patch.object(csdf_text, "hint_lines", lambda e: []):
             m = grouped(example("parallel", "input")["operands"][0])
-            self.assertNotEqual(without_names(read(write(m), lang_of(m))), without_names(m))
+            self.assertNotEqual(without_names(read(write(m))), without_names(m))
 
 
 class PromoteTest(unittest.TestCase):
@@ -224,20 +219,30 @@ class PromoteTest(unittest.TestCase):
         with mock.patch.object(csdf_text, "local_of", lambda p: None):
             for m in map(model_json, promoting()):
                 with self.subTest(states=list(m["states"])):
-                    self.assertNotEqual(without_names(read(write(m), lang_of(m))), without_names(m))
+                    self.assertNotEqual(without_names(read(write(m))), without_names(m))
 
     def test_counterexample_a_writer_that_writes_the_arguments_of_a_sync_out_of_order_swaps_them(self):
         backwards = lambda s, i: ", ".join(a["dict"] + "(" + a["id_param"][i] + ")" for a in reversed(s["args"]))
         with mock.patch.object(csdf_text, "sync_args", backwards):
             for m in (model_json(synced()), model_json(enclosed(synced()))):
                 with self.subTest(states=list(m["states"])):
-                    self.assertNotEqual(without_names(read(write(m), lang_of(m))), without_names(m))
+                    self.assertNotEqual(without_names(read(write(m))), without_names(m))
+
+
+def prefixed_lines(m):
+    """The diagram of m, of one representation, with a line that a writer prefixing the labels of every diagram writes
+    otherwise replaced by that writer's: a pair of the line replaced and the diagram, one per such line."""
+    lines = write(m).splitlines()
+    with mock.patch.object(csdf_text, "prefixed", lambda langs: True):
+        prefixed = write(m).splitlines()
+    return [(p, "\n".join(lines[:i] + [p] + lines[i + 1:]) + "\n")
+            for i, (x, p) in enumerate(zip(lines, prefixed)) if x != p]
 
 
 class LanguageTest(unittest.TestCase):
-    def test_a_diagram_of_one_representation_declares_no_csdf_lang_and_prefixes_no_label(self):
+    def test_a_diagram_of_one_representation_declares_it_and_prefixes_no_label(self):
         text = write(example("parallel", "output"))
-        self.assertNotIn("CSDF-LANG", text)
+        self.assertTrue(text.startswith("@startuml\n' CSDF-LANG isabelle\n"))
         self.assertNotIn("isabelle:", text)
 
     def test_a_diagram_of_two_representations_declares_them_and_prefixes_each_label(self):
@@ -245,26 +250,38 @@ class LanguageTest(unittest.TestCase):
         self.assertIn("' CSDF-LANG isabelle python\n", text)
         self.assertIn(" : python: ", text)
 
-    def test_the_reader_reads_a_diagram_that_declares_no_csdf_lang_in_the_language_of_lang(self):
-        self.assertEqual(read(write(example("parallel", "output")), "isabelle")["langs"], ["isabelle"])
+    def test_the_reader_reads_the_languages_csdf_lang_declares(self):
+        for m in (example("parallel", "output"), twofold(example("parallel", "output"), "python")):
+            with self.subTest(langs=m["langs"]):
+                self.assertEqual(read(write(m))["langs"], m["langs"])
 
-    def test_the_reader_refuses_a_diagram_that_declares_no_csdf_lang_without_lang(self):
+    def test_the_reader_refuses_a_diagram_that_declares_no_csdf_lang(self):
         with self.assertRaises(ReadError):
-            read(write(example("parallel", "output")))
+            read(write(example("parallel", "output")).replace("' CSDF-LANG isabelle\n", ""))
 
-    def test_the_reader_refuses_lang_for_a_diagram_that_declares_csdf_lang(self):
-        with self.assertRaises(ReadError):
-            read(write(twofold(example("parallel", "output"), "python")), "isabelle")
+    def test_the_reader_refuses_a_declaration_of_a_diagram_of_one_representation_prefixed_by_its_name(self):
+        pairs = [x for m in writable() for x in prefixed_lines(m)]
+        for kind in ("[*] --> ", " --> [*] : ", "channel ", "sync ", "constrain ", "Receipts : "):
+            self.assertTrue(any(line.lstrip().startswith(kind) or kind in line for line, text in pairs), kind)
+        for line, text in pairs:
+            with self.subTest(text=text), self.assertRaises(ReadError):
+                read(text)
 
     def test_the_reader_refuses_csdf_lang_in_the_body_of_a_diagram(self):
         for m in (example("parallel", "output"), twofold(example("parallel", "output"), "python")):
             text = write(m).replace("@enduml", "' CSDF-LANG isabelle python\n@enduml")
             with self.subTest(langs=m["langs"]), self.assertRaises(ReadError):
-                read(text, lang_of(m))
+                read(text)
 
-    def test_counterexample_a_reader_that_implies_en_breaks_the_round_trip(self):
+    def test_counterexample_a_reader_that_takes_a_prefix_of_one_representation_as_text_reads_it_into_the_post(self):
         m = example("parallel", "output")
-        implied = read(write(m), "en")
+        start = next(text for line, text in prefixed_lines(m) if line.startswith("[*] --> "))
+        with mock.patch.object(csdf_text, "prefix_pattern", lambda langs: ""):
+            self.assertEqual(read(start)["start_edge"]["post"], ["isabelle: " + m["start_edge"]["post"][0]])
+
+    def test_counterexample_a_reader_that_implies_a_language_breaks_the_round_trip(self):
+        m = example("parallel", "output")
+        implied = read(write(m).replace("' CSDF-LANG isabelle\n", "' CSDF-LANG en\n"))
         self.assertNotEqual(without_names(implied), without_names(m))
 
 
@@ -296,12 +313,12 @@ class RefusalTest(unittest.TestCase):
 
     def test_counterexample_a_local_diagram_written_without_a_start_edge_is_no_diagram_to_read(self):
         with mock.patch.object(csdf_text, "refusal", lambda m: None), self.assertRaises(ReadError):
-            read(write(startless()), "isabelle")
+            read(write(startless()))
 
     def test_counterexample_a_hidden_edge_written_as_tau_reads_back_without_its_original_event(self):
         m = example("hide", "output")
         with mock.patch.object(csdf_text, "refusal", lambda m: None):
-            self.assertNotEqual(without_names(read(write(m), lang_of(m))), without_names(m))
+            self.assertNotEqual(without_names(read(write(m))), without_names(m))
 
 
 if __name__ == "__main__":

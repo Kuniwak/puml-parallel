@@ -8,7 +8,7 @@ PlantUML が受け付けない記述（例：状態名の中の `\"`）は CSDF 
 ## 文法規則
 
 ```abnf
-diagram       = "@startuml" [SP diagramName] LF [representationsLine] diagramBody "@enduml" LF
+diagram       = "@startuml" [SP diagramName] LF representationsLine diagramBody "@enduml" LF
 diagramName   = 1*unicode_char
 diagramBody   = *(stateDecl / promoteDecl / channelsDecl / annotationLine) 1*(startEdgeDecl / localStartEdgeDecl) *(edgeDecl / endEdgeDecl / localEndEdgeDecl / syncNote / constrainNote / annotationLine)
 
@@ -28,7 +28,7 @@ syncArg       = var "(" var ")" ; 辞書（ID の引数名）
 constrainNote = "note" SP ("left" / "right" / "top" / "bottom") SP "of" SP stateID LF 1*(constrainDecl LF) "end" SP "note" LF
 constrainDecl = "constrain" SP [lang ":"] event ";" guard
 
-representationsLine = "'" SP "CSDF-LANG" 2*(SP name) LF
+representationsLine = "'" SP "CSDF-LANG" 1*(SP name) LF
 annotationLine = "'" SP "CSDF-" name *unicode_char LF ; name は LANG 以外であり、名前と引数は ANNOTATION_ja.md で定める
 
 startEdgeDecl = "[*]" SP "-->" SP stateID [":" [lang ":"] post] LF
@@ -50,17 +50,21 @@ channel = name
 name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 ```
 
-`CSDF-LANG` を宣言した図では、1つの辺を表現ごとに1本ずつ、ラベルの先頭に表現の名前を付けて書く。
+図は、`CSDF-LANG` の行（`representationsLine`）に1つ以上の表現の言語名を並べて、表現をその順に宣言する（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
+表現の名前とは、その表現の言語名である。
+2つ以上の表現を宣言した図では、1つの辺を表現ごとに1本ずつ、ラベルの先頭に表現の名前と `:`（文法規則の `lang ":"`）を付けて書く。
 同じ辺の表現は、宣言した表現の順に連続して書く。
 連続した宣言は、遷移元と遷移先が同じで、表現の名前が宣言の順に並んでいなければならない。
 順序の誤りと遷移元・遷移先の不一致は構文エラーである。
 開始の辺、状態変数の宣言、promote の引数の宣言、`channel`・`sync`・`constrain` の宣言も同様である。
-宣言のない図では表現の名前を書けない。
+1つの表現だけを宣言した図では、辺と各宣言を1本ずつ、表現の名前を付けずに書く。
+1つの表現だけを宣言した図で、文法規則の `lang ":"` の位置の文字列が、その表現の名前と `:` で始まるのは構文エラーである。
+これは、表現の名前を付けた書き方を、どの宣言でも同じく拒むためである（表現の名前と `:` は、イベントや状態変数の名前の位置では構文エラーになるが、開始の辺の事後条件の位置では事後条件の文字列の一部として読める）。
 同じ状態変数の宣言の表現どうしで、状態変数の名前が食い違うのは構文エラーである（表現ごとに異なるのは型だけである）。
 `.`・`?`・`!` の後ろは構文解析器にとって不透明であり、その解釈は glue が担う。
 
 書かれた形（遷移元・ラベル・遷移先）が字句として一致する辺を同じスコープに2本以上書くことはできない。
-`CSDF-LANG` を宣言した図では、書かれた形のラベルは、すべての表現のラベルを宣言の順に並べた組である。
+書かれた形のラベルは、すべての表現のラベルを宣言の順に並べた組である。
 これは辺を内容で一意にするためである。
 辺の一意性は lint などで使う。
 
@@ -73,7 +77,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 展開して書いた局所の図（`diagramBody`）は、囲む図の表現をもつ。
 アノテーションの行（`annotationLine`）の名前は `LANG` 以外の名前であり、名前と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
 すなわち、`CSDF-LANG` は、`diagramBody` の前の `representationsLine` にだけ書く。
-これにより、構文解析器は、`diagramBody` を読む前に図の表現を知り、ラベルの表現の名前が宣言の順に並ぶかを検査できる。
+これにより、構文解析器は、`diagramBody` を読む前に図の表現を知り、ラベルの表現の名前が宣言の順に並ぶか、1つの表現だけを宣言した図のラベルが表現の名前と `:` で始まらないかを検査できる。
 
 
 ## 意味解析
@@ -82,7 +86,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 条件の中の普通の複合状態とは、本体に状態の宣言（`stateDecl`）をもつ状態の宣言である。
 
 1. 局所の図でない図では、終端の辺が出る状態からほかの辺は出ない。
-2. `CSDF-LANG` を宣言した図では、各辺・開始の辺・状態変数の宣言・promote の引数の宣言・`channel`・`sync`・`constrain` の宣言が、宣言したすべての表現の定義をもつ。
+2. 各辺・開始の辺・状態変数の宣言・promote の引数の宣言・`channel`・`sync`・`constrain` の宣言が、`CSDF-LANG` で宣言したすべての表現の定義をもつ。
 3. 局所の図の開始の辺と終端の辺はイベントをもち、局所の図でない図の開始の辺と終端の辺はイベントをもたない。
 4. 局所の図でない図は、開始の辺をちょうど1本もつ。
 5. `<<promote>>` の複合状態（`promoteDecl`）は、状態の宣言（`stateDecl`）の中にある。
@@ -109,7 +113,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 // 具象構文木（CST）。ガード・事後条件・イベントの値は構文解析せず文字列のまま持つ。
 type CST = {
   "name": string | undefined;
-  "langs": string[] | undefined; // CSDF-LANG の宣言。宣言のない図では undefined
+  "langs": string[]; // CSDF-LANG で宣言した表現の名前。宣言の順
   "decls": Decl[]; // 書かれた順
 };
 
@@ -145,7 +149,7 @@ type StartEdgeDecl = {
   "type": "START_EDGE";
   "line": number;
   "dst": string;
-  "lang": string | undefined; // ラベル先頭の表現の名前
+  "lang": string | undefined; // ラベル先頭の表現の名前。1つの表現だけを宣言した図では undefined
   "post": string | undefined;
 };
 
@@ -153,7 +157,7 @@ type LocalStartEdgeDecl = { // イベントをもつ開始の辺（localStartEdg
   "type": "LOCAL_START_EDGE";
   "line": number;
   "dst": string;
-  "lang": string | undefined; // ラベル先頭の表現の名前
+  "lang": string | undefined; // ラベル先頭の表現の名前。1つの表現だけを宣言した図では undefined
   "event": EventDecl;
   "guard": string | undefined;
   "post": string | undefined;
@@ -164,7 +168,7 @@ type EdgeDecl = {
   "line": number;
   "src": string;
   "dst": string;
-  "lang": string | undefined; // ラベル先頭の表現の名前
+  "lang": string | undefined; // ラベル先頭の表現の名前。1つの表現だけを宣言した図では undefined
   "event": EventDecl;
   "guard": string | undefined;
   "post": string | undefined;
@@ -198,7 +202,7 @@ type LocalEndEdgeDecl = { // イベントをもつ終端の辺（localEndEdgeDec
   "type": "LOCAL_END_EDGE";
   "line": number;
   "src": string;
-  "lang": string | undefined; // ラベル先頭の表現の名前
+  "lang": string | undefined; // ラベル先頭の表現の名前。1つの表現だけを宣言した図では undefined
   "event": EventDecl;
   "guard": string | undefined;
 };

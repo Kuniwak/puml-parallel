@@ -49,17 +49,12 @@ csdfir は、図または[合成木](COMPOSITION_TREE_ja.md)を読み、内部�
 csdfir は、入力の最初の空白でない文字が `{` のとき入力を合成木として読み、それ以外のとき図として読む。
 
 csdfir が読む図とは、入力の図、合成木が参照する図、およびそれらが `!include` で取り込む局所の図である。
-csdfir は、`CSDF-LANG` を宣言しない図を、引数 `-lang` の言語名だけを表現の言語とする図として読む（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
+csdfir は、図の表現の言語名を、図の `CSDF-LANG` だけから読み、言語名を与える引数をもたない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
+これは、表現の言語名を図の1か所で与えるためである。
+`CSDF-LANG` の行を書いていない図は、その行を加えれば csdfir で読めるので、言語名を与える引数は要らない。
 
 
 ### 出力
-
-csdfir は、次のときエラーを返す。
-
-1. csdfir が読む図のどれかが `CSDF-LANG` を宣言せず、`-lang` が与えられない。
-2. csdfir が読む図のどれかが `CSDF-LANG` を宣言し、`-lang` が与えられる。
-
-条件2は、`CSDF-LANG` を宣言した図に効かない `-lang` を、効いたと利用者が錯覚しないためである。
 
 
 #### 図
@@ -73,7 +68,7 @@ csdfir は、次のときエラーを返す。
 4. `!include` で取り込む局所の図の `langs` が、取り込む図の `langs` と異なる。
 
 csdfir は、図の各宣言を、内部表現の対応する値にする。
-`langs` は、`CSDF-LANG` を宣言した図では宣言した言語名を宣言の順に並べたものであり、宣言しない図では `-lang` の言語名だけのリストである。
+`langs` は、図の `CSDF-LANG` が宣言した言語名を宣言の順に並べたものである。
 状態の `vars` は、その状態の状態変数を図に宣言した順に並べたものである。
 辺の名前は、図に書いた辺の名前（`DRAWN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
 ガード・事後条件・イベントの値は、表現ごとに図に書いた文字列のままである。
@@ -180,7 +175,7 @@ csdfirwrite は、内部表現が、`promotes` の局所の図のモデル（`Lo
 条件4は、図の記法の局所の図（`diagramBody`）が1本以上の開始の辺をもつからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
 
 それ以外のとき、csdfirwrite は、内部表現の各値を図の対応する宣言にする。
-csdfirwrite は、`langs` が2つ以上の言語名をもつとき `CSDF-LANG` を宣言し、1つだけもつとき宣言しない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
+csdfirwrite は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
 `parent` をもつ状態は、`parent` の状態の宣言の本体に書く。
 状態の `vars` は、並べた順に状態変数の宣言に書く。
 `promotes` の各 promote は、その状態 ID の `<<promote>>` の複合状態と、その直後の promote の引数の宣言に書く（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `promoteDecl`）。
@@ -194,7 +189,6 @@ csdfirwrite は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRE
 1本だけ書くのは、2本とも書くと、csdfir が読んで作る2本の辺の名前が同じになるからである（例：`c?x ; x > 0` と `c?y ; y > 0` の2本の辺をもつ図と `c!1` の辺をもつ図を `c` で同期した合成は、どちらの辺からも `c!1 ; 1 > 0` の辺を作る）。
 
 csdfirwrite が書いた図を csdfir が読んで作る内部表現は、元の内部表現から書いた形が同じ辺の2本目以降を除いたものと、辺の名前・辺の一時的な ID・`raw` を除いて等しい。
-ただし、csdfir には、`langs` が1つだけもつ言語名を `-lang` に与える。
 辺の名前は、書き出した図に書いた辺の名前（`DRAWN`）になる。
 ガードと事後条件の文字列は元の文字列のままなので、合成の演算が生成した節は、演算のコマンドの出力と同じく、次の parse の結果の `opaque` の中身になる。
 

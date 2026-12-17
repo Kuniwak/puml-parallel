@@ -931,6 +931,7 @@ Promotion とは、1つのインスタンスの図（局所の図）から、イ
 
 ```plantuml
 @startuml RECEIPTS
+' CSDF-LANG isabelle
 state "Running" as running {
   state "receipts" as runningReceipts <<promote>> {
     !include local/RECEIPT.puml
@@ -945,7 +946,7 @@ runningReceipts : receipt_id ; ReceiptId ; Receipt
 
 Promotion は `<<promote>>` のステレオタイプをもつ複合状態として、親の状態の中に書く。
 タイトルはインスタンスを保持する状態変数（辞書）の名前である。
-ID の引数名・ID の型・インスタンスの型は、`<<promote>>` の複合状態の説明の行に書く（`<別名> : <ID> ; <Key> ; <Item>`。`CSDF-LANG` を宣言した図では `<別名> : <表現>: <ID> ; <Key> ; <Item>`）。
+ID の引数名・ID の型・インスタンスの型は、`<<promote>>` の複合状態の説明の行に書く（`<別名> : <ID> ; <Key> ; <Item>`。2つ以上の表現を宣言した図では `<別名> : <表現の名前>: <ID> ; <Key> ; <Item>`）。
 `<Item>` は局所の状態変数のレコードの型であり、ユーザーが DEFS で定義する。
 CSDF ツールは `<Item>` が DEFS にある前提で、辞書の要素の型を局所の状態 ID と `<Item>` の組とする。
 親の状態は辞書を `Dict(<Key>, 局所の状態 ID * <Item>)` に相当する型の状態変数として宣言する。

@@ -1,7 +1,7 @@
 """The writer of IR_COMMANDS_ja.md (csdfirwrite), from the IR JSON to a diagram, and the part of csdfir that builds the
 IR JSON from what the writer writes. The guards, the posts and the other texts of each representation are written and
-read as they are. A diagram declares CSDF-LANG and prefixes each label by the name of its representation only when it
-has two or more representations (SYNTAX_ja.md); csdfir reads one that declares none in the language of -lang. A promote
+read as they are. A diagram declares its representations by CSDF-LANG and prefixes each label by the name of its
+representation only when it has two or more (SYNTAX_ja.md); csdfir takes the languages from CSDF-LANG alone. A promote
 is written as its <<promote>> state, whose body is the promote's local diagram written inline when the promote has one,
 followed by its parameters; the syncs and the constrains are written as their notes."""
 import re
@@ -10,6 +10,25 @@ VERSION = "1.0.0"
 FORMS = {"?": "RECV", "!": "SEND", ".": "CHAN"}  # the form of a constrain by the mark of its event
 MARKS = {form: mark for mark, form in FORMS.items()}
 PARAMS = ("id_param", "id_type", "item_type")  # the parameters of a promote, in the order of their declaration
+
+
+def prefixed(langs):
+    """Whether a diagram of the representations langs prefixes each label by the name of its representation."""
+    return len(langs) >= 2
+
+
+def prefix_pattern(langs):
+    """The pattern of the prefix of a label in a diagram of the representations langs: the name of a representation in
+    a diagram of two or more, else nothing, the name of the one representation followed by : not being one."""
+    return r"\w+: " if prefixed(langs) else r"(?!" + re.escape(langs[0]) + r":)"
+
+
+def fullmatch(pattern, line):
+    """The match of pattern with the whole line; ReadError when the line is no such declaration."""
+    m = re.fullmatch(pattern, line)
+    if m is None:
+        raise ReadError("no declaration of the diagram syntax: " + line)
+    return m
 
 
 class WriteError(Exception):
@@ -126,12 +145,12 @@ class Writer:
 
     def __init__(self, langs):
         self.langs = langs
-        self.declared = len(langs) >= 2
+        self.prefixed = prefixed(langs)
 
     def each(self, f):
         """The line f(k, prefix) of each representation k, prefix being the prefix of its labels: its name in a diagram
-        that declares CSDF-LANG."""
-        return [f(k, lang + ": " if self.declared else "") for k, lang in enumerate(self.langs)]
+        of two or more representations."""
+        return [f(k, lang + ": " if self.prefixed else "") for k, lang in enumerate(self.langs)]
 
     def form(self, e):
         """The written form of the edge e: its source, its destination and its label in each representation."""
@@ -199,8 +218,7 @@ def write(m):
     if why is not None:
         raise WriteError(why)
     w = Writer(m["langs"])
-    head = ["@startuml"] + (["' CSDF-LANG " + " ".join(m["langs"])] if w.declared else [])
-    return "\n".join(head + w.body(m, [], 0) + ["@enduml"]) + "\n"
+    return "\n".join(["@startuml", "' CSDF-LANG " + " ".join(m["langs"])] + w.body(m, [], 0) + ["@enduml"]) + "\n"
 
 
 def event_of(texts):
@@ -215,18 +233,14 @@ def event_of(texts):
     return {"type": key[0], "name": m.group(1), key[1]: values}
 
 
-def read(text, lang=None):
-    """The IR JSON of a diagram the writer writes. lang is csdfir's -lang: the language of the one representation of a
-    diagram that declares no CSDF-LANG. ReadError when such a diagram comes without lang, or a diagram that declares
-    CSDF-LANG comes with it."""
+def read(text):
+    """The IR JSON of a diagram the writer writes, of the representations its CSDF-LANG declares. ReadError when the
+    diagram declares none."""
     lines = text.splitlines()
-    declared = len(lines) > 1 and lines[1].startswith("' CSDF-LANG ")
-    if declared and lang is not None:
-        raise ReadError("-lang for a diagram that declares CSDF-LANG")
-    if not declared and lang is None:
-        raise ReadError("a diagram that declares no CSDF-LANG needs -lang")
-    langs = lines[1].split()[2:] if declared else [lang]
-    r = Reader([x.strip() for x in lines[(2 if declared else 1):-1]], langs, r"\w+: " if declared else "")
+    if len(lines) < 2 or not lines[1].startswith("' CSDF-LANG "):
+        raise ReadError("a diagram that declares no CSDF-LANG: it declares its representations on the line after @startuml")
+    langs = lines[1].split()[2:]
+    r = Reader([x.strip() for x in lines[2:-1]], langs, prefix_pattern(langs))
     return {"version": VERSION, "langs": langs, **r.body([]), "raw": text}
 
 
@@ -255,7 +269,7 @@ class Reader:
             if line == "}":
                 parents.pop()
             elif line.startswith("state "):
-                name, i, promote, block = re.fullmatch(r'state "(.*)" as (\w+)( <<promote>>)?( \{)?', line).groups()
+                name, i, promote, block = fullmatch(r'state "(.*)" as (\w+)( <<promote>>)?( \{)?', line).groups()
                 b["states"][i] = {"name": name, "parent": parents[-1], "vars": []}
                 if promote:
                     b["promotes"][i] = {"parent": parents[-1], "dict": name, "id_param": [], "id_type": [],
@@ -267,18 +281,18 @@ class Reader:
                 g = re.fullmatch(r"note bottom of (\w+)", line)
                 target = g.group(1) if g else None
             elif line.startswith("channel "):
-                g = re.fullmatch(r"channel " + tag + r"(\w+) : (.*)", line)
+                g = fullmatch(r"channel " + tag + r"(\w+) : (.*)", line)
                 ch = b["channels"].setdefault(g.group(1), {"name": g.group(1), "param_type": {"type": "NAME", "name": []}})
                 ch["param_type"]["name"].append(g.group(2))
             elif line.startswith("sync "):
-                g = re.fullmatch(r"sync " + tag + r"(\w+) : (.*)", line)
+                g = fullmatch(r"sync " + tag + r"(\w+) : (.*)", line)
                 args = [re.fullmatch(r"(\w+)\((\w+)\)", a).groups() for a in g.group(2).split(", ")]
                 if not b["syncs"] or self.full(b["syncs"][-1]["args"][0]["id_param"]):
                     b["syncs"].append({"channel": g.group(1), "args": [{"dict": d, "id_param": []} for d, q in args]})
                 for a, (d, q) in zip(b["syncs"][-1]["args"], args):
                     a["id_param"].append(q)
             elif line.startswith("constrain "):
-                event, guard = re.fullmatch(r"constrain " + tag + r"(.*?) ; (.*)", line).groups()
+                event, guard = fullmatch(r"constrain " + tag + r"(.*?) ; (.*)", line).groups()
                 cs = b["promotes"][target]["constrains"]
                 if not cs or self.full(cs[-1]["guard"]):
                     cs.append(constrain_of(event))
@@ -291,7 +305,7 @@ class Reader:
                 g = line.split()
                 hints[g[1][len("CSDF-HINT-"):].lower()] = g[2:]
             elif " --> " in line:
-                g = re.fullmatch(r"(\S+) --> (\S+)(?: : " + tag + r"(.*))?", line)
+                g = fullmatch(r"(\S+) --> (\S+)(?: : " + tag + r"(.*))?", line)
                 src, dst = g.group(1), g.group(2)
                 if g.group(3) is None:
                     add_edge(b, scope, src, dst, [], hints)
@@ -301,7 +315,7 @@ class Reader:
                     add_edge(b, scope, src, dst, labels.pop((src, dst)), hints)
                     hints = {"reads": None, "writes": None}
             else:
-                i, fields = re.fullmatch(r"(\w+) : " + tag + r"(.*)", line).groups()
+                i, fields = fullmatch(r"(\w+) : " + tag + r"(.*)", line).groups()
                 if i in b["promotes"]:
                     for f, v in zip(PARAMS, fields.split(" ; ", 2)):
                         b["promotes"][i][f].append(v)
