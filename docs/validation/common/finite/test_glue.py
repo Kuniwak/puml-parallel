@@ -96,6 +96,12 @@ class ScopeTest(unittest.TestCase):
             self.assertIn(post("n"), parse("x = ''n''", pre=["n"], post=["n"])[1])
 
 
+class BuiltinTest(unittest.TestCase):
+    def test_product_lists_the_choices_in_the_lexicographic_order_of_the_operands_the_first_one_first(self):
+        a1, a2, b1, b2 = {"a": 1}, {"a": 2}, {"b": 1}, {"b": 2}
+        self.assertEqual(glue.product([[a1, a2], [b1, b2]]), [{**a1, **b1}, {**a1, **b2}, {**a2, **b1}, {**a2, **b2}])
+
+
 class NotationTest(unittest.TestCase):
     """An identifier parse reads has the spelling it read as its notation, and render writes it; an identifier a tool
     renamed or generated has none, and render spells it from its name and its kind (INNER_SYNTAX_TREE_ja.md)."""

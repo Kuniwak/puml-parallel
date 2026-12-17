@@ -13,7 +13,7 @@ render は `notation` をもたない識別子をこの綴りで書き、parse �
 
 | 括弧            | render が囲むもの                                                                                                                         |
 |:---------------:|:-----------------------------------------------------------------------------------------------------------------------------------------:|
-| `{\|` と `\|}` | `at`・`equal`・`implies`・`absent`・`product`・`relabel`・`keep`・`put`・`remove` の節と、`opaque` の部品である `member_access`・`subscript`・`fst`・`snd`・`tuple` の節 |
+| `{\|` と `\|}` | `at`・`eq`・`implies`・`absent`・`product`・`relabel`・`keep`・`put`・`remove` の節と、`opaque` の部品である `member_access`・`subscript`・`fst`・`snd`・`tuple` の節 |
 | `[\|` と `\|]` | `conjunction` の被演算子である `opaque` と、`{\|` と `\|}` で囲む節の子である `opaque`                                                   |
 | `(\|` と `\|)` | `conjunction` の被演算子である `conjunction` と、`{\|` と `\|}` で囲む節の子である `conjunction`                                         |
 | `<\|` と `\|>` | `{\|` と `\|}` で囲む節の名前（`at`・`put` の `state`、`relabel` の `names`、`keep`・`put`・`remove` の `var_name`、`member_access` の `member_name`） |

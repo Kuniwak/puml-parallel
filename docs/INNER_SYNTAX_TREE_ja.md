@@ -5,7 +5,7 @@
 ツールは言語固有の表現に依存しない。
 
 ```typescript
-type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | At | Equal | Implies | Absent |
+type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | At | Eq | Implies | Absent |
            Product | Relabel | Keep | Put | Remove;
 
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
@@ -22,7 +22,7 @@ type Fst = {"type": "FST"; "expr": IST}; // fst expr
 type Snd = {"type": "SND"; "expr": IST}; // snd expr
 type Tuple = {"type": "TUPLE"; "fst": IST; "snd": IST}; // tuple fst snd
 type At = {"type": "AT"; "dict": IST; "key": IST; "state": StateID}; // at dict key state
-type Equal = {"type": "EQUAL"; "lhs": IST; "rhs": IST}; // eq lhs rhs
+type Eq = {"type": "EQ"; "lhs": IST; "rhs": IST}; // eq lhs rhs
 type Implies = {"type": "IMPLIES"; "premise": IST; "conclusion": IST}; // implies premise conclusion
 type Absent = {"type": "ABSENT"; "dict": IST; "key": IST}; // absent dict key
 type Product = {"type": "PRODUCT"; "operands": IST[]}; // product operands
@@ -44,7 +44,7 @@ type Remove = {"type": "REMOVE"; "var_name": string; "post": IST; "pre": IST; "k
 | `snd`           | `Snd`          |       | v      | 組み込み関数 `snd` の適用。                                      |
 | `tuple`         | `Tuple`        |       | v      | 組み込み関数 `tuple` の適用。                                    |
 | `at`            | `At`           |       | v      | 組み込み関数 `at` の適用。                                       |
-| `equal`         | `Equal`        |       | v      | 組み込み関数 `eq` の適用。                                       |
+| `eq`            | `Eq`           |       | v      | 組み込み関数 `eq` の適用。                                       |
 | `implies`       | `Implies`      |       | v      | 組み込み関数 `implies` の適用。                                  |
 | `absent`        | `Absent`       |       | v      | 組み込み関数 `absent` の適用。                                   |
 | `product`       | `Product`      |       | v      | 組み込み関数 `product` の適用。                                  |
