@@ -79,9 +79,11 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 2. `CSDF-LANG` を宣言した図では、各辺・開始の辺・状態変数の宣言・promote の引数の宣言・`channel`・`sync`・`constrain` の宣言が、宣言したすべての表現の定義をもつ。
 3. 局所の図の開始の辺と終端の辺はイベントをもち、局所の図でない図の開始の辺と終端の辺はイベントをもたない。
 4. 局所の図でない図は、開始の辺をちょうど1本もつ。
+5. `<<promote>>` の複合状態（`promoteDecl`）は、状態の宣言（`stateDecl`）の中にある。
 
 局所の図とは `<<promote>>` の複合状態の本体の図であり、本体を `!include` で書いたか展開して直接書いたかによらない。
 条件1により、✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
+条件5は、Promotion が `<<promote>>` の複合状態を囲む状態を親の状態とするためである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion-の記法)）。
 ほかのイベントと並べて終了を選ばせたいときは、`tau` の辺で終了だけの状態に移る（例：`idle --> idle_term : tau` と `idle_term --> [*]`）。
 
 `csdflint` は、条件を満たさない箇所を報告する。
