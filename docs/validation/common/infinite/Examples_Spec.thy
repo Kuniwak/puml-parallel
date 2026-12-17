@@ -264,6 +264,13 @@ lemma "bind (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: na
          [BInst 1 (BInst 7 (BVal ''c'' 17)), BInst 2 (BInst 7 (BVal ''c'' 27))]"
   by simp_all
 
+(* 反例：キーのリストを内側のキーから順に並べると、キー 1・7 のインスタンスは 71 を送る。
+   bind と binds は外側から順のキーのリスト [1, 7] を送信値子に渡すので、71 を束縛しない。 *)
+lemma "BInst 1 (BInst 7 (BVal ''c'' 71)) \<notin>
+         set (bind (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))))"
+      "\<not> binds (\<lambda>ks. 10 * ks ! 0 + ks ! 1) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))) (BInst (1 :: nat) (BInst 7 (BVal ''c'' 71)))"
+  by simp_all
+
 (* インスタンスの tau（Tau の中のインスタンスのイベント）は内部イベントである。 *)
 lemma "map internal (bind (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (Tau (Some (Inst ''rs'' (Tau None))))) = [True, True]"
   by (simp add: rs_keys_def)
