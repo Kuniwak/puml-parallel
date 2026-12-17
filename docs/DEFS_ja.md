@@ -57,9 +57,10 @@ emit が生成する serialize・deserialize の名前は、表の規則に型�
 JSON の number は整数と浮動小数点数を区別しないので、deserialize は宣言した型に従って読む。
 ユーザーは DEFS に同じ名前の定義を書いて上書きできる。
 
-serialize と deserialize は次を満たさなければならない。
+ユーザーが上書きした serialize と deserialize は、次を満たすとき、ドライバーの出力をドライバーの節が定めるとおりにする。
 任意の値 `v` について、`v` を serialize して deserialize した値は `v` と等しい。
 JSON として等しい2つの JSON を deserialize した値は等しい。
+満たさないとき、serialize と deserialize を使うドライバーの出力（例：トレースバリデーションの回答）は、モデルについての回答と異なりうる。
 ここで値の等しさは言語の構造的な等しさ（deep equal）であり、JSON の等しさはオブジェクトのキーの順序を問わない構造的な等しさである。
 
 
