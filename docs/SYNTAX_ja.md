@@ -16,7 +16,7 @@ stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl /
 stateVarDecl  = stateID ":" [lang ":"] var ";" type LF
 stateName     = DQUOTE 1*(unicode_char_except_dquote_and_backslash / "\\") DQUOTE
 
-promoteDecl   = "state" SP DQUOTE var DQUOTE SP "as" SP stateID SP "<<promote>>" [SP "{" LF "!include" SP path LF "}"] LF *promoteParamDecl
+promoteDecl   = "state" SP DQUOTE var DQUOTE SP "as" SP stateID SP "<<promote>>" [SP "{" LF ("!include" SP path LF / diagramBody) "}"] LF *promoteParamDecl
 promoteParamDecl = stateID ":" [lang ":"] var ";" type ";" type LF ; ID の引数名、ID の型、インスタンスの型
 
 channelsDecl  = "note" SP "as" SP name LF 1*(channelDecl LF) "end" SP "note" LF
@@ -69,6 +69,8 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 
 終端の辺 `s --> [*]` は ✓ の辺であり、ラベルをもたない。
 イベントとガードをもつ開始の辺（`localStartEdgeDecl`）と終端の辺（`localEndEdgeDecl`）は、局所の図のインスタンスを作る辺と消す辺である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）。
+`<<promote>>` の複合状態の本体は、局所の図のファイルを取り込む `!include` の行か、局所の図の宣言を展開して直接書いた `diagramBody` である。
+展開して書いた局所の図は、囲む図の表現をもつので、`CSDF-LANG` を宣言しない。
 アノテーションの行（`annotationLine`）の名前と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
 
 
@@ -126,7 +128,8 @@ type PromoteDecl = {
   "id": string;
   "dict": string;
   "params": {"lang": string | undefined; "id_param": string; "id_type": string; "item_type": string}[]; // 書かれた順
-  "include": string | undefined;
+  "include": string | undefined; // 本体の !include のパス。本体を展開して書いた宣言と本体のない宣言では undefined
+  "decls": Decl[] | undefined; // 展開して書いた本体の宣言。書かれた順。本体が !include の宣言と本体のない宣言では undefined
 };
 
 type ChannelsDecl = {

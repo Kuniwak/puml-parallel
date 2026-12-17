@@ -112,7 +112,7 @@ type Promote = {
   "id_param": Repr<string>; // 要素の ID を書く引数の名前
   "id_type": Repr<string>;
   "item_type": Repr<string>;
-  "model": LocalModel | undefined; // 局所の図のモデル。!include をもたない promote の状態では undefined
+  "model": LocalModel | undefined; // 局所の図のモデル。本体をもたない promote の状態では undefined
   "constrains": {"form": "RECV" | "SEND" | "CHAN"; "name": ChannelID; "arg": Repr<string>; "guard": Repr<string>}[]; // 書かれた順
 };
 
@@ -140,7 +140,7 @@ type Model = {
   "raw": CSDFText;
 };
 
-type LocalModel = { // Promotion の !include で取り込まれた局所の図のモデル
+type LocalModel = { // Promotion の局所の図（promote の状態の本体の図）のモデル
   "states": {
     [id in StateID]: State;
   };
@@ -879,15 +879,15 @@ ID の引数名・ID の型・インスタンスの型は、`<<promote>>` の複
 `<Item>` は局所の状態変数のレコードの型であり、ユーザーが DEFS で定義する。
 CSDF ツールは `<Item>` が DEFS にある前提で、辞書の要素の型を局所の状態 ID と `<Item>` の組とする。
 親の状態は辞書を `Dict(<Key>, 局所の状態 ID * <Item>)` に相当する型の状態変数として宣言する。
-本体は局所の図を指す1つの `!include` である。
-`!include` はすべての局所の図を1つの名前空間に取り込むため、状態 ID は1つの大局の図の中で一意でなければならない。
+本体は、局所の図を指す1つの `!include` か、局所の図を展開して直接書いたものである（[`SYNTAX_ja.md`](SYNTAX_ja.md) の `promoteDecl`）。
+どちらの本体も局所の図を大局の図と1つの名前空間に置くため、状態 ID は1つの大局の図の中で一意でなければならない。
 
 Promotion は入れ子にできる。
 すなわち、局所の図がさらに `<<promote>>` の複合状態をもってよい。
 
 1つの辞書を複数の状態で動かすときは、それぞれの状態に `<<promote>>` の複合状態を書く。
-`!include` をもつのはそのうち1つだけであり、ほかは本体をもたない。
-同じファイルを2度 `!include` すると、PlantUML が状態 ID の衝突した2つの箱を1つにまとめてしまうからである。
+本体をもつのはそのうち1つだけであり、ほかは本体をもたない。
+同じ局所の図を2度書くと、PlantUML が状態 ID の衝突した2つの箱を1つにまとめてしまうからである。
 
 #### 局所の図
 
