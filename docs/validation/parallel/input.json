@@ -14,20 +14,26 @@
         "idle": {
           "name": "Idle",
           "parent": null,
-          "vars": {
-            "n": [
-              "nat"
-            ]
-          }
+          "vars": [
+            {
+              "name": "n",
+              "type": [
+                "nat"
+              ]
+            }
+          ]
         },
         "done": {
           "name": "Done",
           "parent": null,
-          "vars": {
-            "n": [
-              "nat"
-            ]
-          }
+          "vars": [
+            {
+              "name": "n",
+              "type": [
+                "nat"
+              ]
+            }
+          ]
         }
       },
       "channels": {
@@ -178,17 +184,17 @@
         "c0": {
           "name": "C0",
           "parent": null,
-          "vars": {}
+          "vars": []
         },
         "c1": {
           "name": "C1",
           "parent": null,
-          "vars": {}
+          "vars": []
         },
         "c2": {
           "name": "C2",
           "parent": null,
-          "vars": {}
+          "vars": []
         }
       },
       "channels": {

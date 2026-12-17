@@ -17,10 +17,12 @@ type StateVarName = string;
 
 type DictName = string; // 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前
 
+type StateVar = {"name": StateVarName; "type": Repr<string>};
+
 type State = {
   "name": string;
   "parent": StateID | undefined; // 囲む状態。最も外側の状態では undefined
-  "vars": { [name in StateVarName]: Repr<string> };
+  "vars": StateVar[]; // 図に宣言した順。演算が作る状態では演算の関数が並べた順（例：並行合成の積の状態では、左の被演算子の状態変数が右より前）
 };
 
 type EventID = string;
@@ -177,9 +179,9 @@ DEFS の定数はどの文字列も指しうるので、表に含めない。
 
 束縛とは、文字列をもつ辺のイベントが束縛する識別子であり、`RECV` の `free_ident`、`INST` の `key_ident`、および `INST` の `event` と `TAU` の `original` が束縛する識別子である（[合成](#合成)の関数 `binders`）。
 `StartEdge` はイベントをもたないので、束縛をもたない。
-遷移元と遷移先は、文字列をもつ辺の遷移元と遷移先の状態の `vars` の名前であり、`StartEdge` と `LocalStartEdge` では遷移元は空である。
+遷移元と遷移先は、文字列をもつ辺の遷移元と遷移先の状態の `vars` の `name` であり、`StartEdge` と `LocalStartEdge` では遷移元は空である。
 状態は、辺と同じ `Model` または `LocalModel` の状態である。
-共通の `vars` は、`constrains` をもつ promote と `dict` が同じすべての promote の `parent` の状態がどれももつ `vars` の名前である。
+共通の `vars` は、`constrains` をもつ promote と `dict` が同じすべての promote の `parent` の状態が、どれも `vars` にもつ `name` である。
 constrain は辞書を動かすすべての状態で辞書の辺に掛かるからである（[合成](#合成)の関数 `dict_constrains`）。
 表現 `i` の文字列は、`free_ident`・`key_ident`・`arg` の `i` 番目の名前を指しうる。
 `SEND` の `expr` が束縛を指しうるのは、Promotion がインスタンスの送る値の式をキーの識別子で書くからである（[合成](#合成)の関数 `localize`）。

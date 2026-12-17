@@ -7,11 +7,14 @@
     "running": {
       "name": "Running",
       "parent": null,
-      "vars": {
-        "receipts": [
-          "(ReceiptId, Receipt) map"
-        ]
-      }
+      "vars": [
+        {
+          "name": "receipts",
+          "type": [
+            "(ReceiptId, Receipt) map"
+          ]
+        }
+      ]
     }
   },
   "channels": {

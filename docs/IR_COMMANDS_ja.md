@@ -74,6 +74,7 @@ csdfir は、次のときエラーを返す。
 
 csdfir は、図の各宣言を、内部表現の対応する値にする。
 `langs` は、`CSDF-LANG` を宣言した図では宣言した言語名を宣言の順に並べたものであり、宣言しない図では `-lang` の言語名だけのリストである。
+状態の `vars` は、その状態の状態変数を図に宣言した順に並べたものである。
 辺の名前は、図に書いた辺の名前（`DRAWN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
 ガード・事後条件・イベントの値は、表現ごとに図に書いた文字列のままである。
 `raw` は、csdfir が読んだ図の文字列である。
@@ -183,6 +184,7 @@ csdfirwrite は、内部表現が、`promotes` の局所の図のモデル（`Lo
 それ以外のとき、csdfirwrite は、内部表現の各値を図の対応する宣言にする。
 csdfirwrite は、`langs` が2つ以上の言語名をもつとき `CSDF-LANG` を宣言し、1つだけもつとき宣言しない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
 `parent` をもつ状態は、`parent` の状態の宣言の本体に書く。
+状態の `vars` は、並べた順に状態変数の宣言に書く。
 `promotes` の各 promote は、その状態 ID の `<<promote>>` の複合状態と、その直後の promote の引数の宣言に書く（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `promoteDecl`）。
 `model` をもつ promote の `<<promote>>` の複合状態は、本体に `model` の局所の図を展開して書き、`model` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
 `syncs` は `sync` の注記（`syncNote`）に書き、promote の `constrains` は、その `<<promote>>` の複合状態に付けた `constrain` の注記（`constrainNote`）に書く。

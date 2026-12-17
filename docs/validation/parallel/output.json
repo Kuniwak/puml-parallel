@@ -7,56 +7,74 @@
     "idle__c0": {
       "name": "(Idle, C0)",
       "parent": null,
-      "vars": {
-        "n_1": [
-          "nat"
-        ]
-      }
+      "vars": [
+        {
+          "name": "n_1",
+          "type": [
+            "nat"
+          ]
+        }
+      ]
     },
     "idle__c1": {
       "name": "(Idle, C1)",
       "parent": null,
-      "vars": {
-        "n_1": [
-          "nat"
-        ]
-      }
+      "vars": [
+        {
+          "name": "n_1",
+          "type": [
+            "nat"
+          ]
+        }
+      ]
     },
     "idle__c2": {
       "name": "(Idle, C2)",
       "parent": null,
-      "vars": {
-        "n_1": [
-          "nat"
-        ]
-      }
+      "vars": [
+        {
+          "name": "n_1",
+          "type": [
+            "nat"
+          ]
+        }
+      ]
     },
     "done__c0": {
       "name": "(Done, C0)",
       "parent": null,
-      "vars": {
-        "n_1": [
-          "nat"
-        ]
-      }
+      "vars": [
+        {
+          "name": "n_1",
+          "type": [
+            "nat"
+          ]
+        }
+      ]
     },
     "done__c1": {
       "name": "(Done, C1)",
       "parent": null,
-      "vars": {
-        "n_1": [
-          "nat"
-        ]
-      }
+      "vars": [
+        {
+          "name": "n_1",
+          "type": [
+            "nat"
+          ]
+        }
+      ]
     },
     "done__c2": {
       "name": "(Done, C2)",
       "parent": null,
-      "vars": {
-        "n_1": [
-          "nat"
-        ]
-      }
+      "vars": [
+        {
+          "name": "n_1",
+          "type": [
+            "nat"
+          ]
+        }
+      ]
     }
   },
   "channels": {

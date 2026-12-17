@@ -304,7 +304,8 @@ def event_json(e):
 
 
 def _states_json(sts):
-    return {i: {"name": s.st_name, "parent": s.st_parent, "vars": {v: [ty_isabelle(t)] for v, t in s.st_vars}} for i, s in sts}
+    return {i: {"name": s.st_name, "parent": s.st_parent, "vars": [{"name": v, "type": [ty_isabelle(t)]} for v, t in s.st_vars]}
+            for i, s in sts}
 
 
 def _edge_json(e, i):
@@ -405,11 +406,11 @@ def _scoped_event(j, pre):
 
 
 def _vars(states, i):
-    return list(states[i]["vars"]) if i in states else []
+    return [v["name"] for v in states[i]["vars"]] if i in states else []
 
 
 def _states(j):
-    return [(i, State(s["name"], s["parent"], [(v, C("TyName", t[0])) for v, t in s["vars"].items()])) for i, s in j.items()]
+    return [(i, State(s["name"], s["parent"], [(v["name"], C("TyName", v["type"][0])) for v in s["vars"]])) for i, s in j.items()]
 
 
 def _edge(j, states):

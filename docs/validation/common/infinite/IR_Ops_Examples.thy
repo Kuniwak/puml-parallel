@@ -504,6 +504,11 @@ definition meter :: model where
      m_edges := [\<lparr>e_name = dn ''m'' ''coin!3'' ''m'', e_src = ''m'', e_dst = ''m'', e_event = Chan ''coin'' (Opaque [T ''3'']),
                     e_guard = Opaque [T ''True''], e_post = Opaque [post ''m'', T '' = 3''], e_reads = Some [], e_writes = None\<rparr>]\<rparr>"
 
+(* The product state lists the tally's variables, in their order, before the meter's (the vars of INTERNAL_REPRESENTATION_ja.md#型). *)
+lemma "(case parallel [''coin''] tally meter of Ok m \<Rightarrow> [(i, map fst (st_vars s)). (i, s) \<leftarrow> m_states m] | Err e \<Rightarrow> []) =
+  [(''t__m'', [''n_1'', ''t_1'', ''m_2''])]"
+  by eval
+
 (* The synced coin writes n_1, as the tally declares, and m_2, every variable of the meter's destination;
    the reset moving alone writes n_1 and t_1, every variable of the tally's destination. *)
 lemma "hints (parallel [''coin''] tally meter) = [(Some [''n_1''], Some [''n_1'', ''m_2'']), (Some [], Some [''n_1'', ''t_1''])]"

@@ -49,7 +49,7 @@ def grouped(m):
     """m with its first state drawn in an ordinary composite state and a hint on its first edge."""
     m = copy.deepcopy(m)
     first = next(iter(m["states"]))
-    m["states"] = {"grp": {"name": "Group", "parent": None, "vars": {}}, **m["states"]}
+    m["states"] = {"grp": {"name": "Group", "parent": None, "vars": []}, **m["states"]}
     m["states"][first]["parent"] = "grp"
     m["edges"][0]["hints"] = {"reads": ["n"], "writes": []}
     return m
@@ -61,7 +61,7 @@ def twofold(m, lang):
     m["langs"] = m["langs"] + [lang]
     for b in bodies(m):
         for s in b["states"].values():
-            s["vars"] = {v: t * 2 for v, t in s["vars"].items()}
+            s["vars"] = [{"name": v["name"], "type": v["type"] * 2} for v in s["vars"]]
         for c in b["channels"].values():
             c["param_type"]["name"] = c["param_type"]["name"] * 2
         for e in edges_of(b):

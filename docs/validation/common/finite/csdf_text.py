@@ -165,7 +165,7 @@ class Writer:
         out.extend(x for j in children for x in self.state(b, j, scope, depth + 1))
         if children:
             out.append(pad + "}")
-        out.extend(x for v, t in s["vars"].items() for x in self.each(lambda k, p: pad + i + " : " + p + v + " ; " + t[k]))
+        out.extend(x for v in s["vars"] for x in self.each(lambda k, p: pad + i + " : " + p + v["name"] + " ; " + v["type"][k]))
         return out
 
     def promote(self, p, i, scope, depth):
@@ -240,7 +240,7 @@ class Reader:
                 parents.pop()
             elif line.startswith("state "):
                 name, i, promote, block = re.fullmatch(r'state "(.*)" as (\w+)( <<promote>>)?( \{)?', line).groups()
-                b["states"][i] = {"name": name, "parent": parents[-1], "vars": {}}
+                b["states"][i] = {"name": name, "parent": parents[-1], "vars": []}
                 if promote:
                     b["promotes"][i] = {"parent": parents[-1], "dict": name, "id_param": [], "id_type": [],
                                         "item_type": [], "model": self.body(scope + [i]) if block else None,
@@ -291,7 +291,10 @@ class Reader:
                         b["promotes"][i][f].append(v)
                 else:
                     v, t = fields.split(" ; ", 1)
-                    b["states"][i]["vars"].setdefault(v, []).append(t)
+                    vs = b["states"][i]["vars"]
+                    if not any(x["name"] == v for x in vs):
+                        vs.append({"name": v, "type": []})
+                    next(x for x in vs if x["name"] == v)["type"].append(t)
         if None in start_edges(b) or not start_edges(b):
             raise ReadError("a diagram without a start edge: the body of a diagram has one or more")
         return b

@@ -9,16 +9,19 @@
       "running": {
         "name": "Running",
         "parent": null,
-        "vars": {
-          "shelves": [
-            "(ShelfId, Shelf) map"
-          ]
-        }
+        "vars": [
+          {
+            "name": "shelves",
+            "type": [
+              "(ShelfId, Shelf) map"
+            ]
+          }
+        ]
       },
       "runningShelves": {
         "name": "shelves",
         "parent": "running",
-        "vars": {}
+        "vars": []
       }
     },
     "channels": {},
@@ -57,16 +60,19 @@
             "open": {
               "name": "Open",
               "parent": null,
-              "vars": {
-                "boxes": [
-                  "(BoxId, Box) map"
-                ]
-              }
+              "vars": [
+                {
+                  "name": "boxes",
+                  "type": [
+                    "(BoxId, Box) map"
+                  ]
+                }
+              ]
             },
             "openBoxes": {
               "name": "boxes",
               "parent": "open",
-              "vars": {}
+              "vars": []
             }
           },
           "channels": {},
@@ -142,11 +148,14 @@
                   "stored": {
                     "name": "Stored",
                     "parent": null,
-                    "vars": {
-                      "weight": [
-                        "nat"
-                      ]
-                    }
+                    "vars": [
+                      {
+                        "name": "weight",
+                        "type": [
+                          "nat"
+                        ]
+                      }
+                    ]
                   }
                 },
                 "channels": {

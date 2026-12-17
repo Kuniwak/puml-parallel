@@ -9,16 +9,19 @@
       "running": {
         "name": "Running",
         "parent": null,
-        "vars": {
-          "receipts": [
-            "(ReceiptId, Receipt) map"
-          ]
-        }
+        "vars": [
+          {
+            "name": "receipts",
+            "type": [
+              "(ReceiptId, Receipt) map"
+            ]
+          }
+        ]
       },
       "runningReceipts": {
         "name": "receipts",
         "parent": "running",
-        "vars": {}
+        "vars": []
       }
     },
     "channels": {},
@@ -57,20 +60,26 @@
             "pending": {
               "name": "Pending",
               "parent": null,
-              "vars": {
-                "amount": [
-                  "nat"
-                ]
-              }
+              "vars": [
+                {
+                  "name": "amount",
+                  "type": [
+                    "nat"
+                  ]
+                }
+              ]
             },
             "accepted": {
               "name": "Accepted",
               "parent": null,
-              "vars": {
-                "amount": [
-                  "nat"
-                ]
-              }
+              "vars": [
+                {
+                  "name": "amount",
+                  "type": [
+                    "nat"
+                  ]
+                }
+              ]
             }
           },
           "channels": {

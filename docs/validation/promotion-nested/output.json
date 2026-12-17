@@ -7,11 +7,14 @@
     "running": {
       "name": "Running",
       "parent": null,
-      "vars": {
-        "shelves": [
-          "(ShelfId, Shelf) map"
-        ]
-      }
+      "vars": [
+        {
+          "name": "shelves",
+          "type": [
+            "(ShelfId, Shelf) map"
+          ]
+        }
+      ]
     }
   },
   "channels": {

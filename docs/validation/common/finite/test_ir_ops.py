@@ -211,6 +211,24 @@ class DictionaryBlocksTest(unittest.TestCase):
                          ir.err("the blocks of a dictionary disagree on the item type"))
 
 
+class VarsOrderTest(unittest.TestCase):
+    """The vars of a state in the IR JSON are a list in the order the state declares them, so a writer that sorts the
+    keys of the JSON keeps it; a product state lists the left operand's vars before the right operand's."""
+
+    PRODUCT = ok(ir.parallel(["coin"], tally_py(), meter_py()))
+
+    def test_the_vars_of_a_product_state_keep_their_order_through_a_writer_that_sorts_keys(self):
+        j = json.loads(json.dumps(model_json(self.PRODUCT), sort_keys=True))
+        self.assertEqual(j["states"]["T__M"]["vars"],
+                         [{"name": "n_1", "type": ["nat"]}, {"name": "t_1", "type": ["nat"]}, {"name": "m_2", "type": ["nat"]}])
+
+    def test_reading_the_json_back_gives_the_vars_in_their_order(self):
+        self.assertEqual(load_model(model_json(self.PRODUCT)).m_states, self.PRODUCT.m_states)
+
+    def test_counterexample_an_object_of_vars_loses_the_order_to_a_writer_that_sorts_keys(self):
+        as_object = {v: [glue.ty_isabelle(t)] for v, t in dict(self.PRODUCT.m_states)["T__M"].st_vars}
+        self.assertEqual(list(json.loads(json.dumps(as_object, sort_keys=True))), ["m_2", "n_1", "t_1"])
+
 class ConstrainTest(unittest.TestCase):
     """A constrain belongs to the dictionary: written on one block, it holds on the dictionary's edges of every block."""
 
