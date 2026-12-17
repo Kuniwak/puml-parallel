@@ -93,6 +93,7 @@ type Method = "HELLO" | "EMIT" | "PARSE" | "RENDER" | "LINT";
 #### エラーレスポンス
 
 言語グルーはエラーを返すときがある。
+どのグルーメソッドも、リクエストの `protocol` に言語グルーが対応しないとき、エラーを返す。
 エラーレスポンスは次のように表現する：
 
 ```typescript
@@ -169,7 +170,15 @@ type EmitRequest = {
 
 #### 出力
 
-emit は、`lang_index` が `model` の `langs` の添字の範囲外のとき、エラーを返す。
+emit は、次のいずれかのときに限り、エラーを返す。
+
+1. リクエストの `protocol` に言語グルーが対応しない。
+2. `lang_index` が `model` の `langs` の添字の範囲外である。
+3. `model` の `langs` の `lang_index` 番目の言語を、言語グルーが扱わない。
+4. `model` の `version` のメジャーバージョンに、言語グルーが対応しない。
+5. `defs` が与えられ、そのファイルが存在しないか読めない。
+6. `model` が、その `version` の内部表現として正しくない（型と不変条件を満たさない）。
+7. 出力の書き出しが失敗する（入出力のエラー）。
 
 もし成功したら、
 
@@ -240,7 +249,7 @@ type RenderRequest = {
 
 #### 出力
 
-render がエラーを返す入力は言語処理系によって違うので、この文書は定めない。
+render は、リクエストの `protocol` に言語グルーが対応しないときに限り、エラーを返す。
 
 成功したら、
 
@@ -250,16 +259,13 @@ type Part = {"type": "PART_TEXT"; "text": string}
           | {"type": "PART_PRE_VAR"; "text": string}
           | {"type": "PART_POST_VAR"; "text": string};
 
-type RenderResult = {"ok": true; "parts": Part[]}
-                  | {"ok": false; "message": string};
+type RenderResult = {"parts": Part[]};
 
 type RenderResponse = {
   "protocol": 4;
   "results": RenderResult[]; // ists と同じ順に並べる
 };
 ```
-
-エラーレスポンスのメッセージと同様に、文字列化エラーのエラーメッセージも比較してはならない。
 
 それ以外はエラーレスポンスを返す。
 
