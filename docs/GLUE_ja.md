@@ -148,7 +148,23 @@ emit は内部表現と出力する表現の番号を受け取り、各言語で
 
 emit は、内部表現の `version`、リクエストの `model` の[同一性](INTERNAL_REPRESENTATION_ja.md#同一性)、および `lang_index` をモデルに埋め込む。
 DEFS が対称判定子をもつとき、emit は、状態と束縛したイベントに置換を施す置換子（[`DEFS_ja.md`](DEFS_ja.md#対称判定子)）を、状態変数とチャネルパラメータの型から生成する。
-emit は、内部表現の辺の `reads`・`writes` を、モデルの構成要素 `reads`・`writes`（[`MODEL_ja.md`](MODEL_ja.md#状態空間の削減のための情報)）の値として生成する。
+
+emit が生成するモデルの構成要素（[`MODEL_ja.md`](MODEL_ja.md)）は、`model` とその `lang_index` 番目の表現について次を満たす。
+以下で、辺とは `model` の `edges` と `end_edges` の要素であり、文字列とは辺や開始の辺の `Repr` の `lang_index` 番目の文字列である。
+文字列の値とは、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の名前に、事前状態の状態変数の値・束縛したイベントの値・事後状態の状態変数の値を与えた、その言語の式の値である。
+
+1. 状態の状態 ID は、`model` の `states` の状態 ID であり、状態は、その状態 ID の状態の `vars` の状態変数の値をもつ。
+2. 辺列挙子は、辺ごとに、`src`・辺の一時的な ID・`dst`（終端の辺では `None`）の組を1つもち、ほかの組をもたない。
+3. ラベル子は、辺の一時的な ID から、辺の名前（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）と、辺の `event` を次のように写したイベントの組を返す：`TAU` を `Tau`（`original` があるとき `Some` にその写像）、`TICK` を `Tick`、`EVENT` を `Sig`、`CHAN` を `literal` の文字列の値の `Lit`、`SEND` を `Send`、`RECV` を `Recv`、`INST` を `dict` と `event` の写像の `Inst`。
+4. ガード構造子は、辺の `guard` の文字列を、その言語の論理積・論理和・否定で分けた構文木を返し、それ以外の部分式を葉とする。
+5. 辺のヒント `reads`・`writes` は、辺の `reads`・`writes` である。
+6. 初期化子が返す初期状態は、状態 ID が `start_edge` の `dst` であり、`start_edge` の `post` の文字列の値が許す状態である。
+7. 送信値子は、イベントが `SEND` を含む辺について、`expr` の文字列の値を返す。
+8. 入力子とキー列挙子は、DEFS の入力子とキー列挙子（[`DEFS_ja.md`](DEFS_ja.md)）である。
+9. ガード評価子とガード解析子は、`guard` の文字列の値と、その葉の値を返す。
+10. 遷移子が返す事後状態は、状態 ID が辺の `dst` であり、`post` の文字列の値が許す状態である。
+
+条件6と条件10の「許す」は、有限モードでは事後条件の値のリストが与える状態であり、無限モードでは事後条件の述語が真を返す状態である（[`MODEL_ja.md`](MODEL_ja.md#意味論)）。
 生成する関数の名前は言語グルーが決め、ユーザーは書かない。
 
 言語グルーは emit したモデルのビルド方法（これには Lean の elaborate を含む）を知ってはならない。
