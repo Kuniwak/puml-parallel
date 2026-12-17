@@ -1,18 +1,12 @@
 {
   "operation": "parallel",
   "sync": [
-    {
-      "type": "CHAN",
-      "name": "coin"
-    },
-    {
-      "type": "EVENT",
-      "name": "vend"
-    }
+    "coin",
+    "vend"
   ],
   "operands": [
     {
-      "version": 1,
+      "version": "1.0.0",
       "langs": [
         "isabelle"
       ],
@@ -39,14 +33,24 @@
       "channels": {
         "coin": {
           "name": "coin",
-          "param_type": [
-            "nat"
-          ]
+          "param_type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       },
       "start_edge": {
         "type": "START_EDGE",
         "id": "s0",
+        "name": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "[*]",
+          "labels": [],
+          "dst": "idle"
+        },
         "dst": "idle",
         "post": [
           "n' = 0"
@@ -56,6 +60,15 @@
         {
           "type": "EDGE",
           "id": "e0",
+          "name": {
+            "type": "DRAWN",
+            "scope": [],
+            "src": "idle",
+            "labels": [
+              "coin?x"
+            ],
+            "dst": "idle"
+          },
           "src": "idle",
           "dst": "idle",
           "event": {
@@ -66,7 +79,7 @@
             ]
           },
           "guard": [
-            "0 < x \\<and> n + x \\<le> 3"
+            "(0 < x) \\<and> (n + x <= 3)"
           ],
           "post": [
             "n' = n + x"
@@ -79,6 +92,15 @@
         {
           "type": "EDGE",
           "id": "e1",
+          "name": {
+            "type": "DRAWN",
+            "scope": [],
+            "src": "idle",
+            "labels": [
+              "vend"
+            ],
+            "dst": "done"
+          },
           "src": "idle",
           "dst": "done",
           "event": {
@@ -86,10 +108,39 @@
             "name": "vend"
           },
           "guard": [
-            "2 \\<le> n"
+            "2 <= n"
           ],
           "post": [
             "n' = n - 2"
+          ],
+          "hints": {
+            "reads": null,
+            "writes": null
+          }
+        },
+        {
+          "type": "EDGE",
+          "id": "e2",
+          "name": {
+            "type": "DRAWN",
+            "scope": [],
+            "src": "idle",
+            "labels": [
+              "tau"
+            ],
+            "dst": "idle"
+          },
+          "src": "idle",
+          "dst": "idle",
+          "event": {
+            "type": "TAU",
+            "original": null
+          },
+          "guard": [
+            "n = 3"
+          ],
+          "post": [
+            "n' = 0"
           ],
           "hints": {
             "reads": null,
@@ -101,6 +152,13 @@
         {
           "type": "END_EDGE",
           "id": "t0",
+          "name": {
+            "type": "DRAWN",
+            "scope": [],
+            "src": "done",
+            "labels": [],
+            "dst": "[*]"
+          },
           "src": "done",
           "event": {
             "type": "TICK"
@@ -108,10 +166,11 @@
         }
       ],
       "promotes": {},
+      "syncs": [],
       "raw": ""
     },
     {
-      "version": 1,
+      "version": "1.0.0",
       "langs": [
         "isabelle"
       ],
@@ -125,19 +184,34 @@
           "name": "C1",
           "parent": null,
           "vars": {}
+        },
+        "c2": {
+          "name": "C2",
+          "parent": null,
+          "vars": {}
         }
       },
       "channels": {
         "coin": {
           "name": "coin",
-          "param_type": [
-            "nat"
-          ]
+          "param_type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
         }
       },
       "start_edge": {
         "type": "START_EDGE",
         "id": "s0",
+        "name": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "[*]",
+          "labels": [],
+          "dst": "c0"
+        },
         "dst": "c0",
         "post": [
           "True"
@@ -147,12 +221,21 @@
         {
           "type": "EDGE",
           "id": "e0",
+          "name": {
+            "type": "DRAWN",
+            "scope": [],
+            "src": "c0",
+            "labels": [
+              "coin!3"
+            ],
+            "dst": "c1"
+          },
           "src": "c0",
           "dst": "c1",
           "event": {
-            "type": "SEND",
+            "type": "CHAN",
             "name": "coin",
-            "expr": [
+            "literal": [
               "3"
             ]
           },
@@ -170,8 +253,17 @@
         {
           "type": "EDGE",
           "id": "e1",
+          "name": {
+            "type": "DRAWN",
+            "scope": [],
+            "src": "c1",
+            "labels": [
+              "vend"
+            ],
+            "dst": "c2"
+          },
           "src": "c1",
-          "dst": "c1",
+          "dst": "c2",
           "event": {
             "type": "EVENT",
             "name": "vend"
@@ -188,8 +280,25 @@
           }
         }
       ],
-      "end_edges": [],
+      "end_edges": [
+        {
+          "type": "END_EDGE",
+          "id": "t0",
+          "name": {
+            "type": "DRAWN",
+            "scope": [],
+            "src": "c2",
+            "labels": [],
+            "dst": "[*]"
+          },
+          "src": "c2",
+          "event": {
+            "type": "TICK"
+          }
+        }
+      ],
       "promotes": {},
+      "syncs": [],
       "raw": ""
     }
   ]

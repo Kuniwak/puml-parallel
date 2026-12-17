@@ -1,7 +1,7 @@
 {
   "operation": "promote",
   "operand": {
-    "version": 1,
+    "version": "1.0.0",
     "langs": [
       "isabelle"
     ],
@@ -25,6 +25,13 @@
     "start_edge": {
       "type": "START_EDGE",
       "id": "s0",
+      "name": {
+        "type": "DRAWN",
+        "scope": [],
+        "src": "[*]",
+        "labels": [],
+        "dst": "running"
+      },
       "dst": "running",
       "post": [
         "shelves' = Map.empty"
@@ -47,8 +54,8 @@
         ],
         "model": {
           "states": {
-            "active": {
-              "name": "Active",
+            "open": {
+              "name": "Open",
               "parent": null,
               "vars": {
                 "boxes": [
@@ -56,28 +63,32 @@
                 ]
               }
             },
-            "activeBoxes": {
+            "openBoxes": {
               "name": "boxes",
-              "parent": "active",
+              "parent": "open",
               "vars": {}
             }
           },
-          "channels": {
-            "put": {
-              "name": "put",
-              "param_type": [
-                "nat"
-              ]
-            }
-          },
+          "channels": {},
           "start_edges": [
             {
               "type": "LOCAL_START_EDGE",
-              "id": "ls1",
-              "dst": "active",
+              "id": "ls0",
+              "name": {
+                "type": "DRAWN",
+                "scope": [
+                  "runningShelves"
+                ],
+                "src": "[*]",
+                "labels": [
+                  "install"
+                ],
+                "dst": "open"
+              },
+              "dst": "open",
               "event": {
                 "type": "EVENT",
-                "name": "open_shelf"
+                "name": "install"
               },
               "guard": [
                 "True"
@@ -88,10 +99,34 @@
             }
           ],
           "edges": [],
-          "end_edges": [],
+          "end_edges": [
+            {
+              "type": "LOCAL_END_EDGE",
+              "id": "le0",
+              "name": {
+                "type": "DRAWN",
+                "scope": [
+                  "runningShelves"
+                ],
+                "src": "open",
+                "labels": [
+                  "retire"
+                ],
+                "dst": "[*]"
+              },
+              "src": "open",
+              "event": {
+                "type": "EVENT",
+                "name": "retire"
+              },
+              "guard": [
+                "boxes = Map.empty"
+              ]
+            }
+          ],
           "promotes": {
-            "activeBoxes": {
-              "parent": "active",
+            "openBoxes": {
+              "parent": "open",
               "dict": "boxes",
               "id_param": [
                 "b"
@@ -104,67 +139,96 @@
               ],
               "model": {
                 "states": {
-                  "open": {
-                    "name": "Open",
+                  "stored": {
+                    "name": "Stored",
                     "parent": null,
                     "vars": {
-                      "count": [
+                      "weight": [
                         "nat"
                       ]
                     }
                   }
                 },
-                "channels": {},
+                "channels": {
+                  "store": {
+                    "name": "store",
+                    "param_type": {
+                      "type": "NAME",
+                      "name": [
+                        "nat"
+                      ]
+                    }
+                  }
+                },
                 "start_edges": [
                   {
                     "type": "LOCAL_START_EDGE",
                     "id": "ls0",
-                    "dst": "open",
-                    "event": {
-                      "type": "EVENT",
-                      "name": "make"
+                    "name": {
+                      "type": "DRAWN",
+                      "scope": [
+                        "openBoxes"
+                      ],
+                      "src": "[*]",
+                      "labels": [
+                        "store?w"
+                      ],
+                      "dst": "stored"
                     },
-                    "guard": [
-                      "True"
-                    ],
-                    "post": [
-                      "count' = 0"
-                    ]
-                  }
-                ],
-                "edges": [
-                  {
-                    "type": "EDGE",
-                    "id": "le0",
-                    "src": "open",
-                    "dst": "open",
+                    "dst": "stored",
                     "event": {
                       "type": "RECV",
-                      "name": "put",
+                      "name": "store",
                       "free_ident": [
-                        "n"
+                        "w"
                       ]
                     },
                     "guard": [
-                      "count + n \\<le> 10"
+                      "0 < w"
                     ],
                     "post": [
-                      "count' = count + n"
-                    ],
-                    "hints": {
-                      "reads": null,
-                      "writes": null
-                    }
+                      "weight' = w"
+                    ]
                   }
                 ],
-                "end_edges": [],
-                "promotes": {}
-              }
+                "edges": [],
+                "end_edges": [
+                  {
+                    "type": "LOCAL_END_EDGE",
+                    "id": "le0",
+                    "name": {
+                      "type": "DRAWN",
+                      "scope": [
+                        "openBoxes"
+                      ],
+                      "src": "stored",
+                      "labels": [
+                        "take"
+                      ],
+                      "dst": "[*]"
+                    },
+                    "src": "stored",
+                    "event": {
+                      "type": "EVENT",
+                      "name": "take"
+                    },
+                    "guard": [
+                      "True"
+                    ]
+                  }
+                ],
+                "promotes": {},
+                "syncs": []
+              },
+              "constrains": []
             }
-          }
-        }
+          },
+          "syncs": []
+        },
+        "constrains": []
       }
     },
+    "syncs": [],
     "raw": ""
   }
 }

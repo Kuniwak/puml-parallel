@@ -1,11 +1,24 @@
 """The examples of the operations of ir.py.
 
+The isabelle examples are the inputs of ../../hide, ../../parallel, ../../promotion-single and
+../../promotion-nested. `python3 ir_examples.py` writes their input.json and output.json (the output is the
+operation of ir.py on the input) and ../infinite/IR_Ops_Generated.thy, in which the Isabelle build checks that the
+Isabelle function of each operation gives the same output. test_ir_ops.py checks that the files are current.
+
 The python examples have two representations: python (finite mode) and predicate (infinite mode, see glue.py).
 test_ir_ops.py runs them as finite-mode models against compose.py and examples.py, and checks D4 on them.
 """
+import json
+import os
 import re
 
+import ir
 from ir import C, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model
+from glue import model_json, isabelle_term
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+VALIDATION = os.path.join(HERE, "..", "..")
+THEORY = os.path.join(HERE, "..", "infinite", "IR_Ops_Generated.thy")
 
 TRUE = C("Opaque", [C("Text", "True")])
 TAU = C("Tau", C("None"))
@@ -61,6 +74,98 @@ def start(dst, post):
 
 def end(src):
     return EndEdge(dn([], src, "", "[*]"), src)
+
+
+# The isabelle examples.
+
+def coin_box():
+    v = [("n", nat())]
+    g = lambda s: ex(s, pre=["n"], prm=["x"])
+    p = lambda s: ex(s, pre=["n"], post=["n"], prm=["x"])
+    return model([("idle", State("Idle", None, v)), ("done", State("Done", None, v))], [("coin", nat())],
+                 start("idle", p("n' = 0")),
+                 [edge([], "idle", "idle", "coin?x", C("Recv", "coin", "x"), C("Conj", [g("0 < x"), g("n + x <= 3")]), p("n' = n + x")),
+                  edge([], "idle", "done", "vend", C("EvName", "vend"), g("2 <= n"), p("n' = n - 2")),
+                  edge([], "idle", "idle", "tau", TAU, g("n = 3"), p("n' = 0"))],
+                 [end("done")])
+
+
+def customer():
+    return model([("c0", State("C0")), ("c1", State("C1")), ("c2", State("C2"))], [("coin", nat())], start("c0", TRUE),
+                 [edge([], "c0", "c1", "coin!3", C("Chan", "coin", ex("3")), TRUE, TRUE),
+                  edge([], "c1", "c2", "vend", C("EvName", "vend"), TRUE, TRUE)],
+                 [end("c2")])
+
+
+def receipts():
+    sc = ["runningReceipts"]
+    p = lambda s: ex(s, pre=["amount"], post=["amount"], prm=["v"])
+    local = Local([("pending", State("Pending", None, [("amount", nat())])), ("accepted", State("Accepted", None, [("amount", nat())]))],
+                  [("arrive", nat())],
+                  [LocalStartEdge(dn(sc, "[*]", "arrive?v", "pending"), "pending", C("Recv", "arrive", "v"), p("0 < v"), p("amount' = v"))],
+                  [edge(sc, "pending", "accepted", "accept", C("EvName", "accept"), TRUE, p("amount' = amount")),
+                   edge(sc, "pending", "pending", "tau", TAU, p("100 < amount"), p("amount' = 100"))],
+                  [LocalEndEdge(dn(sc, "accepted", "remove", "[*]"), "accepted", C("EvName", "remove"), TRUE)], [], [])
+    rid = nat("ReceiptId")
+    return model([("running", State("Running", None, [("receipts", nat("(ReceiptId, Receipt) map"))])),
+                  ("runningReceipts", State("receipts", "running", []))], [],
+                 start("running", ex("receipts' = Map.empty", post=["receipts"])), [], [],
+                 [("runningReceipts", Promote("running", "receipts", "k", rid, local,
+                                              [(C("CRecv", "arrive", "q"), ex("q mod 10 = 0", prm=["q"]))], "Receipt"))])
+
+
+def shelves():
+    box_sc, shelf_sc = ["openBoxes"], ["runningShelves"]
+    box = Local([("stored", State("Stored", None, [("weight", nat())]))], [("store", nat())],
+                [LocalStartEdge(dn(box_sc, "[*]", "store?w", "stored"), "stored", C("Recv", "store", "w"),
+                                ex("0 < w", prm=["w"]), ex("weight' = w", post=["weight"], prm=["w"]))],
+                [], [LocalEndEdge(dn(box_sc, "stored", "take", "[*]"), "stored", C("EvName", "take"), TRUE)], [], [])
+    bid, sid = nat("BoxId"), nat("ShelfId")
+    shelf = Local([("open", State("Open", None, [("boxes", nat("(BoxId, Box) map"))])), ("openBoxes", State("boxes", "open", []))],
+                  [], [LocalStartEdge(dn(shelf_sc, "[*]", "install", "open"), "open", C("EvName", "install"), TRUE,
+                                      ex("boxes' = Map.empty", post=["boxes"]))],
+                  [], [LocalEndEdge(dn(shelf_sc, "open", "retire", "[*]"), "open", C("EvName", "retire"),
+                                    ex("boxes = Map.empty", pre=["boxes"]))],
+                  [("openBoxes", Promote("open", "boxes", "b", bid, box, [], "Box"))], [])
+    return model([("running", State("Running", None, [("shelves", nat("(ShelfId, Shelf) map"))])),
+                  ("runningShelves", State("shelves", "running", []))], [],
+                 start("running", ex("shelves' = Map.empty", post=["shelves"])), [], [],
+                 [("runningShelves", Promote("running", "shelves", "s", sid, shelf, [], "Shelf"))])
+
+
+# The operation of each example of ../../: (directory, operation, Isabelle call, its arguments for JSON, operands).
+def cases():
+    cb, cu = coin_box(), customer()
+    return [("hide", "hide", lambda: ir.hide(["vend"], cb), "hide [''vend''] (%s)", {"hide": ["vend"]}, [cb]),
+            ("parallel", "parallel", lambda: ir.parallel(["coin", "vend"], cb, cu), "parallel [''coin'', ''vend''] (%s) (%s)",
+             {"sync": ["coin", "vend"]}, [cb, cu]),
+            ("promotion-single", "promote", lambda: ir.promote(receipts()), "promote (%s)", {}, [receipts()]),
+            ("promotion-nested", "promote", lambda: ir.promote(shelves()), "promote (%s)", {}, [shelves()])]
+
+
+def files():
+    """The path and the text of every generated file."""
+    out, lemmas = {}, []
+    for d, op, run, call, args, operands in cases():
+        r = run()
+        assert r.tag == "Ok", (d, r)
+        inp = {"operation": op, **args}
+        if len(operands) == 1:
+            inp["operand"] = model_json(operands[0])
+        else:
+            inp["operands"] = [model_json(m) for m in operands]
+        out[os.path.join(VALIDATION, d, "input.json")] = json.dumps(inp, ensure_ascii=False, indent=2) + "\n"
+        out[os.path.join(VALIDATION, d, "output.json")] = json.dumps(model_json(r[1]), ensure_ascii=False, indent=2) + "\n"
+        lemmas.append("(* ../../%s *)\nlemma \"%s =\n  %s\"\n  by eval\n" % (
+            d, call % tuple(isabelle_term(m) for m in operands), isabelle_term(r)))
+        if d == "hide":
+            lemmas.append("(* Counterexample: the model with nothing hidden is not the output. *)\nlemma \"%s \\<noteq>\n  %s\"\n"
+                          "  by eval\n" % (call % tuple(isabelle_term(m) for m in operands), isabelle_term(ir.ok(operands[0]))))
+    out[THEORY] = ("theory IR_Ops_Generated imports IR_Ops_Spec begin\n\n"
+                   "(* Generated by ../finite/ir_examples.py: the Isabelle functions give the outputs that the functions of\n"
+                   "   ../finite/ir.py give on the examples, whose JSON is in ../../hide, ../../parallel,\n"
+                   "   ../../promotion-single and ../../promotion-nested. *)\n\n" + "\n".join(lemmas) + "\nend\n")
+    return out
 
 
 # The python examples. pred chooses the predicate representation instead of the python one.
@@ -136,3 +241,9 @@ def auditor_py(pred=False):
                  start("H", _post(pred, '[{"qs": fdict()}]', "qs' == fdict()", post=["qs"])), [], [],
                  [("Hqs", Promote("H", "qs", "j", nat("Key"), local, []))])
 
+
+if __name__ == "__main__":
+    for path, text in files().items():
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(os.path.relpath(path, HERE))

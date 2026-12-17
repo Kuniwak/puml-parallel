@@ -11,7 +11,21 @@
 | `promotion-single` | Promotion | 入荷の局所の図（`tau` を含む）を1段 Promotion する大局の図 |
 | `promotion-nested` | Promotion | 棚の局所の図がさらに箱の局所の図を Promotion する、2段の Promotion |
 
-`common/infinite/IR_Ops_Examples.thy` は、`hide`・`parallel`・`promotion-single` の入力を Isabelle で書き、[`../INTERNAL_REPRESENTATION_ja.md`](../INTERNAL_REPRESENTATION_ja.md) の演算の関数に通して、出力の辺・イベント・チャネルがこの例の出力と一致することを確かめる。
+入力の JSON は、`operation` に演算の名前を、`hide` に隠すイベントを、`sync` に同期するイベントを、`operand`・`operands` に演算を施す内部表現をもつ。
+JSON の式の文字列は、IST を `isabelle` の glue（`common/finite/glue.py`）で render したものである。
+
+`common/finite/ir.py` は、[`../INTERNAL_REPRESENTATION_ja.md`](../INTERNAL_REPRESENTATION_ja.md) の演算の関数（`common/infinite/IR_Ops_Spec.thy`）を、同じ名前と同じ場合分けで Python に書き写したものである。
+`common/finite/ir_examples.py` は、この例の入力を `ir.py` の値で書き、`ir.py` の演算の値を出力とする。
+`python3 ir_examples.py` は、この例の `input.json`・`output.json` と、`common/infinite/IR_Ops_Generated.thy` を書く。
+`IR_Ops_Generated.thy` は、Isabelle の演算の関数がこの例の入力に対して `ir.py` と同じ出力を返すことを確かめる。
+`common/finite/test_ir_ops.py` は、これらのファイルが `ir_examples.py` の書くものと一致することを確かめる。
+
+`common/infinite/IR_Ops_Examples.thy` は、Isabelle で書いた入力を演算の関数に通して、出力の辺・イベント・チャネル・事後条件を確かめる。
 同じ理論は、演算がエラーにする入力と、誤った実装がしうることの反例（同期しない辺を落とす、局所の図の sync を落とす、ヒントを誤る、生成した辺に同じ名前を付ける）も確かめる。
 並行合成について、入力の辺の名前と状態 ID がそれぞれ異なれば出力の辺の名前と状態 ID も異なることを証明する。
-JSON の出力の文字列は、IST を `isabelle` の glue で render したものである。
+
+`common/finite/test_ir_ops.py` は、Python の式をもつ内部表現を有限モードのモデル（`common/finite/model.py`）として読み、演算を2通りに確かめる。
+1つ目に、到達する遷移の集合を比べる。
+並行合成の出力は `common/finite/compose.py` がモデルの上で合成したものと、隠蔽の出力はモデルの上で隠蔽したものと、Promotion の出力は `common/finite/examples.py` の `receipts` と比べる。
+2つ目に、合成した事後条件の有限モードの表現が、無限モードの表現が許す事後状態をちょうど列挙することを、状態変数の値の有限の範囲で確かめる。
+その反例として、他方の図の状態変数の `keep` を欠く事後条件、`relabel` を欠く事後条件、キー以外のインスタンスを事前の辞書に等しくしない `put` を確かめる。

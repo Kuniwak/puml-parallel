@@ -68,6 +68,10 @@ BUILTINS = {"fdict": fdict, "product": product, "relabel": relabel, "keep": keep
 def _atomic(e):
     if e.tag in ("ChanParam", "PreVar", "PostVar", "Tuple"):
         return True
+    if e.tag == "Relabel":
+        return _atomic(e[1])
+    if e.tag in ("Conj", "Product") and len(e[1]) == 1:
+        return _atomic(e[1][0])
     if e.tag == "Opaque" and len(e[1]) == 1:
         p = e[1][0]
         return (p.tag == "Text" and " " not in p[1].strip()) or (p.tag == "Sub" and _atomic(p[1]))

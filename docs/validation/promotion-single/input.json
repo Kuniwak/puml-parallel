@@ -1,7 +1,7 @@
 {
   "operation": "promote",
   "operand": {
-    "version": 1,
+    "version": "1.0.0",
     "langs": [
       "isabelle"
     ],
@@ -25,6 +25,13 @@
     "start_edge": {
       "type": "START_EDGE",
       "id": "s0",
+      "name": {
+        "type": "DRAWN",
+        "scope": [],
+        "src": "[*]",
+        "labels": [],
+        "dst": "running"
+      },
       "dst": "running",
       "post": [
         "receipts' = Map.empty"
@@ -69,15 +76,29 @@
           "channels": {
             "arrive": {
               "name": "arrive",
-              "param_type": [
-                "nat"
-              ]
+              "param_type": {
+                "type": "NAME",
+                "name": [
+                  "nat"
+                ]
+              }
             }
           },
           "start_edges": [
             {
               "type": "LOCAL_START_EDGE",
               "id": "ls0",
+              "name": {
+                "type": "DRAWN",
+                "scope": [
+                  "runningReceipts"
+                ],
+                "src": "[*]",
+                "labels": [
+                  "arrive?v"
+                ],
+                "dst": "pending"
+              },
               "dst": "pending",
               "event": {
                 "type": "RECV",
@@ -97,7 +118,18 @@
           "edges": [
             {
               "type": "EDGE",
-              "id": "le0",
+              "id": "e0",
+              "name": {
+                "type": "DRAWN",
+                "scope": [
+                  "runningReceipts"
+                ],
+                "src": "pending",
+                "labels": [
+                  "accept"
+                ],
+                "dst": "accepted"
+              },
               "src": "pending",
               "dst": "accepted",
               "event": {
@@ -108,7 +140,7 @@
                 "True"
               ],
               "post": [
-                "True"
+                "amount' = amount"
               ],
               "hints": {
                 "reads": null,
@@ -117,7 +149,18 @@
             },
             {
               "type": "EDGE",
-              "id": "le1",
+              "id": "e1",
+              "name": {
+                "type": "DRAWN",
+                "scope": [
+                  "runningReceipts"
+                ],
+                "src": "pending",
+                "labels": [
+                  "tau"
+                ],
+                "dst": "pending"
+              },
               "src": "pending",
               "dst": "pending",
               "event": {
@@ -139,7 +182,18 @@
           "end_edges": [
             {
               "type": "LOCAL_END_EDGE",
-              "id": "le2",
+              "id": "le0",
+              "name": {
+                "type": "DRAWN",
+                "scope": [
+                  "runningReceipts"
+                ],
+                "src": "accepted",
+                "labels": [
+                  "remove"
+                ],
+                "dst": "[*]"
+              },
               "src": "accepted",
               "event": {
                 "type": "EVENT",
@@ -150,10 +204,24 @@
               ]
             }
           ],
-          "promotes": {}
-        }
+          "promotes": {},
+          "syncs": []
+        },
+        "constrains": [
+          {
+            "form": "RECV",
+            "name": "arrive",
+            "arg": [
+              "q"
+            ],
+            "guard": [
+              "q mod 10 = 0"
+            ]
+          }
+        ]
       }
     },
+    "syncs": [],
     "raw": ""
   }
 }

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": "1.0.0",
   "langs": [
     "isabelle"
   ],
@@ -15,28 +15,80 @@
     }
   },
   "channels": {
-    "open_shelf": {
-      "name": "open_shelf",
-      "param_type": [
-        "ShelfId"
-      ]
+    "install": {
+      "name": "install",
+      "param_type": {
+        "type": "NAME",
+        "name": [
+          "ShelfId"
+        ]
+      }
     },
-    "make": {
-      "name": "make",
-      "param_type": [
-        "ShelfId \\<times> BoxId"
-      ]
+    "store": {
+      "name": "store",
+      "param_type": {
+        "type": "TUPLE",
+        "fst": {
+          "type": "NAME",
+          "name": [
+            "ShelfId"
+          ]
+        },
+        "snd": {
+          "type": "TUPLE",
+          "fst": {
+            "type": "NAME",
+            "name": [
+              "BoxId"
+            ]
+          },
+          "snd": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
+        }
+      }
     },
-    "put": {
-      "name": "put",
-      "param_type": [
-        "ShelfId \\<times> (BoxId \\<times> nat)"
-      ]
+    "take": {
+      "name": "take",
+      "param_type": {
+        "type": "TUPLE",
+        "fst": {
+          "type": "NAME",
+          "name": [
+            "ShelfId"
+          ]
+        },
+        "snd": {
+          "type": "NAME",
+          "name": [
+            "BoxId"
+          ]
+        }
+      }
+    },
+    "retire": {
+      "name": "retire",
+      "param_type": {
+        "type": "NAME",
+        "name": [
+          "ShelfId"
+        ]
+      }
     }
   },
   "start_edge": {
     "type": "START_EDGE",
     "id": "s0",
+    "name": {
+      "type": "DRAWN",
+      "scope": [],
+      "src": "[*]",
+      "labels": [],
+      "dst": "running"
+    },
     "dst": "running",
     "post": [
       "shelves' = Map.empty"
@@ -46,74 +98,215 @@
     {
       "type": "EDGE",
       "id": "e0",
+      "name": {
+        "type": "LIFTED",
+        "promote": "runningShelves",
+        "local": {
+          "type": "DRAWN",
+          "scope": [
+            "runningShelves"
+          ],
+          "src": "[*]",
+          "labels": [
+            "install"
+          ],
+          "dst": "open"
+        }
+      },
       "src": "running",
       "dst": "running",
       "event": {
-        "type": "RECV",
-        "name": "open_shelf",
-        "free_ident": [
+        "type": "INST",
+        "dict": "shelves",
+        "key_ident": [
           "s"
-        ]
+        ],
+        "event": {
+          "type": "EVENT",
+          "name": "install"
+        }
       },
       "guard": [
-        "s \\<notin> dom shelves"
+        "(absent shelves s) \\<and> True"
       ],
       "post": [
-        "shelves' = shelves(s \\<mapsto> (Active, \\<lparr>boxes = Map.empty\\<rparr>))"
+        "(put shelves' shelves s ''open'' ((boxes (snd (the (shelves' s)))) = Map.empty))"
       ],
       "hints": {
-        "reads": null,
-        "writes": null
+        "reads": [
+          "shelves"
+        ],
+        "writes": [
+          "shelves"
+        ]
       }
     },
     {
       "type": "EDGE",
       "id": "e1",
+      "name": {
+        "type": "LIFTED",
+        "promote": "runningShelves",
+        "local": {
+          "type": "LIFTED",
+          "promote": "openBoxes",
+          "local": {
+            "type": "DRAWN",
+            "scope": [
+              "openBoxes"
+            ],
+            "src": "[*]",
+            "labels": [
+              "store?w"
+            ],
+            "dst": "stored"
+          }
+        }
+      },
       "src": "running",
       "dst": "running",
       "event": {
-        "type": "RECV",
-        "name": "make",
-        "free_ident": [
-          "(s, b)"
-        ]
+        "type": "INST",
+        "dict": "shelves",
+        "key_ident": [
+          "s"
+        ],
+        "event": {
+          "type": "INST",
+          "dict": "boxes",
+          "key_ident": [
+            "b"
+          ],
+          "event": {
+            "type": "RECV",
+            "name": "store",
+            "free_ident": [
+              "w"
+            ]
+          }
+        }
       },
       "guard": [
-        "At shelves s Active \\<and> b \\<notin> dom (boxes (snd (the (shelves s))))"
+        "(at shelves s ''open'') \\<and> ((absent (boxes (snd (the (shelves s)))) b) \\<and> (0 < w))"
       ],
       "post": [
-        "shelves' = shelves(s \\<mapsto> (Active, \\<lparr>boxes = (boxes (snd (the (shelves s))))(b \\<mapsto> (Open, \\<lparr>count = 0\\<rparr>))\\<rparr>))"
+        "(put shelves' shelves s ''open'' ((put (boxes (snd (the (shelves' s)))) (boxes (snd (the (shelves s)))) b ''stored'' ((weight (snd (the ((boxes (snd (the (shelves' s)))) b)))) = w))))"
       ],
       "hints": {
-        "reads": null,
-        "writes": null
+        "reads": [
+          "shelves"
+        ],
+        "writes": [
+          "shelves"
+        ]
       }
     },
     {
       "type": "EDGE",
       "id": "e2",
+      "name": {
+        "type": "LIFTED",
+        "promote": "runningShelves",
+        "local": {
+          "type": "LIFTED",
+          "promote": "openBoxes",
+          "local": {
+            "type": "DRAWN",
+            "scope": [
+              "openBoxes"
+            ],
+            "src": "stored",
+            "labels": [
+              "take"
+            ],
+            "dst": "[*]"
+          }
+        }
+      },
       "src": "running",
       "dst": "running",
       "event": {
-        "type": "RECV",
-        "name": "put",
-        "free_ident": [
-          "(s, (b, n))"
-        ]
+        "type": "INST",
+        "dict": "shelves",
+        "key_ident": [
+          "s"
+        ],
+        "event": {
+          "type": "INST",
+          "dict": "boxes",
+          "key_ident": [
+            "b"
+          ],
+          "event": {
+            "type": "EVENT",
+            "name": "take"
+          }
+        }
       },
       "guard": [
-        "At shelves s Active \\<and> At (boxes (snd (the (shelves s)))) b Open \\<and> (count (snd (the (boxes (snd (the (shelves s))) b))) + n \\<le> 10)"
+        "(at shelves s ''open'') \\<and> ((at (boxes (snd (the (shelves s)))) b ''stored'') \\<and> True)"
       ],
       "post": [
-        "shelves' = shelves(s \\<mapsto> (Active, \\<lparr>boxes = (boxes (snd (the (shelves s))))(b \\<mapsto> (Open, \\<lparr>count = count (snd (the (boxes (snd (the (shelves s))) b))) + n\\<rparr>))\\<rparr>))"
+        "(put shelves' shelves s ''open'' ((remove (boxes (snd (the (shelves' s)))) (boxes (snd (the (shelves s)))) b)))"
       ],
       "hints": {
-        "reads": null,
-        "writes": null
+        "reads": [
+          "shelves"
+        ],
+        "writes": [
+          "shelves"
+        ]
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e3",
+      "name": {
+        "type": "LIFTED",
+        "promote": "runningShelves",
+        "local": {
+          "type": "DRAWN",
+          "scope": [
+            "runningShelves"
+          ],
+          "src": "open",
+          "labels": [
+            "retire"
+          ],
+          "dst": "[*]"
+        }
+      },
+      "src": "running",
+      "dst": "running",
+      "event": {
+        "type": "INST",
+        "dict": "shelves",
+        "key_ident": [
+          "s"
+        ],
+        "event": {
+          "type": "EVENT",
+          "name": "retire"
+        }
+      },
+      "guard": [
+        "(at shelves s ''open'') \\<and> ((boxes (snd (the (shelves s)))) = Map.empty)"
+      ],
+      "post": [
+        "(remove shelves' shelves s)"
+      ],
+      "hints": {
+        "reads": [
+          "shelves"
+        ],
+        "writes": [
+          "shelves"
+        ]
       }
     }
   ],
   "end_edges": [],
   "promotes": {},
+  "syncs": [],
   "raw": ""
 }

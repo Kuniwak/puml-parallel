@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": "1.0.0",
   "langs": [
     "isabelle"
   ],
@@ -15,6 +15,15 @@
     },
     "idle__c1": {
       "name": "(Idle, C1)",
+      "parent": null,
+      "vars": {
+        "n_1": [
+          "nat"
+        ]
+      }
+    },
+    "idle__c2": {
+      "name": "(Idle, C2)",
       "parent": null,
       "vars": {
         "n_1": [
@@ -39,42 +48,92 @@
           "nat"
         ]
       }
+    },
+    "done__c2": {
+      "name": "(Done, C2)",
+      "parent": null,
+      "vars": {
+        "n_1": [
+          "nat"
+        ]
+      }
     }
   },
   "channels": {
     "coin": {
       "name": "coin",
-      "param_type": [
-        "nat"
-      ]
+      "param_type": {
+        "type": "NAME",
+        "name": [
+          "nat"
+        ]
+      }
     }
   },
   "start_edge": {
     "type": "START_EDGE",
     "id": "s0",
+    "name": {
+      "type": "SYNCED",
+      "left": {
+        "type": "DRAWN",
+        "scope": [],
+        "src": "[*]",
+        "labels": [],
+        "dst": "idle"
+      },
+      "right": {
+        "type": "DRAWN",
+        "scope": [],
+        "src": "[*]",
+        "labels": [],
+        "dst": "c0"
+      }
+    },
     "dst": "idle__c0",
     "post": [
-      "(n_1' = 0) \\<and> (True)"
+      "(n_1' = 0) \\<and> True"
     ]
   },
   "edges": [
     {
       "type": "EDGE",
       "id": "e0",
+      "name": {
+        "type": "SYNCED",
+        "left": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "coin?x"
+          ],
+          "dst": "idle"
+        },
+        "right": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "c0",
+          "labels": [
+            "coin!3"
+          ],
+          "dst": "c1"
+        }
+      },
       "src": "idle__c0",
       "dst": "idle__c1",
       "event": {
-        "type": "SEND",
+        "type": "CHAN",
         "name": "coin",
-        "expr": [
+        "literal": [
           "3"
         ]
       },
       "guard": [
-        "(0 < 3 \\<and> n_1 + 3 \\<le> 3) \\<and> (True)"
+        "((0 < 3) \\<and> (n_1 + 3 <= 3)) \\<and> True"
       ],
       "post": [
-        "(n_1' = n_1 + 3) \\<and> (True)"
+        "(n_1' = n_1 + 3) \\<and> True"
       ],
       "hints": {
         "reads": null,
@@ -84,17 +143,137 @@
     {
       "type": "EDGE",
       "id": "e1",
+      "name": {
+        "type": "SYNCED",
+        "left": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "vend"
+          ],
+          "dst": "done"
+        },
+        "right": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "c1",
+          "labels": [
+            "vend"
+          ],
+          "dst": "c2"
+        }
+      },
       "src": "idle__c1",
-      "dst": "done__c1",
+      "dst": "done__c2",
       "event": {
         "type": "EVENT",
         "name": "vend"
       },
       "guard": [
-        "(2 \\<le> n_1) \\<and> (True)"
+        "(2 <= n_1) \\<and> True"
       ],
       "post": [
-        "(n_1' = n_1 - 2) \\<and> (True)"
+        "(n_1' = n_1 - 2) \\<and> True"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e2",
+      "name": {
+        "type": "ON_RIGHT",
+        "left": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "tau"
+          ],
+          "dst": "idle"
+        },
+        "right_state": "c0"
+      },
+      "src": "idle__c0",
+      "dst": "idle__c0",
+      "event": {
+        "type": "TAU",
+        "original": null
+      },
+      "guard": [
+        "n_1 = 3"
+      ],
+      "post": [
+        "(n_1' = 0)"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e3",
+      "name": {
+        "type": "ON_RIGHT",
+        "left": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "tau"
+          ],
+          "dst": "idle"
+        },
+        "right_state": "c1"
+      },
+      "src": "idle__c1",
+      "dst": "idle__c1",
+      "event": {
+        "type": "TAU",
+        "original": null
+      },
+      "guard": [
+        "n_1 = 3"
+      ],
+      "post": [
+        "(n_1' = 0)"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": null
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e4",
+      "name": {
+        "type": "ON_RIGHT",
+        "left": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "tau"
+          ],
+          "dst": "idle"
+        },
+        "right_state": "c2"
+      },
+      "src": "idle__c2",
+      "dst": "idle__c2",
+      "event": {
+        "type": "TAU",
+        "original": null
+      },
+      "guard": [
+        "n_1 = 3"
+      ],
+      "post": [
+        "(n_1' = 0)"
       ],
       "hints": {
         "reads": null,
@@ -102,7 +281,34 @@
       }
     }
   ],
-  "end_edges": [],
+  "end_edges": [
+    {
+      "type": "END_EDGE",
+      "id": "t0",
+      "name": {
+        "type": "SYNCED",
+        "left": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "done",
+          "labels": [],
+          "dst": "[*]"
+        },
+        "right": {
+          "type": "DRAWN",
+          "scope": [],
+          "src": "c2",
+          "labels": [],
+          "dst": "[*]"
+        }
+      },
+      "src": "done__c2",
+      "event": {
+        "type": "TICK"
+      }
+    }
+  ],
   "promotes": {},
+  "syncs": [],
   "raw": ""
 }

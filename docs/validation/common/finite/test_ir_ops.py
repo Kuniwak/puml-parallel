@@ -8,7 +8,7 @@ import examples
 from ir import C
 from compose import compose
 from glue import interpret, lts, evaluate, binding, fdict
-from ir_examples import (coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py)
+from ir_examples import (files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py)
 from model import Model, Hidden, bind
 
 INPUTS = {"coin": [1, 2, 3], "arrive": [10, 20]}
@@ -91,6 +91,13 @@ def d4_mismatches(fin, prd, universe):
                     if listed(lambda: fm.trans(i, s, b)) != admitted(pe.e_post, env, pe.e_dst):
                         bad.append((i, s, b))
     return bad
+
+
+class GeneratedFilesTest(unittest.TestCase):
+    def test_the_json_and_the_isabelle_check_are_what_ir_examples_writes(self):
+        for path, text in files().items():
+            with self.subTest(path=path), open(path, encoding="utf-8") as f:
+                self.assertEqual(f.read(), text, "run python3 ir_examples.py")
 
 
 class CrossCheckTest(unittest.TestCase):

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": "1.0.0",
   "langs": [
     "isabelle"
   ],
@@ -17,32 +17,51 @@
   "channels": {
     "arrive": {
       "name": "arrive",
-      "param_type": [
-        "ReceiptId \\<times> nat"
-      ]
+      "param_type": {
+        "type": "TUPLE",
+        "fst": {
+          "type": "NAME",
+          "name": [
+            "ReceiptId"
+          ]
+        },
+        "snd": {
+          "type": "NAME",
+          "name": [
+            "nat"
+          ]
+        }
+      }
     },
     "accept": {
       "name": "accept",
-      "param_type": [
-        "ReceiptId"
-      ]
+      "param_type": {
+        "type": "NAME",
+        "name": [
+          "ReceiptId"
+        ]
+      }
     },
     "remove": {
       "name": "remove",
-      "param_type": [
-        "ReceiptId"
-      ]
-    },
-    "tau": {
-      "name": "tau",
-      "param_type": [
-        "ReceiptId"
-      ]
+      "param_type": {
+        "type": "NAME",
+        "name": [
+          "ReceiptId"
+        ]
+      }
     }
   },
   "start_edge": {
     "type": "START_EDGE",
     "id": "s0",
+    "name": {
+      "type": "DRAWN",
+      "scope": [],
+      "src": "[*]",
+      "labels": [],
+      "dst": "running"
+    },
     "dst": "running",
     "post": [
       "receipts' = Map.empty"
@@ -52,100 +71,194 @@
     {
       "type": "EDGE",
       "id": "e0",
+      "name": {
+        "type": "LIFTED",
+        "promote": "runningReceipts",
+        "local": {
+          "type": "DRAWN",
+          "scope": [
+            "runningReceipts"
+          ],
+          "src": "[*]",
+          "labels": [
+            "arrive?v"
+          ],
+          "dst": "pending"
+        }
+      },
       "src": "running",
       "dst": "running",
       "event": {
-        "type": "RECV",
-        "name": "arrive",
-        "free_ident": [
-          "(k, v)"
-        ]
+        "type": "INST",
+        "dict": "receipts",
+        "key_ident": [
+          "k"
+        ],
+        "event": {
+          "type": "RECV",
+          "name": "arrive",
+          "free_ident": [
+            "v"
+          ]
+        }
       },
       "guard": [
-        "k \\<notin> dom receipts \\<and> (0 < v)"
+        "(absent receipts k) \\<and> (0 < v) \\<and> (v mod 10 = 0)"
       ],
       "post": [
-        "receipts' = receipts(k \\<mapsto> (Pending, \\<lparr>amount = v\\<rparr>))"
+        "(put receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = v))"
       ],
       "hints": {
         "reads": null,
-        "writes": null
+        "writes": [
+          "receipts"
+        ]
       }
     },
     {
       "type": "EDGE",
       "id": "e1",
+      "name": {
+        "type": "LIFTED",
+        "promote": "runningReceipts",
+        "local": {
+          "type": "DRAWN",
+          "scope": [
+            "runningReceipts"
+          ],
+          "src": "pending",
+          "labels": [
+            "accept"
+          ],
+          "dst": "accepted"
+        }
+      },
       "src": "running",
       "dst": "running",
       "event": {
-        "type": "RECV",
-        "name": "accept",
-        "free_ident": [
+        "type": "INST",
+        "dict": "receipts",
+        "key_ident": [
           "k"
-        ]
+        ],
+        "event": {
+          "type": "EVENT",
+          "name": "accept"
+        }
       },
       "guard": [
-        "At receipts k Pending"
+        "(at receipts k ''pending'') \\<and> True"
       ],
       "post": [
-        "receipts' = receipts(k \\<mapsto> (Accepted, snd (the (receipts k))))"
+        "(put receipts' receipts k ''accepted'' ((amount (snd (the (receipts' k)))) = (amount (snd (the (receipts k))))))"
       ],
       "hints": {
-        "reads": null,
-        "writes": null
+        "reads": [
+          "receipts"
+        ],
+        "writes": [
+          "receipts"
+        ]
       }
     },
     {
       "type": "EDGE",
       "id": "e2",
+      "name": {
+        "type": "LIFTED",
+        "promote": "runningReceipts",
+        "local": {
+          "type": "DRAWN",
+          "scope": [
+            "runningReceipts"
+          ],
+          "src": "pending",
+          "labels": [
+            "tau"
+          ],
+          "dst": "pending"
+        }
+      },
       "src": "running",
       "dst": "running",
       "event": {
         "type": "TAU",
         "original": {
-          "type": "RECV",
-          "name": "tau",
-          "free_ident": [
+          "type": "INST",
+          "dict": "receipts",
+          "key_ident": [
             "k"
-          ]
+          ],
+          "event": {
+            "type": "TAU",
+            "original": null
+          }
         }
       },
       "guard": [
-        "At receipts k Pending \\<and> (100 < amount (snd (the (receipts k))))"
+        "(at receipts k ''pending'') \\<and> (100 < (amount (snd (the (receipts k)))))"
       ],
       "post": [
-        "receipts' = receipts(k \\<mapsto> (Pending, \\<lparr>amount = 100\\<rparr>))"
+        "(put receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = 100))"
       ],
       "hints": {
-        "reads": null,
-        "writes": null
+        "reads": [
+          "receipts"
+        ],
+        "writes": [
+          "receipts"
+        ]
       }
     },
     {
       "type": "EDGE",
       "id": "e3",
+      "name": {
+        "type": "LIFTED",
+        "promote": "runningReceipts",
+        "local": {
+          "type": "DRAWN",
+          "scope": [
+            "runningReceipts"
+          ],
+          "src": "accepted",
+          "labels": [
+            "remove"
+          ],
+          "dst": "[*]"
+        }
+      },
       "src": "running",
       "dst": "running",
       "event": {
-        "type": "RECV",
-        "name": "remove",
-        "free_ident": [
+        "type": "INST",
+        "dict": "receipts",
+        "key_ident": [
           "k"
-        ]
+        ],
+        "event": {
+          "type": "EVENT",
+          "name": "remove"
+        }
       },
       "guard": [
-        "At receipts k Accepted"
+        "(at receipts k ''accepted'') \\<and> True"
       ],
       "post": [
-        "receipts' = receipts(k := None)"
+        "(remove receipts' receipts k)"
       ],
       "hints": {
-        "reads": null,
-        "writes": null
+        "reads": [
+          "receipts"
+        ],
+        "writes": [
+          "receipts"
+        ]
       }
     }
   ],
   "end_edges": [],
   "promotes": {},
+  "syncs": [],
   "raw": ""
 }
