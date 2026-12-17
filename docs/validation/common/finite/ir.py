@@ -640,6 +640,8 @@ def promote_core(sts, chs, ps, syncs):
         return err("a dictionary needs exactly one local diagram")
     if any(p.p_id_type != dict_key_ty(ps, p.p_dict) for i, p in ps):
         return err("the blocks of a dictionary disagree on the key type")
+    if any(q.p_dict == p.p_dict and q.p_item_type != p.p_item_type for i, p in ps for j, q in ps):
+        return err("the blocks of a dictionary disagree on the item type")
     if any(C("Tick") in local_events(dict_model(ps, d)) for d in dicts):
         return err("a local diagram has no tick")
     e = sync_error(ps, syncs)

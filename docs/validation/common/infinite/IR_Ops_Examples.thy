@@ -610,6 +610,11 @@ lemma "promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', P
        = Err ''the blocks of a dictionary disagree on the key type''"
   by eval
 
+(* Counterexample: the blocks of one dictionary that disagree on the item type are an error, as for the key type. *)
+lemma "promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''OtherItem'') None [])]\<rparr>)
+       = Err ''the blocks of a dictionary disagree on the item type''"
+  by eval
+
 (* Counterexample: the IDs that joined the dictionary and the local edge's ID gave the two lifted copies of a local
    edge one ID. Their names differ by the promote state. *)
 lemma "(case promote rc3 of Ok m \<Rightarrow> map e_name (m_edges m) | Err e \<Rightarrow> []) =

@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import load  # noqa: F401  (the import path)
 import ir
+import ir_examples
 import examples
 from ir import C
 from compose import compose
@@ -112,6 +113,24 @@ class GeneratedFilesTest(unittest.TestCase):
                 self.assertEqual(models, operands)
                 with open(os.path.join(VALIDATION, d, "output.json"), encoding="utf-8") as f:
                     self.assertEqual(model_json(ok(ops[j["operation"]](j, models))), json.load(f))
+
+
+class DictionaryBlocksTest(unittest.TestCase):
+    """The blocks of one dictionary, moved in two states, agree on its key type and on its item type."""
+
+    def receipts_in_two_states(self, item):
+        m = ir_examples.receipts()
+        paused = [("paused", ir.State("Paused", None, [("receipts", C("TyName", "(ReceiptId, Receipt) map"))])),
+                  ("pausedReceipts", ir.State("receipts", "paused", []))]
+        block = ("pausedReceipts", ir.Promote("paused", "receipts", "k", C("TyName", "ReceiptId"), C("TyName", item)))
+        return replace(m, m_states=m.m_states + paused, m_promotes=m.m_promotes + [block])
+
+    def test_blocks_that_agree_on_the_item_type_promote(self):
+        self.assertEqual(ir.promote(self.receipts_in_two_states("Receipt")).tag, "Ok")
+
+    def test_counterexample_blocks_that_disagree_on_the_item_type_are_an_error(self):
+        self.assertEqual(ir.promote(self.receipts_in_two_states("OtherItem")),
+                         ir.err("the blocks of a dictionary disagree on the item type"))
 
 
 class CrossCheckTest(unittest.TestCase):

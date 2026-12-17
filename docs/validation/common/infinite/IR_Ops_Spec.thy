@@ -414,6 +414,8 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
          synced_by = (\<lambda>d c. \<exists>(c', args) \<in> set syncs. c' = c \<and> d \<in> fst ` set args) in
      if list_ex (\<lambda>d. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
      else if list_ex (\<lambda>(i, p). p_id_type p \<noteq> dict_key_ty ps (p_dict p)) ps then Err ''the blocks of a dictionary disagree on the key type''
+     else if list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_item_type q \<noteq> p_item_type p) ps) ps
+       then Err ''the blocks of a dictionary disagree on the item type''
      else if list_ex (\<lambda>d. case dict_model ps d of Some L \<Rightarrow> Tick \<in> set (local_events L) | None \<Rightarrow> False) dicts
        then Err ''a local diagram has no tick''
      else (case sync_error ps syncs of Some e \<Rightarrow> Err e | None \<Rightarrow>
