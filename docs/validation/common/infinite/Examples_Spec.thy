@@ -240,6 +240,11 @@ lemma "bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) (Inst ''rs'' (Sen
          [BInst 1 (BVal ''accept'' 10), BInst 2 (BVal ''accept'' 20)]"
   by (simp add: rs_keys_def)
 
+(* 反例：送信を (キー, 値) の受信として入力子で標本化すると、入力子にない値を束縛しない。
+   入力子が空なら、局所の送信のどの値も束縛しない。 *)
+lemma "bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) (Recv ''accept'') = []"
+  by simp
+
 (* 反例：キー列挙子にないキーは、有限モードでは束縛せず、無限モードでは束縛する。 *)
 lemma "BInst 3 (BVal ''accept'' 30) \<notin> set (bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) (Inst ''rs'' (Send ''accept'')))"
       "binds (\<lambda>ks. 10 * hd ks) (Inst ''rs'' (Send ''accept'')) (BInst (3 :: nat) (BVal ''accept'' 30))"
