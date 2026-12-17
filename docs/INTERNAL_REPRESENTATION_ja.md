@@ -31,7 +31,7 @@ type ChannelID = string;
 
 type Ty = {"type": "NAME"; "name": Repr<string>} // 言語の型の名前
         | {"type": "TUPLE"; "fst": Ty; "snd": Ty} // 組み込み型 tuple
-        | {"type": "DICT"; "key": Ty; "value": Ty}; // 組み込み型 dict
+        | {"type": "DICT"; "key": Ty; "value": Ty}; // 組み込み型 dict。key は言語グルーのキーの型（GLUE_ja.md）
 
 type Channel = {
   "name": ChannelID;
@@ -991,6 +991,7 @@ runningReceipts : receipt_id ; ReceiptId ; Receipt
 Promotion は `<<promote>>` のステレオタイプをもつ複合状態として、親の状態の中に書く。
 タイトルはインスタンスを保持する状態変数（辞書）の名前である。
 ID の引数名・ID の型・インスタンスの型は、`<<promote>>` の複合状態の説明の行に書く（`<別名> : <ID> ; <Key> ; <Item>`。2つ以上の表現を宣言した図では `<別名> : <表現の名前>: <ID> ; <Key> ; <Item>`）。
+`<Key>` は、言語グルーのキーの型である（[`GLUE_ja.md`](GLUE_ja.md#辞書のキーの型)）。
 `<Item>` は局所の状態変数のレコードの型であり、ユーザーが DEFS で定義する。
 CSDF ツールは `<Item>` が DEFS にある前提で、辞書の要素の型を局所の状態 ID と `<Item>` の組とする。
 親の状態は辞書を `Dict(<Key>, 局所の状態 ID * <Item>)` に相当する型の状態変数として宣言する。
