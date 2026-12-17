@@ -143,7 +143,7 @@ lemma "parallel [] cb ev_coin = Err ''an event and a channel share a name''"
       "parallel [] cb cu \<noteq> Err ''an event and a channel share a name''"
   by eval+
 
-(* A hidden or a synced name that no operand has as an event without a value or as a channel is an error. The kinds
+(* A hidden or a synced name that no operand has as an event without a value or as a channel gives Err. The kinds
    that the composition tree writes do not reach the functions, which take names only. *)
 lemma "hide [''ping''] cb = Err ''a hidden name is neither an event nor a channel''"
       "parallels [''ping''] cb [cu] = Err ''a synced name is neither an event nor a channel''"
@@ -174,7 +174,7 @@ lemma "(case parallel [] (cu\<lparr>m_states := [(''a__b'', \<lparr>st_name = ''
   [''a_u_ub__c'', ''a_u_ub__b_u_uc'', ''a__c'', ''a__b_u_uc'']"
   by eval
 
-(* Counterexample: a channel whose type differs between the operands is an error. *)
+(* Counterexample: a channel whose type differs between the operands gives Err. *)
 lemma "parallel [''coin''] cb (cu\<lparr>m_channels := [(''coin'', TyName ''int'')]\<rparr>) = Err ''channel type mismatch''"
   by eval
 
@@ -332,7 +332,7 @@ lemma "(case promote (rc2s [(c, [(''receipts'', ''v''), (''shelves'', ''j'')]). 
           Conj [Absent (PreVar ''shelves'' None) (cp ''j''), Opaque [T ''0 < '', gprm ''v_1'']]])]"
   by eval
 
-(* Counterexamples: an event that binds one identifier twice is an error, whether a sync names one identifier for two
+(* Counterexamples: an event that binds one identifier twice gives Err, whether a sync names one identifier for two
    dictionaries or a promote names its key as a local receive does. *)
 lemma "promote (rc2s [(c, [(''receipts'', ''k''), (''shelves'', ''k'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
        = Err ''an event binds one identifier twice''"
@@ -413,7 +413,7 @@ definition zones :: model where
 lemma "promote zones \<noteq> Err ''dictionaries of the same name disagree on the key type''"
   by eval
 
-(* Counterexample: the same with the key type ZoneReceiptId in the zones is an error. *)
+(* Counterexample: the same with the key type ZoneReceiptId in the zones gives Err. *)
 lemma "promote (zones\<lparr>m_promotes := m_promotes outer @ [(''runningZones'', Promote ''running'' ''zones'' ''z'' (TyName ''ZoneId'') (TyName ''Zone'')
        (Some (Local [(''zone'', \<lparr>st_name = ''Zone'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
                      (''zoneR'', \<lparr>st_name = ''receipts'', st_parent = Some ''zone'', st_vars = []\<rparr>)]
@@ -467,7 +467,7 @@ lemma "(case promote (rc_with [report] [(CLit ''report'' (Opaque [T ''7'']), Opa
          Implies (Equal (Opaque [Sub amount_k]) (Opaque [T ''7''])) (Opaque [T ''cond''])]]"
   by eval
 
-(* Counterexamples: a constrain in the wrong direction, or on an event without a value, matches no edge and is an error. *)
+(* Counterexamples: a constrain in the wrong direction, or on an event without a value, matches no edge and gives Err. *)
 lemma "promote (rc_with [] [(CSend ''arrive'' ''q'', Opaque [prm ''q''])]) = Err ''a constrain matches no edge''"
       "promote (rc_with [] [(CLit ''accept'' (Opaque [T ''7'']), Opaque [T ''cond''])]) = Err ''a constrain matches no edge''"
   by eval+
@@ -482,7 +482,7 @@ lemma "(case promote (rc_with [] [(CTau, Opaque [T ''cond''])])
   [Conj [AtLocal (PreVar ''receipts'' None) rk ''pending'', Opaque [T ''100 < '', Sub amount_k], Opaque [T ''cond'']]]"
   by eval
 
-(* Counterexample: constrain e matches by the form of the event, so it matches no receive on e and is an error. *)
+(* Counterexample: constrain e matches by the form of the event, so it matches no receive on e and gives Err. *)
 lemma "promote (rc_with [] [(CEvent ''arrive'', Opaque [T ''cond''])]) = Err ''a constrain matches no edge''"
   by eval
 

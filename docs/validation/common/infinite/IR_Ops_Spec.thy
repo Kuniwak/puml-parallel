@@ -176,7 +176,7 @@ definition rn_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> v
 
 (* 辺が書く状態変数：writes の宣言、宣言がなければ遷移先の状態のすべての状態変数（MODEL_ja.md の model_hints）。
    並行合成は、生成した辺の writes をこれで導く。宣言のない writes をそのまま写すと、reads が比べる状態変数に、
-   keep が事前の値に保つ他方の図の状態変数が加わり、宣言が誤りになるからである。 *)
+   keep が事前の値に保つ他方の図の状態変数が加わり、宣言が model_hints を満たさなくなるからである。 *)
 definition writes_of :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> var_name list" where
   "writes_of sts e = (case e_writes e of Some ws \<Rightarrow> ws | None \<Rightarrow> state_vars sts (e_dst e))"
 
@@ -216,7 +216,7 @@ definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id 
 definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
   "synced S e \<longleftrightarrow> (case ev_name (e_event e) of Some n \<Rightarrow> n \<in> set S | None \<Rightarrow> False)"
 
-(* 同じ名前のチャネルの型は同じでなければならない。 *)
+(* 同じ名前のチャネルの型が等しいとき真：並行合成と Promotion は、偽のとき Err を返す。 *)
 definition channels_agree :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> bool" where
   "channels_agree cs ds \<longleftrightarrow> (\<forall>(c, t) \<in> set cs. \<forall>(d, u) \<in> set ds. c = d \<longrightarrow> t = u)"
 
@@ -276,7 +276,7 @@ definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \
        m_syncs = m_syncs L @ m_syncs R\<rparr>)"
 
 (* 1つ以上の図の並行合成：同じ同期集合で左から順に畳み込む。
-   同期集合のどの名前も、どれかの図の known_names になければならない。畳み込む途中の2つの図が名前をもたなくてもよい。 *)
+   parallels は、同期集合のどれかの名前が、どの図の known_names にもないとき、Err を返す。畳み込む途中の2つの図が名前をもたなくてもよい。 *)
 fun parallel_fold :: "chan_name list \<Rightarrow> model \<Rightarrow> model list \<Rightarrow> model result" where
   "parallel_fold S m [] = Ok m"
 | "parallel_fold S m (r # rs) = (case parallel S m r of Ok m' \<Rightarrow> parallel_fold S m' rs | Err e \<Rightarrow> Err e)"
@@ -448,7 +448,7 @@ definition sync_channel :: "(state_id \<times> promote) list \<Rightarrow> sync 
          v = (case args of (d, q) # _ \<Rightarrow> (case dict_model ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None) | [] \<Rightarrow> None) in
      (c, case v of Some t \<Rightarrow> foldr TyTuple ks t | None \<Rightarrow> foldr TyTuple (butlast ks) (last ks)))"
 
-(* sync の誤り：sync が組み合わせる辺がないか、組み合わせた辺が意味をもたない。 *)
+(* sync が組み合わせる辺がないか、組み合わせた辺が意味をもたないときの理由。promote_core はそれを Err で返す。 *)
 definition sync_error :: "(state_id \<times> promote) list \<Rightarrow> sync list \<Rightarrow> string option" where
   "sync_error ps syncs = (
      let dicts = remdups (map (p_dict \<circ> snd) ps);
@@ -510,7 +510,7 @@ proof -
 qed
 
 (* 入れ子の Promotion：内側の局所の図から順に持ち上げ、promote と sync をもたない局所の図にする。
-   内側の Promotion の誤りは、最初のものを返す。 *)
+   内側の Promotion が Err を返すとき、最初の Err を返す。 *)
 function (sequential) flatten :: "local_model \<Rightarrow> local_model result" where
   "flatten (Local sts chs ss es ts ps sy) = (
      let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
