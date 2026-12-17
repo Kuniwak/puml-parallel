@@ -86,6 +86,7 @@ definition pair_state :: "state \<Rightarrow> state \<Rightarrow> state" where
   "pair_state a b = \<lparr>st_name = ''('' @ st_name a @ '', '' @ st_name b @ '')'', st_parent = None,
      st_vars = map (\<lambda>(v, t). (v @ ''_1'', t)) (st_vars a) @ map (\<lambda>(v, t). (v @ ''_2'', t)) (st_vars b)\<rparr>"
 
+(* 2つのヒントの和。どちらかが宣言をもたなければ、和も宣言をもたない。 *)
 definition hints_join :: "'a list option \<Rightarrow> 'a list option \<Rightarrow> 'a list option" where
   "hints_join a b = (case (a, b) of (Some x, Some y) \<Rightarrow> Some (x @ y) | _ \<Rightarrow> None)"
 
@@ -202,9 +203,12 @@ record gen_edge =
   g_dicts :: "var_name list"     (* 書き換える辞書 *)
   g_edge :: edge
 
-(* 局所の図の辺の1本を、辞書の辺に持ち上げる。pre と post は、キーを受けて局所の状態についての条件を返す。 *)
-definition lift_one :: "promote \<Rightarrow> edge_id \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> gen_edge" where
-  "lift_one p i ev g pst pre post = (case lift_event (p_id_param p) ev of (ev', q, key, extra, f) \<Rightarrow>
+(* 局所の図の辺の1本を、辞書の辺に持ち上げる。pre と post は、キーを受けて局所の状態についての条件を返す。
+   keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
+   ヒント：持ち上げた辺のガードと事後条件は辞書 d だけを読み、辞書 d は keeps のときに限り変わらない。
+   constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
+definition lift_one :: "promote \<Rightarrow> edge_id \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
+  "lift_one p i ev g pst pre post keeps = (case lift_event (p_id_param p) ev of (ev', q, key, extra, f) \<Rightarrow>
      let d = p_dict p; loc = (\<lambda>x. localize d key (f x));
          cs = [subst q' (ChanParam q q) c. (form, c) \<leftarrow> p_constrains p,
                  q' \<leftarrow> (case constrain_matches form ev of Some q' \<Rightarrow> [q'] | None \<Rightarrow> [])] in
@@ -212,16 +216,17 @@ definition lift_one :: "promote \<Rightarrow> edge_id \<Rightarrow> event \<Righ
       g_edge = \<lparr>e_id = pair_id d i, e_src = p_parent p, e_dst = p_parent p, e_event = ev',
         e_guard = conj ([pre key, loc g] @ map loc extra @ cs),
         e_post = conj [post key, loc pst, Others (PostVar d d) (PreVar d d) key],
-        e_reads = None, e_writes = None\<rparr>\<rparr>)"
+        e_reads = (if cs = [] then Some [d] else None), e_writes = Some (if keeps then [] else [d])\<rparr>\<rparr>)"
 
 definition lift_local :: "promote \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
   "lift_local p L = (let d = p_dict p in
      [lift_one p (ls_id s) (ls_event s) (ls_guard s) (ls_post s)
-        (\<lambda>k. Absent (PreVar d d) k) (\<lambda>k. At (PostVar d d) k (ls_dst s)). s \<leftarrow> l_starts L]
+        (\<lambda>k. Absent (PreVar d d) k) (\<lambda>k. At (PostVar d d) k (ls_dst s)) False. s \<leftarrow> l_starts L]
    @ [lift_one p (e_id e) (e_event e) (e_guard e) (e_post e)
-        (\<lambda>k. At (PreVar d d) k (e_src e)) (\<lambda>k. At (PostVar d d) k (e_dst e)). e \<leftarrow> l_edges L]
+        (\<lambda>k. At (PreVar d d) k (e_src e)) (\<lambda>k. At (PostVar d d) k (e_dst e))
+        (e_src e = e_dst e \<and> e_writes e = Some []). e \<leftarrow> l_edges L]
    @ [lift_one p (le_id e) (le_event e) (le_guard e) (Conj [])
-        (\<lambda>k. At (PreVar d d) k (le_src e)) (\<lambda>k. Absent (PostVar d d) k). e \<leftarrow> l_ends L])"
+        (\<lambda>k. At (PreVar d d) k (le_src e)) (\<lambda>k. Absent (PostVar d d) k) False. e \<leftarrow> l_ends L])"
 
 (* sync：右に入れ子にした n 個の組の i 番目の射影。 *)
 fun proj :: "nat \<Rightarrow> nat \<Rightarrow> ist \<Rightarrow> ist" where
@@ -242,7 +247,8 @@ definition combine :: "chan_name \<Rightarrow> gen_edge list \<Rightarrow> gen_e
         e_event = Recv c c,
         e_guard = conj [sub i g (e_guard (g_edge g)). (i, g) \<leftarrow> zip [0..<n] gs],
         e_post = conj [sub i g (e_post (g_edge g)). (i, g) \<leftarrow> zip [0..<n] gs],
-        e_reads = None, e_writes = None\<rparr>\<rparr>)"
+        e_reads = foldr hints_join (map e_reads es) (Some []),
+        e_writes = foldr hints_join (map e_writes es) (Some [])\<rparr>\<rparr>)"
 
 fun choices :: "'a list list \<Rightarrow> 'a list list" where
   "choices [] = [[]]"

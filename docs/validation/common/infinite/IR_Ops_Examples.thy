@@ -187,4 +187,66 @@ lemma "(case promote (rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''r
         of Ok m \<Rightarrow> map (\<lambda>e. length (case e_guard e of Conj gs \<Rightarrow> gs | g \<Rightarrow> [g])) (m_edges m) | Err e \<Rightarrow> []) = [3, 2, 2, 2]"
   by eval
 
+section \<open>Hints\<close>
+
+definition hinted :: "edge \<Rightarrow> edge" where
+  "hinted e = e\<lparr>e_reads := Some [''n''], e_writes := Some [''n'']\<rparr>"
+
+definition cbh :: model where "cbh = cb\<lparr>m_edges := map hinted (m_edges cb)\<rparr>"
+
+definition hints :: "model result \<Rightarrow> (var_name list option \<times> var_name list option) list" where
+  "hints r = (case r of Ok m \<Rightarrow> map (\<lambda>e. (e_reads e, e_writes e)) (m_edges m) | Err e \<Rightarrow> [])"
+
+(* parallel: an edge moving alone keeps its own hints, renamed; the frame n_2' = n_2 of the other side
+   neither reads nor writes n_2, so n_2 is in neither. *)
+lemma "(case parallel [] cbh cbh of Ok m \<Rightarrow> (e_reads (hd (m_edges m)), e_writes (hd (m_edges m)), e_post (hd (m_edges m)))
+        | Err e \<Rightarrow> (None, None, Conj [])) =
+  (Some [''n_1''], Some [''n_1''], Conj [rename ''_1'' (e_post cb_e0), unchanged ''n_2''])"
+  by eval
+
+(* parallel: a synced edge has the union of the two edges' hints. *)
+lemma "hints (parallel [''coin'', ''vend''] cbh (cbh\<lparr>m_ends := []\<rparr>)) =
+  [(Some [''n_1'', ''n_2''], Some [''n_1'', ''n_2'']), (Some [''n_1'', ''n_2''], Some [''n_1'', ''n_2''])]"
+  by eval
+
+(* Counterexample: a synced edge one of whose edges declares no hints declares none, not the other edge's. *)
+lemma "hints (parallel [''coin'', ''vend''] cbh cu) = [(None, None), (None, None)]"
+  by eval
+
+(* hide keeps the hints. *)
+lemma "hints (hide [''vend''] cbh) = hints (Ok cbh)"
+  by eval
+
+(* A self-loop of the receipt that declares it changes nothing. *)
+definition ping :: edge where
+  "ping = \<lparr>e_id = ''le3'', e_src = ''pending'', e_dst = ''pending'', e_event = EvName ''ping'',
+     e_guard = Opaque [T ''True''], e_post = Opaque [post ''amount'', T '' = '', pre ''amount''],
+     e_reads = Some [], e_writes = Some []\<rparr>"
+
+definition rc_with :: "edge list \<Rightarrow> (constrain_form \<times> ist) list \<Rightarrow> model" where
+  "rc_with es cs = rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'')
+     (Some (Local (l_states rc_local) (l_channels rc_local) (l_starts rc_local) (l_edges rc_local @ es) (l_ends rc_local) [] []))
+     cs)]\<rparr>"
+
+(* promote: a lifted edge reads the dictionary, and writes it unless the instance stays in its local state with
+   its local state variables declared unchanged; ping writes nothing. Counterexample: the tau self-loop on pending
+   declares no writes, so it may change the instance and writes the dictionary. *)
+lemma "hints (promote (rc_with [ping] [])) =
+  [(Some [''receipts''], Some [''receipts'']), (Some [''receipts''], Some [''receipts'']),
+   (Some [''receipts''], Some [''receipts'']), (Some [''receipts''], Some []), (Some [''receipts''], Some [''receipts''])]"
+  by eval
+
+(* Counterexample: a constrain's guard may read any state variable, so the edges it applies to declare no reads. *)
+lemma "hints (promote (rc_with [] [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])) =
+  [(None, Some [''receipts'']), (Some [''receipts''], Some [''receipts'']),
+   (Some [''receipts''], Some [''receipts'']), (Some [''receipts''], Some [''receipts''])]"
+  by eval
+
+(* promote: an edge combined by a sync has the union of its edges' hints. *)
+lemma "(case promote (rc2\<lparr>m_syncs := [(c, [(''receipts'', ''k''), (''shelves'', ''j'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']]\<rparr>) of
+          Ok m \<Rightarrow> [(e_reads e, e_writes e). e \<leftarrow> m_edges m, e_event e = Recv ''accept'' ''accept'']
+        | Err e \<Rightarrow> []) =
+  [(Some [''receipts'', ''shelves''], Some [''receipts'', ''shelves''])]"
+  by eval
+
 end
