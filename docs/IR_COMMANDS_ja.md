@@ -32,7 +32,7 @@ csdfparallel -sync coin,vend a.json b.json | csdfhide -events vend | csdfiremit 
 どのコマンドも、次のときエラーを返す。
 
 1. 入力が読めない。
-2. 入力の内部表現が、型 `Model` の JSON でない。
+2. 入力の内部表現が、型 `Model` の JSON でないか、[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)を満たさない。
 3. 入力の内部表現の `version` のメジャーバージョンに、コマンドが対応しない。
 4. 出力の書き出しが失敗する。
 

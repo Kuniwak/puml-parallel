@@ -79,7 +79,7 @@
           "start_edges": [
             {
               "type": "LOCAL_START_EDGE",
-              "id": "ls0",
+              "id": "runningShelves.ls0",
               "name": {
                 "type": "DRAWN",
                 "scope": [
@@ -108,7 +108,7 @@
           "end_edges": [
             {
               "type": "LOCAL_END_EDGE",
-              "id": "le0",
+              "id": "runningShelves.le0",
               "name": {
                 "type": "DRAWN",
                 "scope": [
@@ -172,7 +172,7 @@
                 "start_edges": [
                   {
                     "type": "LOCAL_START_EDGE",
-                    "id": "ls0",
+                    "id": "runningShelves.openBoxes.ls0",
                     "name": {
                       "type": "DRAWN",
                       "scope": [
@@ -204,7 +204,7 @@
                 "end_edges": [
                   {
                     "type": "LOCAL_END_EDGE",
-                    "id": "le0",
+                    "id": "runningShelves.openBoxes.le0",
                     "name": {
                       "type": "DRAWN",
                       "scope": [

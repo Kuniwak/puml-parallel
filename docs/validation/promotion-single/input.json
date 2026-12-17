@@ -96,7 +96,7 @@
           "start_edges": [
             {
               "type": "LOCAL_START_EDGE",
-              "id": "ls0",
+              "id": "runningReceipts.ls0",
               "name": {
                 "type": "DRAWN",
                 "scope": [
@@ -127,7 +127,7 @@
           "edges": [
             {
               "type": "EDGE",
-              "id": "e0",
+              "id": "runningReceipts.e0",
               "name": {
                 "type": "DRAWN",
                 "scope": [
@@ -158,7 +158,7 @@
             },
             {
               "type": "EDGE",
-              "id": "e1",
+              "id": "runningReceipts.e1",
               "name": {
                 "type": "DRAWN",
                 "scope": [
@@ -191,7 +191,7 @@
           "end_edges": [
             {
               "type": "LOCAL_END_EDGE",
-              "id": "le0",
+              "id": "runningReceipts.le0",
               "name": {
                 "type": "DRAWN",
                 "scope": [

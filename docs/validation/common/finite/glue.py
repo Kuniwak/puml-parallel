@@ -308,8 +308,8 @@ def _states_json(sts):
             for i, s in sts}
 
 
-def _edge_json(e, i):
-    return {"type": "EDGE", "id": "e" + str(i), "name": name_json(e.e_name), "src": e.e_src, "dst": e.e_dst,
+def _edge_json(e, i, scope=""):
+    return {"type": "EDGE", "id": scope + "e" + str(i), "name": name_json(e.e_name), "src": e.e_src, "dst": e.e_dst,
             "event": event_json(e.e_event), "guard": [render_isabelle(e.e_guard)], "post": [render_isabelle(e.e_post)],
             "hints": {"reads": e.e_reads, "writes": e.e_writes}}
 
@@ -325,9 +325,12 @@ def _constrain_json(f, g):
             "arg": [f[2] if t != "CLit" else render_isabelle(f[2])], "guard": [render_isabelle(g)]}
 
 
-def _promotes_json(ps):
+def _promotes_json(ps, scope=""):
+    """The promotes ps; the IDs of the edges of a local model start with the IDs of the promote states that hold it,
+    so that no two edges of the IR share an ID."""
     return {i: {"parent": p.p_parent, "dict": p.p_dict, "id_param": [p.p_id_param], "id_type": [ty_isabelle(p.p_id_type)],
-                "item_type": [ty_isabelle(p.p_item_type)], "model": None if p.p_model is None else local_json(p.p_model),
+                "item_type": [ty_isabelle(p.p_item_type)],
+                "model": None if p.p_model is None else local_json(p.p_model, scope + i + "."),
                 "constrains": [_constrain_json(f, g) for f, g in p.p_constrains]}
             for i, p in ps}
 
@@ -336,15 +339,15 @@ def _syncs_json(sy):
     return [{"channel": c, "args": [{"dict": d, "id_param": [q]} for d, q in args]} for c, args in sy]
 
 
-def local_json(L):
+def local_json(L, scope):
     return {"states": _states_json(L.l_states), "channels": {c: {"name": c, "param_type": ty_json(t)} for c, t in L.l_channels},
-            "start_edges": [{"type": "LOCAL_START_EDGE", "id": "ls" + str(i), "name": name_json(s.ls_name), "dst": s.ls_dst,
+            "start_edges": [{"type": "LOCAL_START_EDGE", "id": scope + "ls" + str(i), "name": name_json(s.ls_name), "dst": s.ls_dst,
                              "event": event_json(s.ls_event), "guard": [render_isabelle(s.ls_guard)],
                              "post": [render_isabelle(s.ls_post)]} for i, s in enumerate(L.l_starts)],
-            "edges": [_edge_json(e, i) for i, e in enumerate(L.l_edges)],
-            "end_edges": [{"type": "LOCAL_END_EDGE", "id": "le" + str(i), "name": name_json(t.le_name), "src": t.le_src,
+            "edges": [_edge_json(e, i, scope) for i, e in enumerate(L.l_edges)],
+            "end_edges": [{"type": "LOCAL_END_EDGE", "id": scope + "le" + str(i), "name": name_json(t.le_name), "src": t.le_src,
                            "event": event_json(t.le_event), "guard": [render_isabelle(t.le_guard)]} for i, t in enumerate(L.l_ends)],
-            "promotes": _promotes_json(L.l_promotes), "syncs": _syncs_json(L.l_syncs)}
+            "promotes": _promotes_json(L.l_promotes, scope), "syncs": _syncs_json(L.l_syncs)}
 
 
 def model_json(m):

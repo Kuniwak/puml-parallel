@@ -163,6 +163,24 @@ type LocalModel = { // Promotion の局所の図（promote の状態の本体の
 };
 ```
 
+### 不変条件
+
+内部表現は、型に加えて次の不変条件を満たす。
+条件の中のモデルとは、内部表現の `Model` と、その `promotes` が入れ子にもつ `LocalModel` である。
+条件の中の辺とは、モデルの `start_edge`・`start_edges`・`edges`・`end_edges` の要素である。
+
+1. `Repr` の値は、`langs` と同じ数の要素をもつ。
+2. `parent` をもつ状態の `parent` は、同じモデルの `states` の状態 ID である。
+3. 辺の `src` と `dst`、`promotes` の状態 ID、および promote の `parent` は、同じモデルの `states` の状態 ID である。
+4. `promotes` の状態 ID の状態は、`name` が promote の `dict` に等しく、`parent` が promote の `parent` に等しく、`vars` が空である。
+5. すべてのモデルの辺の名前は互いに異なり、辺の一時的な ID も互いに異なる。
+6. `Repr<string>` の文字列は、改行文字（LF と CR）を含まない。
+7. イベントの `literal`・`free_ident`・`expr`・`key_ident` と、`guard`・`post`・`arg` の文字列は、`;` を含まない。
+
+条件4は、promote とその状態が図の1つの `<<promote>>` の複合状態（`promoteDecl`）に対応し、`promoteDecl` が辞書の名前を状態の名前として書き、状態変数を宣言しないからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
+条件5は、ビルドの外では辺を辺の名前で指し、ビルドの中では辺の一時的な ID で指すからである（[辺の名前](#辺の名前)）。
+条件6と条件7は、csdfirwrite が文字列を図の1行に書き、ラベルのイベント・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。
+
 ### 文字列が指しうる名前
 
 内部表現の文字列が指しうる名前は、チャネルパラメータ・事前の状態変数・事後の状態変数であり、文字列の場所で次の表のように決まる。
