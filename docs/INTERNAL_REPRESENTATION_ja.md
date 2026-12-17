@@ -573,19 +573,20 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
   "promote_core sts chs ps syncs = (
      let synced_c = map fst syncs;
          dicts = remdups (map (p_dict \<circ> snd) ps);
-         gens = map (\<lambda>d. (d, concat [lift_local p (the (dict_model ps d)). (i, p) \<leftarrow> ps, p_dict p = d])) dicts;
-         chans = concat (map (dict_channels ps) dicts);
-         plain = [g. (d, gs) \<leftarrow> gens, g \<leftarrow> gs, case g_chan g of Some c \<Rightarrow> c \<notin> set synced_c | None \<Rightarrow> True];
-         combined = concat (map (apply_sync gens) syncs);
-         sync_ch = [(c, nest_ty [the (map_of (dict_channels ps d) c). (d, q) \<leftarrow> args]). (c, args) \<leftarrow> syncs];
-         new_ch = remdups (filter (\<lambda>(c, t). c \<notin> set synced_c) chans) @ sync_ch in
+         chans = concat (map (dict_channels ps) dicts) in
      if list_ex (\<lambda>d. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
      else if list_ex (\<lambda>(c, args). c = ''tau'') syncs then Err ''tau cannot be synced''
      else if \<not> (\<forall>(c, t) \<in> set chans. \<forall>(c', t') \<in> set chans. c = c' \<and> c \<notin> set synced_c \<and> c \<noteq> ''tau'' \<longrightarrow> t = t')
        then Err ''channel type clash between promotions''
-     else if \<not> channels_agree chs (filter (\<lambda>(c, t). c \<noteq> ''tau'') new_ch) then Err ''channel type clash with the enclosing diagram''
-     else Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs new_ch,
-              map (finish sts) (plain @ combined)))"
+     else let
+         gens = map (\<lambda>d. (d, concat [lift_local p (the (dict_model ps d)). (i, p) \<leftarrow> ps, p_dict p = d])) dicts;
+         plain = [g. (d, gs) \<leftarrow> gens, g \<leftarrow> gs, case g_chan g of Some c \<Rightarrow> c \<notin> set synced_c | None \<Rightarrow> True];
+         combined = concat (map (apply_sync gens) syncs);
+         sync_ch = [(c, nest_ty [the (map_of (dict_channels ps d) c). (d, q) \<leftarrow> args]). (c, args) \<leftarrow> syncs];
+         new_ch = remdups (filter (\<lambda>(c, t). c \<notin> set synced_c) chans) @ sync_ch in
+       if \<not> channels_agree chs (filter (\<lambda>(c, t). c \<noteq> ''tau'') new_ch) then Err ''channel type clash with the enclosing diagram''
+       else Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs new_ch,
+                map (finish sts) (plain @ combined)))"
 
 definition with_model :: "promote \<Rightarrow> local_model option \<Rightarrow> promote" where
   "with_model p L = Promote (p_parent p) (p_dict p) (p_id_param p) (p_id_type p) L (p_constrains p)"
