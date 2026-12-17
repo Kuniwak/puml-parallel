@@ -714,6 +714,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
      let dicts = remdups (map (p_dict \<circ> snd) ps);
          synced_by = (\<lambda>d c. \<exists>(c', args) \<in> set syncs. c' = c \<and> d \<in> fst ` set args) in
      if list_ex (\<lambda>d. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
+     else if list_ex (\<lambda>(i, p). p_id_type p \<noteq> dict_key_ty ps (p_dict p)) ps then Err ''the blocks of a dictionary disagree on the key type''
      else if list_ex (\<lambda>d. case dict_model ps d of Some L \<Rightarrow> Tick \<in> set (local_events L) | None \<Rightarrow> False) dicts
        then Err ''a local diagram has no tick''
      else (case sync_error ps syncs of Some e \<Rightarrow> Err e | None \<Rightarrow>
@@ -746,12 +747,10 @@ proof -
 qed
 
 (* 入れ子の Promotion：内側の局所の図から順に持ち上げ、promote と sync をもたない局所の図にする。
-   ds は外側の Promotion の辞書の名前である。キー列挙子は辞書の名前で決まるので、内側と外側の辞書の名前は異なる。
    内側の Promotion の誤りは、最初のものを返す。 *)
-function (sequential) flatten :: "var_name list \<Rightarrow> local_model \<Rightarrow> local_model result" where
-  "flatten ds (Local sts chs ss es ts ps sy) = (
-     if list_ex (\<lambda>(i, p). p_dict p \<in> set ds) ps then Err ''an inner and an outer Promotion share a dictionary name''
-     else let inner = map (\<lambda>(i, p). (i, p, map_option (flatten (p_dict p # ds)) (p_model p))) ps in
+function (sequential) flatten :: "local_model \<Rightarrow> local_model result" where
+  "flatten (Local sts chs ss es ts ps sy) = (
+     let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
      (case promote_core sts chs ps' sy of
@@ -759,13 +758,24 @@ function (sequential) flatten :: "var_name list \<Rightarrow> local_model \<Righ
      | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [] []))))"
   by pat_completeness auto
 termination
-  by (relation "measure (size \<circ> snd)") (auto intro: inner_smaller)
+  by (relation "measure size") (auto intro: inner_smaller)
 
+(* 図ごとの辞書の名前：局所の図の辞書の名前と、その入れ子の局所の図の図ごとの辞書の名前。 *)
+function (sequential) dict_scopes :: "local_model \<Rightarrow> var_name list list" where
+  "dict_scopes (Local sts chs ss es ts ps sy) =
+     remdups (map (p_dict \<circ> snd) ps) # concat (map (\<lambda>(i, p). case map_option dict_scopes (p_model p) of Some s \<Rightarrow> s | None \<Rightarrow> []) ps)"
+  by pat_completeness auto
+termination
+  by (relation "measure size") (auto intro: inner_smaller)
+
+(* キー列挙子は辞書の名前で決まるので、異なる図の辞書の名前は異なる。1つの図の中で同じ名前の辞書は、複数の状態で動かす1つの辞書である。 *)
 definition promote :: "model \<Rightarrow> model result" where
   "promote m = (
      let ps = m_promotes m;
-         inner = map (\<lambda>(i, p). (i, p, map_option (flatten [p_dict p]) (p_model p))) ps in
-     (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
+         scopes = remdups (map (p_dict \<circ> snd) ps) # concat (map (\<lambda>(i, p). case map_option dict_scopes (p_model p) of Some s \<Rightarrow> s | None \<Rightarrow> []) ps);
+         inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
+     if \<not> distinct (concat scopes) then Err ''two diagrams have dictionaries with the same name''
+     else (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
      (case promote_core (m_states m) (m_channels m) ps' (m_syncs m) of
        Err e \<Rightarrow> Err e

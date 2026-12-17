@@ -37,7 +37,7 @@ DEFS はモデルにつき1つある。
 並行合成で同期したチャネルは、合成した後は1つのチャネルなので、その入力子も1つである。
 キー列挙子は、Promotion の辞書ごとに1つある。
 キー列挙子は、辞書に名前を付けた値列挙子であり、有限モードのドライバーがインスタンスのイベントのキーとして束縛する値を並べる（[`MODEL_ja.md`](MODEL_ja.md) の `bind`）。
-キー列挙子が辞書の名前で決まるので、入れ子の Promotion の内側と外側が同じ名前の辞書をもつと、Promotion はエラーを返す（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の `flatten`）。
+キー列挙子が辞書の名前で決まるので、1つのモデルの異なる図が同じ名前の辞書をもつと、Promotion はエラーを返す（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の `promote`）。
 ドライバーは、インスタンスのイベントの局所の受信の値を、局所の図のチャネルの入力子が返す値に束縛する。
 したがって、局所の図で受信するチャネルの入力子は、局所の図のチャネルパラメータの型の値を並べる。
 受信するチャネルの入力子か Promotion の辞書のキー列挙子が DEFS にないとき、emit するどの言語でもビルドが失敗する。

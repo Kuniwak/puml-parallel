@@ -280,10 +280,10 @@ definition nest_local :: "sync list \<Rightarrow> local_model" where
 
 (* Counterexample: a local diagram's syncs are not dropped; without them its two dictionaries clash,
    with them the synced channel is the nested pair, as in the enclosing diagram. *)
-lemma "flatten [] (nest_local []) = Err ''channel type clash between promotions''"
+lemma "flatten (nest_local []) = Err ''channel type clash between promotions''"
   by eval
 
-lemma "(case flatten [] (nest_local (both [''arrive'', ''accept'', ''remove''])) of
+lemma "(case flatten (nest_local (both [''arrive'', ''accept'', ''remove''])) of
           Ok L \<Rightarrow> (map_of (l_channels L) ''arrive'', l_promotes L, l_syncs L) | Err e \<Rightarrow> (None, [], [])) =
   (Some (TyTuple (TyName ''ReceiptId'') (TyTuple (TyName ''ShelfId'') nat_ty)), [], [])"
   by eval
@@ -305,7 +305,18 @@ lemma "promote (outer\<lparr>m_states := [(''running'', \<lparr>st_name = ''Runn
                                   (''runningAreas'', \<lparr>st_name = ''areas'', st_parent = Some ''running'', st_vars = []\<rparr>)],
                     m_promotes := [(''runningAreas'', Promote ''running'' ''receipts'' ''a'' (TyName ''AreaId'')
                        (Some (nest_local (both [''arrive'', ''accept'', ''remove'']))) [])]\<rparr>)
-       = Err ''an inner and an outer Promotion share a dictionary name''"
+       = Err ''two diagrams have dictionaries with the same name''"
+  by eval
+
+(* Counterexample: two local diagrams that are not nested in each other, each with a dictionary named receipts,
+   are an error too: they would share the key list keys_receipts. *)
+definition zones :: model where
+  "zones = outer\<lparr>m_states := m_states outer @ [(''runningZones'', \<lparr>st_name = ''zones'', st_parent = Some ''running'', st_vars = []\<rparr>)],
+     m_promotes := m_promotes outer @ [(''runningZones'', Promote ''running'' ''zones'' ''z'' (TyName ''ZoneId'')
+       (Some (Local [(''zone'', \<lparr>st_name = ''Zone'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
+                     (''zoneR'', \<lparr>st_name = ''receipts'', st_parent = Some ''zone'', st_vars = []\<rparr>)]
+          [] [] [] [] [(''zoneR'', Promote ''zone'' ''receipts'' ''k'' (TyName ''ReceiptId'') (Some rc_local) [])] [])) [])]\<rparr>"
+lemma "promote zones = Err ''two diagrams have dictionaries with the same name''"
   by eval
 
 (* Counterexamples: the syncs that would merge nothing, or merge what can never happen, are errors. *)
@@ -538,6 +549,11 @@ definition rc3 :: model where
        [(''paused'', \<lparr>st_name = ''Paused'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
         (''pausedReceipts'', \<lparr>st_name = ''receipts'', st_parent = Some ''paused'', st_vars = []\<rparr>)],
      m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''ReceiptId'') None [])]\<rparr>"
+
+(* Counterexample: the blocks of one dictionary that disagree on the key type are an error; the first block's type is not taken. *)
+lemma "promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''OtherId'') None [])]\<rparr>)
+       = Err ''the blocks of a dictionary disagree on the key type''"
+  by eval
 
 (* Counterexample: the IDs that joined the dictionary and the local edge's ID gave the two lifted copies of a local
    edge one ID. Their names differ by the promote state. *)
