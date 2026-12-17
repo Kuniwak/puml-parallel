@@ -64,6 +64,17 @@ def label(e, i):
     return " ; ".join([event_text(e["event"], i), e["guard"][i]] + ([e["post"][i]] if "post" in e else []))
 
 
+def written_once(es, form):
+    """The edges es but those whose written form, form(e), an edge before them has: such edges have one transition
+    relation, and the reader would give them one name."""
+    seen, out = set(), []
+    for e in es:
+        if form(e) not in seen:
+            seen.add(form(e))
+            out.append(e)
+    return out
+
+
 def hint_lines(e):
     return ["' CSDF-HINT-" + k.upper() + "".join(" " + v for v in e["hints"][k])
             for k in ("reads", "writes") if e["hints"][k] is not None]
@@ -122,6 +133,11 @@ class Writer:
         that declares CSDF-LANG."""
         return [f(k, lang + ": " if self.declared else "") for k, lang in enumerate(self.langs)]
 
+    def form(self, e):
+        """The written form of the edge e: its source, its destination and its label in each representation."""
+        labels = tuple(label(e, k) for k in range(len(self.langs))) if "event" in e and e["type"] != "END_EDGE" else ()
+        return e.get("src", "[*]"), e.get("dst", "[*]"), labels
+
     def body(self, b, scope, depth):
         """The declarations of the diagram b in the promote states scope, indented by depth."""
         pad = "  " * depth
@@ -134,12 +150,12 @@ class Writer:
         if "start_edge" in b:
             s = b["start_edge"]
             out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + s["post"][k]))
-        for s in b.get("start_edges", []):
+        for s in written_once(b.get("start_edges", []), self.form):
             out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + label(s, k)))
-        for e in b["edges"]:
+        for e in written_once(b["edges"], self.form):
             out.extend(pad + x for x in hint_lines(e))
             out.extend(self.each(lambda k, t: pad + e["src"] + " --> " + e["dst"] + " : " + t + label(e, k)))
-        for e in b["end_edges"]:
+        for e in written_once(b["end_edges"], self.form):
             out.extend([pad + e["src"] + " --> [*]"] if e["type"] == "END_EDGE" else
                        self.each(lambda k, t: pad + e["src"] + " --> [*] : " + t + label(e, k)))
         if b["syncs"]:

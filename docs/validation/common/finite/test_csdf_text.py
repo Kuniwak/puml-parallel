@@ -152,6 +152,16 @@ def writable():
             [model_json(m) for m in promoting()])
 
 
+def twin_receives():
+    """The parallel composition, synced on c, of L, which receives c as c?x and as c?y, each with a guard on what it
+    receives, and R, which sends 1 on c: its two edges, one per receive of L, are written alike."""
+    left = model([("p", State("P", None, []))], [("c", nat())], start("p", TRUE),
+                 [edge([], "p", "p", "c?" + x, C("Recv", "c", x), ex(x + " > 0", prm=[x]), TRUE) for x in ("x", "y")], [])
+    right = model([("r", State("R", None, []))], [("c", nat())], start("r", TRUE),
+                  [edge([], "r", "r", "c!1", C("Send", "c", ex("1")), TRUE, TRUE)], [])
+    return model_json(ir.parallel(["c"], left, right)[1])
+
+
 def lang_of(m):
     """The -lang that reads back the diagram of m: the language of its one representation, or None."""
     return m["langs"][0] if len(m["langs"]) == 1 else None
@@ -166,6 +176,22 @@ class RoundTripTest(unittest.TestCase):
     def test_the_edges_read_are_named_as_drawn(self):
         r = read(write(example("parallel", "output")), "isabelle")
         self.assertTrue(all(e["name"]["type"] == "DRAWN" for e in [r["start_edge"]] + r["edges"] + r["end_edges"]))
+
+    def test_edges_written_alike_are_written_once(self):
+        self.assertEqual(write(twin_receives()).count("p__r --> p__r : c!1 ; 1 > 0 \\<and> True ; "), 1)
+
+    def test_reading_the_diagram_written_gives_back_the_ir_but_for_the_second_of_the_edges_written_alike(self):
+        m = twin_receives()
+        once = copy.deepcopy(m)
+        once["edges"] = once["edges"][:1]
+        self.assertEqual(len(m["edges"]), 2)
+        self.assertEqual(without_names(read(write(m), "isabelle")), without_names(once))
+
+    def test_counterexample_a_writer_that_writes_each_edge_gives_back_two_edges_of_one_name(self):
+        with mock.patch.object(csdf_text, "written_once", lambda es, form: es):
+            names = [json.dumps(e["name"], sort_keys=True) for e in read(write(twin_receives()), "isabelle")["edges"]]
+        self.assertEqual(len(names), 2)
+        self.assertEqual(len(set(names)), 1)
 
     def test_counterexample_a_writer_leaving_out_the_hints_loses_them(self):
         with mock.patch.object(csdf_text, "hint_lines", lambda e: []):
