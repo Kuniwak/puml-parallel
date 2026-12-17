@@ -629,7 +629,7 @@ end
 ```
 
 並行合成の同期は CSP のインターフェース並行合成に従い、同期の集合にないイベントの辺は片側だけが動き、終端は両側が終端するときに限る（分散終端）。
-`left_edge`・`right_edge` が他方の状態変数を変えない条件を加えるのは、事後条件が書かない事後の状態変数が任意の値をとるからである（[`MODEL_ja.md`](MODEL_ja.md)）。
+`left_edge`・`right_edge` が他方の図の状態変数を、`finish` が親の状態の辞書でない状態変数を、変えない条件を加えるのは、事後条件が書かない事後の状態変数が任意の値をとるからである（[`MODEL_ja.md`](MODEL_ja.md)）。
 `constrain` をもたない Promotion は Z の free promotion に、`constrain` をもつ Promotion は Z の constrained promotion に従う。
 
 
