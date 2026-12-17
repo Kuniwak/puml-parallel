@@ -101,6 +101,8 @@ type Promote = {
   "constrains": {"form": "RECV" | "SEND" | "CHAN"; "name": ChannelID; "arg": Repr<string>; "guard": Repr<string>}[]; // 書かれた順
 };
 
+type Sync = {"channel": ChannelID; "args": {"dict": StateVarName; "id_param": Repr<string>}[]}; // args は書かれた順
+
 type Model = {
   "version": ModelVersion;
   "langs": Lang[];
@@ -118,7 +120,7 @@ type Model = {
   "promotes": {
     [id in StateID]: Promote; // promote の状態の ID ごと
   };
-  "syncs": {"channel": ChannelID; "args": {"dict": StateVarName; "id_param": Repr<string>}[]}[]; // 書かれた順
+  "syncs": Sync[]; // 書かれた順
 
   "raw": CSDFText;
 };
