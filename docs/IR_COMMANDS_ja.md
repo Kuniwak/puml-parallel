@@ -42,10 +42,18 @@ csdfparallel -sync coin,vend a.json b.json | csdfhide -events vend | csdfiremit 
 ## csdfir
 
 csdfir は、図または[合成木](COMPOSITION_TREE_ja.md)を読み、内部表現を書く。
+
+
+### 入力
+
 csdfir は、入力の最初の空白でない文字が `{` のとき入力を合成木として読み、それ以外のとき図として読む。
 
 csdfir が読む図とは、入力の図、合成木が参照する図、およびそれらが `!include` で取り込む局所の図である。
 csdfir は、`CSDF-LANG` を宣言しない図を、引数 `-lang` の言語名だけを表現の言語とする図として読む（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
+
+
+### 出力
+
 csdfir は、次のときエラーを返す。
 
 1. csdfir が読む図のどれかが `CSDF-LANG` を宣言せず、`-lang` が与えられない。
@@ -54,7 +62,7 @@ csdfir は、次のときエラーを返す。
 条件2は、`CSDF-LANG` を宣言した図に効かない `-lang` を、効いたと利用者が錯覚しないためである。
 
 
-### 図
+#### 図
 
 csdfir は、図を構文解析し、意味解析する（[`SYNTAX_ja.md`](SYNTAX_ja.md)）。
 csdfir は、次のときエラーを返す。
@@ -75,7 +83,7 @@ csdfir は、図の各宣言を、内部表現の対応する値にする。
 普通の複合状態は辺をもたないので、モデルの到達可能な状態にならない。
 
 
-### 合成木
+#### 合成木
 
 csdfir は、合成木の式を内部表現の上で評価し、その値を書く。
 
@@ -94,6 +102,9 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 
 演算のコマンドとは、内部表現に合成の演算を施す csdfpromote・csdfparallel・csdfhide である。
 
+
+### 入力
+
 | コマンド       | 引数                                        | 施す関数                       |
 |:--------------:|:-------------------------------------------:|:------------------------------:|
 | `csdfpromote`  | 内部表現                                    | `promote`                      |
@@ -101,6 +112,10 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 | `csdfhide`     | `-events` の名前のリスト、内部表現          | `hide`（`-events` の名前）     |
 
 名前のリストは、名前をコンマで区切って並べる。
+
+
+### 出力
+
 csdfparallel は、内部表現が1つなら関数を施さず、3つ以上なら同じ名前のリストで左から順に畳み込む。
 
 演算のコマンドは、内部表現の表現ごとに、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の文字列を、その表現の言語グルーの parse で IST にする。
@@ -126,7 +141,15 @@ csdfparallel は、内部表現が1つなら関数を施さず、3つ以上な�
 ## csdfswitch
 
 csdfswitch は、引数 `-lang-index` の番号の表現だけをもつ内部表現を書く。
+
+
+### 入力
+
 番号は `langs` の添字（0 始まり）である。
+
+
+### 出力
+
 csdfswitch は、番号が `langs` の添字の範囲外のとき、エラーを返す。
 
 それ以外のとき、出力の内部表現は、入力の内部表現の `langs` とすべての表現ごとの値（`Repr`）を、番号の要素だけのリストにしたものである。
@@ -137,6 +160,15 @@ csdfswitch は、番号が `langs` の添字の範囲外のとき、エラーを
 ## csdfirwrite
 
 csdfirwrite は、内部表現を図に書き出す。
+
+
+### 入力
+
+csdfirwrite は、内部表現を読む。
+
+
+### 出力
+
 csdfirwrite は、内部表現が次のどれかをもつとき、エラーを返す。
 
 1. 空でない `promotes` または `syncs`。
@@ -162,8 +194,16 @@ csdfirwrite が書いた図を csdfir が読んで作る内部表現は、元の
 ## csdfiremit
 
 csdfiremit は、引数 `-lang-index` の番号の表現の言語グルーを起動し（[`GLUE_ja.md`](GLUE_ja.md#名前)）、内部表現を emit に渡す。
+
+
+### 入力
+
 引数 `-defs` を与えたとき、csdfiremit はそのパスを emit のリクエストの `defs` にする。
 csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_dir` にする。
+
+
+### 出力
+
 csdfiremit は、次のときエラーを返す。
 
 1. 内部表現の `promotes` が空でない。
