@@ -134,9 +134,14 @@ fun unify :: "event \<Rightarrow> event \<Rightarrow> (event \<times> ist list \
      (case match_value (Inst d k e) l of (gs, \<sigma>) \<Rightarrow> Some (Chan c l, map (substs \<sigma>) gs, [], \<sigma>)) else None)"
 | "unify _ _ = None"
 
-(* 2つの状態 ID から、積の状態の状態 ID を作る。 *)
+(* 状態 ID の _ を _u に置き換える。結果は __ を含まない。 *)
+fun esc :: "string \<Rightarrow> string" where
+  "esc [] = []"
+| "esc (c # s) = (if c = CHR ''_'' then CHR ''_'' # CHR ''u'' # esc s else c # esc s)"
+
+(* 2つの状態 ID から、積の状態の状態 ID を作る。__ は2つの ID の区切りにだけ現れるので、異なる組からは異なる ID ができる。 *)
 definition pair_id :: "string \<Rightarrow> string \<Rightarrow> string" where
-  "pair_id a b = a @ ''__'' @ b"
+  "pair_id a b = esc a @ ''__'' @ esc b"
 
 definition pair_state :: "state \<Rightarrow> state \<Rightarrow> state" where
   "pair_state a b = \<lparr>st_name = ''('' @ st_name a @ '', '' @ st_name b @ '')'', st_parent = None,
@@ -195,7 +200,6 @@ definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \
      else if (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and>
                 ev_name (e_event a) = ev_name (e_event b) \<and> unify (e_event a) (e_event b) = None)
        then Err ''an event and a channel share a name''
-     else if \<not> distinct (map fst sts) then Err ''state ID collision''
      else Ok \<lparr>m_states = sts,
        m_channels = merge_channels (m_channels L) (m_channels R),
        m_start = \<lparr>s_name = Synced (s_name (m_start L)) (s_name (m_start R)),

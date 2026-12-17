@@ -108,14 +108,19 @@ lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (EvName ''c'') = None"
       "parallel [''coin''] cb cu \<noteq> Err ''an event and a channel share a name''"
   by eval+
 
-(* Counterexample: state IDs that collide once joined by __ are an error, not a silent merge. *)
-definition collide :: "string \<Rightarrow> model" where
-  "collide i = cu\<lparr>m_states := [(i, \<lparr>st_name = i, st_parent = None, st_vars = []\<rparr>)], m_edges := []\<rparr>"
-lemma "parallel [] (cu\<lparr>m_states := [(''a__b'', \<lparr>st_name = ''x'', st_parent = None, st_vars = []\<rparr>),
+(* Counterexample: joining two IDs by __ is not injective; (a__b, c) and (a, b__c) both gave a__b__c. pair_id keeps them apart. *)
+lemma "''a__b'' @ ''__'' @ ''c'' = ''a'' @ ''__'' @ ''b__c''"
+  by simp
+lemma "pair_id ''a__b'' ''c'' \<noteq> pair_id ''a'' ''b__c''"
+  by eval
+
+(* The operands whose IDs collided once joined by __ compose into four states with four distinct IDs. *)
+lemma "(case parallel [] (cu\<lparr>m_states := [(''a__b'', \<lparr>st_name = ''x'', st_parent = None, st_vars = []\<rparr>),
                                      (''a'', \<lparr>st_name = ''y'', st_parent = None, st_vars = []\<rparr>)], m_edges := []\<rparr>)
                      (cu\<lparr>m_states := [(''c'', \<lparr>st_name = ''z'', st_parent = None, st_vars = []\<rparr>),
                                      (''b__c'', \<lparr>st_name = ''w'', st_parent = None, st_vars = []\<rparr>)], m_edges := []\<rparr>)
-       = Err ''state ID collision''"
+       of Ok m \<Rightarrow> map fst (m_states m) | Err e \<Rightarrow> []) =
+  [''a_u_ub__c'', ''a_u_ub__b_u_uc'', ''a__c'', ''a__b_u_uc'']"
   by eval
 
 (* Counterexample: a channel whose type differs between the operands is an error. *)
@@ -451,6 +456,44 @@ lemma right_names:
 
 lemma distinct_names: "distinct (map e_name es) \<Longrightarrow> distinct es \<and> inj_on e_name (set es)"
   by (simp add: distinct_map)
+
+(* pair_id is injective: in esc a @ __ @ esc b, __ is only the separator, since esc puts u after every _. *)
+lemma esc_inj: "esc a = esc c \<Longrightarrow> a = c"
+proof (induct a arbitrary: c)
+  case Nil then show ?case by (cases c) (auto split: if_splits)
+next
+  case (Cons h t) then show ?case by (cases c) (auto split: if_splits)
+qed
+
+lemma esc_sep: "esc a @ ''__'' @ x = esc c @ ''__'' @ y \<Longrightarrow> a = c \<and> x = y"
+proof (induct a arbitrary: c)
+  case Nil then show ?case by (cases c) (auto split: if_splits)
+next
+  case (Cons h t) then show ?case by (cases c) (auto split: if_splits)
+qed
+
+theorem pair_id_inj: "pair_id a b = pair_id c d \<Longrightarrow> a = c \<and> b = d"
+proof -
+  assume "pair_id a b = pair_id c d"
+  then have "esc a @ ''__'' @ esc b = esc c @ ''__'' @ esc d" by (simp only: pair_id_def)
+  then have "a = c \<and> esc b = esc d" by (rule esc_sep)
+  then show ?thesis by (auto dest: esc_inj)
+qed
+
+(* parallel gives its states distinct IDs if each operand does. *)
+theorem parallel_states_distinct:
+  assumes ok: "parallel S L R = Ok M"
+    and sl: "distinct (map fst (m_states L))" and sr: "distinct (map fst (m_states R))"
+  shows "distinct (map fst (m_states M))"
+proof -
+  from ok have "m_states M = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R]"
+    by (auto simp: parallel_def Let_def split: if_splits)
+  then have "map fst (m_states M) = [pair_id (fst a) (fst b). a \<leftarrow> m_states L, b \<leftarrow> m_states R, True]"
+    by (simp add: map_concat comp_def)
+  moreover have "distinct [pair_id (fst a) (fst b). a \<leftarrow> m_states L, b \<leftarrow> m_states R, True]"
+    using sl sr by (intro distinct_comp2) (auto simp: distinct_map inj_on_def dest!: pair_id_inj)
+  ultimately show ?thesis by simp
+qed
 
 (* parallel names its edges apart: if the edge names and the state IDs of each operand are distinct,
    so are the edge names of the composition. *)
