@@ -21,11 +21,21 @@ def example(d, key):
         return json.load(f)
 
 
+def bodies(b):
+    """The diagram b and the local diagrams of its promotes, nested ones included."""
+    return [b] + [x for p in b["promotes"].values() if p["model"] is not None for x in bodies(p["model"])]
+
+
+def edges_of(b):
+    """The edges of the diagram b, its start edges and its end edges included."""
+    return ([b["start_edge"]] if "start_edge" in b else b["start_edges"]) + b["edges"] + b["end_edges"]
+
+
 def without_names(m):
     """m without what a diagram does not write: the edge names, the edge IDs and the raw text."""
     m = copy.deepcopy(m)
     m["raw"] = ""
-    for e in [m["start_edge"]] + m["edges"] + m["end_edges"]:
+    for e in [e for b in bodies(m) for e in edges_of(b)]:
         del e["name"], e["id"]
     return m
 
@@ -44,16 +54,18 @@ def twofold(m, lang):
     """m with a second representation, of the language lang, whose texts are those of the first."""
     m = copy.deepcopy(m)
     m["langs"] = m["langs"] + [lang]
-    for s in m["states"].values():
-        s["vars"] = {v: t + t for v, t in s["vars"].items()}
-    for c in m["channels"].values():
-        c["param_type"]["name"] = c["param_type"]["name"] * 2
-    m["start_edge"]["post"] = m["start_edge"]["post"] * 2
-    for e in m["edges"]:
-        e["guard"], e["post"] = e["guard"] * 2, e["post"] * 2
-        for k in ("literal", "free_ident", "expr"):
-            if k in e["event"]:
-                e["event"][k] = e["event"][k] * 2
+    for b in bodies(m):
+        for s in b["states"].values():
+            s["vars"] = {v: t * 2 for v, t in s["vars"].items()}
+        for c in b["channels"].values():
+            c["param_type"]["name"] = c["param_type"]["name"] * 2
+        for e in edges_of(b):
+            for k in ("guard", "post"):
+                if k in e:
+                    e[k] = e[k] * 2
+            for k in ("literal", "free_ident", "expr"):
+                if k in e.get("event", {}):
+                    e["event"][k] = e["event"][k] * 2
     return m
 
 
