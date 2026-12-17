@@ -93,11 +93,26 @@ lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (Send ''c'' w3) = Some (Send
          Some (Send ''c'' w3, [], [(''k'', Fst w3), (''j'', Fst (Snd w3)), (''x'', Snd (Snd w3))], [])"
   by eval+
 
-(* Two instance events: the keys are unified, the right one renamed to the left one, simultaneously with the local parts. *)
-lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (Inst ''qs'' ''x'' (Recv ''c'' ''k'')) =
-         Some (Inst ''rs'' ''k'' (Recv ''c'' ''x''), [], [], [(''x'', cp ''k''), (''k'', cp ''x'')])"
+(* Two instance events: the keys are unified, the right one renamed to the left one, simultaneously with the local parts.
+   The callers rename the two events apart first (_1 and _2), so the right names never meet the left ones. *)
+lemma "unify (Inst ''rs'' ''k_1'' (Recv ''c'' ''x_1'')) (Inst ''qs'' ''x_2'' (Recv ''c'' ''k_2'')) =
+         Some (Inst ''rs'' ''k_1'' (Recv ''c'' ''x_1''), [], [], [(''x_2'', cp ''k_1''), (''k_2'', cp ''x_1'')])"
       "substs [(''x'', cp ''k''), (''k'', cp ''x'')] (Conj [cp ''x'', cp ''k'']) = Conj [cp ''k'', cp ''x'']"
   by eval+
+
+(* Counterexample to capture: the left instance receives j, the right instance's key is j and its send reads it.
+   The two sides are renamed apart, and the left j becomes the sent value with the right key renamed to the left key k_1;
+   no identifier the composed event lacks is left in a guard. *)
+definition cap_l :: edge where
+  "cap_l = \<lparr>e_name = dn ''a'' ''c?j'' ''a'', e_src = ''a'', e_dst = ''a'', e_event = Inst ''rs'' ''k'' (Recv ''c'' ''j''),
+     e_guard = Opaque [prm ''j'', T '' ok''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>"
+definition cap_r :: edge where
+  "cap_r = \<lparr>e_name = dn ''b'' ''c!j'' ''b'', e_src = ''b'', e_dst = ''b'', e_event = Inst ''qs'' ''j'' (Send ''c'' (Opaque [prm ''j'', T '' * 2''])),
+     e_guard = Opaque [prm ''j'', T '' ok2''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>"
+lemma "(case sync_edge cap_l cap_r of Some e \<Rightarrow> (e_event e, e_guard e) | None \<Rightarrow> (Tick, Conj [])) =
+  (Inst ''rs'' ''k_1'' (Send ''c'' (Opaque [prm ''k_1'', T '' * 2''])),
+   Conj [Opaque [Sub (Opaque [prm ''k_1'', T '' * 2'']), T '' ok''], Opaque [prm ''k_1'', T '' ok2'']])"
+  by eval
 
 (* Counterexample: an instance event and a plain event without a value do not unify, and parallel composition
    reports the name instead of dropping both edges. *)
@@ -227,9 +242,9 @@ definition outer_rx :: model where
 lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> [] | Ok m \<Rightarrow>
          (case parallel [''report''] m outer_rx of Err e \<Rightarrow> [] | Ok m' \<Rightarrow>
            map (\<lambda>e. (e_event e, e_guard e)) (filter (\<lambda>e. ev_name (e_event e) = Some ''report'') (m_edges m')))) =
-  [(inst (Send ''report'' (Opaque [Sub (rename ''_1'' amount_k)])),
+  [(Inst ''receipts'' ''k_1'' (Send ''report'' (Opaque [Sub (rename ''_1'' amount_k)])),
     Conj [rename ''_1'' (Conj [At (PreVar ''receipts'' ''receipts'') rk ''accepted'', Opaque [T ''True'']]),
-          Opaque [Sub (Tuple rk (Opaque [Sub (rename ''_1'' amount_k)])), T '' ok'']])]"
+          Opaque [Sub (Tuple (cp ''k_1'') (Opaque [Sub (rename ''_1'' amount_k)])), T '' ok'']])]"
   by eval
 
 (* Counterexample: two promotions whose local diagrams give one channel different types are an error unless synced. *)
@@ -249,15 +264,32 @@ lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove'']))
          | Err e \<Rightarrow> (None, None, [])) =
   (Some (TyTuple (TyName ''ReceiptId'') (TyTuple (TyName ''ShelfId'') nat_ty)),
    Some (TyTuple (TyName ''ReceiptId'') (TyName ''ShelfId'')),
-   [inst (Inst ''shelves'' ''j'' (Recv ''arrive'' ''v''))])"
+   [inst (Inst ''shelves'' ''j'' (Recv ''arrive'' ''v_1''))])"
   by eval
 
-(* The two sides of a sync receive one value: the second side's v is the first side's v. *)
+(* The two sides of a sync receive one value: the second side's v, renamed v_2, is the first side's v, renamed v_1. *)
 lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove'']))
         of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''] | Err e \<Rightarrow> []) =
-  [Conj [Conj [Absent (PreVar ''receipts'' ''receipts'') rk, Opaque [T ''0 < '', prm ''v'']],
-         Conj [Absent (PreVar ''shelves'' ''shelves'') (ChanParam ''j'' ''j''), Opaque [T ''0 < '', prm ''v'']]]]"
+  [Conj [Conj [Absent (PreVar ''receipts'' ''receipts'') rk, Opaque [T ''0 < '', prm ''v_1'']],
+         Conj [Absent (PreVar ''shelves'' ''shelves'') (ChanParam ''j'' ''j''), Opaque [T ''0 < '', prm ''v_1'']]]]"
   by eval
+
+(* Counterexample to capture: a sync that names the receipts key v, the identifier of the local receive arrive?v.
+   The edges of a sync are renamed apart by their positions, so the key v and the received v_1 stay two identifiers. *)
+lemma "(case promote (rc2s [(c, [(''receipts'', ''v''), (''shelves'', ''j'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
+        of Ok m \<Rightarrow> [(e_event e, e_guard e). e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''] | Err e \<Rightarrow> []) =
+  [(Inst ''receipts'' ''v'' (Inst ''shelves'' ''j'' (Recv ''arrive'' ''v_1'')),
+    Conj [Conj [Absent (PreVar ''receipts'' ''receipts'') (cp ''v''), Opaque [T ''0 < '', prm ''v_1'']],
+          Conj [Absent (PreVar ''shelves'' ''shelves'') (cp ''j''), Opaque [T ''0 < '', prm ''v_1'']]])]"
+  by eval
+
+(* Counterexamples: an event that binds one identifier twice is an error, whether a sync names one identifier for two
+   dictionaries or a promote names its key as a local receive does. *)
+lemma "promote (rc2s [(c, [(''receipts'', ''k''), (''shelves'', ''k'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
+       = Err ''an event binds one identifier twice''"
+      "promote (rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''v'' (TyName ''ReceiptId'') (Some rc_local) [])]\<rparr>)
+       = Err ''an event binds one identifier twice''"
+  by eval+
 
 (* The identifiers a sync names bind the keys of the combined event, in place of each promotion's own. *)
 lemma "(case promote (rc2s [(c, [(''receipts'', ''r''), (''shelves'', ''s'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
@@ -297,7 +329,7 @@ definition outer :: model where
 lemma "(case promote outer of Ok m \<Rightarrow> (map_of (m_channels m) ''arrive'', [e_event e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''])
          | Err e \<Rightarrow> (None, [])) =
   (Some (TyTuple (TyName ''AreaId'') (TyTuple (TyName ''ReceiptId'') (TyTuple (TyName ''ShelfId'') nat_ty))),
-   [Inst ''areas'' ''a'' (inst (Inst ''shelves'' ''j'' (Recv ''arrive'' ''v'')))])"
+   [Inst ''areas'' ''a'' (inst (Inst ''shelves'' ''j'' (Recv ''arrive'' ''v_1'')))])"
   by eval
 
 (* Counterexample: an inner and an outer Promotion with one dictionary name are an error (one key list per name). *)

@@ -353,9 +353,14 @@ fun map_event :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<Rightarrow> st
 | "map_event ex bd (Inst d k e) = Inst d (bd k) (map_event ex bd e)"
 | "map_event ex bd e = e"
 
-(* 状態変数の名前と表記に接尾辞を付ける。チャネルパラメータは変えない。 *)
+(* 状態変数とチャネルパラメータの名前と表記に接尾辞を付ける。並行合成は2つの図の識別子をこれで分ける。 *)
 definition rename :: "string \<Rightarrow> ist \<Rightarrow> ist" where
-  "rename x = map_ident (\<lambda>i. case i of PreVar n t \<Rightarrow> PreVar (n @ x) (t @ x) | PostVar n t \<Rightarrow> PostVar (n @ x) (t @ x) | _ \<Rightarrow> i)"
+  "rename x = map_ident (\<lambda>i. case i of ChanParam n t \<Rightarrow> ChanParam (n @ x) (t @ x)
+                                      | PreVar n t \<Rightarrow> PreVar (n @ x) (t @ x) | PostVar n t \<Rightarrow> PostVar (n @ x) (t @ x))"
+
+(* チャネルパラメータの名前と表記に接尾辞を付ける。状態変数は変えない。sync は組み合わせる辺の識別子をこれで分ける。 *)
+definition rename_params :: "string \<Rightarrow> ist \<Rightarrow> ist" where
+  "rename_params x = map_ident (\<lambda>i. case i of ChanParam n t \<Rightarrow> ChanParam (n @ x) (t @ x) | _ \<Rightarrow> i)"
 
 (* チャネルパラメータを、σ がその名前に与える IST に同時に置き換える。 *)
 definition substs :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" where
@@ -370,7 +375,21 @@ definition substs_event :: "(string \<times> ist) list \<Rightarrow> event \<Rig
   "substs_event \<sigma> = map_event (substs \<sigma>) id"
 
 definition rename_event :: "string \<Rightarrow> event \<Rightarrow> event" where
-  "rename_event x = map_event (rename x) id"
+  "rename_event x = map_event (rename x) (\<lambda>n. n @ x)"
+
+definition rename_params_event :: "string \<Rightarrow> event \<Rightarrow> event" where
+  "rename_params_event x = map_event (rename_params x) (\<lambda>n. n @ x)"
+
+(* イベントが束縛する識別子：受信する識別子とキーの識別子。 *)
+fun binders :: "event \<Rightarrow> string list" where
+  "binders (Tau (Some e)) = binders e"
+| "binders (Recv c x) = [x]"
+| "binders (Inst d k e) = k # binders e"
+| "binders e = []"
+
+(* 自然数の10進の表記。 *)
+fun digits :: "nat \<Rightarrow> string" where
+  "digits n = (if n < 10 then [char_of (48 + n)] else digits (n div 10) @ [char_of (48 + n mod 10)])"
 
 (* 事後の状態変数 v が事前の値と等しい、という条件。 *)
 definition unchanged :: "var_name \<Rightarrow> ist" where
@@ -411,6 +430,7 @@ fun match_value :: "event \<Rightarrow> ist \<Rightarrow> ist list \<times> (str
 | "match_value e w = ([], [])"
 
 (* 同期する2つのイベントの単一化。結果は、イベント、加えるガード、左右のチャネルパラメータの置き換えである。
+   2つのイベントが束縛する識別子は互いに異なるとする（呼び出す側が接尾辞で分ける）。
    2つのインスタンスのイベントは、局所の図のイベントを単一化し、右のキーを左のキーに置き換える。 *)
 fun unify :: "event \<Rightarrow> event \<Rightarrow> (event \<times> ist list \<times> (string \<times> ist) list \<times> (string \<times> ist) list) option" where
   "unify (EvName a) (EvName b) = (if a = b then Some (EvName a, [], [], []) else None)"
@@ -424,8 +444,8 @@ fun unify :: "event \<Rightarrow> event \<Rightarrow> (event \<times> ist list \
 | "unify (Send c v) (Recv d y) = (if c = d then Some (Send c v, [], [], [(y, v)]) else None)"
 | "unify (Recv c x) (Recv d y) = (if c = d then Some (Recv c x, [], [], [(y, ChanParam x x)]) else None)"
 | "unify (Inst d k e) (Inst d' k' e') = (case unify e e' of
-     Some (u, gs, \<sigma>a, \<sigma>b) \<Rightarrow> Some (Inst d k (substs_event [(k', ChanParam k k)] u), map (substs [(k', ChanParam k k)]) gs,
-                                \<sigma>a, (k', ChanParam k k) # \<sigma>b)
+     Some (u, gs, \<sigma>a, \<sigma>b) \<Rightarrow> let \<kappa> = [(k', ChanParam k k)]; ren = map (\<lambda>(n, t). (n, substs \<kappa> t)) in
+       Some (Inst d k (substs_event \<kappa> u), map (substs \<kappa>) gs, ren \<sigma>a, \<kappa> @ ren \<sigma>b)
    | None \<Rightarrow> None)"
 | "unify (Inst d k e) (Recv c y) = (case (ev_name e, ev_value (Inst d k e)) of
      (Some c', Some w) \<Rightarrow> if c = c' then Some (Inst d k e, [], [], [(y, w)]) else None | _ \<Rightarrow> None)"
@@ -602,19 +622,23 @@ fun unify_all :: "event list \<Rightarrow> (event \<times> ist list \<times> (st
        None \<Rightarrow> None
      | Some (u', gs', \<sigma>a, \<sigma>b) \<Rightarrow> Some (u', gs' @ map (substs \<sigma>b) gs, \<sigma>a # map (\<lambda>\<sigma>. then_substs \<sigma> \<sigma>b) \<sigma>s)))"
 
-(* sync (c, args) に書いた順に辞書ごとに1本ずつ選んだ辺を、1本の辺にする。キーの識別子は sync に書いた識別子にする。
+(* sync (c, args) に書いた順に辞書ごとに1本ずつ選んだ辺を、1本の辺にする。
+   i 番目の辺のチャネルパラメータには接尾辞 _i を付け、辺どうしの識別子を分ける。キーの識別子は sync に書いた識別子にする。
    イベントは、局所の図のイベントを単一化したものを、sync に書いた順に外側からインスタンスのイベントで包んだものである。
    結果は、書き換える辞書と辺である。 *)
 definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name list \<times> edge) option" where
   "combine s gs = (case s of (c, args) \<Rightarrow>
-     let keys = [(g_key g, ChanParam q q). (g, (d, q)) \<leftarrow> zip gs args]; es = map g_edge gs in
-     (case unify_all [substs_event [\<kappa>] (g_local g). (g, \<kappa>) \<leftarrow> zip gs keys] of
+     let xs = map (\<lambda>i. ''_'' @ digits i) [1..<Suc (length gs)];
+         keys = [(g_key g @ x, ChanParam q q). (g, (d, q), x) \<leftarrow> zip gs (zip args xs)];
+         es = map g_edge gs;
+         gps = [(rename_params x (e_guard e), rename_params x (e_post e)). (e, x) \<leftarrow> zip es xs] in
+     (case unify_all [substs_event [\<kappa>] (rename_params_event x (g_local g)). (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] of
        None \<Rightarrow> None
      | Some (u, extra, \<sigma>s) \<Rightarrow> let \<sigma>s' = [\<kappa> # \<sigma>. (\<kappa>, \<sigma>) \<leftarrow> zip keys \<sigma>s] in
        Some (map g_dict gs, \<lparr>e_name = Combined (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es),
          e_event = foldr (\<lambda>(d, q) e. Inst d q e) args u,
-         e_guard = conj ([substs \<sigma> (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s' es] @ extra),
-         e_post = conj [substs \<sigma> (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s' es],
+         e_guard = conj ([substs \<sigma> g. (\<sigma>, g, p) \<leftarrow> zip \<sigma>s' gps] @ extra),
+         e_post = conj [substs \<sigma> p. (\<sigma>, g, p) \<leftarrow> zip \<sigma>s' gps],
          e_reads = foldr hints_join (map e_reads es) (Some []),
          e_writes = foldr hints_join (map e_writes es) (Some [])\<rparr>)))"
 
@@ -700,7 +724,8 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
          plain = [([g_dict g], g_edge g). (d, gs) \<leftarrow> gens, g \<leftarrow> gs,
                     case ev_name (g_local g) of Some c \<Rightarrow> \<not> synced_by d c | None \<Rightarrow> True];
          combined = concat (map (apply_sync gens) syncs) in
-       Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
+       if list_ex (\<lambda>(ds, e). \<not> distinct (binders (e_event e))) (plain @ combined) then Err ''an event binds one identifier twice''
+       else Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
            map (finish sts) (plain @ combined))))"
 
 definition with_model :: "promote \<Rightarrow> local_model option \<Rightarrow> promote" where
