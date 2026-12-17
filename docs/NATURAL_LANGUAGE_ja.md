@@ -13,10 +13,10 @@ render は `notation` をもたない識別子をこの綴りで書き、parse �
 
 | 括弧            | render が囲むもの                                                                                                                         |
 |:---------------:|:-----------------------------------------------------------------------------------------------------------------------------------------:|
-| `{\|` と `\|}` | `at`・`eq`・`implies`・`absent`・`product`・`relabel`・`keep`・`put`・`remove` の節と、`opaque` の部品である `member_access`・`subscript`・`fst`・`snd`・`tuple` の節 |
+| `{\|` と `\|}` | `atlocal`・`eq`・`implies`・`absent`・`conjoin`・`renamevars`・`keep`・`put`・`remove` の節と、`opaque` の部品である `member_access`・`subscript`・`fst`・`snd`・`tuple` の節 |
 | `[\|` と `\|]` | `conjunction` の被演算子である `opaque` と、`{\|` と `\|}` で囲む節の子である `opaque`                                                   |
 | `(\|` と `\|)` | `conjunction` の被演算子である `conjunction` と、`{\|` と `\|}` で囲む節の子である `conjunction`                                         |
-| `<\|` と `\|>` | `{\|` と `\|}` で囲む節の名前（`at`・`put` の `state`、`relabel` の `names`、`keep`・`put`・`remove` の `var_name`、`member_access` の `member_name`） |
+| `<\|` と `\|>` | `{\|` と `\|}` で囲む節の名前（`atlocal`・`put` の `state`、`renamevars` の `names`、`keep`・`put`・`remove` の `var_name`、`member_access` の `member_name`） |
 
 `{|` と `|}` の中身は、囲む節の意味を述べるその言語の句であり、句の言い回しは自然言語のグルーが決める。
 `{|` と `|}` で囲む節の子である `member_access`・`subscript`・`fst`・`snd`・`tuple` の節は、その句の一部である。

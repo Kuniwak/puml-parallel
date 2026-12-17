@@ -1,5 +1,7 @@
 """The isabelle glue of glue.py: parse splits the conjunction at the top level and leaves the rest opaque
 (INNER_SYNTAX_TREE_ja.md), and a render of a parse gives back the text parsed."""
+import os
+import re
 import unittest
 from unittest import mock
 
@@ -7,7 +9,7 @@ import load  # noqa: F401  (the import path)
 import glue
 import ir
 from ir import C
-from glue import parse, render_isabelle
+from glue import parse, render_isabelle, render_python
 
 
 def text(s):
@@ -97,16 +99,16 @@ class ScopeTest(unittest.TestCase):
 
 
 class BuiltinTest(unittest.TestCase):
-    def test_product_lists_the_choices_in_the_lexicographic_order_of_the_operands_the_first_one_first(self):
+    def test_conjoin_lists_the_choices_in_the_lexicographic_order_of_the_operands_the_first_one_first(self):
         a1, a2, b1, b2 = {"a": 1}, {"a": 2}, {"b": 1}, {"b": 2}
-        self.assertEqual(glue.product([[a1, a2], [b1, b2]]), [{**a1, **b1}, {**a1, **b2}, {**a2, **b1}, {**a2, **b2}])
+        self.assertEqual(glue.conjoin([[a1, a2], [b1, b2]]), [{**a1, **b1}, {**a1, **b2}, {**a2, **b1}, {**a2, **b2}])
 
 
 class LocalStateTest(unittest.TestCase):
-    """A guard of the global diagram reads the local state an instance is in with the builtin function at
-    (BUILTIN_ja.md), written in its text: parse gives no IST At, a node the tools generate and render alone takes."""
+    """A guard of the global diagram reads the local state an instance is in with the builtin function atlocal
+    (BUILTIN_ja.md), written in its text: parse gives no IST AtLocal, a node the tools generate and render alone takes."""
 
-    GUARD = parse("at(receipts, 1, 'pending')", pre=["receipts"])
+    GUARD = parse("atlocal(receipts, 1, 'pending')", pre=["receipts"])
 
     def test_a_guard_reads_the_local_state_of_an_instance_with_the_builtin_at(self):
         record = glue.fdict({"amount": 3})
@@ -114,7 +116,7 @@ class LocalStateTest(unittest.TestCase):
         self.assertFalse(glue.evaluate(self.GUARD, {"receipts": glue.fdict({1: ("accepted", record)})}))
 
     def test_counterexample_parse_gives_no_at_node(self):
-        self.assertEqual(self.GUARD, C("Opaque", [C("Text", "at("), pre("receipts"), C("Text", ", 1, 'pending')")]))
+        self.assertEqual(self.GUARD, C("Opaque", [C("Text", "atlocal("), pre("receipts"), C("Text", ", 1, 'pending')")]))
 
 class NotationTest(unittest.TestCase):
     """An identifier parse reads has the spelling it read as its notation, and render writes it; an identifier a tool
@@ -156,6 +158,43 @@ class RoundTripTest(unittest.TestCase):
 
     def test_counterexample_render_keeps_the_parentheses_a_binder_needs(self):
         self.assertEqual(render_isabelle(C("Conj", [text("\\<forall>x. p x"), text("c")])), "(\\<forall>x. p x) \\<and> c")
+
+
+
+def first_column(doc):
+    """The names in backquotes that begin the rows of the tables of the document doc of the docs."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", doc), encoding="utf-8") as f:
+        return re.findall(r"^\|\s*`(\w+)`\s*\|", f.read(), re.M)
+
+
+class BuiltinNameTest(unittest.TestCase):
+    """The python glue names the builtin functions as BUILTIN_ja.md does, and INNER_SYNTAX_TREE_ja.md names the kind of
+    the IST of the application of a builtin function by the function."""
+
+    def test_the_python_glue_defines_the_builtin_functions_by_their_names(self):
+        self.assertLessEqual(set(glue.BUILTINS) - {"fdict", "others_eq"}, set(first_column("BUILTIN_ja.md")))
+
+    def test_the_python_glue_renders_the_application_of_a_builtin_function_by_its_name(self):
+        rendered = [render_python(C("AtLocal", C("PreVar", "rs", C("None")), C("ChanParam", "k", C("None")), "busy")), render_python(C("Conjoin", [text("True")])),
+                    render_python(C("RenameVars", text("True"), [("n", "n_1")]))]
+        names = set(first_column("BUILTIN_ja.md"))
+        for r in rendered:
+            with self.subTest(text=r):
+                self.assertIn(r.split("(")[0], names)
+
+    def test_the_kind_of_the_ist_of_a_builtin_function_is_its_name(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "INNER_SYNTAX_TREE_ja.md"),
+                  encoding="utf-8") as f:
+            rows = re.findall(r"^\|\s*`(\w+)`\s*\|[^\n]*組み込み関数\]?\(?[^`\n]*`(\w+)` の適用", f.read(), re.M)
+        self.assertEqual(len(rows), 12)
+        for kind, function in rows:
+            with self.subTest(kind=kind):
+                self.assertEqual(kind, function)
+                self.assertIn(function, first_column("BUILTIN_ja.md"))
+
+    def test_counterexample_the_names_the_builtin_functions_no_longer_have(self):
+        names = set(first_column("BUILTIN_ja.md")) | set(glue.BUILTINS) | set(first_column("INNER_SYNTAX_TREE_ja.md"))
+        self.assertEqual(names & {"at", "product", "relabel"}, set())
 
 
 if __name__ == "__main__":

@@ -149,16 +149,16 @@ def map_ident(f, e):
     t = e.tag
     if t == "Opaque":
         return C("Opaque", [map_ident_part(f, p) for p in e[1]])
-    if t in ("Conj", "Product"):
+    if t in ("Conj", "Conjoin"):
         return C(t, [map_ident(f, g) for g in e[1]])
     if t in ("ChanParam", "PreVar", "PostVar"):
         return f(e)
     if t == "Member":
         return C("Member", map_ident(f, e[1]), e[2])
-    if t == "At":
-        return C("At", map_ident(f, e[1]), map_ident(f, e[2]), e[3])
-    if t == "Relabel":
-        return C("Relabel", map_ident(f, e[1]), e[2])
+    if t == "AtLocal":
+        return C("AtLocal", map_ident(f, e[1]), map_ident(f, e[2]), e[3])
+    if t == "RenameVars":
+        return C("RenameVars", map_ident(f, e[1]), e[2])
     if t == "Keep":
         return C("Keep", e[1], map_ident(f, e[2]), map_ident(f, e[3]))
     if t == "Put":
@@ -357,7 +357,7 @@ def writes_of(sts, e):
 
 
 def side(x, vs, p):
-    return C("Relabel", rename(x, p), [(v, v + x) for v in vs])
+    return C("RenameVars", rename(x, p), [(v, v + x) for v in vs])
 
 
 def sync_edge(sl, sr, a, b):
@@ -367,7 +367,7 @@ def sync_edge(sl, sr, a, b):
     ev, extra, sa, sb = r
     return Edge(C("Synced", a.e_name, b.e_name), pair_id(a.e_src, b.e_src), pair_id(a.e_dst, b.e_dst), ev,
                 conj([substs(sa, rename("_1", a.e_guard)), substs(sb, rename("_2", b.e_guard))] + extra),
-                C("Product", [substs(sa, side("_1", state_vars(sl, a.e_dst), a.e_post)),
+                C("Conjoin", [substs(sa, side("_1", state_vars(sl, a.e_dst), a.e_post)),
                               substs(sb, side("_2", state_vars(sr, b.e_dst), b.e_post))]),
                 hints_join(rn_hint("_1", a.e_reads), rn_hint("_2", b.e_reads)),
                 [v + "_1" for v in writes_of(sl, a)] + [v + "_2" for v in writes_of(sr, b)])
@@ -376,14 +376,14 @@ def sync_edge(sl, sr, a, b):
 def left_edge(sl, a, r):
     return Edge(C("OnRight", a.e_name, r[0]), pair_id(a.e_src, r[0]), pair_id(a.e_dst, r[0]),
                 rename_event("_1", a.e_event), rename("_1", a.e_guard),
-                C("Product", [side("_1", state_vars(sl, a.e_dst), a.e_post)] + [keep(v + "_2") for v, _ in r[1].st_vars]),
+                C("Conjoin", [side("_1", state_vars(sl, a.e_dst), a.e_post)] + [keep(v + "_2") for v, _ in r[1].st_vars]),
                 rn_hint("_1", a.e_reads), [v + "_1" for v in writes_of(sl, a)])
 
 
 def right_edge(sr, l, b):
     return Edge(C("OnLeft", l[0], b.e_name), pair_id(l[0], b.e_src), pair_id(l[0], b.e_dst),
                 rename_event("_2", b.e_event), rename("_2", b.e_guard),
-                C("Product", [keep(v + "_1") for v, _ in l[1].st_vars] + [side("_2", state_vars(sr, b.e_dst), b.e_post)]),
+                C("Conjoin", [keep(v + "_1") for v, _ in l[1].st_vars] + [side("_2", state_vars(sr, b.e_dst), b.e_post)]),
                 rn_hint("_2", b.e_reads), [v + "_2" for v in writes_of(sr, b)])
 
 
@@ -429,7 +429,7 @@ def parallel(S, L, R):
     return ok(Model(
         sts, merge_channels(L.m_channels, R.m_channels),
         StartEdge(C("Synced", ls.s_name, rs.s_name), pair_id(ls.s_dst, rs.s_dst),
-                  C("Product", [side("_1", state_vars(L.m_states, ls.s_dst), ls.s_post),
+                  C("Conjoin", [side("_1", state_vars(L.m_states, ls.s_dst), ls.s_post),
                                 side("_2", state_vars(R.m_states, rs.s_dst), rs.s_post)])),
         [e for a in L.m_edges for b in R.m_edges if synced(S, a) and synced(S, b)
          for e in [sync_edge(L.m_states, R.m_states, a, b)] if e is not None]
@@ -529,11 +529,11 @@ def lift_local(j, p, cons, L):
                       lambda k: C("Absent", C("PreVar", d, C("None")), k),
                       lambda k, s=s: put_inst(d, k, s.ls_dst, s.ls_post), False) for s in L.l_starts]
             + [lift_one(j, p, cons, e.e_name, e.e_event, e.e_guard,
-                        lambda k, e=e: C("At", C("PreVar", d, C("None")), k, e.e_src),
+                        lambda k, e=e: C("AtLocal", C("PreVar", d, C("None")), k, e.e_src),
                         lambda k, e=e: put_inst(d, k, e.e_dst, e.e_post),
                         e.e_src == e.e_dst and e.e_writes == []) for e in L.l_edges]
             + [lift_one(j, p, cons, e.le_name, e.le_event, e.le_guard,
-                        lambda k, e=e: C("At", C("PreVar", d, C("None")), k, e.le_src),
+                        lambda k, e=e: C("AtLocal", C("PreVar", d, C("None")), k, e.le_src),
                         lambda k: remove_inst(d, k), False) for e in L.l_ends])
 
 
@@ -577,7 +577,7 @@ def combine(s, gs):
     return [g.g_dict for g in gs], Edge(
         C("Combined", [e.e_name for e in es]), es[0].e_src, es[0].e_dst, event,
         conj([substs(sigma, g) for sigma, (g, p) in zip(sigmas2, gps)] + extra),
-        C("Product", [substs(sigma, p) for sigma, (g, p) in zip(sigmas2, gps)]), reads, writes)
+        C("Conjoin", [substs(sigma, p) for sigma, (g, p) in zip(sigmas2, gps)]), reads, writes)
 
 
 def choices(xss):
@@ -597,7 +597,7 @@ def finish(sts, r):
     ds, e = r
     ks = [keep(v) for v in state_vars(sts, e.e_src) if v not in ds]
     post = e.e_post
-    return replace(e, e_post=C("Product", post[1] + ks) if post.tag == "Product" else C("Product", [post] + ks))
+    return replace(e, e_post=C("Conjoin", post[1] + ks) if post.tag == "Conjoin" else C("Conjoin", [post] + ks))
 
 
 def dict_model(ps, d):

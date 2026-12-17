@@ -19,12 +19,12 @@ fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" a
 | "map_ident f (Fst e) = Fst (map_ident f e)"
 | "map_ident f (Snd e) = Snd (map_ident f e)"
 | "map_ident f (Tuple a b) = Tuple (map_ident f a) (map_ident f b)"
-| "map_ident f (At d k s) = At (map_ident f d) (map_ident f k) s"
+| "map_ident f (AtLocal d k s) = AtLocal (map_ident f d) (map_ident f k) s"
 | "map_ident f (Equal a b) = Equal (map_ident f a) (map_ident f b)"
 | "map_ident f (Implies a b) = Implies (map_ident f a) (map_ident f b)"
 | "map_ident f (Absent d k) = Absent (map_ident f d) (map_ident f k)"
-| "map_ident f (Product ps) = Product (map (map_ident f) ps)"
-| "map_ident f (Relabel p m) = Relabel (map_ident f p) m"
+| "map_ident f (Conjoin ps) = Conjoin (map (map_ident f) ps)"
+| "map_ident f (RenameVars p m) = RenameVars (map_ident f p) m"
 | "map_ident f (Keep v a b) = Keep v (map_ident f a) (map_ident f b)"
 | "map_ident f (Put d a b k s p) = Put d (map_ident f a) (map_ident f b) (map_ident f k) s (map_ident f p)"
 | "map_ident f (Remove d a b k) = Remove d (map_ident f a) (map_ident f b) (map_ident f k)"
@@ -182,7 +182,7 @@ definition writes_of :: "(state_id \<times> state) list \<Rightarrow> edge \<Rig
 
 (* 並行合成の一方の図の事後条件：識別子に接尾辞 x を付け、事後状態の状態変数 vs を積の状態の状態変数に改名する。 *)
 definition side :: "string \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> ist" where
-  "side x vs p = Relabel (rename x p) [(v, v @ x). v \<leftarrow> vs]"
+  "side x vs p = RenameVars (rename x p) [(v, v @ x). v \<leftarrow> vs]"
 
 (* 同期する2本の辺から1本の辺を作る。sl と sr は左右の図の状態である。 *)
 definition sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> edge \<Rightarrow> edge option" where
@@ -191,7 +191,7 @@ definition sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id 
    | Some (ev, extra, \<sigma>a, \<sigma>b) \<Rightarrow> Some \<lparr>e_name = Synced (e_name a) (e_name b),
        e_src = pair_id (e_src a) (e_src b), e_dst = pair_id (e_dst a) (e_dst b), e_event = ev,
        e_guard = conj ([substs \<sigma>a (rename ''_1'' (e_guard a)), substs \<sigma>b (rename ''_2'' (e_guard b))] @ extra),
-       e_post = Product [substs \<sigma>a (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
+       e_post = Conjoin [substs \<sigma>a (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
                          substs \<sigma>b (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
        e_reads = hints_join (rn_hint ''_1'' (e_reads a)) (rn_hint ''_2'' (e_reads b)),
        e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a) @ map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>)"
@@ -202,7 +202,7 @@ definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rig
        e_src = pair_id (e_src a) (fst r), e_dst = pair_id (e_dst a) (fst r),
        e_event = rename_event ''_1'' (e_event a),
        e_guard = rename ''_1'' (e_guard a),
-       e_post = Product (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep (v @ ''_2'')) (st_vars (snd r))),
+       e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep (v @ ''_2'')) (st_vars (snd r))),
        e_reads = rn_hint ''_1'' (e_reads a), e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a))\<rparr>"
 
 definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
@@ -210,7 +210,7 @@ definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id 
        e_src = pair_id (fst l) (e_src b), e_dst = pair_id (fst l) (e_dst b),
        e_event = rename_event ''_2'' (e_event b),
        e_guard = rename ''_2'' (e_guard b),
-       e_post = Product (map (\<lambda>(v, _). keep (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
+       e_post = Conjoin (map (\<lambda>(v, _). keep (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
        e_reads = rn_hint ''_2'' (e_reads b), e_writes = Some (map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>"
 
 definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
@@ -250,7 +250,7 @@ definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \
        m_channels = merge_channels (m_channels L) (m_channels R),
        m_start = \<lparr>s_name = Synced (s_name (m_start L)) (s_name (m_start R)),
          s_dst = pair_id (s_dst (m_start L)) (s_dst (m_start R)),
-         s_post = Product [side ''_1'' (state_vars (m_states L) (s_dst (m_start L))) (s_post (m_start L)),
+         s_post = Conjoin [side ''_1'' (state_vars (m_states L) (s_dst (m_start L))) (s_post (m_start L)),
                            side ''_2'' (state_vars (m_states R) (s_dst (m_start R))) (s_post (m_start R))]\<rparr>,
        m_edges = [e. a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (m_states L) (m_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
          @ [left_edge (m_states L) a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
@@ -346,10 +346,10 @@ definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (constrai
      [lift_one j p cons (ls_name s) (ls_event s) (ls_guard s)
         (\<lambda>k. Absent (PreVar d None) k) (\<lambda>k. put_inst d k (ls_dst s) (ls_post s)) False. s \<leftarrow> l_starts L]
    @ [lift_one j p cons (e_name e) (e_event e) (e_guard e)
-        (\<lambda>k. At (PreVar d None) k (e_src e)) (\<lambda>k. put_inst d k (e_dst e) (e_post e))
+        (\<lambda>k. AtLocal (PreVar d None) k (e_src e)) (\<lambda>k. put_inst d k (e_dst e) (e_post e))
         (e_src e = e_dst e \<and> e_writes e = Some []). e \<leftarrow> l_edges L]
    @ [lift_one j p cons (le_name e) (le_event e) (le_guard e)
-        (\<lambda>k. At (PreVar d None) k (le_src e)) (\<lambda>k. remove_inst d k) False. e \<leftarrow> l_ends L])"
+        (\<lambda>k. AtLocal (PreVar d None) k (le_src e)) (\<lambda>k. remove_inst d k) False. e \<leftarrow> l_ends L])"
 
 (* 局所の図の辺のイベント。 *)
 definition local_events :: "local_model \<Rightarrow> event list" where
@@ -381,7 +381,7 @@ definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name 
        Some (map g_dict gs, \<lparr>e_name = Combined (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es),
          e_event = foldr (\<lambda>(d, q) e. Inst d q e) args u,
          e_guard = conj ([substs \<sigma> g. (\<sigma>, g, p) \<leftarrow> zip \<sigma>s' gps] @ extra),
-         e_post = Product [substs \<sigma> p. (\<sigma>, g, p) \<leftarrow> zip \<sigma>s' gps],
+         e_post = Conjoin [substs \<sigma> p. (\<sigma>, g, p) \<leftarrow> zip \<sigma>s' gps],
          e_reads = foldr hints_join (map e_reads es) (Some []),
          e_writes = foldr hints_join (map e_writes es) (Some [])\<rparr>)))"
 
@@ -400,7 +400,7 @@ definition apply_sync :: "(dict_name \<times> gen_edge list) list \<Rightarrow> 
 definition finish :: "(state_id \<times> state) list \<Rightarrow> var_name list \<times> edge \<Rightarrow> edge" where
   "finish sts r = (case r of (ds, e) \<Rightarrow>
      let ks = map keep (filter (\<lambda>v. v \<notin> set ds) (state_vars sts (e_src e))) in
-     e\<lparr>e_post := (case e_post e of Product fs \<Rightarrow> Product (fs @ ks) | f \<Rightarrow> Product (f # ks))\<rparr>)"
+     e\<lparr>e_post := (case e_post e of Conjoin fs \<Rightarrow> Conjoin (fs @ ks) | f \<Rightarrow> Conjoin (f # ks))\<rparr>)"
 
 (* 辞書の局所の図：その辞書の promote の状態のうち、局所の図をもつただ1つのもののモデル。 *)
 definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> local_model option" where

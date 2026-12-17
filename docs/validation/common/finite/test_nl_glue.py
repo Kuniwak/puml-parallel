@@ -160,7 +160,7 @@ class RenderTest(unittest.TestCase):
                          "{|[|a|] ならば (|[|b|] かつ [|c|]|)|}")
 
     def test_render_encloses_a_name_in_name_brackets(self):
-        self.assertEqual(render(C("At", pre("rs"), cp("k"), "Busy")), "{|$rs の $k 番目は<|Busy|>の状態にある|}")
+        self.assertEqual(render(C("AtLocal", pre("rs"), cp("k"), "Busy")), "{|$rs の $k 番目は<|Busy|>の状態にある|}")
 
     def test_render_writes_an_opaque_alone_as_its_text(self):
         self.assertEqual(render(text("a かつ b")), "a かつ b")

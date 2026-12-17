@@ -56,7 +56,7 @@ def map_nodes(f, e):
         return e
     if e.tag in ("Opaque",):
         return f(C("Opaque", [p if p.tag == "Text" else C("Sub", map_nodes(f, p[1])) for p in e[1]]))
-    if e.tag in ("Conj", "Product"):
+    if e.tag in ("Conj", "Conjoin"):
         return f(C(e.tag, [map_nodes(f, g) for g in e[1]]))
     return f(C(e.tag, *[map_nodes(f, a) for a in e.args]))
 
@@ -384,19 +384,19 @@ class D4Test(unittest.TestCase):
         self.assertEqual(d4_mismatches(self.rc(False), self.rc(True), self.RS), [])
 
     def test_counterexample_a_side_without_the_frame_of_the_other_side(self):
-        no_keep = lambda e: C("Product", [f for f in e[1] if f.tag != "Keep"]) if e.tag == "Product" else e
+        no_keep = lambda e: C("Conjoin", [f for f in e[1] if f.tag != "Keep"]) if e.tag == "Conjoin" else e
         self.assertNotEqual(d4_mismatches(mutate(self.par(False), no_keep), mutate(self.par(True), no_keep), self.PAR), [])
 
     def test_counterexample_a_side_whose_post_states_keep_the_names_of_the_operand(self):
-        no_relabel = lambda e: e[1] if e.tag == "Relabel" else e
+        no_relabel = lambda e: e[1] if e.tag == "RenameVars" else e
         self.assertNotEqual(d4_mismatches(mutate(self.par(False), no_relabel), mutate(self.par(True), no_relabel), self.PAR), [])
 
     def test_counterexample_a_put_whose_infinite_rendering_lets_the_other_instances_change(self):
-        loose = lambda e: C("Conj", [C("At", e[2], e[4], e[5]), e[6]]) if e.tag == "Put" else e
+        loose = lambda e: C("Conj", [C("AtLocal", e[2], e[4], e[5]), e[6]]) if e.tag == "Put" else e
         self.assertNotEqual(d4_mismatches(self.rc(False), mutate(self.rc(True), loose), self.RS), [])
 
     def test_counterexample_a_promotion_without_the_frame_of_the_other_state_variables(self):
-        no_keep = lambda e: C("Product", [f for f in e[1] if f.tag != "Keep"]) if e.tag == "Product" else e
+        no_keep = lambda e: C("Conjoin", [f for f in e[1] if f.tag != "Keep"]) if e.tag == "Conjoin" else e
         self.assertNotEqual(d4_mismatches(mutate(self.rc(False), no_keep), mutate(self.rc(True), no_keep), self.RS), [])
 
 

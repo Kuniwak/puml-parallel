@@ -7,7 +7,7 @@ from ir import C
 MARKER, ATOM, GROUP, NAME = ("{|", "|}"), ("[|", "|]"), ("(|", "|)"), ("<|", "|>")
 CONJUNCTION = " かつ "
 VALUES = ("Member", "Subscript", "Fst", "Snd", "Tuple")
-PREDICATES = ("At", "Equal", "Implies", "Absent", "Product", "Relabel", "Keep", "Put", "Remove")
+PREDICATES = ("AtLocal", "Equal", "Implies", "Absent", "Conjoin", "RenameVars", "Keep", "Put", "Remove")
 
 
 def brackets(kind, within):
@@ -58,7 +58,7 @@ def phrase(e):
         return r(e[1]) + " の" + ("1" if t == "Fst" else "2") + "つ目"
     if t == "Tuple":
         return r(e[1]) + " と " + r(e[2]) + " の組"
-    if t == "At":
+    if t == "AtLocal":
         return r(e[1]) + " の " + r(e[2]) + " 番目は" + name(e[3]) + "の状態にある"
     if t == "Equal":
         return r(e[1]) + " は " + r(e[2]) + " に等しい"
@@ -66,9 +66,9 @@ def phrase(e):
         return r(e[1]) + " ならば " + r(e[2])
     if t == "Absent":
         return r(e[1]) + " に " + r(e[2]) + " 番目はない"
-    if t == "Product":
+    if t == "Conjoin":
         return "、".join(r(p) for p in e[1]) + " がともに成り立つ"
-    if t == "Relabel":
+    if t == "RenameVars":
         return r(e[1]) + " の" + "、".join(name(a) + "を" + name(b) for a, b in e[2]) + "と読み替えたもの"
     if t == "Keep":
         return name(e[1]) + "を変えない"

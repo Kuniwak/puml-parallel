@@ -5,8 +5,8 @@
 ツールは言語固有の表現に依存しない。
 
 ```typescript
-type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | At | Eq | Implies | Absent |
-           Product | Relabel | Keep | Put | Remove;
+type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | AtLocal | Eq | Implies | Absent |
+           Conjoin | RenameVars | Keep | Put | Remove;
 
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
 type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
@@ -21,12 +21,12 @@ type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
 type Fst = {"type": "FST"; "expr": IST}; // fst expr
 type Snd = {"type": "SND"; "expr": IST}; // snd expr
 type Tuple = {"type": "TUPLE"; "fst": IST; "snd": IST}; // tuple fst snd
-type At = {"type": "AT"; "dict": IST; "key": IST; "state": StateID}; // at dict key state
+type AtLocal = {"type": "ATLOCAL"; "dict": IST; "key": IST; "state": StateID}; // atlocal dict key state
 type Eq = {"type": "EQ"; "lhs": IST; "rhs": IST}; // eq lhs rhs
 type Implies = {"type": "IMPLIES"; "premise": IST; "conclusion": IST}; // implies premise conclusion
 type Absent = {"type": "ABSENT"; "dict": IST; "key": IST}; // absent dict key
-type Product = {"type": "PRODUCT"; "operands": IST[]}; // product operands
-type Relabel = {"type": "RELABEL"; "post": IST; "names": [string, string][]}; // relabel post names
+type Conjoin = {"type": "CONJOIN"; "operands": IST[]}; // conjoin operands
+type RenameVars = {"type": "RENAMEVARS"; "post": IST; "names": [string, string][]}; // renamevars post names
 type Keep = {"type": "KEEP"; "var_name": string; "post": IST; "pre": IST}; // keep var_name post pre
 type Put = {"type": "PUT"; "var_name": string; "post": IST; "pre": IST; "key": IST; "state": StateID; "local_post": IST};
 // put var_name post pre key state local_post
@@ -43,12 +43,12 @@ type Remove = {"type": "REMOVE"; "var_name": string; "post": IST; "pre": IST; "k
 | `fst`           | `Fst`          |       | v      | [組み込み関数](BUILTIN_ja.md#組み込み関数) `fst` の適用。          |
 | `snd`           | `Snd`          |       | v      | 組み込み関数 `snd` の適用。                                      |
 | `tuple`         | `Tuple`        |       | v      | 組み込み関数 `tuple` の適用。                                    |
-| `at`            | `At`           |       | v      | 組み込み関数 `at` の適用。                                       |
+| `atlocal`       | `AtLocal`      |       | v      | 組み込み関数 `atlocal` の適用。                                  |
 | `eq`            | `Eq`           |       | v      | 組み込み関数 `eq` の適用。                                       |
 | `implies`       | `Implies`      |       | v      | 組み込み関数 `implies` の適用。                                  |
 | `absent`        | `Absent`       |       | v      | 組み込み関数 `absent` の適用。                                   |
-| `product`       | `Product`      |       | v      | 組み込み関数 `product` の適用。                                  |
-| `relabel`       | `Relabel`      |       | v      | 組み込み関数 `relabel` の適用。                                  |
+| `conjoin`       | `Conjoin`      |       | v      | 組み込み関数 `conjoin` の適用。                                  |
+| `renamevars`    | `RenameVars`   |       | v      | 組み込み関数 `renamevars` の適用。                               |
 | `keep`          | `Keep`         |       | v      | 組み込み関数 `keep` の適用。                                     |
 | `put`           | `Put`          |       | v      | 組み込み関数 `put` の適用。                                      |
 | `remove`        | `Remove`       |       | v      | 組み込み関数 `remove` の適用。                                   |
@@ -62,7 +62,7 @@ parse が返す IST は、最上位の連言だけを解析する。
 合成のとき、ツールは `opaque` の `Ident` の部品を別の IST に置き換えてよい（例：Promotion で局所の変数をインスタンスの変数に置き換える）。
 ツールが名前を変える `Ident` とツールが生成する `Ident` は、`notation` をもたない。
 `notation` は parse が元の名前について読んだ綴りであり、変えた名前の綴りでも、生成した `Ident` の綴りでもないからである（例：事後の状態変数 `n` の綴り `n'` に接尾辞 `_1` を付けた `n'_1` は、事後の状態変数 `n_1` の綴りでない）。
-`relabel`・`keep`・`put`・`remove` の `var_name` と `names` は状態変数の名前の文字列であり、`Ident` でない。
+`renamevars`・`keep`・`put`・`remove` の `var_name` と `names` は状態変数の名前の文字列であり、`Ident` でない。
 したがって、ツールは `Ident` を置き換えるとき、これらの名前を変えない。
 render は、子の節や部品と周りの結合の強さがずれないように括弧を補う。
 `opaque` の部品の文字列は、図に書かれた表現のまま render に渡す。

@@ -24,14 +24,14 @@ class fdict(dict):
         return hash(frozenset(self.items()))
 
 
-def product(ps):
+def conjoin(ps):
     out = [{}]
     for p in ps:
         out = [{**a, **b} for a in out for b in p]
     return out
 
 
-def relabel(p, names):
+def renamevars(p, names):
     return [{names.get(v, v): x for v, x in s.items()} for s in p]
 
 
@@ -47,7 +47,7 @@ def remove(d, pre, k):
     return [{d: fdict({x: y for x, y in pre.items() if x != k})}]
 
 
-def at(d, k, s):
+def atlocal(d, k, s):
     return k in d and d[k][0] == s
 
 
@@ -60,8 +60,8 @@ def others_eq(post, pre, k):
     return {x: y for x, y in post.items() if x != k} == {x: y for x, y in pre.items() if x != k}
 
 
-BUILTINS = {"fdict": fdict, "product": product, "relabel": relabel, "keep": keep, "put": put,
-            "remove": remove, "at": at, "absent": absent, "others_eq": others_eq}
+BUILTINS = {"fdict": fdict, "conjoin": conjoin, "renamevars": renamevars, "keep": keep, "put": put,
+            "remove": remove, "atlocal": atlocal, "absent": absent, "others_eq": others_eq}
 
 
 # The top level of an isabelle text. A conjunction there, spelled as render spells it so that a render of a parse gives
@@ -110,9 +110,9 @@ def _conjunct(text, last) -> bool:
 def _atomic(e):
     if e.tag in ("ChanParam", "PreVar", "PostVar", "Tuple"):
         return True
-    if e.tag == "Relabel":
+    if e.tag == "RenameVars":
         return _atomic(e[1])
-    if e.tag in ("Conj", "Product") and len(e[1]) == 1:
+    if e.tag in ("Conj", "Conjoin") and len(e[1]) == 1:
         return _atomic(e[1][0])
     if e.tag == "Opaque" and len(e[1]) == 1:
         p = e[1][0]
@@ -131,7 +131,7 @@ def render_isabelle(e):
 
     if t == "Opaque":
         return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
-    if t in ("Conj", "Product"):
+    if t in ("Conj", "Conjoin"):
         return " \\<and> ".join(c(g, i == len(e[1]) - 1) for i, g in enumerate(e[1])) if e[1] else "True"
     if t in ("ChanParam", "PreVar", "PostVar"):
         return e[2][1] if e[2].tag == "Some" else e[1] + ("'" if t == "PostVar" else "")
@@ -143,7 +143,7 @@ def render_isabelle(e):
         return t.lower() + " " + a(e[1])
     if t == "Tuple":
         return "(" + r(e[1]) + ", " + r(e[2]) + ")"
-    if t == "At":
+    if t == "AtLocal":
         return "at " + a(e[1]) + " " + a(e[2]) + " ''" + e[3] + "''"
     if t in ("Equal", "Keep"):
         x, y = (e[1], e[2]) if t == "Equal" else (e[2], e[3])
@@ -152,7 +152,7 @@ def render_isabelle(e):
         return a(e[1]) + " \\<longrightarrow> " + a(e[2])
     if t == "Absent":
         return "absent " + a(e[1]) + " " + a(e[2])
-    if t == "Relabel":
+    if t == "RenameVars":
         return r(e[1])
     if t == "Put":
         return "put " + a(e[2]) + " " + a(e[3]) + " " + a(e[4]) + " ''" + e[5] + "'' " + a(e[6])
@@ -173,7 +173,7 @@ def render_python(e, predicate=False):
     t = e.tag
     if t == "Opaque":
         return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
-    if t == "Conj" or (predicate and t == "Product"):
+    if t == "Conj" or (predicate and t == "Conjoin"):
         return " and ".join(a(g) for g in e[1]) if e[1] else "True"
     if t in ("ChanParam", "PreVar"):
         return e[1]
@@ -187,8 +187,8 @@ def render_python(e, predicate=False):
         return a(e[1]) + ("[0]" if t == "Fst" else "[1]")
     if t == "Tuple":
         return "(" + r(e[1]) + ", " + r(e[2]) + ")"
-    if t == "At":
-        return "at(" + r(e[1]) + ", " + r(e[2]) + ", " + repr(e[3]) + ")"
+    if t == "AtLocal":
+        return "atlocal(" + r(e[1]) + ", " + r(e[2]) + ", " + repr(e[3]) + ")"
     if t == "Equal" or (predicate and t == "Keep"):
         x, y = (e[1], e[2]) if t == "Equal" else (e[2], e[3])
         return "(" + r(x) + " == " + r(y) + ")"
@@ -196,17 +196,17 @@ def render_python(e, predicate=False):
         return "((not " + a(e[1]) + ") or " + a(e[2]) + ")"
     if t == "Absent":
         return "absent(" + r(e[1]) + ", " + r(e[2]) + ")"
-    if predicate and t == "Relabel":
+    if predicate and t == "RenameVars":
         return r(e[1])
     if predicate and t == "Put":
-        return ("(at(" + r(e[2]) + ", " + r(e[4]) + ", " + repr(e[5]) + ") and others_eq(" + r(e[2]) + ", " + r(e[3]) +
+        return ("(atlocal(" + r(e[2]) + ", " + r(e[4]) + ", " + repr(e[5]) + ") and others_eq(" + r(e[2]) + ", " + r(e[3]) +
                 ", " + r(e[4]) + ") and " + a(e[6]) + ")")
     if predicate and t == "Remove":
         return "(absent(" + r(e[2]) + ", " + r(e[4]) + ") and others_eq(" + r(e[2]) + ", " + r(e[3]) + ", " + r(e[4]) + "))"
-    if t == "Product":
-        return "product([" + ", ".join(r(p) for p in e[1]) + "])"
-    if t == "Relabel":
-        return "relabel(" + r(e[1]) + ", " + repr(dict(e[2])) + ")"
+    if t == "Conjoin":
+        return "conjoin([" + ", ".join(r(p) for p in e[1]) + "])"
+    if t == "RenameVars":
+        return "renamevars(" + r(e[1]) + ", " + repr(dict(e[2])) + ")"
     if t == "Keep":
         return "keep(" + repr(e[1]) + ", " + r(e[3]) + ")"
     if t == "Put":
