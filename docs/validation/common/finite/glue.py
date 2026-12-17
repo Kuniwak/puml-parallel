@@ -11,7 +11,7 @@ The builtins of BUILTIN_ja.md have one definition per rendering below.
 import re
 from dataclasses import fields
 
-from ir import C, binders, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
+from ir import C, binders, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
 from model import Model, TAU, TICK, Hidden, Inst, Leaf
 
 
@@ -224,6 +224,8 @@ def parse(text, pre=(), post=(), prm=()):
     """The IST of text, as the isabelle glue parses it: the conjunction of the conjuncts at the top level of text, or
     one opaque when there is no conjunction there. The python examples use it too (they write no isabelle conjunction).
     An identifier in pre, post (written with a prime) or prm is an Ident; a string literal stays text."""
+    if text == "":
+        return empty_text(pre, post)
     spans, looser, _ = _top_level(text)
     if spans and not looser:
         bounds = [0] + [x for s in spans for x in s] + [len(text)]

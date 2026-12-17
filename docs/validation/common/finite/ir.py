@@ -239,6 +239,12 @@ def keep(v):
     return C("Keep", v, C("PostVar", v, C("None")), C("PreVar", v, C("None")))
 
 
+def empty_text(pre, post):
+    """The IST of the empty string that may name the pre-state variables pre and the post-state variables post
+    (INTERNAL_REPRESENTATION_ja.md, 空の文字列): true when post is empty, else the post keeping each variable of both."""
+    return C("Conj", []) if not post else C("Conjoin", [keep(v) for v in post if v in pre])
+
+
 def state_vars(sts, i):
     st = map_of(sts, i)
     return [] if st is None else [v for v, _ in st.st_vars]

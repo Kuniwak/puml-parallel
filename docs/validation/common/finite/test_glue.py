@@ -38,6 +38,19 @@ def opaques(e):
 
 
 class ParseTest(unittest.TestCase):
+    def test_parse_reads_the_empty_post_as_keeping_each_variable_of_both_states(self):
+        self.assertEqual(parse("", pre=["n", "m"], post=["n", "k"]), C("Conjoin", [ir.keep("n")]))
+
+    def test_parse_reads_the_empty_guard_as_true(self):
+        self.assertEqual(parse("", pre=["n"]), C("Conj", []))
+
+    def test_the_kept_variable_survives_parallel_composition_where_an_opaque_true_would_not(self):
+        # The left side's empty post, wrapped by the parallel's side, still keeps n_1: the composed post says so.
+        def composed(post):
+            return ir.side("_1", ["n"], post)
+        self.assertIn("C('PostVar', 'n_1'", repr(composed(parse("", pre=["n"], post=["n"]))))
+        self.assertNotIn("Keep", repr(composed(C("Conj", []))))
+
     def test_parse_splits_the_conjunction_at_the_top_level(self):
         self.assertEqual(parse("a \\<and> b < c \\<and> d"), C("Conj", [text("a"), text("b < c"), text("d")]))
 

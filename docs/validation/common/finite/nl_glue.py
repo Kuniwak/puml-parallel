@@ -2,7 +2,7 @@
 The phrases are this module's own; the brackets and the conjunction word are what the specification fixes."""
 import re
 
-from ir import C
+from ir import C, empty_text
 
 MARKER, ATOM, GROUP, NAME = ("{|", "|}"), ("[|", "|]"), ("(|", "|)"), ("<|", "|>")
 CONJUNCTION = " かつ "
@@ -81,6 +81,8 @@ def phrase(e):
 
 def parse(text, pre=(), post=(), prm=()):
     """The conjunction of two or more texts in [| |] joined by the conjunction word, or else one opaque of text."""
+    if text == "":
+        return empty_text(pre, post)
     texts = atoms(text)
     if texts is not None and len(texts) >= 2:
         return C("Conj", [opaque(s, pre, post, prm) for s in texts])
