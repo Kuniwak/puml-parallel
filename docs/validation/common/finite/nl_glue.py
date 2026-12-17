@@ -1,4 +1,4 @@
-"""The natural-language glue's render and parse of an IST (INNER_SYNTAX_TREE_ja.md), in Japanese.
+"""The natural-language glue's render and parse of an IST (NATURAL_LANGUAGE_ja.md), in Japanese.
 The phrases are this module's own; the brackets and the conjunction word are what the specification fixes."""
 import re
 
@@ -12,7 +12,7 @@ PREDICATES = ("At", "Equal", "Implies", "Absent", "Product", "Relabel", "Keep", 
 
 def brackets(kind, within):
     """The brackets that enclose a node of kind where within holds it (none, a conjunction, an opaque, or a node in
-    the marker brackets), or None: the table of INNER_SYNTAX_TREE_ja.md but for the names."""
+    the marker brackets), or None: the table of NATURAL_LANGUAGE_ja.md but for the names."""
     if kind in PREDICATES or (kind in VALUES and within == "opaque"):
         return MARKER
     if kind == "Opaque" and within in ("conjunction", "marker"):

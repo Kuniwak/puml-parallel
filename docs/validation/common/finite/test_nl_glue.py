@@ -1,4 +1,4 @@
-"""The brackets of the natural-language glue (INNER_SYNTAX_TREE_ja.md): render encloses each node the tools generate
+"""The brackets of the natural-language glue (NATURAL_LANGUAGE_ja.md): render encloses each node the tools generate
 and each opaque and conjunction it places within another node, parse reads a conjunction only of texts in [| |], and
 a render of a parse gives back the text parsed."""
 import re
