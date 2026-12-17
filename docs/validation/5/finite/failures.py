@@ -6,20 +6,20 @@ also a refusal; the result keeps only the maximal ones. After ✓, everything is
 Sampled inputs can make a refusal too big (MODEL_ja.md: a false positive of the finite mode).
 """
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
-from model import TAU, TICK
+from model import TICK, internal
 from step import step, terminates
 from traces import after
 
 
 def initials(m, s) -> set:
-    out = {b for _, b, _ in step(m, s) if b != TAU}
+    out = {b for _, b, _ in step(m, s) if not internal(b)}
     if terminates(m, s):
         out.add(TICK)
     return out
 
 
 def stable(m, s) -> bool:
-    return all(b != TAU for _, b, _ in step(m, s))
+    return all(not internal(b) for _, b, _ in step(m, s))
 
 
 def failures(m, n, alphabet, tau_bound=16) -> set:

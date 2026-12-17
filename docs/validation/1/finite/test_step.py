@@ -1,7 +1,8 @@
 import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
-from model import TAU
-from examples import coin_box as m, shop
+from dataclasses import replace
+from model import TAU, BInst, Hidden, bind, internal
+from examples import coin_box as m, shop, receipts
 from step import step, terminates
 from model import Model, And
 from compose import compose
@@ -34,6 +35,26 @@ class TestStep(unittest.TestCase):
         lr, rl = compose(l, r, {"coin"}, {"coin": [5, 6]}), compose(r, l, {"coin"}, {"coin": [5, 6]})
         assert [b for _, b, _ in step(lr, lr.init()[0])] == [("coin", 5), ("coin", 6)]
         assert [b for _, b, _ in step(rl, rl.init()[0])] == [("coin", 5), ("coin", 6)]
+
+    def test_instance(self):
+        # The key comes from the key list, the received value from the input of the local channel.
+        s0 = receipts.init()[0]
+        assert [b for _, b, _ in step(receipts, s0)] == [
+            BInst(1, ("arrive", 10)), BInst(1, ("arrive", 20)), BInst(2, ("arrive", 10)), BInst(2, ("arrive", 20))]
+        # A lifted send binds exactly the instance's own value, though no input exists for accept.
+        s1 = ("G", ((1, ("pending", 20)),))
+        assert [(e, b) for e, b, _ in step(receipts, s1) if e == "r_accept"] == [("r_accept", BInst(1, ("accept", 20)))]
+        # A counterexample: the send sampled as a receive of (key, value) pairs misses (1, 20).
+        sampled = replace(receipts, inputs={"arrive": [10, 20], "accept": [(1, 10), (2, 20)]})
+        assert ("accept", (1, 20)) not in bind(sampled, ("accept", "?"), None)
+        # The send's value depends on the instance: each key binds its own value.
+        s2 = ("G", ((1, ("pending", 10)), (2, ("pending", 20))))
+        assert [b for e, b, _ in step(receipts, s2) if e == "r_accept"] == [BInst(1, ("accept", 10)), BInst(2, ("accept", 20))]
+        # The instance's tau is internal, and a key outside the key list is never bound.
+        s3 = ("G", ((1, ("accepted", 20)),))
+        assert [(b, t) for e, b, t in step(receipts, s3) if e == "r_done"] == [(Hidden(BInst(1, TAU)), ("G", ()))]
+        assert internal(Hidden(BInst(1, TAU))) and not internal(BInst(1, TAU))
+        assert all(b.key in (1, 2) for _, b, _ in step(receipts, s0))
 
 
 if __name__ == '__main__':

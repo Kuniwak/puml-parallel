@@ -3,15 +3,42 @@
 A model gives parts only; the drivers in ../../<n>/finite assemble them.
 A state is a tuple whose first element is its state ID here; a model says so by state_id.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Hashable
 
 TAU = "tau"
 TICK = "tick"
 
 # An unbound event is TAU, TICK, (c,) for an event without a value,
-# (c, "?") for a receive, or (c, "!", v) for a send of a literal or a DEFS constant.
-# A bound event is TAU, TICK, (c,) or (c, v).
+# (c, "?") for a receive, (c, "!", v) for a send of a literal or a DEFS constant,
+# (c, "!") for a send whose value the model's send gives, Hidden(u) for a hidden u,
+# or Inst(d, u) for the event u of an instance of the dictionary d.
+# A bound event is TAU, TICK, (c,), (c, v), Hidden(b) or BInst(k, b).
+
+
+@dataclass(frozen=True)
+class Hidden:
+    """Tau (Some e) of Model_Spec: an internal event that keeps its original event."""
+    event: object
+
+
+@dataclass(frozen=True)
+class Inst:
+    """Inst d e of Model_Spec: the event e of an instance of the dictionary d."""
+    dict: str
+    event: object
+
+
+@dataclass(frozen=True)
+class BInst:
+    """BInst k b of Model_Spec: the bound event b of the instance with the key k."""
+    key: object
+    event: object
+
+
+def internal(b) -> bool:
+    """A bound event is internal when its outermost constructor is a tau, whatever it holds."""
+    return b == TAU or isinstance(b, Hidden)
 
 
 @dataclass(frozen=True)
@@ -48,6 +75,8 @@ class Model:
     guard_tree: Callable[[Hashable], object]                  # the connective tree of an edge's guard
     guard_json: Callable[[Hashable, list], bool]              # guard_json_finite: e -> [json] -> bool
     trans: Callable[[Hashable, Hashable, object], list]       # trans_finite: e -> s -> bound -> [s']
+    send: Callable[[Hashable, Hashable, tuple], object] = None  # send_finite: e -> s -> keys -> v
+    keys: dict = field(default_factory=dict)                  # keys_finite_d: [k], one per dictionary
 
 
 def out_edges(m: Model, s) -> list:
@@ -56,10 +85,17 @@ def out_edges(m: Model, s) -> list:
     return [e for src, e, _ in m.edges if src == sid]
 
 
-def bind(m: Model, u) -> list:
-    """The built-in binding: the bound events an unbound event stands for (it needs no state)."""
+def bind(m: Model, u, send) -> list:
+    """The built-in binding (Model_Spec's bind): the bound events an unbound event stands for.
+    send gives the value of a send from the keys bound so far, the outer instance's key first."""
+    if isinstance(u, Hidden):
+        return [Hidden(b) for b in bind(m, u.event, send)]
+    if isinstance(u, Inst):
+        return [BInst(k, b) for k in m.keys[u.dict] for b in bind(m, u.event, lambda ks, k=k: send((k,) + ks))]
     if u in (TAU, TICK) or len(u) == 1:
         return [u]
     if u[1] == "?":
         return [(u[0], v) for v in m.inputs[u[0]]]
+    if len(u) == 2:
+        return [(u[0], send(()))]
     return [(u[0], u[2])]

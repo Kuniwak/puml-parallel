@@ -73,6 +73,11 @@ lemma cb_leaves_length:
   "length (cb_leaves e s b) = (case e of ECoin \<Rightarrow> 2 | EVend \<Rightarrow> 1 | ERefund \<Rightarrow> 1 | EEnd \<Rightarrow> 0)"
   by (induct e s b rule: cb_leaves.induct) auto
 
+(* 辺のヒント：どの辺も n だけを読み、n だけを書き換える。終端の辺は何も書き換えない。 *)
+fun cb_reads :: "edge \<Rightarrow> var_name list option" where "cb_reads _ = Some [''n'']"
+fun cb_writes :: "edge \<Rightarrow> var_name list option" where
+  "cb_writes EEnd = Some []" | "cb_writes _ = Some [''n'']"
+
 fun cb_ser :: "state \<Rightarrow> json list" where "cb_ser (_, n) = [JNum (int n)]"
 fun cb_ser_param :: "(chan, nat) bound_event \<Rightarrow> json list" where
   "cb_ser_param (BVal _ x) = [JNum (int x)]" | "cb_ser_param _ = []"
@@ -91,8 +96,9 @@ lemma cb_lands_infinite:
 
 interpretation coin_box: model
   "[''idle'', ''done'']" "\<lambda>_. [(''n'', ''nat'')]" cb_state_id cb_edges cb_label cb_tree cb_ser cb_ser_param
-  cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_guard_json cb_leaves cb_trans_finite
-  cb_init_infinite "\<lambda>_ _. 0" cb_guard cb_guard_json cb_trans_infinite
+  cb_reads cb_writes
+  cb_init_finite "\<lambda>_ _ _. 0" "\<lambda>_. []" cb_input cb_guard cb_guard_json cb_leaves cb_trans_finite
+  cb_init_infinite "\<lambda>_ _ _. 0" cb_guard cb_guard_json cb_trans_infinite
 proof unfold_locales
   fix e s b show "leaf_ids (cb_tree e) = [0..<length (cb_leaves e s b)]"
     by (cases e) (simp_all add: cb_leaves_length upt_rec)
@@ -103,11 +109,11 @@ next
   fix e s b s' assume "s' \<in> set (cb_trans_finite e s b)" then show "cb_trans_infinite e s b s'"
     by (induct e s b rule: cb_trans_finite.induct) auto
 next
-  fix e s b assume "b \<in> set (bind 0 cb_input (snd (cb_label e)))"
+  fix e s b assume "b \<in> set (bind (\<lambda>_. 0) (\<lambda>_. []) cb_input (snd (cb_label e)))"
   then show "cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
     by (rule cb_guard_json_ok[OF bind_binds])
 next
-  fix e s b assume "binds 0 (snd (cb_label e)) b"
+  fix e s b assume "binds (\<lambda>_. 0) (snd (cb_label e)) b"
   then show "cb_guard_json e (cb_ser s @ cb_ser_param b) = cb_guard e s b"
     by (rule cb_guard_json_ok)
 qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def
@@ -119,10 +125,10 @@ lemma "\<not> model_struct [''idle'', ''done''] cb_edges
   by (auto simp: model_struct_def cb_edges_def)
 
 (* A counterexample: a structural guard that ignores its arguments breaks guard_json_finite_sound. *)
-lemma "\<not> (\<forall>e s b. b \<in> set (bind (0 :: nat) cb_input (snd (cb_label e))) \<longrightarrow>
+lemma "\<not> (\<forall>e s b. b \<in> set (bind (\<lambda>_. 0 :: nat) (\<lambda>_. []) cb_input (snd (cb_label e))) \<longrightarrow>
          (\<lambda>_ _. True) e (cb_ser s @ cb_ser_param b) = cb_guard e s b)"
 proof -
-  have "BVal Coin 1 \<in> set (bind (0 :: nat) cb_input (snd (cb_label ECoin)))" by simp
+  have "BVal Coin 1 \<in> set (bind (\<lambda>_. 0 :: nat) (\<lambda>_. []) cb_input (snd (cb_label ECoin)))" by simp
   moreover have "\<not> cb_guard ECoin (Idle, 3) (BVal Coin 1)" by simp
   ultimately show ?thesis by (metis append_Cons)
 qed
@@ -159,7 +165,7 @@ fun cu_label :: "cedge \<Rightarrow> edge_name \<times> (chan, nat) event" where
 | "cu_label KVend = (''c1 --> c2 : vend'', Sig Vend)"
 | "cu_label KEnd = (''c2 --> [*]'', Tick)"
 
-fun cu_send :: "cedge \<Rightarrow> cloc \<Rightarrow> nat" where "cu_send KCoin _ = 3" | "cu_send _ _ = 0"
+fun cu_send :: "cedge \<Rightarrow> cloc \<Rightarrow> nat list \<Rightarrow> nat" where "cu_send KCoin _ _ = 3" | "cu_send _ _ _ = 0"
 
 fun cu_trans_finite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) bound_event \<Rightarrow> cloc list" where
   "cu_trans_finite KCoin _ _ = [C1]" | "cu_trans_finite KVend _ _ = [C2]" | "cu_trans_finite KEnd _ _ = []"
@@ -172,12 +178,86 @@ fun cu_trans_infinite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) bou
 interpretation customer: model
   "[''c0'', ''c1'', ''c2'']" "\<lambda>_. []" cu_state_id
   "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  cu_label "\<lambda>_. And []" "\<lambda>_. []" "\<lambda>_. []"
-  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _. True" "\<lambda>_ _ _. []" cu_trans_finite
+  cu_label "\<lambda>_. And []" "\<lambda>_. []" "\<lambda>_. []" "\<lambda>_. None" "\<lambda>_. None"
+  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _. True" "\<lambda>_ _ _. []" cu_trans_finite
   "\<lambda>s. s = C0" cu_send "\<lambda>_ _ _. True" "\<lambda>_ _. True" cu_trans_infinite
 proof unfold_locales
   fix e s b s' assume "s' \<in> set (cu_trans_finite e s b)" then show "cu_trans_infinite e s b s'"
     by (cases e) auto
 qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
+
+
+(* 辺のヒント：コインボックスのヒントは model_hints を満たす。 *)
+abbreviation cb_var :: "state \<Rightarrow> var_name \<Rightarrow> json option" where
+  "cb_var \<equiv> var_json (\<lambda>_. [(''n'', ''nat'')]) cb_state_id cb_ser"
+
+lemma cb_reads_same:
+  "cb_reads e = Some rs \<Longrightarrow> cb_state_id s1 = cb_state_id s2 \<Longrightarrow> (\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x) \<Longrightarrow> s1 = s2"
+  by (cases s1; cases s2; rename_tac l1 n1 l2 n2; case_tac l1; case_tac l2) (auto simp: var_json_def)
+
+interpretation coin_box_hints: model_hints
+  "[''idle'', ''done'']" "\<lambda>_. [(''n'', ''nat'')]" cb_state_id cb_edges cb_label cb_tree cb_ser cb_ser_param
+  cb_reads cb_writes
+  cb_init_finite "\<lambda>_ _ _. 0" "\<lambda>_. []" cb_input cb_guard cb_guard_json cb_leaves cb_trans_finite
+proof unfold_locales
+  fix e ws s' s b x assume "cb_writes e = Some ws" "s' \<in> set (cb_trans_finite e s b)" "x \<notin> set ws"
+  then show "cb_var s' x = cb_var s x"
+    by (induct e s b rule: cb_trans_finite.induct) (auto simp: var_json_def)
+next
+  fix e rs s1 s2 b ks assume "cb_reads e = Some rs" "cb_state_id s1 = cb_state_id s2"
+    "\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x"
+  then have "s1 = s2" by (rule cb_reads_same)
+  then show "cb_guard e s1 b = cb_guard e s2 b \<and> (\<lambda>_ _ _. 0) e s1 ks = (\<lambda>_ _ _. 0::nat) e s2 ks \<and>
+       (\<lambda>s'. map (cb_var s') (case cb_writes e of Some ws \<Rightarrow> ws | None \<Rightarrow> map fst [(''n'', ''nat'')]))
+         ` set (cb_trans_finite e s1 b) =
+       (\<lambda>s'. map (cb_var s') (case cb_writes e of Some ws \<Rightarrow> ws | None \<Rightarrow> map fst [(''n'', ''nat'')]))
+         ` set (cb_trans_finite e s2 b)" by simp
+qed
+
+(* 反例：書き換える状態変数を writes から漏らすと writes_sound を破る（vend は n を書き換える）。 *)
+lemma "\<not> (\<forall>s s' b x. s' \<in> set (cb_trans_finite EVend s b) \<longrightarrow> x \<notin> set [] \<longrightarrow> cb_var s' x = cb_var s x)"
+proof -
+  have "(Done, 0) \<in> set (cb_trans_finite EVend (Idle, 2) (BSig Vend))" by simp
+  moreover have "cb_var (Done, 0) ''n'' \<noteq> cb_var (Idle, 2) ''n''" by (simp add: var_json_def)
+  ultimately show ?thesis by (metis empty_iff list.set(1))
+qed
+
+(* 反例：読む状態変数を reads から漏らすと reads_sound を破る（vend のガードは n を読む）。 *)
+lemma "\<not> (\<forall>s1 s2 b. cb_state_id s1 = cb_state_id s2 \<longrightarrow> (\<forall>x \<in> set []. cb_var s1 x = cb_var s2 x) \<longrightarrow>
+         cb_guard EVend s1 b = cb_guard EVend s2 b)"
+proof -
+  have "cb_state_id (Idle, 2) = cb_state_id (Idle, 0)" "cb_guard EVend (Idle, 2) (BSig Vend) \<noteq> cb_guard EVend (Idle, 0) (BSig Vend)"
+    by simp_all
+  then show ?thesis by (metis empty_iff list.set(1))
+qed
+
+
+(* インスタンスのイベントの束縛：辞書 rs のキー列挙子は [1, 2] であり、送る値はインスタンスのキーの10倍である。 *)
+definition rs_keys :: "string \<Rightarrow> nat list" where "rs_keys d = (if d = ''rs'' then [1, 2] else [])"
+
+(* 局所の送信は、キー列挙子のキーごとに、入力子によらずそのインスタンスの送る値だけに束縛する。 *)
+lemma "bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) (Inst ''rs'' (Send ''accept'')) =
+         [BInst 1 (BVal ''accept'' 10), BInst 2 (BVal ''accept'' 20)]"
+  by (simp add: rs_keys_def)
+
+(* 反例：キー列挙子にないキーは、有限モードでは束縛せず、無限モードでは束縛する。 *)
+lemma "BInst 3 (BVal ''accept'' 30) \<notin> set (bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) (Inst ''rs'' (Send ''accept'')))"
+      "binds (\<lambda>ks. 10 * hd ks) (Inst ''rs'' (Send ''accept'')) (BInst (3 :: nat) (BVal ''accept'' 30))"
+  by (simp_all add: rs_keys_def)
+
+(* 入れ子のインスタンス：外側のキーから束縛し、局所の受信は入力子の値に、局所の送信は外側から順のキーのリストで決まる値に束縛する。 *)
+lemma "bind (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) (Inst ''rs'' (Inst ''xs'' (Recv ''c''))) =
+         [BInst 1 (BInst 7 (BVal ''c'' 5)), BInst 2 (BInst 7 (BVal ''c'' 5))]"
+      "bind (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) (Inst ''rs'' (Inst ''xs'' (Send ''c''))) =
+         [BInst 1 (BInst 7 (BVal ''c'' 17)), BInst 2 (BInst 7 (BVal ''c'' 27))]"
+  by simp_all
+
+(* インスタンスの tau（Tau の中のインスタンスのイベント）は内部イベントである。 *)
+lemma "map internal (bind (\<lambda>_. 0) rs_keys (\<lambda>_. []) (Tau (Some (Inst ''rs'' (Tau None))))) = [True, True]"
+  by (simp add: rs_keys_def)
+
+(* 反例：Tau で包まないインスタンスのイベントは、局所のイベントが tau でも内部イベントでない。 *)
+lemma "\<not> internal (BInst (1 :: nat) (BTau None :: (string, nat) bound_event))"
+  by simp
 
 end

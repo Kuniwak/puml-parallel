@@ -1,4 +1,4 @@
-"""Two example models, and their parallel composition.
+"""Three example models, and the parallel composition of the first two.
 
 The coin box:
   Idle(n) --coin?x ; x > 0 and n + x <= 3 ; n' = n + x--> Idle
@@ -7,8 +7,12 @@ The coin box:
   Done(n) --> [*]
 The customer: it inserts a 3-coin, then takes the goods.
   C0 --coin!3--> C1 --vend--> C2 --> [*]
+The receipts: a Promotion of the local diagram
+  [*] --arrive?v ; ; n' = v--> pending --accept!n--> accepted --tau--> [*]
+into the dictionary rs of the global state G, written as its finite mode gives it
+(INTERNAL_REPRESENTATION_ja.md#promotion): every edge is an instance event.
 """
-from model import Model, TAU, TICK, And, Leaf
+from model import Model, TAU, TICK, And, Leaf, Hidden, Inst
 from compose import compose
 
 DESERIALIZE = {"nat": int}  # DEFS: deserialize per type
@@ -109,3 +113,60 @@ customer = Model(
 
 # The composition has no channel both sides receive on, so it needs no input.
 shop = compose(coin_box, customer, {"coin", "vend"}, {})
+
+
+def _rc_instance(b):
+    """The key and the local bound event of an instance event, hidden or not."""
+    b = b.event if isinstance(b, Hidden) else b
+    return b.key, b.event
+
+
+def _rc_moves(e, rs, k) -> bool:
+    if e == "r_arrive":
+        return k not in rs
+    return k in rs and rs[k][0] == {"r_accept": "pending", "r_done": "accepted"}[e]
+
+
+def _rc_with(rs, k, x):
+    d = dict(rs)
+    if x is None:
+        del d[k]
+    else:
+        d[k] = x
+    return ("G", tuple(sorted(d.items())))
+
+
+def _rc_trans(e, s, b):
+    k, lb = _rc_instance(b)
+    rs = dict(s[1])
+    if not _rc_moves(e, rs, k):
+        return []
+    if e == "r_arrive":
+        return [_rc_with(rs, k, ("pending", lb[1]))]
+    if e == "r_accept":
+        return [_rc_with(rs, k, ("accepted", rs[k][1]))]
+    return [_rc_with(rs, k, None)]
+
+
+_RC_LABELS = {"r_arrive": ("G --> G : arrive?v", Inst("rs", ("arrive", "?"))),
+              "r_accept": ("G --> G : accept!n", Inst("rs", ("accept", "!"))),
+              "r_done": ("G --> G : tau", Hidden(Inst("rs", TAU)))}
+
+receipts = Model(
+    init=lambda: [("G", ())],
+    states=["G"],
+    decl=lambda sid: [("rs", "dict")],
+    state_id=lambda s: s[0],
+    edges=[("G", e, "G") for e in _RC_LABELS],
+    label=lambda e: _RC_LABELS[e],
+    inputs={"arrive": [10, 20]},
+    guard=lambda e, s, b: _rc_moves(e, dict(s[1]), _rc_instance(b)[0]),
+    leaves=lambda e, s, b: [_rc_moves(e, dict(s[1]), _rc_instance(b)[0])],
+    guard_tree=lambda e: Leaf(0),
+    # The JSON is the state's rs as [[k, [local state, n]], ...], then the key, then the local value if any.
+    guard_json=lambda e, js: _rc_moves(e, {k: tuple(x) for k, x in js[0]}, js[1]),
+    trans=_rc_trans,
+    # The driver binds before it evaluates the guard, so the send value is total: 0 for a key not in rs.
+    send=lambda e, s, ks: dict(s[1]).get(ks[0], ("", 0))[1],
+    keys={"rs": [1, 2]},
+)
