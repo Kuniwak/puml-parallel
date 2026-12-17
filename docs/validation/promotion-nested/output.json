@@ -187,7 +187,7 @@
         }
       },
       "guard": [
-        "(at shelves s ''open'') \\<and> ((absent (boxes (snd (the (shelves s)))) b) \\<and> (0 < w))"
+        "(at shelves s ''open'') \\<and> ((absent (boxes (snd (the (shelves s)))) b) \\<and> 0 < w)"
       ],
       "post": [
         "(put shelves' shelves s ''open'' ((put (boxes (snd (the (shelves' s)))) (boxes (snd (the (shelves s)))) b ''stored'' ((weight (snd (the ((boxes (snd (the (shelves' s)))) b)))) = w))))"
@@ -290,7 +290,7 @@
         }
       },
       "guard": [
-        "(at shelves s ''open'') \\<and> ((boxes (snd (the (shelves s)))) = Map.empty)"
+        "(at shelves s ''open'') \\<and> (boxes (snd (the (shelves s)))) = Map.empty"
       ],
       "post": [
         "(remove shelves' shelves s)"

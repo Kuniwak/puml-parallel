@@ -103,7 +103,7 @@
         }
       },
       "guard": [
-        "(absent receipts k) \\<and> (0 < v) \\<and> (v mod 10 = 0)"
+        "(absent receipts k) \\<and> 0 < v \\<and> v mod 10 = 0"
       ],
       "post": [
         "(put receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = v))"
@@ -196,7 +196,7 @@
         }
       },
       "guard": [
-        "(at receipts k ''pending'') \\<and> (100 < (amount (snd (the (receipts k)))))"
+        "(at receipts k ''pending'') \\<and> 100 < (amount (snd (the (receipts k))))"
       ],
       "post": [
         "(put receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = 100))"

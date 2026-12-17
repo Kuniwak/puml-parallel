@@ -64,6 +64,45 @@ BUILTINS = {"fdict": fdict, "product": product, "relabel": relabel, "keep": keep
             "remove": remove, "at": at, "absent": absent, "others_eq": others_eq}
 
 
+# The top level of an isabelle text. A conjunction there splits the text into conjuncts; an operator looser than
+# the conjunction there makes the text no conjunction; a binder, if, let or case there takes the rest of the text.
+
+_TOKEN = re.compile(r"''.*?''|\"[^\"]*\"|\\<[A-Za-z]+>|-->|<->|==>|[A-Za-z_][A-Za-z0-9_']*|\s+|.", re.S)
+_OPEN = {"(", "[", "{", "\\<lparr>", "\\<lbrakk>", "\u2987"}
+_CLOSE = {")", "]", "}", "\\<rparr>", "\\<rbrakk>", "\u2988"}
+_CONJ = {"&", "\\<and>", "\u2227"}
+_LOOSER = {"|", "\\<or>", "\u2228", "-->", "\\<longrightarrow>", "\u27f6", "<->", "\\<longleftrightarrow>", "\u27f7",
+           "==>", "\\<Longrightarrow>", "\u27f9", "\\<equiv>", "\u2261"}
+_SCOPES = {"\\<forall>", "\u2200", "ALL", "\\<exists>", "\u2203", "EX", "\\<lambda>", "\u03bb", "%", "THE", "SOME",
+           "if", "let", "case"}
+
+
+def _top_level(text):
+    """The spans of the conjunctions at the top level of text, whether an operator looser than the conjunction is
+    there, and whether a binder, if, let or case there takes the rest of the text."""
+    depth, spans = 0, []
+    for m in _TOKEN.finditer(text):
+        t = m.group(0)
+        if t in _OPEN:
+            depth += 1
+        elif t in _CLOSE:
+            depth -= 1
+        elif depth == 0 and t in _SCOPES:
+            return spans, False, True
+        elif depth == 0 and t in _LOOSER:
+            return [], True, False
+        elif depth == 0 and t in _CONJ:
+            spans.append(m.span())
+    return spans, False, False
+
+
+def _conjunct(text, last) -> bool:
+    """Whether text needs no parentheses as a conjunct: nothing looser than the conjunction is at its top level, and a
+    binder, if, let or case there takes no conjunct after it (last is whether text is the last conjunct)."""
+    _, looser, scoped = _top_level(text)
+    return not looser and (last or not scoped)
+
+
 # Rendering.
 
 def _atomic(e):
@@ -85,10 +124,13 @@ def render_isabelle(e):
     def a(x):
         return r(x) if _atomic(x) else "(" + r(x) + ")"
 
+    def c(x, last):
+        return r(x) if x.tag == "Opaque" and _conjunct(r(x), last) else a(x)
+
     if t == "Opaque":
         return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
     if t in ("Conj", "Product"):
-        return " \\<and> ".join(a(g) for g in e[1]) if e[1] else "True"
+        return " \\<and> ".join(c(g, i == len(e[1]) - 1) for i, g in enumerate(e[1])) if e[1] else "True"
     if t in ("ChanParam", "PreVar"):
         return e[2]
     if t == "PostVar":
@@ -178,8 +220,18 @@ def evaluate(e, env, predicate=False):
 
 
 def parse(text, pre=(), post=(), prm=()):
-    """The opaque IST of text, as the isabelle glue parses it; the python examples use it too.
+    """The IST of text, as the isabelle glue parses it: the conjunction of the conjuncts at the top level of text, or
+    one opaque when there is no conjunction there. The python examples use it too (they write no isabelle conjunction).
     An identifier in pre, post (written with a prime) or prm is an Ident; a string literal in double quotes stays text."""
+    spans, looser, _ = _top_level(text)
+    if spans and not looser:
+        bounds = [0] + [x for s in spans for x in s] + [len(text)]
+        return C("Conj", [_opaque(text[bounds[i]:bounds[i + 1]].strip(), pre, post, prm) for i in range(0, len(bounds), 2)])
+    return _opaque(text, pre, post, prm)
+
+
+def _opaque(text, pre, post, prm):
+    """The opaque IST of text, whose identifiers in pre, post or prm are Idents."""
     parts = []
 
     def text_part(s):
