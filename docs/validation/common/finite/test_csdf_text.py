@@ -75,7 +75,9 @@ def twofold(m, lang):
             for k in ("id_param", "id_type", "item_type"):
                 p[k] = p[k] * 2
             for c in p["constrains"]:
-                c["arg"], c["guard"] = c["arg"] * 2, c["guard"] * 2
+                for k in ("arg", "guard"):
+                    if k in c:
+                        c[k] = c[k] * 2
         for y in b["syncs"]:
             for a in y["args"]:
                 a["id_param"] = a["id_param"] * 2
@@ -112,6 +114,19 @@ def two_blocks():
                                                                         nat("Receipt")))])
 
 
+def constrained():
+    """The receipts of two_blocks with a constrain of each form but the receive one on the block in paused: on the
+    event accept, on tau, on the send report!q and on the literal 7 of report."""
+    m = two_blocks()
+    (i, p), (j, q) = m.m_promotes
+    local = replace(p.p_model, l_channels=p.p_model.l_channels + [("report", nat())],
+                    l_edges=p.p_model.l_edges + [edge(["runningReceipts"], "accepted", "accepted", "report!amount",
+                                                      C("Send", "report", ex("amount", pre=["amount"])), TRUE, TRUE)])
+    cs = [(C("CEvent", "accept"), ex("True")), (C("CTau"), ex("True")), (C("CSend", "report", "q"), ex("q > 0", prm=["q"])),
+          (C("CLit", "report", ex("7")), ex("True"))]
+    return replace(m, m_promotes=[(i, replace(p, p_model=local)), (j, replace(q, p_constrains=cs))])
+
+
 def enclosed(m):
     """The diagram m as the local diagram of the dictionary areas, an area made by open and removed by close."""
     s = m.m_start
@@ -128,7 +143,7 @@ def promoting():
     """The IRs of diagrams with promotes: one with a constrain (../../promotion-single), nested ones
     (../../promotion-nested), two dictionaries synced, a dictionary moved in two states, and syncs and a constrain in a
     local diagram."""
-    return [receipts(), shelves(), synced(), two_blocks(), enclosed(synced())]
+    return [receipts(), shelves(), synced(), two_blocks(), constrained(), enclosed(synced())]
 
 
 def writable():
@@ -173,6 +188,11 @@ class PromoteTest(unittest.TestCase):
         text = write(model_json(enclosed(synced())))
         self.assertIn("sync accept : receipts(k), audits(j)\n", text)
         self.assertIn("note bottom of runningReceipts\n    constrain arrive?q ; q mod 10 = 0\n", text)
+
+    def test_a_constrain_of_each_form_is_written_as_its_event(self):
+        text = write(model_json(constrained()))
+        self.assertIn("note bottom of pausedReceipts\nconstrain accept ; True\nconstrain tau ; True\n"
+                      "constrain report!q ; q > 0\nconstrain report.7 ; True\nend note\n", text)
 
     def test_counterexample_a_writer_that_drops_the_body_of_a_promote_loses_its_local_diagram(self):
         with mock.patch.object(csdf_text, "local_of", lambda p: None):

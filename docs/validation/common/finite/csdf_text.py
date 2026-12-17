@@ -85,9 +85,29 @@ def sync_args(s, i):
     return ", ".join(a["dict"] + "(" + a["id_param"][i] + ")" for a in s["args"])
 
 
+def constrain_event(c, i):
+    """The event of the constrain c in the representation i."""
+    if c["form"] == "TAU":
+        return "tau"
+    if c["form"] == "EVENT":
+        return c["name"]
+    return c["name"] + MARKS[c["form"]] + c["arg"][i]
+
+
 def constrain_text(c, i):
     """The constrain c in the representation i: its event and its guard."""
-    return c["name"] + MARKS[c["form"]] + c["arg"][i] + " ; " + c["guard"][i]
+    return constrain_event(c, i) + " ; " + c["guard"][i]
+
+
+def constrain_of(event):
+    """The constrain of the event of a constrain's text, before its texts of each representation: a form with a value
+    takes an argument of each representation."""
+    if event == "tau":
+        return {"form": "TAU", "guard": []}
+    m = re.fullmatch(r"(\w+)([.?!])(.*)", event)
+    if m is None:
+        return {"form": "EVENT", "name": event, "guard": []}
+    return {"form": FORMS[m.group(2)], "name": m.group(1), "arg": [], "guard": []}
 
 
 class Writer:
@@ -242,12 +262,13 @@ class Reader:
                 for a, (d, q) in zip(b["syncs"][-1]["args"], args):
                     a["id_param"].append(q)
             elif line.startswith("constrain "):
-                g = re.fullmatch(r"constrain " + tag + r"(\w+)([.?!])(.*?) ; (.*)", line)
+                event, guard = re.fullmatch(r"constrain " + tag + r"(.*?) ; (.*)", line).groups()
                 cs = b["promotes"][target]["constrains"]
-                if not cs or self.full(cs[-1]["arg"]):
-                    cs.append({"form": FORMS[g.group(2)], "name": g.group(1), "arg": [], "guard": []})
-                cs[-1]["arg"].append(g.group(3))
-                cs[-1]["guard"].append(g.group(4))
+                if not cs or self.full(cs[-1]["guard"]):
+                    cs.append(constrain_of(event))
+                if "arg" in cs[-1]:
+                    cs[-1]["arg"].append(re.fullmatch(r"\w+[.?!](.*)", event).group(1))
+                cs[-1]["guard"].append(guard)
             elif re.match(r"' CSDF-LANG( |$)", line):
                 raise ReadError("CSDF-LANG in the body of a diagram: it is written only as the representations line")
             elif line.startswith("' CSDF-HINT-"):

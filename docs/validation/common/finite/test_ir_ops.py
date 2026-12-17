@@ -211,6 +211,52 @@ class DictionaryBlocksTest(unittest.TestCase):
                          ir.err("the blocks of a dictionary disagree on the item type"))
 
 
+class ConstrainTest(unittest.TestCase):
+    """A constrain belongs to the dictionary: written on one block, it holds on the dictionary's edges of every block."""
+
+    def receipts_in_two_states(self, constrains):
+        m = ir_examples.receipts()
+        paused = [("paused", ir.State("Paused", None, [("receipts", C("TyName", "(ReceiptId, Receipt) map"))])),
+                  ("pausedReceipts", ir.State("receipts", "paused", []))]
+        block = ("pausedReceipts", ir.Promote("paused", "receipts", "k", C("TyName", "ReceiptId"), C("TyName", "Receipt"),
+                                              None, constrains))
+        (i, p), = m.m_promotes
+        return replace(m, m_states=m.m_states + paused, m_promotes=[(i, replace(p, p_constrains=[])), block])
+
+    def guards(self, m, event):
+        """The source and the last conjunct of the guard of each edge promote gives m whose local event is event."""
+        return [(e.e_src, e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges if e.e_event[1:] == ("receipts", "k", event)]
+
+    def test_a_constrain_on_the_block_without_body_holds_in_every_state_of_the_dictionary(self):
+        m = self.receipts_in_two_states([(C("CRecv", "arrive", "q"), glue.parse("q > 0", prm=["q"]))])
+        held = glue.parse("v > 0", prm=["v"])
+        self.assertEqual(self.guards(m, C("Recv", "arrive", "v")), [("running", held), ("paused", held)])
+
+    def test_a_constrain_on_an_event_without_a_value_holds_on_the_edges_of_the_event(self):
+        cond = glue.parse("cond")
+        m = self.receipts_in_two_states([(C("CEvent", "accept"), cond)])
+        self.assertEqual(self.guards(m, C("EvName", "accept")), [("running", cond), ("paused", cond)])
+
+    def test_a_constrain_on_tau_holds_on_the_edges_of_the_local_tau(self):
+        cond = glue.parse("cond")
+        m = self.receipts_in_two_states([(C("CTau"), cond)])
+        self.assertEqual([(e.e_src, e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges if ir.ev_name(e.e_event) is None],
+                         [("running", cond), ("paused", cond)])
+
+    def test_the_guard_of_a_constrain_refers_to_the_state_variables_every_state_of_its_dictionary_holds(self):
+        m = self.receipts_in_two_states([])
+        (i, p), block = m.m_promotes
+        running = replace(m.m_states[0][1], st_vars=m.m_states[0][1].st_vars + [("total", C("TyName", "nat"))])
+        constrains = [(C("CEvent", "accept"), glue.parse("total < receipts"))]
+        m = replace(m, m_states=[("running", running)] + m.m_states[1:],
+                    m_promotes=[(i, replace(p, p_constrains=constrains)), block])
+        guard = load_model(model_json(m)).m_promotes[0][1].p_constrains[0][1]
+        self.assertEqual(guard, C("Opaque", [C("Text", "total < "), C("Sub", C("PreVar", "receipts", "receipts"))]))
+
+    def test_counterexample_a_constrain_on_an_event_without_a_value_matches_no_receive(self):
+        m = self.receipts_in_two_states([(C("CEvent", "arrive"), glue.parse("cond"))])
+        self.assertEqual(ir.promote(m), ir.err("a constrain matches no edge"))
+
 class CrossCheckTest(unittest.TestCase):
     """The operations of ir.py, read as finite-mode models, against the models compose.py and examples.py build."""
 

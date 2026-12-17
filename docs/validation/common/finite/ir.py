@@ -473,30 +473,35 @@ def constrain_guard(loc, f, g, e):
         d, w = ev_name(e), ev_value(e)
         if d is not None and w is not None:
             return C("Implies", C("Equal", loc(w), f[2]), g) if f[1] == d else None
+        return None
+    if f.tag == "CEvent" and e.tag == "EvName":
+        return g if f[1] == e[1] else None
+    if f.tag == "CTau" and e.tag == "Tau":
+        return g
     return None
 
 
-def lift_one(j, p, n, ev, g, pre, post, keeps):
+def lift_one(j, p, cons, n, ev, g, pre, post, keeps):
     d, k = p.p_dict, p.p_id_param
     key = C("ChanParam", k, k)
     loc = lambda v: localize(d, key, v)
-    cs = [c for f, c0 in p.p_constrains for c in [constrain_guard(loc, f, c0, ev)] if c is not None]
+    cs = [c for f, c0 in cons for c in [constrain_guard(loc, f, c0, ev)] if c is not None]
     return GenEdge(localize_event(d, key, ev), k, d,
                    Edge(C("Lifted", j, n), p.p_parent, p.p_parent, lift_event(d, k, ev),
                         conj([pre(key), loc(g)] + cs), post(key),
                         [d] if not cs else None, [] if keeps else [d]))
 
 
-def lift_local(j, p, L):
+def lift_local(j, p, cons, L):
     d = p.p_dict
-    return ([lift_one(j, p, s.ls_name, s.ls_event, s.ls_guard,
+    return ([lift_one(j, p, cons, s.ls_name, s.ls_event, s.ls_guard,
                       lambda k: C("Absent", C("PreVar", d, d), k),
                       lambda k, s=s: put_inst(d, k, s.ls_dst, s.ls_post), False) for s in L.l_starts]
-            + [lift_one(j, p, e.e_name, e.e_event, e.e_guard,
+            + [lift_one(j, p, cons, e.e_name, e.e_event, e.e_guard,
                         lambda k, e=e: C("At", C("PreVar", d, d), k, e.e_src),
                         lambda k, e=e: put_inst(d, k, e.e_dst, e.e_post),
                         e.e_src == e.e_dst and e.e_writes == []) for e in L.l_edges]
-            + [lift_one(j, p, e.le_name, e.le_event, e.le_guard,
+            + [lift_one(j, p, cons, e.le_name, e.le_event, e.le_guard,
                         lambda k, e=e: C("At", C("PreVar", d, d), k, e.le_src),
                         lambda k: remove_inst(d, k), False) for e in L.l_ends])
 
@@ -567,6 +572,10 @@ def finish(sts, r):
 def dict_model(ps, d):
     ls = [p.p_model for i, p in ps if p.p_dict == d and p.p_model is not None]
     return ls[0] if len(ls) == 1 else None
+
+
+def dict_constrains(ps, d):
+    return [c for i, p in ps if p.p_dict == d for c in p.p_constrains]
 
 
 def dict_key_ty(ps, d):
@@ -652,14 +661,15 @@ def promote_core(sts, chs, ps, syncs):
     if e is not None:
         return err(e)
     chans = [(c, t) for d in dicts for c, t in dict_channels(ps, d) if not synced_by(d, c)] + [sync_channel(ps, s) for s in syncs]
-    if any(not any(constrain_guard(lambda v: v, f, g, ev) is not None for ev in local_events(dict_model(ps, p.p_dict)))
-           for i, p in ps for f, g in p.p_constrains):
+    if any(not any(constrain_guard(lambda v: v, f, g, ev) is not None for ev in local_events(dict_model(ps, d)))
+           for d in dicts for f, g in dict_constrains(ps, d)):
         return err("a constrain matches no edge")
     if any(c == c2 and t != t2 for c, t in chans for c2, t2 in chans):
         return err("channel type clash between promotions")
     if not channels_agree(chs, chans):
         return err("channel type clash with the enclosing diagram")
-    gens = [(d, [g for i, p in ps if p.p_dict == d for g in lift_local(i, p, dict_model(ps, d))]) for d in dicts]
+    gens = [(d, [g for i, p in ps if p.p_dict == d for g in lift_local(i, p, dict_constrains(ps, d), dict_model(ps, d))])
+            for d in dicts]
     plain = [([g.g_dict], g.g_edge) for d, gs in gens for g in gs
              if ev_name(g.g_local) is None or not synced_by(d, ev_name(g.g_local))]
     combined = [r for s in syncs for r in apply_sync(gens, s)]

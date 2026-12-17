@@ -94,7 +94,7 @@ record local_end_edge =
 type_synonym sync = "chan_name \<times> (dict_name \<times> string) list"
 
 (* constrain の対象：書かれた形ごとに、局所の図の辺のイベントと照合する。 *)
-datatype constrain_form = CRecv chan_name string | CSend chan_name string | CLit chan_name ist
+datatype constrain_form = CRecv chan_name string | CSend chan_name string | CLit chan_name ist | CEvent chan_name | CTau
 
 datatype local_model = Local
   (l_states: "(state_id \<times> state) list")

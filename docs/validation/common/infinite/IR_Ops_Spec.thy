@@ -279,12 +279,15 @@ fun lift_event :: "dict_name \<Rightarrow> string \<Rightarrow> event \<Rightarr
 
 (* constrain の照合：局所の図のイベント e に constrain (f, g) が掛かるとき、持ち上げた辺に加えるガードを返す。
    ? と ! はチャネルと向きで照合し、識別子を受信した値または送る値に置き換える。
-   リテラルはチャネルで照合し、辺の値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。 *)
+   リテラルはチャネルで照合し、辺の値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。
+   値をもたないイベントの名前はその名前のイベントに、tau は内部イベントに照合する。 *)
 fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> constrain_form \<Rightarrow> ist \<Rightarrow> event \<Rightarrow> ist option" where
   "constrain_guard loc (CRecv c q) g (Recv d x) = (if c = d then Some (substs [(q, ChanParam x x)] g) else None)"
 | "constrain_guard loc (CSend c q) g (Send d v) = (if c = d then Some (substs [(q, loc v)] g) else None)"
 | "constrain_guard loc (CLit c l) g e = (case (ev_name e, ev_value e) of
      (Some d, Some w) \<Rightarrow> if c = d then Some (Implies (Equal (loc w) l) g) else None | _ \<Rightarrow> None)"
+| "constrain_guard loc (CEvent c) g (EvName d) = (if c = d then Some g else None)"
+| "constrain_guard loc CTau g (Tau t) = Some g"
 | "constrain_guard loc f g e = None"
 
 (* Promotion で生成した辺。フレーム（変えない状態変数）を加える前の形である。 *)
@@ -294,29 +297,30 @@ record gen_edge =
   g_dict :: var_name             (* 書き換える辞書の状態変数 *)
   g_edge :: edge
 
-(* 局所の図の辺の1本を、辞書の辺に持ち上げる。pre はキーを受けて局所の状態についての条件を、post はキーを受けて事後条件を返す。
+(* 局所の図の辺の1本を、辞書の辺に持ち上げる。cons は辞書の constrain である。
+   pre はキーを受けて局所の状態についての条件を、post はキーを受けて事後条件を返す。
    keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
    ヒント：持ち上げた辺のガードと事後条件は辞書 d だけを読み、辞書 d は keeps のときに限り変わらない。
    constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
-definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> edge_name \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
-  "lift_one j p n ev g pre post keeps = (
+definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (constrain_form \<times> ist) list \<Rightarrow> edge_name \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
+  "lift_one j p cons n ev g pre post keeps = (
      let d = p_dict p; k = p_id_param p; key = ChanParam k k; loc = localize d key;
-         cs = concat [(case constrain_guard loc f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (f, c) \<leftarrow> p_constrains p] in
+         cs = concat [(case constrain_guard loc f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (f, c) \<leftarrow> cons] in
      \<lparr>g_local = localize_event d key ev, g_key = k, g_dict = d,
       g_edge = \<lparr>e_name = Lifted j n, e_src = p_parent p, e_dst = p_parent p, e_event = lift_event d k ev,
         e_guard = conj ([pre key, loc g] @ cs),
         e_post = post key,
         e_reads = (if cs = [] then Some [d] else None), e_writes = Some (if keeps then [] else [d])\<rparr>\<rparr>)"
 
-(* promote の状態 j の辞書に、局所の図 L の辺を持ち上げる。 *)
-definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
-  "lift_local j p L = (let d = p_dict p in
-     [lift_one j p (ls_name s) (ls_event s) (ls_guard s)
+(* promote の状態 j の辞書に、局所の図 L の辺を持ち上げる。cons は辞書の constrain である。 *)
+definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (constrain_form \<times> ist) list \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
+  "lift_local j p cons L = (let d = p_dict p in
+     [lift_one j p cons (ls_name s) (ls_event s) (ls_guard s)
         (\<lambda>k. Absent (PreVar d d) k) (\<lambda>k. put_inst d k (ls_dst s) (ls_post s)) False. s \<leftarrow> l_starts L]
-   @ [lift_one j p (e_name e) (e_event e) (e_guard e)
+   @ [lift_one j p cons (e_name e) (e_event e) (e_guard e)
         (\<lambda>k. At (PreVar d d) k (e_src e)) (\<lambda>k. put_inst d k (e_dst e) (e_post e))
         (e_src e = e_dst e \<and> e_writes e = Some []). e \<leftarrow> l_edges L]
-   @ [lift_one j p (le_name e) (le_event e) (le_guard e)
+   @ [lift_one j p cons (le_name e) (le_event e) (le_guard e)
         (\<lambda>k. At (PreVar d d) k (le_src e)) (\<lambda>k. remove_inst d k) False. e \<leftarrow> l_ends L])"
 
 (* 局所の図の辺のイベント。 *)
@@ -375,6 +379,10 @@ definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> dict_na
   "dict_model ps d = (case concat [(case p_model p of Some L \<Rightarrow> [L] | None \<Rightarrow> []). (i, p) \<leftarrow> ps, p_dict p = d] of
      [L] \<Rightarrow> Some L | ls \<Rightarrow> None)"
 
+(* 辞書の constrain：その辞書のすべての promote の状態に付けた constrain。constrain は、注記を付けた promote の状態でなく辞書に掛かる。 *)
+definition dict_constrains :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> (constrain_form \<times> ist) list" where
+  "dict_constrains ps d = concat [p_constrains p. (i, p) \<leftarrow> ps, p_dict p = d]"
+
 (* 辞書のキーの型：その辞書の promote の状態の ID の型。 *)
 definition dict_key_ty :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> ty" where
   "dict_key_ty ps d = (case [p_id_type p. (i, p) \<leftarrow> ps, p_dict p = d] of t # ts \<Rightarrow> t | [] \<Rightarrow> TyName [])"
@@ -426,14 +434,15 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
        then Err ''a local diagram has no tick''
      else (case sync_error ps syncs of Some e \<Rightarrow> Err e | None \<Rightarrow>
      let chans = concat [filter (\<lambda>(c, t). \<not> synced_by d c) (dict_channels ps d). d \<leftarrow> dicts] @ map (sync_channel ps) syncs in
-     if list_ex (\<lambda>(i, p). list_ex (\<lambda>(f, g). \<not> list_ex (\<lambda>ev. constrain_guard id f g ev \<noteq> None)
-                    (case dict_model ps (p_dict p) of Some L \<Rightarrow> local_events L | None \<Rightarrow> [])) (p_constrains p)) ps
+     if list_ex (\<lambda>d. list_ex (\<lambda>(f, g). \<not> list_ex (\<lambda>ev. constrain_guard id f g ev \<noteq> None)
+                    (case dict_model ps d of Some L \<Rightarrow> local_events L | None \<Rightarrow> [])) (dict_constrains ps d)) dicts
        then Err ''a constrain matches no edge''
      else if \<not> (\<forall>(c, t) \<in> set chans. \<forall>(c', t') \<in> set chans. c = c' \<longrightarrow> t = t')
        then Err ''channel type clash between promotions''
      else if \<not> channels_agree chs chans then Err ''channel type clash with the enclosing diagram''
      else let
-         gens = map (\<lambda>d. (d, concat [lift_local i p L. (i, p) \<leftarrow> ps, p_dict p = d, L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts;
+         gens = map (\<lambda>d. (d, concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d,
+                                         L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts;
          plain = [([g_dict g], g_edge g). (d, gs) \<leftarrow> gens, g \<leftarrow> gs,
                     case ev_name (g_local g) of Some c \<Rightarrow> \<not> synced_by d c | None \<Rightarrow> True];
          combined = concat (map (apply_sync gens) syncs) in

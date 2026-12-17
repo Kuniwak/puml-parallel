@@ -314,16 +314,21 @@ def _edge_json(e, i):
             "hints": {"reads": e.e_reads, "writes": e.e_writes}}
 
 
-def _form_json(f):
-    form = {"CRecv": "RECV", "CSend": "SEND", "CLit": "CHAN"}[f.tag]
-    return form, f[1], f[2] if f.tag != "CLit" else render_isabelle(f[2])
+def _constrain_json(f, g):
+    """The constrain of the form f and the guard g: a form with a value names its channel and its argument."""
+    t = f.tag
+    if t == "CTau":
+        return {"form": "TAU", "guard": [render_isabelle(g)]}
+    if t == "CEvent":
+        return {"form": "EVENT", "name": f[1], "guard": [render_isabelle(g)]}
+    return {"form": {"CRecv": "RECV", "CSend": "SEND", "CLit": "CHAN"}[t], "name": f[1],
+            "arg": [f[2] if t != "CLit" else render_isabelle(f[2])], "guard": [render_isabelle(g)]}
 
 
 def _promotes_json(ps):
     return {i: {"parent": p.p_parent, "dict": p.p_dict, "id_param": [p.p_id_param], "id_type": [ty_isabelle(p.p_id_type)],
                 "item_type": [ty_isabelle(p.p_item_type)], "model": None if p.p_model is None else local_json(p.p_model),
-                "constrains": [{"form": form, "name": c, "arg": [arg], "guard": [render_isabelle(g)]}
-                               for (form, c, arg), g in [(_form_json(f), g) for f, g in p.p_constrains]]}
+                "constrains": [_constrain_json(f, g) for f, g in p.p_constrains]}
             for i, p in ps}
 
 
@@ -417,13 +422,23 @@ def _edge(j, states):
 
 def _promotes(j, states):
     def form(c):
+        if c["form"] == "TAU":
+            return C("CTau")
+        if c["form"] == "EVENT":
+            return C("CEvent", c["name"])
         f = {"RECV": "CRecv", "SEND": "CSend", "CHAN": "CLit"}[c["form"]]
         return C(f, c["name"], c["arg"][0] if f != "CLit" else parse(c["arg"][0]))
 
+    def common(d):
+        """The state variables that the parent states of every block of the dictionary d hold."""
+        parents = [_vars(states, p["parent"]) for p in j.values() if p["dict"] == d]
+        return [v for v in parents[0] if all(v in vs for vs in parents)]
+
     return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], C("TyName", p["id_type"][0]), C("TyName", p["item_type"][0]),
                         None if p["model"] is None else _local(p["model"]),
-                        [(form(c), parse(c["guard"][0], pre=_vars(states, p["parent"]),
-                                         prm=[c["arg"][0]] if c["form"] != "CHAN" else [])) for c in p["constrains"]])) for i, p in j.items()]
+                        [(form(c), parse(c["guard"][0], pre=common(p["dict"]),
+                                         prm=c["arg"][:1] if c["form"] in ("RECV", "SEND") else [])) for c in p["constrains"]]))
+            for i, p in j.items()]
 
 
 def _syncs(j):

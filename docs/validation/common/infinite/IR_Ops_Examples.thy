@@ -425,6 +425,20 @@ lemma "promote (rc_with [] [(CSend ''arrive'' ''q'', Opaque [prm ''q''])]) = Err
       "promote (rc_with [] [(CLit ''accept'' (Opaque [T ''7'']), Opaque [T ''cond''])]) = Err ''a constrain matches no edge''"
   by eval+
 
+(* constrain e matches the local edges on the event e without a value, and constrain tau the local tau edges. *)
+lemma "(case promote (rc_with [] [(CEvent ''accept'', Opaque [T ''cond''])])
+        of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''accept''] | Err e \<Rightarrow> []) =
+  [Conj [At (PreVar ''receipts'' ''receipts'') rk ''pending'', Opaque [T ''True''], Opaque [T ''cond'']]]"
+  by eval
+lemma "(case promote (rc_with [] [(CTau, Opaque [T ''cond''])])
+        of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = None] | Err e \<Rightarrow> []) =
+  [Conj [At (PreVar ''receipts'' ''receipts'') rk ''pending'', Opaque [T ''100 < '', Sub amount_k], Opaque [T ''cond'']]]"
+  by eval
+
+(* Counterexample: constrain e matches by the form of the event, so it matches no receive on e and is an error. *)
+lemma "promote (rc_with [] [(CEvent ''arrive'', Opaque [T ''cond''])]) = Err ''a constrain matches no edge''"
+  by eval
+
 section \<open>Hints\<close>
 
 definition hinted :: "edge \<Rightarrow> edge" where
@@ -647,6 +661,15 @@ lemma "promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', P
 (* Counterexample: the blocks of one dictionary that disagree on the item type are an error, as for the key type. *)
 lemma "promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''OtherItem'') None [])]\<rparr>)
        = Err ''the blocks of a dictionary disagree on the item type''"
+  by eval
+
+(* A constrain belongs to the dictionary: written on the block in paused, which has no body, it holds on the
+   dictionary's edges in every state, those in running included. *)
+lemma "(case promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k''
+             (TyName ''ReceiptId'') (TyName ''Receipt'') None [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])]\<rparr>)
+        of Ok m \<Rightarrow> [(e_src e, e_guard e). e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''] | Err e \<Rightarrow> []) =
+  [(''running'', Conj [Absent (PreVar ''receipts'' ''receipts'') rk, Opaque [T ''0 < '', prm ''v''], Opaque [prm ''v'', T '' ok'']]),
+   (''paused'', Conj [Absent (PreVar ''receipts'' ''receipts'') rk, Opaque [T ''0 < '', prm ''v''], Opaque [prm ''v'', T '' ok'']])]"
   by eval
 
 (* Counterexample: the IDs that joined the dictionary and the local edge's ID gave the two lifted copies of a local
