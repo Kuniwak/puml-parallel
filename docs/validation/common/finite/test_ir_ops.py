@@ -348,6 +348,41 @@ class ConstrainTest(unittest.TestCase):
         m = self.receipts_in_two_states([(C("CEvent", "arrive"), glue.parse("cond"))])
         self.assertEqual(ir.promote(m), ir.err("a constrain matches no edge"))
 
+class SharedDictionaryTest(unittest.TestCase):
+    """Dictionaries of one name share their key list keys_<d>, so they are an error only when their key types
+    disagree, in a Promotion and in a parallel composition alike (DEFS_ja.md)."""
+
+    def receipts_keyed(self, key):
+        m = ir_examples.receipts()
+        (i, p), = m.m_promotes
+        return replace(m, m_promotes=[(i, replace(p, p_id_type=C("TyName", key)))])
+
+    def renamed(self, e):
+        """The event e with each channel or event name n renamed n_b."""
+        if e.tag in ("EvName", "Chan", "Recv", "Send"):
+            return C(e.tag, e[1] + "_b", *e[2:])
+        if e.tag == "Inst":
+            return C("Inst", e[1], e[2], self.renamed(e[3]))
+        if e.tag == "Tau" and e[1].tag == "Some":
+            return C("Tau", C("Some", self.renamed(e[1][1])))
+        return e
+
+    def test_two_promoted_diagrams_with_a_dictionary_of_one_name_and_one_key_type_compose(self):
+        a = ok(ir.promote(self.receipts_keyed("ReceiptId")))
+        self.assertEqual(ir.parallel([], a, a).tag, "Ok")
+
+    def test_counterexample_two_promoted_diagrams_whose_dictionaries_of_one_name_disagree_on_the_key_type(self):
+        a, b = ok(ir.promote(self.receipts_keyed("ReceiptId"))), ok(ir.promote(self.receipts_keyed("OtherId")))
+        # b's channels are renamed apart from a's, so that the channel types do not clash first.
+        b = replace(b, m_channels=[(c + "_b", t) for c, t in b.m_channels],
+                    m_edges=[replace(e, e_event=self.renamed(e.e_event)) for e in b.m_edges])
+        self.assertEqual(ir.parallel([], a, b), ir.err("dictionaries of the same name disagree on the key type"))
+
+    def test_the_key_type_is_read_from_the_channel_of_each_instance_event(self):
+        a = ok(ir.promote(self.receipts_keyed("ReceiptId")))
+        self.assertEqual(set(ir.model_keys(a)), {("receipts", C("TyName", "ReceiptId"))})
+
+
 class CrossCheckTest(unittest.TestCase):
     """The operations of ir.py, read as finite-mode models, against the models compose.py and examples.py build."""
 

@@ -393,23 +393,32 @@ lemma "(case promote outer of Ok m \<Rightarrow> [e_post e. e \<leftarrow> m_edg
                  (Opaque [Sub (Member (Snd (Subscript (aPost ''shelves'') (cp ''j''))) ''amount''), T '' = '', gprm ''v_1''])])]]"
   by eval
 
-(* Counterexample: an inner and an outer Promotion with one dictionary name are an error (one key list per name). *)
+(* Counterexample: an inner and an outer Promotion with one dictionary name and different key types are an error
+   (one key list per name). *)
 lemma "promote (outer\<lparr>m_states := [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
                                   (''runningAreas'', \<lparr>st_name = ''areas'', st_parent = Some ''running'', st_vars = []\<rparr>)],
                     m_promotes := [(''runningAreas'', Promote ''running'' ''receipts'' ''a'' (TyName ''AreaId'') (TyName ''Receipt'')
                        (Some (nest_local (both [''arrive'', ''accept'', ''remove'']))) [])]\<rparr>)
-       = Err ''two diagrams have dictionaries with the same name''"
+       = Err ''dictionaries of the same name disagree on the key type''"
   by eval
 
-(* Counterexample: two local diagrams that are not nested in each other, each with a dictionary named receipts,
-   are an error too: they would share the key list keys_receipts. *)
+(* Two local diagrams that are not nested in each other, each with a dictionary named receipts of the key type
+   ReceiptId, share the key list keys_receipts: the key types do not make an error. *)
 definition zones :: model where
   "zones = outer\<lparr>m_states := m_states outer @ [(''runningZones'', \<lparr>st_name = ''zones'', st_parent = Some ''running'', st_vars = []\<rparr>)],
      m_promotes := m_promotes outer @ [(''runningZones'', Promote ''running'' ''zones'' ''z'' (TyName ''ZoneId'') (TyName ''Zone'')
        (Some (Local [(''zone'', \<lparr>st_name = ''Zone'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
                      (''zoneR'', \<lparr>st_name = ''receipts'', st_parent = Some ''zone'', st_vars = []\<rparr>)]
           [] [] [] [] [(''zoneR'', Promote ''zone'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''Receipt'') (Some rc_local) [])] [])) [])]\<rparr>"
-lemma "promote zones = Err ''two diagrams have dictionaries with the same name''"
+lemma "promote zones \<noteq> Err ''dictionaries of the same name disagree on the key type''"
+  by eval
+
+(* Counterexample: the same with the key type ZoneReceiptId in the zones is an error. *)
+lemma "promote (zones\<lparr>m_promotes := m_promotes outer @ [(''runningZones'', Promote ''running'' ''zones'' ''z'' (TyName ''ZoneId'') (TyName ''Zone'')
+       (Some (Local [(''zone'', \<lparr>st_name = ''Zone'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
+                     (''zoneR'', \<lparr>st_name = ''receipts'', st_parent = Some ''zone'', st_vars = []\<rparr>)]
+          [] [] [] [] [(''zoneR'', Promote ''zone'' ''receipts'' ''k'' (TyName ''ZoneReceiptId'') (TyName ''Receipt'') (Some rc_local) [])] [])) [])]\<rparr>)
+       = Err ''dictionaries of the same name disagree on the key type''"
   by eval
 
 (* Counterexamples: the syncs that would merge nothing, or merge what can never happen, are errors. *)
@@ -710,7 +719,7 @@ definition rc3 :: model where
 
 (* Counterexample: the blocks of one dictionary that disagree on the key type are an error; the first block's type is not taken. *)
 lemma "promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k'' (TyName ''OtherId'') (TyName ''Receipt'') None [])]\<rparr>)
-       = Err ''the blocks of a dictionary disagree on the key type''"
+       = Err ''dictionaries of the same name disagree on the key type''"
   by eval
 
 (* Counterexample: the blocks of one dictionary that disagree on the item type are an error, as for the key type. *)

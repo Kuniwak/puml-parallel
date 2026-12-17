@@ -624,12 +624,28 @@ definition names_clash :: "model \<Rightarrow> model \<Rightarrow> bool" where
   "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (plain_names L). n \<in> fst ` set (m_channels R)) \<or>
                          (\<exists>n \<in> set (plain_names R). n \<in> fst ` set (m_channels L))"
 
+(* 同じ名前の辞書のキーの型が食い違うとき真：同じ名前の辞書はキー列挙子を共有するからである。 *)
+definition key_clash :: "(dict_name \<times> ty) list \<Rightarrow> bool" where
+  "key_clash ks \<longleftrightarrow> (\<exists>(d, t) \<in> set ks. \<exists>(d', t') \<in> set ks. d = d' \<and> t \<noteq> t')"
+
+(* インスタンスのイベントの辞書の名前とキーの型：t はイベントのチャネルの型（キーと局所の図のイベントの値の組の型）である。 *)
+fun inst_keys :: "ty \<Rightarrow> event \<Rightarrow> (dict_name \<times> ty) list" where
+  "inst_keys t (Inst d k e) = (if ev_value e = None then [(d, t)]
+     else (case t of TyTuple a b \<Rightarrow> (d, a) # inst_keys b e | TyName n \<Rightarrow> []))"
+| "inst_keys t e = []"
+
+(* Promotion した図の辞書の名前とキーの型：インスタンスのイベントとそのチャネルの型から読む。 *)
+definition model_keys :: "model \<Rightarrow> (dict_name \<times> ty) list" where
+  "model_keys m = concat [(case ev_name (e_event e) of
+       Some c \<Rightarrow> (case map_of (m_channels m) c of Some t \<Rightarrow> inst_keys t (e_event e) | None \<Rightarrow> []) | None \<Rightarrow> []). e \<leftarrow> m_edges m]"
+
 definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \<Rightarrow> model result" where
   "parallel S L R = (
      let sts = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R] in
      if m_promotes L \<noteq> [] \<or> m_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
      else if \<not> channels_agree (m_channels L) (m_channels R) then Err ''channel type mismatch''
      else if names_clash L R then Err ''an event and a channel share a name''
+     else if key_clash (model_keys L @ model_keys R) then Err ''dictionaries of the same name disagree on the key type''
      else if (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and>
                 ev_name (e_event a) = ev_name (e_event b) \<and> unify (e_event a) (e_event b) = None)
        then Err ''an event and a channel share a name''
@@ -845,7 +861,6 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
      let dicts = remdups (map (p_dict \<circ> snd) ps);
          synced_by = (\<lambda>d c. \<exists>(c', args) \<in> set syncs. c' = c \<and> d \<in> fst ` set args) in
      if list_ex (\<lambda>d. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
-     else if list_ex (\<lambda>(i, p). p_id_type p \<noteq> dict_key_ty ps (p_dict p)) ps then Err ''the blocks of a dictionary disagree on the key type''
      else if list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_item_type q \<noteq> p_item_type p) ps) ps
        then Err ''the blocks of a dictionary disagree on the item type''
      else if list_ex (\<lambda>d. case dict_model ps d of Some L \<Rightarrow> Tick \<in> set (local_events L) | None \<Rightarrow> False) dicts
@@ -895,21 +910,22 @@ function (sequential) flatten :: "local_model \<Rightarrow> local_model result" 
 termination
   by (relation "measure size") (auto intro: inner_smaller)
 
-(* 図ごとの辞書の名前：局所の図の辞書の名前と、その入れ子の局所の図の図ごとの辞書の名前。 *)
-function (sequential) dict_scopes :: "local_model \<Rightarrow> dict_name list list" where
-  "dict_scopes (Local sts chs ss es ts ps sy) =
-     remdups (map (p_dict \<circ> snd) ps) # concat (map (\<lambda>(i, p). case map_option dict_scopes (p_model p) of Some s \<Rightarrow> s | None \<Rightarrow> []) ps)"
+(* promote の辞書の名前とキーの型：局所の図の promote と、その入れ子の局所の図の promote のもの。 *)
+function (sequential) local_dict_keys :: "local_model \<Rightarrow> (dict_name \<times> ty) list" where
+  "local_dict_keys (Local sts chs ss es ts ps sy) =
+     map (\<lambda>(i, p). (p_dict p, p_id_type p)) ps @ concat (map (\<lambda>(i, p). case map_option local_dict_keys (p_model p) of Some s \<Rightarrow> s | None \<Rightarrow> []) ps)"
   by pat_completeness auto
 termination
   by (relation "measure size") (auto intro: inner_smaller)
 
-(* キー列挙子は辞書の名前で決まるので、異なる図の辞書の名前は異なる。1つの図の中で同じ名前の辞書は、複数の状態で動かす1つの辞書である。 *)
+(* キー列挙子は辞書の名前で決まるので、同じ名前の辞書は、図によらずキー列挙子を共有する。
+   1つの図の中で同じ名前の辞書は、複数の状態で動かす1つの辞書である。 *)
 definition promote :: "model \<Rightarrow> model result" where
   "promote m = (
      let ps = m_promotes m;
-         scopes = remdups (map (p_dict \<circ> snd) ps) # concat (map (\<lambda>(i, p). case map_option dict_scopes (p_model p) of Some s \<Rightarrow> s | None \<Rightarrow> []) ps);
+         keys = map (\<lambda>(i, p). (p_dict p, p_id_type p)) ps @ concat (map (\<lambda>(i, p). case map_option local_dict_keys (p_model p) of Some s \<Rightarrow> s | None \<Rightarrow> []) ps);
          inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
-     if \<not> distinct (concat scopes) then Err ''two diagrams have dictionaries with the same name''
+     if key_clash keys then Err ''dictionaries of the same name disagree on the key type''
      else (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
      (case promote_core (m_states m) (m_channels m) ps' (m_syncs m) of

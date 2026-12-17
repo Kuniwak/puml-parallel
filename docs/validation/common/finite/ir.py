@@ -420,6 +420,23 @@ def names_clash(L, R):
             or any(n in [c for c, _ in L.m_channels] for n in plain_names(R)))
 
 
+def key_clash(ks):
+    return any(d == d2 and t != t2 for d, t in ks for d2, t2 in ks)
+
+
+def inst_keys(t, e):
+    if e.tag != "Inst":
+        return []
+    if ev_value(e[3]) is None:
+        return [(e[1], t)]
+    return [(e[1], t[1])] + inst_keys(t[2], e[3]) if t.tag == "TyTuple" else []
+
+
+def model_keys(m):
+    return [k for e in m.m_edges for c in [ev_name(e.e_event)] if c is not None and map_of(m.m_channels, c) is not None
+            for k in inst_keys(map_of(m.m_channels, c), e.e_event)]
+
+
 def parallel(S, L, R):
     sts = [(pair_id(a[0], b[0]), pair_state(a[1], b[1])) for a in L.m_states for b in R.m_states]
     if L.m_promotes or R.m_promotes:
@@ -428,6 +445,8 @@ def parallel(S, L, R):
         return err("channel type mismatch")
     if names_clash(L, R):
         return err("an event and a channel share a name")
+    if key_clash(model_keys(L) + model_keys(R)):
+        return err("dictionaries of the same name disagree on the key type")
     if any(synced(S, a) and synced(S, b) and ev_name(a.e_event) == ev_name(b.e_event) and unify(a.e_event, b.e_event) is None
            for a in L.m_edges for b in R.m_edges):
         return err("an event and a channel share a name")
@@ -688,8 +707,6 @@ def promote_core(sts, chs, ps, syncs):
 
     if any(dict_model(ps, d) is None for d in dicts):
         return err("a dictionary needs exactly one local diagram")
-    if any(p.p_id_type != dict_key_ty(ps, p.p_dict) for i, p in ps):
-        return err("the blocks of a dictionary disagree on the key type")
     if any(q.p_dict == p.p_dict and q.p_item_type != p.p_item_type for i, p in ps for j, q in ps):
         return err("the blocks of a dictionary disagree on the item type")
     if any(C("Tick") in local_events(dict_model(ps, d)) for d in dicts):
@@ -745,17 +762,18 @@ def flatten(L):
     return ok(Local(sts, chs, L.l_starts, L.l_edges + es, L.l_ends, [], []))
 
 
-def dict_scopes(L):
-    return [remdups([p.p_dict for i, p in L.l_promotes])] + [s for i, p in L.l_promotes if p.p_model is not None
-                                                             for s in dict_scopes(p.p_model)]
+def local_dict_keys(L):
+    return [(p.p_dict, p.p_id_type) for i, p in L.l_promotes] + [k for i, p in L.l_promotes if p.p_model is not None
+                                                                  for k in local_dict_keys(p.p_model)]
 
 
 def promote(m):
     ps = m.m_promotes
-    scopes = [remdups([p.p_dict for i, p in ps])] + [s for i, p in ps if p.p_model is not None for s in dict_scopes(p.p_model)]
+    keys = [(p.p_dict, p.p_id_type) for i, p in ps] + [k for i, p in ps if p.p_model is not None
+                                                        for k in local_dict_keys(p.p_model)]
     inner = _inner(ps)
-    if not distinct([d for s in scopes for d in s]):
-        return err("two diagrams have dictionaries with the same name")
+    if key_clash(keys):
+        return err("dictionaries of the same name disagree on the key type")
     e = _first_error(inner)
     if e is not None:
         return err(e)
