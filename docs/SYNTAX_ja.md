@@ -93,7 +93,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 `<<promote>>` の複合状態の意味は、条件6と別に [`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion-の記法) で定める。
 
 `csdflint` は、条件を満たさない箇所を報告する。
-意味解析を要するコマンド（内部表現を作るコマンド）は、条件を満たさない図をエラーにする。
+意味解析を要するコマンド（内部表現を作るコマンド [csdfir](IR_COMMANDS_ja.md#csdfir)）は、条件を満たさない図をエラーにする。
 `csdfparse` は意味解析をしない。
 
 
