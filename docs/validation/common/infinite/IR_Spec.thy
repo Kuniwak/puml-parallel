@@ -22,6 +22,7 @@ datatype ist =
   | Tuple ist ist                   (* 組み込み関数 tuple の適用：2つの値の組 *)
   | At ist ist state_id             (* 辞書、キー、局所の状態 *)
   | Equal ist ist
+  | Implies ist ist                 (* 組み込み関数 implies の適用：含意 *)
   | Absent ist ist                  (* 辞書、キー：キーのインスタンスが存在しない *)
   | Others ist ist ist              (* 事後の辞書、事前の辞書、キー：キー以外のインスタンスは等しい *)
 and part = Text string | Sub ist

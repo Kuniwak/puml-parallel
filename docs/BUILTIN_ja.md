@@ -24,4 +24,5 @@
 | `snd`        | `tuple 'a 'b => 'b`         | 組の2つ目の値を返す。                                           |
 | `tuple`      | `'a => 'b => tuple 'a 'b`   | 2つの値の組を返す。                                             |
 | `at`         | `dict 'k 'v => 'k => state_id => bool` | キーのインスタンスが存在し、引数の状態 ID の局所の状態にいるか否かを返す（`state_id` は MODEL_ja.md の状態 ID）。 |
+| `implies`    | `bool => bool => bool`      | 1つ目の値が偽であるか、2つ目の値が真であるか否かを返す。        |
 | `eq`         | `'a => 'a => bool`          | 2つの値が等しいか否かを返す（値の等しさは [MODEL_ja.md](MODEL_ja.md#同値判定) の同値判定に従う）。 |

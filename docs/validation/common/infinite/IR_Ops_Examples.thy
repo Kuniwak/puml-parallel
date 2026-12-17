@@ -157,26 +157,74 @@ definition rc :: model where
 
 definition rc_out :: "model result" where "rc_out = promote rc"
 
-(* promotion-single: the promote state goes, four self-loops on running appear, with the events and channels of
-   validation/promotion-single/output.json. *)
+(* A self-loop of the receipt that declares it changes nothing. *)
+definition ping :: edge where
+  "ping = \<lparr>e_name = ln ''pending'' ''ping'' ''pending'', e_src = ''pending'', e_dst = ''pending'', e_event = EvName ''ping'',
+     e_guard = Opaque [T ''True''], e_post = Opaque [post ''amount'', T '' = '', pre ''amount''],
+     e_reads = Some [], e_writes = Some []\<rparr>"
+
+definition rc_with :: "edge list \<Rightarrow> (constrain_form \<times> ist) list \<Rightarrow> model" where
+  "rc_with es cs = rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'')
+     (Some (Local (l_states rc_local) (l_channels rc_local @ [(''report'', nat_ty)]) (l_starts rc_local) (l_edges rc_local @ es) (l_ends rc_local) [] []))
+     cs)]\<rparr>"
+
+
+(* promotion-single: the promote state goes, and four self-loops on running appear. Each event is an instance event
+   of receipts with the key k; the local tau stays internal, its original event the instance's tau. There is no tau channel. *)
+abbreviation rk :: ist where "rk \<equiv> ChanParam ''k'' ''k''"
+abbreviation inst :: "event \<Rightarrow> event" where "inst e \<equiv> Inst ''receipts'' ''k'' e"
+
 lemma "(case rc_out of Ok m \<Rightarrow> (map fst (m_states m), map (\<lambda>e. (e_src e, e_dst e, e_event e)) (m_edges m), m_channels m)
                       | Err e \<Rightarrow> ([], [], [])) =
   ([''running''],
-   [(''running'', ''running'', Recv ''arrive'' ''v''), (''running'', ''running'', Recv ''accept'' ''k''),
-    (''running'', ''running'', Tau (Some (Recv ''tau'' ''k''))), (''running'', ''running'', Recv ''remove'' ''k'')],
-   [(''arrive'', TyTuple (TyName ''ReceiptId'') nat_ty), (''accept'', TyName ''ReceiptId''),
-    (''tau'', TyName ''ReceiptId''), (''remove'', TyName ''ReceiptId'')])"
+   [(''running'', ''running'', inst (Recv ''arrive'' ''v'')), (''running'', ''running'', inst (EvName ''accept'')),
+    (''running'', ''running'', Tau (Some (inst (Tau None)))), (''running'', ''running'', inst (EvName ''remove''))],
+   [(''arrive'', TyTuple (TyName ''ReceiptId'') nat_ty), (''accept'', TyName ''ReceiptId''), (''remove'', TyName ''ReceiptId'')])"
   by eval
 
-(* The creating edge requires the instance to be absent and puts it at its destination. *)
+(* The creating edge requires the instance to be absent and puts it at its destination; the local guard and post
+   read the received value v as it is, and the key k. *)
 lemma "(case rc_out of Ok m \<Rightarrow> (e_guard (hd (m_edges m)), e_post (hd (m_edges m))) | Err e \<Rightarrow> (Conj [], Conj [])) =
-  (Conj [Absent (PreVar ''receipts'' ''receipts'') (Fst (ChanParam ''v'' ''v'')),
-         Opaque [T ''0 < '', Sub (Snd (ChanParam ''v'' ''v''))]],
-   Conj [Conj [At (PostVar ''receipts'' ''receipts'') (Fst (ChanParam ''v'' ''v'')) ''pending'',
-               Opaque [Sub (Member (Snd (Subscript (PostVar ''receipts'' ''receipts'') (Fst (ChanParam ''v'' ''v'')))) ''amount''),
-                       T '' = '', Sub (Snd (ChanParam ''v'' ''v''))],
-               Others (PostVar ''receipts'' ''receipts'') (PreVar ''receipts'' ''receipts'') (Fst (ChanParam ''v'' ''v''))],
+  (Conj [Absent (PreVar ''receipts'' ''receipts'') rk, Opaque [T ''0 < '', prm ''v'']],
+   Conj [Conj [At (PostVar ''receipts'' ''receipts'') rk ''pending'',
+               Opaque [Sub (Member (Snd (Subscript (PostVar ''receipts'' ''receipts'') rk)) ''amount''), T '' = '', prm ''v''],
+               Others (PostVar ''receipts'' ''receipts'') (PreVar ''receipts'' ''receipts'') rk],
          Conj []])"
+  by eval
+
+(* A local send stays a send: its value is the instance's, determined by the key, and no guard compares a sampled value. *)
+definition report :: edge where
+  "report = \<lparr>e_name = ln ''accepted'' ''report!amount'' ''accepted'', e_src = ''accepted'', e_dst = ''accepted'',
+     e_event = Send ''report'' (Opaque [pre ''amount'']), e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''],
+     e_reads = None, e_writes = None\<rparr>"
+definition amount_k :: ist where
+  "amount_k = Member (Snd (Subscript (PreVar ''receipts'' ''receipts'') rk)) ''amount''"
+
+lemma "(case promote (rc_with [report] []) of Ok m \<Rightarrow> map (\<lambda>e. (e_event e, e_guard e)) (filter (\<lambda>e. e_name e = Lifted ''runningReceipts'' (e_name report)) (m_edges m))
+        | Err e \<Rightarrow> []) =
+  [(inst (Send ''report'' (Opaque [Sub amount_k])), Conj [At (PreVar ''receipts'' ''receipts'') rk ''accepted'', Opaque [T ''True'']])]"
+  by eval
+
+(* The instance's tau has no name, so no sync set synchronises it and hiding leaves it as it is. *)
+lemma "ev_name (lift_event ''receipts'' ''k'' (Tau None)) = None"
+      "synced [''tau'', ''accept''] \<lparr>e_name = dn ''a'' ''tau'' ''a'', e_src = ''a'', e_dst = ''a'', e_event = lift_event ''receipts'' ''k'' (Tau None),
+          e_guard = Conj [], e_post = Conj [], e_reads = None, e_writes = None\<rparr> = False"
+  by eval+
+
+(* A promoted send synced with an outer receive: the receive takes the pair of the key and the instance's value. *)
+definition outer_rx :: model where
+  "outer_rx = cu\<lparr>m_states := [(''o'', \<lparr>st_name = ''O'', st_parent = None, st_vars = []\<rparr>)],
+     m_channels := [(''report'', TyTuple (TyName ''ReceiptId'') nat_ty)],
+     m_start := \<lparr>s_name = Drawn [] ''[*]'' [] ''o'', s_dst = ''o'', s_post = Opaque [T ''True'']\<rparr>,
+     m_edges := [\<lparr>e_name = dn ''o'' ''report?y'' ''o'', e_src = ''o'', e_dst = ''o'', e_event = Recv ''report'' ''y'',
+                   e_guard = Opaque [prm ''y'', T '' ok''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>]\<rparr>"
+
+lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> [] | Ok m \<Rightarrow>
+         (case parallel [''report''] m outer_rx of Err e \<Rightarrow> [] | Ok m' \<Rightarrow>
+           map (\<lambda>e. (e_event e, e_guard e)) (filter (\<lambda>e. ev_name (e_event e) = Some ''report'') (m_edges m')))) =
+  [(inst (Send ''report'' (Opaque [Sub (rename ''_1'' amount_k)])),
+    Conj [rename ''_1'' (Conj [At (PreVar ''receipts'' ''receipts'') rk ''accepted'', Opaque [T ''True'']]),
+          Opaque [Sub (Tuple rk (Opaque [Sub (rename ''_1'' amount_k)])), T '' ok'']])]"
   by eval
 
 (* Counterexample: two promotions whose local diagrams give one channel different types are an error unless synced. *)
@@ -186,12 +234,32 @@ definition rc2 :: model where
 lemma "promote rc2 = Err ''channel type clash between promotions''"
   by eval
 
-(* Synced, the clash goes: one combined edge per pair, its parameter the nested pair. *)
-lemma "(case promote (rc2\<lparr>m_syncs := [(''arrive'', [(''receipts'', ''k''), (''shelves'', ''j'')]),
-                                        (''accept'', [(''receipts'', ''k''), (''shelves'', ''j'')]),
-                                        (''remove'', [(''receipts'', ''k''), (''shelves'', ''j'')])]\<rparr>)
-        of Ok m \<Rightarrow> map_of (m_channels m) ''arrive'' | Err e \<Rightarrow> None) =
-  Some (TyTuple (TyTuple (TyName ''ReceiptId'') nat_ty) (TyTuple (TyName ''ShelfId'') nat_ty))"
+(* Synced, the clash goes: one combined edge per pair, its event the nested instance events, the outer key first. *)
+definition rc2s :: "sync list \<Rightarrow> model" where "rc2s sy = rc2\<lparr>m_syncs := sy\<rparr>"
+definition both :: "string list \<Rightarrow> sync list" where "both cs = [(c, [(''receipts'', ''k''), (''shelves'', ''j'')]). c \<leftarrow> cs]"
+
+lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove'']))
+        of Ok m \<Rightarrow> (map_of (m_channels m) ''arrive'', map_of (m_channels m) ''accept'',
+                    [e_event e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''])
+         | Err e \<Rightarrow> (None, None, [])) =
+  (Some (TyTuple (TyName ''ReceiptId'') (TyTuple (TyName ''ShelfId'') nat_ty)),
+   Some (TyTuple (TyName ''ReceiptId'') (TyName ''ShelfId'')),
+   [inst (Inst ''shelves'' ''j'' (Recv ''arrive'' ''v''))])"
+  by eval
+
+(* The two sides of a sync receive one value: the second side's v is the first side's v. *)
+lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove'']))
+        of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''] | Err e \<Rightarrow> []) =
+  [Conj [Conj [Absent (PreVar ''receipts'' ''receipts'') rk, Opaque [T ''0 < '', prm ''v'']],
+         Conj [Absent (PreVar ''shelves'' ''shelves'') (ChanParam ''j'' ''j''), Opaque [T ''0 < '', prm ''v'']]]]"
+  by eval
+
+(* The identifiers a sync names bind the keys of the combined event, in place of each promotion's own. *)
+lemma "(case promote (rc2s [(c, [(''receipts'', ''r''), (''shelves'', ''s'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
+        of Ok m \<Rightarrow> [(e_event e, e_guard e). e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''accept''] | Err e \<Rightarrow> []) =
+  [(Inst ''receipts'' ''r'' (Inst ''shelves'' ''s'' (EvName ''accept'')),
+    Conj [Conj [At (PreVar ''receipts'' ''receipts'') (ChanParam ''r'' ''r'') ''pending'', Opaque [T ''True'']],
+          Conj [At (PreVar ''shelves'' ''shelves'') (ChanParam ''s'' ''s'') ''pending'', Opaque [T ''True'']]])]"
   by eval
 
 (* A local diagram that promotes two dictionaries in its state shelf (nested Promotion), with its own syncs. *)
@@ -207,27 +275,84 @@ definition nest_local :: "sync list \<Rightarrow> local_model" where
 
 (* Counterexample: a local diagram's syncs are not dropped; without them its two dictionaries clash,
    with them the synced channel is the nested pair, as in the enclosing diagram. *)
-lemma "flatten (nest_local []) = Err ''channel type clash between promotions''"
+lemma "flatten [] (nest_local []) = Err ''channel type clash between promotions''"
   by eval
 
-lemma "(case flatten (nest_local [(c, [(''receipts'', ''k''), (''shelves'', ''j'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
-        of Ok L \<Rightarrow> (map_of (l_channels L) ''arrive'', l_promotes L, l_syncs L) | Err e \<Rightarrow> (None, [], [])) =
-  (Some (TyTuple (TyTuple (TyName ''ReceiptId'') nat_ty) (TyTuple (TyName ''ShelfId'') nat_ty)), [], [])"
+lemma "(case flatten [] (nest_local (both [''arrive'', ''accept'', ''remove''])) of
+          Ok L \<Rightarrow> (map_of (l_channels L) ''arrive'', l_promotes L, l_syncs L) | Err e \<Rightarrow> (None, [], [])) =
+  (Some (TyTuple (TyName ''ReceiptId'') (TyTuple (TyName ''ShelfId'') nat_ty)), [], [])"
   by eval
 
-(* Counterexample: tau cannot be synced. *)
+(* Nested: the outer lift wraps the inner instance event, and the channel's type nests the outer key outside. *)
+definition outer :: model where
+  "outer = rc\<lparr>m_states := [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''areas'', TyName ''dict'')]\<rparr>),
+                          (''runningAreas'', \<lparr>st_name = ''areas'', st_parent = Some ''running'', st_vars = []\<rparr>)],
+     m_promotes := [(''runningAreas'', Promote ''running'' ''areas'' ''a'' (TyName ''AreaId'') (Some (nest_local (both [''arrive'', ''accept'', ''remove'']))) [])]\<rparr>"
+
+lemma "(case promote outer of Ok m \<Rightarrow> (map_of (m_channels m) ''arrive'', [e_event e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''])
+         | Err e \<Rightarrow> (None, [])) =
+  (Some (TyTuple (TyName ''AreaId'') (TyTuple (TyName ''ReceiptId'') (TyTuple (TyName ''ShelfId'') nat_ty))),
+   [Inst ''areas'' ''a'' (inst (Inst ''shelves'' ''j'' (Recv ''arrive'' ''v'')))])"
+  by eval
+
+(* Counterexample: an inner and an outer Promotion with one dictionary name are an error (one key list per name). *)
+lemma "promote (outer\<lparr>m_states := [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
+                                  (''runningAreas'', \<lparr>st_name = ''areas'', st_parent = Some ''running'', st_vars = []\<rparr>)],
+                    m_promotes := [(''runningAreas'', Promote ''running'' ''receipts'' ''a'' (TyName ''AreaId'')
+                       (Some (nest_local (both [''arrive'', ''accept'', ''remove'']))) [])]\<rparr>)
+       = Err ''an inner and an outer Promotion share a dictionary name''"
+  by eval
+
+(* Counterexamples: the syncs that would merge nothing, or merge what can never happen, are errors. *)
 lemma "promote (rc\<lparr>m_syncs := [(''tau'', [(''receipts'', ''k'')])]\<rparr>) = Err ''tau cannot be synced''"
   by eval
-
-(* Counterexample: a sync combines the edges of one dictionary at least; one with none is an error, not a channel of no type. *)
 lemma "promote (rc\<lparr>m_syncs := [(''accept'', [])]\<rparr>) = Err ''a sync needs a dictionary''"
   by eval
-
-(* Counterexample: constrain e?q matches the receive edges on e only, and binds q to the lifted parameter. *)
-lemma "(case promote (rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'')
-                                          (Some rc_local) [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])]\<rparr>)
-        of Ok m \<Rightarrow> map (\<lambda>e. length (case e_guard e of Conj gs \<Rightarrow> gs | g \<Rightarrow> [g])) (m_edges m) | Err e \<Rightarrow> []) = [3, 2, 2, 2]"
+lemma "promote (rc2s (both [''arrive'', ''accept'', ''remove''] @ both [''accept''])) = Err ''two syncs of one event''"
   by eval
+lemma "promote (rc\<lparr>m_syncs := [(''accept'', [(''receipts'', ''k''), (''receipts'', ''j'')])]\<rparr>) = Err ''a sync names one dictionary twice''"
+  by eval
+lemma "promote (rc\<lparr>m_syncs := [(''accept'', [(''receipts'', ''k''), (''shelves'', ''j'')])]\<rparr>) = Err ''a sync names an unknown dictionary''"
+  by eval
+lemma "promote (rc\<lparr>m_syncs := [(''ping'', [(''receipts'', ''k'')])]\<rparr>) = Err ''a sync names an event a local diagram lacks''"
+  by eval
+
+(* Counterexample: a sync of dictionaries promoted in different states can never fire. *)
+definition rc_apart :: model where
+  "rc_apart = rc2\<lparr>m_states := m_states rc @ [(''idle'', \<lparr>st_name = ''Idle'', st_parent = None, st_vars = [(''shelves'', TyName ''dict'')]\<rparr>),
+                                            (''shelf'', \<lparr>st_name = ''s'', st_parent = Some ''idle'', st_vars = []\<rparr>)],
+     m_promotes := m_promotes rc @ [(''shelf'', Promote ''idle'' ''shelves'' ''j'' (TyName ''ShelfId'') (Some rc_local) [])],
+     m_syncs := both [''arrive'', ''accept'', ''remove'']\<rparr>"
+lemma "promote rc_apart = Err ''the dictionaries of a sync never move in one state''"
+  by eval
+
+(* Counterexample: a local diagram has no tick. *)
+lemma "promote (rc_with [report\<lparr>e_event := Tick\<rparr>] []) = Err ''a local diagram has no tick''"
+  by eval
+
+(* constrain e?q matches the local receive edges on e only, and binds q to the local received value. *)
+lemma "(case promote (rc_with [] [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])
+        of Ok m \<Rightarrow> map (\<lambda>e. e_guard e) (m_edges m) | Err e \<Rightarrow> []) ! 0 =
+  Conj [Absent (PreVar ''receipts'' ''receipts'') rk, Opaque [T ''0 < '', prm ''v''], Opaque [prm ''v'', T '' ok'']]"
+  by eval
+
+(* constrain e!q binds q to the instance's sent value. *)
+lemma "(case promote (rc_with [report] [(CSend ''report'' ''q'', Opaque [prm ''q'', T '' ok''])])
+        of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''report''] | Err e \<Rightarrow> []) =
+  [Conj [At (PreVar ''receipts'' ''receipts'') rk ''accepted'', Opaque [T ''True''], Opaque [Sub (Opaque [Sub amount_k]), T '' ok'']]]"
+  by eval
+
+(* constrain e.l matches by value: its condition holds on every edge on e whose value equals l, whatever its form. *)
+lemma "(case promote (rc_with [report] [(CLit ''report'' (Opaque [T ''7'']), Opaque [T ''cond''])])
+        of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''report''] | Err e \<Rightarrow> []) =
+  [Conj [At (PreVar ''receipts'' ''receipts'') rk ''accepted'', Opaque [T ''True''],
+         Implies (Equal (Opaque [Sub amount_k]) (Opaque [T ''7''])) (Opaque [T ''cond''])]]"
+  by eval
+
+(* Counterexamples: a constrain in the wrong direction, or on an event without a value, matches no edge and is an error. *)
+lemma "promote (rc_with [] [(CSend ''arrive'' ''q'', Opaque [prm ''q''])]) = Err ''a constrain matches no edge''"
+      "promote (rc_with [] [(CLit ''accept'' (Opaque [T ''7'']), Opaque [T ''cond''])]) = Err ''a constrain matches no edge''"
+  by eval+
 
 section \<open>Hints\<close>
 
@@ -259,17 +384,6 @@ lemma "hints (parallel [''coin'', ''vend''] cbh cu) = [(None, None), (None, None
 lemma "hints (hide [''vend''] cbh) = hints (Ok cbh)"
   by eval
 
-(* A self-loop of the receipt that declares it changes nothing. *)
-definition ping :: edge where
-  "ping = \<lparr>e_name = ln ''pending'' ''ping'' ''pending'', e_src = ''pending'', e_dst = ''pending'', e_event = EvName ''ping'',
-     e_guard = Opaque [T ''True''], e_post = Opaque [post ''amount'', T '' = '', pre ''amount''],
-     e_reads = Some [], e_writes = Some []\<rparr>"
-
-definition rc_with :: "edge list \<Rightarrow> (constrain_form \<times> ist) list \<Rightarrow> model" where
-  "rc_with es cs = rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'')
-     (Some (Local (l_states rc_local) (l_channels rc_local) (l_starts rc_local) (l_edges rc_local @ es) (l_ends rc_local) [] []))
-     cs)]\<rparr>"
-
 (* promote: a lifted edge reads the dictionary, and writes it unless the instance stays in its local state with
    its local state variables declared unchanged; ping writes nothing. Counterexample: the tau self-loop on pending
    declares no writes, so it may change the instance and writes the dictionary. *)
@@ -285,8 +399,8 @@ lemma "hints (promote (rc_with [] [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T
   by eval
 
 (* promote: an edge combined by a sync has the union of its edges' hints. *)
-lemma "(case promote (rc2\<lparr>m_syncs := [(c, [(''receipts'', ''k''), (''shelves'', ''j'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']]\<rparr>) of
-          Ok m \<Rightarrow> [(e_reads e, e_writes e). e \<leftarrow> m_edges m, e_event e = Recv ''accept'' ''accept'']
+lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove''])) of
+          Ok m \<Rightarrow> [(e_reads e, e_writes e). e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''accept'']
         | Err e \<Rightarrow> []) =
   [(Some [''receipts'', ''shelves''], Some [''receipts'', ''shelves''])]"
   by eval
