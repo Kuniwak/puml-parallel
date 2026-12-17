@@ -66,8 +66,7 @@ def distinct(xs):
 def violations(j):
     """The numbers of the invariants that the IR JSON j breaks, in order."""
     ms = list(models(j))
-    labels = [r for m in ms for r in label_reprs(m)]
-    reprs = labels + [r for m in ms for r in other_reprs(m)]
+    reprs = [r for m in ms for r in list(label_reprs(m)) + list(other_reprs(m))]
     es = [e for m in ms for e in edges(m)]
     broken = {
         1: any(len(r) != len(j["langs"]) for r in reprs),
@@ -79,7 +78,5 @@ def violations(j):
         4: any(i in m["states"] and (m["states"][i]["name"], m["states"][i]["parent"], m["states"][i]["vars"]) != (p["dict"], p["parent"], [])
                for m in ms for i, p in m["promotes"].items()),
         5: not (distinct(json.dumps(e["name"], sort_keys=True) for e in es) and distinct(e["id"] for e in es)),
-        6: any("\n" in s or "\r" in s for r in reprs for s in r),
-        7: any(";" in s for r in labels for s in r),
     }
     return [n for n, b in broken.items() if b]

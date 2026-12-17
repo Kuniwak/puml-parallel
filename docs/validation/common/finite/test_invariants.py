@@ -79,15 +79,11 @@ class InvariantTest(unittest.TestCase):
         m = broken("promotion-nested", lambda m: boxes(m)["start_edges"][0].update(id=shelves(m)["start_edges"][0]["id"]))
         self.assertEqual(violations(m), [5])
 
-    def test_counterexample_a_text_with_a_line_break(self):
-        for text in ("n' = 0\n", "n' =\r0"):
-            with self.subTest(text=text):
-                m = broken("hide", lambda m: m["start_edge"].update(post=[text]))
-                self.assertEqual(violations(m), [6])
-
-    def test_counterexample_a_text_of_a_label_with_a_semicolon(self):
-        m = broken("hide", lambda m: m["edges"][1]["guard"].__setitem__(0, "2 <= n ; True"))
-        self.assertEqual(violations(m), [7])
+    def test_a_text_with_a_line_break_or_a_semicolon_breaks_no_invariant_the_diagram_writer_refuses_it(self):
+        for name, f in (("line break", lambda m: m["start_edge"].update(post=["n' =\n0"])),
+                        ("semicolon", lambda m: m["edges"][1]["guard"].__setitem__(0, "2 <= n ; True"))):
+            with self.subTest(text=name):
+                self.assertEqual(violations(broken("hide", f)), [])
 
 
 if __name__ == "__main__":

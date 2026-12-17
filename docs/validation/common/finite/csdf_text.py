@@ -1,10 +1,13 @@
-"""The writer of IR_COMMANDS_ja.md (csdfirwrite), from the IR JSON to a diagram, and the part of csdfir that builds the
-IR JSON from what the writer writes. The guards, the posts and the other texts of each representation are written and
+"""The writer of csdfir -format csdf (IR_COMMANDS_ja.md), from the IR JSON to a diagram, the part of csdfir that builds
+the IR JSON from what the writer writes, and the kind csdfir reads its input as. The guards, the posts and the other texts of each representation are written and
 read as they are. A diagram declares its representations by CSDF-LANG and prefixes each label by the name of its
 representation only when it has two or more (SYNTAX_ja.md); csdfir takes the languages from CSDF-LANG alone. A promote
 is written as its <<promote>> state, whose body is the promote's local diagram written inline when the promote has one,
 followed by its parameters; the syncs and the constrains are written as their notes."""
+import json
 import re
+
+from invariants import label_reprs, other_reprs
 
 VERSION = "1.0.0"
 FORMS = {"?": "RECV", "!": "SEND", ".": "CHAN"}  # the form of a constrain by the mark of its event
@@ -94,7 +97,21 @@ def refusal(m):
                 return "a tau with its original event: the diagram has no syntax for it"
         if not start_edges(b):
             return "a local diagram without a start edge: the body of a diagram has one or more"
+    labels = [s for b in bodies(m) for r in label_reprs(b) for s in r]
+    if any("\n" in s or "\r" in s for s in labels + [s for b in bodies(m) for r in other_reprs(b) for s in r]):
+        return "a text with a line break: the diagram writes each text on one line"
+    if any(";" in s for s in labels):
+        return "a text of a label with a semicolon: the diagram separates the event, the guard and the post of a label by ;"
     return None
+
+
+def input_kind(text):
+    """The kind csdfir reads its input text as: "tree" for a composition tree, "ir" for an IR, "diagram" for a diagram.
+    A text whose first character but blanks is { is JSON, a composition tree when it is an object with op at its top
+    level, which no IR has."""
+    if not text.lstrip().startswith("{"):
+        return "diagram"
+    return "tree" if "op" in json.loads(text) else "ir"
 
 
 def event_text(ev, i):

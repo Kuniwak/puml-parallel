@@ -1,5 +1,5 @@
-"""The writer of IR_COMMANDS_ja.md (csdfirwrite) against the reader that builds an IR from the diagram it writes
-(csdfir): what the reader gives back is the IR written, but for the edge names, the edge IDs and the raw text, also for
+"""The writer of csdfir -format csdf (IR_COMMANDS_ja.md) against the reader that builds an IR from the diagram it
+writes (csdfir): what the reader gives back is the IR written, but for the edge names, the edge IDs and the raw text, also for
 an IR with promotes, whose local diagrams the writer writes inline, and with syncs and constrains; the writer refuses
 an IR the diagram syntax cannot express; and a diagram declares its representations by CSDF-LANG, the reader taking the
 languages from it alone, and prefixes its labels by the names of their representations only when it has two or more."""
@@ -332,6 +332,33 @@ class DefinitionTest(unittest.TestCase):
                     self.assertNotEqual(without_names(r), without_names(read(text)))
 
 
+class InputTest(unittest.TestCase):
+    """csdfir reads a text whose first character but blanks is { as JSON, a composition tree when it is an object with op
+    at its top level and an IR otherwise, and any other text as a diagram."""
+    TREE = os.path.join(VALIDATION, "..", "tutorial", "ja", "diagrams", "system.json")
+
+    def test_the_kind_of_an_input_is_told_by_its_first_character_and_the_op_at_its_top_level(self):
+        with open(self.TREE, encoding="utf-8") as f:
+            tree = f.read()
+        m = example("parallel", "output")
+        for text, kind in ((write(m), "diagram"), (" \n" + json.dumps(m), "ir"), (json.dumps(m, indent=2), "ir"),
+                           (tree, "tree"), ("\n" + tree, "tree")):
+            with self.subTest(kind=kind, text=text[:20]):
+                self.assertEqual(csdf_text.input_kind(text), kind)
+
+    def test_no_ir_of_the_examples_has_op_at_its_top_level(self):
+        for d in ("hide", "parallel", "promotion-single", "promotion-nested"):
+            j = example(d, "input")
+            for m in j.get("operands", [j.get("operand")]) + [example(d, "output")]:
+                with self.subTest(example=d):
+                    self.assertNotIn("op", m)
+
+    def test_counterexample_a_reader_that_takes_every_json_for_a_tree_reads_an_ir_as_one(self):
+        every_json = lambda text: "tree" if text.lstrip().startswith("{") else "diagram"
+        text = json.dumps(example("parallel", "output"))
+        self.assertNotEqual(every_json(text), csdf_text.input_kind(text))
+
+
 class NestingTest(unittest.TestCase):
     def test_the_reader_refuses_a_state_declared_in_the_body_of_a_state(self):
         with self.assertRaises(ReadError):
@@ -357,7 +384,35 @@ def tupled():
     return model_json(replace(m, m_promotes=[(i, replace(p, p_model=replace(p.p_model, l_channels=chans)))]))
 
 
+def with_text(m, f):
+    """The IR JSON m, a copy, changed by f."""
+    m = copy.deepcopy(m)
+    f(m)
+    return m
+
+
+BROKEN_LINES = [("a post with a line feed", lambda m: m["start_edge"].update(post=["n' =\n0"])),
+                ("a type with a carriage return", lambda m: m["states"]["idle"]["vars"][0].update(type=["na\rt"])),
+                ("a guard with a semicolon", lambda m: m["edges"][0]["guard"].__setitem__(0, "0 < x ; True")),
+                ("a received identifier with a semicolon", lambda m: m["edges"][0]["event"].update(free_ident=["x ; y"]))]
+
+
 class RefusalTest(unittest.TestCase):
+    def test_the_writer_refuses_a_text_with_a_line_break_and_a_text_of_a_label_with_a_semicolon(self):
+        for name, f in BROKEN_LINES:
+            with self.subTest(text=name), self.assertRaises(WriteError):
+                write(with_text(example("parallel", "input")["operands"][0], f))
+
+    def test_counterexample_a_text_with_a_line_break_or_a_semicolon_written_reads_back_otherwise_or_not_at_all(self):
+        with mock.patch.object(csdf_text, "refusal", lambda m: None):
+            for name, f in BROKEN_LINES:
+                m = with_text(example("parallel", "input")["operands"][0], f)
+                with self.subTest(text=name):
+                    try:
+                        self.assertNotEqual(without_names(read(write(m))), without_names(m))
+                    except ReadError:
+                        pass
+
     def test_the_writer_refuses_a_hidden_edge_an_instance_event_and_a_tuple_type(self):
         for name, m in [("hide", example("hide", "output")), ("promoted", example("promotion-single", "output")),
                         ("tuple in a local diagram", tupled())]:

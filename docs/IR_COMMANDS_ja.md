@@ -5,18 +5,18 @@
 
 | コマンド       | 入力                 | 出力                   | 仕事                         |
 |:--------------:|:--------------------:|:----------------------:|:----------------------------:|
-| `csdfir`       | 図または合成木       | 内部表現               | 内部表現を作る               |
+| `csdfir`       | 図・合成木・内部表現 | 内部表現または図       | 内部表現を作り、書く         |
 | `csdfpromote`  | 内部表現             | 内部表現               | Promotion を施す             |
 | `csdfparallel` | 1つ以上の内部表現    | 内部表現               | 並行合成を施す               |
 | `csdfhide`     | 内部表現             | 内部表現               | 隠蔽を施す                   |
 | `csdfswitch`   | 内部表現             | 内部表現               | 表現を1つ選ぶ                |
-| `csdfirwrite`  | 内部表現             | 図                     | 図に書き出す                 |
 | `csdfiremit`   | 内部表現             | emit が書いたファイル  | 言語グルーの emit に渡す     |
 
 ```sh
 csdfir A.puml | csdfpromote > a.json
 csdfir B.puml | csdfpromote > b.json
 csdfparallel -sync coin,vend a.json b.json | csdfhide -events vend | csdfiremit -lang-index 0 -out-dir model
+csdfparallel -sync coin,vend a.json b.json | csdfir -format csdf > ab.puml
 ```
 
 
@@ -41,12 +41,17 @@ csdfparallel -sync coin,vend a.json b.json | csdfhide -events vend | csdfiremit 
 
 ## csdfir
 
-csdfir は、図または[合成木](COMPOSITION_TREE_ja.md)を読み、内部表現を書く。
+csdfir は、図・[合成木](COMPOSITION_TREE_ja.md)・内部表現のどれかを読み、その値の内部表現を JSON または図として書く。
 
 
 ### 入力
 
-csdfir は、入力の最初の空白でない文字が `{` のとき入力を合成木として読み、それ以外のとき図として読む。
+csdfir は、入力の最初の空白でない文字が `{` のとき入力を JSON として読み、それ以外のとき図として読む。
+csdfir は、JSON がトップレベルに `op` をもつオブジェクトのとき合成木として読み、それ以外のとき内部表現として読む。
+合成木の式はどれも `op` をもち、内部表現の型 `Model` は `op` をもたないからである。
+
+引数 `-format` は出力の形式であり、`json` か `csdf` である。
+`-format` を与えないとき、出力の形式は `json` である。
 
 csdfir が読む図とは、入力の図、合成木が参照する図、およびそれらが `!include` で取り込む局所の図である。
 csdfir は、図の表現の言語名を、図の `CSDF-LANG` だけから読み、言語名を与える引数をもたない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
@@ -56,8 +61,12 @@ csdfir は、図の表現の言語名を、図の `CSDF-LANG` だけから読み
 
 ### 出力
 
+csdfir は、`-format` が `json` と `csdf` のどちらでもないとき、エラーを返す。
+それ以外のとき、csdfir は、入力の値の内部表現を `-format` の形式で書く。
+入力の値は、入力が図・合成木・内部表現のどれであるかによって、次の節で定める。
 
-#### 図
+
+#### 図の値
 
 csdfir は、図を構文解析し、意味解析する（[`SYNTAX_ja.md`](SYNTAX_ja.md)）。
 csdfir は、次のときエラーを返す。
@@ -78,7 +87,7 @@ csdfir は、各宣言の k 番目の表現の定義を、内部表現の表現�
 `raw` は、csdfir が読んだ図の文字列である。
 
 
-#### 合成木
+#### 合成木の値
 
 csdfir は、合成木の式を内部表現の上で評価し、その値を書く。
 
@@ -91,6 +100,54 @@ csdfir は、合成木の式を内部表現の上で評価し、その値を書�
 したがって、合成木の値は、合成木と同じ形に内部表現のコマンドをつないだパイプラインの出力に等しい。
 `REFER` が csdfpromote を施すのは、並行合成と隠蔽が Promotion を施していない内部表現をエラーにするからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
 csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) のエラーの条件を満たすとき、またはどれかの式のコマンドがエラーを返すとき、エラーを返す。
+
+
+#### 内部表現の値
+
+内部表現の値は、入力の内部表現である。
+したがって、`csdfir -format csdf` は内部表現を図に書き、`csdfir` は図・合成木・内部表現を内部表現の JSON に書く。
+
+
+#### -format json
+
+`-format json` の出力は、値の内部表現の JSON である。
+
+
+#### -format csdf
+
+`-format csdf` の出力は、値の内部表現を書いた図である。
+
+csdfir は、`-format` が `csdf` のとき、値の内部表現が、`promotes` の局所の図のモデル（`LocalModel`）の中を含めて、次のどれかをもつならば、エラーを返す。
+
+1. `param_type` が `TUPLE` のチャネル。
+2. `INST` のイベント。
+3. `original` をもつ `TAU` のイベント。
+4. `start_edges` が空の局所の図のモデル。
+5. 改行文字（LF と CR）を含む `Repr<string>` の文字列。
+6. `;` を含む、イベントの `literal`・`free_ident`・`expr`・`key_ident` の文字列と、`guard`・`post`・`arg` の文字列。
+
+条件1〜3は、図の記法が、組の型・インスタンスのイベント・隠蔽した辺の元のイベントを書く構文をもたないからである。
+条件4は、図の記法の局所の図（`diagramBody`）が1本以上の開始の辺をもつからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
+条件5と条件6は、図が文字列を図の1行に書き、ラベルのイベント・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。
+条件5と条件6は図の記法だけの制約なので、内部表現の不変条件でない。
+
+それ以外のとき、csdfir は、値の内部表現の各値を図の対応する宣言にする。
+csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
+`parent` をもつ状態は、`parent` の状態の宣言の本体に書く。
+状態の `vars` は、並べた順に状態変数の宣言に書く。
+`promotes` の各 promote は、その状態 ID の `<<promote>>` の複合状態と、その直後の promote の引数の宣言に書く（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `promoteDecl`）。
+`model` をもつ promote の `<<promote>>` の複合状態は、本体に `model` の局所の図を展開して書き、`model` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
+`syncs` は `sync` の注記（`syncNote`）に書き、promote の `constrains` は、その `<<promote>>` の複合状態に付けた `constrain` の注記（`constrainNote`）に書く。
+局所の図のモデルの各値は、展開して書いた本体の中に同じく書く。
+辺のヒントは、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
+表現ごとの値（`Repr`）は、表現ごとに内部表現の文字列のまま書く。
+csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前) の `src`・`labels`・`dst`）が同じ辺を、最初の1本だけ書く。
+書いた形が同じ辺は同じ遷移をもつので、1本だけ書いても図の意味は変わらない。
+1本だけ書くのは、2本とも書くと、csdfir が読んで作る2本の辺の名前が同じになるからである（例：`c?x ; x > 0` と `c?y ; y > 0` の2本の辺をもつ図と `c!1` の辺をもつ図を `c` で同期した合成は、どちらの辺からも `c!1 ; 1 > 0` の辺を作る）。
+
+`-format csdf` で書いた図を csdfir が読んで作る内部表現は、元の内部表現から書いた形が同じ辺の2本目以降を除いたものと、辺の名前・辺の一時的な ID・`raw` を除いて等しい。
+辺の名前は、書き出した図に書いた辺の名前（`DRAWN`）になる。
+ガードと事後条件の文字列は元の文字列のままなので、合成の演算が生成した節は、演算のコマンドの出力と同じく、次の parse の結果の `opaque` の中身になる。
 
 
 ## 演算のコマンド
@@ -149,47 +206,6 @@ csdfswitch は、番号が `langs` の添字の範囲外のとき、エラーを
 それ以外のとき、出力の内部表現は、入力の内部表現の `langs` とすべての表現ごとの値（`Repr`）を、番号の要素だけのリストにしたものである。
 出力の辺の名前は入力の辺の名前のままであり、出力の `raw` は空の文字列である。
 辺の名前を変えないのは、表現どうしの差分テスト（[`DRIVER_ja.md`](DRIVER_ja.md)）が、異なる表現から作ったモデルの辺を辺の名前で対応づけるからである。
-
-
-## csdfirwrite
-
-csdfirwrite は、内部表現を図に書き出す。
-
-
-### 入力
-
-csdfirwrite は、内部表現を読む。
-
-
-### 出力
-
-csdfirwrite は、内部表現が、`promotes` の局所の図のモデル（`LocalModel`）の中を含めて、次のどれかをもつとき、エラーを返す。
-
-1. `param_type` が `TUPLE` のチャネル。
-2. `INST` のイベント。
-3. `original` をもつ `TAU` のイベント。
-4. `start_edges` が空の局所の図のモデル。
-
-条件1〜3は、図の記法が、組の型・インスタンスのイベント・隠蔽した辺の元のイベントを書く構文をもたないからである。
-条件4は、図の記法の局所の図（`diagramBody`）が1本以上の開始の辺をもつからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
-
-それ以外のとき、csdfirwrite は、内部表現の各値を図の対応する宣言にする。
-csdfirwrite は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
-`parent` をもつ状態は、`parent` の状態の宣言の本体に書く。
-状態の `vars` は、並べた順に状態変数の宣言に書く。
-`promotes` の各 promote は、その状態 ID の `<<promote>>` の複合状態と、その直後の promote の引数の宣言に書く（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `promoteDecl`）。
-`model` をもつ promote の `<<promote>>` の複合状態は、本体に `model` の局所の図を展開して書き、`model` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
-`syncs` は `sync` の注記（`syncNote`）に書き、promote の `constrains` は、その `<<promote>>` の複合状態に付けた `constrain` の注記（`constrainNote`）に書く。
-局所の図のモデルの各値は、展開して書いた本体の中に同じく書く。
-辺のヒントは、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
-表現ごとの値（`Repr`）は、表現ごとに内部表現の文字列のまま書く。
-csdfirwrite は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前) の `src`・`labels`・`dst`）が同じ辺を、最初の1本だけ書く。
-書いた形が同じ辺は同じ遷移をもつので、1本だけ書いても図の意味は変わらない。
-1本だけ書くのは、2本とも書くと、csdfir が読んで作る2本の辺の名前が同じになるからである（例：`c?x ; x > 0` と `c?y ; y > 0` の2本の辺をもつ図と `c!1` の辺をもつ図を `c` で同期した合成は、どちらの辺からも `c!1 ; 1 > 0` の辺を作る）。
-
-csdfirwrite が書いた図を csdfir が読んで作る内部表現は、元の内部表現から書いた形が同じ辺の2本目以降を除いたものと、辺の名前・辺の一時的な ID・`raw` を除いて等しい。
-辺の名前は、書き出した図に書いた辺の名前（`DRAWN`）になる。
-ガードと事後条件の文字列は元の文字列のままなので、合成の演算が生成した節は、演算のコマンドの出力と同じく、次の parse の結果の `opaque` の中身になる。
 
 
 ## csdfiremit
