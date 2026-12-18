@@ -15,7 +15,7 @@ MODELS = {"A.puml": coin_box_py(), "B.puml": customer_py()}
 
 def tree(events, sync):
     return {"op": "HIDE", "events": events,
-            "proc": {"op": "INTERFACE_PARALLEL", "sync": sync,
+            "proc": {"op": "GENERALISED_PARALLEL", "sync": sync,
                      "procs": [{"op": "REFER", "path": "A.puml"}, {"op": "REFER", "path": "B.puml"}]}}
 
 

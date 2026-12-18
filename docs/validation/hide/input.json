@@ -81,7 +81,7 @@
         },
         "src": "idle",
         "dst": "idle",
-        "event": {
+        "pattern": {
           "type": "RECV",
           "name": "coin",
           "free_ident": [
@@ -113,7 +113,7 @@
         },
         "src": "idle",
         "dst": "done",
-        "event": {
+        "pattern": {
           "type": "EVENT",
           "name": "vend"
         },
@@ -142,7 +142,7 @@
         },
         "src": "idle",
         "dst": "idle",
-        "event": {
+        "pattern": {
           "type": "TAU",
           "original": null
         },
@@ -170,7 +170,7 @@
           "dst": "[*]"
         },
         "src": "done",
-        "event": {
+        "pattern": {
           "type": "TICK"
         }
       }

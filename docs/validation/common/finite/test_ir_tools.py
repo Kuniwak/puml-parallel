@@ -67,12 +67,12 @@ class EventsTest(unittest.TestCase):
     def test_counterexample_a_lister_that_reads_the_original_of_a_tau_lists_a_hidden_event(self):
         def deep(ev):
             return deep(ev["original"]) if ev["type"] == "TAU" and ev["original"] else ev.get("name")
-        with mock.patch.object(ir_tools, "ev_name", deep):
+        with mock.patch.object(ir_tools, "pattern_name", deep):
             self.assertIn("vend", events([example("hide", "output")]))
 
     def test_names_are_in_the_order_of_utf16_code_units(self):
         m = coin_box()
-        m["edges"][0]["event"]["name"], m["edges"][1]["event"]["name"] = "\U0001F600", "｡"
+        m["edges"][0]["pattern"]["name"], m["edges"][1]["pattern"]["name"] = "\U0001F600", "｡"
         self.assertEqual(events([m]), ["\U0001F600", "｡"])
 
     def test_counterexample_the_order_of_code_points_puts_them_the_other_way(self):

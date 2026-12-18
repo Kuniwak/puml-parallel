@@ -104,7 +104,7 @@
                 "dst": "open"
               },
               "dst": "open",
-              "event": {
+              "pattern": {
                 "type": "EVENT",
                 "name": "install"
               },
@@ -133,7 +133,7 @@
                 "dst": "[*]"
               },
               "src": "open",
-              "event": {
+              "pattern": {
                 "type": "EVENT",
                 "name": "retire"
               },
@@ -206,7 +206,7 @@
                       "dst": "stored"
                     },
                     "dst": "stored",
-                    "event": {
+                    "pattern": {
                       "type": "RECV",
                       "name": "store",
                       "free_ident": [
@@ -238,7 +238,7 @@
                       "dst": "[*]"
                     },
                     "src": "stored",
-                    "event": {
+                    "pattern": {
                       "type": "EVENT",
                       "name": "take"
                     },

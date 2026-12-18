@@ -23,7 +23,7 @@ def names(m):
 def transitions(m):
     """The edges of m as (src name, event, dst name)."""
     n = {s: v["name"] for s, v in m["states"].items()}
-    return sorted((n[e["src"]], e["event"].get("name", e["event"]["type"]), n[e["dst"]]) for e in m["edges"])
+    return sorted((n[e["src"]], e["pattern"].get("name", e["pattern"]["type"]), n[e["dst"]]) for e in m["edges"])
 
 
 def run(script, process, max_states=10000):
@@ -101,11 +101,11 @@ class ExplorationTest(unittest.TestCase):
 
     def test_the_edges_of_a_state_are_ordered_by_the_event_and_then_by_the_term_reached(self):
         m = run("channel a, b\nP = b -> STOP [] a -> SKIP [] a -> STOP |~| SKIP\n", "P")
-        out = [(e["event"].get("name", "tau"), m["states"][e["dst"]]["name"]) for e in m["edges"]
+        out = [(e["pattern"].get("name", "tau"), m["states"][e["dst"]]["name"]) for e in m["edges"]
                if e["src"] == "s0"]
         self.assertEqual(out, [("tau", "SKIP"), ("tau", "b -> STOP [] a -> SKIP [] a -> STOP")])
         m = run("channel a, b\nP = b -> STOP [] a -> STOP [] a -> SKIP\n", "P")
-        out = [(e["event"]["name"], m["states"][e["dst"]]["name"]) for e in m["edges"] if e["src"] == "s0"]
+        out = [(e["pattern"]["name"], m["states"][e["dst"]]["name"]) for e in m["edges"] if e["src"] == "s0"]
         self.assertEqual(out, [("a", "SKIP"), ("a", "STOP"), ("b", "STOP")])
 
     def test_counterexample_and_and_or_evaluate_both_operands(self):

@@ -124,7 +124,7 @@
                 "dst": "pending"
               },
               "dst": "pending",
-              "event": {
+              "pattern": {
                 "type": "RECV",
                 "name": "arrive",
                 "free_ident": [
@@ -156,7 +156,7 @@
               },
               "src": "pending",
               "dst": "accepted",
-              "event": {
+              "pattern": {
                 "type": "EVENT",
                 "name": "accept"
               },
@@ -187,7 +187,7 @@
               },
               "src": "pending",
               "dst": "pending",
-              "event": {
+              "pattern": {
                 "type": "TAU",
                 "original": null
               },
@@ -219,7 +219,7 @@
                 "dst": "[*]"
               },
               "src": "accepted",
-              "event": {
+              "pattern": {
                 "type": "EVENT",
                 "name": "remove"
               },

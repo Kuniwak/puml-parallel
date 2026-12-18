@@ -27,7 +27,7 @@ expr       = "STOP" / "SKIP" / name / "(" expr ")"
            / name "->" expr                     ; 接頭
            / expr "&" expr                      ; ガード
            / expr "[]" expr / expr "|~|" expr / expr ";" expr
-           / expr "[|" expr "|]" expr           ; インターフェース並行合成
+           / expr "[|" expr "|]" expr           ; 一般化並行合成
            / expr "[" expr "||" expr "]" expr   ; アルファベット並行合成
            / expr "|||" expr / expr "\" expr
            / expr "[[" name "<-" name *("," name "<-" name) "]]"

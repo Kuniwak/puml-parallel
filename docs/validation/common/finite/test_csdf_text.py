@@ -82,8 +82,8 @@ def twofold(m, lang):
                 if k in e:
                     e[k] = e[k] * 2
             for k in ("literal", "free_ident", "expr"):
-                if k in e.get("event", {}):
-                    e["event"][k] = e["event"][k] * 2
+                if k in e.get("pattern", {}):
+                    e["pattern"][k] = e["pattern"][k] * 2
         for p in b["promotes"].values():
             p["id_param"] = p["id_param"] * 2
             for k in ("id_type", "item_type"):
@@ -204,11 +204,11 @@ class RoundTripTest(unittest.TestCase):
     def test_an_empty_guard_and_post_that_nothing_follows_are_omitted_and_read_back_empty(self):
         for guard, post, written in [("", "", "{e} : {v}\n"), ("g", "", "{e} : {v} ; g\n"), ("", "p", "{e} : {v} ;  ; p\n")]:
             m = copy.deepcopy(writable()[0])
-            e = next(e for e in m["edges"] if e["event"]["type"] == "EVENT")
+            e = next(e for e in m["edges"] if e["pattern"]["type"] == "EVENT")
             e["guard"], e["post"] = [guard], [post]
             with self.subTest(guard=guard, post=post):
                 text = write(m)
-                self.assertIn(written.format(e=e["src"] + " --> " + e["dst"], v=e["event"]["name"]), text)
+                self.assertIn(written.format(e=e["src"] + " --> " + e["dst"], v=e["pattern"]["name"]), text)
                 self.assertEqual(without_names(read(text)), without_names(m))
 
     def with_regions(self, text):
@@ -475,7 +475,7 @@ def with_text(m, f):
 BROKEN_LINES = [("a post with a line feed", lambda m: m["start_edge"].update(post=["n' =\n0"])),
                 ("a type with a carriage return", lambda m: m["states"]["idle"]["vars"][0].update(type={"type": "NAME", "name": ["na\rt"]})),
                 ("a guard with a semicolon", lambda m: m["edges"][0]["guard"].__setitem__(0, "0 < x ; True")),
-                ("a received identifier with a semicolon", lambda m: m["edges"][0]["event"].update(free_ident=["x ; y"]))]
+                ("a received identifier with a semicolon", lambda m: m["edges"][0]["pattern"].update(free_ident=["x ; y"]))]
 
 
 class RefusalTest(unittest.TestCase):

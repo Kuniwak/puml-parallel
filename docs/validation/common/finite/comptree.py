@@ -1,5 +1,5 @@
 """The composition tree (COMPOSITION_TREE_ja.md) evaluated on the internal representation: REFER gives a diagram's
-model, HIDE applies hide and INTERFACE_PARALLEL applies parallels to the names the tree lists."""
+model, HIDE applies hide and GENERALISED_PARALLEL applies parallels to the names the tree lists."""
 import ir
 
 

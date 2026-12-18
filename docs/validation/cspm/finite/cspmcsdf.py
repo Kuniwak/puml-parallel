@@ -382,11 +382,11 @@ def cspmcsdf(text, process, langs, max_states=10000):
     for src, a, dst in edges:
         if a == "tick":
             m["end_edges"].append({"type": "END_EDGE", "id": "t%d" % len(m["end_edges"]), "name": None,
-                                   "src": "s%d" % src, "event": {"type": "TICK"}})
+                                   "src": "s%d" % src, "pattern": {"type": "TICK"}})
         else:
             event = {"type": "TAU", "original": None} if a == "tau" else {"type": "EVENT", "name": a}
             m["edges"].append({"type": "EDGE", "id": "e%d" % len(m["edges"]), "name": None, "src": "s%d" % src,
-                               "dst": "s%d" % dst, "event": event, "guard": list(empty), "post": list(empty),
+                               "dst": "s%d" % dst, "pattern": event, "guard": list(empty), "post": list(empty),
                                "hints": {"reads": None, "writes": None}})
     return named(m)
 
@@ -395,7 +395,7 @@ def named(m):
     """m with the edge names csdfir gives the diagram written from it (CSPM_ja.md's condition 12)."""
     r = read(write(dict(m, start_edge=dict(m["start_edge"], name={}), edges=[dict(e, name={}) for e in m["edges"]],
                         end_edges=[dict(e, name={}) for e in m["end_edges"]])))
-    key = lambda e: (e["src"], json_key(e.get("event")), e.get("dst"))
+    key = lambda e: (e["src"], json_key(e.get("pattern")), e.get("dst"))
     names = {key(e): e["name"] for e in r["edges"] + r["end_edges"]}
     m["start_edge"]["name"] = r["start_edge"]["name"]
     for e in m["edges"] + m["end_edges"]:

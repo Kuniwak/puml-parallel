@@ -274,8 +274,8 @@ def name_json(n):
     t = n.tag
     if t == "Drawn":
         return {"type": "DRAWN", "scope": list(n[1]), "src": n[2], "labels": list(n[3]), "dst": n[4]}
-    if t == "InterfaceParallelSync":
-        return {"type": "INTERFACE_PARALLEL_SYNC", "left": name_json(n[1]), "right": name_json(n[2])}
+    if t == "GeneralisedParallelSync":
+        return {"type": "GENERALISED_PARALLEL_SYNC", "left": name_json(n[1]), "right": name_json(n[2])}
     if t == "OnRight":
         return {"type": "ON_RIGHT", "left": name_json(n[1]), "right_state": n[2]}
     if t == "OnLeft":
@@ -299,7 +299,7 @@ def event_json(e):
         return {"type": "RECV", "name": e[1], "free_ident": [e[2]]}
     if t == "Send":
         return {"type": "SEND", "name": e[1], "expr": [render_isabelle(e[2])]}
-    return {"type": "INST", "dict": e[1], "key_ident": [e[2]], "event": event_json(e[3])}
+    return {"type": "INST", "dict": e[1], "key_ident": [e[2]], "pattern": event_json(e[3])}
 
 
 def _states_json(sts):
@@ -309,7 +309,7 @@ def _states_json(sts):
 
 def _edge_json(e, i, scope=""):
     return {"type": "EDGE", "id": scope + "e" + str(i), "name": name_json(e.e_name), "src": e.e_src, "dst": e.e_dst,
-            "event": event_json(e.e_event), "guard": [render_isabelle(e.e_guard)], "post": [render_isabelle(e.e_post)],
+            "pattern": event_json(e.e_pattern), "guard": [render_isabelle(e.e_guard)], "post": [render_isabelle(e.e_post)],
             "hints": {"reads": e.e_reads, "writes": e.e_writes}}
 
 
@@ -341,11 +341,11 @@ def _syncs_json(sy):
 def local_json(L, scope):
     return {"states": _states_json(L.l_states), "channels": {c: {"name": c, "param_type": ty_json(t)} for c, t in L.l_channels},
             "start_edges": [{"type": "LOCAL_START_EDGE", "id": scope + "ls" + str(i), "name": name_json(s.ls_name), "dst": s.ls_dst,
-                             "event": event_json(s.ls_event), "guard": [render_isabelle(s.ls_guard)],
+                             "pattern": event_json(s.ls_pattern), "guard": [render_isabelle(s.ls_guard)],
                              "post": [render_isabelle(s.ls_post)]} for i, s in enumerate(L.l_starts)],
             "edges": [_edge_json(e, i, scope) for i, e in enumerate(L.l_edges)],
             "end_edges": [{"type": "LOCAL_END_EDGE", "id": scope + "le" + str(i), "name": name_json(t.le_name), "src": t.le_src,
-                           "event": event_json(t.le_event), "guard": [render_isabelle(t.le_guard)]} for i, t in enumerate(L.l_ends)],
+                           "pattern": event_json(t.le_pattern), "guard": [render_isabelle(t.le_guard)]} for i, t in enumerate(L.l_ends)],
             "promotes": _promotes_json(L.l_promotes, scope), "syncs": _syncs_json(L.l_syncs)}
 
 
@@ -356,7 +356,7 @@ def model_json(m):
                            "post": [render_isabelle(m.m_start.s_post)]},
             "edges": [_edge_json(e, i) for i, e in enumerate(m.m_edges)],
             "end_edges": [{"type": "END_EDGE", "id": "t" + str(i), "name": name_json(t.t_name), "src": t.t_src,
-                           "event": {"type": "TICK"}} for i, t in enumerate(m.m_ends)],
+                           "pattern": {"type": "TICK"}} for i, t in enumerate(m.m_ends)],
             "promotes": _promotes_json(m.m_promotes), "syncs": _syncs_json(m.m_syncs), "raw": ""}
 
 
@@ -376,8 +376,8 @@ def _name(j):
     t = j["type"]
     if t == "DRAWN":
         return C("Drawn", j["scope"], j["src"], j["labels"], j["dst"])
-    if t == "INTERFACE_PARALLEL_SYNC":
-        return C("InterfaceParallelSync", _name(j["left"]), _name(j["right"]))
+    if t == "GENERALISED_PARALLEL_SYNC":
+        return C("GeneralisedParallelSync", _name(j["left"]), _name(j["right"]))
     if t == "ON_RIGHT":
         return C("OnRight", _name(j["left"]), j["right_state"])
     if t == "ON_LEFT":
@@ -401,7 +401,7 @@ def _event(j, pre, prm):
         return C("Recv", j["name"], j["free_ident"][0])
     if t == "SEND":
         return C("Send", j["name"], parse(j["expr"][0], pre=pre, prm=prm))
-    return C("Inst", j["dict"], j["key_ident"][0], _event(j["event"], pre, prm))
+    return C("Inst", j["dict"], j["key_ident"][0], _event(j["pattern"], pre, prm))
 
 
 def _scoped_event(j, pre):
@@ -421,7 +421,7 @@ def _states(j):
 
 def _edge(j, states):
     pre, post = _vars(states, j["src"]), _vars(states, j["dst"])
-    ev, prm = _scoped_event(j["event"], pre)
+    ev, prm = _scoped_event(j["pattern"], pre)
     return Edge(_name(j["name"]), j["src"], j["dst"], ev, parse(j["guard"][0], pre=pre, prm=prm),
                 parse(j["post"][0], pre=pre, post=post, prm=prm), j["hints"]["reads"], j["hints"]["writes"])
 
@@ -456,13 +456,13 @@ def _local(j):
     sts = j["states"]
     starts = []
     for s in j["start_edges"]:
-        ev, prm = _scoped_event(s["event"], [])
+        ev, prm = _scoped_event(s["pattern"], [])
         starts.append(LocalStartEdge(_name(s["name"]), s["dst"], ev, parse(s["guard"][0], prm=prm),
                                      parse(s["post"][0], post=_vars(sts, s["dst"]), prm=prm)))
     ends = []
     for t in j["end_edges"]:
         pre = _vars(sts, t["src"])
-        ev, prm = _scoped_event(t["event"], pre)
+        ev, prm = _scoped_event(t["pattern"], pre)
         ends.append(LocalEndEdge(_name(t["name"]), t["src"], ev, parse(t["guard"][0], pre=pre, prm=prm)))
     return Local(_states(sts), [(c, _ty(x["param_type"])) for c, x in j["channels"].items()], starts,
                  [_edge(e, sts) for e in j["edges"]], ends, _promotes(j["promotes"], sts), _syncs(j["syncs"]))
@@ -571,7 +571,7 @@ def interpret(m, inputs, keys):
         return (i,) + tuple(d[v] for v in names[i])
 
     def env(s, e, b):
-        return {**dict(zip(names[s[0]], s[1:])), **binding(e.e_event, b)}
+        return {**dict(zip(names[s[0]], s[1:])), **binding(e.e_pattern, b)}
 
     edges = [(e.e_src, i, e.e_dst) for i, e in enumerate(m.m_edges)] + [(t.t_src, ("end", j), None) for j, t in enumerate(m.m_ends)]
     value = lambda x: evaluate(x, {})
@@ -579,7 +579,7 @@ def interpret(m, inputs, keys):
     def label(i):
         if isinstance(i, tuple):
             return repr(m.m_ends[i[1]].t_name), TICK
-        return repr(m.m_edges[i].e_name), unbound(m.m_edges[i].e_event, value)
+        return repr(m.m_edges[i].e_name), unbound(m.m_edges[i].e_pattern, value)
 
     def guard(i, s, b):
         return isinstance(i, tuple) or evaluate(m.m_edges[i].e_guard, env(s, m.m_edges[i], b))
@@ -591,7 +591,7 @@ def interpret(m, inputs, keys):
     def send(i, s, ks):
         """The driver binds before it evaluates the guard, so a send must give a value for every key; a send that
         reads the instance of a key that has none gives None, and the guard rejects that key."""
-        v, bound = send_expr(m.m_edges[i].e_event, ks)
+        v, bound = send_expr(m.m_edges[i].e_pattern, ks)
         try:
             return evaluate(v, {**dict(zip(names[s[0]], s[1:])), **bound})
         except (KeyError, IndexError, TypeError):

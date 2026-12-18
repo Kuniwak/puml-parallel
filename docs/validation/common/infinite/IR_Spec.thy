@@ -6,7 +6,7 @@ theory IR_Spec imports Main begin
 type_synonym state_id = string
 type_synonym var_name = string
 type_synonym chan_name = string
-(* 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前。キー列挙子とインスタンスのイベントは、辞書をこの名前で指す。
+(* 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前。キー列挙子とインスタンスのイベントパターンは、辞書をこの名前で指す。
    Promotion の時点では、辞書の名前は、親の状態がインスタンスを保持する状態変数の名前でもある。
    並行合成は状態変数の名前に接尾辞を付けるが、辞書の名前を変えない。 *)
 type_synonym dict_name = string
@@ -37,15 +37,15 @@ datatype ist =
   | Remove var_name ist ist ist     (* 組み込み関数 remove の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
 and part = Text string | Sub ist
 
-datatype 't event_t =
+datatype 't event_pattern_t =
     EvName chan_name                 (* EVENT *)
-  | Tau "'t event_t option"          (* TAU：original *)
+  | Tau "'t event_pattern_t option"          (* TAU：original *)
   | Tick
   | Chan chan_name 't                (* CHAN：リテラル *)
   | Recv chan_name string            (* RECV：束縛する識別子 *)
   | Send chan_name 't                (* SEND：送る値の式 *)
-  | Inst dict_name string "'t event_t"  (* INST：辞書の名前、キーの識別子、局所の図のイベント *)
-type_synonym event = "ist event_t"
+  | Inst dict_name string "'t event_pattern_t"  (* INST：辞書の名前、キーの識別子、局所の図のイベントパターン *)
+type_synonym event_pattern = "ist event_pattern_t"
 
 record state =
   st_name :: string
@@ -55,7 +55,7 @@ record state =
 (* 辺の名前（EdgeName）。 *)
 datatype edge_name =
     Drawn "state_id list" string "string list" string  (* DRAWN：scope、src、labels、dst *)
-  | InterfaceParallelSync edge_name edge_name          (* INTERFACE_PARALLEL_SYNC：left、right *)
+  | GeneralisedParallelSync edge_name edge_name          (* GENERALISED_PARALLEL_SYNC：left、right *)
   | OnRight edge_name state_id                         (* ON_RIGHT：left、right_state *)
   | OnLeft state_id edge_name                          (* ON_LEFT：left_state、right *)
   | Lifted state_id edge_name                          (* LIFTED：promote、local *)
@@ -65,7 +65,7 @@ record 't edge_t =
   e_name :: edge_name
   e_src :: state_id
   e_dst :: state_id
-  e_event :: "'t event_t"
+  e_pattern :: "'t event_pattern_t"
   e_guard :: 't
   e_post :: 't
   e_reads :: "var_name list option"
@@ -85,7 +85,7 @@ record end_edge =
 record 't local_start_edge_t =
   ls_name :: edge_name
   ls_dst :: state_id
-  ls_event :: "'t event_t"
+  ls_pattern :: "'t event_pattern_t"
   ls_guard :: 't
   ls_post :: 't
 type_synonym local_start_edge = "ist local_start_edge_t"
@@ -93,14 +93,14 @@ type_synonym local_start_edge = "ist local_start_edge_t"
 record 't local_end_edge_t =
   le_name :: edge_name
   le_src :: state_id
-  le_event :: "'t event_t"
+  le_pattern :: "'t event_pattern_t"
   le_guard :: 't
 type_synonym local_end_edge = "ist local_end_edge_t"
 
 (* sync：チャネル名と、組み合わせる辞書の名前とその ID の引数名を書かれた順に並べたもの。 *)
 type_synonym sync = "chan_name \<times> (dict_name \<times> string) list"
 
-(* constrain の対象：書かれた形ごとに、局所の図の辺のイベントと照合する。 *)
+(* constrain の対象：書かれた形ごとに、局所の図の辺のイベントパターンと照合する。 *)
 datatype 't constrain_form_t = CRecv chan_name string | CSend chan_name string | CLit chan_name 't | CEvent chan_name | CTau
 type_synonym constrain_form = "ist constrain_form_t"
 

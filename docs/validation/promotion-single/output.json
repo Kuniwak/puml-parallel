@@ -94,13 +94,13 @@
       },
       "src": "running",
       "dst": "running",
-      "event": {
+      "pattern": {
         "type": "INST",
         "dict": "receipts",
         "key_ident": [
           "k"
         ],
-        "event": {
+        "pattern": {
           "type": "RECV",
           "name": "arrive",
           "free_ident": [
@@ -141,13 +141,13 @@
       },
       "src": "running",
       "dst": "running",
-      "event": {
+      "pattern": {
         "type": "INST",
         "dict": "receipts",
         "key_ident": [
           "k"
         ],
-        "event": {
+        "pattern": {
           "type": "EVENT",
           "name": "accept"
         }
@@ -187,7 +187,7 @@
       },
       "src": "running",
       "dst": "running",
-      "event": {
+      "pattern": {
         "type": "TAU",
         "original": {
           "type": "INST",
@@ -195,7 +195,7 @@
           "key_ident": [
             "k"
           ],
-          "event": {
+          "pattern": {
             "type": "TAU",
             "original": null
           }
@@ -236,13 +236,13 @@
       },
       "src": "running",
       "dst": "running",
-      "event": {
+      "pattern": {
         "type": "INST",
         "dict": "receipts",
         "key_ident": [
           "k"
         ],
-        "event": {
+        "pattern": {
           "type": "EVENT",
           "name": "remove"
         }

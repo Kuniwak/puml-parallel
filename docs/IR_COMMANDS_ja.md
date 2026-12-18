@@ -84,7 +84,7 @@ csdfir は、図の各宣言を、内部表現の対応する値にする。
 `langs` は、図の `CSDF-LANG` が宣言した言語名を宣言の順に並べたものである。
 状態の `vars` は、その状態の状態変数を図に宣言した順に並べたものである。
 辺の名前は、図に書いた辺の名前（`DRAWN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
-ガード・事後条件・イベントの値は、表現ごとに図に書いた文字列のままである。
+ガード・事後条件・イベントパターンのフィールドの値は、表現ごとに図に書いた文字列のままである。
 型（`type`）の値は、`builtinType` の `tuple` を `TUPLE` に、`dict` を `DICT` に、`typeName` を `NAME` にした `Ty` であり、`TUPLE` と `DICT` の2つの被演算子は `typeOperand` の値である。
 括弧で囲んだ `typeOperand` の値はその中の `type` の値であり、括弧で囲まない `typeOperand` の値はその文字列を `name` とする `NAME` である。
 図が省略したガードと事後条件は、空の文字列にする。
@@ -102,7 +102,7 @@ csdfir は、合成木の式を内部表現の上で評価し、その値を書�
 |:--------------------:|:----------------------------------------------------------------------------------------:|
 | `REFER`              | 参照した図を csdfir で読んだ内部表現に、csdfpromote を施した値                           |
 | `HIDE`               | `proc` の値に、`events` の名前で csdfhide を施した値                                     |
-| `INTERFACE_PARALLEL` | `procs` の値に、`sync` の名前で csdfparallel を施した値                                  |
+| `GENERALISED_PARALLEL` | `procs` の値に、`sync` の名前で csdfparallel を施した値                                  |
 
 したがって、合成木の値は、合成木と同じ形に内部表現のコマンドをつないだパイプラインの出力に等しい。
 `REFER` が csdfpromote を施すのは、並行合成と隠蔽が Promotion を施していない内部表現をエラーにするからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
@@ -127,15 +127,15 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 csdfir は、`-format` が `csdf` のとき、値の内部表現が、`promotes` の局所の図のモデル（`LocalModel`）の中を含めて、次のどれかをもつならば、エラーを返す。
 
 1. 型（`Ty`）の `NAME` のうち、`name` のどれかの文字列を型（`type`）として読んだ値が、その文字列を `name` とする `NAME` でないもの。
-2. `INST` のイベント（`TAU` の `original` の中を含む）。
+2. `INST` のイベントパターン（`TAU` の `original` の中を含む）。
 3. `start_edges` が空の局所の図のモデル。
 4. 改行文字（LF と CR）を含む `Repr<string>` の文字列。
-5. `;` を含む、イベントの `literal`・`free_ident`・`expr`・`key_ident` の文字列と、`guard`・`post`・`arg` の文字列。
+5. `;` を含む、イベントパターンの `literal`・`free_ident`・`expr`・`key_ident` の文字列と、`guard`・`post`・`arg` の文字列。
 
 条件1は、図の記法が、組み込み型の形をもつ言語の型の名前を書く構文をもたないからである。
-条件2は、図の記法が、インスタンスのイベントを書く構文をもたないからである。
+条件2は、図の記法が、インスタンスのイベントパターンを書く構文をもたないからである。
 条件3は、図の記法の局所の図（`diagramBody`）が1本以上の開始の辺をもつからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
-条件4と条件5は、図が文字列を図の1行に書き、ラベルのイベント・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。
+条件4と条件5は、図が文字列を図の1行に書き、ラベルのイベントパターン・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。
 条件4と条件5は図の記法だけの制約なので、内部表現の不変条件でない。
 
 それ以外のとき、csdfir は、値の内部表現の各値を図の対応する宣言にする。
@@ -309,7 +309,7 @@ csdfsort の出力の内部表現は、入力の内部表現の、`promotes` の
 
 ## csdfevents
 
-csdfevents は、内部表現の辺のイベントの名前とチャネルの名前を、1行に1つ書く。
+csdfevents は、内部表現の辺のイベントパターンのうちフィールドをもたないイベントの名前とチャネルの名前を、1行に1つ書く。
 書く名前は、csdfparallel の `-sync` と csdfhide の `-events` が受け取る名前である。
 
 
@@ -321,7 +321,7 @@ csdfevents は、引数の1つ以上のファイルの内部表現を読む。
 
 ### 出力
 
-内部表現の名前とは、内部表現のどれかのモデルの辺のイベントに、関数 `ev_name`（[合成](INTERNAL_REPRESENTATION_ja.md#合成)）が返す名前である。
+内部表現の名前とは、内部表現のどれかのモデルの辺のイベントパターンに、関数 `pattern_name`（[合成](INTERNAL_REPRESENTATION_ja.md#合成)）が返す名前である。
 csdfevents は、`-only-common` を与えないときどれかの内部表現の名前を、与えたときすべての内部表現の名前を、UTF-16 のコード単位の列の順に、重複なく、1行に1つ書く。
 
 

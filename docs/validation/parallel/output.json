@@ -110,7 +110,7 @@
     "type": "START_EDGE",
     "id": "s0",
     "name": {
-      "type": "INTERFACE_PARALLEL_SYNC",
+      "type": "GENERALISED_PARALLEL_SYNC",
       "left": {
         "type": "DRAWN",
         "scope": [],
@@ -136,7 +136,7 @@
       "type": "EDGE",
       "id": "e0",
       "name": {
-        "type": "INTERFACE_PARALLEL_SYNC",
+        "type": "GENERALISED_PARALLEL_SYNC",
         "left": {
           "type": "DRAWN",
           "scope": [],
@@ -158,7 +158,7 @@
       },
       "src": "idle__c0",
       "dst": "idle__c1",
-      "event": {
+      "pattern": {
         "type": "CHAN",
         "name": "coin",
         "literal": [
@@ -182,7 +182,7 @@
       "type": "EDGE",
       "id": "e1",
       "name": {
-        "type": "INTERFACE_PARALLEL_SYNC",
+        "type": "GENERALISED_PARALLEL_SYNC",
         "left": {
           "type": "DRAWN",
           "scope": [],
@@ -204,7 +204,7 @@
       },
       "src": "idle__c1",
       "dst": "done__c2",
-      "event": {
+      "pattern": {
         "type": "EVENT",
         "name": "vend"
       },
@@ -239,7 +239,7 @@
       },
       "src": "idle__c0",
       "dst": "idle__c0",
-      "event": {
+      "pattern": {
         "type": "TAU",
         "original": null
       },
@@ -274,7 +274,7 @@
       },
       "src": "idle__c1",
       "dst": "idle__c1",
-      "event": {
+      "pattern": {
         "type": "TAU",
         "original": null
       },
@@ -309,7 +309,7 @@
       },
       "src": "idle__c2",
       "dst": "idle__c2",
-      "event": {
+      "pattern": {
         "type": "TAU",
         "original": null
       },
@@ -332,7 +332,7 @@
       "type": "END_EDGE",
       "id": "t0",
       "name": {
-        "type": "INTERFACE_PARALLEL_SYNC",
+        "type": "GENERALISED_PARALLEL_SYNC",
         "left": {
           "type": "DRAWN",
           "scope": [],
@@ -349,7 +349,7 @@
         }
       },
       "src": "done__c2",
-      "event": {
+      "pattern": {
         "type": "TICK"
       }
     }

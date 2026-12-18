@@ -121,13 +121,13 @@
       },
       "src": "running",
       "dst": "running",
-      "event": {
+      "pattern": {
         "type": "INST",
         "dict": "shelves",
         "key_ident": [
           "s"
         ],
-        "event": {
+        "pattern": {
           "type": "EVENT",
           "name": "install"
         }
@@ -171,19 +171,19 @@
       },
       "src": "running",
       "dst": "running",
-      "event": {
+      "pattern": {
         "type": "INST",
         "dict": "shelves",
         "key_ident": [
           "s"
         ],
-        "event": {
+        "pattern": {
           "type": "INST",
           "dict": "boxes",
           "key_ident": [
             "b"
           ],
-          "event": {
+          "pattern": {
             "type": "RECV",
             "name": "store",
             "free_ident": [
@@ -231,19 +231,19 @@
       },
       "src": "running",
       "dst": "running",
-      "event": {
+      "pattern": {
         "type": "INST",
         "dict": "shelves",
         "key_ident": [
           "s"
         ],
-        "event": {
+        "pattern": {
           "type": "INST",
           "dict": "boxes",
           "key_ident": [
             "b"
           ],
-          "event": {
+          "pattern": {
             "type": "EVENT",
             "name": "take"
           }
@@ -284,13 +284,13 @@
       },
       "src": "running",
       "dst": "running",
-      "event": {
+      "pattern": {
         "type": "INST",
         "dict": "shelves",
         "key_ident": [
           "s"
         ],
-        "event": {
+        "pattern": {
           "type": "EVENT",
           "name": "retire"
         }

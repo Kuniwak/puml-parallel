@@ -11,7 +11,7 @@ patterns unified. Unification needs no state, since an event carries no state va
   an instance event of d with an instance event of d': the instance event of d of the two local events
     unified, bound with one key that both sides see;
   an instance event with c?x: the instance event; the plain side receives the key and the value as one
-    value (key, value), or the key alone when the local event has no value (IR_Ops_Spec.thy's ev_value);
+    value (key, value), or the key alone when the local event has no value (IR_Ops_Spec.thy's pattern_value);
   an instance event with c!v or c!: the plain send; the instance side takes its key and its value from the
     sent value, and the step needs its own sent value, if any, to be that part.
 ✓ synchronises: the composition ends when both sides end.
@@ -42,7 +42,7 @@ def literal(u) -> bool:
 
 
 def has_value(u) -> bool:
-    """Whether the events of the pattern u have a value (IR_Ops_Spec.thy's ev_value is Some)."""
+    """Whether the events of the pattern u have a value (IR_Ops_Spec.thy's pattern_value is Some)."""
     return isinstance(u, PInst) or (u not in (TAU, TICK) and not isinstance(u, Hidden) and len(u) > 1)
 
 

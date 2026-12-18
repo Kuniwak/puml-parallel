@@ -21,7 +21,7 @@ def edges(m):
 def events(e):
     """The event e and the events it holds."""
     yield e
-    inner = e["original"] if e["type"] == "TAU" else e["event"] if e["type"] == "INST" else None
+    inner = e["original"] if e["type"] == "TAU" else e["pattern"] if e["type"] == "INST" else None
     if inner is not None:
         yield from events(inner)
 
@@ -37,7 +37,7 @@ def type_names(t):
 def label_reprs(m):
     """The Repr values of m that a diagram writes in a label: the texts of the events, guard, post and arg."""
     for e in edges(m):
-        for v in events(e["event"]) if "event" in e else ():
+        for v in events(e["pattern"]) if "pattern" in e else ():
             if v["type"] in EVENT_TEXTS:
                 yield v[EVENT_TEXTS[v["type"]]]
         yield from (e[k] for k in ("guard", "post") if k in e)

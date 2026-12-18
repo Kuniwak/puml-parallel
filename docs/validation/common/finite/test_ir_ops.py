@@ -93,7 +93,7 @@ def d4_mismatches(fin, prd, universe):
         for s in candidates(fe.e_src):
             for b in bind_finite(fm, fm.label(i)[1], lambda ks, i=i, s=s: fm.send(i, s, ks)):
                 if fm.guard(i, s, b):
-                    env = {**dict(zip(names[s[0]], s[1:])), **binding(pe.e_event, b)}
+                    env = {**dict(zip(names[s[0]], s[1:])), **binding(pe.e_pattern, b)}
                     if listed(lambda: fm.trans(i, s, b)) != admitted(pe.e_post, env, pe.e_dst):
                         bad.append((i, s, b))
     return bad
@@ -125,7 +125,7 @@ def hint_violations(m, universe):
                 for s2 in states(e.e_src) if e.e_reads is not None else []:
                     if all(value(s, x) == value(s2, x) for x in e.e_reads) and (
                             fm.guard(i, s, b) != fm.guard(i, s2, b)
-                            or (e.e_event.tag == "Send" and fm.send(i, s, ()) != fm.send(i, s2, ()))
+                            or (e.e_pattern.tag == "Send" and fm.send(i, s, ()) != fm.send(i, s2, ()))
                             or {compared(t) for t in fm.trans(i, s, b)} != {compared(t) for t in fm.trans(i, s2, b)}):
                         bad.add((i, "reads"))
     return sorted(bad)
@@ -236,7 +236,7 @@ class NameClashTest(unittest.TestCase):
     def ticker(self):
         """A diagram whose one edge is the event coin without a value."""
         m = meter_py()
-        return replace(m, m_channels=[], m_edges=[replace(e, e_event=C("EvName", "coin")) for e in m.m_edges])
+        return replace(m, m_channels=[], m_edges=[replace(e, e_pattern=C("EvName", "coin")) for e in m.m_edges])
 
     def test_an_event_and_a_channel_of_one_name_are_an_error_unsynced(self):
         for left, right in ((tally_py(), self.ticker()), (self.ticker(), tally_py())):
@@ -265,7 +265,7 @@ class UnknownNameTest(unittest.TestCase):
         self.assertEqual(ir.hide(["reset", "coin"], tally_py()).tag, "Ok")
 
     def test_counterexample_a_name_only_the_third_operand_has_is_known_to_the_fold(self):
-        pinger = replace(meter_py(), m_edges=[replace(e, e_event=C("EvName", "ping")) for e in meter_py().m_edges])
+        pinger = replace(meter_py(), m_edges=[replace(e, e_pattern=C("EvName", "ping")) for e in meter_py().m_edges])
         self.assertEqual(ir.parallels(["ping"], tally_py(), [meter_py(), pinger]).tag, "Ok")
 
 class ConstrainTest(unittest.TestCase):
@@ -282,7 +282,7 @@ class ConstrainTest(unittest.TestCase):
 
     def guards(self, m, event):
         """The source and the last conjunct of the guard of each edge promote gives m whose local event is event."""
-        return [(e.e_src, e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges if e.e_event[1:] == ("receipts", "k", event)]
+        return [(e.e_src, e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges if e.e_pattern[1:] == ("receipts", "k", event)]
 
     def test_a_constrain_on_the_block_without_body_holds_in_every_state_of_the_dictionary(self):
         m = self.receipts_in_two_states([(C("CRecv", "arrive", "q"), glue.parse("q > 0", prm=["q"]))])
@@ -297,7 +297,7 @@ class ConstrainTest(unittest.TestCase):
     def test_a_constrain_on_tau_holds_on_the_edges_of_the_local_tau(self):
         cond = glue.parse("cond")
         m = self.receipts_in_two_states([(C("CTau"), cond)])
-        self.assertEqual([(e.e_src, e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges if ir.ev_name(e.e_event) is None],
+        self.assertEqual([(e.e_src, e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges if ir.pattern_name(e.e_pattern) is None],
                          [("running", cond), ("paused", cond)])
 
     def test_the_guard_of_a_constrain_refers_to_the_state_variables_every_state_of_its_dictionary_holds(self):
@@ -319,8 +319,8 @@ class ConstrainTest(unittest.TestCase):
 
     def keyed_guards(self, m):
         """The source, the key and the last conjunct of the guard of each edge promote gives m on the local event accept."""
-        return [(e.e_src, e.e_event[2], e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges
-                if e.e_event.tag == "Inst" and e.e_event[3] == C("EvName", "accept")]
+        return [(e.e_src, e.e_pattern[2], e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges
+                if e.e_pattern.tag == "Inst" and e.e_pattern[3] == C("EvName", "accept")]
 
     def test_the_guard_of_a_constrain_reads_the_key_its_block_names_as_the_key_of_each_lifted_edge(self):
         def held(k):
@@ -375,7 +375,7 @@ class SharedDictionaryTest(unittest.TestCase):
         a, b = ok(ir.promote(self.receipts_keyed("ReceiptId"))), ok(ir.promote(self.receipts_keyed("OtherId")))
         # b's channels are renamed apart from a's, so that the channel types do not clash first.
         b = replace(b, m_channels=[(c + "_b", t) for c, t in b.m_channels],
-                    m_edges=[replace(e, e_event=self.renamed(e.e_event)) for e in b.m_edges])
+                    m_edges=[replace(e, e_pattern=self.renamed(e.e_pattern)) for e in b.m_edges])
         self.assertEqual(ir.parallel([], a, b), ir.err("dictionaries of the same name disagree on the key type"))
 
     def test_the_key_type_is_read_from_the_channel_of_each_instance_event(self):

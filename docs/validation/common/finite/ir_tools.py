@@ -24,16 +24,16 @@ def sort(m):
     return m
 
 
-def ev_name(ev):
-    """INTERNAL_REPRESENTATION_ja.md's ev_name of the event ev, or None."""
+def pattern_name(ev):
+    """INTERNAL_REPRESENTATION_ja.md's pattern_name of the event ev, or None."""
     if ev["type"] == "INST":
-        return ev_name(ev["event"])
+        return pattern_name(ev["pattern"])
     return ev.get("name")
 
 
 def names(m):
-    """The names of the IR m: ev_name of the event of each edge of its models."""
-    return {x for b in models(m) for e in edges(b) if "event" in e for x in [ev_name(e["event"])] if x is not None}
+    """The names of the IR m: pattern_name of the event of each edge of its models."""
+    return {x for b in models(m) for e in edges(b) if "pattern" in e for x in [pattern_name(e["pattern"])] if x is not None}
 
 
 def events(ms, only_common=False):

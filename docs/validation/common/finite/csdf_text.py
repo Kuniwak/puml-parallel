@@ -178,7 +178,7 @@ def refusal(m):
         if any(unreadable_names(t) for t in types(b)):
             return "a type name that reads back as another type: the diagram writes a type by SYNTAX_ja.md's type"
         for e in start_edges(b) + b["edges"] + b["end_edges"]:
-            ev = e.get("event", {"type": "TICK"})
+            ev = e.get("pattern", {"type": "TICK"})
             while ev["type"] == "TAU" and ev["original"] is not None:
                 ev = ev["original"]
             if ev["type"] == "INST":
@@ -218,7 +218,7 @@ def event_text(ev, i):
 def label(e, i):
     """The label of the representation i of an edge that has an event: its event, its guard and its post, if any,
     without the empty guard and post that no nonempty one follows (SYNTAX_ja.md's edgeDecl lets them be omitted)."""
-    parts = [event_text(e["event"], i), e["guard"][i]] + ([e["post"][i]] if "post" in e else [])
+    parts = [event_text(e["pattern"], i), e["guard"][i]] + ([e["post"][i]] if "post" in e else [])
     while len(parts) > 1 and parts[-1] == "":
         parts.pop()
     return " ; ".join(parts)
@@ -295,7 +295,7 @@ class Writer:
 
     def form(self, e):
         """The written form of the edge e: its source, its destination and its label in each representation."""
-        labels = tuple(label(e, k) for k in range(len(self.langs))) if "event" in e and e["type"] != "END_EDGE" else ()
+        labels = tuple(label(e, k) for k in range(len(self.langs))) if "pattern" in e and e["type"] != "END_EDGE" else ()
         return e.get("src", "[*]"), e.get("dst", "[*]"), labels
 
     def body(self, b, scope, depth):
@@ -537,16 +537,16 @@ def add_edge(b, scope, src, dst, labels, hints):
         return
     if dst == "[*]" and not labels:
         b["end_edges"].append({"type": "END_EDGE", "id": "t%d" % len(b["end_edges"]), "name": name, "src": src,
-                               "event": {"type": "TICK"}})
+                               "pattern": {"type": "TICK"}})
         return
     fields = [(label.split(" ; ") + ["", ""])[:3] for label in labels]  # the omitted guard and post are empty
     event, guard = event_of([f[0] for f in fields]), [f[1] for f in fields]
     if src == "[*]":
         b["start_edges"].append({"type": "LOCAL_START_EDGE", "id": "ls%d" % len(b["start_edges"]), "name": name,
-                                 "dst": dst, "event": event, "guard": guard, "post": [f[2] for f in fields]})
+                                 "dst": dst, "pattern": event, "guard": guard, "post": [f[2] for f in fields]})
     elif dst == "[*]":
         b["end_edges"].append({"type": "LOCAL_END_EDGE", "id": "le%d" % len(b["end_edges"]), "name": name, "src": src,
-                               "event": event, "guard": guard})
+                               "pattern": event, "guard": guard})
     else:
         b["edges"].append({"type": "EDGE", "id": "e%d" % len(b["edges"]), "name": name, "src": src, "dst": dst,
-                           "event": event, "guard": guard, "post": [f[2] for f in fields], "hints": hints})
+                           "pattern": event, "guard": guard, "post": [f[2] for f in fields], "hints": hints})
