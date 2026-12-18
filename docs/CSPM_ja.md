@@ -8,28 +8,37 @@ cspmparse はスクリプトの構文木を書き、cspmcsdf はスクリプト�
 ```sh
 cspmparse vending_machine.csp
 cspmcsdf -langs isabelle -process SYS vending_machine.csp | csdfir -format csdf > SYS.puml
+cspmcsdf -langs isabelle -process 'COUNT(3)' counter.csp | csdfir -format csdf > COUNT3.puml
 ```
 
 
 ## 文法
 
-どちらのコマンドも、CSPm のうち値をもたない断片を読む。
+どちらのコマンドも、CSPm のうち値をもつチャネルのない断片を読む。
 断片は次の文法規則の `script` である。
 
 ```abnf
 script     = *decl
 decl       = "channel" name *("," name)
-           / name "=" expr                      ; プロセスまたはイベントの集合の定義
+           / name ["(" name *("," name) ")"] "=" expr ; プロセス・イベントの集合・値の定義。括弧の中は引数
            / "assert" expr ("[T=" / "[F=" / "[FD=") expr
 expr       = "STOP" / "SKIP" / name / "(" expr ")"
+           / name "(" expr *("," expr) ")"      ; 引数をもつ定義の適用
            / name "->" expr                     ; 接頭
+           / expr "&" expr                      ; ガード
            / expr "[]" expr / expr "|~|" expr / expr ";" expr
            / expr "[|" expr "|]" expr           ; インターフェース並行合成
            / expr "[" expr "||" expr "]" expr   ; アルファベット並行合成
            / expr "|||" expr / expr "\" expr
            / expr "[[" name "<-" name *("," name "<-" name) "]]"
            / "{" [name *("," name)] "}" / "{|" name *("," name) "|}"
-name       = ALPHA *(ALPHA / DIGIT / "_") *"'"
+           / number / "true" / "false"
+           / "-" expr / expr ("*" / "/" / "%") expr / expr ("+" / "-") expr
+           / expr ("==" / "!=" / "<" / "<=" / ">" / ">=") expr
+           / "not" expr / expr "and" expr / expr "or" expr
+           / "if" expr "then" expr "else" expr
+name       = ALPHA *(ALPHA / DIGIT / "_") *"'" ; if・then・else・not・and・or・true・false 以外
+number     = 1*DIGIT
 ```
 
 コメントは、`--` から行末まで、および `{-` から `-}` までである。
@@ -40,17 +49,26 @@ name       = ALPHA *(ALPHA / DIGIT / "_") *"'"
 
 | 演算子                    | 結合性                         |
 |:-------------------------:|:------------------------------:|
+| 適用 `name(…)`            | なし                           |
 | `[[ <- ]]`                | 後置                           |
-| `->`                      | 右                             |
+| 単項の `-`                | 前置                           |
+| `*`・`/`・`%`             | 左                             |
+| `+`・`-`                  | 左                             |
+| `==`・`!=`・`<`・`<=`・`>`・`>=` | なし                    |
+| `not`                     | 前置                           |
+| `and`                     | 左                             |
+| `or`                      | 左                             |
+| `->`・`&`                 | 右                             |
 | `;`                       | 左                             |
 | `[]`                      | 左                             |
 | `\|~\|`                   | 左                             |
 | `[\| \|]`・`[ \|\| ]`     | なし（2つ目は括弧で囲む）      |
 | `\|\|\|`                  | 左                             |
 | `\`                       | 左                             |
+| `if then else`            | 前置（`else` の式は右へ最も長く続く） |
 
 文法規則の `script` に当たらない入力は構文エラーである。
-したがって、値をもつチャネル（`channel c : {0..1}`）、値をもつイベント（`c.1`）、プロセスの引数、および CSPm の関数型言語の部分（`if`・`let`・数・列）は構文エラーである。
+したがって、値をもつチャネル（`channel c : {0..1}`）、値をもつイベント（`c.1`）、および上の規則にない CSPm の関数型言語の部分（`let`・列・集合の内包・ラムダ式・パターンによる定義）は構文エラーである。
 
 
 ## cspmparse
@@ -74,13 +92,19 @@ type Script = {"decls": Decl[]}; // 書かれた順
 type Ident = {"line": number; "col": number; "name": string}; // 行と列は 1 始まりであり、列は符号位置で数える
 
 type Decl = {"type": "CHANNEL"; "line": number; "col": number; "names": Ident[]}
-          | {"type": "DEFINITION"; "line": number; "col": number; "name": Ident; "body": Expr}
+          | {"type": "DEFINITION"; "line": number; "col": number; "name": Ident; "params": Ident[]; "body": Expr} // params は書かれた順であり、括弧のないとき空
           | {"type": "ASSERT"; "line": number; "col": number; "spec": Expr; "model": "T" | "F" | "FD"; "impl": Expr};
 
 type Expr = {"line": number; "col": number} & (
     {"type": "STOP"} | {"type": "SKIP"}
   | {"type": "NAME"; "name": string}
   | {"type": "PAREN"; "expr": Expr}
+  | {"type": "APPLY"; "name": Ident; "args": Expr[]} // 書かれた順
+  | {"type": "GUARD"; "cond": Expr; "proc": Expr}
+  | {"type": "IF"; "cond": Expr; "then": Expr; "else": Expr}
+  | {"type": "INT"; "value": number} | {"type": "BOOL"; "value": boolean}
+  | {"type": "NEG" | "NOT"; "expr": Expr}
+  | {"type": "ADD" | "SUB" | "MUL" | "DIV" | "MOD" | "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" | "AND" | "OR"; "left": Expr; "right": Expr}
   | {"type": "PREFIX"; "event": Ident; "proc": Expr}
   | {"type": "EXTERNAL_CHOICE" | "INTERNAL_CHOICE" | "SEQUENTIAL" | "INTERLEAVE"; "left": Expr; "right": Expr}
   | {"type": "GEN_PARALLEL"; "left": Expr; "sync": Expr; "right": Expr}
@@ -97,13 +121,17 @@ cspmparse は、名前を解決せず、式がプロセスかイベントの集�
 ## cspmcsdf
 
 cspmcsdf は、スクリプトの1つのプロセスを CSP の操作的意味論で探索し、その状態遷移を内部表現で書く。
-CSPm で書いた仕様を図と詳細化で比べることと、文献のプロセスの図を作ることに用いる。
+cspmcsdf は、次のことに用いる。
+
+- 安全性（起きてはならないイベントの列）と活性（拒んではならないイベント）の性質を CSPm で短く書き、図がその性質を詳細化で満たすかを、図にした性質と図を比べて検査する（[`DRIVER_ja.md`](DRIVER_ja.md#トレース詳細化証明課題ドライバー)、[`DRIVER_ja.md`](DRIVER_ja.md#安定失敗詳細化証明課題ドライバー)）。
+- 文献のプロセスの図を作る。
 
 
 ### 入力
 
 cspmcsdf は、CSPm のスクリプトを読む。
-引数 `-process` は、探索するプロセスの名前である。
+引数 `-process` は、探索するプロセスの式であり、`name` か、`name "(" expr *("," expr) ")"`（例：`COUNT(3)`）である。
+`-process` の式の引数は、名前を含まない式である。
 引数 `-langs` は、出力の内部表現の `langs` にする言語名のリストであり、言語名をコンマで区切って並べる。
 引数 `-max-states` は、状態の数の上限であり、与えないとき 10000 である。
 
@@ -113,21 +141,33 @@ cspmcsdf は、CSPm のスクリプトを読む。
 cspmcsdf は、次のときエラーを返す。
 
 1. スクリプトが構文エラーである。
-2. スクリプトが、`-process` の名前を定義しない。
+2. スクリプトが、`-process` の名前を定義しないか、`-process` の式が文法に当たらないか名前を含む引数をもつ。
 3. 探索が、定義のない名前、またはイベントの集合でない式をプロセスとして展開する。
-4. 探索が、イベントを起こす前に自身に展開する名前（ガードのない再帰。例：`P = P [] a -> STOP`）を展開する。
+4. 探索が、イベントを起こさずに名前の展開を続け、同じ項に戻るか、続けた展開の回数が `-max-states` を超える（ガードのない再帰。例：`P = P [] a -> STOP`、`C(n) = C(n + 1)`）。
 5. スクリプトのチャネルの名前が、`tau` であるか、`'` を含むか、図の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）でない。
 6. 探索が到達する状態の数が `-max-states` を超える。
 7. `-langs` が与えられないか、空である。
+8. 適用の引数の数が、定義の引数の数と異なる。
+9. 探索が評価する式の値の型が、その位置の型と異なる（例：`&` の左や `if` の条件が真偽値でない、算術の被演算子が整数でない、適用の引数が整数か真偽値でない、接頭のイベントがチャネルでない）。
+10. 探索が、0 で割るか、0 で剰余をとる。
+11. 探索が評価する整数が、32ビットの符号付き整数の範囲（-2147483648 以上 2147483647 以下）の外にある。
 
 条件5は、内部表現のイベントの名前が図に書ける名前であり、`tau` が内部イベントだからである。
+条件11は、範囲の外の整数を折り返す処理系と誤りとする処理系とで、スクリプトの意味が異ならないようにするためである。
 
 それ以外のとき、cspmcsdf は、次の内部表現の JSON を書く。
 探索は、Roscoe の *The Theory and Practice of Concurrency* の CSP の操作的意味論の発火規則に従い、状態はプロセスの項である。
+探索は、FDR と同じく、引数・算術・比較・論理演算・ガード・`if` を、項を展開するときに評価する。
+名前の展開は、その定義の本体の引数に、適用の引数の値を代入した項である。
+引数の名前は、同じ名前のチャネルと定義を隠す。
+`b & P` は、`b` が真のとき `P` であり、偽のとき `STOP` である。
+`if b then P else Q` は、`b` が真のとき `P` であり、偽のとき `Q` である。
+したがって、状態の項は値の式を含まず、引数には値だけが現れる（例：`COUNT(2)`）。
+引数を状態変数とガードと事後条件の文字列に訳さないのは、それらの文字列が `-langs` の言語ごとの式であり、言語によらない式が内部表現にないからである。
 
 1. `langs` は `-langs` の言語名を並べた順のリストである。
-2. 状態は、`-process` の名前の項から幅優先探索で到達する項であり、到達した順に状態 ID `s0`・`s1`・…をもつ。
-3. 状態の `name` は、その項を CSPm で、演算子に要る括弧だけを付けて書いた文字列であり、`s0` の `name` は `-process` の名前である。
+2. 状態は、`-process` の式の項から幅優先探索で到達する項であり、到達した順に状態 ID `s0`・`s1`・…をもつ。
+3. 状態の `name` は、その項を CSPm で、演算子に要る括弧だけを付けて書き、引数の整数を10進数で、真偽値を `true`・`false` で書いた文字列である（例：`COUNT(3)`）。
 4. 状態は状態変数をもたない。
 5. `start_edge` の `dst` は `s0` である。
 6. 項の可視のイベント `a` による遷移は、イベント `{"type": "EVENT", "name": a}` の辺であり、τ による遷移は、元のイベントをもたない `TAU` のイベントの辺である。
