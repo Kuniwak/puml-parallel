@@ -119,7 +119,7 @@ type Promote = {
   "id_param": Repr<string>; // 要素の ID を書く引数の名前
   "id_type": Ty;
   "item_type": Ty;
-  "model": LocalModel | undefined; // 局所の図のモデル。本体をもたない promote の状態では undefined
+  "model": LocalModel | undefined; // 局所モデル。本体をもたない promote の状態では undefined
   "constrains": Constrain[]; // 書かれた順
 };
 
@@ -147,7 +147,7 @@ type Model = {
   "raw": CSDFText;
 };
 
-type LocalModel = { // Promotion の局所の図（promote の状態の本体の図）のモデル
+type LocalModel = { // 局所モデル：Promotion の局所の図（promote の状態の本体の図）のモデル
   "states": {
     [id in StateID]: State;
   };
@@ -167,8 +167,7 @@ type LocalModel = { // Promotion の局所の図（promote の状態の本体の
 ### 不変条件
 
 内部表現は、型に加えて次の不変条件を満たす。
-条件の中のモデルとは、内部表現の `Model` と、その `promotes` が入れ子にもつ `LocalModel` である。
-条件の中の辺とは、モデルの `start_edge`・`start_edges`・`edges`・`end_edges` の要素である。
+次の条件のモデルは、内部表現の `Model` と、その `promotes` が入れ子にもつ局所モデル（`LocalModel`）のどれかであり、辺は、モデルの `start_edge`・`start_edges`・`edges`・`end_edges` の要素である。
 
 1. `Repr` の値は、`langs` と同じ数の要素をもつ。
 2. `parent` をもつ状態は、同じモデルの `promotes` の状態 ID の状態である。
@@ -210,7 +209,7 @@ DEFS の定数はどの文字列も指しうるので、表に含めない。
 `constrains` の `guard` を除く文字列について、表の名前は次のとおりである。
 受信変数は、文字列をもつ辺のイベントパターンの受信変数である（[`MODEL_ja.md`](MODEL_ja.md)）。
 事前の状態変数は、文字列をもつ辺の遷移元の状態の `vars` の `name` であり、事後の状態変数は、遷移先の状態の `vars` の `name` である。
-状態は、辺と同じ `Model` または `LocalModel` の状態である。
+状態は、辺と同じ `Model` または局所モデルの状態である。
 遷移元のない辺（`StartEdge`・`LocalStartEdge`）の文字列は、事前の状態変数を指さない。
 イベントパターンの受信変数は、次の表のとおりである（[合成](#合成)の関数 `recv_vars_of`）。
 

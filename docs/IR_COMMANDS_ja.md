@@ -123,11 +123,11 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 
 `-format csdf` の出力は、値の内部表現を書いた図である。
 
-csdfir は、`-format` が `csdf` のとき、値の内部表現が、`promotes` の局所の図のモデル（`LocalModel`）の中を含めて、次のどれかをもつならば、エラーを返す。
+csdfir は、`-format` が `csdf` のとき、値の内部表現が、`promotes` の局所モデル（`LocalModel`）の中を含めて、次のどれかをもつならば、エラーを返す。
 
 1. 型（`Ty`）の `NAME` のうち、`name` のどれかの文字列を型（`type`）として読んだ値が、その文字列を `name` とする `NAME` でないもの。
 2. `INST` のイベントパターン（`TAU` の `original` の中を含む）。
-3. `start_edges` が空の局所の図のモデル。
+3. `start_edges` が空の局所モデル。
 4. 改行文字（LF と CR）を含む `Repr<string>` の文字列。
 5. `;` を含む、イベントパターンの `literal`・`free_ident`・`expr`・`key_ident` の文字列と、`guard`・`post`・`arg` の文字列。
 
@@ -144,7 +144,7 @@ csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`AN
 `promotes` の各 promote は、その状態 ID の `<<promote>>` の複合状態と、その直後の promote の引数の宣言に書く（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `promoteDecl`）。
 `model` をもつ promote の `<<promote>>` の複合状態は、本体に `model` の局所の図を展開して書き、`model` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
 `syncs` は `sync` の注記（`syncNote`）に書き、promote の `constrains` は、その `<<promote>>` の複合状態に付けた `constrain` の注記（`constrainNote`）に書く。
-局所の図のモデルの各値は、展開して書いた本体の中に同じく書く。
+局所モデルの各値は、展開して書いた本体の中に同じく書く。
 辺のヒントは、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
 表現ごとの値（`Repr`）は、表現ごとに内部表現の文字列のまま書く。
 ただし、ラベルの末尾の空の文字列のガードと事後条件は、区切りの `;` とともに書かない（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl` などはそれらを省略できる）。
@@ -290,7 +290,7 @@ csdfirsort は、内部表現を読む。
 
 ### 出力
 
-csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` の局所の図のモデルの中を含めて、次の値を並べ替えたものである。
+csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` の局所モデルの中を含めて、次の値を並べ替えたものである。
 
 1. `states` と `promotes` は、状態 ID の順に並ぶ。
 2. `channels` は、チャネルの名前の順に並ぶ。
