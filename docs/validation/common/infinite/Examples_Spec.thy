@@ -229,36 +229,36 @@ qed
 definition rs_keys :: "string \<Rightarrow> nat list" where "rs_keys d = (if d = ''rs'' then [1, 2] else [])"
 
 (* 局所の送信は、キー列挙子のキーごとに、入力子によらずそのインスタンスの送る値だけに束縛する。 *)
-lemma "bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PInst ''rs'' (PSend ''accept'')) =
+lemma "pattern_events_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PInst ''rs'' (PSend ''accept'')) =
          [Inst 1 (Val ''accept'' 10), Inst 2 (Val ''accept'' 20)]"
   by (simp add: rs_keys_def)
 
 (* 反例：送信を (キー, 値) の受信として入力子で標本化すると、入力子にない値を束縛しない。
    入力子が空なら、局所の送信のどの値も束縛しない。 *)
-lemma "bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PRecv ''accept'') = []"
+lemma "pattern_events_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PRecv ''accept'') = []"
   by simp
 
 (* 反例：キー列挙子にないキーは、有限モードでは束縛せず、無限モードでは束縛する。 *)
-lemma "Inst 3 (Val ''accept'' 30) \<notin> set (bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PInst ''rs'' (PSend ''accept'')))"
-      "bind_infinite (\<lambda>ks. 10 * hd ks) [] (PInst ''rs'' (PSend ''accept'')) (Inst (3 :: nat) (Val ''accept'' 30))"
+lemma "Inst 3 (Val ''accept'' 30) \<notin> set (pattern_events_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PInst ''rs'' (PSend ''accept'')))"
+      "pattern_events_infinite (\<lambda>ks. 10 * hd ks) [] (PInst ''rs'' (PSend ''accept'')) (Inst (3 :: nat) (Val ''accept'' 30))"
   by (simp_all add: rs_keys_def)
 
 (* 入れ子のインスタンス：外側のキーから束縛し、局所の受信は入力子の値に、局所の送信は外側から順のキーのリストで決まる値に束縛する。 *)
-lemma "bind_finite (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) [] (PInst ''rs'' (PInst ''xs'' (PRecv ''c''))) =
+lemma "pattern_events_finite (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) [] (PInst ''rs'' (PInst ''xs'' (PRecv ''c''))) =
          [Inst 1 (Inst 7 (Val ''c'' 5)), Inst 2 (Inst 7 (Val ''c'' 5))]"
-      "bind_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))) =
+      "pattern_events_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))) =
          [Inst 1 (Inst 7 (Val ''c'' 17)), Inst 2 (Inst 7 (Val ''c'' 27))]"
   by simp_all
 
 (* 反例：キーのリストを内側のキーから順に並べると、キー 1・7 のインスタンスは 71 を送る。
-   bind_finite と bind_infinite は外側から順のキーのリスト [1, 7] を送信値子に渡すので、71 を束縛しない。 *)
+   pattern_events_finite と pattern_events_infinite は外側から順のキーのリスト [1, 7] を送信値子に渡すので、71 を束縛しない。 *)
 lemma "Inst 1 (Inst 7 (Val ''c'' 71)) \<notin>
-         set (bind_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))))"
-      "\<not> bind_infinite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))) (Inst (1 :: nat) (Inst 7 (Val ''c'' 71)))"
+         set (pattern_events_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))))"
+      "\<not> pattern_events_infinite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))) (Inst (1 :: nat) (Inst 7 (Val ''c'' 71)))"
   by simp_all
 
 (* インスタンスの tau（PTau の中のインスタンスのイベントパターン）は内部イベントである。 *)
-lemma "map internal (bind_finite (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (PTau (Some (PInst ''rs'' (PTau None))))) = [True, True]"
+lemma "map internal (pattern_events_finite (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (PTau (Some (PInst ''rs'' (PTau None))))) = [True, True]"
   by (simp add: rs_keys_def)
 
 (* 反例：Tau で包まないインスタンスのイベントは、局所のイベントが tau でも内部イベントでない。 *)

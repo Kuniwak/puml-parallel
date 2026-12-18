@@ -6,7 +6,7 @@ import json
 import load  # noqa: F401  (the import path)
 import testgen
 from failures import initials, stable
-from model import TICK, bind_finite, internal, out_edges
+from model import TICK, pattern_events_finite, internal, out_edges
 from step import step, terminates
 from traces import tau_closure
 from typed import event_json, event_of, state_json, state_of, unbound
@@ -103,7 +103,7 @@ def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
         out = set()
         for e in out_edges(m, s):
             u = m.label(e)[1]
-            for b in [TICK] if u == TICK else bind_finite(m, u, lambda ks: m.send(e, s, ks)):
+            for b in [TICK] if u == TICK else pattern_events_finite(m, u, lambda ks: m.send(e, s, ks)):
                 if internal(b) or (i < len(events) and b == events[i]):
                     out.add((e, tuple(m.leaves(e, s, b))))
         return out
@@ -231,7 +231,7 @@ def impl(t, defs, lines, outputs=()):
     def first(wanted):
         for e in out_edges(m, s):
             u = m.label(e)[1]
-            for b in [TICK] if u == TICK else bind_finite(m, u, lambda ks: m.send(e, s, ks)):
+            for b in [TICK] if u == TICK else pattern_events_finite(m, u, lambda ks: m.send(e, s, ks)):
                 if wanted(b) and m.guard(e, s, b):
                     if b == TICK:
                         return b, None

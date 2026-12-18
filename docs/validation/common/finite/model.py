@@ -82,13 +82,13 @@ def out_edges(m: Model, s) -> list:
     return [e for src, e, _ in m.edges if src == sid]
 
 
-def bind_finite(m: Model, u, send, ks=()) -> list:
-    """The built-in binding (Model_Spec's bind_finite): the events an event pattern stands for, ks being the keys bound
+def pattern_events_finite(m: Model, u, send, ks=()) -> list:
+    """The built-in binding (Model_Spec's pattern_events_finite): the events an event pattern stands for, ks being the keys bound
     so far, the outer instance's key first. A send is bound to the value send gives from ks."""
     if isinstance(u, Hidden):
-        return [Hidden(b) for b in bind_finite(m, u.event, send, ks)]
+        return [Hidden(b) for b in pattern_events_finite(m, u.event, send, ks)]
     if isinstance(u, PInst):
-        return [Inst(k, b) for k in m.keys[u.dict] for b in bind_finite(m, u.event, send, ks + (k,))]
+        return [Inst(k, b) for k in m.keys[u.dict] for b in pattern_events_finite(m, u.event, send, ks + (k,))]
     if u in (TAU, TICK) or len(u) == 1:
         return [u]
     if u[1] == "?":

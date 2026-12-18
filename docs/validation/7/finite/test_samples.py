@@ -10,7 +10,7 @@ from dataclasses import replace
 import load  # noqa: F401  (the import path)
 import drivers
 from failures import failures, initials, stable
-from model import TICK, bind_finite, internal, out_edges
+from model import TICK, pattern_events_finite, internal, out_edges
 from traces import traces
 from typed import Defs, event_json, event_of
 from typed_examples import COIN_BOX, DEFS, ALPHABET
@@ -65,7 +65,7 @@ def refusals_without_guards(t, defs, traces_json, alphabet):
     for tj in traces_json:
         for q in drivers.after(m, [event_of(t, defs, j) for j in tj]):
             if stable(m, q):
-                labelled = {b for e in out_edges(m, q) for b in bind_finite(m, m.label(e)[1], lambda ks: None)
+                labelled = {b for e in out_edges(m, q) for b in pattern_events_finite(m, m.label(e)[1], lambda ks: None)
                              if not internal(b)}
                 r = [b for b in alphabet if b not in labelled]
                 if r:

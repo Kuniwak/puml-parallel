@@ -82,31 +82,31 @@ fun has_send :: "('n, 'v) event_pattern \<Rightarrow> bool" where
 | "has_send (PInst d e) = has_send e"
 | "has_send _ = False"
 
-(* 有限モードの束縛：送信値の関数 send、キー列挙子 keys、入力子 inp、それまでに束縛したキーのリスト ks
-   （外側のインスタンスのキーが先）から、イベントパターンが表すイベントのリストを返す。
+(* 有限モードのイベントパターンのイベント：送信値の関数 send、キー列挙子 keys、入力子 inp、それまでに束縛したキーのリスト ks
+   （外側のインスタンスのキーが先）から、イベントパターンが表すイベントのうち有限モードで試すもののリストを返す。
    c!式 は、send が ks から返す値に束縛する。
    インスタンスのイベントパターンは、キーを辞書のキー列挙子の値 k に束縛し、局所の図のイベントパターンを ks @ [k] で束縛する。 *)
-fun bind_finite :: "('v list \<Rightarrow> 'v) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event_pattern \<Rightarrow> ('n, 'v) event list" where
-  "bind_finite send keys inp ks (PTau None) = [Tau None]"
-| "bind_finite send keys inp ks (PTau (Some e)) = map (\<lambda>b. Tau (Some b)) (bind_finite send keys inp ks e)"
-| "bind_finite send keys inp ks PTick = [Tick]"
-| "bind_finite send keys inp ks (PSig c) = [Sig c]"
-| "bind_finite send keys inp ks (PLit c x) = [Val c x]"
-| "bind_finite send keys inp ks (PSend c) = [Val c (send ks)]"
-| "bind_finite send keys inp ks (PRecv c) = map (Val c) (inp c)"
-| "bind_finite send keys inp ks (PInst d e) = concat (map (\<lambda>k. map (Inst k) (bind_finite send keys inp (ks @ [k]) e)) (keys d))"
+fun pattern_events_finite :: "('v list \<Rightarrow> 'v) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event_pattern \<Rightarrow> ('n, 'v) event list" where
+  "pattern_events_finite send keys inp ks (PTau None) = [Tau None]"
+| "pattern_events_finite send keys inp ks (PTau (Some e)) = map (\<lambda>b. Tau (Some b)) (pattern_events_finite send keys inp ks e)"
+| "pattern_events_finite send keys inp ks PTick = [Tick]"
+| "pattern_events_finite send keys inp ks (PSig c) = [Sig c]"
+| "pattern_events_finite send keys inp ks (PLit c x) = [Val c x]"
+| "pattern_events_finite send keys inp ks (PSend c) = [Val c (send ks)]"
+| "pattern_events_finite send keys inp ks (PRecv c) = map (Val c) (inp c)"
+| "pattern_events_finite send keys inp ks (PInst d e) = concat (map (\<lambda>k. map (Inst k) (pattern_events_finite send keys inp (ks @ [k]) e)) (keys d))"
 
-(* 無限モードの束縛：b がイベントパターンの表すイベントのどれかであるとき真を返す。
+(* 無限モードのイベントパターンのイベント：b がイベントパターンの表すイベントのどれかであるとき真を返す。
    受信の値とキーは、その型のすべての値である。 *)
-fun bind_infinite :: "('v list \<Rightarrow> 'v) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event_pattern \<Rightarrow> ('n, 'v) event \<Rightarrow> bool" where
-  "bind_infinite send ks (PTau None) b \<longleftrightarrow> b = Tau None"
-| "bind_infinite send ks (PTau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = Tau (Some b') \<and> bind_infinite send ks e b')"
-| "bind_infinite send ks PTick b \<longleftrightarrow> b = Tick"
-| "bind_infinite send ks (PSig c) b \<longleftrightarrow> b = Sig c"
-| "bind_infinite send ks (PLit c x) b \<longleftrightarrow> b = Val c x"
-| "bind_infinite send ks (PSend c) b \<longleftrightarrow> b = Val c (send ks)"
-| "bind_infinite send ks (PRecv c) b \<longleftrightarrow> (\<exists>x. b = Val c x)"
-| "bind_infinite send ks (PInst d e) b \<longleftrightarrow> (\<exists>k b'. b = Inst k b' \<and> bind_infinite send (ks @ [k]) e b')"
+fun pattern_events_infinite :: "('v list \<Rightarrow> 'v) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event_pattern \<Rightarrow> ('n, 'v) event \<Rightarrow> bool" where
+  "pattern_events_infinite send ks (PTau None) b \<longleftrightarrow> b = Tau None"
+| "pattern_events_infinite send ks (PTau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = Tau (Some b') \<and> pattern_events_infinite send ks e b')"
+| "pattern_events_infinite send ks PTick b \<longleftrightarrow> b = Tick"
+| "pattern_events_infinite send ks (PSig c) b \<longleftrightarrow> b = Sig c"
+| "pattern_events_infinite send ks (PLit c x) b \<longleftrightarrow> b = Val c x"
+| "pattern_events_infinite send ks (PSend c) b \<longleftrightarrow> b = Val c (send ks)"
+| "pattern_events_infinite send ks (PRecv c) b \<longleftrightarrow> (\<exists>x. b = Val c x)"
+| "pattern_events_infinite send ks (PInst d e) b \<longleftrightarrow> (\<exists>k b'. b = Inst k b' \<and> pattern_events_infinite send (ks @ [k]) e b')"
 
 (* ガードの論理結合子の構文木。葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
 datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
@@ -225,9 +225,9 @@ locale model_symmetry = model_finite +
     and trans_perm: "admissible is_sym \<pi> \<Longrightarrow>
        s' \<in> set (trans_finite e s b) \<longleftrightarrow> perm \<pi> s' \<in> set (trans_finite e (perm \<pi> s) (perm_event \<pi> b))"
 
-(* 有限モードの束縛は無限モードの束縛に含まれる。 *)
-lemma bind_finite_bind_infinite: "b \<in> set (bind_finite send keys inp ks e) \<Longrightarrow> bind_infinite send ks e b"
-  by (induct send keys inp ks e arbitrary: b rule: bind_finite.induct) auto
+(* 有限モードで試すイベントは、イベントパターンが表すイベントである。 *)
+lemma pattern_events_finite_infinite: "b \<in> set (pattern_events_finite send keys inp ks e) \<Longrightarrow> pattern_events_infinite send ks e b"
+  by (induct send keys inp ks e arbitrary: b rule: pattern_events_finite.induct) auto
 
 end
 ```
@@ -235,9 +235,9 @@ end
 モデルは、構成要素のほかに、emit が埋め込む内部表現の `version`・内部表現の指紋・表現の番号をもつ（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
 
 モデルは部品を与えるだけであり、部品の組み立てはドライバーが行う。
-束縛は、有限モードでは理論の `bind_finite`、無限モードでは `bind_infinite` が定める。
-ドライバーは、辺 `e` のイベントパターンを事前状態 `s` で束縛するとき、送信値子を `e` と `s` に適用した関数（`send_finite e s` または `send_infinite e s`）を `send` として、空のリストを `ks` として、`bind_finite` または `bind_infinite` に与える。
-`bind_finite` と `bind_infinite` は、インスタンスのイベントパターンのキー `k` を束縛するたびに `ks` の末尾に `k` を加え、`c!式` を `send ks` に束縛する（`Val c (send ks)`）。
+束縛は、有限モードでは理論の `pattern_events_finite`、無限モードでは `pattern_events_infinite` が定める。
+ドライバーは、辺 `e` のイベントパターンを事前状態 `s` で束縛するとき、送信値子を `e` と `s` に適用した関数（`send_finite e s` または `send_infinite e s`）を `send` として、空のリストを `ks` として、`pattern_events_finite` または `pattern_events_infinite` に与える。
+`pattern_events_finite` と `pattern_events_infinite` は、インスタンスのイベントパターンのキー `k` を束縛するたびに `ks` の末尾に `k` を加え、`c!式` を `send ks` に束縛する（`Val c (send ks)`）。
 束縛はイベントパターンの形と送信値子とキー列挙子と入力子で決まるので、ユーザーは書かず、ドライバーの固定のライブラリが組み込みで与える。
 隠蔽した辺の `tau` は元のイベントパターンをもつので、ドライバーは元のイベントパターンの形で束縛し、ガードと事後条件は受信した値を読める。
 Promotion が局所の図の `tau` から生成する `tau` は元のイベントパターンとしてインスタンスのイベントパターンをもつので、ドライバーはキーを束縛し、ガードと事後条件はどのインスタンスの `tau` であるかを読める。

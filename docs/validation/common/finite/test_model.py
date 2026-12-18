@@ -1,13 +1,13 @@
-"""The built-in binding of model.py (Model_Spec's bind_finite): a send is bound to the value the send-value function gives from the
+"""The built-in binding of model.py (Model_Spec's pattern_events_finite): a send is bound to the value the send-value function gives from the
 keys bound so far, the outer instance's key first."""
 import unittest
 
 import load  # noqa: F401  (the import path)
-from model import Model, PInst, Inst, bind_finite
+from model import Model, PInst, Inst, pattern_events_finite
 
 
 def keyed(inputs):
-    """A model whose dictionary rs has the keys 1 and 2 and whose dictionary xs has the key 7; bind_finite uses no other part."""
+    """A model whose dictionary rs has the keys 1 and 2 and whose dictionary xs has the key 7; pattern_events_finite uses no other part."""
     return Model(init=None, state_id=None, edges=[], label=None, inputs=inputs, guard=None,
                  leaves=None, guard_tree=None, trans=None, keys={"rs": [1, 2], "xs": [7]})
 
@@ -22,18 +22,18 @@ NESTED_SEND = PInst("rs", PInst("xs", ("c", "!")))
 
 class BindTest(unittest.TestCase):
     def test_a_nested_send_is_bound_to_the_value_of_the_keys_outermost_first(self):
-        self.assertEqual(bind_finite(keyed({}), NESTED_SEND, send),
+        self.assertEqual(pattern_events_finite(keyed({}), NESTED_SEND, send),
                          [Inst(1, Inst(7, ("c", 17))), Inst(2, Inst(7, ("c", 27)))])
 
     def test_a_nested_receive_is_bound_to_the_input_under_each_key(self):
-        self.assertEqual(bind_finite(keyed({"c": [5]}), PInst("rs", PInst("xs", ("c", "?"))), send),
+        self.assertEqual(pattern_events_finite(keyed({"c": [5]}), PInst("rs", PInst("xs", ("c", "?"))), send),
                          [Inst(1, Inst(7, ("c", 5))), Inst(2, Inst(7, ("c", 5)))])
 
     def test_counterexample_a_binding_that_passes_the_keys_innermost_first_sends_other_values(self):
         def innermost_first(m, u, f, ks=()):
             if isinstance(u, PInst):
                 return [Inst(k, b) for k in m.keys[u.dict] for b in innermost_first(m, u.event, f, (k,) + ks)]
-            return bind_finite(m, u, f, ks)
+            return pattern_events_finite(m, u, f, ks)
 
         self.assertEqual(innermost_first(keyed({}), NESTED_SEND, send),
                          [Inst(1, Inst(7, ("c", 71))), Inst(2, Inst(7, ("c", 72)))])
