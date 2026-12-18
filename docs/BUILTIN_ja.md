@@ -18,13 +18,13 @@
 
 ## 組み込み型の JSON
 
-組み込み型の値の JSON とは、emit が生成する serialize が値を写す JSON の値であり、deserialize はそれを元の値に写す（[`DEFS_ja.md`](DEFS_ja.md)）。
+`tuple 'a 'b` と `dict 'k 'v` の値の JSON とは、emit が生成する serialize が値を写す JSON の値であり、deserialize はそれを元の値に写す（[`DEFS_ja.md`](DEFS_ja.md)）。
+`post` の値は JSON をもたない（emit は `post` の serialize・deserialize を生成しない）。
 
 | 組み込み型    | 値の JSON                                                                       |
 |:-------------:|:-------------------------------------------------------------------------------:|
 | `tuple 'a 'b` | 1つ目の値の JSON と2つ目の値の JSON をこの順に並べた、長さ2の配列。             |
 | `dict 'k 'v`  | キーごとに、キーの JSON と値の JSON をこの順に並べた長さ2の配列を、要素とする配列。 |
-| `post`        | なし。`post` の値は serialize しない。                                          |
 
 `dict 'k 'v` の値の JSON は、要素を、キーの JSON の [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) の正規形の文字列を UTF-16 のコード単位の列として比べた昇順に並べる。
 これにより、等しい2つの `dict 'k 'v` の値の JSON は、キーを加えた順によらず等しい。
