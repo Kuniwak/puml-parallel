@@ -191,38 +191,6 @@ def refusals(t, defs, traces, alphabet):
     return out
 
 
-# 遷移表ドライバー
-
-def transtable(t, defs, max_states=10000):
-    m = t.model
-    order, todo = list(m.init()), list(m.init())
-    while todo:
-        for _, _, s2 in step(m, todo.pop(0)):
-            if s2 not in order:
-                order.append(s2)
-                todo.append(s2)
-    if len(order) > max_states:
-        raise RuntimeError("too many states")
-    events = {b for s in order for _, b, _ in step(m, s) if not internal(b)}
-    events |= {TICK} if any(terminates(m, s) for s in order) else set()
-    heads = sorted(((json.dumps(event_json(t, defs, b)), b) for b in events), key=lambda h: utf16(h[0]))
-    rows = [["row", "state"] + [h for h, _ in heads]]
-    for i, s in enumerate(order, 1):
-        closure = tau_closure(m, {s})
-        cells = []
-        for _, b in heads:
-            if b == TICK:
-                lines = ["✓"] if any(terminates(m, q) for q in closure) else []
-            else:
-                posts = {order.index(s2) + 1 for q in closure for _, b2, s2 in step(m, q) if b2 == b}
-                lines = ["→ %d" % n for n in sorted(posts)]
-            if any(stable(m, q) and b not in initials(m, q) for q in closure):
-                lines.append("×")
-            cells.append("\n".join(lines))
-        rows.append([str(i), json.dumps(state_json(t, defs, s))] + cells)
-    return rows
-
-
 # 実装ドライバー
 
 def impl(t, defs, lines, outputs=(), seed=0, internal_first=False):

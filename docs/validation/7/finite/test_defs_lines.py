@@ -81,7 +81,6 @@ SCENARIOS = {
                                             "refusals": [{"channel": "coin", "value": 2}]}]],
     "トレース標本ドライバー": lambda defs: drivers.tracesamp(COIN_BOX, defs, 2),
     "拒否集合ドライバー": lambda defs: drivers.refusals(COIN_BOX, defs, [[], [COIN2]], ALPHABET),
-    "遷移表ドライバー": lambda defs: drivers.transtable(COIN_BOX, defs),
     "実装ドライバー": lambda defs: drivers.impl(COIN_BOX, defs, ['{"channel": "coin", "value": 2}', '{"event": "vend"}']),
     "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, 6),
     "テストドライバー": lambda defs: drivers.test_driver(COIN_BOX, defs, drivers.ModelAdapter(LAX_COIN_BOX, ALPHABET),

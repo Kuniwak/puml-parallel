@@ -1,4 +1,4 @@
-"""csdfirsort and csdfirevents (IR_COMMANDS_ja.md), with counterexamples."""
+"""csdfirsort, csdfirevents and csdfirtranstable (IR_COMMANDS_ja.md), with counterexamples."""
 import copy
 import unittest
 from unittest import mock
@@ -6,7 +6,7 @@ from unittest import mock
 import load  # noqa: F401  (the import path)
 import ir_tools
 from csdf_text import write
-from ir_tools import events, sort
+from ir_tools import events, sort, transtable
 from test_csdf_text import example
 
 
@@ -77,6 +77,55 @@ class EventsTest(unittest.TestCase):
 
     def test_counterexample_the_order_of_code_points_puts_them_the_other_way(self):
         self.assertEqual(sorted(["\U0001F600", "｡"]), ["｡", "\U0001F600"])
+
+
+def with_unreachable(m):
+    """m with a declared state lost that no edge enters, left by an edge under a guard no state satisfies."""
+    m = copy.deepcopy(m)
+    m["states"]["lost"] = {"name": "Lost", "parent": None, "vars": []}
+    e = copy.deepcopy(m["edges"][0])
+    e.update({"id": "e_lost", "src": "lost", "dst": "idle", "guard": ["False"]})
+    e["name"] = dict(e["name"], src="lost")
+    m["edges"].append(e)
+    return m
+
+
+class TranstableTest(unittest.TestCase):
+    def test_a_row_per_declared_state_and_a_column_per_event_pattern(self):
+        rows = transtable(coin_box())
+        self.assertEqual([r[0] for r in rows[1:]], list(coin_box()["states"]))
+        self.assertEqual(rows[0][:2], ["state", "name"])
+        self.assertIn("coin?x", rows[0])
+
+    def test_a_cell_lists_the_guard_and_the_destination_of_each_edge_unevaluated(self):
+        rows = transtable(with_unreachable(coin_box()))
+        lost = next(r for r in rows if r[0] == "lost")
+        self.assertEqual(lost[rows[0].index("coin?x")], "[False] → idle")
+
+    def test_an_empty_cell_is_an_event_pattern_the_state_has_no_edge_of(self):
+        rows = transtable(coin_box())
+        done = next(r for r in rows if r[0] == "done")
+        self.assertEqual(done[rows[0].index("coin?x")], "")
+
+    def test_the_chosen_representation_writes_the_cells(self):
+        m = coin_box()
+        m["langs"] = m["langs"] * 2
+        for e in m["edges"]:
+            e["guard"] = [e["guard"][0], "g"]
+            for f in ("free_ident", "literal", "expr"):
+                if f in e["pattern"]:
+                    e["pattern"][f] = e["pattern"][f] * 2
+        self.assertTrue(all(c == "" or c.startswith("[g] ") for r in transtable(m, 1)[1:] for c in r[2:-1]))
+
+    def test_a_promoted_ir_is_an_error(self):
+        with self.assertRaises(ValueError):
+            transtable(example("promotion-single", "input")["operand"])
+
+    def test_counterexample_a_table_of_the_reachable_states_drops_a_declared_state(self):
+        m = with_unreachable(coin_box())
+        reachable = {m["start_edge"]["dst"]} | {e["dst"] for e in m["edges"] if e["src"] != "lost"}
+        self.assertNotIn("lost", reachable)
+        self.assertIn("lost", [r[0] for r in transtable(m)])
 
 
 if __name__ == "__main__":
