@@ -26,7 +26,7 @@
 | `tuple 'a 'b` | 1つ目の値の JSON と2つ目の値の JSON をこの順に並べた、長さ2の配列。             |
 | `dict 'k 'v`  | キーごとに、キーの JSON と値の JSON をこの順に並べた長さ2の配列を、要素とする配列。 |
 
-`dict 'k 'v` の値の JSON は、要素を、キーの JSON の [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) の正規形の文字列を UTF-16 のコード単位の列として比べた昇順に並べる。
+`dict 'k 'v` の値の JSON は、要素を、キーの JSON の [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) の正規形の文字列の[文字列の順](GLOSSARY_ja.md#文字列の順)の昇順に並べる。
 これにより、等しい2つの `dict 'k 'v` の値の JSON は、キーを加えた順によらず等しい。
 `dict 'k 'v` の値は1つのキーに1つの値をもつので、その JSON の要素のキーの JSON の正規形は互いに異なる。
 すなわち、キーの JSON の正規形が等しい2つの要素をもつ配列は、どの `dict 'k 'v` の値の JSON でもない。

@@ -299,7 +299,7 @@ csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` �
 5. `syncs` は、`channel` の順に並ぶ。
 
 辺の名前の文字列は、モデルのラベル子が返す辺の名前と同じく、`EdgeName` を RFC 8785 で正規化した JSON の文字列である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
-文字列は UTF-16 のコード単位の列として比べ、組は要素の順に辞書式に比べる。
+文字列は[文字列の順](GLOSSARY_ja.md#文字列の順)で比べ、組は要素の順に辞書式に比べる。
 すべてのモデルの辺の名前は互いに異なるので（[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)の条件5）、辺の順は1つに決まる。
 状態の `vars`、promote の `constrains`、および sync の `args` は並べ替えない。
 `vars` の順は積の状態の状態変数の順を決め（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#型)）、`args` の順は sync の意味を決めるからである。
@@ -321,7 +321,7 @@ csdfirevents は、引数の1つ以上のファイルの内部表現を読む。
 ### 出力
 
 内部表現の名前とは、内部表現のどれかのモデルの辺のイベントパターンに、関数 `pattern_name`（[合成](INTERNAL_REPRESENTATION_ja.md#合成)）が返す名前である。
-csdfirevents は、`-only-common` を与えないときどれかの内部表現の名前を、与えたときすべての内部表現の名前を、UTF-16 のコード単位の列の順に、重複なく、1行に1つ書く。
+csdfirevents は、`-only-common` を与えないときどれかの内部表現の名前を、与えたときすべての内部表現の名前を、[文字列の順](GLOSSARY_ja.md#文字列の順)に、重複なく、1行に1つ書く。
 
 
 ## csdfiremit
