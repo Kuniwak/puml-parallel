@@ -12,10 +12,12 @@ import drivers
 from types import SimpleNamespace
 
 from typed import Defs, Typed, unbound
-from typed_examples import COIN_BOX, UNBOUND_COIN_BOX, DEFS, ALPHABET
+from typed_examples import COIN_BOX, UNBOUND_COIN_BOX, UNBOUND_REFUND_COIN_BOX, DEFS, ALPHABET
 
 COIN = "Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x"
 VEND = "Idle --> Done : vend ; n >= 2 ; n' = n - 2"
+REFUND = "Idle --> Idle : tau ; n == 3 ; n' = 0"
+C1 = {"channel": "coin", "value": 1}
 C2 = {"channel": "coin", "value": 2}
 STEPS = [json.dumps(C2), json.dumps({"event": "vend"})]
 
@@ -47,6 +49,12 @@ class TestDriverTest(unittest.TestCase):
 
     def test_the_test_driver_records_pi_the_edge_name_and_the_unbound_variables_and_exits_with_2(self):
         self.assertEqual(self.run_driver(), (2, [json.dumps({"trace": [C2], "edges": [VEND], "unbound": ["n"]})]))
+
+    def test_pi_leaves_out_the_event_of_the_fire_step_whose_transitions_gave_the_unbound_post_state(self):
+        steps = [json.dumps(C1), json.dumps(C2)]
+        got = drivers.test_driver(UNBOUND_REFUND_COIN_BOX, Defs(DEFS), drivers.ModelAdapter(COIN_BOX, ALPHABET), steps,
+                                  ALPHABET)
+        self.assertEqual(got, (2, [json.dumps({"trace": [C1], "edges": [REFUND], "unbound": ["n"]})]))
 
     def test_the_test_driver_records_nothing_on_a_spec_without_an_unbound_post_state(self):
         self.assertEqual(drivers.test_driver(COIN_BOX, Defs(DEFS), drivers.ModelAdapter(COIN_BOX, ALPHABET), STEPS,

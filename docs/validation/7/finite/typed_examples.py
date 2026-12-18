@@ -33,6 +33,11 @@ def _unbound_trans(e, s, b):
 
 UNBOUND_COIN_BOX = _typed(replace(coin_box, trans=_unbound_trans))
 
+# A variant whose refund leaves n without a value: the internal transition after coin.2 to Idle(3) gives the unbound
+# post-state.
+UNBOUND_REFUND_COIN_BOX = _typed(replace(coin_box, trans=lambda e, s, b: [("Idle", None)] if e == "e_refund"
+                                         else coin_box.trans(e, s, b)))
+
 # An implementation of the coin box that takes any coin, whatever it holds.
 LAX_COIN_BOX = _typed(replace(coin_box, guard=lambda e, s, b: e == "e_coin" or coin_box.guard(e, s, b)))
 
