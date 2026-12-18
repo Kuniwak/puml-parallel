@@ -45,11 +45,13 @@ LAX_COIN_BOX = _typed(replace(coin_box, guard=lambda e, s, b: e == "e_coin" or c
 DEFS = {
     "to_json_Coin": lambda v: v, "from_json_Coin": lambda j: j,
     "to_json_Count": lambda v: v, "from_json_Count": lambda j: j,
-    "monitor_vended": lambda s: s[0] == "Done",       # a bad state: the box has vended
-    "monitor_reads_vended": [],
-    "monitor_never": lambda s: False,                 # no state is bad
+    "monitor": lambda s: s[0] == "Done",              # a bad state: the box has vended
+    "monitor_reads": [],
     "is_symmetric_Coin": lambda v, w: v == w, "is_symmetric_Count": lambda v, w: v == w,
-    "objective_mcdc": testgen.mcdc,
+    "objective": testgen.mcdc,
 }
+
+# The DEFS whose monitor finds no state bad.
+NEVER_DEFS = {**DEFS, "monitor": lambda s: False}
 
 ALPHABET = [("coin", 1), ("coin", 2), ("vend",), "tick"]

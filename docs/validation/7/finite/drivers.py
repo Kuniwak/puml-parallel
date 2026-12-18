@@ -61,13 +61,13 @@ def animation(t, defs, session):
 
 # 有界モデル検査ドライバー
 
-def bmc(t, defs, monitor, check_unbound=False):
-    """(exit status, lines written). Breadth first from the initial states; the monitor monitor_<monitor> says
+def bmc(t, defs, check_unbound=False):
+    """(exit status, lines written). Breadth first from the initial states; the monitor of DEFS says
     whether a state is bad. A counterexample is written as a trace (GUARD_JUDGE_JSON_ja.md's Trace), an unbound
     post-state as {"edges": the edge names from an initial state to it, "unbound": its unbound state variables}."""
     m = t.model
-    bad = defs("monitor_" + monitor)
-    defs.has("monitor_reads_" + monitor)  # the reductions may use these; this search is a full one
+    bad = defs("monitor")
+    defs.has("monitor_reads")  # the reductions may use these; this search is a full one
     for ty in sorted(set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}):
         defs.has("is_symmetric_" + ty)
     level = [(s, (), ()) for s in m.init()]
@@ -263,8 +263,8 @@ def impl(t, defs, lines, outputs=()):
 
 # テスト生成ドライバー
 
-def testgen_driver(t, defs, objective, budget):
-    f = defs("objective_" + objective)
+def testgen_driver(t, defs, budget):
+    f = defs("objective")
     return [json.dumps({"observe": True} if st == testgen.OBSERVE else event_json(t, defs, st.event))
             for st in testgen.generate(t.model, f, budget)]
 

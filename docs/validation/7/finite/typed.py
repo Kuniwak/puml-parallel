@@ -2,7 +2,7 @@
 events and states (GUARD_JUDGE_JSON_ja.md's VisibleEvent, DRIVER_ja.md's state object).
 
 A driver reaches DEFS through a Defs only, by the names of DEFS_ja.md's name table (to_json_<T>, from_json_<T>,
-monitor_<m>, monitor_reads_<m>, is_symmetric_<T>, objective_<o>), so that a test sees which names it needs.
+monitor, monitor_reads, is_symmetric_<T>, objective), so that a test sees which names it needs.
 """
 from dataclasses import dataclass
 

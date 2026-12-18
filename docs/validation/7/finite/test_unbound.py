@@ -13,7 +13,7 @@ import drivers
 from types import SimpleNamespace
 
 from typed import Defs, Typed, unbound
-from typed_examples import COIN_BOX, UNBOUND_COIN_BOX, UNBOUND_REFUND_COIN_BOX, DEFS, ALPHABET
+from typed_examples import COIN_BOX, UNBOUND_COIN_BOX, UNBOUND_REFUND_COIN_BOX, DEFS, NEVER_DEFS, ALPHABET
 
 COIN = "Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x"
 VEND = "Idle --> Done : vend ; n >= 2 ; n' = n - 2"
@@ -33,14 +33,14 @@ class UnboundTest(unittest.TestCase):
 
 class BmcTest(unittest.TestCase):
     def test_given_the_option_the_bmc_writes_the_edge_names_and_the_unbound_variables_and_exits_with_2(self):
-        self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(DEFS), "never", check_unbound=True),
+        self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(NEVER_DEFS), check_unbound=True),
                          (2, [json.dumps({"edges": [COIN, VEND], "unbound": ["n"]})]))
 
     def test_given_the_option_the_bmc_finds_nothing_on_a_model_without_an_unbound_post_state(self):
-        self.assertEqual(drivers.bmc(COIN_BOX, Defs(DEFS), "never", check_unbound=True), (0, []))
+        self.assertEqual(drivers.bmc(COIN_BOX, Defs(NEVER_DEFS), check_unbound=True), (0, []))
 
     def test_counterexample_a_bmc_that_does_not_check_ends_with_another_status(self):
-        self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(DEFS), "never", check_unbound=False), (0, []))
+        self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(NEVER_DEFS), check_unbound=False), (0, []))
 
 
 class TestDriverTest(unittest.TestCase):

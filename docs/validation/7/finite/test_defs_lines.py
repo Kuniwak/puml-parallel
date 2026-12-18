@@ -12,7 +12,6 @@ from typed import Defs, Missing
 from typed_examples import COIN_BOX, LAX_COIN_BOX, DEFS, ALPHABET
 
 DRIVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "DRIVER_ja.md")
-MONITOR, OBJECTIVE = "vended", "mcdc"
 COIN2 = {"channel": "coin", "value": 2}
 
 
@@ -45,11 +44,11 @@ def listed(text, t):
             if "deserialize" in phrase:
                 out |= {"from_json_" + ty for ty in types}
             if "モニターが読む状態変数の宣言" in phrase:
-                out.add("monitor_reads_" + MONITOR)
+                out.add("monitor_reads")
             elif "モニター" in phrase:
-                out.add("monitor_" + MONITOR)
+                out.add("monitor")
             if "目的関数" in phrase:
-                out.add("objective_" + OBJECTIVE)
+                out.add("objective")
             if "対称判定子" in phrase:
                 out |= {"is_symmetric_" + ty for ty in sorted(set(var_types) | set(chan_types))}
         return out
@@ -63,14 +62,14 @@ def animation(defs):
 
 
 def testgen_steps():
-    return drivers.testgen_driver(COIN_BOX, Defs(DEFS), OBJECTIVE, 6)
+    return drivers.testgen_driver(COIN_BOX, Defs(DEFS), 6)
 
 
 # The scenario of each section: a run of its prototype that takes every path that asks DEFS for a name.
 SCENARIOS = {
     "アニメーションドライバー": animation,
     "WASM アニメーションドライバー": animation,
-    "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs, MONITOR),
+    "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs),
     "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage(COIN_BOX, defs, {"version": 1, "events": [COIN2]}),
     "差分テストドライバー": lambda defs: [drivers.difftest(COIN_BOX, defs, r) for r in
                                   [("INIT",), ("INPUT", "coin"),
@@ -84,7 +83,7 @@ SCENARIOS = {
     "拒否集合ドライバー": lambda defs: drivers.refusals(COIN_BOX, defs, [[], [COIN2]], ALPHABET),
     "遷移表ドライバー": lambda defs: drivers.transtable(COIN_BOX, defs),
     "実装ドライバー": lambda defs: drivers.impl(COIN_BOX, defs, ['{"channel": "coin", "value": 2}', '{"event": "vend"}']),
-    "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, OBJECTIVE, 6),
+    "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, 6),
     "テストドライバー": lambda defs: drivers.test_driver(COIN_BOX, defs, drivers.ModelAdapter(LAX_COIN_BOX, ALPHABET),
                                                 testgen_steps(), ALPHABET),
 }
