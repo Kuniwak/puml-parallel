@@ -232,7 +232,7 @@ lemma pattern_events_finite_infinite: "b \<in> set (pattern_events_finite send k
 end
 ```
 
-モデルは、構成要素のほかに、emit が埋め込む内部表現の `version`・内部表現の指紋・表現の番号をもつ（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
+モデルは、構成要素のほかに、emit が埋め込む内部表現の `version`・内部表現の正規形・表現の番号をもつ（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
 
 モデルは部品を与えるだけであり、部品の組み立てはドライバーが行う。
 束縛は、有限モードでは理論の `pattern_events_finite`、無限モードでは `pattern_events_infinite` が定める。

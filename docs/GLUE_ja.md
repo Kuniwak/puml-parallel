@@ -159,7 +159,7 @@ type HelloResponse = {
 
 ### emit
 
-emit は内部表現と出力する表現の番号を受け取り、各言語で解釈可能なモデルとメタデータ（内部表現の指紋と使った表現の番号）をコード生成する。
+emit は内部表現と出力する表現の番号を受け取り、各言語で解釈可能なモデルとメタデータ（内部表現の正規形と使った表現の番号）をコード生成する。
 
 言語グルーは emit するモデルの場所やユーザー拡張ファイルの場所を知ってもよい（知らなくてもよい）。
 
@@ -221,7 +221,7 @@ type EmitResponse = {
 8. 入力子とキー列挙子は、DEFS の入力子とキー列挙子（[`DEFS_ja.md`](DEFS_ja.md)）であり、受信するチャネルの入力子か Promotion の辞書のキー列挙子が DEFS にないとき、モデルのビルドが失敗する。
 9. ガード評価子とガード解析子は、`guard` の文字列の値と、その葉の値を返す。
 10. 遷移子が返す事後状態は、状態 ID が辺の `dst` であり、`post` の文字列の値が許す状態である。
-11. モデルは、内部表現の `version`、`model` の[指紋](INTERNAL_REPRESENTATION_ja.md#等しさと指紋)、および `lang_index` を埋め込んでもつ。
+11. モデルは、内部表現の `version`、`model` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、および `lang_index` を埋め込んでもつ。
 12. `model` の状態変数かフィールドの型に現れる `DICT` の `key` の型か、インスタンスのイベントパターンのキーの型（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の関数 `model_keys`）が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
 13. モデルは、状態とイベントに置換を施す置換子（[`DEFS_ja.md`](DEFS_ja.md#対称判定子)）をもつ。
 
