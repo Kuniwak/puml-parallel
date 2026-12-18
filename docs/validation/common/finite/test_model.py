@@ -3,7 +3,7 @@ keys bound so far, the outer instance's key first."""
 import unittest
 
 import load  # noqa: F401  (the import path)
-from model import Model, Inst, BInst, bind_finite
+from model import Model, PInst, Inst, bind_finite
 
 
 def keyed(inputs):
@@ -17,26 +17,26 @@ def send(ks):
     return 10 * ks[0] + ks[1]
 
 
-NESTED_SEND = Inst("rs", Inst("xs", ("c", "!")))
+NESTED_SEND = PInst("rs", PInst("xs", ("c", "!")))
 
 
 class BindTest(unittest.TestCase):
     def test_a_nested_send_is_bound_to_the_value_of_the_keys_outermost_first(self):
         self.assertEqual(bind_finite(keyed({}), NESTED_SEND, send),
-                         [BInst(1, BInst(7, ("c", 17))), BInst(2, BInst(7, ("c", 27)))])
+                         [Inst(1, Inst(7, ("c", 17))), Inst(2, Inst(7, ("c", 27)))])
 
     def test_a_nested_receive_is_bound_to_the_input_under_each_key(self):
-        self.assertEqual(bind_finite(keyed({"c": [5]}), Inst("rs", Inst("xs", ("c", "?"))), send),
-                         [BInst(1, BInst(7, ("c", 5))), BInst(2, BInst(7, ("c", 5)))])
+        self.assertEqual(bind_finite(keyed({"c": [5]}), PInst("rs", PInst("xs", ("c", "?"))), send),
+                         [Inst(1, Inst(7, ("c", 5))), Inst(2, Inst(7, ("c", 5)))])
 
     def test_counterexample_a_binding_that_passes_the_keys_innermost_first_sends_other_values(self):
         def innermost_first(m, u, f, ks=()):
-            if isinstance(u, Inst):
-                return [BInst(k, b) for k in m.keys[u.dict] for b in innermost_first(m, u.event, f, (k,) + ks)]
+            if isinstance(u, PInst):
+                return [Inst(k, b) for k in m.keys[u.dict] for b in innermost_first(m, u.event, f, (k,) + ks)]
             return bind_finite(m, u, f, ks)
 
         self.assertEqual(innermost_first(keyed({}), NESTED_SEND, send),
-                         [BInst(1, BInst(7, ("c", 71))), BInst(2, BInst(7, ("c", 72)))])
+                         [Inst(1, Inst(7, ("c", 71))), Inst(2, Inst(7, ("c", 72)))])
 
 
 if __name__ == '__main__':

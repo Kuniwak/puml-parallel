@@ -69,7 +69,7 @@ def mutate(m, f):
 
 def d4_mismatches(fin, prd, universe):
     """The places where the finite rendering of a post lists other post-states than the infinite rendering admits
-    among the candidates: (edge index or "start", pre-state, bound event). fin and prd are one model in the python
+    among the candidates: (edge index or "start", pre-state, event). fin and prd are one model in the python
     and the predicate representation; universe gives the candidate values of each state variable."""
     fm = run(fin)
     names = {i: [v for v, _ in s.st_vars] for i, s in fin.m_states}

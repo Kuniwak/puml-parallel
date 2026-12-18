@@ -1,7 +1,7 @@
 """6. The test generation driver (DRIVER_ja.md#テスト生成ドライバー) and the objective functions CSDF gives
 (DEFS_ja.md#目的関数), finite mode.
 
-A step is FIRE(b) for a visible bound event b or ✓, or OBSERVE. Replaying steps from the τ closure of the initial
+A step is FIRE(b) for a visible event b or ✓, or OBSERVE. Replaying steps from the τ closure of the initial
 states keeps the set of states the model may be in, and records the evaluations it makes: (edge, leaves) for every
 guard it evaluates, and the edges whose transitions it follows.
 """
@@ -17,7 +17,7 @@ OBSERVE = "observe"
 
 @dataclass(frozen=True)
 class Fire:
-    event: object  # a visible bound event, or TICK
+    event: object  # a visible event, or TICK
 
 
 @dataclass
@@ -29,7 +29,7 @@ class Replay:
 
 
 def bound_out(m, s):
-    """(edge, bound event) of each out-edge of s and each bound event its label stands for."""
+    """(edge, event) of each out-edge of s and each event its label stands for."""
     return [(e, b) for e in out_edges(m, s) for u in [m.label(e)[1]]
             for b in ([TICK] if u == TICK else bind_finite(m, u, lambda ks, e=e: m.send(e, s, ks)))]
 
@@ -98,7 +98,7 @@ def replay(m, steps):
 
 
 def candidates(m, r):
-    """The steps the driver may take next, in the order that breaks ties: the visible bound events some state may take
+    """The steps the driver may take next, in the order that breaks ties: the visible events some state may take
     (guard true and a post-state), by their JSON text, then ✓, then OBSERVE. None after ✓."""
     if r.ended:
         return []

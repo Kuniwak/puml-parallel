@@ -209,21 +209,21 @@ type EmitResponse = {
 
 書き出したファイルのモデルの構成要素（[`MODEL_ja.md`](MODEL_ja.md)）とメタデータは、`model` とその `lang_index` 番目の表現について、次のモデルの条件を満たす。
 以下で、辺とは `model` の `edges` と `end_edges` の要素であり、文字列とは辺や開始の辺の `Repr` の `lang_index` 番目の文字列である。
-文字列の値とは、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の名前に、事前状態の状態変数の値・束縛したイベントの値・事後状態の状態変数の値を与えた、その言語の式の値である。
+文字列の値とは、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の名前に、事前状態の状態変数の値・イベントの値・事後状態の状態変数の値を与えた、その言語の式の値である。
 
 1. 状態の状態 ID は、`model` の `states` の状態 ID であり、状態は、その状態 ID の状態の `vars` の状態変数の値をもつ。
 2. 辺列挙子は、辺ごとに、`src`・辺の一時的な ID・`dst`（終端の辺では `None`）の組を1つもち、ほかの組をもたない。
-3. ラベル子は、辺の一時的な ID から、辺の名前（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）と、辺の `event` を次のように写したイベントの組を返す：`TAU` を `Tau`（`original` があるとき `Some` にその写像）、`TICK` を `Tick`、`EVENT` を `Sig`、`CHAN` を `literal` の文字列の値の `Lit`、`SEND` を `Send`、`RECV` を `Recv`、`INST` を `dict` と `event` の写像の `Inst`。
+3. ラベル子は、辺の一時的な ID から、辺の名前（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）と、辺の `event` を次のように写したイベントパターンの組を返す：`TAU` を `PTau`（`original` があるとき `Some` にその写像）、`TICK` を `PTick`、`EVENT` を `PSig`、`CHAN` を `literal` の文字列の値の `PLit`、`SEND` を `PSend`、`RECV` を `PRecv`、`INST` を `dict` と `event` の写像の `PInst`。
 4. ガード構造子は、辺の `guard` の文字列を、その言語の論理積・論理和・否定で分けた構文木を返し、それ以外の部分式を葉とする。
 5. 辺のヒント `reads`・`writes` は、辺の `reads`・`writes` である。
 6. 初期化子が返す初期状態は、状態 ID が `start_edge` の `dst` であり、`start_edge` の `post` の文字列の値が許す状態である。
-7. 送信値子は、イベントが `SEND` を含む辺について、`expr` の文字列の値を返す。
+7. 送信値子は、イベントパターンが `SEND` を含む辺について、`expr` の文字列の値を返す。
 8. 入力子とキー列挙子は、DEFS の入力子とキー列挙子（[`DEFS_ja.md`](DEFS_ja.md)）であり、受信するチャネルの入力子か Promotion の辞書のキー列挙子が DEFS にないとき、モデルのビルドが失敗する。
 9. ガード評価子とガード解析子は、`guard` の文字列の値と、その葉の値を返す。
 10. 遷移子が返す事後状態は、状態 ID が辺の `dst` であり、`post` の文字列の値が許す状態である。
 11. モデルは、内部表現の `version`、`model` の[指紋](INTERNAL_REPRESENTATION_ja.md#等しさと指紋)、および `lang_index` を埋め込んでもつ。
-12. `model` の状態変数かチャネルパラメータの型に現れる `DICT` の `key` の型か、インスタンスのイベントのキーの型（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の関数 `model_keys`）が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
-13. DEFS が対称判定子をもつとき、モデルは、状態と束縛したイベントに置換を施す置換子（[`DEFS_ja.md`](DEFS_ja.md#対称判定子)）をもつ。
+12. `model` の状態変数かチャネルパラメータの型に現れる `DICT` の `key` の型か、インスタンスのイベントパターンのキーの型（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の関数 `model_keys`）が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
+13. DEFS が対称判定子をもつとき、モデルは、状態とイベントに置換を施す置換子（[`DEFS_ja.md`](DEFS_ja.md#対称判定子)）をもつ。
 
 モデルの条件6と条件10の「許す」は、有限モードでは事後条件の値のリストが与える状態であり、無限モードでは事後条件の述語が真を返す状態である（[`MODEL_ja.md`](MODEL_ja.md#意味論)）。
 生成する関数の名前は言語グルーが決め、ユーザーは書かない。
@@ -249,7 +249,7 @@ type ParseRequest = {
 };
 
 type ParseText = {
-  "text": string; // 構文解析する文字列（ガード・事後条件・イベントの値など）。内部表現に書かれたまま。
+  "text": string; // 構文解析する文字列（ガード・事後条件・イベントパターンのフィールドの値など）。内部表現に書かれたまま。
   "channel_params": string[]; // text が指しうるチャネルパラメータの名前
   "pre_state_vars": StateVarName[]; // text が指しうる事前の状態変数の名前
   "post_state_vars": StateVarName[]; // text が指しうる事後の状態変数の名前

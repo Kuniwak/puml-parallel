@@ -7,62 +7,62 @@ type_synonym var_name = string
 (* 辺の名前（INTERNAL_REPRESENTATION_ja.md#辺の名前）。ビルドをまたいで1本の辺を指す。 *)
 type_synonym edge_name = string
 
-(* 値を束縛する前のイベント。'n は名前（イベント・チャネル・辞書の名前）の型、'v は値（チャネルパラメータ・キー・状態変数の値）の型である。 *)
+(* イベントパターン（辺のラベルに書く形）。'n は名前（イベント・チャネル・辞書の名前）の型、'v は値（チャネルパラメータ・キー・状態変数の値）の型である。 *)
+datatype ('n, 'v) event_pattern =
+    PTau "('n, 'v) event_pattern option"  (* tau：Some に元のイベントパターン（original）をもつ *)
+  | PTick                                 (* ✓ *)
+  | PSig 'n                               (* フィールドをもたない c *)
+  | PLit 'n 'v                            (* c.リテラル：'v はリテラルの値 *)
+  | PSend 'n                              (* c!式：出力フィールドの値は送信値子が与える *)
+  | PRecv 'n                              (* c?識別子：入力フィールド *)
+  | PInst 'n "('n, 'v) event_pattern"     (* 辞書 d のインスタンスのイベントパターン：d は辞書の名前、2つ目は局所の図のイベントパターンである *)
+
+(* イベント（FDR の Event）：イベントパターンのフィールドとキーに値を与えたもの。 *)
 datatype ('n, 'v) event =
-    Tau "('n, 'v) event option"  (* tau：Some に元のイベント（original）をもつ *)
+    Tau "('n, 'v) event option"  (* tau：Some に元のイベントをもつ *)
   | Tick                         (* ✓ *)
-  | Sig 'n                       (* チャネルパラメータをもたない c *)
-  | Lit 'n 'v                    (* c.リテラル：'v はリテラルの値 *)
-  | Send 'n                      (* c!式：送る値は送信値子が与える *)
-  | Recv 'n                      (* c?識別子 *)
-  | Inst 'n "('n, 'v) event"     (* 辞書 d のインスタンスのイベント e：d は辞書の名前、e は局所の図のイベントである *)
+  | Sig 'n                       (* フィールドをもたない c *)
+  | Val 'n 'v                    (* c.v *)
+  | Inst 'v "('n, 'v) event"     (* キー k のインスタンスの、局所の図のイベント。
+                                    そのフィールドの値は、局所の図のイベントが値 v をもつとき組 (k, v)、もたないとき k である *)
 
-(* 値を束縛したイベント。 *)
-datatype ('n, 'v) bound_event =
-    BTau "('n, 'v) bound_event option"  (* tau：Some に元のイベントを束縛したものをもつ *)
-  | BTick                               (* ✓ *)
-  | BSig 'n                             (* チャネルパラメータをもたない c *)
-  | BVal 'n 'v                          (* c.v *)
-  | BInst 'v "('n, 'v) bound_event"     (* キー k のインスタンスの、局所の図のイベントを束縛したもの。
-                                           そのチャネルパラメータは、局所の図のイベントがチャネルパラメータ v をもつとき組 (k, v)、もたないとき k である *)
-
-(* 内部イベント：最も外側の構成子が BTau の束縛したイベントは、中身によらず内部イベントである。 *)
-fun internal :: "('n, 'v) bound_event \<Rightarrow> bool" where
-  "internal (BTau _) = True"
+(* 内部イベント：最も外側の構成子が Tau のイベントは、中身によらず内部イベントである。 *)
+fun internal :: "('n, 'v) event \<Rightarrow> bool" where
+  "internal (Tau _) = True"
 | "internal _ = False"
 
-(* イベントが c!式 をもつか：送信値子の値を束縛に使うのは、このイベントの辺だけである。 *)
-fun has_send :: "('n, 'v) event \<Rightarrow> bool" where
-  "has_send (Send c) = True"
-| "has_send (Tau (Some e)) = has_send e"
-| "has_send (Inst d e) = has_send e"
+(* イベントパターンが c!式 をもつか：送信値子の値を束縛に使うのは、このイベントパターンの辺だけである。 *)
+fun has_send :: "('n, 'v) event_pattern \<Rightarrow> bool" where
+  "has_send (PSend c) = True"
+| "has_send (PTau (Some e)) = has_send e"
+| "has_send (PInst d e) = has_send e"
 | "has_send _ = False"
 
 (* 有限モードの束縛：送信値の関数 send、キー列挙子 keys、入力子 inp、それまでに束縛したキーのリスト ks
-   （外側のインスタンスのキーが先）から、束縛したイベントのリストを返す。
+   （外側のインスタンスのキーが先）から、イベントパターンが表すイベントのリストを返す。
    c!式 は、send が ks から返す値に束縛する。
-   インスタンスのイベントは、キーを辞書のキー列挙子の値 k に束縛し、局所の図のイベントを ks @ [k] で束縛する。 *)
-fun bind_finite :: "('v list \<Rightarrow> 'v) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event list" where
-  "bind_finite send keys inp ks (Tau None) = [BTau None]"
-| "bind_finite send keys inp ks (Tau (Some e)) = map (\<lambda>b. BTau (Some b)) (bind_finite send keys inp ks e)"
-| "bind_finite send keys inp ks Tick = [BTick]"
-| "bind_finite send keys inp ks (Sig c) = [BSig c]"
-| "bind_finite send keys inp ks (Lit c x) = [BVal c x]"
-| "bind_finite send keys inp ks (Send c) = [BVal c (send ks)]"
-| "bind_finite send keys inp ks (Recv c) = map (BVal c) (inp c)"
-| "bind_finite send keys inp ks (Inst d e) = concat (map (\<lambda>k. map (BInst k) (bind_finite send keys inp (ks @ [k]) e)) (keys d))"
+   インスタンスのイベントパターンは、キーを辞書のキー列挙子の値 k に束縛し、局所の図のイベントパターンを ks @ [k] で束縛する。 *)
+fun bind_finite :: "('v list \<Rightarrow> 'v) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event_pattern \<Rightarrow> ('n, 'v) event list" where
+  "bind_finite send keys inp ks (PTau None) = [Tau None]"
+| "bind_finite send keys inp ks (PTau (Some e)) = map (\<lambda>b. Tau (Some b)) (bind_finite send keys inp ks e)"
+| "bind_finite send keys inp ks PTick = [Tick]"
+| "bind_finite send keys inp ks (PSig c) = [Sig c]"
+| "bind_finite send keys inp ks (PLit c x) = [Val c x]"
+| "bind_finite send keys inp ks (PSend c) = [Val c (send ks)]"
+| "bind_finite send keys inp ks (PRecv c) = map (Val c) (inp c)"
+| "bind_finite send keys inp ks (PInst d e) = concat (map (\<lambda>k. map (Inst k) (bind_finite send keys inp (ks @ [k]) e)) (keys d))"
 
-(* 無限モードの束縛：b がイベントの表す束縛したイベントのどれかであるとき真を返す。
+(* 無限モードの束縛：b がイベントパターンの表すイベントのどれかであるとき真を返す。
    受信の値とキーは、その型のすべての値である。 *)
-fun bind_infinite :: "('v list \<Rightarrow> 'v) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool" where
-  "bind_infinite send ks (Tau None) b \<longleftrightarrow> b = BTau None"
-| "bind_infinite send ks (Tau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = BTau (Some b') \<and> bind_infinite send ks e b')"
-| "bind_infinite send ks Tick b \<longleftrightarrow> b = BTick"
-| "bind_infinite send ks (Sig c) b \<longleftrightarrow> b = BSig c"
-| "bind_infinite send ks (Lit c x) b \<longleftrightarrow> b = BVal c x"
-| "bind_infinite send ks (Send c) b \<longleftrightarrow> b = BVal c (send ks)"
-| "bind_infinite send ks (Recv c) b \<longleftrightarrow> (\<exists>x. b = BVal c x)"
-| "bind_infinite send ks (Inst d e) b \<longleftrightarrow> (\<exists>k b'. b = BInst k b' \<and> bind_infinite send (ks @ [k]) e b')"
+fun bind_infinite :: "('v list \<Rightarrow> 'v) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event_pattern \<Rightarrow> ('n, 'v) event \<Rightarrow> bool" where
+  "bind_infinite send ks (PTau None) b \<longleftrightarrow> b = Tau None"
+| "bind_infinite send ks (PTau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = Tau (Some b') \<and> bind_infinite send ks e b')"
+| "bind_infinite send ks PTick b \<longleftrightarrow> b = Tick"
+| "bind_infinite send ks (PSig c) b \<longleftrightarrow> b = Sig c"
+| "bind_infinite send ks (PLit c x) b \<longleftrightarrow> b = Val c x"
+| "bind_infinite send ks (PSend c) b \<longleftrightarrow> b = Val c (send ks)"
+| "bind_infinite send ks (PRecv c) b \<longleftrightarrow> (\<exists>x. b = Val c x)"
+| "bind_infinite send ks (PInst d e) b \<longleftrightarrow> (\<exists>k b'. b = Inst k b' \<and> bind_infinite send (ks @ [k]) e b')"
 
 (* ガードの論理結合子の構文木。葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
 datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
@@ -86,13 +86,13 @@ fun evaluate :: "gtree \<Rightarrow> bool list \<Rightarrow> bool" where
 locale model_struct =
   fixes state_id   :: "'s \<Rightarrow> state_id"                                    (* 状態 ID 子 *)
     and edges      :: "(state_id \<times> 'e \<times> state_id option) list"           (* 辺列挙子 *)
-    and label      :: "'e \<Rightarrow> edge_name \<times> ('n, 'v) event"                (* ラベル子 *)
+    and label      :: "'e \<Rightarrow> edge_name \<times> ('n, 'v) event_pattern"                (* ラベル子 *)
     and guard_tree :: "'e \<Rightarrow> gtree"                                       (* ガード構造子 *)
     and reads      :: "'e \<Rightarrow> var_name list option"                        (* 辺のヒント *)
     and writes     :: "'e \<Rightarrow> var_name list option"                        (* 辺のヒント *)
   assumes edges_distinct: "distinct (map (\<lambda>(_, e, _). e) edges)"
     and names_distinct:   "distinct (map (\<lambda>(_, e, _). fst (label e)) edges)"
-    and end_is_tick:      "(p, e, q) \<in> set edges \<Longrightarrow> (q = None) = (snd (label e) = Tick)"
+    and end_is_tick:      "(p, e, q) \<in> set edges \<Longrightarrow> (q = None) = (snd (label e) = PTick)"
 
 (* 有限モードの構成要素。 *)
 locale model_finite = model_struct +
@@ -100,9 +100,9 @@ locale model_finite = model_struct +
     and send_finite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v list \<Rightarrow> 'v"                         (* 送信値子 *)
     and keys_finite       :: "'n \<Rightarrow> 'v list"                                  (* キー列挙子 *)
     and input_finite      :: "'n \<Rightarrow> 'v list"                                  (* 入力子 *)
-    and guard_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool"         (* ガード評価子 *)
-    and leaves_finite     :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool list"    (* ガード解析子 *)
-    and trans_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> 's list"      (* 遷移子 *)
+    and guard_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"         (* ガード評価子 *)
+    and leaves_finite     :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool list"    (* ガード解析子 *)
+    and trans_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> 's list"      (* 遷移子 *)
   assumes leaves_numbered:  "leaf_ids (guard_tree e) = [0..<length (leaves_finite e s b)]"
     and leaves_sound:     "guard_finite e s b = evaluate (guard_tree e) (leaves_finite e s b)"
     and trans_finite_lands:
@@ -112,8 +112,8 @@ locale model_finite = model_struct +
 locale model_infinite = model_struct +
   fixes init_infinite       :: "'s \<Rightarrow> bool"                                     (* 初期化子 *)
     and send_infinite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v list \<Rightarrow> 'v"                       (* 送信値子 *)
-    and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool"       (* ガード評価子 *)
-    and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
+    and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"       (* ガード評価子 *)
+    and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
   assumes trans_infinite_lands:
       "(p, e, Some q) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = q"
 
@@ -135,7 +135,7 @@ locale model =
    var は、状態と状態変数の名前から、その状態変数の値を返し、状態変数でない名前には None を返す。
    2つの状態は、状態 ID とすべての状態変数の値が等しいとき等しい（var_determines）。
    writes：遷移で writes にない状態変数の値は変わらない。
-   reads：reads の状態変数の値が等しい、同じ状態の2つの事前状態では、同じ束縛したイベントについて、
+   reads：reads の状態変数の値が等しい、同じ状態の2つの事前状態では、同じイベントについて、
    ガードの値、送る値、事後状態の書き換える状態変数（writes の宣言がなければすべての状態変数）の値の組の集合が等しい。 *)
 locale model_hints = model_finite +
   fixes var :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option"
@@ -150,14 +150,14 @@ locale model_hints = model_finite +
        (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
          ` set (trans_finite e s2 b)"
 
-(* 束縛したイベントのチャネルパラメータとキーに、値の置換 \<pi> を施す。 *)
-fun perm_bound :: "('v \<Rightarrow> 'v) \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> ('n, 'v) bound_event" where
-  "perm_bound \<pi> (BTau None) = BTau None"
-| "perm_bound \<pi> (BTau (Some b)) = BTau (Some (perm_bound \<pi> b))"
-| "perm_bound \<pi> BTick = BTick"
-| "perm_bound \<pi> (BSig c) = BSig c"
-| "perm_bound \<pi> (BVal c v) = BVal c (\<pi> v)"
-| "perm_bound \<pi> (BInst k b) = BInst (\<pi> k) (perm_bound \<pi> b)"
+(* イベントのフィールドの値とキーに、値の置換 \<pi> を施す。 *)
+fun perm_event :: "('v \<Rightarrow> 'v) \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) event" where
+  "perm_event \<pi> (Tau None) = Tau None"
+| "perm_event \<pi> (Tau (Some b)) = Tau (Some (perm_event \<pi> b))"
+| "perm_event \<pi> Tick = Tick"
+| "perm_event \<pi> (Sig c) = Sig c"
+| "perm_event \<pi> (Val c v) = Val c (\<pi> v)"
+| "perm_event \<pi> (Inst k b) = Inst (\<pi> k) (perm_event \<pi> b)"
 
 (* 値の上の関係 is_sym が許す置換：値の全単射であって、各値を is_sym が真を返す値に移すもの。 *)
 definition admissible :: "('v \<Rightarrow> 'v \<Rightarrow> bool) \<Rightarrow> ('v \<Rightarrow> 'v) \<Rightarrow> bool" where
@@ -177,9 +177,9 @@ locale model_symmetry = model_finite +
     and keys_perm: "admissible is_sym \<pi> \<Longrightarrow> k \<in> set (keys_finite d) \<longleftrightarrow> \<pi> k \<in> set (keys_finite d)"
     and send_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow> has_send (snd (label e)) \<Longrightarrow>
        send_finite e (perm \<pi> s) (map \<pi> ks) = \<pi> (send_finite e s ks)"
-    and guard_perm: "admissible is_sym \<pi> \<Longrightarrow> guard_finite e (perm \<pi> s) (perm_bound \<pi> b) = guard_finite e s b"
+    and guard_perm: "admissible is_sym \<pi> \<Longrightarrow> guard_finite e (perm \<pi> s) (perm_event \<pi> b) = guard_finite e s b"
     and trans_perm: "admissible is_sym \<pi> \<Longrightarrow>
-       s' \<in> set (trans_finite e s b) \<longleftrightarrow> perm \<pi> s' \<in> set (trans_finite e (perm \<pi> s) (perm_bound \<pi> b))"
+       s' \<in> set (trans_finite e s b) \<longleftrightarrow> perm \<pi> s' \<in> set (trans_finite e (perm \<pi> s) (perm_event \<pi> b))"
 
 (* 有限モードの束縛は無限モードの束縛に含まれる。 *)
 lemma bind_finite_bind_infinite: "b \<in> set (bind_finite send keys inp ks e) \<Longrightarrow> bind_infinite send ks e b"

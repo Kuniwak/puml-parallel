@@ -1,6 +1,6 @@
 """1. The transition function for animation and BMC (finite mode).
 
-step(m, s) gives every (edge, bound event, post-state) the model allows from s.
+step(m, s) gives every (edge, event, post-state) the model allows from s.
 The driver assembles it from the parts: state_id, edges and label,
 the built-in binding with the send values, the key lists and the inputs, guard and trans.
 ✓ is left out (it has no post-state); see terminates.

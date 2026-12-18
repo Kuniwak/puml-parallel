@@ -25,7 +25,7 @@ def after(m, trace):
 
 
 def stands_for(m, e, s, b):
-    """Whether the unbound event of e stands for the bound event b, a value given by hand included."""
+    """Whether the event pattern of e stands for the event b, a value given by hand included."""
     u = m.label(e)[1]
     if u == TICK or len(u) == 1:
         return b == u

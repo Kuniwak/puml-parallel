@@ -9,6 +9,14 @@ CSDF ツールの文書に出現する一般的でない用語の意味を定義
 puml-parallel が提供する CLI ツールの総称。
 
 
+
+## CSP の用語
+
+CSP の用語（イベント・トレース・拒否集合・安定失敗・発散・詳細化・隠蔽・外部選択・内部選択・一般化並行合成など）は、[FDR の手引き](https://cocotec.io/fdr/manual/)と Roscoe の *The Theory and Practice of Concurrency* に従う。
+CSDF の文書は、これらの用語を独自に定義しない。
+イベントは値をすべて与えたもの（`c`・`c.1`・`tau`・✓）だけを指し、辺のラベルに書く `c?x`・`c!y` を含む形はイベントパターンという（[`MODEL_ja.md`](MODEL_ja.md)）。
+
+
 ## IST
 
 Inner Syntax Tree のこと。[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md) を参照。
@@ -16,7 +24,7 @@ Inner Syntax Tree のこと。[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.m
 
 ## モデル
 
-CSDF で扱うイベント・ガード・事後条件の3つ組をラベルとするラベル付き状態遷移モデルのこと。[`MODEL_ja.md`](MODEL_ja.md) を参照。
+CSDF で扱うイベントパターン・ガード・事後条件の3つ組をラベルとするラベル付き状態遷移モデルのこと。[`MODEL_ja.md`](MODEL_ja.md) を参照。
 
 
 ## 内部表現のコマンド

@@ -1,7 +1,7 @@
 """Parallel composition as an operation on the internal representation.
 
 compose(m1, m2, sync, inputs) builds one flat model.
-A synchronised pair of edges becomes one edge, whose unbound event is the two
+A synchronised pair of edges becomes one edge, whose event pattern is the two
 patterns unified. Unification needs no state, since an event carries no state variable:
   c?x with c!v: c!v (no input is asked);
   c!v with c!w: c!v when v = w, else no edge;
@@ -16,11 +16,11 @@ patterns unified. Unification needs no state, since an event carries no state va
     sent value, and the step needs its own sent value, if any, to be that part.
 ✓ synchronises: the composition ends when both sides end.
 """
-from model import Model, TAU, TICK, And, Or, Not, Leaf, Hidden, Inst, BInst
+from model import Model, TAU, TICK, And, Or, Not, Leaf, Hidden, PInst, Inst
 
 
 def channel(u):
-    if isinstance(u, Inst):
+    if isinstance(u, PInst):
         return channel(u.event)
     if u in (TAU, TICK) or isinstance(u, Hidden):
         return None
@@ -29,7 +29,7 @@ def channel(u):
 
 def local(u):
     """The plain pattern inside the instance patterns u."""
-    return local(u.event) if isinstance(u, Inst) else u
+    return local(u.event) if isinstance(u, PInst) else u
 
 
 def sends(u) -> bool:
@@ -42,54 +42,54 @@ def literal(u) -> bool:
 
 
 def has_value(u) -> bool:
-    """Whether the bound events of the pattern u have a value (IR_Ops_Spec.thy's ev_value is Some)."""
-    return isinstance(u, Inst) or (u not in (TAU, TICK) and not isinstance(u, Hidden) and len(u) > 1)
+    """Whether the events of the pattern u have a value (IR_Ops_Spec.thy's ev_value is Some)."""
+    return isinstance(u, PInst) or (u not in (TAU, TICK) and not isinstance(u, Hidden) and len(u) > 1)
 
 
 def value(b):
-    """The value of the bound event b: an instance's key paired with its local event's value, if any."""
-    if isinstance(b, BInst):
+    """The value of the event b: an instance's key paired with its local event's value, if any."""
+    if isinstance(b, Inst):
         return (b.key, value(b.event)) if has_value_bound(b.event) else b.key
     return b[1]
 
 
 def has_value_bound(b) -> bool:
-    return isinstance(b, BInst) or (b not in (TAU, TICK) and not isinstance(b, Hidden) and len(b) > 1)
+    return isinstance(b, Inst) or (b not in (TAU, TICK) and not isinstance(b, Hidden) and len(b) > 1)
 
 
 def as_pattern(u, b):
-    """The bound event of the pattern u that the bound event b of the composition stands for."""
-    if isinstance(u, Inst) and not isinstance(b, BInst):
+    """The event of the pattern u that the event b of the composition stands for."""
+    if isinstance(u, PInst) and not isinstance(b, Inst):
         return unflat(u, b[1])
-    if not isinstance(u, Inst) and isinstance(b, BInst):
+    if not isinstance(u, PInst) and isinstance(b, Inst):
         return local_channel(b), value(b)
     return b
 
 
 def local_channel(b):
-    return local_channel(b.event) if isinstance(b, BInst) else b[0]
+    return local_channel(b.event) if isinstance(b, Inst) else b[0]
 
 
 def unflat(u, w):
     """The bound instance event of the pattern u whose value is w."""
-    if not isinstance(u, Inst):
+    if not isinstance(u, PInst):
         return (u[0], w) if has_value(u) else (u[0],)
     if has_value(u.event):
-        return BInst(w[0], unflat(u.event, w[1]))
-    return BInst(w, unflat(u.event, None))
+        return Inst(w[0], unflat(u.event, w[1]))
+    return Inst(w, unflat(u.event, None))
 
 
 def unify(p, q):
-    """The unbound event both patterns stand for and the side (1 or 2) whose send gives its value, or None."""
+    """The event pattern both patterns stand for and the side (1 or 2) whose send gives its value, or None."""
     if p == TICK and q == TICK:
         return TICK, None
     if channel(p) is None or channel(p) != channel(q):
         return None
-    if isinstance(p, Inst) and isinstance(q, Inst):
+    if isinstance(p, PInst) and isinstance(q, PInst):
         r = unify(p.event, q.event)
-        return None if r is None else (Inst(p.dict, r[0]), r[1])
-    if isinstance(p, Inst) or isinstance(q, Inst):
-        i, o, side = (p, q, 1) if isinstance(p, Inst) else (q, p, 2)
+        return None if r is None else (PInst(p.dict, r[0]), r[1])
+    if isinstance(p, PInst) or isinstance(q, PInst):
+        i, o, side = (p, q, 1) if isinstance(p, PInst) else (q, p, 2)
         if len(o) == 1:
             return None
         if o[1] == "?":
@@ -113,7 +113,7 @@ def unify(p, q):
 def pretty(u):
     if u in (TAU, TICK):
         return u
-    if isinstance(u, Inst):
+    if isinstance(u, PInst):
         return u.dict + "[" + pretty(u.event) + "]"
     if isinstance(u, Hidden):
         return "tau(" + pretty(u.event) + ")"
@@ -199,17 +199,17 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
                             senders[e] = sender
 
     def sides(e, s, b):
-        """The two sides of a synchronised edge: (model, edge, state, the bound event it sees)."""
+        """The two sides of a synchronised edge: (model, edge, state, the event it sees)."""
         _, e1, e2 = e
         return [(m1, e1, s[0], as_pattern(m1.label(e1)[1], b)), (m2, e2, s[1], as_pattern(m2.label(e2)[1], b))]
 
     def agree(e, s, b):
-        """Each side that sends a value sends the value of the bound event it sees."""
+        """Each side that sends a value sends the value of the event it sees."""
         def keys(x):
-            return (x.key,) + keys(x.event) if isinstance(x, BInst) else ()
+            return (x.key,) + keys(x.event) if isinstance(x, Inst) else ()
 
         def inner(x):
-            return inner(x.event) if isinstance(x, BInst) else x
+            return inner(x.event) if isinstance(x, Inst) else x
         ok = True
         for m, ei, si, bi in sides(e, s, b):
             u = local(m.label(ei)[1])

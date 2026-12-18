@@ -12,7 +12,7 @@ The receipts: a Promotion of the local diagram
 into the dictionary rs of the global state G, written as its finite mode gives it
 (INTERNAL_REPRESENTATION_ja.md#promotion): every edge is an instance event.
 """
-from model import Model, TAU, TICK, And, Leaf, Hidden, Inst
+from model import Model, TAU, TICK, And, Leaf, Hidden, PInst
 from compose import compose
 
 
@@ -102,7 +102,7 @@ shop = compose(coin_box, customer, {"coin", "vend"}, {})
 
 
 def _rc_instance(b):
-    """The key and the local bound event of an instance event, hidden or not."""
+    """The key and the local event of an instance event, hidden or not."""
     b = b.event if isinstance(b, Hidden) else b
     return b.key, b.event
 
@@ -134,9 +134,9 @@ def _rc_trans(e, s, b):
     return [_rc_with(rs, k, None)]
 
 
-_RC_LABELS = {"r_arrive": ("G --> G : arrive?v", Inst("rs", ("arrive", "?"))),
-              "r_accept": ("G --> G : accept!n", Inst("rs", ("accept", "!"))),
-              "r_done": ("G --> G : tau", Hidden(Inst("rs", TAU)))}
+_RC_LABELS = {"r_arrive": ("G --> G : arrive?v", PInst("rs", ("arrive", "?"))),
+              "r_accept": ("G --> G : accept!n", PInst("rs", ("accept", "!"))),
+              "r_done": ("G --> G : tau", Hidden(PInst("rs", TAU)))}
 
 receipts = Model(
     init=lambda: [("G", ())],

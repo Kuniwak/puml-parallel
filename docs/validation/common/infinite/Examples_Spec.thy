@@ -19,17 +19,17 @@ definition cb_edges :: "(state_id \<times> edge \<times> state_id option) list" 
   "cb_edges = [(''idle'', ECoin, Some ''idle''), (''idle'', EVend, Some ''done''),
                (''idle'', ERefund, Some ''idle''), (''done'', EEnd, None)]"
 
-fun cb_label :: "edge \<Rightarrow> edge_name \<times> (chan, nat) event" where
-  "cb_label ECoin = (''idle --> idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x'', Recv Coin)"
-| "cb_label EVend = (''idle --> done : vend ; n >= 2 ; n' = n - 2'', Sig Vend)"
-| "cb_label ERefund = (''idle --> idle : tau ; n == 3 ; n' = 0'', Tau None)"
-| "cb_label EEnd = (''done --> [*]'', Tick)"
+fun cb_label :: "edge \<Rightarrow> edge_name \<times> (chan, nat) event_pattern" where
+  "cb_label ECoin = (''idle --> idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x'', PRecv Coin)"
+| "cb_label EVend = (''idle --> done : vend ; n >= 2 ; n' = n - 2'', PSig Vend)"
+| "cb_label ERefund = (''idle --> idle : tau ; n == 3 ; n' = 0'', PTau None)"
+| "cb_label EEnd = (''done --> [*]'', PTick)"
 
 fun cb_input :: "chan \<Rightarrow> nat list" where "cb_input Coin = [1, 2]" | "cb_input Vend = []"
 
 (* The guard analyser: one value per leaf, the same number for every state and event. *)
-fun cb_leaves :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) bound_event \<Rightarrow> bool list" where
-  "cb_leaves ECoin (_, n) (BVal Coin x) = [0 < x, n + x \<le> 3]"
+fun cb_leaves :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> bool list" where
+  "cb_leaves ECoin (_, n) (Val Coin x) = [0 < x, n + x \<le> 3]"
 | "cb_leaves ECoin _ _ = [False, False]"
 | "cb_leaves EVend (_, n) _ = [2 \<le> n]"
 | "cb_leaves ERefund (_, n) _ = [n = 3]"
@@ -39,21 +39,21 @@ fun cb_tree :: "edge \<Rightarrow> gtree" where
   "cb_tree ECoin = And [Leaf 0, Leaf 1]" | "cb_tree EVend = Leaf 0"
 | "cb_tree ERefund = Leaf 0" | "cb_tree EEnd = And []"
 
-fun cb_guard :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) bound_event \<Rightarrow> bool" where
-  "cb_guard ECoin (_, n) (BVal Coin x) \<longleftrightarrow> 0 < x \<and> n + x \<le> 3"
+fun cb_guard :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> bool" where
+  "cb_guard ECoin (_, n) (Val Coin x) \<longleftrightarrow> 0 < x \<and> n + x \<le> 3"
 | "cb_guard ECoin _ _ \<longleftrightarrow> False"
 | "cb_guard EVend (_, n) _ \<longleftrightarrow> 2 \<le> n"
 | "cb_guard ERefund (_, n) _ \<longleftrightarrow> n = 3"
 | "cb_guard EEnd _ _ \<longleftrightarrow> True"
 
-fun cb_trans_finite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) bound_event \<Rightarrow> state list" where
-  "cb_trans_finite ECoin (_, n) (BVal Coin x) = [(Idle, n + x)]"
+fun cb_trans_finite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> state list" where
+  "cb_trans_finite ECoin (_, n) (Val Coin x) = [(Idle, n + x)]"
 | "cb_trans_finite EVend (_, n) _ = [(Done, n - 2)]"
 | "cb_trans_finite ERefund _ _ = [(Idle, 0)]"
 | "cb_trans_finite _ _ _ = []"
 
-fun cb_trans_infinite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) bound_event \<Rightarrow> state \<Rightarrow> bool" where
-  "cb_trans_infinite ECoin (_, n) (BVal Coin x) s' \<longleftrightarrow> s' = (Idle, n + x)"
+fun cb_trans_infinite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> state \<Rightarrow> bool" where
+  "cb_trans_infinite ECoin (_, n) (Val Coin x) s' \<longleftrightarrow> s' = (Idle, n + x)"
 | "cb_trans_infinite EVend (_, n) _ s' \<longleftrightarrow> s' = (Done, n - 2)"
 | "cb_trans_infinite ERefund _ _ s' \<longleftrightarrow> s' = (Idle, 0)"
 | "cb_trans_infinite _ _ _ _ \<longleftrightarrow> False"
@@ -92,7 +92,7 @@ qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def
          intro: cb_lands_finite cb_lands_infinite)
 
 (* A counterexample: an end edge labelled with a visible event breaks end_is_tick. *)
-lemma "\<not> model_struct cb_edges (\<lambda>e. if e = EEnd then (''done --> [*]'', Sig Vend :: (chan, nat) event) else cb_label e)"
+lemma "\<not> model_struct cb_edges (\<lambda>e. if e = EEnd then (''done --> [*]'', PSig Vend :: (chan, nat) event_pattern) else cb_label e)"
   by (auto simp: model_struct_def cb_edges_def)
 
 (* A counterexample: a post-state outside the edge's destination breaks trans_finite_lands. *)
@@ -110,7 +110,7 @@ lemma "leaf_ids (And [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_leaves ECoin s b
   by (simp add: cb_leaves_length upt_rec)
 
 (* A counterexample: a finite post-state the infinite predicate does not allow breaks trans_sound. *)
-lemma "\<not> cb_trans_infinite ECoin (Idle, 0) (BVal Coin 1) (Idle, 2)"
+lemma "\<not> cb_trans_infinite ECoin (Idle, 0) (Val Coin 1) (Idle, 2)"
   by simp
 
 
@@ -122,17 +122,17 @@ datatype cedge = KCoin | KVend | KEnd
 fun cu_state_id :: "cloc \<Rightarrow> state_id" where
   "cu_state_id C0 = ''c0''" | "cu_state_id C1 = ''c1''" | "cu_state_id C2 = ''c2''"
 
-fun cu_label :: "cedge \<Rightarrow> edge_name \<times> (chan, nat) event" where
-  "cu_label KCoin = (''c0 --> c1 : coin!three'', Send Coin)"
-| "cu_label KVend = (''c1 --> c2 : vend'', Sig Vend)"
-| "cu_label KEnd = (''c2 --> [*]'', Tick)"
+fun cu_label :: "cedge \<Rightarrow> edge_name \<times> (chan, nat) event_pattern" where
+  "cu_label KCoin = (''c0 --> c1 : coin!three'', PSend Coin)"
+| "cu_label KVend = (''c1 --> c2 : vend'', PSig Vend)"
+| "cu_label KEnd = (''c2 --> [*]'', PTick)"
 
 fun cu_send :: "cedge \<Rightarrow> cloc \<Rightarrow> nat list \<Rightarrow> nat" where "cu_send KCoin _ _ = 3" | "cu_send _ _ _ = 0"
 
-fun cu_trans_finite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) bound_event \<Rightarrow> cloc list" where
+fun cu_trans_finite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) event \<Rightarrow> cloc list" where
   "cu_trans_finite KCoin _ _ = [C1]" | "cu_trans_finite KVend _ _ = [C2]" | "cu_trans_finite KEnd _ _ = []"
 
-fun cu_trans_infinite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) bound_event \<Rightarrow> cloc \<Rightarrow> bool" where
+fun cu_trans_infinite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) event \<Rightarrow> cloc \<Rightarrow> bool" where
   "cu_trans_infinite KCoin _ _ s' \<longleftrightarrow> s' = C1"
 | "cu_trans_infinite KVend _ _ s' \<longleftrightarrow> s' = C2"
 | "cu_trans_infinite KEnd _ _ _ \<longleftrightarrow> False"
@@ -210,7 +210,7 @@ qed
 (* 反例：書き換える状態変数を writes から漏らすと writes_sound を破る（vend は n を書き換える）。 *)
 lemma "\<not> (\<forall>s s' b x. s' \<in> set (cb_trans_finite EVend s b) \<longrightarrow> x \<notin> set [] \<longrightarrow> cb_var s' x = cb_var s x)"
 proof -
-  have "(Done, 0) \<in> set (cb_trans_finite EVend (Idle, 2) (BSig Vend))" by simp
+  have "(Done, 0) \<in> set (cb_trans_finite EVend (Idle, 2) (Sig Vend))" by simp
   moreover have "cb_var (Done, 0) ''n'' \<noteq> cb_var (Idle, 2) ''n''" by simp
   ultimately show ?thesis by (metis empty_iff list.set(1))
 qed
@@ -219,7 +219,7 @@ qed
 lemma "\<not> (\<forall>s1 s2 b. cb_state_id s1 = cb_state_id s2 \<longrightarrow> (\<forall>x \<in> set []. cb_var s1 x = cb_var s2 x) \<longrightarrow>
          cb_guard EVend s1 b = cb_guard EVend s2 b)"
 proof -
-  have "cb_state_id (Idle, 2) = cb_state_id (Idle, 0)" "cb_guard EVend (Idle, 2) (BSig Vend) \<noteq> cb_guard EVend (Idle, 0) (BSig Vend)"
+  have "cb_state_id (Idle, 2) = cb_state_id (Idle, 0)" "cb_guard EVend (Idle, 2) (Sig Vend) \<noteq> cb_guard EVend (Idle, 0) (Sig Vend)"
     by simp_all
   then show ?thesis by (metis empty_iff list.set(1))
 qed
@@ -229,40 +229,40 @@ qed
 definition rs_keys :: "string \<Rightarrow> nat list" where "rs_keys d = (if d = ''rs'' then [1, 2] else [])"
 
 (* 局所の送信は、キー列挙子のキーごとに、入力子によらずそのインスタンスの送る値だけに束縛する。 *)
-lemma "bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Inst ''rs'' (Send ''accept'')) =
-         [BInst 1 (BVal ''accept'' 10), BInst 2 (BVal ''accept'' 20)]"
+lemma "bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PInst ''rs'' (PSend ''accept'')) =
+         [Inst 1 (Val ''accept'' 10), Inst 2 (Val ''accept'' 20)]"
   by (simp add: rs_keys_def)
 
 (* 反例：送信を (キー, 値) の受信として入力子で標本化すると、入力子にない値を束縛しない。
    入力子が空なら、局所の送信のどの値も束縛しない。 *)
-lemma "bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Recv ''accept'') = []"
+lemma "bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PRecv ''accept'') = []"
   by simp
 
 (* 反例：キー列挙子にないキーは、有限モードでは束縛せず、無限モードでは束縛する。 *)
-lemma "BInst 3 (BVal ''accept'' 30) \<notin> set (bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Inst ''rs'' (Send ''accept'')))"
-      "bind_infinite (\<lambda>ks. 10 * hd ks) [] (Inst ''rs'' (Send ''accept'')) (BInst (3 :: nat) (BVal ''accept'' 30))"
+lemma "Inst 3 (Val ''accept'' 30) \<notin> set (bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PInst ''rs'' (PSend ''accept'')))"
+      "bind_infinite (\<lambda>ks. 10 * hd ks) [] (PInst ''rs'' (PSend ''accept'')) (Inst (3 :: nat) (Val ''accept'' 30))"
   by (simp_all add: rs_keys_def)
 
 (* 入れ子のインスタンス：外側のキーから束縛し、局所の受信は入力子の値に、局所の送信は外側から順のキーのリストで決まる値に束縛する。 *)
-lemma "bind_finite (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) [] (Inst ''rs'' (Inst ''xs'' (Recv ''c''))) =
-         [BInst 1 (BInst 7 (BVal ''c'' 5)), BInst 2 (BInst 7 (BVal ''c'' 5))]"
-      "bind_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))) =
-         [BInst 1 (BInst 7 (BVal ''c'' 17)), BInst 2 (BInst 7 (BVal ''c'' 27))]"
+lemma "bind_finite (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) [] (PInst ''rs'' (PInst ''xs'' (PRecv ''c''))) =
+         [Inst 1 (Inst 7 (Val ''c'' 5)), Inst 2 (Inst 7 (Val ''c'' 5))]"
+      "bind_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))) =
+         [Inst 1 (Inst 7 (Val ''c'' 17)), Inst 2 (Inst 7 (Val ''c'' 27))]"
   by simp_all
 
 (* 反例：キーのリストを内側のキーから順に並べると、キー 1・7 のインスタンスは 71 を送る。
    bind_finite と bind_infinite は外側から順のキーのリスト [1, 7] を送信値子に渡すので、71 を束縛しない。 *)
-lemma "BInst 1 (BInst 7 (BVal ''c'' 71)) \<notin>
-         set (bind_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))))"
-      "\<not> bind_infinite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))) (BInst (1 :: nat) (BInst 7 (BVal ''c'' 71)))"
+lemma "Inst 1 (Inst 7 (Val ''c'' 71)) \<notin>
+         set (bind_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))))"
+      "\<not> bind_infinite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))) (Inst (1 :: nat) (Inst 7 (Val ''c'' 71)))"
   by simp_all
 
-(* インスタンスの tau（Tau の中のインスタンスのイベント）は内部イベントである。 *)
-lemma "map internal (bind_finite (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (Tau (Some (Inst ''rs'' (Tau None))))) = [True, True]"
+(* インスタンスの tau（PTau の中のインスタンスのイベントパターン）は内部イベントである。 *)
+lemma "map internal (bind_finite (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (PTau (Some (PInst ''rs'' (PTau None))))) = [True, True]"
   by (simp add: rs_keys_def)
 
 (* 反例：Tau で包まないインスタンスのイベントは、局所のイベントが tau でも内部イベントでない。 *)
-lemma "\<not> internal (BInst (1 :: nat) (BTau None :: (string, nat) bound_event))"
+lemma "\<not> internal (Inst (1 :: nat) (Tau None :: (string, nat) event))"
   by simp
 
 (* 対称判定子：ロックは保持者 0 と 1 を区別しないので、0 と 1 を同じ類にする対称判定子について model_symmetry を満たす。
@@ -273,14 +273,14 @@ datatype ledge = LTake | LRel
 
 fun lk_state_id :: "lloc \<Rightarrow> state_id" where "lk_state_id Free = ''free''" | "lk_state_id (Held _) = ''held''"
 
-fun lk_label :: "ledge \<Rightarrow> edge_name \<times> (lchan, nat) event" where
-  "lk_label LTake = (''free --> held : take?x ; ; h' = x'', Recv Take)"
-| "lk_label LRel = (''held --> free : rel'', Sig Rel)"
+fun lk_label :: "ledge \<Rightarrow> edge_name \<times> (lchan, nat) event_pattern" where
+  "lk_label LTake = (''free --> held : take?x ; ; h' = x'', PRecv Take)"
+| "lk_label LRel = (''held --> free : rel'', PSig Rel)"
 
 fun lk_input :: "lchan \<Rightarrow> nat list" where "lk_input Take = [0, 1]" | "lk_input Rel = []"
 
-fun lk_trans :: "ledge \<Rightarrow> lloc \<Rightarrow> (lchan, nat) bound_event \<Rightarrow> lloc list" where
-  "lk_trans LTake Free (BVal Take v) = [Held v]"
+fun lk_trans :: "ledge \<Rightarrow> lloc \<Rightarrow> (lchan, nat) event \<Rightarrow> lloc list" where
+  "lk_trans LTake Free (Val Take v) = [Held v]"
 | "lk_trans LRel (Held _) _ = [Free]"
 | "lk_trans _ _ _ = []"
 
@@ -293,11 +293,11 @@ lemma lk_admissible_input: "admissible lk_sym \<pi> \<Longrightarrow> v < 2 \<lo
   unfolding admissible_def lk_sym_def by (metis not_less)
 
 lemma lk_trans_iff: "s' \<in> set (lk_trans e s b) \<longleftrightarrow>
-    (e = LTake \<and> s = Free \<and> (\<exists>v. b = BVal Take v \<and> s' = Held v)) \<or> (e = LRel \<and> (\<exists>w. s = Held w) \<and> s' = Free)"
+    (e = LTake \<and> s = Free \<and> (\<exists>v. b = Val Take v \<and> s' = Held v)) \<or> (e = LRel \<and> (\<exists>w. s = Held w) \<and> s' = Free)"
   by (cases "(e, s, b)" rule: lk_trans.cases) auto
 
-lemma perm_bound_val: "perm_bound \<pi> b = BVal c w \<longleftrightarrow> (\<exists>v. b = BVal c v \<and> w = \<pi> v)"
-  by (cases "(\<pi>, b)" rule: perm_bound.cases) auto
+lemma perm_event_val: "perm_event \<pi> b = Val c w \<longleftrightarrow> (\<exists>v. b = Val c v \<and> w = \<pi> v)"
+  by (cases "(\<pi>, b)" rule: perm_event.cases) auto
 
 lemma lk_perm_free: "lk_perm \<pi> s = Free \<longleftrightarrow> s = Free" by (cases s) auto
 lemma lk_perm_held: "lk_perm \<pi> s = Held w \<longleftrightarrow> (\<exists>v. s = Held v \<and> w = \<pi> v)" by (cases s) auto
@@ -323,8 +323,8 @@ next
 next
   fix \<pi> s' e s b assume "admissible lk_sym \<pi>"
   then have "inj \<pi>" by (simp add: admissible_def bij_is_inj)
-  then show "s' \<in> set (lk_trans e s b) \<longleftrightarrow> lk_perm \<pi> s' \<in> set (lk_trans e (lk_perm \<pi> s) (perm_bound \<pi> b))"
-    by (auto simp: lk_trans_iff perm_bound_val lk_perm_free lk_perm_held inj_eq)
+  then show "s' \<in> set (lk_trans e s b) \<longleftrightarrow> lk_perm \<pi> s' \<in> set (lk_trans e (lk_perm \<pi> s) (perm_event \<pi> b))"
+    by (auto simp: lk_trans_iff perm_event_val lk_perm_free lk_perm_held inj_eq)
 next
   fix p e q s' s b assume "(p, e, Some q) \<in> set [(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]"
     "lk_state_id s = p" "s' \<in> set (lk_trans e s b)"
@@ -393,8 +393,8 @@ proof -
 qed
 
 (* 反例：コインボックスは n を区別するので、0 と 1 を入れ替える置換について trans_perm を破る。 *)
-lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (BVal Coin 1)) \<and>
-       (Idle, 0) \<notin> set (cb_trans_finite ECoin (Idle, 1) (perm_bound (\<lambda>n::nat. if n = 0 then 1 else if n = 1 then 0 else n) (BVal Coin 1)))"
+lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (Val Coin 1)) \<and>
+       (Idle, 0) \<notin> set (cb_trans_finite ECoin (Idle, 1) (perm_event (\<lambda>n::nat. if n = 0 then 1 else if n = 1 then 0 else n) (Val Coin 1)))"
   by simp
 
 end

@@ -12,7 +12,7 @@ import re
 from dataclasses import fields
 
 from ir import C, binders, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
-from model import Model, TAU, TICK, Hidden, Inst, Leaf
+from model import Model, TAU, TICK, Hidden, PInst, Leaf
 
 
 # The builtins.
@@ -525,7 +525,7 @@ def isabelle_term(x):
 # Reading an IR whose expressions are Python as a finite-mode model.
 
 def unbound(e, value):
-    """The unbound event of model.py for the IR event e; value evaluates a literal."""
+    """The event pattern of model.py for the IR event pattern e; value evaluates a literal."""
     t = e.tag
     if t == "EvName":
         return (e[1],)
@@ -539,11 +539,11 @@ def unbound(e, value):
         return (e[1], "?")
     if t == "Send":
         return (e[1], "!")
-    return Inst(e[1], unbound(e[3], value))
+    return PInst(e[1], unbound(e[3], value))
 
 
 def binding(e, b):
-    """The channel parameters the IR event e binds in the bound event b."""
+    """The channel parameters the IR event pattern e binds in the event b."""
     if e.tag == "Tau" and e[1].tag == "Some":
         return binding(e[1][1], b.event)
     if e.tag == "Inst":
@@ -554,7 +554,7 @@ def binding(e, b):
 
 
 def send_expr(e, ks):
-    """The expression the IR event e sends, and the channel parameters the keys ks (outer first) bind."""
+    """The expression the IR event pattern e sends, and the channel parameters the keys ks (outer first) bind."""
     if e.tag == "Tau":
         return send_expr(e[1][1], ks)
     if e.tag == "Inst":
@@ -604,7 +604,7 @@ def interpret(m, inputs, keys):
 
 
 def lts(m):
-    """The initial states and the transitions (s, bound event, s' or None for tick) reachable in m."""
+    """The initial states and the transitions (s, event, s' or None for tick) reachable in m."""
     from model import bind_finite
     init = set(m.init())
     seen, todo, steps = set(init), list(init), set()
