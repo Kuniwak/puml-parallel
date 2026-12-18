@@ -150,7 +150,7 @@ def map_ident(f, e):
         return C("Opaque", [map_ident_part(f, p) for p in e[1]])
     if t in ("Conj", "Conjoin"):
         return C(t, [map_ident(f, g) for g in e[1]])
-    if t in ("ChanParam", "PreVar", "PostVar"):
+    if t in ("RecvVar", "PreVar", "PostVar"):
         return f(e)
     if t == "Member":
         return C("Member", map_ident(f, e[1]), e[2])
@@ -191,13 +191,13 @@ def rename(x, e):
     return map_ident(lambda i: C(i.tag, i[1] + x), e)
 
 
-def rename_params(x, e):
-    return map_ident(lambda i: C(i.tag, i[1] + x) if i.tag == "ChanParam" else i, e)
+def rename_recv_vars(x, e):
+    return map_ident(lambda i: C(i.tag, i[1] + x) if i.tag == "RecvVar" else i, e)
 
 
 def substs(sigma, e):
     def f(i):
-        if i.tag == "ChanParam":
+        if i.tag == "RecvVar":
             t = map_of(sigma, i[1])
             return i if t is None else t
         return i
@@ -216,8 +216,8 @@ def rename_pattern(x, e):
     return map_pattern(lambda v: rename(x, v), lambda n: n + x, e)
 
 
-def rename_params_pattern(x, e):
-    return map_pattern(lambda v: rename_params(x, v), lambda n: n + x, e)
+def rename_recv_vars_pattern(x, e):
+    return map_pattern(lambda v: rename_recv_vars(x, v), lambda n: n + x, e)
 
 
 def binders(e):
@@ -267,10 +267,10 @@ def pattern_value(e):
     if e.tag in ("Chan", "Send"):
         return e[2]
     if e.tag == "Recv":
-        return C("ChanParam", e[2])
+        return C("RecvVar", e[2])
     if e.tag == "Inst":
         v = pattern_value(e[3])
-        k = C("ChanParam", e[2])
+        k = C("RecvVar", e[2])
         return k if v is None else C("Tuple", k, v)
     return None
 
@@ -290,7 +290,7 @@ def match_value(e, w):
 
 def unify(a, b):
     ta, tb = a.tag, b.tag
-    cp = lambda x: C("ChanParam", x)
+    cp = lambda x: C("RecvVar", x)
     if ta == "EvName" and tb == "EvName":
         return (a, [], [], []) if a[1] == b[1] else None
     if ta in ("Chan", "Send", "Recv") and tb in ("Chan", "Send", "Recv"):
@@ -515,13 +515,13 @@ def remove_inst(d, k):
 
 def lift_pattern(d, k, e):
     if e.tag == "Tau":
-        return C("Tau", C("Some", C("Inst", d, k, localize_pattern(d, C("ChanParam", k), e))))
-    return C("Inst", d, k, localize_pattern(d, C("ChanParam", k), e))
+        return C("Tau", C("Some", C("Inst", d, k, localize_pattern(d, C("RecvVar", k), e))))
+    return C("Inst", d, k, localize_pattern(d, C("RecvVar", k), e))
 
 
 def constrain_guard(loc, kappa, f, g, e):
     if f.tag == "CRecv" and e.tag == "Recv":
-        return substs([(f[2], C("ChanParam", e[2]))] + kappa, g) if f[1] == e[1] else None
+        return substs([(f[2], C("RecvVar", e[2]))] + kappa, g) if f[1] == e[1] else None
     if f.tag == "CSend" and e.tag == "Send":
         return substs([(f[2], loc(e[2]))] + kappa, g) if f[1] == e[1] else None
     if f.tag == "CLit":
@@ -538,7 +538,7 @@ def constrain_guard(loc, kappa, f, g, e):
 
 def lift_one(j, p, cons, n, ev, g, pre, post, keeps):
     d, k = p.p_dict, p.p_id_param
-    key = C("ChanParam", k)
+    key = C("RecvVar", k)
     loc = lambda v: localize(d, key, v)
     cs = [c for a, f, c0 in cons for c in [constrain_guard(loc, [(a, key)], f, c0, ev)] if c is not None]
     return GenEdge(localize_pattern(d, key, ev), k, d,
@@ -584,10 +584,10 @@ def unify_all(es):
 def combine(s, gs):
     c, args = s
     xs = ["_" + digits(i) for i in range(1, len(gs) + 1)]
-    keys = [(g.g_key + x, C("ChanParam", q)) for g, (d, q), x in zip(gs, args, xs)]
+    keys = [(g.g_key + x, C("RecvVar", q)) for g, (d, q), x in zip(gs, args, xs)]
     es = [g.g_edge for g in gs]
-    gps = [(rename_params(x, e.e_guard), rename_params(x, e.e_post)) for e, x in zip(es, xs)]
-    r = unify_all([substs_pattern([kappa], rename_params_pattern(x, g.g_local)) for g, kappa, x in zip(gs, keys, xs)])
+    gps = [(rename_recv_vars(x, e.e_guard), rename_recv_vars(x, e.e_post)) for e, x in zip(es, xs)]
+    r = unify_all([substs_pattern([kappa], rename_recv_vars_pattern(x, g.g_local)) for g, kappa, x in zip(gs, keys, xs)])
     if r is None:
         return None
     u, extra, sigmas = r

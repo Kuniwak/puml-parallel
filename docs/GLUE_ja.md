@@ -45,7 +45,7 @@ emit がキーの型を検査しないのは、言語の型の名前が言語の
 ## 識別子の綴り
 
 言語グルーは、IST の識別子（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md) の `Ident`）を表現に書く文字列を、識別子の種類と `name` から決める関数として定め、言語グルーの文書に書く。
-この文字列を、識別子の綴りという（例：Isabelle の glue の綴りは、名前が `n` のチャネルパラメータと事前の状態変数では `n` であり、事後の状態変数では `n'` である）。
+この文字列を、識別子の綴りという（例：Isabelle の glue の綴りは、名前が `n` の受信変数と事前の状態変数では `n` であり、事後の状態変数では `n'` である）。
 綴りは識別子の種類と `name` だけから決まるので、parse が読んだ識別子と、ツールが名前を変えたか生成した識別子は、同じ規則で書かれる。
 parse は綴りのとおりに書かれた識別子だけを `Ident` に読み、render はどの `Ident` も綴りで書く。
 したがって、parse した文字列を render すると、元の文字列になる。
@@ -222,7 +222,7 @@ type EmitResponse = {
 9. ガード評価子とガード解析子は、`guard` の文字列の値と、その葉の値を返す。
 10. 遷移子が返す事後状態は、状態 ID が辺の `dst` であり、`post` の文字列の値が許す状態である。
 11. モデルは、内部表現の `version`、`model` の[指紋](INTERNAL_REPRESENTATION_ja.md#等しさと指紋)、および `lang_index` を埋め込んでもつ。
-12. `model` の状態変数かチャネルパラメータの型に現れる `DICT` の `key` の型か、インスタンスのイベントパターンのキーの型（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の関数 `model_keys`）が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
+12. `model` の状態変数かフィールドの型に現れる `DICT` の `key` の型か、インスタンスのイベントパターンのキーの型（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の関数 `model_keys`）が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
 13. DEFS が対称判定子をもつとき、モデルは、状態とイベントに置換を施す置換子（[`DEFS_ja.md`](DEFS_ja.md#対称判定子)）をもつ。
 
 モデルの条件6と条件10の「許す」は、有限モードでは事後条件の値のリストが与える状態であり、無限モードでは事後条件の述語が真を返す状態である（[`MODEL_ja.md`](MODEL_ja.md#意味論)）。
@@ -235,7 +235,7 @@ type EmitResponse = {
 
 parse は各言語の表現から IST へ変換する。
 parse は、表現に書かれた[識別子の綴り](#識別子の綴り)を、その種類と名前の `Ident` に読む（例：Isabelle の `n'` は、`name` が `n` の `POST_STATE_VAR` になる）。
-parse は、構文解析する文字列ごとに、その文字列が指しうるチャネルパラメータ・事前の状態変数・事後の状態変数の名前を受け取る。
+parse は、構文解析する文字列ごとに、その文字列が指しうる受信変数・事前の状態変数・事後の状態変数の名前を受け取る。
 文字列だけからは、識別子がそれらのどれを指すか、またはどれも指さないかが決まらないからである。
 
 #### 入力
@@ -250,7 +250,7 @@ type ParseRequest = {
 
 type ParseText = {
   "text": string; // 構文解析する文字列（ガード・事後条件・イベントパターンのフィールドの値など）。内部表現に書かれたまま。
-  "channel_params": string[]; // text が指しうるチャネルパラメータの名前
+  "recv_vars": string[]; // text が指しうる受信変数の名前
   "pre_state_vars": StateVarName[]; // text が指しうる事前の状態変数の名前
   "post_state_vars": StateVarName[]; // text が指しうる事後の状態変数の名前
 };
@@ -262,9 +262,9 @@ type ParseText = {
 parse が受け付ける文字列は各言語の構文解析器によって決まるので、この文書はそれを述語 `valid lang s`（表現 `lang` で文字列 `s` が構文として正しいとき真）として扱い、中身を定めない。
 parse は、`texts` の各要素の `text` の文字列 `s` について、`valid lang s` が真のとき `{"ok": true; "ist": ...}` を返し、偽のとき `{"ok": false; ...}` を返す。
 
-`{"ok": true; "ist": ...}` の `ist` の `Ident` は、`text` の中で、要素の `channel_params`・`pre_state_vars`・`post_state_vars` の名前を指す出現のちょうど全体である。
-`channel_params` の名前を指す出現は `CHANNEL_PARAM` の、`pre_state_vars` の名前を指す出現は `PRE_STATE_VAR` の、`post_state_vars` の名前を指す出現は `POST_STATE_VAR` の `Ident` になる（例：`pre_state_vars` と `post_state_vars` が `n` をもつとき、Isabelle の `n' = n + 1` では、`n'` が事後の状態変数 `n` を指し、`n` が事前の状態変数 `n` を指す）。
-同じ名前が `channel_params` と `pre_state_vars` の両方にあるとき、その名前を指す出現は `CHANNEL_PARAM` になる。
+`{"ok": true; "ist": ...}` の `ist` の `Ident` は、`text` の中で、要素の `recv_vars`・`pre_state_vars`・`post_state_vars` の名前を指す出現のちょうど全体である。
+`recv_vars` の名前を指す出現は `RECV_VAR` の、`pre_state_vars` の名前を指す出現は `PRE_STATE_VAR` の、`post_state_vars` の名前を指す出現は `POST_STATE_VAR` の `Ident` になる（例：`pre_state_vars` と `post_state_vars` が `n` をもつとき、Isabelle の `n' = n + 1` では、`n'` が事後の状態変数 `n` を指し、`n` が事前の状態変数 `n` を指す）。
+同じ名前が `recv_vars` と `pre_state_vars` の両方にあるとき、その名前を指す出現は `RECV_VAR` になる。
 出現が名前を指すか否かは各言語の構文で決まるので、この文書はそれを `valid lang s` と同じく述語として扱い、中身を定めない（例：文字列リテラルの中の名前はどの名前も指さない）。
 名前を指さない出現は、`Ident` にならず、`OPAQUE_TEXT` の部品の文字列の一部になる。
 空の文字列は、どの言語でも構文として正しい。

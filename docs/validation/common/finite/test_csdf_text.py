@@ -76,7 +76,7 @@ def twofold(m, lang):
         for s in b["states"].values():
             s["vars"] = [{"name": v["name"], "type": twice(v["type"])} for v in s["vars"]]
         for c in b["channels"].values():
-            c["param_type"] = twice(c["param_type"])
+            c["field_type"] = twice(c["field_type"])
         for e in edges_of(b):
             for k in ("guard", "post"):
                 if k in e:

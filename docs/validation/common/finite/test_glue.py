@@ -22,7 +22,7 @@ def read(tag, name):
 
 
 def cp(x):
-    return read("ChanParam", x)
+    return read("RecvVar", x)
 
 
 def pre(x):
@@ -96,7 +96,7 @@ class ScopeTest(unittest.TestCase):
     def test_counterexample_a_name_in_a_post_position_not_in_the_post_state_variables_stays_text(self):
         self.assertEqual(parse("n' = n", pre=["n"]), C("Opaque", [C("Text", "n' = "), pre("n")]))
 
-    def test_parse_reads_a_name_both_a_channel_parameter_and_a_pre_state_variable_as_the_channel_parameter(self):
+    def test_parse_reads_a_name_both_a_receive_variable_and_a_pre_state_variable_as_the_receive_variable(self):
         self.assertEqual(parse("n < 3", pre=["n"], prm=["n"]), C("Opaque", [cp("n"), C("Text", " < 3")]))
 
     def test_parse_leaves_a_name_in_a_string_literal_as_text(self):
@@ -191,7 +191,7 @@ class BuiltinNameTest(unittest.TestCase):
         self.assertLessEqual(set(glue.BUILTINS) - {"fdict", "others_eq"}, set(first_column("BUILTIN_ja.md")))
 
     def test_the_python_glue_renders_the_application_of_a_builtin_function_by_its_name(self):
-        rendered = [render_python(C("AtLocal", C("PreVar", "rs"), C("ChanParam", "k"), "busy")), render_python(C("Conjoin", [text("True")])),
+        rendered = [render_python(C("AtLocal", C("PreVar", "rs"), C("RecvVar", "k"), "busy")), render_python(C("Conjoin", [text("True")])),
                     render_python(C("RenameVars", text("True"), [("n", "n_1")]))]
         names = set(first_column("BUILTIN_ja.md"))
         for r in rendered:

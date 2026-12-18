@@ -4,7 +4,7 @@ theory IR_Ops_Examples imports IR_Ops_Spec begin
 
 abbreviation T :: "string \<Rightarrow> part" where "T s \<equiv> Text s"
 (* The identifiers, whether the isabelle glue's parse reads them or an operation renames or generates them. *)
-abbreviation cp :: "string \<Rightarrow> ist" where "cp v \<equiv> ChanParam v"
+abbreviation cp :: "string \<Rightarrow> ist" where "cp v \<equiv> RecvVar v"
 abbreviation pre :: "string \<Rightarrow> part" where "pre v \<equiv> Sub (PreVar v)"
 abbreviation post :: "string \<Rightarrow> part" where "post v \<equiv> Sub (PostVar v)"
 abbreviation prm :: "string \<Rightarrow> part" where "prm v \<equiv> Sub (cp v)"
@@ -484,12 +484,12 @@ lemma "promote (rc_with [] [(CEvent ''arrive'', Opaque [T ''cond''])]) = Err ''a
 
 section \<open>Renaming\<close>
 
-(* rename suffixes the name of every identifier and rename_params that of every channel parameter, whatever the kind;
+(* rename suffixes the name of every identifier and rename_recv_vars that of every receive variable, whatever the kind;
    render spells each identifier from its name and its kind, so that n_1 is a post-state variable spelled n_1'.
    keep generates the identifiers of one name, a post-state and a pre-state variable. *)
 lemma "rename ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
          Opaque [post ''n_1'', T '' = '', pre ''n_1'', T '' + '', prm ''x_1'']"
-      "rename_params ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
+      "rename_recv_vars ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
          Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x_1'']"
       "keep ''n'' = Keep ''n'' (PostVar ''n'') (PreVar ''n'')"
   by eval+

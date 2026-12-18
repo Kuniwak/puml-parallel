@@ -51,7 +51,7 @@ def other_reprs(m):
     for s in m["states"].values():
         yield from (n for v in s["vars"] for n in type_names(v["type"]))
     for c in m["channels"].values():
-        yield from type_names(c["param_type"])
+        yield from type_names(c["field_type"])
     for p in m["promotes"].values():
         yield p["id_param"]
         yield from (n for k in ("id_type", "item_type") for n in type_names(p[k]))

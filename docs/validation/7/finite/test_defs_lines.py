@@ -39,7 +39,7 @@ def listed(text, t):
         out = set()
         for phrase in re.split("[、。]", part):
             types = (var_types if "状態変数の型" in phrase or "状態変数と" in phrase else []) + \
-                    (chan_types if "チャネルパラメータ" in phrase else [])
+                    (chan_types if "フィールド" in phrase else [])
             if re.search("(?<!de)serialize", phrase):
                 out |= {"to_json_" + ty for ty in types}
             if "deserialize" in phrase:
@@ -121,13 +121,13 @@ class DefsLineTest(unittest.TestCase):
                 self.assertEqual(run(only(required)), run(only(required | optional)))
 
     def test_counterexample_a_line_without_a_name_the_prototype_needs_fails_the_check(self):
-        required, optional = listed("チャネルパラメータの型の serialize。", COIN_BOX)
+        required, optional = listed("フィールドの型の serialize。", COIN_BOX)
         d = only(required)
         with self.assertRaises(Missing):
             drivers.refusals(COIN_BOX, d, [[COIN2]], ALPHABET)
 
     def test_counterexample_a_line_with_a_name_the_prototype_does_not_need_fails_the_check(self):
-        required, _ = listed("チャネルパラメータの型の serialize と deserialize。", COIN_BOX)
+        required, _ = listed("フィールドの型の serialize と deserialize。", COIN_BOX)
         d = only(required)
         drivers.tracesamp(COIN_BOX, d, 2)
         self.assertNotEqual(d.used, required)

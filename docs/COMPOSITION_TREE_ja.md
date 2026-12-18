@@ -24,7 +24,7 @@
 ```typescript
 type Proc = Refer | Hide | GeneralisedParallel;
 
-type EventSetElem = EventID | ChannelID; // チャネルパラメータをもたないイベント e、またはチャネル c のすべてのイベント {|c|}
+type EventSetElem = EventID | ChannelID; // フィールドをもたないイベント e、またはチャネル c のすべてのイベント {|c|}
 
 type Refer = {
   "op": "REFER";

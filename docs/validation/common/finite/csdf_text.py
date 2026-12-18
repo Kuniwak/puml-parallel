@@ -99,7 +99,7 @@ def unreadable_names(t):
 
 def types(b):
     """The IR types of the diagram b: of its channels, its state variables and its promotes."""
-    return ([c["param_type"] for c in b["channels"].values()] + [v["type"] for s in b["states"].values() for v in s["vars"]]
+    return ([c["field_type"] for c in b["channels"].values()] + [v["type"] for s in b["states"].values() for v in s["vars"]]
             + [p[f] for p in b["promotes"].values() for f in TYPED])
 
 
@@ -136,7 +136,7 @@ def nested(parent, promote):
 def undefined(b, n, pending):
     """Why a declaration of the diagram b lacks the definition of one of the n representations, or None (condition 2 of
     the semantic analysis of SYNTAX_ja.md); pending holds the definitions of the edges not yet complete."""
-    defined = ([c["param_type"]["name"] for c in b["channels"].values()] +
+    defined = ([c["field_type"]["name"] for c in b["channels"].values()] +
                [v["type"] for s in b["states"].values() for v in s["vars"]] +
                [p[f] for p in b["promotes"].values() for f in PARAMS] +
                [a["id_param"] for y in b["syncs"] for a in y["args"]] +
@@ -305,7 +305,7 @@ class Writer:
         if b["channels"]:
             out.append(pad + "note as " + note_name("channels", scope))
             out.extend(x for c, ch in b["channels"].items()
-                       for x in self.each(lambda k, t: pad + "channel " + t + c + " : " + type_text(ch["param_type"], k)))
+                       for x in self.each(lambda k, t: pad + "channel " + t + c + " : " + type_text(ch["field_type"], k)))
             out.append(pad + "end note")
         if "start_edge" in b:
             s = b["start_edge"]
@@ -396,7 +396,7 @@ def read(text):
 def typed(b):
     """The diagram b read, with each type of its declarations, read as its texts, turned into its IR type."""
     for c in b["channels"].values():
-        c["param_type"] = read_type(c["param_type"]["name"])
+        c["field_type"] = read_type(c["field_type"]["name"])
     for v in (v for s in b["states"].values() for v in s["vars"]):
         v["type"] = read_type(v["type"])
     for p in b["promotes"].values():
@@ -468,9 +468,9 @@ class Reader:
                 target = g.group(1) if g else None
             elif line.startswith("channel "):
                 g = fullmatch(r"channel " + tag + r"(\w+) : (.*)", line)
-                ch = b["channels"].setdefault(g.group(2), {"name": g.group(2), "param_type": {"type": "NAME", "name": []}})
-                self.defines(g, ch["param_type"]["name"])
-                ch["param_type"]["name"].append(g.group(3))
+                ch = b["channels"].setdefault(g.group(2), {"name": g.group(2), "field_type": {"type": "NAME", "name": []}})
+                self.defines(g, ch["field_type"]["name"])
+                ch["field_type"]["name"].append(g.group(3))
             elif line.startswith("sync "):
                 g = fullmatch(r"sync " + tag + r"(\w+) : (.*)", line)
                 args = [re.fullmatch(r"(\w+)\((\w+)\)", a).groups() for a in g.group(3).split(", ")]

@@ -98,7 +98,7 @@
   "channels": {
     "coin": {
       "name": "coin",
-      "param_type": {
+      "field_type": {
         "type": "NAME",
         "name": [
           "nat"

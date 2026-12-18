@@ -11,7 +11,7 @@ type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd |
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
 type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
 type Conjunction = {"type": "CONJUNCTION"; "operands": IST[]};
-type Ident = {"type": "CHANNEL_PARAM"; "name": string} |
+type Ident = {"type": "RECV_VAR"; "name": string} |
              {"type": "PRE_STATE_VAR"; "name": string} |
              {"type": "POST_STATE_VAR"; "name": string};
 // name は表現に依存しない識別子の名前である。表現に書く綴りは、言語グルーが type と name から決める（GLUE_ja.md#識別子の綴り）
@@ -36,7 +36,7 @@ type Remove = {"type": "REMOVE"; "var_name": string; "post": IST; "pre": IST; "k
 |:---------------:|:--------------:|:-----:|:------:|:----------------------------------------------------------------:|
 | `opaque`        | `Opaque`       | v     | v      | 不透明述語。ツールは識別子以外の中身を読まない。                 |
 | `conjunction`   | `Conjunction`  | v     | v      | 連言。                                                           |
-| `ident`         | `Ident`        | v     | v      | 識別子。チャネルパラメータまたは事前・事後の状態変数のいずれか。 |
+| `ident`         | `Ident`        | v     | v      | 識別子。受信変数または事前・事後の状態変数のいずれか。 |
 | `member_access` | `MemberAccess` |       | v      | メンバーアクセス。                                               |
 | `subscript`     | `Subscript`    |       | v      | 添字アクセス。                                                   |
 | `fst`           | `Fst`          |       | v      | [組み込み関数](BUILTIN_ja.md#組み込み関数) `fst` の適用。          |

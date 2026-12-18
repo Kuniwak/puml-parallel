@@ -23,7 +23,7 @@
   "channels": {
     "install": {
       "name": "install",
-      "param_type": {
+      "field_type": {
         "type": "NAME",
         "name": [
           "ShelfId"
@@ -32,7 +32,7 @@
     },
     "store": {
       "name": "store",
-      "param_type": {
+      "field_type": {
         "type": "TUPLE",
         "fst": {
           "type": "NAME",
@@ -59,7 +59,7 @@
     },
     "take": {
       "name": "take",
-      "param_type": {
+      "field_type": {
         "type": "TUPLE",
         "fst": {
           "type": "NAME",
@@ -77,7 +77,7 @@
     },
     "retire": {
       "name": "retire",
-      "param_type": {
+      "field_type": {
         "type": "NAME",
         "name": [
           "ShelfId"

@@ -7,7 +7,7 @@ type_synonym var_name = string
 (* 辺の名前（INTERNAL_REPRESENTATION_ja.md#辺の名前）。ビルドをまたいで1本の辺を指す。 *)
 type_synonym edge_name = string
 
-(* イベントパターン（辺のラベルに書く形）。'n は名前（イベント・チャネル・辞書の名前）の型、'v は値（チャネルパラメータ・キー・状態変数の値）の型である。 *)
+(* イベントパターン（辺のラベルに書く形）。'n は名前（イベント・チャネル・辞書の名前）の型、'v は値（フィールドの値・キー・状態変数の値）の型である。 *)
 datatype ('n, 'v) event_pattern =
     PTau "('n, 'v) event_pattern option"  (* tau：Some に元のイベントパターン（original）をもつ *)
   | PTick                                 (* ✓ *)

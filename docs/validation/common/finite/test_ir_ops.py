@@ -286,7 +286,7 @@ class ConstrainTest(unittest.TestCase):
 
     def test_a_constrain_on_the_block_without_body_holds_in_every_state_of_the_dictionary(self):
         m = self.receipts_in_two_states([(C("CRecv", "arrive", "q"), glue.parse("q > 0", prm=["q"]))])
-        held = C("Opaque", [C("Sub", C("ChanParam", "v")), C("Text", " > 0")])
+        held = C("Opaque", [C("Sub", C("RecvVar", "v")), C("Text", " > 0")])
         self.assertEqual(self.guards(m, C("Recv", "arrive", "v")), [("running", held), ("paused", held)])
 
     def test_a_constrain_on_an_event_without_a_value_holds_on_the_edges_of_the_event(self):
@@ -324,24 +324,24 @@ class ConstrainTest(unittest.TestCase):
 
     def test_the_guard_of_a_constrain_reads_the_key_its_block_names_as_the_key_of_each_lifted_edge(self):
         def held(k):
-            return C("Opaque", [C("Sub", C("ChanParam", k)), C("Text", " > 0")])
+            return C("Opaque", [C("Sub", C("RecvVar", k)), C("Text", " > 0")])
         self.assertEqual(self.keyed_guards(self.keyed()), [("running", "k", held("k")), ("paused", "j", held("j"))])
 
     def test_the_glue_reads_the_key_in_the_guard_of_a_constrain(self):
         m = self.keyed()
         guard = load_model(model_json(m)).m_promotes[1][1].p_constrains[0][1]
-        self.assertEqual(guard, C("Opaque", [C("Sub", C("ChanParam", "j")), C("Text", " > 0")]))
+        self.assertEqual(guard, C("Opaque", [C("Sub", C("RecvVar", "j")), C("Text", " > 0")]))
 
     def test_counterexample_a_constrain_whose_key_is_not_renamed_reads_a_name_the_lifted_edge_does_not_bind(self):
         kept = ir.dict_constrains
         with mock.patch.object(ir, "dict_constrains", lambda ps, d: [("", f, g) for a, f, g in kept(ps, d)]):
             got = self.keyed_guards(self.keyed())
         self.assertEqual(got[0][:2], ("running", "k"))
-        self.assertEqual(got[0][2][1][0][1], C("ChanParam", "j"))
+        self.assertEqual(got[0][2][1][0][1], C("RecvVar", "j"))
 
     def test_a_receive_constrain_whose_argument_is_named_as_the_key_reads_the_received_value(self):
         m = self.receipts_in_two_states([(C("CRecv", "arrive", "k"), glue.parse("k > 0", prm=["k"]))])
-        held = C("Opaque", [C("Sub", C("ChanParam", "v")), C("Text", " > 0")])
+        held = C("Opaque", [C("Sub", C("RecvVar", "v")), C("Text", " > 0")])
         self.assertEqual(self.guards(m, C("Recv", "arrive", "v")), [("running", held), ("paused", held)])
 
     def test_counterexample_a_constrain_on_an_event_without_a_value_matches_no_receive(self):

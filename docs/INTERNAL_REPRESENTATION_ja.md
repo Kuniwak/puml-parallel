@@ -35,7 +35,7 @@ type Ty = {"type": "NAME"; "name": Repr<string>} // 言語の型の名前
 
 type Channel = {
   "name": ChannelID;
-  "param_type": Ty;
+  "field_type": Ty;
 };
 
 type EventPattern = {"type": "EVENT"; "name": EventID}
@@ -192,11 +192,11 @@ type LocalModel = { // Promotion の局所の図（promote の状態の本体の
 
 ### 文字列が指しうる名前
 
-内部表現の文字列が指しうる名前は、チャネルパラメータ・事前の状態変数・事後の状態変数であり、文字列の場所で次の表のように決まる。
+内部表現の文字列が指しうる名前は、受信変数・事前の状態変数・事後の状態変数であり、文字列の場所で次の表のように決まる。
 ○は、その場所の文字列がその列の名前を指しうることを表す。
 DEFS の定数はどの文字列も指しうるので、表に含めない。
 
-| 構文要素                                  | チャネルパラメータ | 事前の状態変数 | 事後の状態変数 |
+| 構文要素                                  | 受信変数           | 事前の状態変数 | 事後の状態変数 |
 |:-----------------------------------------:|:------------------:|:--------------:|:--------------:|
 | `Edge` の `guard`                         | ○                  | ○              |                |
 | `LocalStartEdge` の `guard`               | ○                  |                |                |
@@ -210,7 +210,7 @@ DEFS の定数はどの文字列も指しうるので、表に含めない。
 | `form` が `CHAN` の `constrains` の `arg` |                    |                |                |
 
 `constrains` の `guard` を除く文字列について、表の名前は次のとおりである。
-チャネルパラメータは、文字列をもつ辺のイベントパターンが束縛する識別子（束縛）である。
+受信変数は、文字列をもつ辺のイベントパターンの受信変数である（[`MODEL_ja.md`](MODEL_ja.md)）。
 事前の状態変数は、文字列をもつ辺の遷移元の状態の `vars` の `name` であり、事後の状態変数は、遷移先の状態の `vars` の `name` である。
 状態は、辺と同じ `Model` または `LocalModel` の状態である。
 遷移元のない辺（`StartEdge`・`LocalStartEdge`）の文字列は、事前の状態変数を指さない。
@@ -224,7 +224,7 @@ DEFS の定数はどの文字列も指しうるので、表に含めない。
 | ほかのイベントパターン | なし                                         |
 
 `constrains` の `guard` について、表の名前は次のとおりである。
-チャネルパラメータは、`form` が `RECV`・`SEND` のときの `arg` と、`id_param` である。
+受信変数は、`form` が `RECV`・`SEND` のときの `arg` と、`id_param` である。
 事前の状態変数は、共通の `vars` である。
 共通の `vars` は、`constrains` をもつ promote と `dict` が同じすべての promote の `parent` の状態が、どれも `vars` にもつ `name` である。
 constrain は辞書を動かすすべての状態で辞書の辺に掛かるからである（[合成](#合成)の関数 `dict_constrains`）。
@@ -274,7 +274,7 @@ CSDF ツールのうち生成したコードの外にある部分は、内部表
 すなわち、異なる図の同じ名前は同じチャネル（イベント）を指す。
 
 演算の関数は、内部表現の次の型の上で定める。
-型 `ist` は IST（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）であり、`ty` はチャネルパラメータと状態変数の型である。
+型 `ist` は IST（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）であり、`ty` はフィールドと状態変数の型である。
 
 ```isabelle
 theory IR_Spec imports Main begin
@@ -290,14 +290,14 @@ type_synonym chan_name = string
    並行合成は状態変数の名前に接尾辞を付けるが、辞書の名前を変えない。 *)
 type_synonym dict_name = string
 
-(* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple、TyDict は組み込み型 dict である。 *)
+(* フィールドの型と状態変数の型。TyTuple は組み込み型 tuple、TyDict は組み込み型 dict である。 *)
 datatype ty = TyName string | TyTuple ty ty | TyDict ty ty
 
 (* 内部構文木（INNER_SYNTAX_TREE_ja.md）。Ident は識別子の種類と名前である。 *)
 datatype ist =
     Opaque "part list"
   | Conj "ist list"
-  | ChanParam string
+  | RecvVar string
   | PreVar string
   | PostVar string
   | Member ist string
@@ -429,12 +429,12 @@ theory IR_Ops_Spec imports IR_Spec begin
 
 section \<open>IST の書き換え\<close>
 
-(* IST の識別子（チャネルパラメータと事前・事後の状態変数）のそれぞれを、f が返す IST に置き換える。
+(* IST の識別子（受信変数と事前・事後の状態変数）のそれぞれを、f が返す IST に置き換える。
    事後条件の組み込み関数がもつ状態変数の名前は識別子でないので変えない。 *)
 fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" and map_ident_part :: "(ist \<Rightarrow> ist) \<Rightarrow> part \<Rightarrow> part" where
   "map_ident f (Opaque ps) = Opaque (map (map_ident_part f) ps)"
 | "map_ident f (Conj gs) = Conj (map (map_ident f) gs)"
-| "map_ident f (ChanParam n) = f (ChanParam n)"
+| "map_ident f (RecvVar n) = f (RecvVar n)"
 | "map_ident f (PreVar n) = f (PreVar n)"
 | "map_ident f (PostVar n) = f (PostVar n)"
 | "map_ident f (Member e m) = Member (map_ident f e) m"
@@ -463,32 +463,32 @@ fun map_pattern :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<Rightarrow> 
 | "map_pattern ex bd (Inst d k e) = Inst d (bd k) (map_pattern ex bd e)"
 | "map_pattern ex bd e = e"
 
-(* 状態変数とチャネルパラメータの名前に接尾辞を付ける。並行合成は2つの図の識別子をこれで分ける。 *)
+(* 状態変数と受信変数の名前に接尾辞を付ける。並行合成は2つの図の識別子をこれで分ける。 *)
 definition rename :: "string \<Rightarrow> ist \<Rightarrow> ist" where
-  "rename x = map_ident (\<lambda>i. case i of ChanParam n \<Rightarrow> ChanParam (n @ x)
+  "rename x = map_ident (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x)
                                       | PreVar n \<Rightarrow> PreVar (n @ x) | PostVar n \<Rightarrow> PostVar (n @ x))"
 
-(* チャネルパラメータの名前に接尾辞を付ける。状態変数は変えない。sync は組み合わせる辺の識別子をこれで分ける。 *)
-definition rename_params :: "string \<Rightarrow> ist \<Rightarrow> ist" where
-  "rename_params x = map_ident (\<lambda>i. case i of ChanParam n \<Rightarrow> ChanParam (n @ x) | _ \<Rightarrow> i)"
+(* 受信変数の名前に接尾辞を付ける。状態変数は変えない。sync は組み合わせる辺の識別子をこれで分ける。 *)
+definition rename_recv_vars :: "string \<Rightarrow> ist \<Rightarrow> ist" where
+  "rename_recv_vars x = map_ident (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x) | _ \<Rightarrow> i)"
 
-(* チャネルパラメータを、σ がその名前に与える IST に同時に置き換える。 *)
+(* 受信変数を、σ がその名前に与える IST に同時に置き換える。 *)
 definition substs :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" where
-  "substs \<sigma> = map_ident (\<lambda>i. case i of ChanParam m \<Rightarrow> (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i)"
+  "substs \<sigma> = map_ident (\<lambda>i. case i of RecvVar m \<Rightarrow> (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i)"
 
 (* 置き換え σ の後に置き換え τ を施す置き換え。 *)
 definition then_substs :: "(string \<times> ist) list \<Rightarrow> (string \<times> ist) list \<Rightarrow> (string \<times> ist) list" where
   "then_substs \<sigma> \<tau> = map (\<lambda>(n, t). (n, substs \<tau> t)) \<sigma> @ \<tau>"
 
-(* イベントパターンの中の式のチャネルパラメータを置き換える。受信する識別子は変えない。 *)
+(* イベントパターンの中の式の受信変数を置き換える。受信する識別子は変えない。 *)
 definition substs_pattern :: "(string \<times> ist) list \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
   "substs_pattern \<sigma> = map_pattern (substs \<sigma>) id"
 
 definition rename_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
   "rename_pattern x = map_pattern (rename x) (\<lambda>n. n @ x)"
 
-definition rename_params_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
-  "rename_params_pattern x = map_pattern (rename_params x) (\<lambda>n. n @ x)"
+definition rename_recv_vars_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
+  "rename_recv_vars_pattern x = map_pattern (rename_recv_vars x) (\<lambda>n. n @ x)"
 
 (* イベントパターンが束縛する識別子：受信する識別子とキーの識別子。 *)
 fun binders :: "event_pattern \<Rightarrow> string list" where
@@ -523,13 +523,13 @@ fun pattern_name :: "event_pattern \<Rightarrow> chan_name option" where
 | "pattern_name (Inst d k e) = pattern_name e"
 | "pattern_name _ = None"
 
-(* イベントパターンの値（チャネルパラメータ）の IST。インスタンスのイベントパターンの値は、キーと局所の図のイベントパターンの値の組であり、
+(* イベントパターンのフィールドの値の IST。インスタンスのイベントパターンの値は、キーと局所の図のイベントパターンの値の組であり、
    局所の図のイベントパターンが値をもたなければキーである。 *)
 fun pattern_value :: "event_pattern \<Rightarrow> ist option" where
   "pattern_value (Chan c l) = Some l"
 | "pattern_value (Send c v) = Some v"
-| "pattern_value (Recv c x) = Some (ChanParam x)"
-| "pattern_value (Inst d k e) = Some (case pattern_value e of Some v \<Rightarrow> Tuple (ChanParam k) v | None \<Rightarrow> ChanParam k)"
+| "pattern_value (Recv c x) = Some (RecvVar x)"
+| "pattern_value (Inst d k e) = Some (case pattern_value e of Some v \<Rightarrow> Tuple (RecvVar k) v | None \<Rightarrow> RecvVar k)"
 | "pattern_value _ = None"
 
 (* インスタンスのイベントパターンを、他方が送る値 w に合わせる。受信する部分（キーと局所の受信）は w の対応する部分に置き換え、
@@ -543,7 +543,7 @@ fun match_value :: "event_pattern \<Rightarrow> ist \<Rightarrow> ist list \<tim
    | Some _ \<Rightarrow> (case match_value e (Snd w) of (gs, \<sigma>) \<Rightarrow> (gs, (k, Fst w) # \<sigma>)))"
 | "match_value e w = ([], [])"
 
-(* 同期する2つのイベントパターンの単一化。結果は、イベントパターン、加えるガード、左右のチャネルパラメータの置き換えである。
+(* 同期する2つのイベントパターンの単一化。結果は、イベントパターン、加えるガード、左右の受信変数の置き換えである。
    2つのイベントパターンが束縛する識別子は互いに異なるとする（呼び出す側が接尾辞で分ける）。
    2つのインスタンスのイベントパターンは、局所の図のイベントパターンを単一化し、右のキーを左のキーに置き換える。 *)
 fun unify :: "event_pattern \<Rightarrow> event_pattern \<Rightarrow> (event_pattern \<times> ist list \<times> (string \<times> ist) list \<times> (string \<times> ist) list) option" where
@@ -556,9 +556,9 @@ fun unify :: "event_pattern \<Rightarrow> event_pattern \<Rightarrow> (event_pat
 | "unify (Chan c l) (Recv d y) = (if c = d then Some (Chan c l, [], [], [(y, l)])  else None)"
 | "unify (Recv c x) (Send d v) = (if c = d then Some (Send d v, [], [(x, v)], []) else None)"
 | "unify (Send c v) (Recv d y) = (if c = d then Some (Send c v, [], [], [(y, v)]) else None)"
-| "unify (Recv c x) (Recv d y) = (if c = d then Some (Recv c x, [], [], [(y, ChanParam x)]) else None)"
+| "unify (Recv c x) (Recv d y) = (if c = d then Some (Recv c x, [], [], [(y, RecvVar x)]) else None)"
 | "unify (Inst d k e) (Inst d' k' e') = (case unify e e' of
-     Some (u, gs, \<sigma>a, \<sigma>b) \<Rightarrow> let \<kappa> = [(k', ChanParam k)]; ren = map (\<lambda>(n, t). (n, substs \<kappa> t)) in
+     Some (u, gs, \<sigma>a, \<sigma>b) \<Rightarrow> let \<kappa> = [(k', RecvVar k)]; ren = map (\<lambda>(n, t). (n, substs \<kappa> t)) in
        Some (Inst d k (substs_pattern \<kappa> u), map (substs \<kappa>) gs, ren \<sigma>a, \<kappa> @ ren \<sigma>b)
    | None \<Rightarrow> None)"
 | "unify (Inst d k e) (Recv c y) = (case (pattern_name e, pattern_value (Inst d k e)) of
@@ -644,15 +644,15 @@ definition channels_agree :: "(chan_name \<times> ty) list \<Rightarrow> (chan_n
 definition merge_channels :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list" where
   "merge_channels cs ds = cs @ filter (\<lambda>(d, _). d \<notin> fst ` set cs) ds"
 
-(* 図の辺のイベントパターンのうち、チャネルパラメータをもたないイベントパターンの名前。 *)
+(* 図の辺のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
 definition plain_names :: "model \<Rightarrow> chan_name list" where
   "plain_names m = concat [(case e_pattern e of EvName n \<Rightarrow> [n] | _ \<Rightarrow> []). e \<leftarrow> m_edges m]"
 
-(* 同期集合と隠蔽集合の名前を照合する、図の名前：チャネルパラメータをもたないイベントパターンの名前と、チャネルの名前。 *)
+(* 同期集合と隠蔽集合の名前を照合する、図の名前：フィールドをもたないイベントパターンの名前と、チャネルの名前。 *)
 definition known_names :: "model \<Rightarrow> chan_name list" where
   "known_names m = plain_names m @ map fst (m_channels m)"
 
-(* 一方の図のチャネルパラメータをもたないイベントパターンと、他方の図のチャネルとが、名前を共有するとき真。
+(* 一方の図のフィールドをもたないイベントパターンと、他方の図のチャネルとが、名前を共有するとき真。
    同期するか否かによらない。合成した図で、1つの名前がイベントパターンとチャネルの両方を指すからである。 *)
 definition names_clash :: "model \<Rightarrow> model \<Rightarrow> bool" where
   "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (plain_names L). n \<in> fst ` set (m_channels R)) \<or>
@@ -739,8 +739,8 @@ definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
    局所の tau と局所で隠蔽したイベントパターンは内部イベントのままであり、インスタンスのイベントパターンを元のイベントパターンにもつ。
    局所の図は ✓ をもたない（promote_core がエラーにする）。 *)
 fun lift_pattern :: "dict_name \<Rightarrow> string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
-  "lift_pattern d k (Tau t) = Tau (Some (Inst d k (localize_pattern d (ChanParam k) (Tau t))))"
-| "lift_pattern d k e = Inst d k (localize_pattern d (ChanParam k) e)"
+  "lift_pattern d k (Tau t) = Tau (Some (Inst d k (localize_pattern d (RecvVar k) (Tau t))))"
+| "lift_pattern d k e = Inst d k (localize_pattern d (RecvVar k) e)"
 
 (* constrain の照合：局所の図のイベントパターン e に constrain (f, g) が掛かるとき、持ち上げた辺に加えるガードを返す。
    ? と ! はチャネルと向きで照合し、識別子を受信した値または送る値に置き換える。
@@ -749,7 +749,7 @@ fun lift_pattern :: "dict_name \<Rightarrow> string \<Rightarrow> event_pattern 
    \<kappa> は、constrain を付けた promote の ID の引数名を持ち上げた辺のキーに置き換える。
    ? と ! の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
 fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<times> ist) list \<Rightarrow> constrain_form \<Rightarrow> ist \<Rightarrow> event_pattern \<Rightarrow> ist option" where
-  "constrain_guard loc \<kappa> (CRecv c q) g (Recv d x) = (if c = d then Some (substs ((q, ChanParam x) # \<kappa>) g) else None)"
+  "constrain_guard loc \<kappa> (CRecv c q) g (Recv d x) = (if c = d then Some (substs ((q, RecvVar x) # \<kappa>) g) else None)"
 | "constrain_guard loc \<kappa> (CSend c q) g (Send d v) = (if c = d then Some (substs ((q, loc v) # \<kappa>) g) else None)"
 | "constrain_guard loc \<kappa> (CLit c l) g e = (case (pattern_name e, pattern_value e) of
      (Some d, Some w) \<Rightarrow> if c = d then Some (Implies (Equal (loc w) l) (substs \<kappa> g)) else None | _ \<Rightarrow> None)"
@@ -771,7 +771,7 @@ record gen_edge =
    constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
 definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> constrain_form \<times> ist) list \<Rightarrow> edge_name \<Rightarrow> event_pattern \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
   "lift_one j p cons n ev g pre post keeps = (
-     let d = p_dict p; k = p_id_param p; key = ChanParam k; loc = localize d key;
+     let d = p_dict p; k = p_id_param p; key = RecvVar k; loc = localize d key;
          cs = concat [(case constrain_guard loc [(a, key)] f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (a, f, c) \<leftarrow> cons] in
      \<lparr>g_local = localize_pattern d key ev, g_key = k, g_dict = d,
       g_edge = \<lparr>e_name = Lifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = lift_pattern d k ev,
@@ -794,7 +794,7 @@ definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (string \
 definition local_patterns :: "local_model \<Rightarrow> event_pattern list" where
   "local_patterns L = map ls_pattern (l_starts L) @ map e_pattern (l_edges L) @ map le_pattern (l_ends L)"
 
-(* sync：局所の図のイベントパターンを右から順に単一化する。結果は、イベントパターン、加えるガード、イベントパターンごとのチャネルパラメータの置き換えである。 *)
+(* sync：局所の図のイベントパターンを右から順に単一化する。結果は、イベントパターン、加えるガード、イベントパターンごとの受信変数の置き換えである。 *)
 fun unify_all :: "event_pattern list \<Rightarrow> (event_pattern \<times> ist list \<times> (string \<times> ist) list list) option" where
   "unify_all [] = None"
 | "unify_all [e] = Some (e, [], [[]])"
@@ -805,16 +805,16 @@ fun unify_all :: "event_pattern list \<Rightarrow> (event_pattern \<times> ist l
      | Some (u', gs', \<sigma>a, \<sigma>b) \<Rightarrow> Some (u', gs' @ map (substs \<sigma>b) gs, \<sigma>a # map (\<lambda>\<sigma>. then_substs \<sigma> \<sigma>b) \<sigma>s)))"
 
 (* sync (c, args) に書いた順に辞書ごとに1本ずつ選んだ辺を、1本の辺にする。
-   i 番目の辺のチャネルパラメータには接尾辞 _i を付け、辺どうしの識別子を分ける。キーの識別子は sync に書いた識別子にする。
+   i 番目の辺の受信変数には接尾辞 _i を付け、辺どうしの識別子を分ける。キーの識別子は sync に書いた識別子にする。
    イベントパターンは、局所の図のイベントパターンを単一化したものを、sync に書いた順に外側からインスタンスのイベントパターンで包んだものである。
    結果は、書き換える辞書と辺である。 *)
 definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name list \<times> edge) option" where
   "combine s gs = (case s of (c, args) \<Rightarrow>
      let xs = map (\<lambda>i. ''_'' @ digits i) [1..<Suc (length gs)];
-         keys = [(g_key g @ x, ChanParam q). (g, (d, q), x) \<leftarrow> zip gs (zip args xs)];
+         keys = [(g_key g @ x, RecvVar q). (g, (d, q), x) \<leftarrow> zip gs (zip args xs)];
          es = map g_edge gs;
-         gps = [(rename_params x (e_guard e), rename_params x (e_post e)). (e, x) \<leftarrow> zip es xs] in
-     (case unify_all [substs_pattern [\<kappa>] (rename_params_pattern x (g_local g)). (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] of
+         gps = [(rename_recv_vars x (e_guard e), rename_recv_vars x (e_post e)). (e, x) \<leftarrow> zip es xs] in
+     (case unify_all [substs_pattern [\<kappa>] (rename_recv_vars_pattern x (g_local g)). (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] of
        None \<Rightarrow> None
      | Some (u, extra, \<sigma>s) \<Rightarrow> let \<sigma>s' = [\<kappa> # \<sigma>. (\<kappa>, \<sigma>) \<leftarrow> zip keys \<sigma>s] in
        Some (map g_dict gs, \<lparr>e_name = PromotionSync (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es),
@@ -855,7 +855,7 @@ definition dict_constrains :: "(state_id \<times> promote) list \<Rightarrow> di
 definition dict_key_ty :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> ty" where
   "dict_key_ty ps d = (case [p_id_type p. (i, p) \<leftarrow> ps, p_dict p = d] of t # ts \<Rightarrow> t | [] \<Rightarrow> TyName [])"
 
-(* 生成する辺のチャネル：インスタンスのイベントパターンの値の型である。局所のチャネルパラメータの型が V なら tuple K V、
+(* 生成する辺のチャネル：インスタンスのイベントパターンの値の型である。局所のフィールドの型が V なら tuple K V、
    もたなければ K である。局所の図のイベントパターンがインスタンスのイベントパターン（入れ子の Promotion）なら、V はその値の型である。 *)
 definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> (chan_name \<times> ty) list" where
   "dict_channels ps d = (case dict_model ps d of None \<Rightarrow> [] | Some L \<Rightarrow>
@@ -971,8 +971,8 @@ end
 ```
 
 並行合成の同期は CSP の一般化並行合成に従い、同期の集合にない名前のイベントパターンの辺は片側だけが動き、終端は両側が終端するときに限る（分散終端）。
-並行合成は、左右の図のチャネルパラメータと状態変数に接尾辞 `_1`・`_2` を付けて分ける（`rename`）。
-Promotion の sync は、組み合わせる i 番目の辺のチャネルパラメータに接尾辞 `_i` を付けて分ける（`combine`）。
+並行合成は、左右の図の受信変数と状態変数に接尾辞 `_1`・`_2` を付けて分ける（`rename`）。
+Promotion の sync は、組み合わせる i 番目の辺の受信変数に接尾辞 `_i` を付けて分ける（`combine`）。
 これにより、各図の式は、その図のキーと受信の識別子だけを読む。
 1つのイベントパターンが同じ識別子を2度束縛するとき、Promotion はエラーを返す（`promote_core`）。
 演算は、生成した辺の事後条件を組み込み関数 `conjoin`・`renamevars`・`keep`・`put`・`remove`（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み関数)）で組み立てる。

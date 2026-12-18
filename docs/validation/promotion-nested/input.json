@@ -182,7 +182,7 @@
                 "channels": {
                   "store": {
                     "name": "store",
-                    "param_type": {
+                    "field_type": {
                       "type": "NAME",
                       "name": [
                         "nat"

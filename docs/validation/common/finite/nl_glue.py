@@ -27,7 +27,7 @@ def render(e):
 def plain(e):
     """The rendering of e without brackets."""
     t = e.tag
-    if t in ("ChanParam", "PreVar", "PostVar"):
+    if t in ("RecvVar", "PreVar", "PostVar"):
         return "$" + e[1] + ("'" if t == "PostVar" else "")
     if t == "Opaque":
         return "".join(p[1] if p.tag == "Text" else plain(p[1]) for p in e[1])
@@ -117,7 +117,7 @@ def closing(text, i):
 
 
 def opaque(text, pre, post, prm):
-    """The opaque of text, whose identifiers $x (a pre-state variable or a channel parameter) and $x' (a post-state
+    """The opaque of text, whose identifiers $x (a pre-state variable or a receive variable) and $x' (a post-state
     variable) in pre, post or prm are Idents."""
     parts, last = [], 0
 
@@ -133,7 +133,7 @@ def opaque(text, pre, post, prm):
         if prime and x in post:
             parts.append(C("Sub", C("PostVar", x)))
         elif not prime and x in prm:
-            parts.append(C("Sub", C("ChanParam", x)))
+            parts.append(C("Sub", C("RecvVar", x)))
         elif not prime and x in pre:
             parts.append(C("Sub", C("PreVar", x)))
         else:

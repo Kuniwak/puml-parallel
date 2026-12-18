@@ -199,7 +199,7 @@ class FieldTest(unittest.TestCase):
 
     def test_the_channels_are_those_on_the_edges_with_the_int_type_of_each_language(self):
         m = cspmcsdf(self.TYPED + "P = d!1 -> STOP\n", "P", ["isabelle", "python"], 100, ["int", "int"])
-        self.assertEqual(m["channels"], {"d": {"name": "d", "param_type": {"type": "NAME", "name": ["int", "int"]}}})
+        self.assertEqual(m["channels"], {"d": {"name": "d", "field_type": {"type": "NAME", "name": ["int", "int"]}}})
 
     def test_counterexample_an_int_type_for_no_language_or_none_is_an_error(self):
         for int_type in [None, ["int"]]:

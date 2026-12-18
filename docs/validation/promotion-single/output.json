@@ -23,7 +23,7 @@
   "channels": {
     "arrive": {
       "name": "arrive",
-      "param_type": {
+      "field_type": {
         "type": "TUPLE",
         "fst": {
           "type": "NAME",
@@ -41,7 +41,7 @@
     },
     "accept": {
       "name": "accept",
-      "param_type": {
+      "field_type": {
         "type": "NAME",
         "name": [
           "ReceiptId"
@@ -50,7 +50,7 @@
     },
     "remove": {
       "name": "remove",
-      "param_type": {
+      "field_type": {
         "type": "NAME",
         "name": [
           "ReceiptId"

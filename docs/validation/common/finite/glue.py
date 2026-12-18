@@ -108,7 +108,7 @@ def _conjunct(text, last) -> bool:
 # Rendering.
 
 def _atomic(e):
-    if e.tag in ("ChanParam", "PreVar", "PostVar", "Tuple"):
+    if e.tag in ("RecvVar", "PreVar", "PostVar", "Tuple"):
         return True
     if e.tag == "RenameVars":
         return _atomic(e[1])
@@ -133,7 +133,7 @@ def render_isabelle(e):
         return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
     if t in ("Conj", "Conjoin"):
         return " \\<and> ".join(c(g, i == len(e[1]) - 1) for i, g in enumerate(e[1])) if e[1] else "True"
-    if t in ("ChanParam", "PreVar", "PostVar"):
+    if t in ("RecvVar", "PreVar", "PostVar"):
         return e[1] + ("'" if t == "PostVar" else "")
     if t == "Member":
         return e[2] + " " + a(e[1])
@@ -175,7 +175,7 @@ def render_python(e, predicate=False):
         return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
     if t == "Conj" or (predicate and t == "Conjoin"):
         return " and ".join(a(g) for g in e[1]) if e[1] else "True"
-    if t in ("ChanParam", "PreVar"):
+    if t in ("RecvVar", "PreVar"):
         return e[1]
     if t == "PostVar":
         return "_post[" + repr(e[1]) + "]"
@@ -250,7 +250,7 @@ def _opaque(text, pre, post, prm):
         if name is not None and prime and name in post:
             parts.append(C("Sub", C("PostVar", name)))
         elif name is not None and not prime and name in prm:
-            parts.append(C("Sub", C("ChanParam", name)))
+            parts.append(C("Sub", C("RecvVar", name)))
         elif name is not None and not prime and name in pre:
             parts.append(C("Sub", C("PreVar", name)))
         else:
@@ -339,7 +339,7 @@ def _syncs_json(sy):
 
 
 def local_json(L, scope):
-    return {"states": _states_json(L.l_states), "channels": {c: {"name": c, "param_type": ty_json(t)} for c, t in L.l_channels},
+    return {"states": _states_json(L.l_states), "channels": {c: {"name": c, "field_type": ty_json(t)} for c, t in L.l_channels},
             "start_edges": [{"type": "LOCAL_START_EDGE", "id": scope + "ls" + str(i), "name": name_json(s.ls_name), "dst": s.ls_dst,
                              "pattern": event_json(s.ls_pattern), "guard": [render_isabelle(s.ls_guard)],
                              "post": [render_isabelle(s.ls_post)]} for i, s in enumerate(L.l_starts)],
@@ -351,7 +351,7 @@ def local_json(L, scope):
 
 def model_json(m):
     return {"version": "1.0.0", "langs": ["isabelle"], "states": _states_json(m.m_states),
-            "channels": {c: {"name": c, "param_type": ty_json(t)} for c, t in m.m_channels},
+            "channels": {c: {"name": c, "field_type": ty_json(t)} for c, t in m.m_channels},
             "start_edge": {"type": "START_EDGE", "id": "s0", "name": name_json(m.m_start.s_name), "dst": m.m_start.s_dst,
                            "post": [render_isabelle(m.m_start.s_post)]},
             "edges": [_edge_json(e, i) for i, e in enumerate(m.m_edges)],
@@ -464,14 +464,14 @@ def _local(j):
         pre = _vars(sts, t["src"])
         ev, prm = _scoped_event(t["pattern"], pre)
         ends.append(LocalEndEdge(_name(t["name"]), t["src"], ev, parse(t["guard"][0], pre=pre, prm=prm)))
-    return Local(_states(sts), [(c, _ty(x["param_type"])) for c, x in j["channels"].items()], starts,
+    return Local(_states(sts), [(c, _ty(x["field_type"])) for c, x in j["channels"].items()], starts,
                  [_edge(e, sts) for e in j["edges"]], ends, _promotes(j["promotes"], sts), _syncs(j["syncs"]))
 
 
 def load_model(j):
     """The IR of the IR JSON j (model_json's inverse on the examples)."""
     sts, s = j["states"], j["start_edge"]
-    return IR(_states(sts), [(c, _ty(x["param_type"])) for c, x in j["channels"].items()],
+    return IR(_states(sts), [(c, _ty(x["field_type"])) for c, x in j["channels"].items()],
                  StartEdge(_name(s["name"]), s["dst"], parse(s["post"][0], post=_vars(sts, s["dst"]))),
                  [_edge(e, sts) for e in j["edges"]], [EndEdge(_name(t["name"]), t["src"]) for t in j["end_edges"]],
                  _promotes(j["promotes"], sts), _syncs(j["syncs"]))
@@ -543,7 +543,7 @@ def unbound(e, value):
 
 
 def binding(e, b):
-    """The channel parameters the IR event pattern e binds in the event b."""
+    """The receive variables the IR event pattern e binds in the event b."""
     if e.tag == "Tau" and e[1].tag == "Some":
         return binding(e[1][1], b.event)
     if e.tag == "Inst":
@@ -554,7 +554,7 @@ def binding(e, b):
 
 
 def send_expr(e, ks):
-    """The expression the IR event pattern e sends, and the channel parameters the keys ks (outer first) bind."""
+    """The expression the IR event pattern e sends, and the receive variables the keys ks (outer first) bind."""
     if e.tag == "Tau":
         return send_expr(e[1][1], ks)
     if e.tag == "Inst":

@@ -16,8 +16,8 @@ def text(s):
 
 
 def cp(x):
-    """The channel parameter x that parse reads spelled $x."""
-    return C("ChanParam", x)
+    """The receive variable x that parse reads spelled $x."""
+    return C("RecvVar", x)
 
 
 def pre(x):
@@ -28,7 +28,7 @@ def pre(x):
 def access(d, k, x):
     """The localized variable x of the instance of the key k in the dictionary d, as Promotion writes it: Promotion
     generates the identifiers of d and k."""
-    return C("Member", C("Snd", C("Subscript", C("PreVar", d), C("ChanParam", k))), x)
+    return C("Member", C("Snd", C("Subscript", C("PreVar", d), C("RecvVar", k))), x)
 
 
 def operations_ists():
@@ -83,7 +83,7 @@ class ScopeTest(unittest.TestCase):
     def test_counterexample_a_name_in_a_post_position_not_in_the_post_state_variables_stays_text(self):
         self.assertEqual(parse("$n' は $n", pre=["n"]), C("Opaque", [C("Text", "$n' は "), C("Sub", pre("n"))]))
 
-    def test_parse_reads_a_name_both_a_channel_parameter_and_a_pre_state_variable_as_the_channel_parameter(self):
+    def test_parse_reads_a_name_both_a_receive_variable_and_a_pre_state_variable_as_the_receive_variable(self):
         self.assertEqual(parse("$n は 3 より小さい", pre=["n"], prm=["n"]),
                          C("Opaque", [C("Sub", cp("n")), C("Text", " は 3 より小さい")]))
 

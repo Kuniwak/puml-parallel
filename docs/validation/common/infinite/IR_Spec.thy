@@ -11,14 +11,14 @@ type_synonym chan_name = string
    並行合成は状態変数の名前に接尾辞を付けるが、辞書の名前を変えない。 *)
 type_synonym dict_name = string
 
-(* チャネルパラメータの型と状態変数の型。TyTuple は組み込み型 tuple、TyDict は組み込み型 dict である。 *)
+(* フィールドの型と状態変数の型。TyTuple は組み込み型 tuple、TyDict は組み込み型 dict である。 *)
 datatype ty = TyName string | TyTuple ty ty | TyDict ty ty
 
 (* 内部構文木（INNER_SYNTAX_TREE_ja.md）。Ident は識別子の種類と名前である。 *)
 datatype ist =
     Opaque "part list"
   | Conj "ist list"
-  | ChanParam string
+  | RecvVar string
   | PreVar string
   | PostVar string
   | Member ist string

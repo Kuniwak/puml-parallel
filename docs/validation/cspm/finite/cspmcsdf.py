@@ -447,7 +447,7 @@ def cspmcsdf(text, process, langs, max_states=10000, int_type=None):
     empty = [""] * len(langs)
     m = {"version": "1.0.0", "langs": list(langs),
          "states": {"s%d" % i: {"name": show(t), "parent": None, "vars": []} for i, t in enumerate(states)},
-         "channels": {c: {"name": c, "param_type": {"type": "NAME", "name": list(int_type)}} for c in channels},
+         "channels": {c: {"name": c, "field_type": {"type": "NAME", "name": list(int_type)}} for c in channels},
          "start_edge": {"type": "START_EDGE", "id": "s0", "name": None, "dst": "s0", "post": list(empty)},
          "edges": [], "end_edges": [], "promotes": {}, "syncs": [], "raw": ""}
     for src, a, dst in edges:
