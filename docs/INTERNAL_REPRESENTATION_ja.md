@@ -463,14 +463,12 @@ fun map_event :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<Rightarrow> st
 | "map_event ex bd (Inst d k e) = Inst d (bd k) (map_event ex bd e)"
 | "map_event ex bd e = e"
 
-(* 状態変数とチャネルパラメータの名前に接尾辞を付け、表記を除く。並行合成は2つの図の識別子をこれで分ける。
-   表記は parse が元の名前について読んだ綴りであり、付けた名前の綴りでないからである
-   （例：事後の状態変数 n の表記 n' に接尾辞 _1 を付けた n'_1 は、事後の状態変数 n_1 の綴りでない）。 *)
+(* 状態変数とチャネルパラメータの名前に接尾辞を付ける。並行合成は2つの図の識別子をこれで分ける。 *)
 definition rename :: "string \<Rightarrow> ist \<Rightarrow> ist" where
   "rename x = map_ident (\<lambda>i. case i of ChanParam n \<Rightarrow> ChanParam (n @ x)
                                       | PreVar n \<Rightarrow> PreVar (n @ x) | PostVar n \<Rightarrow> PostVar (n @ x))"
 
-(* チャネルパラメータの名前に接尾辞を付け、表記を除く。状態変数は変えない。sync は組み合わせる辺の識別子をこれで分ける。 *)
+(* チャネルパラメータの名前に接尾辞を付ける。状態変数は変えない。sync は組み合わせる辺の識別子をこれで分ける。 *)
 definition rename_params :: "string \<Rightarrow> ist \<Rightarrow> ist" where
   "rename_params x = map_ident (\<lambda>i. case i of ChanParam n \<Rightarrow> ChanParam (n @ x) | _ \<Rightarrow> i)"
 
@@ -503,7 +501,7 @@ fun binders :: "event \<Rightarrow> string list" where
 fun digits :: "nat \<Rightarrow> string" where
   "digits n = (if n < 10 then [char_of (48 + n)] else digits (n div 10) @ [char_of (48 + n mod 10)])"
 
-(* 状態変数 v が事前の値を保つ事後条件。演算が生成する識別子は表記をもたない。 *)
+(* 状態変数 v が事前の値を保つ事後条件。 *)
 definition keep :: "var_name \<Rightarrow> ist" where
   "keep v = Keep v (PostVar v) (PreVar v)"
 
