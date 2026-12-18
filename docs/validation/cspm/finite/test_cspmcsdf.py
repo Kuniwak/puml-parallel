@@ -74,6 +74,48 @@ class ArgumentTest(unittest.TestCase):
         self.assertNotEqual(int(-7 / 2), -7 // 2)
 
 
+class ExplorationTest(unittest.TestCase):
+    """What the prototype showed the text of CSPM_ja.md left loose: the terms a name is the state of, Ω written ✓,
+    the states reached by the edges rather than by the transitions, one edge for equal transitions, the order of the
+    edges, and both operands of and and or evaluated."""
+
+    def test_a_name_is_a_state_and_its_expansion_is_not(self):
+        self.assertEqual(names(run(COUNTER + "S = COUNT(2)\n", "S")), ["S", "COUNT(1)", "COUNT(0)"])
+
+    def test_omega_is_written_as_the_tick_in_a_term(self):
+        m = run("channel a\nP = (a -> SKIP) ||| (a -> SKIP)\n", "P")
+        self.assertIn("✓ ||| a -> SKIP", names(m))
+        self.assertIn("✓ ||| ✓", names(m))
+
+    def test_counterexample_omega_alone_is_no_state(self):
+        self.assertNotIn("✓", names(run("channel a\nP = a -> SKIP\n", "P")))
+
+    def test_a_tick_from_a_term_with_another_step_is_a_tau_to_skip_whose_end_edge_it_is(self):
+        m = run("channel a\nP = SKIP [] a -> STOP\n", "P")
+        self.assertEqual(names(m), ["P", "STOP", "SKIP"])
+        self.assertEqual(transitions(m), [("P", "TAU", "SKIP"), ("P", "a", "STOP")])
+        self.assertEqual([m["states"][e["src"]]["name"] for e in m["end_edges"]], ["SKIP"])
+
+    def test_equal_transitions_are_one_edge(self):
+        self.assertEqual(len(run("channel a\nP = a -> STOP [] a -> STOP\n", "P")["edges"]), 1)
+
+    def test_the_edges_of_a_state_are_ordered_by_the_event_and_then_by_the_term_reached(self):
+        m = run("channel a, b\nP = b -> STOP [] a -> SKIP [] a -> STOP |~| SKIP\n", "P")
+        out = [(e["event"].get("name", "tau"), m["states"][e["dst"]]["name"]) for e in m["edges"]
+               if e["src"] == "s0"]
+        self.assertEqual(out, [("tau", "SKIP"), ("tau", "b -> STOP [] a -> SKIP [] a -> STOP")])
+        m = run("channel a, b\nP = b -> STOP [] a -> STOP [] a -> SKIP\n", "P")
+        out = [(e["event"]["name"], m["states"][e["dst"]]["name"]) for e in m["edges"] if e["src"] == "s0"]
+        self.assertEqual(out, [("a", "SKIP"), ("a", "STOP"), ("b", "STOP")])
+
+    def test_counterexample_and_and_or_evaluate_both_operands(self):
+        for cond in ["false and 1 / 0 == 0", "true or 1 / 0 == 0"]:
+            with self.subTest(cond=cond):
+                with self.assertRaises(CspmError) as c:
+                    run("channel a\nP = (%s) & a -> STOP\n" % cond, "P")
+                self.assertEqual(c.exception.condition, 10)
+
+
 class ErrorTest(unittest.TestCase):
     CASES = [
         ("too many arguments", COUNTER, "COUNT(1, 2)", 8),
@@ -90,6 +132,7 @@ class ErrorTest(unittest.TestCase):
         ("a remainder by zero", "channel a\nP(n) = a -> P(n % 0)\n", "P(1)", 10),
         ("an undefined name", "P = Q\n", "P", 3),
         ("a set as a process", "S = {}\nP = S\n", "P", 3),
+        ("a set expression as a process", "channel a\nP = {a}\n", "P", 3),
         ("unguarded recursion", "channel a\nP = P [] a -> STOP\n", "P", 4),
         ("unguarded recursion through arguments", "C(n) = C(n + 1)\n", "C(0)", 4),
         ("an undefined process", "P = STOP\n", "Q", 2),
