@@ -130,10 +130,8 @@ locale model =
     and guard_sound:   "guard_finite e s b = guard_infinite e s b"
     and trans_sound:   "s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
 
-(* 辺のヒントの意味：有界モデル検査ドライバーは、有限モードのモデルがこれを満たすと仮定して状態空間を削減する。
-   ユーザーがこれを保証し、ツールは確かめない。宣言のない辺には何も課さない。
+(* 辺のヒントの意味：有限モードのモデルが辺のヒントについて満たす条件。宣言のない辺には何も課さない。
    var は、状態と状態変数の名前から、その状態変数の値を返し、状態変数でない名前には None を返す。
-   var は、この理論がヒントの意味を書くためだけに置く関数であり、モデルの構成要素ではない。
    2つの状態は、状態 ID とすべての状態変数の値が等しいとき等しい（var_determines）。
    writes：遷移で writes にない状態変数の値は変わらない。
    reads：reads の状態変数の値が等しい、同じ状態の2つの事前状態では、同じ束縛したイベントについて、
@@ -160,15 +158,12 @@ fun perm_bound :: "('v \<Rightarrow> 'v) \<Rightarrow> ('n, 'v) bound_event \<Ri
 | "perm_bound \<pi> (BVal c v) = BVal c (\<pi> v)"
 | "perm_bound \<pi> (BInst k b) = BInst (\<pi> k) (perm_bound \<pi> b)"
 
-(* 対称判定子 is_sym が許す置換：値の全単射であって、各値を is_sym が真を返す値に移すもの。
-   対称な型でない値 v については、is_sym v w は v = w のときだけ真である。 *)
+(* 値の上の関係 is_sym が許す置換：値の全単射であって、各値を is_sym が真を返す値に移すもの。 *)
 definition admissible :: "('v \<Rightarrow> 'v \<Rightarrow> bool) \<Rightarrow> ('v \<Rightarrow> 'v) \<Rightarrow> bool" where
   "admissible is_sym \<pi> \<longleftrightarrow> bij \<pi> \<and> (\<forall>v. is_sym v (\<pi> v))"
 
-(* 対称判定子の意味：有界モデル検査ドライバーは、有限モードのモデルがこれを満たすと仮定して、
-   置換で移り合う状態を1つの状態として訪問済みを記録する。ユーザーがこれを保証し、ツールは確かめない。
-   is_sym は DEFS の対称判定子を値の上の1つの関係にまとめたものであり、perm は emit が生成する置換子である。
-   モニターについての条件（置換を施したトレースに同じ判定を返す）は、モニターが理論の外にあるので DEFS_ja.md に文で書く。 *)
+(* 対称性：有限モードのモデルが、値の上の同値関係 is_sym と、状態の値に置換を施す perm について満たす条件。
+   is_sym が許すどの置換も、初期状態・入力子・キー列挙子・送る値・ガード・遷移を保つ。 *)
 locale model_symmetry = model_finite +
   fixes is_sym :: "'v \<Rightarrow> 'v \<Rightarrow> bool"
     and perm :: "('v \<Rightarrow> 'v) \<Rightarrow> 's \<Rightarrow> 's"
