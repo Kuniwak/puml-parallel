@@ -220,13 +220,13 @@ def rename_recv_vars_pattern(x, e):
     return map_pattern(lambda v: rename_recv_vars(x, v), lambda n: n + x, e)
 
 
-def binders(e):
+def recv_vars_of(e):
     if e.tag == "Tau" and e[1].tag == "Some":
-        return binders(e[1][1])
+        return recv_vars_of(e[1][1])
     if e.tag == "Recv":
         return [e[2]]
     if e.tag == "Inst":
-        return [e[2]] + binders(e[3])
+        return [e[2]] + recv_vars_of(e[3])
     return []
 
 
@@ -353,7 +353,7 @@ def hints_join(a, b):
     return a + b if a is not None and b is not None else None
 
 
-def rn_hint(x, h):
+def rename_hint(x, h):
     return None if h is None else [v + x for v in h]
 
 
@@ -374,22 +374,22 @@ def sync_edge(sl, sr, a, b):
                 conj([substs(sa, rename("_1", a.e_guard)), substs(sb, rename("_2", b.e_guard))] + extra),
                 C("Conjoin", [substs(sa, side("_1", state_vars(sl, a.e_dst), a.e_post)),
                               substs(sb, side("_2", state_vars(sr, b.e_dst), b.e_post))]),
-                hints_join(rn_hint("_1", a.e_reads), rn_hint("_2", b.e_reads)),
+                hints_join(rename_hint("_1", a.e_reads), rename_hint("_2", b.e_reads)),
                 [v + "_1" for v in writes_of(sl, a)] + [v + "_2" for v in writes_of(sr, b)])
 
 
 def left_edge(sl, a, r):
-    return Edge(C("OnRight", a.e_name, r[0]), pair_id(a.e_src, r[0]), pair_id(a.e_dst, r[0]),
+    return Edge(C("GeneralisedParallelLeft", a.e_name, r[0]), pair_id(a.e_src, r[0]), pair_id(a.e_dst, r[0]),
                 rename_pattern("_1", a.e_pattern), rename("_1", a.e_guard),
                 C("Conjoin", [side("_1", state_vars(sl, a.e_dst), a.e_post)] + [keep_var(v + "_2") for v, _ in r[1].st_vars]),
-                rn_hint("_1", a.e_reads), [v + "_1" for v in writes_of(sl, a)])
+                rename_hint("_1", a.e_reads), [v + "_1" for v in writes_of(sl, a)])
 
 
 def right_edge(sr, l, b):
-    return Edge(C("OnLeft", l[0], b.e_name), pair_id(l[0], b.e_src), pair_id(l[0], b.e_dst),
+    return Edge(C("GeneralisedParallelRight", l[0], b.e_name), pair_id(l[0], b.e_src), pair_id(l[0], b.e_dst),
                 rename_pattern("_2", b.e_pattern), rename("_2", b.e_guard),
                 C("Conjoin", [keep_var(v + "_1") for v, _ in l[1].st_vars] + [side("_2", state_vars(sr, b.e_dst), b.e_post)]),
-                rn_hint("_2", b.e_reads), [v + "_2" for v in writes_of(sr, b)])
+                rename_hint("_2", b.e_reads), [v + "_2" for v in writes_of(sr, b)])
 
 
 def synced(S, e):
@@ -542,7 +542,7 @@ def lift_one(j, p, cons, n, ev, g, pre, post, keeps):
     loc = lambda v: localize(d, key, v)
     cs = [c for a, f, c0 in cons for c in [constrain_guard(loc, [(a, key)], f, c0, ev)] if c is not None]
     return GenEdge(localize_pattern(d, key, ev), k, d,
-                   Edge(C("Lifted", j, n), p.p_parent, p.p_parent, lift_pattern(d, k, ev),
+                   Edge(C("PromotionLifted", j, n), p.p_parent, p.p_parent, lift_pattern(d, k, ev),
                         conj([pre(key), loc(g)] + cs), post(key),
                         [d] if not cs else None, [] if keeps else [d]))
 
@@ -726,7 +726,7 @@ def promote_core(sts, chs, ps, syncs):
     plain = [([g.g_dict], g.g_edge) for d, gs in gens for g in gs
              if pattern_name(g.g_local) is None or not synced_by(d, pattern_name(g.g_local))]
     combined = [r for s in syncs for r in apply_sync(gens, s)]
-    if any(not distinct(binders(e.e_pattern)) for ds, e in plain + combined):
+    if any(not distinct(recv_vars_of(e.e_pattern)) for ds, e in plain + combined):
         return err("an event pattern binds one identifier twice")
     names = [i for i, p in ps]
     return ok(([(i, s) for i, s in sts if i not in names], merge_channels(chs, remdups(chans)),

@@ -8,7 +8,7 @@ definition toy_states :: "(state_id \<times> state) list" where
 
 definition toy_text :: "string \<Rightarrow> text_model" where
   "toy_text p = \<lparr>m_states = toy_states, m_channels = [],
-     m_start = \<lparr>s_name = Drawn [] ''[*]'' [] ''s'', s_dst = ''s'', s_post = p\<rparr>,
+     m_start = \<lparr>s_name = Written [] ''[*]'' [] ''s'', s_dst = ''s'', s_post = p\<rparr>,
      m_edges = [], m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
 
 definition toy_parse :: "string \<Rightarrow> text_model \<Rightarrow> model option" where

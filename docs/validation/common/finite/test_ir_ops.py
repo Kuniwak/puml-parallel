@@ -188,7 +188,7 @@ class ReadBackTest(unittest.TestCase):
 
     def test_counterexample_a_send_read_without_the_keys_of_its_instances_composes_otherwise(self):
         def keyless(j, pre):
-            return glue._event(j, pre, ()), glue.binders(glue._event(j, (), ()))
+            return glue._event(j, pre, ()), glue.recv_vars_of(glue._event(j, (), ()))
         with mock.patch.object(glue, "_scoped_event", keyless), self.assertRaises(AssertionError):
             self.assert_read_back_composes_alike(["accept"], ok(ir.promote(receipts_py())), listener_py())
 

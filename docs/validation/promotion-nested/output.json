@@ -89,7 +89,7 @@
     "type": "START_EDGE",
     "id": "s0",
     "name": {
-      "type": "DRAWN",
+      "type": "WRITTEN",
       "scope": [],
       "src": "[*]",
       "labels": [],
@@ -105,10 +105,10 @@
       "type": "EDGE",
       "id": "e0",
       "name": {
-        "type": "LIFTED",
+        "type": "PROMOTION_LIFTED",
         "promote": "runningShelves",
         "local": {
-          "type": "DRAWN",
+          "type": "WRITTEN",
           "scope": [
             "runningShelves"
           ],
@@ -151,13 +151,13 @@
       "type": "EDGE",
       "id": "e1",
       "name": {
-        "type": "LIFTED",
+        "type": "PROMOTION_LIFTED",
         "promote": "runningShelves",
         "local": {
-          "type": "LIFTED",
+          "type": "PROMOTION_LIFTED",
           "promote": "openBoxes",
           "local": {
-            "type": "DRAWN",
+            "type": "WRITTEN",
             "scope": [
               "openBoxes"
             ],
@@ -211,13 +211,13 @@
       "type": "EDGE",
       "id": "e2",
       "name": {
-        "type": "LIFTED",
+        "type": "PROMOTION_LIFTED",
         "promote": "runningShelves",
         "local": {
-          "type": "LIFTED",
+          "type": "PROMOTION_LIFTED",
           "promote": "openBoxes",
           "local": {
-            "type": "DRAWN",
+            "type": "WRITTEN",
             "scope": [
               "openBoxes"
             ],
@@ -268,10 +268,10 @@
       "type": "EDGE",
       "id": "e3",
       "name": {
-        "type": "LIFTED",
+        "type": "PROMOTION_LIFTED",
         "promote": "runningShelves",
         "local": {
-          "type": "DRAWN",
+          "type": "WRITTEN",
           "scope": [
             "runningShelves"
           ],

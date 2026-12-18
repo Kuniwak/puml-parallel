@@ -32,7 +32,7 @@
       "type": "START_EDGE",
       "id": "s0",
       "name": {
-        "type": "DRAWN",
+        "type": "WRITTEN",
         "scope": [],
         "src": "[*]",
         "labels": [],
@@ -113,7 +113,7 @@
               "type": "LOCAL_START_EDGE",
               "id": "runningReceipts.ls0",
               "name": {
-                "type": "DRAWN",
+                "type": "WRITTEN",
                 "scope": [
                   "runningReceipts"
                 ],
@@ -144,7 +144,7 @@
               "type": "EDGE",
               "id": "runningReceipts.e0",
               "name": {
-                "type": "DRAWN",
+                "type": "WRITTEN",
                 "scope": [
                   "runningReceipts"
                 ],
@@ -175,7 +175,7 @@
               "type": "EDGE",
               "id": "runningReceipts.e1",
               "name": {
-                "type": "DRAWN",
+                "type": "WRITTEN",
                 "scope": [
                   "runningReceipts"
                 ],
@@ -208,7 +208,7 @@
               "type": "LOCAL_END_EDGE",
               "id": "runningReceipts.le0",
               "name": {
-                "type": "DRAWN",
+                "type": "WRITTEN",
                 "scope": [
                   "runningReceipts"
                 ],

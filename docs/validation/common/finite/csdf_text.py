@@ -531,7 +531,7 @@ class Reader:
 def add_edge(b, scope, src, dst, labels, hints):
     """Adds to the diagram b in the promote states scope its edge from src to dst with the labels, one per
     representation."""
-    name = {"type": "DRAWN", "scope": scope, "src": src, "labels": labels, "dst": dst}
+    name = {"type": "WRITTEN", "scope": scope, "src": src, "labels": labels, "dst": dst}
     if src == "[*]" and "start_edge" in b:
         b["start_edge"] = {"type": "START_EDGE", "id": "s0", "name": name, "dst": dst, "post": labels}
         return

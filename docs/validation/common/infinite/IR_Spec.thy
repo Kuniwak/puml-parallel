@@ -54,12 +54,12 @@ record state =
 
 (* 辺の名前（EdgeName）。 *)
 datatype edge_name =
-    Drawn "state_id list" string "string list" string  (* DRAWN：scope、src、labels、dst *)
+    Written "state_id list" string "string list" string  (* WRITTEN：scope、src、labels、dst *)
   | GeneralisedParallelSync edge_name edge_name          (* GENERALISED_PARALLEL_SYNC：left、right *)
-  | OnRight edge_name state_id                         (* ON_RIGHT：left、right_state *)
-  | OnLeft state_id edge_name                          (* ON_LEFT：left_state、right *)
-  | Lifted state_id edge_name                          (* LIFTED：promote、local *)
-  | PromotionSync "edge_name list"                     (* PROMOTION_SYNC：edges *)
+  | GeneralisedParallelLeft edge_name state_id           (* GENERALISED_PARALLEL_LEFT：left、right_state *)
+  | GeneralisedParallelRight state_id edge_name          (* GENERALISED_PARALLEL_RIGHT：left_state、right *)
+  | PromotionLifted state_id edge_name                   (* PROMOTION_LIFTED：promote、local *)
+  | PromotionSync "edge_name list"                       (* PROMOTION_SYNC：edges *)
 
 record 't edge_t =
   e_name :: edge_name

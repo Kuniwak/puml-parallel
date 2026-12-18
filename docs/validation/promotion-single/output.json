@@ -62,7 +62,7 @@
     "type": "START_EDGE",
     "id": "s0",
     "name": {
-      "type": "DRAWN",
+      "type": "WRITTEN",
       "scope": [],
       "src": "[*]",
       "labels": [],
@@ -78,10 +78,10 @@
       "type": "EDGE",
       "id": "e0",
       "name": {
-        "type": "LIFTED",
+        "type": "PROMOTION_LIFTED",
         "promote": "runningReceipts",
         "local": {
-          "type": "DRAWN",
+          "type": "WRITTEN",
           "scope": [
             "runningReceipts"
           ],
@@ -125,10 +125,10 @@
       "type": "EDGE",
       "id": "e1",
       "name": {
-        "type": "LIFTED",
+        "type": "PROMOTION_LIFTED",
         "promote": "runningReceipts",
         "local": {
-          "type": "DRAWN",
+          "type": "WRITTEN",
           "scope": [
             "runningReceipts"
           ],
@@ -171,10 +171,10 @@
       "type": "EDGE",
       "id": "e2",
       "name": {
-        "type": "LIFTED",
+        "type": "PROMOTION_LIFTED",
         "promote": "runningReceipts",
         "local": {
-          "type": "DRAWN",
+          "type": "WRITTEN",
           "scope": [
             "runningReceipts"
           ],
@@ -220,10 +220,10 @@
       "type": "EDGE",
       "id": "e3",
       "name": {
-        "type": "LIFTED",
+        "type": "PROMOTION_LIFTED",
         "promote": "runningReceipts",
         "local": {
-          "type": "DRAWN",
+          "type": "WRITTEN",
           "scope": [
             "runningReceipts"
           ],

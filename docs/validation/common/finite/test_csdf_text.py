@@ -241,7 +241,7 @@ class RoundTripTest(unittest.TestCase):
 
     def test_the_edges_read_are_named_as_drawn(self):
         r = read(write(example("parallel", "output")))
-        self.assertTrue(all(e["name"]["type"] == "DRAWN" for e in [r["start_edge"]] + r["edges"] + r["end_edges"]))
+        self.assertTrue(all(e["name"]["type"] == "WRITTEN" for e in [r["start_edge"]] + r["edges"] + r["end_edges"]))
 
     def test_edges_written_alike_are_written_once(self):
         self.assertEqual(write(twin_receives()).count("p__r --> p__r : c!1 ; 1 > 0 \\<and> True ; "), 1)

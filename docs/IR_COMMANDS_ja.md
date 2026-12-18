@@ -83,7 +83,7 @@ csdfir は、次のときエラーを返す。
 csdfir は、図の各宣言を、内部表現の対応する値にする。
 `langs` は、図の `CSDF-LANG` が宣言した言語名を宣言の順に並べたものである。
 状態の `vars` は、その状態の状態変数を図に宣言した順に並べたものである。
-辺の名前は、図に書いた辺の名前（`DRAWN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
+辺の名前は、図に書いた辺の名前（`WRITTEN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
 ガード・事後条件・イベントパターンのフィールドの値は、表現ごとに図に書いた文字列のままである。
 型（`type`）の値は、`builtinType` の `tuple` を `TUPLE` に、`dict` を `DICT` に、`typeName` を `NAME` にした `Ty` であり、`TUPLE` と `DICT` の2つの被演算子は `typeOperand` の値である。
 括弧で囲んだ `typeOperand` の値はその中の `type` の値であり、括弧で囲まない `typeOperand` の値はその文字列を `name` とする `NAME` である。
@@ -156,7 +156,7 @@ csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTA
 1本だけ書くのは、2本とも書くと、csdfir が読んで作る2本の辺の名前が同じになるからである（例：`c?x ; x > 0` と `c?y ; y > 0` の2本の辺をもつ図と `c!1` の辺をもつ図を `c` で同期した合成は、どちらの辺からも `c!1 ; 1 > 0` の辺を作る）。
 
 `-format csdf` で書いた図を csdfir が読んで作る内部表現は、元の内部表現から書いた形が同じ辺の2本目以降を除いたものと、辺の名前・辺の一時的な ID・`raw` を除いて等しい。
-辺の名前は、書き出した図に書いた辺の名前（`DRAWN`）になる。
+辺の名前は、書き出した図に書いた辺の名前（`WRITTEN`）になる。
 ガードと事後条件の文字列は元の文字列のままなので、合成の演算が生成した節は、演算のコマンドの出力と同じく、次の parse の結果の `opaque` の中身になる。
 
 

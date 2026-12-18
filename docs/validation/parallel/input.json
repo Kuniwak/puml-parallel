@@ -57,7 +57,7 @@
         "type": "START_EDGE",
         "id": "s0",
         "name": {
-          "type": "DRAWN",
+          "type": "WRITTEN",
           "scope": [],
           "src": "[*]",
           "labels": [],
@@ -73,7 +73,7 @@
           "type": "EDGE",
           "id": "e0",
           "name": {
-            "type": "DRAWN",
+            "type": "WRITTEN",
             "scope": [],
             "src": "idle",
             "labels": [
@@ -105,7 +105,7 @@
           "type": "EDGE",
           "id": "e1",
           "name": {
-            "type": "DRAWN",
+            "type": "WRITTEN",
             "scope": [],
             "src": "idle",
             "labels": [
@@ -134,7 +134,7 @@
           "type": "EDGE",
           "id": "e2",
           "name": {
-            "type": "DRAWN",
+            "type": "WRITTEN",
             "scope": [],
             "src": "idle",
             "labels": [
@@ -165,7 +165,7 @@
           "type": "END_EDGE",
           "id": "t0",
           "name": {
-            "type": "DRAWN",
+            "type": "WRITTEN",
             "scope": [],
             "src": "done",
             "labels": [],
@@ -218,7 +218,7 @@
         "type": "START_EDGE",
         "id": "s0",
         "name": {
-          "type": "DRAWN",
+          "type": "WRITTEN",
           "scope": [],
           "src": "[*]",
           "labels": [],
@@ -234,7 +234,7 @@
           "type": "EDGE",
           "id": "e0",
           "name": {
-            "type": "DRAWN",
+            "type": "WRITTEN",
             "scope": [],
             "src": "c0",
             "labels": [
@@ -266,7 +266,7 @@
           "type": "EDGE",
           "id": "e1",
           "name": {
-            "type": "DRAWN",
+            "type": "WRITTEN",
             "scope": [],
             "src": "c1",
             "labels": [
@@ -297,7 +297,7 @@
           "type": "END_EDGE",
           "id": "t0",
           "name": {
-            "type": "DRAWN",
+            "type": "WRITTEN",
             "scope": [],
             "src": "c2",
             "labels": [],

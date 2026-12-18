@@ -28,7 +28,7 @@ def nat(name="nat"):
 
 
 def dn(scope, src, label, dst):
-    return C("Drawn", scope, src, [label] if label else [], dst)
+    return C("Written", scope, src, [label] if label else [], dst)
 
 
 def edge(scope, src, dst, label, event, guard, post, writes=None):

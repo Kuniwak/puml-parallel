@@ -11,7 +11,7 @@ The builtins of BUILTIN_ja.md have one definition per rendering below.
 import re
 from dataclasses import fields
 
-from ir import C, binders, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
+from ir import C, recv_vars_of, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
 from model import Model, TAU, TICK, Hidden, PInst, Leaf
 
 
@@ -272,16 +272,16 @@ def ty_json(t):
 
 def name_json(n):
     t = n.tag
-    if t == "Drawn":
-        return {"type": "DRAWN", "scope": list(n[1]), "src": n[2], "labels": list(n[3]), "dst": n[4]}
+    if t == "Written":
+        return {"type": "WRITTEN", "scope": list(n[1]), "src": n[2], "labels": list(n[3]), "dst": n[4]}
     if t == "GeneralisedParallelSync":
         return {"type": "GENERALISED_PARALLEL_SYNC", "left": name_json(n[1]), "right": name_json(n[2])}
-    if t == "OnRight":
-        return {"type": "ON_RIGHT", "left": name_json(n[1]), "right_state": n[2]}
-    if t == "OnLeft":
-        return {"type": "ON_LEFT", "left_state": n[1], "right": name_json(n[2])}
-    if t == "Lifted":
-        return {"type": "LIFTED", "promote": n[1], "local": name_json(n[2])}
+    if t == "GeneralisedParallelLeft":
+        return {"type": "GENERALISED_PARALLEL_LEFT", "left": name_json(n[1]), "right_state": n[2]}
+    if t == "GeneralisedParallelRight":
+        return {"type": "GENERALISED_PARALLEL_RIGHT", "left_state": n[1], "right": name_json(n[2])}
+    if t == "PromotionLifted":
+        return {"type": "PROMOTION_LIFTED", "promote": n[1], "local": name_json(n[2])}
     return {"type": "PROMOTION_SYNC", "edges": [name_json(x) for x in n[1]]}
 
 
@@ -374,16 +374,16 @@ def _ty(j):
 
 def _name(j):
     t = j["type"]
-    if t == "DRAWN":
-        return C("Drawn", j["scope"], j["src"], j["labels"], j["dst"])
+    if t == "WRITTEN":
+        return C("Written", j["scope"], j["src"], j["labels"], j["dst"])
     if t == "GENERALISED_PARALLEL_SYNC":
         return C("GeneralisedParallelSync", _name(j["left"]), _name(j["right"]))
-    if t == "ON_RIGHT":
-        return C("OnRight", _name(j["left"]), j["right_state"])
-    if t == "ON_LEFT":
-        return C("OnLeft", j["left_state"], _name(j["right"]))
-    if t == "LIFTED":
-        return C("Lifted", j["promote"], _name(j["local"]))
+    if t == "GENERALISED_PARALLEL_LEFT":
+        return C("GeneralisedParallelLeft", _name(j["left"]), j["right_state"])
+    if t == "GENERALISED_PARALLEL_RIGHT":
+        return C("GeneralisedParallelRight", j["left_state"], _name(j["right"]))
+    if t == "PROMOTION_LIFTED":
+        return C("PromotionLifted", j["promote"], _name(j["local"]))
     return C("PromotionSync", [_name(x) for x in j["edges"]])
 
 
@@ -407,7 +407,7 @@ def _event(j, pre, prm):
 def _scoped_event(j, pre):
     """The event of j, whose send values may refer to pre and to the identifiers the event binds (the keys of its
     instances), and those identifiers."""
-    prm = binders(_event(j, (), ()))
+    prm = recv_vars_of(_event(j, (), ()))
     return _event(j, pre, prm), prm
 
 

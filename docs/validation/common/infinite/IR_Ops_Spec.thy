@@ -67,12 +67,12 @@ definition rename_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> e
 definition rename_recv_vars_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
   "rename_recv_vars_pattern x = map_pattern (rename_recv_vars x) (\<lambda>n. n @ x)"
 
-(* イベントパターンが束縛する識別子：受信する識別子とキーの識別子。 *)
-fun binders :: "event_pattern \<Rightarrow> string list" where
-  "binders (Tau (Some e)) = binders e"
-| "binders (Recv c x) = [x]"
-| "binders (Inst d k e) = k # binders e"
-| "binders e = []"
+(* イベントパターンの受信変数：受信する識別子とキーの識別子。 *)
+fun recv_vars_of :: "event_pattern \<Rightarrow> string list" where
+  "recv_vars_of (Tau (Some e)) = recv_vars_of e"
+| "recv_vars_of (Recv c x) = [x]"
+| "recv_vars_of (Inst d k e) = k # recv_vars_of e"
+| "recv_vars_of e = []"
 
 (* 自然数の10進の表記。 *)
 fun digits :: "nat \<Rightarrow> string" where
@@ -169,8 +169,8 @@ definition pair_state :: "state \<Rightarrow> state \<Rightarrow> state" where
 definition hints_join :: "'a list option \<Rightarrow> 'a list option \<Rightarrow> 'a list option" where
   "hints_join a b = (case (a, b) of (Some x, Some y) \<Rightarrow> Some (x @ y) | _ \<Rightarrow> None)"
 
-definition rn_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> var_name list option" where
-  "rn_hint x h = map_option (map (\<lambda>v. v @ x)) h"
+definition rename_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> var_name list option" where
+  "rename_hint x h = map_option (map (\<lambda>v. v @ x)) h"
 
 (* 辺が書く状態変数：writes の宣言、宣言がなければ遷移先の状態のすべての状態変数（MODEL_ja.md の model_hints）。
    並行合成は、生成した辺の writes をこれで導く。宣言のない writes をそのまま写すと、reads が比べる状態変数に、
@@ -191,25 +191,25 @@ definition sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id 
        e_guard = conj ([substs \<sigma>a (rename ''_1'' (e_guard a)), substs \<sigma>b (rename ''_2'' (e_guard b))] @ extra),
        e_post = Conjoin [substs \<sigma>a (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
                          substs \<sigma>b (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
-       e_reads = hints_join (rn_hint ''_1'' (e_reads a)) (rn_hint ''_2'' (e_reads b)),
+       e_reads = hints_join (rename_hint ''_1'' (e_reads a)) (rename_hint ''_2'' (e_reads b)),
        e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a) @ map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>)"
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
 definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
-  "left_edge sl a r = \<lparr>e_name = OnRight (e_name a) (fst r),
+  "left_edge sl a r = \<lparr>e_name = GeneralisedParallelLeft (e_name a) (fst r),
        e_src = pair_id (e_src a) (fst r), e_dst = pair_id (e_dst a) (fst r),
        e_pattern = rename_pattern ''_1'' (e_pattern a),
        e_guard = rename ''_1'' (e_guard a),
        e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars (snd r))),
-       e_reads = rn_hint ''_1'' (e_reads a), e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a))\<rparr>"
+       e_reads = rename_hint ''_1'' (e_reads a), e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a))\<rparr>"
 
 definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
-  "right_edge sr l b = \<lparr>e_name = OnLeft (fst l) (e_name b),
+  "right_edge sr l b = \<lparr>e_name = GeneralisedParallelRight (fst l) (e_name b),
        e_src = pair_id (fst l) (e_src b), e_dst = pair_id (fst l) (e_dst b),
        e_pattern = rename_pattern ''_2'' (e_pattern b),
        e_guard = rename ''_2'' (e_guard b),
        e_post = Conjoin (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
-       e_reads = rn_hint ''_2'' (e_reads b), e_writes = Some (map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>"
+       e_reads = rename_hint ''_2'' (e_reads b), e_writes = Some (map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>"
 
 definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
   "synced S e \<longleftrightarrow> (case pattern_name (e_pattern e) of Some n \<Rightarrow> n \<in> set S | None \<Rightarrow> False)"
@@ -351,7 +351,7 @@ definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<t
      let d = p_dict p; k = p_id_param p; key = RecvVar k; loc = localize d key;
          cs = concat [(case constrain_guard loc [(a, key)] f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (a, f, c) \<leftarrow> cons] in
      \<lparr>g_local = localize_pattern d key ev, g_key = k, g_dict = d,
-      g_edge = \<lparr>e_name = Lifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = lift_pattern d k ev,
+      g_edge = \<lparr>e_name = PromotionLifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = lift_pattern d k ev,
         e_guard = conj ([pre key, loc g] @ cs),
         e_post = post key,
         e_reads = (if cs = [] then Some [d] else None), e_writes = Some (if keeps then [] else [d])\<rparr>\<rparr>)"
@@ -490,7 +490,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
          plain = [([g_dict g], g_edge g). (d, gs) \<leftarrow> gens, g \<leftarrow> gs,
                     case pattern_name (g_local g) of Some c \<Rightarrow> \<not> synced_by d c | None \<Rightarrow> True];
          combined = concat (map (apply_sync gens) syncs) in
-       if list_ex (\<lambda>(ds, e). \<not> distinct (binders (e_pattern e))) (plain @ combined) then Err ''an event pattern binds one identifier twice''
+       if list_ex (\<lambda>(ds, e). \<not> distinct (recv_vars_of (e_pattern e))) (plain @ combined) then Err ''an event pattern binds one identifier twice''
        else Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
            map (finish sts) (plain @ combined))))"
 

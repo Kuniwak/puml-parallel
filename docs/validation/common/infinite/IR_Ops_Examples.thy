@@ -12,8 +12,8 @@ abbreviation prm :: "string \<Rightarrow> part" where "prm v \<equiv> Sub (cp v)
 definition nat_ty :: ty where "nat_ty = TyName ''nat''"
 
 (* The name of an edge drawn in the enclosing diagram, and in the local diagram of runningReceipts. *)
-abbreviation dn :: "string \<Rightarrow> string \<Rightarrow> string \<Rightarrow> edge_name" where "dn s l t \<equiv> Drawn [] s [l] t"
-abbreviation ln :: "string \<Rightarrow> string \<Rightarrow> string \<Rightarrow> edge_name" where "ln s l t \<equiv> Drawn [''runningReceipts''] s [l] t"
+abbreviation dn :: "string \<Rightarrow> string \<Rightarrow> string \<Rightarrow> edge_name" where "dn s l t \<equiv> Written [] s [l] t"
+abbreviation ln :: "string \<Rightarrow> string \<Rightarrow> string \<Rightarrow> edge_name" where "ln s l t \<equiv> Written [''runningReceipts''] s [l] t"
 
 (* The coin box (validation/hide/input.json). *)
 definition cb_e0 :: edge where
@@ -29,7 +29,7 @@ definition cb :: model where
                     (''done'', \<lparr>st_name = ''Done'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>)],
      m_channels = [(''coin'', nat_ty)],
      m_start = \<lparr>s_name = dn ''[*]'' ''n = 0'' ''idle'', s_dst = ''idle'', s_post = Opaque [post ''n'', T '' = 0'']\<rparr>,
-     m_edges = [cb_e0, cb_e1], m_ends = [\<lparr>t_name = Drawn [] ''done'' [] ''[*]'', t_src = ''done''\<rparr>], m_promotes = [], m_syncs = []\<rparr>"
+     m_edges = [cb_e0, cb_e1], m_ends = [\<lparr>t_name = Written [] ''done'' [] ''[*]'', t_src = ''done''\<rparr>], m_promotes = [], m_syncs = []\<rparr>"
 
 (* hide: vend becomes tau with vend as its original; nothing else changes (validation/hide/output.json). *)
 lemma "hide [''vend''] cb = Ok (cb\<lparr>m_edges := [cb_e0, cb_e1\<lparr>e_pattern := Tau (Some (EvName ''vend''))\<rparr>]\<rparr>)"
@@ -40,7 +40,7 @@ definition cu :: model where
   "cu = \<lparr>m_states = [(''c0'', \<lparr>st_name = ''C0'', st_parent = None, st_vars = []\<rparr>),
                     (''c1'', \<lparr>st_name = ''C1'', st_parent = None, st_vars = []\<rparr>)],
      m_channels = [(''coin'', nat_ty)],
-     m_start = \<lparr>s_name = Drawn [] ''[*]'' [] ''c0'', s_dst = ''c0'', s_post = Opaque [T ''True'']\<rparr>,
+     m_start = \<lparr>s_name = Written [] ''[*]'' [] ''c0'', s_dst = ''c0'', s_post = Opaque [T ''True'']\<rparr>,
      m_edges = [\<lparr>e_name = dn ''c0'' ''coin!3'' ''c1'', e_src = ''c0'', e_dst = ''c1'', e_pattern = Send ''coin'' (Opaque [T ''3'']),
                   e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>,
                 \<lparr>e_name = dn ''c1'' ''vend'' ''c1'', e_src = ''c1'', e_dst = ''c1'', e_pattern = EvName ''vend'',
@@ -255,7 +255,7 @@ definition report :: edge where
 definition amount_k :: ist where
   "amount_k = Member (Snd (Subscript (PreVar ''receipts'') rk)) ''amount''"
 
-lemma "(case promote (rc_with [report] []) of Ok m \<Rightarrow> map (\<lambda>e. (e_pattern e, e_guard e)) (filter (\<lambda>e. e_name e = Lifted ''runningReceipts'' (e_name report)) (m_edges m))
+lemma "(case promote (rc_with [report] []) of Ok m \<Rightarrow> map (\<lambda>e. (e_pattern e, e_guard e)) (filter (\<lambda>e. e_name e = PromotionLifted ''runningReceipts'' (e_name report)) (m_edges m))
         | Err e \<Rightarrow> []) =
   [(inst (Send ''report'' (Opaque [Sub amount_k])), Conj [AtLocal (PreVar ''receipts'') rk ''accepted'', Opaque [T ''True'']])]"
   by eval
@@ -270,7 +270,7 @@ lemma "pattern_name (lift_pattern ''receipts'' ''k'' (Tau None)) = None"
 definition outer_rx :: model where
   "outer_rx = cu\<lparr>m_states := [(''o'', \<lparr>st_name = ''O'', st_parent = None, st_vars = []\<rparr>)],
      m_channels := [(''report'', TyTuple (TyName ''ReceiptId'') nat_ty)],
-     m_start := \<lparr>s_name = Drawn [] ''[*]'' [] ''o'', s_dst = ''o'', s_post = Opaque [T ''True'']\<rparr>,
+     m_start := \<lparr>s_name = Written [] ''[*]'' [] ''o'', s_dst = ''o'', s_post = Opaque [T ''True'']\<rparr>,
      m_edges := [\<lparr>e_name = dn ''o'' ''report?y'' ''o'', e_src = ''o'', e_dst = ''o'', e_pattern = Recv ''report'' ''y'',
                    e_guard = Opaque [prm ''y'', T '' ok''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>]\<rparr>"
 
@@ -531,14 +531,14 @@ definition tl_reset :: edge where
      e_reads = Some [], e_writes = None\<rparr>"
 definition tally :: model where
   "tally = cu\<lparr>m_states := [(''t'', \<lparr>st_name = ''T'', st_parent = None, st_vars = [(''n'', nat_ty), (''t'', nat_ty)]\<rparr>)],
-     m_start := \<lparr>s_name = Drawn [] ''[*]'' [] ''t'', s_dst = ''t'', s_post = Opaque [post ''n'', T '' = 0 & '', post ''t'', T '' = 0'']\<rparr>,
+     m_start := \<lparr>s_name = Written [] ''[*]'' [] ''t'', s_dst = ''t'', s_post = Opaque [post ''n'', T '' = 0 & '', post ''t'', T '' = 0'']\<rparr>,
      m_edges := [\<lparr>e_name = dn ''t'' ''coin?x'' ''t'', e_src = ''t'', e_dst = ''t'', e_pattern = Recv ''coin'' ''x'',
                     e_guard = Opaque [T ''True''],
                     e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'', T '' & '', post ''t'', T '' = '', pre ''t''],
                     e_reads = Some [''n''], e_writes = Some [''n'']\<rparr>, tl_reset]\<rparr>"
 definition meter :: model where
   "meter = cu\<lparr>m_states := [(''m'', \<lparr>st_name = ''M'', st_parent = None, st_vars = [(''m'', nat_ty)]\<rparr>)],
-     m_start := \<lparr>s_name = Drawn [] ''[*]'' [] ''m'', s_dst = ''m'', s_post = Opaque [post ''m'', T '' = 0'']\<rparr>,
+     m_start := \<lparr>s_name = Written [] ''[*]'' [] ''m'', s_dst = ''m'', s_post = Opaque [post ''m'', T '' = 0'']\<rparr>,
      m_edges := [\<lparr>e_name = dn ''m'' ''coin!3'' ''m'', e_src = ''m'', e_dst = ''m'', e_pattern = Chan ''coin'' (Opaque [T ''3'']),
                     e_guard = Opaque [T ''True''], e_post = Opaque [post ''m'', T '' = 3''], e_reads = Some [], e_writes = None\<rparr>]\<rparr>"
 
@@ -621,11 +621,11 @@ next
 qed
 
 lemma left_names:
-  "map e_name [left_edge sl a r. a \<leftarrow> xs, \<not> synced S a, r \<leftarrow> ys] = [OnRight (e_name a) (fst r). a \<leftarrow> xs, r \<leftarrow> ys, \<not> synced S a]"
+  "map e_name [left_edge sl a r. a \<leftarrow> xs, \<not> synced S a, r \<leftarrow> ys] = [GeneralisedParallelLeft (e_name a) (fst r). a \<leftarrow> xs, r \<leftarrow> ys, \<not> synced S a]"
   by (induct xs) (auto simp: left_edge_def comp1_eq)
 
 lemma right_names:
-  "map e_name [right_edge sr l b. l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b] = [OnLeft (fst l) (e_name b). l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b]"
+  "map e_name [right_edge sr l b. l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b] = [GeneralisedParallelRight (fst l) (e_name b). l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b]"
   by (induct xs) (auto simp: right_edge_def comp1_eq)
 
 lemma distinct_names: "distinct (map e_name es) \<Longrightarrow> distinct es \<and> inj_on e_name (set es)"
@@ -678,8 +678,8 @@ theorem parallel_names_distinct:
   shows "distinct (map e_name (m_edges M))"
 proof -
   let ?A = "[GeneralisedParallelSync (e_name a) (e_name b). a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a \<and> synced S b \<and> sync_edge (m_states L) (m_states R) a b \<noteq> None]"
-  let ?B = "[OnRight (e_name a) (fst r). a \<leftarrow> m_edges L, r \<leftarrow> m_states R, \<not> synced S a]"
-  let ?C = "[OnLeft (fst l) (e_name b). l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b]"
+  let ?B = "[GeneralisedParallelLeft (e_name a) (fst r). a \<leftarrow> m_edges L, r \<leftarrow> m_states R, \<not> synced S a]"
+  let ?C = "[GeneralisedParallelRight (fst l) (e_name b). l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b]"
   from ok have "map e_name (m_edges M) = ?A @ ?B @ ?C"
     by (auto simp: parallel_def synced_names left_names right_names Let_def split: if_splits)
   moreover have "distinct ?A"
@@ -696,14 +696,14 @@ qed
 (* A diagram with one state s and one self-loop on it. *)
 definition one_loop :: "state_id \<Rightarrow> model" where
   "one_loop s = cu\<lparr>m_states := [(s, \<lparr>st_name = s, st_parent = None, st_vars = []\<rparr>)],
-     m_start := \<lparr>s_name = Drawn [] ''[*]'' [] s, s_dst = s, s_post = Opaque [T ''True'']\<rparr>,
+     m_start := \<lparr>s_name = Written [] ''[*]'' [] s, s_dst = s, s_post = Opaque [T ''True'']\<rparr>,
      m_edges := [\<lparr>e_name = dn s ''vend'' s, e_src = s, e_dst = s, e_pattern = EvName ''vend'',
                    e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>]\<rparr>"
 
 (* Counterexample: the IDs that joined two IDs by __ collided. With the edge IDs s and u, the left edge moving in
    the right state u and the right edge moving in the left state s both got s__u. Their names differ. *)
 lemma "(case parallel [] (one_loop ''s'') (one_loop ''u'') of Ok m \<Rightarrow> map e_name (m_edges m) | Err e \<Rightarrow> []) =
-  [OnRight (dn ''s'' ''vend'' ''s'') ''u'', OnLeft ''s'' (dn ''u'' ''vend'' ''u'')]"
+  [GeneralisedParallelLeft (dn ''s'' ''vend'' ''s'') ''u'', GeneralisedParallelRight ''s'' (dn ''u'' ''vend'' ''u'')]"
   by eval
 
 (* One dictionary moved in two states; pausedReceipts has no body. *)
@@ -735,7 +735,7 @@ lemma "(case promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipt
 (* Counterexample: the IDs that joined the dictionary and the local edge's ID gave the two lifted copies of a local
    edge one ID. Their names differ by the promote state. *)
 lemma "(case promote rc3 of Ok m \<Rightarrow> map e_name (m_edges m) | Err e \<Rightarrow> []) =
-  [Lifted j n. j \<leftarrow> [''runningReceipts'', ''pausedReceipts''],
+  [PromotionLifted j n. j \<leftarrow> [''runningReceipts'', ''pausedReceipts''],
      n \<leftarrow> [ln ''[*]'' ''arrive?v'' ''pending'', ln ''pending'' ''accept'' ''accepted'', ln ''pending'' ''tau'' ''pending'',
           ln ''accepted'' ''remove'' ''[*]'']]"
   by eval
