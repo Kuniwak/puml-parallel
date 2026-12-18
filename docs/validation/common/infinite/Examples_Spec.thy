@@ -336,6 +336,62 @@ lemma "admissible (\<lambda>_ _. True) (\<lambda>n::nat. if n = 0 then 5 else if
        0 \<in> set (lk_input Take) \<and> (\<lambda>n::nat. if n = 0 then 5 else if n = 5 then 0 else n) 0 \<notin> set (lk_input Take)"
   unfolding admissible_def by (auto intro!: o_bij[where g = "\<lambda>n::nat. if n = 0 then 5 else if n = 5 then 0 else n"] simp: fun_eq_iff)
 
+(* 対称判定子が同値関係であるとき、許される置換の合成は許される置換である（perm_comp が述べる合成）。 *)
+lemma admissible_comp:
+  assumes "equivp is_sym" "admissible is_sym \<pi>" "admissible is_sym \<sigma>"
+  shows "admissible is_sym (\<pi> \<circ> \<sigma>)"
+proof -
+  have "is_sym v (\<sigma> v)" "is_sym (\<sigma> v) (\<pi> (\<sigma> v))" for v
+    using assms(2,3) by (simp_all add: admissible_def)
+  then have "is_sym v ((\<pi> \<circ> \<sigma>) v)" for v using equivp_transp[OF assms(1)] by (simp only: comp_apply) blast
+  moreover have "bij (\<pi> \<circ> \<sigma>)" using assms(2,3) by (simp add: admissible_def bij_comp)
+  ultimately show ?thesis by (simp add: admissible_def)
+qed
+
+(* 反例：隣り合う値を真とする述語は推移的でなく同値関係でない。
+   0 と 1 を入れ替える置換と 1 と 2 を入れ替える置換はそれぞれ許されるが、合成は 2 を 0 に移すので許されない。 *)
+definition near :: "nat \<Rightarrow> nat \<Rightarrow> bool" where "near v w \<longleftrightarrow> v \<le> w + 1 \<and> w \<le> v + 1"
+
+definition swap01 :: "nat \<Rightarrow> nat" where "swap01 n = (if n = 0 then 1 else if n = 1 then 0 else n)"
+definition swap12 :: "nat \<Rightarrow> nat" where "swap12 n = (if n = 1 then 2 else if n = 2 then 1 else n)"
+
+lemma near_not_equivp: "\<not> equivp near"
+proof
+  assume "equivp near"
+  moreover have "near 0 1" "near 1 2" "\<not> near 0 2" by (simp_all add: near_def)
+  ultimately show False by (meson equivp_transp)
+qed
+
+lemma swap01_admissible: "admissible near swap01"
+proof -
+  have "swap01 \<circ> swap01 = id" by (simp add: fun_eq_iff swap01_def)
+  then have "bij swap01" by (metis o_bij)
+  moreover have "near v (swap01 v)" for v by (simp add: near_def swap01_def)
+  ultimately show ?thesis by (simp add: admissible_def)
+qed
+
+lemma swap12_admissible: "admissible near swap12"
+proof -
+  have "swap12 \<circ> swap12 = id" by (simp add: fun_eq_iff swap12_def)
+  then have "bij swap12" by (metis o_bij)
+  moreover have "near v (swap12 v)" for v by (simp add: near_def swap12_def)
+  ultimately show ?thesis by (simp add: admissible_def)
+qed
+
+lemma "\<not> equivp near \<and> admissible near swap01 \<and> admissible near swap12 \<and> \<not> admissible near (swap01 \<circ> swap12)"
+proof -
+  have "\<not> near 2 ((swap01 \<circ> swap12) 2)" by (simp add: near_def swap01_def swap12_def)
+  then show ?thesis using near_not_equivp swap01_admissible swap12_admissible by (auto simp: admissible_def)
+qed
+
+(* 反例：値をその類の外に移す置換（錠の 1 と 2 を入れ替える置換）は許されず、入力子を閉じない。 *)
+lemma "\<not> admissible lk_sym swap12 \<and> 1 \<in> set (lk_input Take) \<and> swap12 1 \<notin> set (lk_input Take)"
+proof -
+  have "\<not> lk_sym 1 (swap12 1)" by (simp add: lk_sym_def swap12_def)
+  then have "\<not> admissible lk_sym swap12" by (auto simp: admissible_def)
+  then show ?thesis by (simp add: swap12_def)
+qed
+
 (* 反例：コインボックスは n を区別するので、0 と 1 を入れ替える置換について trans_perm を破る。 *)
 lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (BVal Coin 1)) \<and>
        (Idle, 0) \<notin> set (cb_trans_finite ECoin (Idle, 1) (perm_bound (\<lambda>n::nat. if n = 0 then 1 else if n = 1 then 0 else n) (BVal Coin 1)))"
