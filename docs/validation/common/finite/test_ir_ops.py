@@ -15,7 +15,7 @@ from compose import compose
 from glue import interpret, lts, evaluate, binding, fdict, load_model, model_json
 from ir_examples import (VALIDATION, cases, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py,
                           tally_py, meter_py)
-from model import Model, Hidden, bind
+from model import Model, Hidden, bind_finite
 
 INPUTS = {"coin": [1, 2, 3], "arrive": [10, 20]}
 KEYS = {"rs": [1, 2], "qs": [1, 2]}
@@ -91,7 +91,7 @@ def d4_mismatches(fin, prd, universe):
         bad.append(("start", None, None))
     for i, (fe, pe) in enumerate(zip(fin.m_edges, prd.m_edges)):
         for s in candidates(fe.e_src):
-            for b in bind(fm, fm.label(i)[1], lambda ks, i=i, s=s: fm.send(i, s, ks)):
+            for b in bind_finite(fm, fm.label(i)[1], lambda ks, i=i, s=s: fm.send(i, s, ks)):
                 if fm.guard(i, s, b):
                     env = {**dict(zip(names[s[0]], s[1:])), **binding(pe.e_event, b)}
                     if listed(lambda: fm.trans(i, s, b)) != admitted(pe.e_post, env, pe.e_dst):
@@ -118,7 +118,7 @@ def hint_violations(m, universe):
             return tuple(value(t, x) for x in (names[t[0]] if e.e_writes is None else e.e_writes))
 
         for s in states(e.e_src):
-            for b in bind(fm, fm.label(i)[1], lambda ks, s=s: fm.send(i, s, ks)):
+            for b in bind_finite(fm, fm.label(i)[1], lambda ks, s=s: fm.send(i, s, ks)):
                 if e.e_writes is not None and any(value(t, x) != value(s, x) for t in fm.trans(i, s, b)
                                                   for x in names[t[0]] if x not in e.e_writes):
                     bad.add((i, "writes"))

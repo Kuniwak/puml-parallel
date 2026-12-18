@@ -1,7 +1,7 @@
 import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import replace
-from model import TAU, BInst, Hidden, bind, internal
+from model import TAU, BInst, Hidden, bind_finite, internal
 from examples import coin_box as m, shop, receipts
 from step import step, terminates
 from model import Model, And
@@ -46,7 +46,7 @@ class TestStep(unittest.TestCase):
         assert [(e, b) for e, b, _ in step(receipts, s1) if e == "r_accept"] == [("r_accept", BInst(1, ("accept", 20)))]
         # A counterexample: the send sampled as a receive of (key, value) pairs misses (1, 20).
         sampled = replace(receipts, inputs={"arrive": [10, 20], "accept": [(1, 10), (2, 20)]})
-        assert ("accept", (1, 20)) not in bind(sampled, ("accept", "?"), None)
+        assert ("accept", (1, 20)) not in bind_finite(sampled, ("accept", "?"), None)
         # The send's value depends on the instance: each key binds its own value.
         s2 = ("G", ((1, ("pending", 10)), (2, ("pending", 20))))
         assert [b for e, b, _ in step(receipts, s2) if e == "r_accept"] == [BInst(1, ("accept", 10)), BInst(2, ("accept", 20))]

@@ -605,7 +605,7 @@ def interpret(m, inputs, keys):
 
 def lts(m):
     """The initial states and the transitions (s, bound event, s' or None for tick) reachable in m."""
-    from model import bind
+    from model import bind_finite
     init = set(m.init())
     seen, todo, steps = set(init), list(init), set()
     while todo:
@@ -613,7 +613,7 @@ def lts(m):
         for src, e, dst in m.edges:
             if src != m.state_id(s):
                 continue
-            for b in bind(m, m.label(e)[1], lambda ks, e=e, s=s: m.send(e, s, ks)):
+            for b in bind_finite(m, m.label(e)[1], lambda ks, e=e, s=s: m.send(e, s, ks)):
                 if not m.guard(e, s, b):
                     continue
                 if dst is None:

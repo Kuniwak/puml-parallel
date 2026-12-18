@@ -42,26 +42,27 @@ fun has_send :: "('n, 'v) event \<Rightarrow> bool" where
    （外側のインスタンスのキーが先）から、束縛したイベントのリストを返す。
    c!式 は、send が ks から返す値に束縛する。
    インスタンスのイベントは、キーを辞書のキー列挙子の値 k に束縛し、局所の図のイベントを ks @ [k] で束縛する。 *)
-fun bind :: "('v list \<Rightarrow> 'v) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event list" where
-  "bind send keys inp ks (Tau None) = [BTau None]"
-| "bind send keys inp ks (Tau (Some e)) = map (\<lambda>b. BTau (Some b)) (bind send keys inp ks e)"
-| "bind send keys inp ks Tick = [BTick]"
-| "bind send keys inp ks (Sig c) = [BSig c]"
-| "bind send keys inp ks (Lit c x) = [BVal c x]"
-| "bind send keys inp ks (Send c) = [BVal c (send ks)]"
-| "bind send keys inp ks (Recv c) = map (BVal c) (inp c)"
-| "bind send keys inp ks (Inst d e) = concat (map (\<lambda>k. map (BInst k) (bind send keys inp (ks @ [k]) e)) (keys d))"
+fun bind_finite :: "('v list \<Rightarrow> 'v) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event list" where
+  "bind_finite send keys inp ks (Tau None) = [BTau None]"
+| "bind_finite send keys inp ks (Tau (Some e)) = map (\<lambda>b. BTau (Some b)) (bind_finite send keys inp ks e)"
+| "bind_finite send keys inp ks Tick = [BTick]"
+| "bind_finite send keys inp ks (Sig c) = [BSig c]"
+| "bind_finite send keys inp ks (Lit c x) = [BVal c x]"
+| "bind_finite send keys inp ks (Send c) = [BVal c (send ks)]"
+| "bind_finite send keys inp ks (Recv c) = map (BVal c) (inp c)"
+| "bind_finite send keys inp ks (Inst d e) = concat (map (\<lambda>k. map (BInst k) (bind_finite send keys inp (ks @ [k]) e)) (keys d))"
 
-(* 無限モードの束縛：受信の値とキーは、その型のすべての値である。 *)
-fun binds :: "('v list \<Rightarrow> 'v) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool" where
-  "binds send ks (Tau None) b \<longleftrightarrow> b = BTau None"
-| "binds send ks (Tau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = BTau (Some b') \<and> binds send ks e b')"
-| "binds send ks Tick b \<longleftrightarrow> b = BTick"
-| "binds send ks (Sig c) b \<longleftrightarrow> b = BSig c"
-| "binds send ks (Lit c x) b \<longleftrightarrow> b = BVal c x"
-| "binds send ks (Send c) b \<longleftrightarrow> b = BVal c (send ks)"
-| "binds send ks (Recv c) b \<longleftrightarrow> (\<exists>x. b = BVal c x)"
-| "binds send ks (Inst d e) b \<longleftrightarrow> (\<exists>k b'. b = BInst k b' \<and> binds send (ks @ [k]) e b')"
+(* 無限モードの束縛：b がイベントの表す束縛したイベントのどれかであるとき真を返す。
+   受信の値とキーは、その型のすべての値である。 *)
+fun bind_infinite :: "('v list \<Rightarrow> 'v) \<Rightarrow> 'v list \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) bound_event \<Rightarrow> bool" where
+  "bind_infinite send ks (Tau None) b \<longleftrightarrow> b = BTau None"
+| "bind_infinite send ks (Tau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = BTau (Some b') \<and> bind_infinite send ks e b')"
+| "bind_infinite send ks Tick b \<longleftrightarrow> b = BTick"
+| "bind_infinite send ks (Sig c) b \<longleftrightarrow> b = BSig c"
+| "bind_infinite send ks (Lit c x) b \<longleftrightarrow> b = BVal c x"
+| "bind_infinite send ks (Send c) b \<longleftrightarrow> b = BVal c (send ks)"
+| "bind_infinite send ks (Recv c) b \<longleftrightarrow> (\<exists>x. b = BVal c x)"
+| "bind_infinite send ks (Inst d e) b \<longleftrightarrow> (\<exists>k b'. b = BInst k b' \<and> bind_infinite send (ks @ [k]) e b')"
 
 (* ガードの論理結合子の構文木。葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
 datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
@@ -181,7 +182,7 @@ locale model_symmetry = model_finite +
        s' \<in> set (trans_finite e s b) \<longleftrightarrow> perm \<pi> s' \<in> set (trans_finite e (perm \<pi> s) (perm_bound \<pi> b))"
 
 (* 有限モードの束縛は無限モードの束縛に含まれる。 *)
-lemma bind_binds: "b \<in> set (bind send keys inp ks e) \<Longrightarrow> binds send ks e b"
-  by (induct send keys inp ks e arbitrary: b rule: bind.induct) auto
+lemma bind_finite_bind_infinite: "b \<in> set (bind_finite send keys inp ks e) \<Longrightarrow> bind_infinite send ks e b"
+  by (induct send keys inp ks e arbitrary: b rule: bind_finite.induct) auto
 
 end

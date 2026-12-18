@@ -8,7 +8,7 @@ guard it evaluates, and the edges whose transitions it follows.
 import json
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import dataclass
-from model import TICK, bind, internal, out_edges
+from model import TICK, bind_finite, internal, out_edges
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "3", "finite"))
 from guard import evaluate  # noqa: E402
 
@@ -31,7 +31,7 @@ class Replay:
 def bound_out(m, s):
     """(edge, bound event) of each out-edge of s and each bound event its label stands for."""
     return [(e, b) for e in out_edges(m, s) for u in [m.label(e)[1]]
-            for b in ([TICK] if u == TICK else bind(m, u, lambda ks, e=e: m.send(e, s, ks)))]
+            for b in ([TICK] if u == TICK else bind_finite(m, u, lambda ks, e=e: m.send(e, s, ks)))]
 
 
 def evaluate_at(m, r, s, e, b):

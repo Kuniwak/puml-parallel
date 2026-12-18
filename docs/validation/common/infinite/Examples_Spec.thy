@@ -229,36 +229,36 @@ qed
 definition rs_keys :: "string \<Rightarrow> nat list" where "rs_keys d = (if d = ''rs'' then [1, 2] else [])"
 
 (* 局所の送信は、キー列挙子のキーごとに、入力子によらずそのインスタンスの送る値だけに束縛する。 *)
-lemma "bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Inst ''rs'' (Send ''accept'')) =
+lemma "bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Inst ''rs'' (Send ''accept'')) =
          [BInst 1 (BVal ''accept'' 10), BInst 2 (BVal ''accept'' 20)]"
   by (simp add: rs_keys_def)
 
 (* 反例：送信を (キー, 値) の受信として入力子で標本化すると、入力子にない値を束縛しない。
    入力子が空なら、局所の送信のどの値も束縛しない。 *)
-lemma "bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Recv ''accept'') = []"
+lemma "bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Recv ''accept'') = []"
   by simp
 
 (* 反例：キー列挙子にないキーは、有限モードでは束縛せず、無限モードでは束縛する。 *)
-lemma "BInst 3 (BVal ''accept'' 30) \<notin> set (bind (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Inst ''rs'' (Send ''accept'')))"
-      "binds (\<lambda>ks. 10 * hd ks) [] (Inst ''rs'' (Send ''accept'')) (BInst (3 :: nat) (BVal ''accept'' 30))"
+lemma "BInst 3 (BVal ''accept'' 30) \<notin> set (bind_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (Inst ''rs'' (Send ''accept'')))"
+      "bind_infinite (\<lambda>ks. 10 * hd ks) [] (Inst ''rs'' (Send ''accept'')) (BInst (3 :: nat) (BVal ''accept'' 30))"
   by (simp_all add: rs_keys_def)
 
 (* 入れ子のインスタンス：外側のキーから束縛し、局所の受信は入力子の値に、局所の送信は外側から順のキーのリストで決まる値に束縛する。 *)
-lemma "bind (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) [] (Inst ''rs'' (Inst ''xs'' (Recv ''c''))) =
+lemma "bind_finite (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) [] (Inst ''rs'' (Inst ''xs'' (Recv ''c''))) =
          [BInst 1 (BInst 7 (BVal ''c'' 5)), BInst 2 (BInst 7 (BVal ''c'' 5))]"
-      "bind (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))) =
+      "bind_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))) =
          [BInst 1 (BInst 7 (BVal ''c'' 17)), BInst 2 (BInst 7 (BVal ''c'' 27))]"
   by simp_all
 
 (* 反例：キーのリストを内側のキーから順に並べると、キー 1・7 のインスタンスは 71 を送る。
-   bind と binds は外側から順のキーのリスト [1, 7] を送信値子に渡すので、71 を束縛しない。 *)
+   bind_finite と bind_infinite は外側から順のキーのリスト [1, 7] を送信値子に渡すので、71 を束縛しない。 *)
 lemma "BInst 1 (BInst 7 (BVal ''c'' 71)) \<notin>
-         set (bind (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))))"
-      "\<not> binds (\<lambda>ks. 10 * ks ! 0 + ks ! 1) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))) (BInst (1 :: nat) (BInst 7 (BVal ''c'' 71)))"
+         set (bind_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))))"
+      "\<not> bind_infinite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) [] (Inst ''rs'' (Inst ''xs'' (Send ''c''))) (BInst (1 :: nat) (BInst 7 (BVal ''c'' 71)))"
   by simp_all
 
 (* インスタンスの tau（Tau の中のインスタンスのイベント）は内部イベントである。 *)
-lemma "map internal (bind (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (Tau (Some (Inst ''rs'' (Tau None))))) = [True, True]"
+lemma "map internal (bind_finite (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (Tau (Some (Inst ''rs'' (Tau None))))) = [True, True]"
   by (simp add: rs_keys_def)
 
 (* 反例：Tau で包まないインスタンスのイベントは、局所のイベントが tau でも内部イベントでない。 *)
