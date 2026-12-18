@@ -103,11 +103,29 @@ class GrammarTest(unittest.TestCase):
         self.assertEqual(expr("a {- x -} -> -- y\n P"), ("->", "a", "P"))
 
     def test_counterexample_what_the_fragment_has_no_rule_for_is_a_syntax_error(self):
-        for text in ["channel c : {0..1}", "P = c.1 -> STOP", "P = let x = 1 within STOP", "P(0) = STOP",
+        for text in ["channel c : Bool", "P = c.1 -> STOP", "P = c?x!y -> STOP", "P = c!x + 1 -> STOP",
+                     "P = c!-1 -> STOP", "P = c!{a} -> STOP", "P = c?1 -> STOP", "P = c!1", "P = c!1 [] STOP",
+                     "S = {c.1}", "P = let x = 1 within STOP", "P(0) = STOP",
                      "P = <1, 2>", "P = \\ x @ x", "P = if b then STOP"]:
             with self.subTest(text=text):
                 with self.assertRaises(CspmError):
                     parse(text)
+
+    def test_a_channel_with_a_type_has_the_range_of_integers(self):
+        d = parse("channel c, d : {0..N - 1}")["decls"][0]
+        self.assertEqual(([n["name"] for n in d["names"]], d["range"]["low"]["value"], d["range"]["high"]["type"]),
+                         (["c", "d"], 0, "SUB"))
+        self.assertIsNone(parse("channel a")["decls"][0]["range"])
+
+    def test_a_prefix_has_at_most_one_field(self):
+        fields = [parse("P = " + t)["decls"][0]["body"]["field"] for t in
+                  ["a -> STOP", "c!(x + 1) -> STOP", "c!f(x) -> STOP", "c?x -> STOP", "c$x -> STOP"]]
+        self.assertEqual([f and (f["type"], f.get("expr", f.get("name"))["type" if "expr" in f else "name"])
+                          for f in fields],
+                         [None, ("OUTPUT", "PAREN"), ("OUTPUT", "APPLY"), ("INPUT", "x"), ("NONDET_INPUT", "x")])
+
+    def test_a_prefix_with_a_field_binds_as_one_without(self):
+        self.assertEqual(expr("c?x -> P [] d!1 -> Q"), ("EXTERNAL_CHOICE", ("->", "c", "P"), ("->", "d", "Q")))
 
     def test_counterexample_a_keyword_is_no_name(self):
         for text in ["if = STOP", "P(then) = STOP", "channel true"]:
@@ -119,6 +137,9 @@ class GrammarTest(unittest.TestCase):
 class TreeTypeTest(unittest.TestCase):
     """The syntax tree has the node types and the fields CSPM_ja.md's Script type gives them."""
     SCRIPT = """channel a, b
+channel c, d : {0..N - 1}
+N = 2
+B = c?x -> d!(x + 1) -> c$y -> B
 S = {a}
 P(n, f) = if not f and n > -1 then a -> P(n - 1 + 2 * 3 / 4 % 5, f or n == 0 or n != 1) else
     n <= 0 & (SKIP ; STOP) [] (b -> STOP |~| P(n, true)) [| {| a |} |] (STOP [S || {b}] STOP) ||| STOP [[a <- b]] \\ S

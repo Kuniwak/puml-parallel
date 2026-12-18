@@ -3,12 +3,14 @@ arguments evaluated, and the IR of what it reaches. A term is a tuple:
 
     ("STOP",) ("SKIP",) ("OMEGA",)              Ω, the process that has terminated, written ✓
     ("CALL", name, args)                       a name and the values of its arguments
-    ("PREFIX", event, term)
+    ("PREFIX", event, term)                    event: a name, or (channel, value) for c.v
     ("BIN", op, l, r)                          op: EXTERNAL_CHOICE, INTERNAL_CHOICE or SEQUENTIAL
     ("PAR", kind, l, r, sets)                  kind: INTERLEAVE, GEN_PARALLEL (sets: (sync,)) or ALPHA_PARALLEL (a, b)
     ("HIDE", term, set) ("RENAME", term, pairs)
 
-A set is (text, frozenset of events); a value is a Python int or bool."""
+A set is (text, frozenset of events); a value is a Python int or bool. A prefix with an input field c?x (c$x) is the
+external (internal) choice, folded from the left, of the prefixes c.v of the values v of c's type in ascending order,
+each followed by the term of the rest with v for x."""
 import re
 
 from cspm import CspmError, parse, parse_process
@@ -44,12 +46,28 @@ def checked(n):
 class Script:
     def __init__(self, text, max_states):
         s = parse(text)
-        self.channels = {n["name"] for d in s["decls"] if d["type"] == "CHANNEL" for n in d["names"]}
         self.defs = {d["name"]["name"]: d for d in s["decls"] if d["type"] == "DEFINITION"}
         self.max_states = max_states
+        self.channels = {}  # a name to None, or to the values of its type
+        for d in s["decls"]:
+            if d["type"] == "CHANNEL":
+                for n in d["names"]:
+                    self.channels[n["name"]] = None if d["range"] is None else self.range(d["range"])
         for c in sorted(self.channels):
             if c == "tau" or "'" in c or not NAME.fullmatch(c):
                 raise CspmError(5, "the channel %s is no event name of a diagram" % c)
+
+    def range(self, r):
+        low, high = self.integer(r["low"], {}, 0), self.integer(r["high"], {}, 0)
+        if low > high:
+            raise CspmError(12, "the type {%d..%d} of a channel is empty" % (low, high))
+        return range(low, high + 1)
+
+    def typed(self, c, env):
+        """Whether c names a channel with a type (True), one without (False), or no channel (None)."""
+        if c in env or c not in self.channels:
+            return None
+        return self.channels[c] is not None
 
     # What an expression is, without evaluating it: a value, a set, a process, an event or undefined.
 
@@ -154,7 +172,14 @@ class Script:
         if t == "SET":
             names = [x["name"] for x in e["events"]]
             text = ("{| " + ", ".join(names) + " |}") if e["closure"] else "{" + ", ".join(names) + "}"
-            return text, frozenset(names)
+            events = set()
+            for n in names:
+                if self.typed(n, env) is None:
+                    raise CspmError(9, "%s in a set is no channel" % n)
+                if self.typed(n, env) and not e["closure"]:
+                    raise CspmError(9, "the channel %s with a type is no event; {| %s |} is its events" % (n, n))
+                events |= {(n, v) for v in self.channels[n]} if self.typed(n, env) else {n}
+            return text, frozenset(events)
         if t == "NAME" and e["name"] not in env and e["name"] in self.defs and not self.defs[e["name"]]["params"]:
             return e["name"], self.set(self.defs[e["name"]]["body"], {})[1]
         raise CspmError(9, "an expression of %s is no set of events" % t)
@@ -180,10 +205,7 @@ class Script:
                 raise CspmError(9, "%s is a value, no process" % n)
             return ("CALL", n, tuple(args))
         if t == "PREFIX":
-            a = e["event"]["name"]
-            if a in env or a not in self.channels:
-                raise CspmError(9, "%s is no channel" % a)
-            return ("PREFIX", a, self.term(e["proc"], env))
+            return self.prefix(e, env)
         if t == "GUARD":
             return self.term(e["proc"], env) if self.boolean(e["cond"], env, 0) else STOP
         if t == "IF":
@@ -200,10 +222,36 @@ class Script:
         if t == "HIDE":
             return ("HIDE", self.term(e["proc"], env), self.set(e["set"], env))
         if t == "RENAME":
-            return ("RENAME", self.term(e["proc"], env), tuple((p["from"]["name"], p["to"]["name"]) for p in e["pairs"]))
+            pairs = tuple((p["from"]["name"], p["to"]["name"]) for p in e["pairs"])
+            for f, b in pairs:
+                if self.typed(f, env) is None or self.typed(b, env) is None:
+                    raise CspmError(9, "%s <- %s renames no channel or to no channel" % (f, b))
+                if self.typed(f, env) != self.typed(b, env):
+                    raise CspmError(9, "%s <- %s renames between a channel with a type and one without" % (f, b))
+            return ("RENAME", self.term(e["proc"], env), pairs)
         if t == "SET":
             raise CspmError(3, "a set of events is no process")
         raise CspmError(9, "a %s is no process" % t)
+
+    def prefix(self, e, env):
+        a, field = e["event"]["name"], e["field"]
+        typed = self.typed(a, env)
+        if typed is None or typed != (field is not None):
+            raise CspmError(9, "%s is no channel %s a type" % (a, "with" if field is not None else "without"))
+        if field is None:
+            return ("PREFIX", a, self.term(e["proc"], env))
+        if field["type"] == "OUTPUT":
+            v = self.value(field["expr"], env)
+            if not is_int(v) or v not in self.channels[a]:
+                raise CspmError(9, "%r is no value of the type of %s" % (v, a))
+            return ("PREFIX", (a, v), self.term(e["proc"], env))
+        x = field["name"]["name"]
+        op = "EXTERNAL_CHOICE" if field["type"] == "INPUT" else "INTERNAL_CHOICE"
+        t = None
+        for v in self.channels[a]:
+            p = ("PREFIX", (a, v), self.term(e["proc"], dict(env, **{x: v})))
+            t = p if t is None else ("BIN", op, t, p)
+        return t
 
     # The firing rules.
 
@@ -242,10 +290,18 @@ class Script:
                 if a == "tick":
                     out.append((a, x))
                     continue
-                tos = [b for f, b in t[2] if f == a]
+                tos = [self.renamed(b, a) for f, b in t[2] if f == (a if isinstance(a, str) else a[0])]
                 out += [(b, ("RENAME", x, t[2])) for b in tos or [a]]
             return out
         raise ValueError(k)
+
+    def renamed(self, b, a):
+        """The event a renamed to the channel b."""
+        if isinstance(a, str):
+            return b
+        if a[1] not in self.channels[b]:
+            raise CspmError(9, "%d is no value of the type of %s" % (a[1], b))
+        return b, a[1]
 
     def par_steps(self, t, expanding):
         _, kind, l, r, sets = t
@@ -299,7 +355,7 @@ def show(t, max_level=None):
         s, level = t[1] + ("(" + ", ".join(args) + ")" if args else ""), 0
     elif k == "PREFIX":
         level = LEVELS["PREFIX"]
-        s = t[1] + " -> " + show(t[2], level)
+        s = event_text(t[1]) + " -> " + show(t[2], level)
     elif k == "BIN":
         level = LEVELS[t[1]]
         s = show(t[2], level) + " " + SYMBOL[t[1]] + " " + show(t[3], level - 1)
@@ -318,6 +374,16 @@ def show(t, max_level=None):
         level = LEVELS["RENAME"]
         s = show(t[1], level) + "[[" + ", ".join(f + " <- " + b for f, b in t[2]) + "]]"
     return "(" + s + ")" if max_level is not None and level > max_level else s
+
+
+def event_text(a):
+    """The event a as CSPm writes it: a name, or c.v."""
+    return a if isinstance(a, str) else "%s.%d" % a
+
+
+def event_key(a):
+    """The order of the events: by the name, then by the value."""
+    return (a,) if isinstance(a, str) else a
 
 
 def has_name(e):
@@ -355,7 +421,8 @@ def explore(script, process):
         others = [(a, x) for a, x in ss if a != "tick"]
         if ticks and others:
             others.append(("tau", SKIP))
-        visible = sorted({(a, show(x)): x for a, x in others if a != "tau"}.items())
+        visible = sorted({(a, show(x)): x for a, x in others if a != "tau"}.items(),
+                         key=lambda kv: (event_key(kv[0][0]), kv[0][1]))
         tau = sorted({show(x): x for a, x in others if a == "tau"}.items())
         for (a, _), x in visible:
             edges.append((i, a, add(x)))
@@ -367,16 +434,20 @@ def explore(script, process):
     return states, edges
 
 
-def cspmcsdf(text, process, langs, max_states=10000):
-    """The IR JSON cspmcsdf writes for the process of the script text, in the languages langs."""
+def cspmcsdf(text, process, langs, max_states=10000, int_type=None):
+    """The IR JSON cspmcsdf writes for the process of the script text, in the languages langs, Int being the type
+    named int_type[k] in the k-th language."""
     if not langs:
         raise CspmError(7, "no -langs")
     script = Script(text, max_states)
     states, edges = explore(script, process)
+    channels = sorted({a[0] for _, a, _ in edges if isinstance(a, tuple)})
+    if channels and (int_type is None or len(int_type) != len(langs)):
+        raise CspmError(13, "an event c.v and -int-type of no name for each of -langs")
     empty = [""] * len(langs)
     m = {"version": "1.0.0", "langs": list(langs),
          "states": {"s%d" % i: {"name": show(t), "parent": None, "vars": []} for i, t in enumerate(states)},
-         "channels": {},
+         "channels": {c: {"name": c, "param_type": {"type": "NAME", "name": list(int_type)}} for c in channels},
          "start_edge": {"type": "START_EDGE", "id": "s0", "name": None, "dst": "s0", "post": list(empty)},
          "edges": [], "end_edges": [], "promotes": {}, "syncs": [], "raw": ""}
     for src, a, dst in edges:
@@ -384,7 +455,9 @@ def cspmcsdf(text, process, langs, max_states=10000):
             m["end_edges"].append({"type": "END_EDGE", "id": "t%d" % len(m["end_edges"]), "name": None,
                                    "src": "s%d" % src, "pattern": {"type": "TICK"}})
         else:
-            event = {"type": "TAU", "original": None} if a == "tau" else {"type": "EVENT", "name": a}
+            event = ({"type": "TAU", "original": None} if a == "tau" else
+                     {"type": "EVENT", "name": a} if isinstance(a, str) else
+                     {"type": "CHAN", "name": a[0], "literal": [str(a[1])] * len(langs)})
             m["edges"].append({"type": "EDGE", "id": "e%d" % len(m["edges"]), "name": None, "src": "s%d" % src,
                                "dst": "s%d" % dst, "pattern": event, "guard": list(empty), "post": list(empty),
                                "hints": {"reads": None, "writes": None}})
@@ -404,4 +477,4 @@ def named(m):
 
 
 def json_key(event):
-    return event["type"], event.get("name")
+    return event["type"], event.get("name"), tuple(event.get("literal", ()))

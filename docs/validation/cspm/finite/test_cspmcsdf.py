@@ -27,7 +27,7 @@ def transitions(m):
 
 
 def run(script, process, max_states=10000):
-    return cspmcsdf(script, process, ["isabelle"], max_states)
+    return cspmcsdf(script, process, ["isabelle"], max_states, ["int"])
 
 
 class ArgumentTest(unittest.TestCase):
@@ -136,6 +136,18 @@ class ErrorTest(unittest.TestCase):
         ("unguarded recursion", "channel a\nP = P [] a -> STOP\n", "P", 4),
         ("unguarded recursion through arguments", "C(n) = C(n + 1)\n", "C(0)", 4),
         ("an undefined process", "P = STOP\n", "Q", 2),
+        ("a channel with a type without a field", "channel c : {0..1}\nP = c -> STOP\n", "P", 9),
+        ("a field of a channel without a type", "channel c\nP = c!0 -> STOP\n", "P", 9),
+        ("a field of no channel", "P = c?x -> STOP\n", "P", 9),
+        ("an output out of the type", "channel c : {0..1}\nP = c!2 -> STOP\n", "P", 9),
+        ("an output of a boolean", "channel c : {0..1}\nP = c!true -> STOP\n", "P", 9),
+        ("a channel with a type in { }", "channel c : {0..1}\nP = STOP \\ {c}\n", "P", 9),
+        ("no channel in {| |}", "P = STOP \\ {| c |}\n", "P", 9),
+        ("a renaming between kinds", "channel a\nchannel c : {0..1}\nP = (a -> STOP)[[a <- c]]\n", "P", 9),
+        ("a renamed value out of the type",
+         "channel c : {0..2}\nchannel d : {0..1}\nP = (c!2 -> STOP)[[c <- d]]\n", "P", 9),
+        ("an empty type", "channel c : {1..0}\nP = STOP\n", "P", 12),
+        ("a type of a boolean", "channel c : {0..true}\nP = STOP\n", "P", 9),
     ]
 
     def test_each_error_has_its_condition(self):
@@ -144,6 +156,60 @@ class ErrorTest(unittest.TestCase):
                 with self.assertRaises(CspmError) as c:
                     run(script, process, max_states=50)
                 self.assertEqual(c.exception.condition, condition)
+
+
+class FieldTest(unittest.TestCase):
+    """A channel with a type of integers has the events c.v; a field gives them as CSPM_ja.md says."""
+    TYPED = "channel c : {0..2}\nN = 1\nchannel d : {N..N + 1}\n"
+
+    def test_an_output_field_is_the_event_of_its_value(self):
+        m = run(self.TYPED + "P = c!(N + 1) -> STOP\n", "P")
+        self.assertEqual([e["pattern"] for e in m["edges"]], [{"type": "CHAN", "name": "c", "literal": ["2"]}])
+        self.assertEqual(names(m), ["P", "STOP"])
+
+    def test_an_input_field_is_the_external_choice_of_the_values_in_ascending_order(self):
+        m = run(self.TYPED + "P = d?x -> Q(x)\nQ(x) = STOP\n", "P")
+        self.assertEqual([(e["pattern"]["literal"][0], m["states"][e["dst"]]["name"]) for e in m["edges"]],
+                         [("1", "Q(1)"), ("2", "Q(2)")])
+
+    def test_a_nondeterministic_input_field_is_the_internal_choice_of_them(self):
+        m = run(self.TYPED + "P = d$x -> STOP\n", "P")
+        self.assertEqual(names(m), ["P", "d.1 -> STOP", "d.2 -> STOP", "STOP"])
+        self.assertEqual([e["pattern"]["type"] for e in m["edges"] if e["src"] == "s0"], ["TAU", "TAU"])
+
+    def test_an_input_field_is_seen_in_the_state_name_as_its_choice(self):
+        m = run(self.TYPED + "P = c?x -> d!1 -> c?x -> STOP\n", "P")
+        self.assertIn("c.0 -> STOP [] c.1 -> STOP [] c.2 -> STOP", names(m))
+
+    def test_the_closure_of_a_channel_with_a_type_is_all_its_events(self):
+        m = run(self.TYPED + "P = (c?x -> d!1 -> STOP) \\ {| c |}\n", "P")
+        self.assertEqual([(e["pattern"]["type"], e["pattern"].get("name")) for e in m["edges"]],
+                         [("TAU", None), ("CHAN", "d")])  # the three hidden c.v reach one term: one edge
+
+    def test_a_renaming_keeps_the_value(self):
+        m = run(self.TYPED + "P = (d!2 -> STOP)[[d <- c]]\n", "P")
+        self.assertEqual(m["edges"][0]["pattern"], {"type": "CHAN", "name": "c", "literal": ["2"]})
+
+    def test_events_of_one_channel_are_ordered_by_value(self):
+        m = run("channel c : {8..10}\nP = c?x -> STOP\n", "P")
+        self.assertEqual([e["pattern"]["literal"][0] for e in m["edges"]], ["8", "9", "10"])
+
+    def test_counterexample_events_ordered_as_strings_would_put_10_first(self):
+        self.assertLess("10", "8")
+
+    def test_the_channels_are_those_on_the_edges_with_the_int_type_of_each_language(self):
+        m = cspmcsdf(self.TYPED + "P = d!1 -> STOP\n", "P", ["isabelle", "python"], 100, ["int", "int"])
+        self.assertEqual(m["channels"], {"d": {"name": "d", "param_type": {"type": "NAME", "name": ["int", "int"]}}})
+
+    def test_counterexample_an_int_type_for_no_language_or_none_is_an_error(self):
+        for int_type in [None, ["int"]]:
+            with self.subTest(int_type=int_type):
+                with self.assertRaises(CspmError) as c:
+                    cspmcsdf(self.TYPED + "P = d!1 -> STOP\n", "P", ["isabelle", "python"], 100, int_type)
+                self.assertEqual(c.exception.condition, 13)
+
+    def test_no_int_type_is_needed_without_an_event_of_a_channel_with_a_type(self):
+        self.assertEqual(cspmcsdf(self.TYPED + "P = STOP\n", "P", ["isabelle"], 100)["channels"], {})
 
 
 class IntRangeTest(unittest.TestCase):
@@ -182,7 +248,8 @@ class MaxStatesTest(unittest.TestCase):
 class OutputTest(unittest.TestCase):
     def test_the_output_is_an_ir_that_meets_the_invariants(self):
         for script, process in [(COUNTER, "COUNT(3)"), ("channel a, b\nP = a -> SKIP [] b -> STOP\n", "P"),
-                                ("channel a\nP = (a -> SKIP) ||| (a -> SKIP)\n", "P")]:
+                                ("channel a\nP = (a -> SKIP) ||| (a -> SKIP)\n", "P"),
+                                ("channel c : {0..1}\nP = c?x -> c!x -> P\n", "P")]:
             with self.subTest(process=process):
                 self.assertEqual(violations(run(script, process)), [])
 

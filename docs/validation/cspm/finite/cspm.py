@@ -16,7 +16,8 @@ KEYWORDS = {"if", "then", "else", "not", "and", "or", "true", "false"}
 # The symbols, longest first so that the lexer takes the longest one at each position.
 SYMBOLS = sorted(["[T=", "[F=", "[FD=", "[[", "]]", "<-", "[|", "|]", "{|", "|}", "[]", "|~|", "|||", "||", "->",
                   "==", "!=", "<=", ">=", "<", ">", "+", "-", "*", "/", "%", "&", ";", "\\", "(", ")", "{", "}",
-                  "[", "]", ",", "="], key=len, reverse=True)
+                  "[", "]", ",", "=", "..", ":", "!", "?", "$"], key=len, reverse=True)
+FIELDS = {"!": "OUTPUT", "?": "INPUT", "$": "NONDET_INPUT"}
 TOKEN = re.compile(r"(?P<space>\s+)|(?P<line>--[^\n]*)|(?P<block>\{-.*?-\})|(?P<name>[A-Za-z][A-Za-z0-9_]*'*)"
                    r"|(?P<number>[0-9]+)|(?P<symbol>" + "|".join(re.escape(s) for s in SYMBOLS) + ")", re.S)
 
@@ -97,7 +98,15 @@ class Parser:
             while self.at(","):
                 self.take()
                 names.append(self.ident())
-            return dict(pos, type="CHANNEL", names=names)
+            if not self.at(":"):
+                return dict(pos, type="CHANNEL", names=names, range=None)
+            self.take()
+            self.take("{")
+            low = self.expr()
+            self.take("..")
+            high = self.expr()
+            self.take("}")
+            return dict(pos, type="CHANNEL", names=names, range={"low": low, "high": high})
         if t[1] == "assert":
             self.take()
             spec = self.expr()
@@ -181,11 +190,13 @@ class Parser:
             return self.conditional()
         left = self.expr(8)
         if self.at("->"):
-            if left["type"] != "NAME":
+            if left["type"] not in ("NAME", "EVENT"):
                 raise CspmError(1, "the event of a prefix is a name (line %d)" % left["line"])
             self.take()
-            return {"line": left["line"], "col": left["col"], "type": "PREFIX",
-                    "event": {"line": left["line"], "col": left["col"], "name": left["name"]}, "proc": self.expr(7)}
+            event, field = ((left["name"], left["field"]) if left["type"] == "EVENT" else
+                            ({"line": left["line"], "col": left["col"], "name": left["name"]}, None))
+            return {"line": left["line"], "col": left["col"], "type": "PREFIX", "event": event, "field": field,
+                    "proc": self.expr(7)}
         if self.at("&"):
             self.take()
             return {"line": left["line"], "col": left["col"], "type": "GUARD", "cond": left, "proc": self.expr(7)}
@@ -213,7 +224,7 @@ class Parser:
         self.take("<-")
         return {"from": a, "to": self.ident()}
 
-    def atom(self):
+    def atom(self, fields=True):
         t = self.peek()
         pos = {"line": t[2], "col": t[3]}
         if t[0] == "number":
@@ -227,7 +238,7 @@ class Parser:
             e = self.expr()
             self.take(")")
             return dict(pos, type="PAREN", expr=e)
-        if t[0] in ("{", "{|"):
+        if t[0] in ("{", "{|") and fields:
             self.take()
             close = "}" if t[0] == "{" else "|}"
             events = []
@@ -252,13 +263,35 @@ class Parser:
                     args.append(self.expr())
                 self.take(")")
                 return dict(pos, type="APPLY", name=dict(pos, name=t[1]), args=args)
+            if fields and self.peek()[0] in FIELDS:
+                f = self.take()[0]
+                field = ({"type": "OUTPUT", "expr": self.atom(False)} if f == "!" else
+                         {"type": FIELDS[f], "name": self.ident()})
+                return dict(pos, type="EVENT", name=dict(pos, name=t[1]), field=field)
             return dict(pos, type="NAME", name=t[1])
         raise CspmError(1, "unexpected %r at line %d col %d" % (t[1], t[2], t[3]))
 
 
 def parse(text):
-    """The Script of the CSPm text, or CspmError(1) when it is no script of the fragment."""
-    return Parser(text).script()
+    """The Script of the CSPm text, or CspmError(1) when it is no script of the fragment: an event with a field is
+    the event of a prefix and nothing else."""
+    s = Parser(text).script()
+    stray = next(stray_events(s), None)
+    if stray is not None:
+        raise CspmError(1, "an event with a field that is no prefix's (line %d col %d)" % (stray["line"], stray["col"]))
+    return s
+
+
+def stray_events(x):
+    """The EVENT nodes in x: the parser leaves one only where no prefix takes it."""
+    if isinstance(x, list):
+        for y in x:
+            yield from stray_events(y)
+    elif isinstance(x, dict):
+        if x.get("type") == "EVENT":
+            yield x
+        for v in x.values():
+            yield from stray_events(v)
 
 
 def parse_process(text):

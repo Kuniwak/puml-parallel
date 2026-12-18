@@ -9,22 +9,23 @@ cspmparse はスクリプトの構文木を書き、cspmcsdf はスクリプト�
 cspmparse vending_machine.csp
 cspmcsdf -langs isabelle -process SYS vending_machine.csp | csdfir -format csdf > SYS.puml
 cspmcsdf -langs isabelle -process 'COUNT(3)' counter.csp | csdfir -format csdf > COUNT3.puml
+cspmcsdf -langs isabelle,python -int-type int,int -process BUF buffer.csp | csdfir -format csdf > BUF.puml
 ```
 
 
 ## 文法
 
-どちらのコマンドも、CSPm のうち値をもつチャネルのない断片を読む。
+どちらのコマンドも、CSPm の断片を読む。
 断片は次の文法規則の `script` である。
 
 ```abnf
 script     = *decl
-decl       = "channel" name *("," name)
+decl       = "channel" name *("," name) [":" "{" expr ".." expr "}"] ; 型をもつチャネル。型は整数の範囲
            / name ["(" name *("," name) ")"] "=" expr ; プロセス・イベントの集合・値の定義。括弧の中は引数
            / "assert" expr ("[T=" / "[F=" / "[FD=") expr
 expr       = "STOP" / "SKIP" / name / "(" expr ")"
            / name "(" expr *("," expr) ")"      ; 引数をもつ定義の適用
-           / name "->" expr                     ; 接頭
+           / name [field] "->" expr             ; 接頭
            / expr "&" expr                      ; ガード
            / expr "[]" expr / expr "|~|" expr / expr ";" expr
            / expr "[|" expr "|]" expr           ; 一般化並行合成
@@ -37,6 +38,8 @@ expr       = "STOP" / "SKIP" / name / "(" expr ")"
            / expr ("==" / "!=" / "<" / "<=" / ">" / ">=") expr
            / "not" expr / expr "and" expr / expr "or" expr
            / "if" expr "then" expr "else" expr
+field      = "!" value / "?" name / "$" name  ; 出力フィールド・入力フィールド・非決定的入力フィールド
+value      = number / "true" / "false" / name / name "(" expr *("," expr) ")" / "(" expr ")"
 name       = ALPHA *(ALPHA / DIGIT / "_") *"'" ; if・then・else・not・and・or・true・false 以外
 number     = 1*DIGIT
 ```
@@ -48,6 +51,7 @@ number     = 1*DIGIT
 演算子の結合の強さと結合性は、強い順に次の表のとおりである。
 表は、[FDR の手引きの Binding Strength](https://cocotec.io/fdr/manual/cspm/syntax.html) の表から、断片がもつ演算子を同じ順に抜き出したものである。
 FDR の表にない演算子のうち、適用は括弧と同じ行に、単項の `-` は `*` のすぐ上の行に置く。
+フィールドは表の演算子でなく、出力フィールドの式は文法規則の `value` である（例：`c!x + 1 -> P` は構文エラーであり、`c!(x + 1) -> P` と書く）。
 結合性が「なし」の演算子を括弧なしに2つ続けた式は、構文エラーである（例：`a < b < c`、`P [| X |] Q [| Y |] R`）。
 
 | 演算子                                   | 結合性 |
@@ -72,7 +76,7 @@ FDR の表にない演算子のうち、適用は括弧と同じ行に、単項�
 `if then else` は最も弱いので、`else` の式は右へ最も長く続く（例：`if b then P else Q [] R` は `if b then P else (Q [] R)` である）。
 
 文法規則の `script` に当たらない入力は構文エラーである。
-したがって、値をもつチャネル（`channel c : {0..1}`）、値をもつイベント（`c.1`）、および上の規則にない CSPm の関数型言語の部分（`let`・列・集合の内包・ラムダ式・パターンによる定義）は構文エラーである。
+したがって、`.` のフィールド（`c.1 -> P`）、2つ以上のフィールド（`c?x!y`）、整数の範囲でないチャネルの型（`channel c : Bool`）、集合の中のフィールドをもつイベント（`{c.1}`）、および上の規則にない CSPm の関数型言語の部分（`let`・列・集合の内包・ラムダ式・パターンによる定義）は構文エラーである。
 
 
 ## cspmparse
@@ -95,7 +99,7 @@ type Script = {"decls": Decl[]}; // 書かれた順
 
 type Ident = {"line": number; "col": number; "name": string}; // 行と列は 1 始まりであり、列は符号位置で数える
 
-type Decl = {"type": "CHANNEL"; "line": number; "col": number; "names": Ident[]}
+type Decl = {"type": "CHANNEL"; "line": number; "col": number; "names": Ident[]; "range": {"low": Expr; "high": Expr} | undefined} // range は型 {low..high}
           | {"type": "DEFINITION"; "line": number; "col": number; "name": Ident; "params": Ident[]; "body": Expr} // params は書かれた順であり、括弧のないとき空
           | {"type": "ASSERT"; "line": number; "col": number; "spec": Expr; "model": "T" | "F" | "FD"; "impl": Expr};
 
@@ -109,13 +113,15 @@ type Expr = {"line": number; "col": number} & (
   | {"type": "INT"; "value": number} | {"type": "BOOL"; "value": boolean}
   | {"type": "NEG" | "NOT"; "expr": Expr}
   | {"type": "ADD" | "SUB" | "MUL" | "DIV" | "MOD" | "EQ" | "NE" | "LT" | "LE" | "GT" | "GE" | "AND" | "OR"; "left": Expr; "right": Expr}
-  | {"type": "PREFIX"; "event": Ident; "proc": Expr}
+  | {"type": "PREFIX"; "event": Ident; "field": Field | undefined; "proc": Expr}
   | {"type": "EXTERNAL_CHOICE" | "INTERNAL_CHOICE" | "SEQUENTIAL" | "INTERLEAVE"; "left": Expr; "right": Expr}
   | {"type": "GEN_PARALLEL"; "left": Expr; "sync": Expr; "right": Expr}
   | {"type": "ALPHA_PARALLEL"; "left": Expr; "alpha_left": Expr; "alpha_right": Expr; "right": Expr}
   | {"type": "HIDE"; "proc": Expr; "set": Expr}
   | {"type": "RENAME"; "proc": Expr; "pairs": {"from": Ident; "to": Ident}[]} // 書かれた順
   | {"type": "SET"; "closure": boolean; "events": Ident[]}); // closure は {| |} のとき true
+
+type Field = {"type": "OUTPUT"; "expr": Expr} | {"type": "INPUT" | "NONDET_INPUT"; "name": Ident};
 ```
 
 `line` と `col` は、宣言と式の最初の字句の位置である。
@@ -137,6 +143,7 @@ cspmcsdf は、CSPm のスクリプトを読む。
 引数 `-process` は、探索するプロセスの式であり、`name` か、`name "(" expr *("," expr) ")"`（例：`COUNT(3)`）である。
 `-process` の式の引数は、名前を含まない式である。
 引数 `-langs` は、出力の内部表現の `langs` にする言語名のリストであり、言語名をコンマで区切って並べる。
+引数 `-int-type` は、`-langs` の各言語で CSPm の `Int` を表す型の名前のリストであり、`-langs` の言語名と同じ順に名前をコンマで区切って並べる。
 引数 `-max-states` は、状態の数の上限であり、与えないとき 10000 である。
 
 
@@ -152,9 +159,11 @@ cspmcsdf は、次のエラーの条件のいずれかに当たるとき、エ�
 6. 探索が到達する状態の数が `-max-states` を超える。
 7. `-langs` が与えられないか、空である。
 8. 適用の引数の数が、定義の引数の数と異なる。
-9. 探索が評価する式の値の型が、その位置の型と異なる（例：`&` の左や `if` の条件が真偽値でない、算術の被演算子が整数でない、適用の引数が整数か真偽値でない、接頭のイベントがチャネルでない）。
+9. 探索が評価する式の値の型が、その位置の型と異なる（例：`&` の左や `if` の条件が真偽値でない、算術の被演算子が整数でない、適用の引数が整数か真偽値でない、フィールドのない接頭の名前が型をもたないチャネルでない、フィールドのある接頭の名前が型をもつチャネルでない、出力フィールドの値がチャネルの型の外にある、`{ }` の名前が型をもたないチャネルでない、`{| |}` の名前がチャネルでない、改名の2つの名前の一方が型をもつチャネルであり他方がそうでない、改名したイベントの値が改名先のチャネルの型の外にある）。
 10. 探索が、0 で割るか、0 で剰余をとる。
 11. 探索が評価する整数（途中の値と数の字句を含む）が、FDR の `Int` の範囲（-2147483647 以上 2147483647 以下）の外にある。
+12. チャネルの型 `{e1..e2}` の `e1` の値が `e2` の値より大きい。
+13. 出力が `CHAN` のイベントパターンの辺をもち、`-int-type` の名前の数が `-langs` の言語名の数と異なるか、`-int-type` が与えられない。
 
 エラーの条件5は、内部表現のイベントの名前が図に書ける名前であり、`tau` が内部イベントだからである。
 エラーの条件11の範囲は、[FDR の手引きの型の説明](https://cocotec.io/fdr/manual/cspm/types.html)が `Int` に定める範囲（-2³¹+1 以上 2³¹-1 以下）である。
@@ -166,7 +175,14 @@ FDR の手引きは範囲の外の整数の振る舞いを定めないので、c
 探索は、FDR と同じく、引数・算術・比較・論理演算・ガード・`if` を、項を展開するときに評価する。
 名前の項（`P` と `P(3)`）は展開せずに状態にし、その遷移は名前を展開した項の遷移である。
 名前の展開は、その定義の本体の引数に、適用の引数の値を代入した項である。
-引数の名前は、同じ名前のチャネルと定義を隠す。
+チャネルの型 `{e1..e2}` は、`e1` の値以上 `e2` の値以下の整数の集合である。
+型をもつチャネル `c` のイベントは、型の値 `v` ごとの `c.v` であり、型をもたないチャネル `c` のイベントは `c` である。
+`c!e -> P` は `c.v -> P` である（`v` は `e` の値）。
+`c?x -> P` は、型の値を小さい順に `v₁`・…・`vₙ` とするとき、`(c.v₁ -> P₁) [] … [] (c.vₙ -> Pₙ)` を左から結合したものであり、`Pᵢ` は `P` の `x` に `vᵢ` を代入した項である。
+`c$x -> P` は、`[]` を `|~|` に代えて同様である。
+`{| c |}` は、`c` のイベントの集合である。
+改名 `[[c <- d]]` は、`c` を `d` に、`c.v` を `d.v` に写す。
+引数と入力フィールドの名前は、同じ名前のチャネルと定義を隠す。
 `b & P` は、`b` が真のとき `P` であり、偽のとき `STOP` である。
 `e1 / e2` は商を負の無限大の方へ丸めた整数であり（FDR の手引きと同じ）、`e1 % e2` は `e1 - (e1 / e2) * e2` である。
 `if b then P else Q` は、`b` が真のとき `P` であり、偽のとき `Q` であり、選ばない式を評価しない。
@@ -177,21 +193,22 @@ FDR の手引きは `and` と `or` が右の被演算子を評価するかを定
 
 1. `langs` は `-langs` の言語名を並べた順のリストである。
 2. 状態は、`-process` の式の項から、出力の条件6〜8の辺を出力の条件9の順に幅優先で辿って到達する項であり、到達した順に状態 ID `s0`・`s1`・…をもつ。
-3. 状態の `name` は、その項を CSPm で、演算子に要る括弧だけを付けて書き、引数の整数を10進数で、真偽値を `true`・`false` で、終了したプロセス Ω を `✓` で書いた文字列である（例：`COUNT(3)`、`✓ ||| a -> SKIP`）。
+3. 状態の `name` は、その項を CSPm で、演算子に要る括弧だけを付けて書き、引数の整数を10進数で、真偽値を `true`・`false` で、イベント `c.v` を `c.` と `v` の10進数で、終了したプロセス Ω を `✓` で書いた文字列である（例：`COUNT(3)`、`✓ ||| a -> SKIP`、`c.0 -> P(0) [] c.1 -> P(1)`）。
 4. 状態は状態変数をもたない。
 5. `start_edge` の `dst` は `s0` である。
-6. 項の可視のイベント `a` による遷移は、イベント `{"type": "EVENT", "name": a}` の辺であり、τ による遷移は、元のイベントをもたない `TAU` のイベントの辺である。
+6. 項の可視のイベント `a` による遷移は、イベントパターン `{"type": "EVENT", "name": a}` の辺であり、イベント `c.v` による遷移は、各言語の `literal` が `v` の10進数の字句であるイベントパターン `{"type": "CHAN", "name": c, "literal": …}` の辺であり、τ による遷移は、元のイベントパターンをもたない `TAU` のイベントパターンの辺である。
    遷移元・ラベル・遷移先の項が等しい遷移は、1本の辺である。
 7. ほかの遷移をもたない項の ✓ による遷移は、その項の状態の終端の辺である。
 8. ほかの遷移をもつ項の ✓ による遷移は、`SKIP` の項の状態への τ の辺と、`SKIP` の項の状態の終端の辺である。
 9. 1つの状態から出る辺は、可視のイベントの辺・τ の辺・終端の辺の順に並ぶ。
-   可視のイベントの辺はイベントの名前の順に、同じイベントと τ の辺は遷移先の状態の `name` の順に並ぶ。
+   可視のイベントの辺はイベントの名前の順に、名前の等しいイベントの辺は値の小さい順に、同じイベントと τ の辺は遷移先の状態の `name` の順に並ぶ。
    文字列の順は、符号位置の辞書順である。
-10. どの `Repr` の文字列も空の文字列であり、辺はヒントをもたない。
-11. `promotes` と `syncs` は空であり、`raw` は空の文字列である。
+10. ガードと事後条件の `Repr` の文字列は空の文字列であり、辺はヒントをもたない。
+11. `channels` は、辺の `CHAN` のイベントパターンのチャネルを名前の順に並べたものであり、その型は、`-int-type` の名前を各言語の名前とする `NAME` である。
+    `promotes` と `syncs` は空であり、`raw` は空の文字列である。
 12. 辺の名前は、出力を `csdfir -format csdf` で書いた図を csdfir が読んで作る辺の名前に等しい。
 
 出力の条件7と条件8は、図の終端の辺が出る状態からほかの辺は出ないからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析) の条件1）。
 出力のモデルは、`-process` のプロセスと同じトレースと安定失敗をもつ。
 出力の条件10の空の文字列は、ガードでは真であり、状態変数のない状態の事後条件では真である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)）。
-したがって、出力はどの言語の表現でも同じ意味をもち、`-langs` はどの言語名のリストでもよい。
+したがって、出力は、`-int-type` の型が `Int` の値を10進数の字句で書く言語であれば、どの言語の表現でも同じ意味をもつ。
