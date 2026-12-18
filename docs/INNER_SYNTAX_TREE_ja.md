@@ -61,6 +61,8 @@ parse が返す IST は、最上位の連言だけを解析する。
 合成のとき、ツールは `opaque` の `Ident` の部品を別の IST に置き換えてよい（例：Promotion で局所の変数をインスタンスの変数に置き換える）。
 `renamevars`・`keepvars`・`putvars`・`removevars` の `var_name` と `names` は状態変数の名前の文字列であり、`Ident` でない。
 したがって、ツールは `Ident` を置き換えるとき、これらの名前を変えない。
+並行合成が状態変数の名前を改めるとき、ツールは一方の図の事後条件を `renamevars` で包み、包んだ事後条件の中のこれらの名前は改める前の名前のままである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の `side`）。
+入れ子の並行合成でも、各 `renamevars` は、その中の名前を1段ずつ改める。
 render は、子の節や部品と周りの結合の強さがずれないように括弧を補う。
 `opaque` の部品の文字列は、図に書かれた表現のまま render に渡す。
 render は `opaque` の部品の文字列を書き換えない。

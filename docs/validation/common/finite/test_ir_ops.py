@@ -467,6 +467,20 @@ class D4Test(unittest.TestCase):
     def test_parallel_lists_exactly_the_admitted_post_states(self):
         self.assertEqual(d4_mismatches(self.par(False), self.par(True), self.PAR), [])
 
+    def nested(self, pred):
+        """The coin box and the payer composed, composed again with a coin box: the posts of the first composition
+        renamed twice."""
+        return ok(ir.parallel([], self.par(pred), coin_box_py(pred)))
+
+    NESTED = {"n_1_1": range(0, 4), "m_2_1": [3, 4], "n_2": range(0, 4)}
+
+    def test_a_nested_parallel_lists_exactly_the_admitted_post_states_with_the_names_in_keepvars_kept(self):
+        self.assertEqual(d4_mismatches(self.nested(False), self.nested(True), self.NESTED), [])
+
+    def test_counterexample_a_parallel_that_also_renames_the_names_in_keepvars_renames_them_twice(self):
+        renamed = lambda e: C("KeepVars", e[1] + "_1", e[2], e[3]) if e.tag == "KeepVars" else e
+        self.assertNotEqual(d4_mismatches(mutate(self.nested(False), renamed), self.nested(True), self.NESTED), [])
+
     def test_promote_lists_exactly_the_admitted_post_states(self):
         self.assertEqual(d4_mismatches(self.rc(False), self.rc(True), self.RS), [])
 
