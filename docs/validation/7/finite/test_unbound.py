@@ -2,8 +2,9 @@
 stop at a transition to one, write (the test driver: record) one JSON line {"edges": [...], "unbound": [...]} of the
 edge names to it and the state variables without a value (the test driver: with π as "trace"), and exit with status 2.
 
-Counterexample: a driver that does not check treats the unbound post-state as any other and ends with another
-status and output on the same model."""
+Counterexample: a driver that does not check, here one that takes the unbound post-state as any other, ends with
+another status and output on the same model. For a driver that does not check, a model that reaches an unbound
+post-state breaks the driver's precondition (DRIVER_ja.md#ドライバーの事前条件)."""
 import json
 import unittest
 

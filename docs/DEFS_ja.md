@@ -58,10 +58,14 @@ emit が生成する serialize・deserialize の名前は、表の規則に型�
 JSON の number は整数と浮動小数点数を区別しないので、deserialize は宣言した型に従って読む。
 ユーザーは DEFS に同じ名前の定義を書いて上書きできる。
 
-ユーザーが上書きした serialize と deserialize は、次を満たすとき、ドライバーの出力をドライバーの節が定めるとおりにする。
-任意の値 `v` について、`v` を serialize して deserialize した値は `v` と等しい。
-JSON として等しい2つの JSON を deserialize した値は等しい。
-満たさないとき、serialize と deserialize を使うドライバーの出力（例：トレースバリデーションの回答）は、モデルについての回答と異なりうる。
+
+## serialize と deserialize
+
+ユーザーが上書きした serialize と deserialize が次の条件を満たすことは、ドライバーの事前条件である（[`DRIVER_ja.md`](DRIVER_ja.md#ドライバーの事前条件)）。
+
+1. 任意の値 `v` について、`v` を serialize して deserialize した値は `v` と等しい。
+2. JSON として等しい2つの JSON を deserialize した値は等しい。
+
 ここで値の等しさは言語の構造的な等しさ（deep equal）であり、JSON の等しさはオブジェクトのキーの順序を問わない構造的な等しさである。
 
 
@@ -117,7 +121,7 @@ CSDF は、目的関数を定義するための関数として、次の2つを�
 状態と束縛したイベントに π を施す関数（置換子）は、emit が状態変数とチャネルパラメータの型から生成する（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
 置換子は言語の値の上で置き換え、値を JSON にしない。
 
-対称判定子を定義したユーザーは、次を保証する。
+DEFS が対称判定子をもつとき、次の条件は、有界モデル検査ドライバーの事前条件である（[`DRIVER_ja.md`](DRIVER_ja.md#有界モデル検査ドライバー)）。
 
 1. 対称な型でないユーザー定義型の値は、対称な型の値を含まない。
 2. 有限モードのモデルは、対称判定子と置換子について理論の `model_symmetry`（[`MODEL_ja.md`](MODEL_ja.md#状態空間の削減のための情報)）を満たす。
