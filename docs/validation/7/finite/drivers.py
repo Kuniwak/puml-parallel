@@ -203,8 +203,7 @@ def transtable(t, defs, max_states=10000):
         raise RuntimeError("too many states")
     events = {b for s in order for _, b, _ in step(m, s) if not internal(b)}
     events |= {TICK} if any(terminates(m, s) for s in order) else set()
-    heads = sorted((json.dumps(event_json(t, defs, b)), b) for b in events)
-    heads.sort(key=lambda h: utf16(h[0]))
+    heads = sorted(((json.dumps(event_json(t, defs, b)), b) for b in events), key=lambda h: utf16(h[0]))
     rows = [["row", "state"] + [h for h, _ in heads]]
     for i, s in enumerate(order, 1):
         closure = tau_closure(m, {s})
