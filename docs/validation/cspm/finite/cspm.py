@@ -17,7 +17,7 @@ KEYWORDS = {"if", "then", "else", "not", "and", "or", "true", "false"}
 SYMBOLS = sorted(["[T=", "[F=", "[FD=", "[[", "]]", "<-", "[|", "|]", "{|", "|}", "[]", "|~|", "|||", "||", "->",
                   "==", "!=", "<=", ">=", "<", ">", "+", "-", "*", "/", "%", "&", ";", "\\", "(", ")", "{", "}",
                   "[", "]", ",", "=", "..", ":", "!", "?", "$"], key=len, reverse=True)
-FIELDS = {"!": "OUTPUT", "?": "INPUT", "$": "NONDET_INPUT"}
+FIELDS = {"!": "SEND", "?": "RECEIVE", "$": "NONDET_RECEIVE"}
 TOKEN = re.compile(r"(?P<space>\s+)|(?P<line>--[^\n]*)|(?P<block>\{-.*?-\})|(?P<name>[A-Za-z][A-Za-z0-9_]*'*)"
                    r"|(?P<number>[0-9]+)|(?P<symbol>" + "|".join(re.escape(s) for s in SYMBOLS) + ")", re.S)
 
@@ -265,7 +265,7 @@ class Parser:
                 return dict(pos, type="APPLY", name=dict(pos, name=t[1]), args=args)
             if fields and self.peek()[0] in FIELDS:
                 f = self.take()[0]
-                field = ({"type": "OUTPUT", "expr": self.atom(False)} if f == "!" else
+                field = ({"type": "SEND", "expr": self.atom(False)} if f == "!" else
                          {"type": FIELDS[f], "name": self.ident()})
                 return dict(pos, type="EVENT", name=dict(pos, name=t[1]), field=field)
             return dict(pos, type="NAME", name=t[1])

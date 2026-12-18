@@ -122,7 +122,7 @@ class GrammarTest(unittest.TestCase):
                   ["a -> STOP", "c!(x + 1) -> STOP", "c!f(x) -> STOP", "c?x -> STOP", "c$x -> STOP"]]
         self.assertEqual([f and (f["type"], f.get("expr", f.get("name"))["type" if "expr" in f else "name"])
                           for f in fields],
-                         [None, ("OUTPUT", "PAREN"), ("OUTPUT", "APPLY"), ("INPUT", "x"), ("NONDET_INPUT", "x")])
+                         [None, ("SEND", "PAREN"), ("SEND", "APPLY"), ("RECEIVE", "x"), ("NONDET_RECEIVE", "x")])
 
     def test_a_prefix_with_a_field_binds_as_one_without(self):
         self.assertEqual(expr("c?x -> P [] d!1 -> Q"), ("EXTERNAL_CHOICE", ("->", "c", "P"), ("->", "d", "Q")))

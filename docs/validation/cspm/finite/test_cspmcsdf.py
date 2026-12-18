@@ -167,17 +167,17 @@ class FieldTest(unittest.TestCase):
         self.assertEqual([e["pattern"] for e in m["edges"]], [{"type": "CHAN", "name": "c", "literal": ["2"]}])
         self.assertEqual(names(m), ["P", "STOP"])
 
-    def test_an_input_field_is_the_external_choice_of_the_values_in_ascending_order(self):
+    def test_a_receive_field_is_the_external_choice_of_the_values_in_ascending_order(self):
         m = run(self.TYPED + "P = d?x -> Q(x)\nQ(x) = STOP\n", "P")
         self.assertEqual([(e["pattern"]["literal"][0], m["states"][e["dst"]]["name"]) for e in m["edges"]],
                          [("1", "Q(1)"), ("2", "Q(2)")])
 
-    def test_a_nondeterministic_input_field_is_the_internal_choice_of_them(self):
+    def test_a_nondeterministic_receive_field_is_the_internal_choice_of_them(self):
         m = run(self.TYPED + "P = d$x -> STOP\n", "P")
         self.assertEqual(names(m), ["P", "d.1 -> STOP", "d.2 -> STOP", "STOP"])
         self.assertEqual([e["pattern"]["type"] for e in m["edges"] if e["src"] == "s0"], ["TAU", "TAU"])
 
-    def test_an_input_field_is_seen_in_the_state_name_as_its_choice(self):
+    def test_a_receive_field_is_seen_in_the_state_name_as_its_choice(self):
         m = run(self.TYPED + "P = c?x -> d!1 -> c?x -> STOP\n", "P")
         self.assertIn("c.0 -> STOP [] c.1 -> STOP [] c.2 -> STOP", names(m))
 

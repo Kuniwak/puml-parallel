@@ -8,7 +8,7 @@ arguments evaluated, and the IR of what it reaches. A term is a tuple:
     ("PAR", kind, l, r, sets)                  kind: INTERLEAVE, GEN_PARALLEL (sets: (sync,)) or ALPHA_PARALLEL (a, b)
     ("HIDE", term, set) ("RENAME", term, pairs)
 
-A set is (text, frozenset of events); a value is a Python int or bool. A prefix with an input field c?x (c$x) is the
+A set is (text, frozenset of events); a value is a Python int or bool. A prefix with a receive field c?x (a nondeterministic one c$x) is the
 external (internal) choice, folded from the left, of the prefixes c.v of the values v of c's type in ascending order,
 each followed by the term of the rest with v for x."""
 import re
@@ -240,13 +240,13 @@ class Script:
             raise CspmError(9, "%s is no channel %s a type" % (a, "with" if field is not None else "without"))
         if field is None:
             return ("PREFIX", a, self.term(e["proc"], env))
-        if field["type"] == "OUTPUT":
+        if field["type"] == "SEND":
             v = self.value(field["expr"], env)
             if not is_int(v) or v not in self.channels[a]:
                 raise CspmError(9, "%r is no value of the type of %s" % (v, a))
             return ("PREFIX", (a, v), self.term(e["proc"], env))
         x = field["name"]["name"]
-        op = "EXTERNAL_CHOICE" if field["type"] == "INPUT" else "INTERNAL_CHOICE"
+        op = "EXTERNAL_CHOICE" if field["type"] == "RECEIVE" else "INTERNAL_CHOICE"
         t = None
         for v in self.channels[a]:
             p = ("PREFIX", (a, v), self.term(e["proc"], dict(env, **{x: v})))

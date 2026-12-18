@@ -2,7 +2,7 @@
 diagram cspmcsdf makes of it: a mutual exclusion and a bounded buffer (traces), a request answered by its own value
 (stable failures), and a deadlock-free process to refine (stable failures). Each case is checked with the edges the
 property gives and, as a counterexample, the behaviour it rules out. Together they need channels with a type of
-integers, the output field !e, the input field ?x and the nondeterministic input field $x, and nothing more."""
+integers, the send field !e, the receive field ?x and the nondeterministic receive field $x, and nothing more."""
 import unittest
 
 import load  # noqa: F401  (the import path)
@@ -116,7 +116,7 @@ class DeadlockFreedomTest(unittest.TestCase):
         self.assertEqual(sorted(d.offers(s)[0] for s in self.stable(d)), ["a", "c.0", "c.1"])
         self.assertTrue(all(len(d.offers(s)) == 1 for s in self.stable(d)))
 
-    def test_counterexample_the_input_field_offers_every_value_at_once_and_so_is_no_df(self):
+    def test_counterexample_the_receive_field_offers_every_value_at_once_and_so_is_no_df(self):
         d = Diagram(DF.replace("$", "?"), "DF")
         self.assertIn(["c.0", "c.1"], [d.offers(s) for s in self.stable(d)])
 

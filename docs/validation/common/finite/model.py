@@ -10,8 +10,8 @@ TAU = "tau"
 TICK = "tick"
 
 # An event pattern is TAU, TICK, (c,) for an event without a field,
-# (c, "?") for an input field, (c, "!", v) for an output field of a literal or a DEFS constant,
-# (c, "!") for an output field whose value the model's send gives, Hidden(u) for a hidden u,
+# (c, "?") for a receive field, (c, "!", v) for a send field of a literal or a DEFS constant,
+# (c, "!") for a send field whose value the model's send gives, Hidden(u) for a hidden u,
 # or PInst(d, u) for the event pattern u of an instance of the dictionary d.
 # An event (FDR's Event) is TAU, TICK, (c,), (c, v), Hidden(b) or Inst(k, b).
 

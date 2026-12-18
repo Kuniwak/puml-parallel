@@ -43,7 +43,7 @@ localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" [lang ":"] eventPattern [";" 
 localEndEdgeDecl   = stateID SP "-->" SP "[*]" ":" [lang ":"] eventPattern [";" guard] LF
 
 eventPattern  = "tau" / "tau(" visiblePattern ")" / visiblePattern ; tau は内部イベント。tau( ) の中は元のイベントパターン
-visiblePattern = name / channel ("." / "?" / "!") opaque ; name と channel に tau は使えない。"?" opaque は入力フィールド、"!" opaque は出力フィールド
+visiblePattern = name / channel ("." / "?" / "!") opaque ; name と channel に tau は使えない。"?" opaque は受信フィールド、"!" opaque は送信フィールド
 opaque        = 1*unicode_char_except_semicolon_and_separator ; 値は省略できない
 guard         = *textElement
 post          = *textElement
