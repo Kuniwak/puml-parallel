@@ -116,6 +116,24 @@ class BuiltinTest(unittest.TestCase):
         a1, a2, b1, b2 = {"a": 1}, {"a": 2}, {"b": 1}, {"b": 2}
         self.assertEqual(glue.conjoin([[a1, a2], [b1, b2]]), [{**a1, **b1}, {**a1, **b2}, {**a2, **b1}, {**a2, **b2}])
 
+    def test_conjoin_of_one_post_state_each_returns_their_least_upper_bound(self):
+        self.assertEqual(glue.conjoin([[{"var1": 1}], [{"var2": True}]]), [{"var1": 1, "var2": True}])
+
+    def test_conjoin_of_no_post_returns_the_empty_partial_map_alone(self):
+        self.assertEqual(glue.conjoin([]), [{}])
+
+    def test_conjoin_with_a_post_of_no_post_state_returns_none(self):
+        self.assertEqual(glue.conjoin([[{"a": 1}], []]), [])
+
+    def test_counterexample_a_conjoin_that_starts_from_no_choice_returns_none_for_every_ps(self):
+        def from_none(ps):
+            out = []
+            for p in ps:
+                out = [{**a, **b} for a in out for b in p]
+            return out
+        self.assertEqual(from_none([[{"var1": 1}], [{"var2": True}]]), [])
+        self.assertNotEqual(from_none([]), glue.conjoin([]))
+
 
 class LocalStateTest(unittest.TestCase):
     """A guard of the global diagram reads the local state an instance is in with the builtin function atlocal
