@@ -979,7 +979,7 @@ Promotion の sync は、組み合わせる i 番目の辺のチャネルパラ�
 `renamevars` は、有限モードの事後条件が返す状態変数の名前を、合成した図の状態変数の名前に改める。
 有限モードの事後条件は状態変数の名前を `Ident` でなく文字列として書くので、`rename` はその名前を改めないからである。
 `left_edge`・`right_edge` は他方の図の状態変数に、`finish` は親の状態の辞書でない状態変数に、`keep` を加える。
-片側の図の事後条件は、無限モードでは他方の図の状態変数を書かず（書かない事後の状態変数は任意の値をとる。[`MODEL_ja.md`](MODEL_ja.md#意味論)）、有限モードでは他方の図の状態変数の値を返さないからである。
+片側の図の事後条件は、無限モードでは他方の図の状態変数を書かず（書かない事後の状態変数の値は [`MODEL_ja.md`](MODEL_ja.md#意味論) が定める）、有限モードでは他方の図の状態変数の値を返さないからである。
 `lift_one` は、局所の図の事後条件を `put` で辞書のキーのインスタンスに施し、インスタンスを消す辺の事後条件を `remove` にする。
 `constrain` をもたない Promotion は Z の free promotion に、`constrain` をもつ Promotion は Z の constrained promotion に従う。
 演算は、生成した辺の `reads`・`writes` を元の辺の宣言から導く（`sync_edge`・`left_edge`・`right_edge`・`lift_one`・`combine`）。

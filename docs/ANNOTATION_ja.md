@@ -91,5 +91,5 @@ CSDF ツールの lint の規則は、言語に依存しない次のものであ
 |:----:|:------:|:------------:|
 | `syntax-error` | ERROR | 構文解析器が拒否した図の、拒否した行 |
 | `self-transition-repeatable` | HINT | `tau` 以外のイベントの自己遷移。ガードが真である限り繰り返し起こりうる。 |
-| `post-leaves-variable-free` | HINT | 無限モードの表現の事後条件が、遷移先の状態変数 `v` を `v'` として一度も書かない辺。遷移後の `v` は型の任意の値をとりうる。 |
+| `post-leaves-variable-free` | HINT | 無限モードの表現の事後条件が、遷移先の状態変数 `v` を `v'` として一度も書かない辺（遷移後の `v` の値は [`MODEL_ja.md`](MODEL_ja.md#意味論) が定める）。 |
 | `unused-lint-disable` | WARN | 止めた規則がその辺で何も報告しない `CSDF-LINT-DISABLE` の行。この規則は止められない。 |
