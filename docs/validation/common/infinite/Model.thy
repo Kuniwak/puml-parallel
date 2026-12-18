@@ -4,14 +4,14 @@
    so the inputs are not a part here. *)
 theory Model imports Main begin
 
-(* A bound event: τ, ✓, or a visible event on a channel, carrying a value or none. *)
+(* An event (FDR's Event): τ, ✓, or a visible event on a channel, carrying a value or none. *)
 datatype 'c ev = Tau | Tick | Vis 'c
 
-(* An unbound event: the pattern the label gives. An event carries no state variable,
+(* An event pattern: what the label gives. An event carries no state variable,
    so a pattern needs no state. *)
 datatype ('h, 'v) pat = PTau | PTick | PSig 'h | PRecv 'h | PSend 'h 'v
 
-(* The built-in binding: which bound events a pattern stands for. *)
+(* The built-in binding: which events a pattern stands for. *)
 fun binds :: "('h, 'v) pat \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> bool" where
   "binds PTau b \<longleftrightarrow> b = Tau"
 | "binds PTick b \<longleftrightarrow> b = Tick"

@@ -12,7 +12,7 @@ fun unify :: "('h, 'v) pat \<Rightarrow> ('h, 'v) pat \<Rightarrow> ('h, 'v) pat
 | "unify (PSend h v) (PSend h' v') = (if h = h' \<and> v = v' then Some (PSend h v) else None)"
 | "unify _ _ = None"
 
-(* The unified pattern stands for exactly the bound events both stand for. *)
+(* The unified pattern stands for exactly the events both stand for. *)
 lemma unify_sound: "unify p q = Some r \<Longrightarrow> binds r b \<longleftrightarrow> binds p b \<and> binds q b"
   by (induction p q rule: unify.induct) (auto split: if_splits)
 
