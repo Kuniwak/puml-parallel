@@ -69,7 +69,7 @@ def bmc(t, defs, check_unbound=False):
     bad = defs("monitor")
     defs.has("monitor_reads")  # the reductions may use these; this search is a full one
     for ty in sorted(set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}):
-        defs.has("is_symmetric_" + ty)
+        defs("is_symmetric_" + ty)
     level = [(s, (), ()) for s in m.init()]
     seen = {s for s, _, _ in level}
     while level:
