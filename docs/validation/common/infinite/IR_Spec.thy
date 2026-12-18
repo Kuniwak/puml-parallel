@@ -1,6 +1,6 @@
 theory IR_Spec imports Main begin
 
-(* 内部表現の型。1つの表現（Repr の1つの添字）について書く。演算は表現ごとに同じ形で施す。
+(* 内部表現の型。1つの表現（Repr の1つの添字）について書く。演算は表現ごとに同じ関数で行う。
    型の引数 't は、ガード・事後条件・リテラル・送る値の式・constrain の値の位置の型である。
    演算は 't を IST（ist）にした内部表現の上で定め、表現の文字列の内部表現は 't を string にしたものである。 *)
 type_synonym state_id = string

@@ -1,14 +1,14 @@
 # 内部表現のコマンド
 
-内部表現のコマンドとは、内部表現（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）を作り、合成の演算を施し、並べ替え、図に書き出し、名前を挙げ、言語グルーの emit に渡す CSDF ツールである。
+内部表現のコマンドとは、内部表現（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）を作り、合成の演算を行い、並べ替え、図に書き出し、名前を挙げ、言語グルーの emit に渡す CSDF ツールである。
 各コマンドは1つの仕事だけをし、ユーザーはパイプでコマンドを組み合わせる。
 
 | コマンド         | 入力                 | 出力                  | 仕事                             |
 |:----------------:|:--------------------:|:---------------------:|:--------------------------------:|
 | `csdfir`         | 図・合成木・内部表現 | 内部表現または図      | 内部表現を作り、書く             |
-| `csdfirpromote`  | 内部表現             | 内部表現              | Promotion を施す                 |
-| `csdfirparallel` | 1つ以上の内部表現    | 内部表現              | 並行合成を施す                   |
-| `csdfirhide`     | 内部表現             | 内部表現              | 隠蔽を施す                       |
+| `csdfirpromote`  | 内部表現             | 内部表現              | Promotion を行う                 |
+| `csdfirparallel` | 1つ以上の内部表現    | 内部表現              | 並行合成を行う                   |
+| `csdfirhide`     | 内部表現             | 内部表現              | 隠蔽を行う                       |
 | `csdfirswitch`   | 内部表現             | 内部表現              | 表現を1つ選ぶ                    |
 | `csdfirsort`     | 内部表現             | 内部表現              | 宣言を決まった順に並べる         |
 | `csdfirevents`   | 1つ以上の内部表現    | 名前の行              | イベントとチャネルの名前を挙げる |
@@ -97,14 +97,14 @@ csdfir は、各宣言の k 番目の表現の定義を、内部表現の表現�
 
 csdfir は、合成木の式を内部表現の上で評価し、その値を書く。
 
-| 式                     | 値                                                               |
-|:----------------------:|:----------------------------------------------------------------:|
-| `REFER`                | 参照した図を csdfir で読んだ内部表現に、csdfirpromote を施した値 |
-| `HIDE`                 | `proc` の値に、`events` の名前で csdfirhide を施した値           |
-| `GENERALISED_PARALLEL` | `procs` の値に、`sync` の名前で csdfirparallel を施した値        |
+| 式                     | 値                                                                |
+|:----------------------:|:-----------------------------------------------------------------:|
+| `REFER`                | 参照した図を csdfir で読んだ内部表現を csdfirpromote に与えた出力 |
+| `HIDE`                 | `proc` の値と `events` の名前を csdfirhide に与えた出力           |
+| `GENERALISED_PARALLEL` | `procs` の値と `sync` の名前を csdfirparallel に与えた出力        |
 
 したがって、合成木の値は、合成木と同じ形に内部表現のコマンドをつないだパイプラインの出力に等しい。
-`REFER` が csdfirpromote を施すのは、並行合成と隠蔽が Promotion を施していない内部表現をエラーにするからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+`REFER` が csdfirpromote を使うのは、並行合成と隠蔽が、Promotion を行っていない内部表現をエラーにするからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
 csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) のエラーの条件を満たすとき、またはどれかの式のコマンドがエラーを返すとき、エラーを返す。
 
 
@@ -225,12 +225,12 @@ end
 
 ## 演算のコマンド
 
-演算のコマンドとは、内部表現に合成の演算を施す csdfirpromote・csdfirparallel・csdfirhide である。
+演算のコマンドとは、内部表現に合成の演算を行う csdfirpromote・csdfirparallel・csdfirhide である。
 
 
 ### 入力
 
-| コマンド         | 引数                                      | 施す関数                                          |
+| コマンド         | 引数                                      | 適用する関数                                      |
 |:----------------:|:-----------------------------------------:|:-------------------------------------------------:|
 | `csdfirpromote`  | 内部表現                                  | `promote`                                         |
 | `csdfirparallel` | `-sync` の名前のリスト、1つ以上の内部表現 | `parallels`（`-sync` の名前、内部表現を並べた順） |

@@ -260,6 +260,11 @@ class UnknownNameTest(unittest.TestCase):
         self.assertEqual(ir.parallels(["ping"], tally_py(), [meter_py()]),
                          ir.err("a synced name is neither an event nor a channel"))
 
+    def test_tau_is_no_name_to_sync_or_to_hide(self):
+        self.assertEqual(ir.parallels(["tau"], tally_py(), [meter_py()]),
+                         ir.err("a synced name is neither an event nor a channel"))
+        self.assertEqual(ir.hide(["tau"], tally_py()), ir.err("a hidden name is neither an event nor a channel"))
+
     def test_the_names_of_the_events_and_of_the_channels_are_known(self):
         self.assertEqual(ir.parallels(["coin"], tally_py(), [meter_py()]), ir.parallel(["coin"], tally_py(), meter_py()))
         self.assertEqual(ir.hide(["reset", "coin"], tally_py()).tag, "Ok")

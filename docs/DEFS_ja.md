@@ -68,7 +68,7 @@ JSON の number は整数と浮動小数点数を区別しないので、deseria
 1. 任意の値 `v` について、`v` を serialize して deserialize した値は `v` と等しい。
 2. JSON として等しい2つの JSON を deserialize した値は等しい。
 
-ここで値の等しさは言語の構造的な等しさ（deep equal）であり、JSON の等しさはオブジェクトのキーの順序を問わない構造的な等しさである。
+ここで値の等しさは [`MODEL_ja.md`](MODEL_ja.md#同値判定) の同値判定であり、JSON の等しさはオブジェクトのキーの順序を問わない構造的な等しさである。
 
 
 ## 値列挙子
