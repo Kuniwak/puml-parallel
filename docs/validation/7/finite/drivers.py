@@ -157,6 +157,25 @@ def trace_validation(t, defs, query):
     return {"version": 1, "member": member}
 
 
+QUERY_KEYS = {"TRACE": {"version", "type", "events"}, "FAILURE": {"version", "type", "events", "refusals"}}
+
+
+def trace_validation_lines(t, defs, lines):
+    """(exit status, lines written) of the executable reading the query lines: an answer per line, the status 0 when
+    every answer is a member, 1 when one is not and none is unreadable, 2 when one is unreadable."""
+    out, status = [], 0
+    for line in lines:
+        q = json.loads(line)
+        if q.get("version") != 1 or set(q) != QUERY_KEYS.get(q.get("type"), set()):
+            out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
+            status = 2
+            continue
+        a = trace_validation(t, defs, q)
+        out.append(json.dumps(a))
+        status = max(status, 0 if a["member"] else 1)
+    return status, out
+
+
 # トレース標本ドライバー
 
 def tracesamp(t, defs, depth):

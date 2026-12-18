@@ -4,6 +4,7 @@ and every trace up to the depth is sampled; every refusal written is a failure o
 Counterexamples: a sampler that takes every guard as true, or that lets ✓ end every trace, writes a sample the model
 does not have; a refusals driver that also takes the unstable states writes a refusal holding an event a stable state
 accepts; and one that ignores the guards when it asks what a state accepts writes refusals too small."""
+import json
 import unittest
 from dataclasses import replace
 
@@ -109,6 +110,31 @@ class RefusalsTest(unittest.TestCase):
     def test_counterexample_refusals_that_ignore_the_guards_are_too_small(self):
         written = refusals_without_guards(COIN_BOX, Defs(DEFS), all_traces(), ALPHABET)
         self.assertFalse(refusals_are_the_maximal_failures(written))
+
+
+class PipelineTest(unittest.TestCase):
+    """The lines the samplers write are queries the trace validation executable reads: the samples of the model and
+    the refusals after them are all members, so the executable ends with 0; a query of no trace ends it with 1, and
+    an unknown field with 2."""
+
+    def queries(self):
+        samples = drivers.tracesamp(COIN_BOX, Defs(DEFS), DEPTH)
+        written = drivers.refusals(COIN_BOX, Defs(DEFS), samples, ALPHABET)
+        return ([json.dumps({"version": 1, "type": "TRACE", "events": s}) for s in samples] +
+                [json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r}) for t, r in written])
+
+    def test_the_samples_and_their_refusals_are_all_members(self):
+        status, out = drivers.trace_validation_lines(COIN_BOX, Defs(DEFS), self.queries())
+        self.assertEqual(status, 0)
+        self.assertEqual(len(out), len(self.queries()))
+
+    def test_a_query_of_no_trace_ends_with_1(self):
+        bad = json.dumps({"version": 1, "type": "TRACE", "events": [{"event": "vend"}]})
+        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(DEFS), self.queries() + [bad])[0], 1)
+
+    def test_an_unknown_field_ends_with_2(self):
+        bad = json.dumps({"version": 1, "type": "TRACE", "events": [], "guard": True})
+        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(DEFS), [bad])[0], 2)
 
 
 if __name__ == "__main__":
