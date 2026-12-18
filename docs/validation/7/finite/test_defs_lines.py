@@ -19,7 +19,9 @@ COIN2 = {"channel": "coin", "value": 2}
 def defs_lines():
     """{section title: the text after "DEFS："}."""
     out, title = {}, None
-    for line in open(DRIVER, encoding="utf-8"):
+    with open(DRIVER, encoding="utf-8") as f:
+        lines = f.readlines()
+    for line in lines:
         if line.startswith("#"):
             title = line.lstrip("#").strip()
         elif line.startswith("DEFS："):
