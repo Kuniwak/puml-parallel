@@ -80,7 +80,7 @@ lemma "(case parallel [] cu cb of Ok m \<Rightarrow> e_post (hd (m_edges m)) | E
   Conjoin [RenameVars (Opaque [T ''True'']) [], keep ''n_2'']"
   by eval
 
-(* Instance events against plain events. A plain receive takes the pair of the key and the local value. *)
+(* Instance event patterns against plain event patterns. A plain receive takes the pair of the key and the local value. *)
 definition w3 :: ist where "w3 = Opaque [T ''w'']"
 
 lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (Recv ''c'' ''y'') =
@@ -93,7 +93,7 @@ lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (Recv ''c'' ''y'') =
   by eval+
 
 (* A plain send or literal decides the instance: its received parts become projections of the sent value,
-   and its determined parts become guards; the composed event is the plain send. *)
+   and its determined parts become guards; the composed event pattern is the plain send. *)
 lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (Send ''c'' w3) = Some (Send ''c'' w3, [], [(''k'', Fst w3), (''x'', Snd w3)], [])"
       "unify (Send ''c'' w3) (Inst ''rs'' ''k'' (Send ''c'' (Opaque [pre ''n'']))) =
          Some (Send ''c'' w3, [Equal (Opaque [pre ''n'']) (Snd w3)], [], [(''k'', Fst w3)])"
@@ -102,8 +102,8 @@ lemma "unify (Inst ''rs'' ''k'' (Recv ''c'' ''x'')) (Send ''c'' w3) = Some (Send
          Some (Send ''c'' w3, [], [(''k'', Fst w3), (''j'', Fst (Snd w3)), (''x'', Snd (Snd w3))], [])"
   by eval+
 
-(* Two instance events: the keys are unified, the right one renamed to the left one, simultaneously with the local parts.
-   The callers rename the two events apart first (_1 and _2), so the right names never meet the left ones. *)
+(* Two instance event patterns: the keys are unified, the right one renamed to the left one, simultaneously with the local parts.
+   The callers rename the two event patterns apart first (_1 and _2), so the right names never meet the left ones. *)
 lemma "unify (Inst ''rs'' ''k_1'' (Recv ''c'' ''x_1'')) (Inst ''qs'' ''x_2'' (Recv ''c'' ''k_2'')) =
          Some (Inst ''rs'' ''k_1'' (Recv ''c'' ''x_1''), [], [], [(''x_2'', cp ''k_1''), (''k_2'', cp ''x_1'')])"
       "substs [(''x'', cp ''k''), (''k'', cp ''x'')] (Conj [cp ''x'', cp ''k'']) = Conj [cp ''k'', cp ''x'']"
@@ -111,7 +111,7 @@ lemma "unify (Inst ''rs'' ''k_1'' (Recv ''c'' ''x_1'')) (Inst ''qs'' ''x_2'' (Re
 
 (* Counterexample to capture: the left instance receives j, the right instance's key is j and its send reads it.
    The two sides are renamed apart, and the left j becomes the sent value with the right key renamed to the left key k_1;
-   no identifier the composed event lacks is left in a guard. *)
+   no identifier the composed event pattern lacks is left in a guard. *)
 definition cap_l :: edge where
   "cap_l = \<lparr>e_name = dn ''a'' ''c?j'' ''a'', e_src = ''a'', e_dst = ''a'', e_pattern = Inst ''rs'' ''k'' (Recv ''c'' ''j''),
      e_guard = Opaque [prm ''j'', T '' ok''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>"
@@ -123,7 +123,7 @@ lemma "(case sync_edge [] [] cap_l cap_r of Some e \<Rightarrow> (e_pattern e, e
    Conj [Opaque [Sub (Opaque [prm ''k_1'', T '' * 2'']), T '' ok''], Opaque [prm ''k_1'', T '' ok2'']])"
   by eval
 
-(* Counterexample: an instance event and a plain event without a value do not unify, and parallel composition
+(* Counterexample: an instance event pattern and a plain event pattern without a value do not unify, and parallel composition
    reports the name instead of dropping both edges. *)
 definition ev_coin :: model where
   "ev_coin = cu\<lparr>m_channels := [], m_edges := [(hd (m_edges cu))\<lparr>e_pattern := EvName ''coin''\<rparr>]\<rparr>"
@@ -221,8 +221,8 @@ definition rc_with :: "edge list \<Rightarrow> (constrain_form \<times> ist) lis
      cs)]\<rparr>"
 
 
-(* promotion-single: the promote state goes, and four self-loops on running appear. Each event is an instance event
-   of receipts with the key k; the local tau stays internal, its original event the instance's tau. There is no tau channel. *)
+(* promotion-single: the promote state goes, and four self-loops on running appear. Each event pattern is an instance event pattern
+   of receipts with the key k; the local tau stays internal, its original event pattern the instance's tau. There is no tau channel. *)
 abbreviation rk :: ist where "rk \<equiv> cp ''k''"
 abbreviation inst :: "event_pattern \<Rightarrow> event_pattern" where "inst e \<equiv> Inst ''receipts'' ''k'' e"
 
@@ -283,7 +283,7 @@ lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> [] | Ok m \<Ri
   by eval
 
 (* The dictionary keeps its name through parallel composition, which renames the state variable that holds it: the
-   instance events, and the key enumerator keys_receipts of DEFS_ja.md, name the dictionary receipts, not the variable
+   instance event patterns, and the key enumerator keys_receipts of DEFS_ja.md, name the dictionary receipts, not the variable
    receipts_1. *)
 lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> ([], []) | Ok m \<Rightarrow>
          (case parallel [''report''] m outer_rx of Err e \<Rightarrow> ([], []) | Ok m' \<Rightarrow>
@@ -299,7 +299,7 @@ definition rc2 :: model where
 lemma "promote rc2 = Err ''channel type clash between promotions''"
   by eval
 
-(* GeneralisedParallelSync, the clash goes: one combined edge per pair, its event the nested instance events, the outer key first. *)
+(* GeneralisedParallelSync, the clash goes: one combined edge per pair, its event pattern the nested instance event patterns, the outer key first. *)
 definition rc2s :: "sync list \<Rightarrow> model" where "rc2s sy = rc2\<lparr>m_syncs := sy\<rparr>"
 definition both :: "string list \<Rightarrow> sync list" where "both cs = [(c, [(''receipts'', ''k''), (''shelves'', ''j'')]). c \<leftarrow> cs]"
 
@@ -328,7 +328,7 @@ lemma "(case promote (rc2s [(c, [(''receipts'', ''v''), (''shelves'', ''j'')]). 
           Conj [Absent (PreVar ''shelves'') (cp ''j''), Opaque [T ''0 < '', prm ''v_1'']]])]"
   by eval
 
-(* Counterexamples: an event that binds one identifier twice gives Err, whether a sync names one identifier for two
+(* Counterexamples: an event pattern that binds one identifier twice gives Err, whether a sync names one identifier for two
    dictionaries or a promote names its key as a local receive does. *)
 lemma "promote (rc2s [(c, [(''receipts'', ''k''), (''shelves'', ''k'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
        = Err ''an event pattern binds one identifier twice''"
@@ -336,7 +336,7 @@ lemma "promote (rc2s [(c, [(''receipts'', ''k''), (''shelves'', ''k'')]). c \<le
        = Err ''an event pattern binds one identifier twice''"
   by eval+
 
-(* The identifiers a sync names bind the keys of the combined event, in place of each promotion's own. *)
+(* The identifiers a sync names bind the keys of the combined event pattern, in place of each promotion's own. *)
 lemma "(case promote (rc2s [(c, [(''receipts'', ''r''), (''shelves'', ''s'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
         of Ok m \<Rightarrow> [(e_pattern e, e_guard e). e \<leftarrow> m_edges m, pattern_name (e_pattern e) = Some ''accept''] | Err e \<Rightarrow> []) =
   [(Inst ''receipts'' ''r'' (Inst ''shelves'' ''s'' (EvName ''accept'')),
@@ -365,7 +365,7 @@ lemma "(case flatten (nest_local (both [''arrive'', ''accept'', ''remove''])) of
   (Some (TyTuple (TyName ''ReceiptId'') (TyTuple (TyName ''ShelfId'') nat_ty)), [], [])"
   by eval
 
-(* Nested: the outer lift wraps the inner instance event, and the channel's type nests the outer key outside. *)
+(* Nested: the outer lift wraps the inner instance event pattern, and the channel's type nests the outer key outside. *)
 definition outer :: model where
   "outer = rc\<lparr>m_states := [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''areas'', TyName ''dict'')]\<rparr>),
                           (''runningAreas'', \<lparr>st_name = ''areas'', st_parent = Some ''running'', st_vars = []\<rparr>)],
@@ -478,7 +478,7 @@ lemma "(case promote (rc_with [] [(CTau, Opaque [T ''cond''])])
   [Conj [AtLocal (PreVar ''receipts'') rk ''pending'', Opaque [T ''100 < '', Sub amount_k], Opaque [T ''cond'']]]"
   by eval
 
-(* Counterexample: constrain e matches by the form of the event, so it matches no receive on e and gives Err. *)
+(* Counterexample: constrain e matches by the form of the event pattern, so it matches no receive on e and gives Err. *)
 lemma "promote (rc_with [] [(CEvent ''arrive'', Opaque [T ''cond''])]) = Err ''a constrain matches no edge''"
   by eval
 
