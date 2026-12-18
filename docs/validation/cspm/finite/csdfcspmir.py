@@ -1,4 +1,4 @@
-"""cspmcsdf of CSPM_ja.md: the exploration of a process of a script by the firing rules, the names expanded with their
+"""csdfcspmir of CSPM_ja.md: the exploration of a process of a script by the firing rules, the names expanded with their
 arguments evaluated, and the IR of what it reaches. A term is a tuple:
 
     ("STOP",) ("SKIP",) ("OMEGA",)              Ω, the process that has terminated, written ✓
@@ -434,8 +434,8 @@ def explore(script, process):
     return states, edges
 
 
-def cspmcsdf(text, process, langs, max_states=10000, int_type=None):
-    """The IR JSON cspmcsdf writes for the process of the script text, in the languages langs, Int being the type
+def csdfcspmir(text, process, langs, max_states=10000, int_type=None):
+    """The IR JSON csdfcspmir writes for the process of the script text, in the languages langs, Int being the type
     named int_type[k] in the k-th language."""
     if not langs:
         raise CspmError(7, "no -langs")

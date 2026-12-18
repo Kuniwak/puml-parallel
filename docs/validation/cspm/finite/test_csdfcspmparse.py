@@ -1,4 +1,4 @@
-"""cspmparse of CSPM_ja.md: the grammar of the fragment, and the binding strengths of its operators, which the table
+"""csdfcspmparse of CSPM_ja.md: the grammar of the fragment, and the binding strengths of its operators, which the table
 draws from FDR's. Each case is checked with the tree it gives and, as a counterexample, the tree the other binding
 would give."""
 import os

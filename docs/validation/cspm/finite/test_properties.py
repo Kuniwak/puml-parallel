@@ -1,12 +1,12 @@
 """The safety and liveness properties CSPM_ja.md's fragment is for, each written as FDR's users write it, and the
-diagram cspmcsdf makes of it: a mutual exclusion and a bounded buffer (traces), a request answered by its own value
+diagram csdfcspmir makes of it: a mutual exclusion and a bounded buffer (traces), a request answered by its own value
 (stable failures), and a deadlock-free process to refine (stable failures). Each case is checked with the edges the
 property gives and, as a counterexample, the behaviour it rules out. Together they need channels with a type of
 integers, the send field !e, the receive field ?x and the nondeterministic receive field $x, and nothing more."""
 import unittest
 
 import load  # noqa: F401  (the import path)
-from cspmcsdf import cspmcsdf
+from csdfcspmir import csdfcspmir
 
 
 def label(p):
@@ -15,10 +15,10 @@ def label(p):
 
 
 class Diagram:
-    """The IR cspmcsdf writes for process of script, read as a labelled transition system over the state names."""
+    """The IR csdfcspmir writes for process of script, read as a labelled transition system over the state names."""
 
     def __init__(self, script, process):
-        self.m = cspmcsdf(script, process, ["isabelle", "python"], int_type=["int", "int"])
+        self.m = csdfcspmir(script, process, ["isabelle", "python"], int_type=["int", "int"])
         n = {s: v["name"] for s, v in self.m["states"].items()}
         self.start = n["s0"]
         self.edges = [(n[e["src"]], label(e["pattern"]), n[e["dst"]]) for e in self.m["edges"]]

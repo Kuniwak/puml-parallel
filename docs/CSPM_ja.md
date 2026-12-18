@@ -1,15 +1,15 @@
 # CSPm のコマンド
 
 CSPm は、FDR が読む機械可読な CSP である。
-CSPm のコマンドとは、CSPm のスクリプトを読む cspmparse と cspmcsdf である。
-cspmparse はスクリプトの構文木を書き、cspmcsdf はスクリプトのプロセスの[内部表現](INTERNAL_REPRESENTATION_ja.md)を書く。
+CSPm のコマンドとは、CSPm のスクリプトを読む csdfcspmparse と csdfcspmir である。
+csdfcspmparse はスクリプトの構文木を書き、csdfcspmir はスクリプトのプロセスの[内部表現](INTERNAL_REPRESENTATION_ja.md)を書く。
 コマンドの記述形式は [`IR_COMMANDS_ja.md`](IR_COMMANDS_ja.md#コマンドの記述形式) と同じである。
 
 ```sh
-cspmparse vending_machine.csp
-cspmcsdf -langs isabelle -process SYS vending_machine.csp | csdfir -format csdf > SYS.puml
-cspmcsdf -langs isabelle -process 'COUNT(3)' counter.csp | csdfir -format csdf > COUNT3.puml
-cspmcsdf -langs isabelle,python -int-type int,int -process BUF buffer.csp | csdfir -format csdf > BUF.puml
+csdfcspmparse vending_machine.csp
+csdfcspmir -langs isabelle -process SYS vending_machine.csp | csdfir -format csdf > SYS.puml
+csdfcspmir -langs isabelle -process 'COUNT(3)' counter.csp | csdfir -format csdf > COUNT3.puml
+csdfcspmir -langs isabelle,python -int-type int,int -process BUF buffer.csp | csdfir -format csdf > BUF.puml
 ```
 
 
@@ -79,20 +79,20 @@ FDR の表にない演算子のうち、適用は括弧と同じ行に、単項�
 したがって、`.` のフィールド（`c.1 -> P`）、2つ以上のフィールド（`c?x!y`）、整数の範囲でないチャネルの型（`channel c : Bool`）、集合の中のフィールドをもつイベント（`{c.1}`）、および上の規則にない CSPm の関数型言語の部分（`let`・列・集合の内包・ラムダ式・パターンによる定義）は構文エラーである。
 
 
-## cspmparse
+## csdfcspmparse
 
-cspmparse は、スクリプトを読み、その構文木を JSON で書く。
+csdfcspmparse は、スクリプトを読み、その構文木を JSON で書く。
 
 
 ### 入力
 
-cspmparse は、CSPm のスクリプトを読む。
+csdfcspmparse は、CSPm のスクリプトを読む。
 
 
 ### 出力
 
-cspmparse は、スクリプトが構文エラーのとき、エラーを返す。
-それ以外のとき、cspmparse は、次の型 `Script` の JSON を書く。
+csdfcspmparse は、スクリプトが構文エラーのとき、エラーを返す。
+それ以外のとき、csdfcspmparse は、次の型 `Script` の JSON を書く。
 
 ```typescript
 type Script = {"decls": Decl[]}; // 書かれた順
@@ -125,13 +125,13 @@ type Field = {"type": "SEND"; "expr": Expr} | {"type": "RECEIVE" | "NONDET_RECEI
 ```
 
 `line` と `col` は、宣言と式の最初の字句の位置である。
-cspmparse は、名前を解決せず、式がプロセスかイベントの集合かを判定せず、`assert` を検査しない。
+csdfcspmparse は、名前を解決せず、式がプロセスかイベントの集合かを判定せず、`assert` を検査しない。
 
 
-## cspmcsdf
+## csdfcspmir
 
-cspmcsdf は、スクリプトの1つのプロセスを CSP の操作的意味論で探索し、その状態遷移を内部表現で書く。
-cspmcsdf は、次のことに用いる。
+csdfcspmir は、スクリプトの1つのプロセスを CSP の操作的意味論で探索し、その状態遷移を内部表現で書く。
+csdfcspmir は、次のことに用いる。
 
 - 安全性（起きてはならないイベントの列）と活性（拒んではならないイベント）の性質を CSPm で短く書き、図がその性質を詳細化で満たすかを、図にした性質と図を比べて検査する（[`DRIVER_ja.md`](DRIVER_ja.md#トレース詳細化証明課題ドライバー)、[`DRIVER_ja.md`](DRIVER_ja.md#安定失敗詳細化証明課題ドライバー)）。
 - 文献のプロセスの図を作る。
@@ -139,7 +139,7 @@ cspmcsdf は、次のことに用いる。
 
 ### 入力
 
-cspmcsdf は、CSPm のスクリプトを読む。
+csdfcspmir は、CSPm のスクリプトを読む。
 引数 `-process` は、探索するプロセスの式であり、`name` か、`name "(" expr *("," expr) ")"`（例：`COUNT(3)`）である。
 `-process` の式の引数は、名前を含まない式である。
 引数 `-langs` は、出力の内部表現の `langs` にする言語名のリストであり、言語名をコンマで区切って並べる。
@@ -149,7 +149,7 @@ cspmcsdf は、CSPm のスクリプトを読む。
 
 ### 出力
 
-cspmcsdf は、次のエラーの条件のいずれかに当たるとき、エラーを返す。
+csdfcspmir は、次のエラーの条件のいずれかに当たるとき、エラーを返す。
 
 1. スクリプトが構文エラーである。
 2. スクリプトが、`-process` の名前を定義しないか、`-process` の式が文法に当たらないか名前を含む引数をもつ。
@@ -167,10 +167,10 @@ cspmcsdf は、次のエラーの条件のいずれかに当たるとき、エ�
 
 エラーの条件5は、内部表現のイベントの名前が図に書ける名前であり、`tau` が内部イベントだからである。
 エラーの条件11の範囲は、[FDR の手引きの型の説明](https://cocotec.io/fdr/manual/cspm/types.html)が `Int` に定める範囲（-2³¹+1 以上 2³¹-1 以下）である。
-FDR の手引きは範囲の外の整数の振る舞いを定めないので、cspmcsdf はそれを誤りとし、出力がその振る舞いによらないようにする。
+FDR の手引きは範囲の外の整数の振る舞いを定めないので、csdfcspmir はそれを誤りとし、出力がその振る舞いによらないようにする。
 エラーの条件10も、FDR の手引きが 0 で割ったときの振る舞いを定めないからである。
 
-それ以外のとき、cspmcsdf は、次の出力の条件を満たす内部表現の JSON を書く。
+それ以外のとき、csdfcspmir は、次の出力の条件を満たす内部表現の JSON を書く。
 探索は、Roscoe の *The Theory and Practice of Concurrency* の CSP の操作的意味論の発火規則に従い、状態はプロセスの項である。
 探索は、FDR と同じく、引数・算術・比較・論理演算・ガード・`if` を、項を展開するときに評価する。
 名前の項（`P` と `P(3)`）は展開せずに状態にし、その遷移は名前を展開した項の遷移である。
@@ -187,7 +187,7 @@ FDR の手引きは範囲の外の整数の振る舞いを定めないので、c
 `e1 / e2` は商を負の無限大の方へ丸めた整数であり（FDR の手引きと同じ）、`e1 % e2` は `e1 - (e1 / e2) * e2` である。
 `if b then P else Q` は、`b` が真のとき `P` であり、偽のとき `Q` であり、選ばない式を評価しない。
 `and` と `or` は、両方の被演算子を評価する（例：`false and 1 / 0 == 0` はエラーの条件10に当たる）。
-FDR の手引きは `and` と `or` が右の被演算子を評価するかを定めないので、cspmcsdf は両方を評価し、出力がそれによらないようにする。
+FDR の手引きは `and` と `or` が右の被演算子を評価するかを定めないので、csdfcspmir は両方を評価し、出力がそれによらないようにする。
 したがって、状態の項は値の式を含まず、引数には値だけが現れる（例：`COUNT(2)`）。
 引数を状態変数とガードと事後条件の文字列に訳さないのは、それらの文字列が `-langs` の言語ごとの式であり、言語によらない式が内部表現にないからである。
 

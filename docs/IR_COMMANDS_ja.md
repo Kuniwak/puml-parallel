@@ -3,24 +3,24 @@
 内部表現のコマンドとは、内部表現（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）を作り、合成の演算を施し、並べ替え、図に書き出し、名前を挙げ、言語グルーの emit に渡す CSDF ツールである。
 各コマンドは1つの仕事だけをし、ユーザーはパイプでコマンドを組み合わせる。
 
-| コマンド       | 入力                 | 出力                   | 仕事                         |
-|:--------------:|:--------------------:|:----------------------:|:----------------------------:|
-| `csdfir`       | 図・合成木・内部表現 | 内部表現または図       | 内部表現を作り、書く         |
-| `csdfpromote`  | 内部表現             | 内部表現               | Promotion を施す             |
-| `csdfparallel` | 1つ以上の内部表現    | 内部表現               | 並行合成を施す               |
-| `csdfhide`     | 内部表現             | 内部表現               | 隠蔽を施す                   |
-| `csdfswitch`   | 内部表現             | 内部表現               | 表現を1つ選ぶ                |
-| `csdfsort`     | 内部表現             | 内部表現               | 宣言を決まった順に並べる     |
-| `csdfevents`   | 1つ以上の内部表現    | 名前の行               | イベントとチャネルの名前を挙げる |
-| `csdfiremit`   | 内部表現             | emit が書いたファイル  | 言語グルーの emit に渡す     |
+| コマンド         | 入力                 | 出力                  | 仕事                             |
+|:----------------:|:--------------------:|:---------------------:|:--------------------------------:|
+| `csdfir`         | 図・合成木・内部表現 | 内部表現または図      | 内部表現を作り、書く             |
+| `csdfirpromote`  | 内部表現             | 内部表現              | Promotion を施す                 |
+| `csdfirparallel` | 1つ以上の内部表現    | 内部表現              | 並行合成を施す                   |
+| `csdfirhide`     | 内部表現             | 内部表現              | 隠蔽を施す                       |
+| `csdfirswitch`   | 内部表現             | 内部表現              | 表現を1つ選ぶ                    |
+| `csdfirsort`     | 内部表現             | 内部表現              | 宣言を決まった順に並べる         |
+| `csdfirevents`   | 1つ以上の内部表現    | 名前の行              | イベントとチャネルの名前を挙げる |
+| `csdfiremit`     | 内部表現             | emit が書いたファイル | 言語グルーの emit に渡す         |
 
 ```sh
-csdfir A.puml | csdfpromote > a.json
-csdfir B.puml | csdfpromote > b.json
-csdfparallel -sync coin,vend a.json b.json | csdfhide -events vend | csdfiremit -lang-index 0 -out-dir model
-csdfparallel -sync coin,vend a.json b.json | csdfir -format csdf > ab.puml
-csdfir A.puml | csdfsort | csdfir -format csdf
-csdfevents -only-common a.json b.json
+csdfir A.puml | csdfirpromote > a.json
+csdfir B.puml | csdfirpromote > b.json
+csdfirparallel -sync coin,vend a.json b.json | csdfirhide -events vend | csdfiremit -lang-index 0 -out-dir model
+csdfirparallel -sync coin,vend a.json b.json | csdfir -format csdf > ab.puml
+csdfir A.puml | csdfirsort | csdfir -format csdf
+csdfirevents -only-common a.json b.json
 ```
 
 
@@ -98,14 +98,14 @@ csdfir は、各宣言の k 番目の表現の定義を、内部表現の表現�
 
 csdfir は、合成木の式を内部表現の上で評価し、その値を書く。
 
-| 式                   | 値                                                                                       |
-|:--------------------:|:----------------------------------------------------------------------------------------:|
-| `REFER`              | 参照した図を csdfir で読んだ内部表現に、csdfpromote を施した値                           |
-| `HIDE`               | `proc` の値に、`events` の名前で csdfhide を施した値                                     |
-| `GENERALISED_PARALLEL` | `procs` の値に、`sync` の名前で csdfparallel を施した値                                  |
+| 式                     | 値                                                               |
+|:----------------------:|:----------------------------------------------------------------:|
+| `REFER`                | 参照した図を csdfir で読んだ内部表現に、csdfirpromote を施した値 |
+| `HIDE`                 | `proc` の値に、`events` の名前で csdfirhide を施した値           |
+| `GENERALISED_PARALLEL` | `procs` の値に、`sync` の名前で csdfirparallel を施した値        |
 
 したがって、合成木の値は、合成木と同じ形に内部表現のコマンドをつないだパイプラインの出力に等しい。
-`REFER` が csdfpromote を施すのは、並行合成と隠蔽が Promotion を施していない内部表現をエラーにするからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+`REFER` が csdfirpromote を施すのは、並行合成と隠蔽が Promotion を施していない内部表現をエラーにするからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
 csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) のエラーの条件を満たすとき、またはどれかの式のコマンドがエラーを返すとき、エラーを返す。
 
 
@@ -162,7 +162,7 @@ csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTA
 
 ## 事後条件の理論
 
-演算のコマンドと csdfswitch の事後条件を、Isabelle の理論として次に定める。
+演算のコマンドと csdfirswitch の事後条件を、Isabelle の理論として次に定める。
 理論は、内部表現の JSON を、`langs` と、表現ごとの文字列の内部表現（`text_model`）のリストで表す。
 `text_model` は、[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の理論の内部表現の、IST の位置に表現の文字列をもつものである。
 言語グルーの parse と render は、理論の locale `ir_commands` の引数である。
@@ -181,9 +181,9 @@ record ir =
   ir_langs :: "string list"
   ir_reprs :: "text_model list"
 
-(* csdfswitch：番号 i の表現だけをもつ内部表現。言語グルーを使わない。 *)
-definition csdfswitch :: "nat \<Rightarrow> ir \<Rightarrow> ir result" where
-  "csdfswitch i M = (if i < length (ir_langs M) then Ok \<lparr>ir_langs = [ir_langs M ! i], ir_reprs = [ir_reprs M ! i]\<rparr>
+(* csdfirswitch：番号 i の表現だけをもつ内部表現。言語グルーを使わない。 *)
+definition csdfirswitch :: "nat \<Rightarrow> ir \<Rightarrow> ir result" where
+  "csdfirswitch i M = (if i < length (ir_langs M) then Ok \<lparr>ir_langs = [ir_langs M ! i], ir_reprs = [ir_reprs M ! i]\<rparr>
      else Err ''the index is out of the representations'')"
 
 (* 演算のコマンド。parse l は、言語 l のグルーの parse を、文字列の内部表現の各文字列に、
@@ -209,14 +209,14 @@ definition run :: "(model list \<Rightarrow> model result) \<Rightarrow> ir list
        Some rs \<Rightarrow> Ok \<lparr>ir_langs = ir_langs M, ir_reprs = rs\<rparr>
      | None \<Rightarrow> Err ''a representation fails to parse, to compose or to render''))"
 
-definition csdfpromote :: "ir \<Rightarrow> ir result" where
-  "csdfpromote M = run (\<lambda>ms. promote (hd ms)) [M]"
+definition csdfirpromote :: "ir \<Rightarrow> ir result" where
+  "csdfirpromote M = run (\<lambda>ms. promote (hd ms)) [M]"
 
-definition csdfhide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
-  "csdfhide H M = run (\<lambda>ms. hide H (hd ms)) [M]"
+definition csdfirhide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
+  "csdfirhide H M = run (\<lambda>ms. hide H (hd ms)) [M]"
 
-definition csdfparallel :: "chan_name list \<Rightarrow> ir list \<Rightarrow> ir result" where
-  "csdfparallel S Ms = run (\<lambda>ms. parallels S (hd ms) (tl ms)) Ms"
+definition csdfirparallel :: "chan_name list \<Rightarrow> ir list \<Rightarrow> ir result" where
+  "csdfirparallel S Ms = run (\<lambda>ms. parallels S (hd ms) (tl ms)) Ms"
 
 end
 
@@ -226,16 +226,16 @@ end
 
 ## 演算のコマンド
 
-演算のコマンドとは、内部表現に合成の演算を施す csdfpromote・csdfparallel・csdfhide である。
+演算のコマンドとは、内部表現に合成の演算を施す csdfirpromote・csdfirparallel・csdfirhide である。
 
 
 ### 入力
 
-| コマンド       | 引数                                        | 施す関数                       |
-|:--------------:|:-------------------------------------------:|:------------------------------:|
-| `csdfpromote`  | 内部表現                                    | `promote`                      |
-| `csdfparallel` | `-sync` の名前のリスト、1つ以上の内部表現   | `parallels`（`-sync` の名前、内部表現を並べた順） |
-| `csdfhide`     | `-events` の名前のリスト、内部表現          | `hide`（`-events` の名前）     |
+| コマンド         | 引数                                      | 施す関数                                          |
+|:----------------:|:-----------------------------------------:|:-------------------------------------------------:|
+| `csdfirpromote`  | 内部表現                                  | `promote`                                         |
+| `csdfirparallel` | `-sync` の名前のリスト、1つ以上の内部表現 | `parallels`（`-sync` の名前、内部表現を並べた順） |
+| `csdfirhide`     | `-events` の名前のリスト、内部表現        | `hide`（`-events` の名前）                        |
 
 名前のリストは、名前をコンマで区切って並べる。
 
@@ -249,7 +249,7 @@ end
 
 1. `langs` のどれかの言語のグルーが、parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。
 2. 言語グルーがエラーを返す。
-3. 理論のコマンドの関数（`csdfpromote`・`csdfparallel`・`csdfhide`）が `Err` を返す。
+3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`）が `Err` を返す。
 
 それ以外のとき、出力の内部表現は、理論のコマンドの関数が返す `Ok` の値である。
 出力の `raw` は空の文字列である。
@@ -259,39 +259,39 @@ end
 次のコマンドはその文字列を parse するので、生成した節は parse の結果の `opaque` の中身になる（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）。
 
 
-## csdfswitch
+## csdfirswitch
 
-csdfswitch は、引数 `-lang-index` の番号の表現だけをもつ内部表現を書く。
+csdfirswitch は、引数 `-lang-index` の番号の表現だけをもつ内部表現を書く。
 
 
 ### 入力
 
-csdfswitch は、内部表現を読む。
+csdfirswitch は、内部表現を読む。
 引数 `-lang-index` は表現の番号であり、番号は `langs` の添字（0 始まり）である。
 
 
 ### 出力
 
-csdfswitch は、理論の関数 `csdfswitch` が `Err` を返すとき、エラーを返す。
-それ以外のとき、出力の内部表現は、`csdfswitch` が返す `Ok` の値であり、出力の `raw` は空の文字列である。
+csdfirswitch は、理論の関数 `csdfirswitch` が `Err` を返すとき、エラーを返す。
+それ以外のとき、出力の内部表現は、`csdfirswitch` が返す `Ok` の値であり、出力の `raw` は空の文字列である。
 したがって、出力の辺の名前は入力の辺の名前のままである。
 辺の名前を変えないのは、表現どうしの差分テスト（[`DRIVER_ja.md`](DRIVER_ja.md)）が、異なる表現から作ったモデルの辺を辺の名前で対応づけるからである。
 
 
-## csdfsort
+## csdfirsort
 
-csdfsort は、内部表現の宣言を決まった順に並べた内部表現を書く。
-図の差分を、並べ方と書き方の違いによらずに見るために用いる（例：`csdfir A.puml | csdfsort | csdfir -format csdf` を git の `textconv` にする）。
+csdfirsort は、内部表現の宣言を決まった順に並べた内部表現を書く。
+図の差分を、並べ方と書き方の違いによらずに見るために用いる（例：`csdfir A.puml | csdfirsort | csdfir -format csdf` を git の `textconv` にする）。
 
 
 ### 入力
 
-csdfsort は、内部表現を読む。
+csdfirsort は、内部表現を読む。
 
 
 ### 出力
 
-csdfsort の出力の内部表現は、入力の内部表現の、`promotes` の局所の図のモデルの中を含めて、次の値を並べ替えたものである。
+csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` の局所の図のモデルの中を含めて、次の値を並べ替えたものである。
 
 1. `states` と `promotes` は、状態 ID の順に並ぶ。
 2. `channels` は、チャネルの名前の順に並ぶ。
@@ -307,22 +307,22 @@ csdfsort の出力の内部表現は、入力の内部表現の、`promotes` の
 出力の `raw` は入力の `raw` である。
 
 
-## csdfevents
+## csdfirevents
 
-csdfevents は、内部表現の辺のイベントパターンのうちフィールドをもたないイベントの名前とチャネルの名前を、1行に1つ書く。
-書く名前は、csdfparallel の `-sync` と csdfhide の `-events` が受け取る名前である。
+csdfirevents は、内部表現の辺のイベントパターンのうちフィールドをもたないイベントの名前とチャネルの名前を、1行に1つ書く。
+書く名前は、csdfirparallel の `-sync` と csdfirhide の `-events` が受け取る名前である。
 
 
 ### 入力
 
-csdfevents は、引数の1つ以上のファイルの内部表現を読む。
-引数 `-only-common` を与えたとき、csdfevents はすべての内部表現がもつ名前だけを書く。
+csdfirevents は、引数の1つ以上のファイルの内部表現を読む。
+引数 `-only-common` を与えたとき、csdfirevents はすべての内部表現がもつ名前だけを書く。
 
 
 ### 出力
 
 内部表現の名前とは、内部表現のどれかのモデルの辺のイベントパターンに、関数 `pattern_name`（[合成](INTERNAL_REPRESENTATION_ja.md#合成)）が返す名前である。
-csdfevents は、`-only-common` を与えないときどれかの内部表現の名前を、与えたときすべての内部表現の名前を、UTF-16 のコード単位の列の順に、重複なく、1行に1つ書く。
+csdfirevents は、`-only-common` を与えないときどれかの内部表現の名前を、与えたときすべての内部表現の名前を、UTF-16 のコード単位の列の順に、重複なく、1行に1つ書く。
 
 
 ## csdfiremit

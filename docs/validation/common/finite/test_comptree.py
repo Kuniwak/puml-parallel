@@ -20,7 +20,7 @@ def tree(events, sync):
 
 
 def pipeline(events, sync):
-    """csdfparallel -sync then csdfhide -events (IR_COMMANDS_ja.md)."""
+    """csdfirparallel -sync then csdfirhide -events (IR_COMMANDS_ja.md)."""
     p = ir.parallels(sync, MODELS["A.puml"], [MODELS["B.puml"]])
     return ir.hide(events, p[1]) if p.tag == "Ok" else p
 

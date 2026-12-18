@@ -1,4 +1,4 @@
-"""csdfsort and csdfevents (IR_COMMANDS_ja.md) over the IR JSON."""
+"""csdfirsort and csdfirevents (IR_COMMANDS_ja.md) over the IR JSON."""
 import copy
 
 from builtin_json import canonical, utf16
@@ -11,7 +11,7 @@ def name(e):
 
 
 def sort(m):
-    """csdfsort: the IR m with its declarations in the order IR_COMMANDS_ja.md#csdfsort fixes."""
+    """csdfirsort: the IR m with its declarations in the order IR_COMMANDS_ja.md#csdfirsort fixes."""
     m = copy.deepcopy(m)
     for b in models(m):
         for k in ("states", "promotes", "channels"):
@@ -37,7 +37,7 @@ def names(m):
 
 
 def events(ms, only_common=False):
-    """csdfevents: the lines it writes for the IRs ms."""
+    """csdfirevents: the lines it writes for the IRs ms."""
     sets = [names(m) for m in ms]
     chosen = set.intersection(*sets) if only_common else set.union(*sets)
     return sorted(chosen, key=utf16)

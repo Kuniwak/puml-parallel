@@ -1,11 +1,11 @@
-"""cspmcsdf of CSPM_ja.md: the exploration evaluates the arguments, the arithmetic, the guards and if while it expands
+"""csdfcspmir of CSPM_ja.md: the exploration evaluates the arguments, the arithmetic, the guards and if while it expands
 a name, as FDR does, so that the states are terms with values (COUNT(2)); the errors of CSPM_ja.md#出力-1 by their
 numbers; and the output is an IR whose edge names are those csdfir gives the diagram written from it."""
 import unittest
 
 import load  # noqa: F401  (the import path)
 from cspm import CspmError
-from cspmcsdf import cspmcsdf
+from csdfcspmir import csdfcspmir
 from invariants import violations
 
 COUNTER = """
@@ -27,7 +27,7 @@ def transitions(m):
 
 
 def run(script, process, max_states=10000):
-    return cspmcsdf(script, process, ["isabelle"], max_states, ["int"])
+    return csdfcspmir(script, process, ["isabelle"], max_states, ["int"])
 
 
 class ArgumentTest(unittest.TestCase):
@@ -198,18 +198,18 @@ class FieldTest(unittest.TestCase):
         self.assertLess("10", "8")
 
     def test_the_channels_are_those_on_the_edges_with_the_int_type_of_each_language(self):
-        m = cspmcsdf(self.TYPED + "P = d!1 -> STOP\n", "P", ["isabelle", "python"], 100, ["int", "int"])
+        m = csdfcspmir(self.TYPED + "P = d!1 -> STOP\n", "P", ["isabelle", "python"], 100, ["int", "int"])
         self.assertEqual(m["channels"], {"d": {"name": "d", "field_type": {"type": "NAME", "name": ["int", "int"]}}})
 
     def test_counterexample_an_int_type_for_no_language_or_none_is_an_error(self):
         for int_type in [None, ["int"]]:
             with self.subTest(int_type=int_type):
                 with self.assertRaises(CspmError) as c:
-                    cspmcsdf(self.TYPED + "P = d!1 -> STOP\n", "P", ["isabelle", "python"], 100, int_type)
+                    csdfcspmir(self.TYPED + "P = d!1 -> STOP\n", "P", ["isabelle", "python"], 100, int_type)
                 self.assertEqual(c.exception.condition, 13)
 
     def test_no_int_type_is_needed_without_an_event_of_a_channel_with_a_type(self):
-        self.assertEqual(cspmcsdf(self.TYPED + "P = STOP\n", "P", ["isabelle"], 100)["channels"], {})
+        self.assertEqual(csdfcspmir(self.TYPED + "P = STOP\n", "P", ["isabelle"], 100)["channels"], {})
 
 
 class IntRangeTest(unittest.TestCase):
@@ -254,7 +254,7 @@ class OutputTest(unittest.TestCase):
                 self.assertEqual(violations(run(script, process)), [])
 
     def test_several_languages_give_one_edge_per_transition_with_a_string_each(self):
-        m = cspmcsdf(COUNTER, "COUNT(1)", ["isabelle", "ja"], 100)
+        m = csdfcspmir(COUNTER, "COUNT(1)", ["isabelle", "ja"], 100)
         self.assertEqual(len(m["edges"]), 1)
         self.assertEqual(m["edges"][0]["guard"], ["", ""])
 

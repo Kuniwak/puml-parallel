@@ -20,8 +20,8 @@ definition toy_render :: "string \<Rightarrow> model \<Rightarrow> text_model" w
   "toy_render l m = toy_text (l @ '':'' @ (case s_post (m_start m) of Opaque [Text t] \<Rightarrow> t | _ \<Rightarrow> ''''))"
 
 global_interpretation toy: ir_commands toy_parse toy_render
-  defines toy_each = toy.each_repr and toy_run = toy.run and toy_hide = toy.csdfhide
-    and toy_parallel = toy.csdfparallel .
+  defines toy_each = toy.each_repr and toy_run = toy.run and toy_hide = toy.csdfirhide
+    and toy_parallel = toy.csdfirparallel .
 
 definition two :: "string list \<Rightarrow> ir" where
   "two ls = \<lparr>ir_langs = ls, ir_reprs = [toy_text ''x'', toy_text ''y'']\<rparr>"
@@ -35,22 +35,22 @@ lemma "toy_hide [] (two [''a'', ''b'']) \<noteq> Ok \<lparr>ir_langs = [''a'', '
   by eval
 
 (* Counterexample: a representation that fails to parse fails the command, though the other one composes;
-   csdfswitch, which uses no glue, still takes either representation. *)
+   csdfirswitch, which uses no glue, still takes either representation. *)
 lemma "toy_hide [] (two [''a'', ''bad'']) = Err ''a representation fails to parse, to compose or to render''"
   by eval
 
-lemma "csdfswitch 1 (two [''a'', ''bad'']) = Ok \<lparr>ir_langs = [''bad''], ir_reprs = [toy_text ''y'']\<rparr>"
+lemma "csdfirswitch 1 (two [''a'', ''bad'']) = Ok \<lparr>ir_langs = [''bad''], ir_reprs = [toy_text ''y'']\<rparr>"
   by eval
 
 (* Counterexample: an operation's error in one representation fails the command: hiding a name the model lacks. *)
 lemma "toy_hide [''c''] (two [''a'', ''b'']) = Err ''a representation fails to parse, to compose or to render''"
   by eval
 
-(* Counterexample: csdfparallel refuses IRs whose langs differ. *)
+(* Counterexample: csdfirparallel refuses IRs whose langs differ. *)
 lemma "toy_parallel [] [two [''a'', ''b''], two [''b'', ''a'']] = Err ''the IRs disagree on the langs''"
   by eval
 
-lemma "csdfswitch 2 (two [''a'', ''b'']) = Err ''the index is out of the representations''"
+lemma "csdfirswitch 2 (two [''a'', ''b'']) = Err ''the index is out of the representations''"
   by eval
 
 end

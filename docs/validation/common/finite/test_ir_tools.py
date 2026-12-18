@@ -1,4 +1,4 @@
-"""csdfsort and csdfevents (IR_COMMANDS_ja.md), with counterexamples."""
+"""csdfirsort and csdfirevents (IR_COMMANDS_ja.md), with counterexamples."""
 import copy
 import unittest
 from unittest import mock

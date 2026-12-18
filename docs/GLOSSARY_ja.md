@@ -7,6 +7,8 @@ CSDF ツールの文書に出現する一般的でない用語の意味を定義
 ## CSDF ツール
 
 puml-parallel が提供する CLI ツールの総称。
+CSDF ツールの名前は、`csdf`・入力の形式・目的をこの順に並べたものである（例：内部表現 `ir` を入力とし Promotion を施す `csdfirpromote`、CSPm のスクリプト `cspm` を入力とし内部表現を作る `csdfcspmir`）。
+図を入力とするツールは、入力の形式を省く（例：`csdfir`・`csdflint`）。
 
 
 

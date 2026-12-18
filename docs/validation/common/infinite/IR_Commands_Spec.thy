@@ -10,9 +10,9 @@ record ir =
   ir_langs :: "string list"
   ir_reprs :: "text_model list"
 
-(* csdfswitch：番号 i の表現だけをもつ内部表現。言語グルーを使わない。 *)
-definition csdfswitch :: "nat \<Rightarrow> ir \<Rightarrow> ir result" where
-  "csdfswitch i M = (if i < length (ir_langs M) then Ok \<lparr>ir_langs = [ir_langs M ! i], ir_reprs = [ir_reprs M ! i]\<rparr>
+(* csdfirswitch：番号 i の表現だけをもつ内部表現。言語グルーを使わない。 *)
+definition csdfirswitch :: "nat \<Rightarrow> ir \<Rightarrow> ir result" where
+  "csdfirswitch i M = (if i < length (ir_langs M) then Ok \<lparr>ir_langs = [ir_langs M ! i], ir_reprs = [ir_reprs M ! i]\<rparr>
      else Err ''the index is out of the representations'')"
 
 (* 演算のコマンド。parse l は、言語 l のグルーの parse を、文字列の内部表現の各文字列に、
@@ -38,14 +38,14 @@ definition run :: "(model list \<Rightarrow> model result) \<Rightarrow> ir list
        Some rs \<Rightarrow> Ok \<lparr>ir_langs = ir_langs M, ir_reprs = rs\<rparr>
      | None \<Rightarrow> Err ''a representation fails to parse, to compose or to render''))"
 
-definition csdfpromote :: "ir \<Rightarrow> ir result" where
-  "csdfpromote M = run (\<lambda>ms. promote (hd ms)) [M]"
+definition csdfirpromote :: "ir \<Rightarrow> ir result" where
+  "csdfirpromote M = run (\<lambda>ms. promote (hd ms)) [M]"
 
-definition csdfhide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
-  "csdfhide H M = run (\<lambda>ms. hide H (hd ms)) [M]"
+definition csdfirhide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
+  "csdfirhide H M = run (\<lambda>ms. hide H (hd ms)) [M]"
 
-definition csdfparallel :: "chan_name list \<Rightarrow> ir list \<Rightarrow> ir result" where
-  "csdfparallel S Ms = run (\<lambda>ms. parallels S (hd ms) (tl ms)) Ms"
+definition csdfirparallel :: "chan_name list \<Rightarrow> ir list \<Rightarrow> ir result" where
+  "csdfirparallel S Ms = run (\<lambda>ms. parallels S (hd ms) (tl ms)) Ms"
 
 end
 

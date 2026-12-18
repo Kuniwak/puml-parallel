@@ -1,11 +1,11 @@
-"""cspmparse of CSPM_ja.md: the lexer and the parser of the fragment, which give the syntax tree as cspmparse writes it
+"""csdfcspmparse of CSPM_ja.md: the lexer and the parser of the fragment, which give the syntax tree as csdfcspmparse writes it
 (Script, Decl, Expr). The parser binds the operators by the table of CSPM_ja.md#文法, tightest first; an operator of
 no associativity may not follow one of its own level without parentheses."""
 import re
 
 
 class CspmError(Exception):
-    """An error of cspmcsdf: condition is the number of its condition in CSPM_ja.md#出力-1 (1 is a syntax error)."""
+    """An error of csdfcspmir: condition is the number of its condition in CSPM_ja.md#出力-1 (1 is a syntax error)."""
 
     def __init__(self, condition, message):
         super().__init__("condition %d: %s" % (condition, message))

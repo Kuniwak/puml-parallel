@@ -16,14 +16,14 @@
       "prose": "diagrams/2_counter_max.puml",
       "checks": "../checks.py"
     },
-    "door": "../../../examples/csdfpromote/local/USER.puml",
+    "door": "../../../examples/csdfirpromote/local/USER.puml",
     "expanded": {
-      "formal": "../../../examples/csdfpromote/OPENCLOSE.expanded.puml",
+      "formal": "../../../examples/csdfirpromote/OPENCLOSE.expanded.puml",
       "prose": "diagrams/3_openclose_expanded.puml",
       "checks": "../../../examples/csdfirbmc/openclose_checks.py"
     },
     "openclose": {
-      "formal": "../../../examples/csdfpromote/OPENCLOSE.puml",
+      "formal": "../../../examples/csdfirpromote/OPENCLOSE.puml",
       "checks": "../../../examples/csdfirbmc/openclose_checks.py"
     },
     "request": "diagrams/4_request.puml",
