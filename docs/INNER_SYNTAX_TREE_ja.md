@@ -6,7 +6,7 @@
 
 ```typescript
 type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | AtLocal | Eq | Implies | Absent |
-           Conjoin | RenameVars | Keep | Put | Remove;
+           Conjoin | RenameVars | KeepVars | PutVars | RemoveVars;
 
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
 type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
@@ -26,10 +26,10 @@ type Implies = {"type": "IMPLIES"; "premise": IST; "conclusion": IST}; // implie
 type Absent = {"type": "ABSENT"; "dict": IST; "key": IST}; // absent dict key
 type Conjoin = {"type": "CONJOIN"; "operands": IST[]}; // conjoin operands
 type RenameVars = {"type": "RENAMEVARS"; "post": IST; "names": [string, string][]}; // renamevars post names
-type Keep = {"type": "KEEP"; "var_name": string; "post": IST; "pre": IST}; // keep var_name post pre
-type Put = {"type": "PUT"; "var_name": string; "post": IST; "pre": IST; "key": IST; "state": StateID; "local_post": IST};
-// put var_name post pre key state local_post
-type Remove = {"type": "REMOVE"; "var_name": string; "post": IST; "pre": IST; "key": IST}; // remove var_name post pre key
+type KeepVars = {"type": "KEEPVARS"; "var_name": string; "post": IST; "pre": IST}; // keepvars var_name post pre
+type PutVars = {"type": "PUTVARS"; "var_name": string; "post": IST; "pre": IST; "key": IST; "state": StateID; "local_post": IST};
+// putvars var_name post pre key state local_post
+type RemoveVars = {"type": "REMOVEVARS"; "var_name": string; "post": IST; "pre": IST; "key": IST}; // removevars var_name post pre key
 ```
 
 | 種類            | 型             | parse | render | 意味                                                             |
@@ -48,9 +48,9 @@ type Remove = {"type": "REMOVE"; "var_name": string; "post": IST; "pre": IST; "k
 | `absent`        | `Absent`       |       | v      | 組み込み関数 `absent` の適用。                                   |
 | `conjoin`       | `Conjoin`      |       | v      | 組み込み関数 `conjoin` の適用。                                  |
 | `renamevars`    | `RenameVars`   |       | v      | 組み込み関数 `renamevars` の適用。                               |
-| `keep`          | `Keep`         |       | v      | 組み込み関数 `keep` の適用。                                     |
-| `put`           | `Put`          |       | v      | 組み込み関数 `put` の適用。                                      |
-| `remove`        | `Remove`       |       | v      | 組み込み関数 `remove` の適用。                                   |
+| `keepvars`      | `KeepVars`     |       | v      | 組み込み関数 `keepvars` の適用。                                 |
+| `putvars`       | `PutVars`      |       | v      | 組み込み関数 `putvars` の適用。                                  |
+| `removevars`    | `RemoveVars`   |       | v      | 組み込み関数 `removevars` の適用。                               |
 
 parse が返す IST は、最上位の連言だけを解析する。
 すなわち、parse が返すのは `opaque` か、`opaque` を被演算子とする `conjunction` である。
@@ -59,7 +59,7 @@ parse が返す IST は、最上位の連言だけを解析する。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
 
 合成のとき、ツールは `opaque` の `Ident` の部品を別の IST に置き換えてよい（例：Promotion で局所の変数をインスタンスの変数に置き換える）。
-`renamevars`・`keep`・`put`・`remove` の `var_name` と `names` は状態変数の名前の文字列であり、`Ident` でない。
+`renamevars`・`keepvars`・`putvars`・`removevars` の `var_name` と `names` は状態変数の名前の文字列であり、`Ident` でない。
 したがって、ツールは `Ident` を置き換えるとき、これらの名前を変えない。
 render は、子の節や部品と周りの結合の強さがずれないように括弧を補う。
 `opaque` の部品の文字列は、図に書かれた表現のまま render に渡す。

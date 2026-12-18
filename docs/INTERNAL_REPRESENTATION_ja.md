@@ -232,7 +232,7 @@ constrain は辞書を動かすすべての状態で辞書の辺に掛かるか�
 `arg` と `id_param` が同じ名前のとき、`guard` のその名前は `arg` を指す。
 表現 `i` の文字列は、`free_ident`・`key_ident`・`arg`・`id_param` の `i` 番目の名前を指しうる。
 空の文字列は、表がその文字列に定める事後の状態変数がないとき真（`Conj []`）である。
-事後の状態変数があるとき、空の文字列は、事後の状態変数のうち事前の状態変数にもある名前 `v` ごとの `keep v` を並べた `Conjoin` である（[合成](#合成)の関数 `keep`）。
+事後の状態変数があるとき、空の文字列は、事後の状態変数のうち事前の状態変数にもある名前 `v` ごとの `keepvars v v' v` を並べた `Conjoin` である（[合成](#合成)の関数 `keep_var`）。
 したがって、事後条件を省略した辺は、遷移元と遷移先の両方にある状態変数を変えず、遷移先にしかない状態変数に値を与えない。
 値を与えない事後の状態変数の値は、[`MODEL_ja.md`](MODEL_ja.md#意味論) が定める。
 `SEND` の `expr` が束縛を指しうるのは、Promotion がインスタンスの送る値の式をキーの識別子で書くからである（[合成](#合成)の関数 `localize`）。
@@ -311,9 +311,9 @@ datatype ist =
   | Absent ist ist                  (* 組み込み関数 absent の適用：辞書、キー *)
   | Conjoin "ist list"              (* 組み込み関数 conjoin の適用：事後条件の連言 *)
   | RenameVars ist "(var_name \<times> var_name) list"  (* 組み込み関数 renamevars の適用：事後条件、状態変数の改名 *)
-  | Keep var_name ist ist           (* 組み込み関数 keep の適用：状態変数の名前、事後の値、事前の値 *)
-  | Put var_name ist ist ist state_id ist  (* 組み込み関数 put の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
-  | Remove var_name ist ist ist     (* 組み込み関数 remove の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
+  | KeepVars var_name ist ist           (* 組み込み関数 keepvars の適用：状態変数の名前、事後の値、事前の値 *)
+  | PutVars var_name ist ist ist state_id ist  (* 組み込み関数 putvars の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
+  | RemoveVars var_name ist ist ist     (* 組み込み関数 removevars の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
 and part = Text string | Sub ist
 
 datatype 't event_pattern_t =
@@ -448,9 +448,9 @@ fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" a
 | "map_ident f (Absent d k) = Absent (map_ident f d) (map_ident f k)"
 | "map_ident f (Conjoin ps) = Conjoin (map (map_ident f) ps)"
 | "map_ident f (RenameVars p m) = RenameVars (map_ident f p) m"
-| "map_ident f (Keep v a b) = Keep v (map_ident f a) (map_ident f b)"
-| "map_ident f (Put d a b k s p) = Put d (map_ident f a) (map_ident f b) (map_ident f k) s (map_ident f p)"
-| "map_ident f (Remove d a b k) = Remove d (map_ident f a) (map_ident f b) (map_ident f k)"
+| "map_ident f (KeepVars v a b) = KeepVars v (map_ident f a) (map_ident f b)"
+| "map_ident f (PutVars d a b k s p) = PutVars d (map_ident f a) (map_ident f b) (map_ident f k) s (map_ident f p)"
+| "map_ident f (RemoveVars d a b k) = RemoveVars d (map_ident f a) (map_ident f b) (map_ident f k)"
 | "map_ident_part f (Text s) = Text s"
 | "map_ident_part f (Sub e) = Sub (map_ident f e)"
 
@@ -502,8 +502,8 @@ fun digits :: "nat \<Rightarrow> string" where
   "digits n = (if n < 10 then [char_of (48 + n)] else digits (n div 10) @ [char_of (48 + n mod 10)])"
 
 (* 状態変数 v が事前の値を保つ事後条件。 *)
-definition keep :: "var_name \<Rightarrow> ist" where
-  "keep v = Keep v (PostVar v) (PreVar v)"
+definition keep_var :: "var_name \<Rightarrow> ist" where
+  "keep_var v = KeepVars v (PostVar v) (PreVar v)"
 
 (* 状態 ID の状態の状態変数の名前。 *)
 definition state_vars :: "(state_id \<times> state) list \<Rightarrow> state_id \<Rightarrow> var_name list" where
@@ -597,7 +597,7 @@ definition rn_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> v
 
 (* 辺が書く状態変数：writes の宣言、宣言がなければ遷移先の状態のすべての状態変数（MODEL_ja.md の model_hints）。
    並行合成は、生成した辺の writes をこれで導く。宣言のない writes をそのまま写すと、reads が比べる状態変数に、
-   keep が事前の値に保つ他方の図の状態変数が加わり、宣言が model_hints を満たさなくなるからである。 *)
+   keep_var が事前の値に保つ他方の図の状態変数が加わり、宣言が model_hints を満たさなくなるからである。 *)
 definition writes_of :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> var_name list" where
   "writes_of sts e = (case e_writes e of Some ws \<Rightarrow> ws | None \<Rightarrow> state_vars sts (e_dst e))"
 
@@ -623,7 +623,7 @@ definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rig
        e_src = pair_id (e_src a) (fst r), e_dst = pair_id (e_dst a) (fst r),
        e_pattern = rename_pattern ''_1'' (e_pattern a),
        e_guard = rename ''_1'' (e_guard a),
-       e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep (v @ ''_2'')) (st_vars (snd r))),
+       e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars (snd r))),
        e_reads = rn_hint ''_1'' (e_reads a), e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a))\<rparr>"
 
 definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
@@ -631,7 +631,7 @@ definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id 
        e_src = pair_id (fst l) (e_src b), e_dst = pair_id (fst l) (e_dst b),
        e_pattern = rename_pattern ''_2'' (e_pattern b),
        e_guard = rename ''_2'' (e_guard b),
-       e_post = Conjoin (map (\<lambda>(v, _). keep (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
+       e_post = Conjoin (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
        e_reads = rn_hint ''_2'' (e_reads b), e_writes = Some (map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>"
 
 definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
@@ -729,11 +729,11 @@ definition localize_pattern :: "var_name \<Rightarrow> ist \<Rightarrow> event_p
 
 (* 辞書 d のキー k のインスタンスを、局所の状態 s と、局所の事後条件 p の事後状態にする事後条件。 *)
 definition put_inst :: "var_name \<Rightarrow> ist \<Rightarrow> state_id \<Rightarrow> ist \<Rightarrow> ist" where
-  "put_inst d k s p = Put d (PostVar d) (PreVar d) k s (localize d k p)"
+  "put_inst d k s p = PutVars d (PostVar d) (PreVar d) k s (localize d k p)"
 
 (* 辞書 d のキー k のインスタンスを消す事後条件。 *)
 definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
-  "remove_inst d k = Remove d (PostVar d) (PreVar d) k"
+  "remove_inst d k = RemoveVars d (PostVar d) (PreVar d) k"
 
 (* 局所の図のイベントパターンを、辞書 d のキーの識別子 k のインスタンスのイベントパターンにする。
    局所の tau と局所で隠蔽したイベントパターンは内部イベントのままであり、インスタンスのイベントパターンを元のイベントパターンにもつ。
@@ -838,7 +838,7 @@ definition apply_sync :: "(dict_name \<times> gen_edge list) list \<Rightarrow> 
 (* 親の状態の状態変数のうち、書き換える辞書でないものは変えない。 *)
 definition finish :: "(state_id \<times> state) list \<Rightarrow> var_name list \<times> edge \<Rightarrow> edge" where
   "finish sts r = (case r of (ds, e) \<Rightarrow>
-     let ks = map keep (filter (\<lambda>v. v \<notin> set ds) (state_vars sts (e_src e))) in
+     let ks = map keep_var (filter (\<lambda>v. v \<notin> set ds) (state_vars sts (e_src e))) in
      e\<lparr>e_post := (case e_post e of Conjoin fs \<Rightarrow> Conjoin (fs @ ks) | f \<Rightarrow> Conjoin (f # ks))\<rparr>)"
 
 (* 辞書の局所の図：その辞書の promote の状態のうち、局所の図をもつただ1つのもののモデル。 *)
@@ -975,12 +975,12 @@ end
 Promotion の sync は、組み合わせる i 番目の辺の受信変数に接尾辞 `_i` を付けて分ける（`combine`）。
 これにより、各図の式は、その図のキーと受信の識別子だけを読む。
 1つのイベントパターンが同じ識別子を2度束縛するとき、Promotion はエラーを返す（`promote_core`）。
-演算は、生成した辺の事後条件を組み込み関数 `conjoin`・`renamevars`・`keep`・`put`・`remove`（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み関数)）で組み立てる。
+演算は、生成した辺の事後条件を組み込み関数 `conjoin`・`renamevars`・`keepvars`・`putvars`・`removevars`（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み関数)）で組み立てる。
 `renamevars` は、有限モードの事後条件が返す状態変数の名前を、合成した図の状態変数の名前に改める。
 有限モードの事後条件は状態変数の名前を `Ident` でなく文字列として書くので、`rename` はその名前を改めないからである。
-`left_edge`・`right_edge` は他方の図の状態変数に、`finish` は親の状態の辞書でない状態変数に、`keep` を加える。
+`left_edge`・`right_edge` は他方の図の状態変数に、`finish` は親の状態の辞書でない状態変数に、`keepvars` を加える。
 片側の図の事後条件は、無限モードでは他方の図の状態変数を書かず（書かない事後の状態変数の値は [`MODEL_ja.md`](MODEL_ja.md#意味論) が定める）、有限モードでは他方の図の状態変数の値を返さないからである。
-`lift_one` は、局所の図の事後条件を `put` で辞書のキーのインスタンスに施し、インスタンスを消す辺の事後条件を `remove` にする。
+`lift_one` は、局所の図の事後条件を `putvars` で辞書のキーのインスタンスに施し、インスタンスを消す辺の事後条件を `removevars` にする。
 `constrain` をもたない Promotion は Z の free promotion に、`constrain` をもつ Promotion は Z の constrained promotion に従う。
 演算は、生成した辺の `reads`・`writes` を元の辺の宣言から導く（`sync_edge`・`left_edge`・`right_edge`・`lift_one`・`combine`）。
 元の辺の宣言が [`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes) の意味で正しければ、導いた宣言も正しい。

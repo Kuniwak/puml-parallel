@@ -158,12 +158,12 @@ def map_ident(f, e):
         return C("AtLocal", map_ident(f, e[1]), map_ident(f, e[2]), e[3])
     if t == "RenameVars":
         return C("RenameVars", map_ident(f, e[1]), e[2])
-    if t == "Keep":
-        return C("Keep", e[1], map_ident(f, e[2]), map_ident(f, e[3]))
-    if t == "Put":
-        return C("Put", e[1], map_ident(f, e[2]), map_ident(f, e[3]), map_ident(f, e[4]), e[5], map_ident(f, e[6]))
-    if t == "Remove":
-        return C("Remove", e[1], map_ident(f, e[2]), map_ident(f, e[3]), map_ident(f, e[4]))
+    if t == "KeepVars":
+        return C("KeepVars", e[1], map_ident(f, e[2]), map_ident(f, e[3]))
+    if t == "PutVars":
+        return C("PutVars", e[1], map_ident(f, e[2]), map_ident(f, e[3]), map_ident(f, e[4]), e[5], map_ident(f, e[6]))
+    if t == "RemoveVars":
+        return C("RemoveVars", e[1], map_ident(f, e[2]), map_ident(f, e[3]), map_ident(f, e[4]))
     # Subscript, Fst, Snd, Tuple, Equal, Implies, Absent: every argument is an IST.
     return C(t, *[map_ident(f, a) for a in e.args])
 
@@ -234,14 +234,14 @@ def digits(n):
     return str(n)
 
 
-def keep(v):
-    return C("Keep", v, C("PostVar", v), C("PreVar", v))
+def keep_var(v):
+    return C("KeepVars", v, C("PostVar", v), C("PreVar", v))
 
 
 def empty_text(pre, post):
     """The IST of the empty string that may name the pre-state variables pre and the post-state variables post
     (INTERNAL_REPRESENTATION_ja.md, 空の文字列): true when post is empty, else the post keeping each variable of both."""
-    return C("Conj", []) if not post else C("Conjoin", [keep(v) for v in post if v in pre])
+    return C("Conj", []) if not post else C("Conjoin", [keep_var(v) for v in post if v in pre])
 
 
 def state_vars(sts, i):
@@ -381,14 +381,14 @@ def sync_edge(sl, sr, a, b):
 def left_edge(sl, a, r):
     return Edge(C("OnRight", a.e_name, r[0]), pair_id(a.e_src, r[0]), pair_id(a.e_dst, r[0]),
                 rename_pattern("_1", a.e_pattern), rename("_1", a.e_guard),
-                C("Conjoin", [side("_1", state_vars(sl, a.e_dst), a.e_post)] + [keep(v + "_2") for v, _ in r[1].st_vars]),
+                C("Conjoin", [side("_1", state_vars(sl, a.e_dst), a.e_post)] + [keep_var(v + "_2") for v, _ in r[1].st_vars]),
                 rn_hint("_1", a.e_reads), [v + "_1" for v in writes_of(sl, a)])
 
 
 def right_edge(sr, l, b):
     return Edge(C("OnLeft", l[0], b.e_name), pair_id(l[0], b.e_src), pair_id(l[0], b.e_dst),
                 rename_pattern("_2", b.e_pattern), rename("_2", b.e_guard),
-                C("Conjoin", [keep(v + "_1") for v, _ in l[1].st_vars] + [side("_2", state_vars(sr, b.e_dst), b.e_post)]),
+                C("Conjoin", [keep_var(v + "_1") for v, _ in l[1].st_vars] + [side("_2", state_vars(sr, b.e_dst), b.e_post)]),
                 rn_hint("_2", b.e_reads), [v + "_2" for v in writes_of(sr, b)])
 
 
@@ -506,11 +506,11 @@ def localize_pattern(d, k, e):
 
 
 def put_inst(d, k, s, p):
-    return C("Put", d, C("PostVar", d), C("PreVar", d), k, s, localize(d, k, p))
+    return C("PutVars", d, C("PostVar", d), C("PreVar", d), k, s, localize(d, k, p))
 
 
 def remove_inst(d, k):
-    return C("Remove", d, C("PostVar", d), C("PreVar", d), k)
+    return C("RemoveVars", d, C("PostVar", d), C("PreVar", d), k)
 
 
 def lift_pattern(d, k, e):
@@ -619,7 +619,7 @@ def apply_sync(gens, s):
 
 def finish(sts, r):
     ds, e = r
-    ks = [keep(v) for v in state_vars(sts, e.e_src) if v not in ds]
+    ks = [keep_var(v) for v in state_vars(sts, e.e_src) if v not in ds]
     post = e.e_post
     return replace(e, e_post=C("Conjoin", post[1] + ks) if post.tag == "Conjoin" else C("Conjoin", [post] + ks))
 

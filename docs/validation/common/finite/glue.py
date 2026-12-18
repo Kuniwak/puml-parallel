@@ -35,15 +35,15 @@ def renamevars(p, names):
     return [{names.get(v, v): x for v, x in s.items()} for s in p]
 
 
-def keep(v, pre):
+def keepvars(v, pre):
     return [{v: pre}]
 
 
-def put(d, pre, k, s, local):
+def putvars(d, pre, k, s, local):
     return [{d: fdict({**pre, k: (s, fdict(r))})} for r in local]
 
 
-def remove(d, pre, k):
+def removevars(d, pre, k):
     return [{d: fdict({x: y for x, y in pre.items() if x != k})}]
 
 
@@ -60,8 +60,8 @@ def others_eq(post, pre, k):
     return {x: y for x, y in post.items() if x != k} == {x: y for x, y in pre.items() if x != k}
 
 
-BUILTINS = {"fdict": fdict, "conjoin": conjoin, "renamevars": renamevars, "keep": keep, "put": put,
-            "remove": remove, "atlocal": atlocal, "absent": absent, "others_eq": others_eq}
+BUILTINS = {"fdict": fdict, "conjoin": conjoin, "renamevars": renamevars, "keepvars": keepvars, "putvars": putvars,
+            "removevars": removevars, "atlocal": atlocal, "absent": absent, "others_eq": others_eq}
 
 
 # The top level of an isabelle text. A conjunction there, spelled as render spells it so that a render of a parse gives
@@ -145,7 +145,7 @@ def render_isabelle(e):
         return "(" + r(e[1]) + ", " + r(e[2]) + ")"
     if t == "AtLocal":
         return "at " + a(e[1]) + " " + a(e[2]) + " ''" + e[3] + "''"
-    if t in ("Equal", "Keep"):
+    if t in ("Equal", "KeepVars"):
         x, y = (e[1], e[2]) if t == "Equal" else (e[2], e[3])
         return a(x) + " = " + a(y)
     if t == "Implies":
@@ -154,10 +154,10 @@ def render_isabelle(e):
         return "absent " + a(e[1]) + " " + a(e[2])
     if t == "RenameVars":
         return r(e[1])
-    if t == "Put":
-        return "put " + a(e[2]) + " " + a(e[3]) + " " + a(e[4]) + " ''" + e[5] + "'' " + a(e[6])
-    if t == "Remove":
-        return "remove " + a(e[2]) + " " + a(e[3]) + " " + a(e[4])
+    if t == "PutVars":
+        return "putvars " + a(e[2]) + " " + a(e[3]) + " " + a(e[4]) + " ''" + e[5] + "'' " + a(e[6])
+    if t == "RemoveVars":
+        return "removevars " + a(e[2]) + " " + a(e[3]) + " " + a(e[4])
     raise ValueError(t)
 
 
@@ -189,7 +189,7 @@ def render_python(e, predicate=False):
         return "(" + r(e[1]) + ", " + r(e[2]) + ")"
     if t == "AtLocal":
         return "atlocal(" + r(e[1]) + ", " + r(e[2]) + ", " + repr(e[3]) + ")"
-    if t == "Equal" or (predicate and t == "Keep"):
+    if t == "Equal" or (predicate and t == "KeepVars"):
         x, y = (e[1], e[2]) if t == "Equal" else (e[2], e[3])
         return "(" + r(x) + " == " + r(y) + ")"
     if t == "Implies":
@@ -198,21 +198,21 @@ def render_python(e, predicate=False):
         return "absent(" + r(e[1]) + ", " + r(e[2]) + ")"
     if predicate and t == "RenameVars":
         return r(e[1])
-    if predicate and t == "Put":
+    if predicate and t == "PutVars":
         return ("(atlocal(" + r(e[2]) + ", " + r(e[4]) + ", " + repr(e[5]) + ") and others_eq(" + r(e[2]) + ", " + r(e[3]) +
                 ", " + r(e[4]) + ") and " + a(e[6]) + ")")
-    if predicate and t == "Remove":
+    if predicate and t == "RemoveVars":
         return "(absent(" + r(e[2]) + ", " + r(e[4]) + ") and others_eq(" + r(e[2]) + ", " + r(e[3]) + ", " + r(e[4]) + "))"
     if t == "Conjoin":
         return "conjoin([" + ", ".join(r(p) for p in e[1]) + "])"
     if t == "RenameVars":
         return "renamevars(" + r(e[1]) + ", " + repr(dict(e[2])) + ")"
-    if t == "Keep":
-        return "keep(" + repr(e[1]) + ", " + r(e[3]) + ")"
-    if t == "Put":
-        return "put(" + repr(e[1]) + ", " + r(e[3]) + ", " + r(e[4]) + ", " + repr(e[5]) + ", " + r(e[6]) + ")"
-    if t == "Remove":
-        return "remove(" + repr(e[1]) + ", " + r(e[3]) + ", " + r(e[4]) + ")"
+    if t == "KeepVars":
+        return "keepvars(" + repr(e[1]) + ", " + r(e[3]) + ")"
+    if t == "PutVars":
+        return "putvars(" + repr(e[1]) + ", " + r(e[3]) + ", " + r(e[4]) + ", " + repr(e[5]) + ", " + r(e[6]) + ")"
+    if t == "RemoveVars":
+        return "removevars(" + repr(e[1]) + ", " + r(e[3]) + ", " + r(e[4]) + ")"
     raise ValueError(t)
 
 

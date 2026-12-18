@@ -136,7 +136,7 @@
         "(absent shelves s) \\<and> True"
       ],
       "post": [
-        "(put shelves' shelves s ''open'' ((boxes (snd (the (shelves' s)))) = Map.empty))"
+        "(putvars shelves' shelves s ''open'' ((boxes (snd (the (shelves' s)))) = Map.empty))"
       ],
       "hints": {
         "reads": [
@@ -196,7 +196,7 @@
         "(at shelves s ''open'') \\<and> ((absent (boxes (snd (the (shelves s)))) b) \\<and> 0 < w)"
       ],
       "post": [
-        "(put shelves' shelves s ''open'' ((put (boxes (snd (the (shelves' s)))) (boxes (snd (the (shelves s)))) b ''stored'' ((weight (snd (the ((boxes (snd (the (shelves' s)))) b)))) = w))))"
+        "(putvars shelves' shelves s ''open'' ((putvars (boxes (snd (the (shelves' s)))) (boxes (snd (the (shelves s)))) b ''stored'' ((weight (snd (the ((boxes (snd (the (shelves' s)))) b)))) = w))))"
       ],
       "hints": {
         "reads": [
@@ -253,7 +253,7 @@
         "(at shelves s ''open'') \\<and> ((at (boxes (snd (the (shelves s)))) b ''stored'') \\<and> True)"
       ],
       "post": [
-        "(put shelves' shelves s ''open'' ((remove (boxes (snd (the (shelves' s)))) (boxes (snd (the (shelves s)))) b)))"
+        "(putvars shelves' shelves s ''open'' ((removevars (boxes (snd (the (shelves' s)))) (boxes (snd (the (shelves s)))) b)))"
       ],
       "hints": {
         "reads": [
@@ -299,7 +299,7 @@
         "(at shelves s ''open'') \\<and> (boxes (snd (the (shelves s)))) = Map.empty"
       ],
       "post": [
-        "(remove shelves' shelves s)"
+        "(removevars shelves' shelves s)"
       ],
       "hints": {
         "reads": [

@@ -39,7 +39,7 @@ def opaques(e):
 
 class ParseTest(unittest.TestCase):
     def test_parse_reads_the_empty_post_as_keeping_each_variable_of_both_states(self):
-        self.assertEqual(parse("", pre=["n", "m"], post=["n", "k"]), C("Conjoin", [ir.keep("n")]))
+        self.assertEqual(parse("", pre=["n", "m"], post=["n", "k"]), C("Conjoin", [ir.keep_var("n")]))
 
     def test_parse_reads_the_empty_guard_as_true(self):
         self.assertEqual(parse("", pre=["n"]), C("Conj", []))
@@ -49,7 +49,7 @@ class ParseTest(unittest.TestCase):
         def composed(post):
             return ir.side("_1", ["n"], post)
         self.assertIn("C('PostVar', 'n_1'", repr(composed(parse("", pre=["n"], post=["n"]))))
-        self.assertNotIn("Keep", repr(composed(C("Conj", []))))
+        self.assertNotIn("KeepVars", repr(composed(C("Conj", []))))
 
     def test_parse_splits_the_conjunction_at_the_top_level(self):
         self.assertEqual(parse("a \\<and> b < c \\<and> d"), C("Conj", [text("a"), text("b < c"), text("d")]))
@@ -141,7 +141,7 @@ class SpellingTest(unittest.TestCase):
         self.assertEqual(self.PARSED, C("Opaque", [post("n"), C("Text", " = "), pre("n"), C("Text", " + "), cp("x")]))
 
     def test_an_identifier_parse_reads_equals_the_one_a_tool_generates(self):
-        generated_post, generated_pre = ir.keep("n")[2:]
+        generated_post, generated_pre = ir.keep_var("n")[2:]
         self.assertEqual(parse("n' = n", pre=["n"], post=["n"]),
                          C("Opaque", [C("Sub", generated_post), C("Text", " = "), C("Sub", generated_pre)]))
 
@@ -149,11 +149,11 @@ class SpellingTest(unittest.TestCase):
         self.assertEqual(render_isabelle(ir.rename("_1", self.PARSED)), "n_1' = n_1 + x_1")
 
     def test_render_writes_the_frame_keep_generates_as_the_post_variable_equal_to_the_pre_variable(self):
-        self.assertEqual(render_isabelle(ir.keep("n_1")), "n_1' = n_1")
+        self.assertEqual(render_isabelle(ir.keep_var("n_1")), "n_1' = n_1")
 
     def test_counterexample_a_render_that_spells_an_identifier_by_its_name_alone_writes_a_tautology(self):
         by_name = lambda e: e[1] if e.tag in ("PreVar", "PostVar") else render_isabelle(e)
-        p, q = ir.keep("n_1")[2:]
+        p, q = ir.keep_var("n_1")[2:]
         self.assertEqual(by_name(p) + " = " + by_name(q), "n_1 = n_1")
 
 

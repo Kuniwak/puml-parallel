@@ -65,11 +65,11 @@ def phrase(e):
         return "、".join(r(p) for p in e[1]) + " がともに成り立つ"
     if t == "RenameVars":
         return r(e[1]) + " の" + "、".join(name(a) + "を" + name(b) for a, b in e[2]) + "と読み替えたもの"
-    if t == "Keep":
+    if t == "KeepVars":
         return name(e[1]) + "を変えない"
-    if t == "Put":
+    if t == "PutVars":
         return name(e[1]) + "の " + r(e[4]) + " 番目が" + name(e[5]) + "に移り、" + r(e[6])
-    if t == "Remove":
+    if t == "RemoveVars":
         return name(e[1]) + "から " + r(e[4]) + " 番目を除く"
     raise ValueError(t)
 

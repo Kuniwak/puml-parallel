@@ -77,7 +77,7 @@ lemma "(case parallel [] cb cu of Ok m \<Rightarrow> length (m_edges m) | Err e 
   by eval
 
 lemma "(case parallel [] cu cb of Ok m \<Rightarrow> e_post (hd (m_edges m)) | Err e \<Rightarrow> Conj []) =
-  Conjoin [RenameVars (Opaque [T ''True'']) [], keep ''n_2'']"
+  Conjoin [RenameVars (Opaque [T ''True'']) [], keep_var ''n_2'']"
   by eval
 
 (* Instance event patterns against plain event patterns. A plain receive takes the pair of the key and the local value. *)
@@ -238,13 +238,13 @@ lemma "(case rc_out of Ok m \<Rightarrow> (map fst (m_states m), map (\<lambda>e
    read the received value v as it is, and the key k. *)
 lemma "(case rc_out of Ok m \<Rightarrow> (e_guard (hd (m_edges m)), e_post (hd (m_edges m))) | Err e \<Rightarrow> (Conj [], Conj [])) =
   (Conj [Absent (PreVar ''receipts'') rk, Opaque [T ''0 < '', prm ''v'']],
-   Conjoin [Put ''receipts'' (PostVar ''receipts'') (PreVar ''receipts'') rk ''pending''
+   Conjoin [PutVars ''receipts'' (PostVar ''receipts'') (PreVar ''receipts'') rk ''pending''
               (Opaque [Sub (Member (Snd (Subscript (PostVar ''receipts'') rk)) ''amount''), T '' = '', prm ''v''])])"
   by eval
 
 (* The removing edge removes the instance; the other instances and the other variables keep their values. *)
 lemma "(case rc_out of Ok m \<Rightarrow> e_post (last (m_edges m)) | Err e \<Rightarrow> Conj []) =
-  Conjoin [Remove ''receipts'' (PostVar ''receipts'') (PreVar ''receipts'') rk]"
+  Conjoin [RemoveVars ''receipts'' (PostVar ''receipts'') (PreVar ''receipts'') rk]"
   by eval
 
 (* A local send stays a send: its value is the instance's, determined by the key, and no guard compares a sampled value. *)
@@ -382,10 +382,10 @@ lemma "(case promote outer of Ok m \<Rightarrow> (map_of (m_channels m) ''arrive
 abbreviation aPost :: "string \<Rightarrow> ist" where "aPost x \<equiv> Member (Snd (Subscript (PostVar ''areas'') (cp ''a''))) x"
 abbreviation aPre :: "string \<Rightarrow> ist" where "aPre x \<equiv> Member (Snd (Subscript (PreVar ''areas'') (cp ''a''))) x"
 lemma "(case promote outer of Ok m \<Rightarrow> [e_post e. e \<leftarrow> m_edges m, pattern_name (e_pattern e) = Some ''arrive''] | Err e \<Rightarrow> []) =
-  [Conjoin [Put ''areas'' (PostVar ''areas'') (PreVar ''areas'') (cp ''a'') ''shelf''
-     (Conjoin [Put ''receipts'' (aPost ''receipts'') (aPre ''receipts'') (cp ''k'') ''pending''
+  [Conjoin [PutVars ''areas'' (PostVar ''areas'') (PreVar ''areas'') (cp ''a'') ''shelf''
+     (Conjoin [PutVars ''receipts'' (aPost ''receipts'') (aPre ''receipts'') (cp ''k'') ''pending''
                  (Opaque [Sub (Member (Snd (Subscript (aPost ''receipts'') (cp ''k''))) ''amount''), T '' = '', prm ''v_1'']),
-               Put ''shelves'' (aPost ''shelves'') (aPre ''shelves'') (cp ''j'') ''pending''
+               PutVars ''shelves'' (aPost ''shelves'') (aPre ''shelves'') (cp ''j'') ''pending''
                  (Opaque [Sub (Member (Snd (Subscript (aPost ''shelves'') (cp ''j''))) ''amount''), T '' = '', prm ''v_1''])])]]"
   by eval
 
@@ -486,12 +486,12 @@ section \<open>Renaming\<close>
 
 (* rename suffixes the name of every identifier and rename_recv_vars that of every receive variable, whatever the kind;
    render spells each identifier from its name and its kind, so that n_1 is a post-state variable spelled n_1'.
-   keep generates the identifiers of one name, a post-state and a pre-state variable. *)
+   keep_var generates the identifiers of one name, a post-state and a pre-state variable. *)
 lemma "rename ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
          Opaque [post ''n_1'', T '' = '', pre ''n_1'', T '' + '', prm ''x_1'']"
       "rename_recv_vars ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
          Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x_1'']"
-      "keep ''n'' = Keep ''n'' (PostVar ''n'') (PreVar ''n'')"
+      "keep_var ''n'' = KeepVars ''n'' (PostVar ''n'') (PreVar ''n'')"
   by eval+
 
 section \<open>Hints\<close>
@@ -508,7 +508,7 @@ definition hints :: "model result \<Rightarrow> (var_name list option \<times> v
    neither reads nor writes n_2, so n_2 is in neither. *)
 lemma "(case parallel [] cbh cbh of Ok m \<Rightarrow> (e_reads (hd (m_edges m)), e_writes (hd (m_edges m)), e_post (hd (m_edges m)))
         | Err e \<Rightarrow> (None, None, Conj [])) =
-  (Some [''n_1''], Some [''n_1''], Conjoin [RenameVars (rename ''_1'' (e_post cb_e0)) [(''n'', ''n_1'')], keep ''n_2''])"
+  (Some [''n_1''], Some [''n_1''], Conjoin [RenameVars (rename ''_1'' (e_post cb_e0)) [(''n'', ''n_1'')], keep_var ''n_2''])"
   by eval
 
 (* parallel: a synced edge has the union of the two edges' hints. *)
@@ -556,7 +556,7 @@ lemma "hints (parallel [''coin''] tally meter) = [(Some [''n_1''], Some [''n_1''
    of the product state, m_2 among them, which the frame keeps at its value before. The derived writes leave m_2 out. *)
 lemma "(case parallel [''coin''] tally meter of Ok m \<Rightarrow> (e_post (last (m_edges m)), e_writes (last (m_edges m)))
         | Err e \<Rightarrow> (Conj [], None)) =
-  (Conjoin [RenameVars (rename ''_1'' (e_post tl_reset)) [(''n'', ''n_1''), (''t'', ''t_1'')], keep ''m_2''], Some [''n_1'', ''t_1''])"
+  (Conjoin [RenameVars (rename ''_1'' (e_post tl_reset)) [(''n'', ''n_1''), (''t'', ''t_1'')], keep_var ''m_2''], Some [''n_1'', ''t_1''])"
   by eval
 
 (* hide keeps the hints. *)

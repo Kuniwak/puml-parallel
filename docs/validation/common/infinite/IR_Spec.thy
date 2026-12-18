@@ -32,9 +32,9 @@ datatype ist =
   | Absent ist ist                  (* 組み込み関数 absent の適用：辞書、キー *)
   | Conjoin "ist list"              (* 組み込み関数 conjoin の適用：事後条件の連言 *)
   | RenameVars ist "(var_name \<times> var_name) list"  (* 組み込み関数 renamevars の適用：事後条件、状態変数の改名 *)
-  | Keep var_name ist ist           (* 組み込み関数 keep の適用：状態変数の名前、事後の値、事前の値 *)
-  | Put var_name ist ist ist state_id ist  (* 組み込み関数 put の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
-  | Remove var_name ist ist ist     (* 組み込み関数 remove の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
+  | KeepVars var_name ist ist           (* 組み込み関数 keepvars の適用：状態変数の名前、事後の値、事前の値 *)
+  | PutVars var_name ist ist ist state_id ist  (* 組み込み関数 putvars の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
+  | RemoveVars var_name ist ist ist     (* 組み込み関数 removevars の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
 and part = Text string | Sub ist
 
 datatype 't event_pattern_t =

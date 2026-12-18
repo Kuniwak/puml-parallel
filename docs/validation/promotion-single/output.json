@@ -112,7 +112,7 @@
         "(absent receipts k) \\<and> 0 < v \\<and> v mod 10 = 0"
       ],
       "post": [
-        "(put receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = v))"
+        "(putvars receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = v))"
       ],
       "hints": {
         "reads": null,
@@ -156,7 +156,7 @@
         "(at receipts k ''pending'') \\<and> True"
       ],
       "post": [
-        "(put receipts' receipts k ''accepted'' ((amount (snd (the (receipts' k)))) = (amount (snd (the (receipts k))))))"
+        "(putvars receipts' receipts k ''accepted'' ((amount (snd (the (receipts' k)))) = (amount (snd (the (receipts k))))))"
       ],
       "hints": {
         "reads": [
@@ -205,7 +205,7 @@
         "(at receipts k ''pending'') \\<and> 100 < (amount (snd (the (receipts k))))"
       ],
       "post": [
-        "(put receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = 100))"
+        "(putvars receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = 100))"
       ],
       "hints": {
         "reads": [
@@ -251,7 +251,7 @@
         "(at receipts k ''accepted'') \\<and> True"
       ],
       "post": [
-        "(remove receipts' receipts k)"
+        "(removevars receipts' receipts k)"
       ],
       "hints": {
         "reads": [
