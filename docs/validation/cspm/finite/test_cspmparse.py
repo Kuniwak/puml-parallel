@@ -1,6 +1,8 @@
 """cspmparse of CSPM_ja.md: the grammar of the fragment, and the binding strengths of its operators, which the table
 draws from FDR's. Each case is checked with the tree it gives and, as a counterexample, the tree the other binding
 would give."""
+import os
+import re
 import unittest
 
 import load  # noqa: F401  (the import path)
@@ -112,6 +114,40 @@ class GrammarTest(unittest.TestCase):
             with self.subTest(text=text):
                 with self.assertRaises(CspmError):
                     parse(text)
+
+
+class TreeTypeTest(unittest.TestCase):
+    """The syntax tree has the node types and the fields CSPM_ja.md's Script type gives them."""
+    SCRIPT = """channel a, b
+S = {a}
+P(n, f) = if not f and n > -1 then a -> P(n - 1 + 2 * 3 / 4 % 5, f or n == 0 or n != 1) else
+    n <= 0 & (SKIP ; STOP) [] (b -> STOP |~| P(n, true)) [| {| a |} |] (STOP [S || {b}] STOP) ||| STOP [[a <- b]] \\ S
+assert P(1, false) [T= STOP
+"""
+
+    def doc(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "CSPM_ja.md"),
+                  encoding="utf-8") as f:
+            text = f.read()
+        return text[text.index("type Script"):text.index("```", text.index("type Script"))]
+
+    def nodes(self, j):
+        if isinstance(j, dict):
+            if "type" in j:
+                yield j
+            for v in j.values():
+                yield from self.nodes(v)
+        elif isinstance(j, list):
+            for v in j:
+                yield from self.nodes(v)
+
+    def test_each_node_type_and_field_is_in_the_script_type(self):
+        doc = self.doc()
+        for n in self.nodes(parse(self.SCRIPT)):
+            with self.subTest(type=n["type"]):
+                self.assertIn('"%s"' % n["type"], doc)
+                for k in n:
+                    self.assertRegex(doc, r'"%s"\??:' % k)
 
 
 if __name__ == "__main__":
