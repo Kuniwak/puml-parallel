@@ -90,10 +90,11 @@ def bmc(t, defs, monitor, check_unbound=False):
 
 # ガード網羅判定ドライバー
 
-def guard_coverage(t, defs, trace, mode="all", tau_bound=4):
+def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
     """For a Trace, each edge's guard tree with the leaves' values the edge sequences matching it evaluate: at each
     state a sequence passes, the guards of the edges out of it for the internal events and for the trace's next
-    event. "all" keeps the values every sequence evaluates, "some" those some sequence does."""
+    event. A sequence may go on with internal events after the trace's last event; after_last=False, which the spec
+    rules out, ends it there. "all" keeps the values every sequence evaluates, "some" those some sequence does."""
     m = t.model
     events = [event_of(t, defs, j) for j in trace["events"]]
     runs = []
@@ -112,7 +113,7 @@ def guard_coverage(t, defs, trace, mode="all", tau_bound=4):
         if i == len(events):
             runs.append(acc)
         for e, b, s2 in step(m, s):
-            if internal(b) and taus < tau_bound:
+            if internal(b) and taus < tau_bound and (after_last or i < len(events)):
                 go(s2, i, taus + 1, acc)
             elif i < len(events) and b == events[i]:
                 go(s2, i + 1, 0, acc)

@@ -11,9 +11,9 @@ from types import SimpleNamespace
 import load  # noqa: F401  (the import path)
 import drivers
 import testgen
-from model import And, Or, Leaf, internal
+from model import And, Or, Leaf, Model, TAU, internal
 from step import step
-from typed import Defs, event_json, event_of
+from typed import Defs, Typed, event_json, event_of
 from typed_examples import COIN_BOX, DEFS
 from traces import traces
 
@@ -43,6 +43,19 @@ def taken_only(t, trace):
     return {e: (tree, sorted(v)) for e, (tree, v) in out.items()}
 
 
+# P0 --a--> P1 --tau--> P2, and P2 --tau ; false--> P3: only a sequence that goes on with τ after the trace's last
+# event reaches P2 and evaluates its guard.
+_AFTER = {"t_a": ("P0 --> P1 : a", ("a",)), "t_1": ("P1 --> P2 : tau", TAU), "t_2": ("P2 --> P3 : tau ; false", TAU)}
+AFTER_LAST = Typed(
+    model=Model(init=lambda: [("P0",)], state_id=lambda s: s[0],
+                edges=[("P0", "t_a", "P1"), ("P1", "t_1", "P2"), ("P2", "t_2", "P3")], label=lambda e: _AFTER[e],
+                inputs={}, guard=lambda e, s, b: e != "t_2", leaves=lambda e, s, b: [False] if e == "t_2" else [],
+                guard_tree=lambda e: Leaf(0) if e == "t_2" else And(()),
+                trans=lambda e, s, b: [({"t_a": "P1", "t_1": "P2", "t_2": "P3"}[e],)]),
+    channel_types={}, var_types={"P0": {}, "P1": {}, "P2": {}, "P3": {}}, vars_of=lambda s: {},
+    make_state=lambda sid, vs: (sid,))
+
+
 def trace(*events):
     return {"version": 1, "events": list(events)}
 
@@ -62,6 +75,15 @@ class GuardCoverageTest(unittest.TestCase):
 
     def test_a_trace_no_sequence_matches_has_no_tree(self):
         self.assertEqual(self.run_driver(trace(C2, C2)), {"no_match": True})
+
+    def test_a_sequence_that_goes_on_with_internal_events_after_the_last_event_matches_the_trace(self):
+        a = trace({"event": "a"})
+        self.assertEqual(drivers.guard_coverage(AFTER_LAST, Defs(DEFS), a, "some")["t_2"], (Leaf(0), [(False,)]))
+        self.assertNotIn("t_2", drivers.guard_coverage(AFTER_LAST, Defs(DEFS), a, "all"))
+
+    def test_counterexample_a_driver_that_ends_every_sequence_at_the_last_event_misses_a_value(self):
+        a = trace({"event": "a"})
+        self.assertNotIn("t_2", drivers.guard_coverage(AFTER_LAST, Defs(DEFS), a, "some", after_last=False))
 
     def test_counterexample_keeping_only_the_edges_taken_covers_no_leaf_on_any_trace(self):
         for tr in traces(COIN_BOX.model, 4):
