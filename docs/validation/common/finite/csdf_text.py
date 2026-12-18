@@ -1,7 +1,7 @@
 """The writer of csdfir -format csdf (IR_COMMANDS_ja.md), from the IR JSON to a diagram, the part of csdfir that builds
 the IR JSON from what the writer writes, and the kind csdfir reads its input as. A type is written and read by SYNTAX_ja.md's type; the guards, the posts and the other texts of each representation are written and
 read as they are. A diagram declares its representations by CSDF-LANG and prefixes each label by the name of its
-representation only when it has two or more (SYNTAX_ja.md); csdfir takes the languages from CSDF-LANG alone. A promote
+representation (SYNTAX_ja.md); csdfir takes the languages from CSDF-LANG alone. A promote
 is written as its <<promote>> state, whose body is the promote's local diagram written inline when the promote has one,
 followed by its parameters; the syncs and the constrains are written as their notes."""
 import json
@@ -103,16 +103,7 @@ def types(b):
             + [p[f] for p in b["promotes"].values() for f in TYPED])
 
 
-def prefixed(langs):
-    """Whether a diagram of the representations langs prefixes each label by the name of its representation."""
-    return len(langs) >= 2
-
-
-def prefix_pattern(langs):
-    """The pattern of the prefix of a label in a diagram of the representations langs, its group lang the name of the
-    representation: the name in a diagram of two or more, else nothing, the name of the one representation followed by
-    : not being one."""
-    return r"(?P<lang>\w+): " if prefixed(langs) else r"(?P<lang>)(?!" + re.escape(langs[0]) + r":)"
+PREFIX = r"(?P<lang>\w+): "  # the prefix of a label, its group lang the name of the representation
 
 
 def out_of_order(langs, lang, done):
@@ -120,7 +111,7 @@ def out_of_order(langs, lang, done):
     representations langs, or None: a declaration defines each representation once, in the order of CSDF-LANG."""
     if done >= len(langs):
         return "a declaration with a definition more than the representations CSDF-LANG declares"
-    if prefixed(langs) and lang != langs[done]:
+    if lang != langs[done]:
         return "a definition of %s where CSDF-LANG declares %s" % (lang, langs[done])
     return None
 
@@ -286,12 +277,10 @@ class Writer:
 
     def __init__(self, langs):
         self.langs = langs
-        self.prefixed = prefixed(langs)
 
     def each(self, f):
-        """The line f(k, prefix) of each representation k, prefix being the prefix of its labels: its name in a diagram
-        of two or more representations."""
-        return [f(k, lang + ": " if self.prefixed else "") for k, lang in enumerate(self.langs)]
+        """The line f(k, prefix) of each representation k, prefix being the prefix of its labels: its name."""
+        return [f(k, lang + ": ") for k, lang in enumerate(self.langs)]
 
     def form(self, e):
         """The written form of the edge e: its source, its destination and its label in each representation."""
@@ -386,7 +375,7 @@ def read(text):
     if len(lines) < 2 or not lines[1].startswith("' CSDF-LANG "):
         raise ReadError("a diagram that declares no CSDF-LANG: it declares its representations on the line after @startuml")
     langs = lines[1].split()[2:]
-    r = Reader(unignored([x.strip() for x in lines[2:-1]]), langs, prefix_pattern(langs))
+    r = Reader(unignored([x.strip() for x in lines[2:-1]]), langs, PREFIX)
     b = r.body([])
     if not b["start_edge"]["post"]:
         b["start_edge"]["post"] = [""] * len(langs)  # the post a start edge without a label omits

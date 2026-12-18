@@ -1000,16 +1000,16 @@ state "Running" as running {
     !include local/RECEIPT.puml
   }
 }
-running : receipts ; (ReceiptId, Receipt) map
-runningReceipts : receipt_id ; ReceiptId ; Receipt
+running : isabelle: receipts ; (ReceiptId, Receipt) map
+runningReceipts : isabelle: receipt_id ; ReceiptId ; Receipt
 
-[*] --> running : receipts' = Map.empty
+[*] --> running : isabelle: receipts' = Map.empty
 @enduml
 ```
 
 Promotion は `<<promote>>` のステレオタイプをもつ複合状態として、親の状態の中に書く。
 タイトルはインスタンスを保持する状態変数（辞書）の名前である。
-ID の引数名・ID の型・インスタンスの型は、`<<promote>>` の複合状態の説明の行に書く（`<別名> : <ID> ; <Key> ; <Item>`。2つ以上の表現を宣言した図では `<別名> : <表現の名前>: <ID> ; <Key> ; <Item>`）。
+ID の引数名・ID の型・インスタンスの型は、`<<promote>>` の複合状態の説明の行に書く（`<別名> : <表現の名前>: <ID> ; <Key> ; <Item>`）。
 `<Key>` は、言語グルーのキーの型である（[`GLUE_ja.md`](GLUE_ja.md#辞書のキーの型)）。
 `<Item>` は局所の状態変数のレコードの型であり、ユーザーが DEFS で定義する。
 CSDF ツールは `<Item>` が DEFS にある前提で、辞書の要素の型を局所の状態 ID と `<Item>` の組とする。
@@ -1027,7 +1027,7 @@ Promotion は入れ子にできる。
 #### 局所の図
 
 局所の図の `[*]` は、そのインスタンスが存在しないことを表す。
-`[*] --> S : e ; g ; p` はインスタンスを作る辺であり、`S --> [*] : e ; g` はインスタンスを消す辺である。
+`[*] --> S : lang: e ; g ; p` はインスタンスを作る辺であり、`S --> [*] : lang: e ; g` はインスタンスを消す辺である。
 インスタンスが存在しない状態を普通の状態として書くと、普通の状態であるという錯覚を与えるため、`[*]` で書く。
 
 どの図でどちらの形の開始の辺・終端の辺を書けるかは、[`SYNTAX_ja.md`](SYNTAX_ja.md) の意味解析で定める。
@@ -1048,18 +1048,18 @@ note as sync1
 end note
 ```
 
-`sync e : m₁(p₁), m₂(p₂)` は、それを書いた図の内部表現の `m_syncs`（局所の図では `l_syncs`）の要素 `(e, [(m₁, p₁), (m₂, p₂)])` になる。
+`sync lang: e : m₁(p₁), m₂(p₂)` は、それを書いた図の内部表現の `m_syncs`（局所の図では `l_syncs`）の要素 `(e, [(m₁, p₁), (m₂, p₂)])` になる。
 `p₁`・`p₂` は、組み合わせた辺のイベントパターンで `m₁`・`m₂` のキーを束縛する識別子である（`combine`）。
 
 #### constrain
 
 ```plantuml
 note bottom of runningReceipts
-  constrain RECEIVE?r ; r の数量は1箱あたりの個数の倍数である
+  constrain ja: RECEIVE?r ; r の数量は1箱あたりの個数の倍数である
 end note
 ```
 
-`constrain e?q ; c`・`constrain e!q ; c`・`constrain e.v ; c`・`constrain e ; c`・`constrain tau ; c` は、それぞれ内部表現の `p_constrains` の要素 `(CRecv e q, c)`・`(CSend e q, c)`・`(CLit e v, c)`・`(CEvent e, c)`・`(CTau, c)` になる。
+`constrain lang: e?q ; c`・`constrain lang: e!q ; c`・`constrain lang: e.v ; c`・`constrain lang: e ; c`・`constrain lang: tau ; c` は、それぞれ内部表現の `p_constrains` の要素 `(CRecv e q, c)`・`(CSend e q, c)`・`(CLit e v, c)`・`(CEvent e, c)`・`(CTau, c)` になる。
 constrain は、注記を付けた `<<promote>>` の複合状態の辞書に掛かる（`dict_constrains`）。
 すなわち、constrain は、その辞書の局所の図から生成したすべての辺に、辞書を動かすどの状態でも掛かる。
 注記を付ける複合状態は辞書を指すためのものであり、辞書を動かす状態を絞り込まない。

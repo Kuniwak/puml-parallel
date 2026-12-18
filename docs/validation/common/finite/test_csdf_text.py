@@ -202,7 +202,7 @@ class RoundTripTest(unittest.TestCase):
                 self.assertEqual(read(text)["start_edge"]["name"]["labels"], [])
 
     def test_an_empty_guard_and_post_that_nothing_follows_are_omitted_and_read_back_empty(self):
-        for guard, post, written in [("", "", "{e} : {v}\n"), ("g", "", "{e} : {v} ; g\n"), ("", "p", "{e} : {v} ;  ; p\n")]:
+        for guard, post, written in [("", "", "{e} : isabelle: {v}\n"), ("g", "", "{e} : isabelle: {v} ; g\n"), ("", "p", "{e} : isabelle: {v} ;  ; p\n")]:
             m = copy.deepcopy(writable()[0])
             e = next(e for e in m["edges"] if e["pattern"]["type"] == "EVENT")
             e["guard"], e["post"] = [guard], [post]
@@ -244,7 +244,7 @@ class RoundTripTest(unittest.TestCase):
         self.assertTrue(all(e["name"]["type"] == "WRITTEN" for e in [r["start_edge"]] + r["edges"] + r["end_edges"]))
 
     def test_edges_written_alike_are_written_once(self):
-        self.assertEqual(write(twin_receives()).count("p__r --> p__r : c!1 ; 1 > 0 \\<and> True ; "), 1)
+        self.assertEqual(write(twin_receives()).count("p__r --> p__r : isabelle: c!1 ; 1 > 0 \\<and> True ; "), 1)
 
     def test_reading_the_diagram_written_gives_back_the_ir_but_for_the_second_of_the_edges_written_alike(self):
         m = twin_receives()
@@ -278,13 +278,13 @@ class PromoteTest(unittest.TestCase):
 
     def test_the_syncs_and_the_constrains_are_written_as_their_notes(self):
         text = write(model_json(enclosed(synced())))
-        self.assertIn("sync accept : receipts(k), audits(j)\n", text)
-        self.assertIn("note bottom of runningReceipts\n    constrain arrive?q ; q mod 10 = 0\n", text)
+        self.assertIn("sync isabelle: accept : receipts(k), audits(j)\n", text)
+        self.assertIn("note bottom of runningReceipts\n    constrain isabelle: arrive?q ; q mod 10 = 0\n", text)
 
     def test_a_constrain_of_each_form_is_written_as_its_event(self):
         text = write(model_json(constrained()))
-        self.assertIn("note bottom of pausedReceipts\nconstrain accept ; True\nconstrain tau ; True\n"
-                      "constrain report!q ; q > 0\nconstrain report.7 ; True\nend note\n", text)
+        self.assertIn("note bottom of pausedReceipts\nconstrain isabelle: accept ; True\nconstrain isabelle: tau ; True\n"
+                      "constrain isabelle: report!q ; q > 0\nconstrain isabelle: report.7 ; True\nend note\n", text)
 
     def test_counterexample_a_writer_that_drops_the_body_of_a_promote_loses_its_local_diagram(self):
         with mock.patch.object(csdf_text, "local_of", lambda p: None):
@@ -300,21 +300,19 @@ class PromoteTest(unittest.TestCase):
                     self.assertNotEqual(without_names(read(write(m))), without_names(m))
 
 
-def prefixed_lines(m):
-    """The diagram of m, of one representation, with a line that a writer prefixing the labels of every diagram writes
-    otherwise replaced by that writer's: a pair of the line replaced and the diagram, one per such line."""
+def unprefixed_lines(m):
+    """The diagram of m, of the one representation isabelle, with a line whose label loses the name of the
+    representation: a pair of the line and the diagram, one per line with a label."""
     lines = write(m).splitlines()
-    with mock.patch.object(csdf_text, "prefixed", lambda langs: True):
-        prefixed = write(m).splitlines()
-    return [(p, "\n".join(lines[:i] + [p] + lines[i + 1:]) + "\n")
-            for i, (x, p) in enumerate(zip(lines, prefixed)) if x != p]
+    return [(x, "\n".join(lines[:i] + [x.replace("isabelle: ", "", 1)] + lines[i + 1:]) + "\n")
+            for i, x in enumerate(lines) if "isabelle: " in x]
 
 
 class LanguageTest(unittest.TestCase):
-    def test_a_diagram_of_one_representation_declares_it_and_prefixes_no_label(self):
+    def test_a_diagram_of_one_representation_declares_it_and_prefixes_each_label(self):
         text = write(example("parallel", "output"))
         self.assertTrue(text.startswith("@startuml\n' CSDF-LANG isabelle\n"))
-        self.assertNotIn("isabelle:", text)
+        self.assertIn(" : isabelle: ", text)
 
     def test_a_diagram_of_two_representations_declares_them_and_prefixes_each_label(self):
         text = write(twofold(example("parallel", "output"), "python"))
@@ -330,12 +328,12 @@ class LanguageTest(unittest.TestCase):
         with self.assertRaises(ReadError):
             read(write(example("parallel", "output")).replace("' CSDF-LANG isabelle\n", ""))
 
-    def test_the_reader_refuses_a_declaration_of_a_diagram_of_one_representation_prefixed_by_its_name(self):
-        pairs = [x for m in writable() for x in prefixed_lines(m)]
+    def test_the_reader_refuses_a_label_of_a_diagram_of_one_representation_without_its_name(self):
+        pairs = [x for m in writable() for x in unprefixed_lines(m)]
         for kind in ("[*] --> ", " --> [*] : ", "channel ", "sync ", "constrain ", "Receipts : "):
-            self.assertTrue(any(line.lstrip().startswith(kind) or kind in line for line, text in pairs), kind)
+            self.assertTrue(any(kind in line for line, text in pairs), kind)
         for line, text in pairs:
-            with self.subTest(text=text), self.assertRaises(ReadError):
+            with self.subTest(line=line), self.assertRaises(ReadError):
                 read(text)
 
     def test_the_reader_refuses_csdf_lang_in_the_body_of_a_diagram(self):
@@ -344,16 +342,16 @@ class LanguageTest(unittest.TestCase):
             with self.subTest(langs=m["langs"]), self.assertRaises(ReadError):
                 read(text)
 
-    def test_counterexample_a_reader_that_takes_a_prefix_of_one_representation_as_text_reads_it_into_the_post(self):
+    def test_counterexample_a_reader_that_lets_one_representation_omit_its_name_reads_the_name_into_the_post(self):
         m = example("parallel", "output")
-        start = next(text for line, text in prefixed_lines(m) if line.startswith("[*] --> "))
-        with mock.patch.object(csdf_text, "prefix_pattern", lambda langs: "(?P<lang>)"):
-            self.assertEqual(read(start)["start_edge"]["post"], ["isabelle: " + m["start_edge"]["post"][0]])
+        bare = "\n".join(x if x.startswith("[*] --> ") else x.replace("isabelle: ", "", 1) for x in write(m).split("\n"))
+        with mock.patch.object(csdf_text, "PREFIX", "(?P<lang>)"), \
+                mock.patch.object(csdf_text, "out_of_order", lambda langs, lang, done: None):
+            self.assertEqual(read(bare)["start_edge"]["post"], ["isabelle: " + m["start_edge"]["post"][0]])
 
-    def test_counterexample_a_reader_that_implies_a_language_breaks_the_round_trip(self):
-        m = example("parallel", "output")
-        implied = read(write(m).replace("' CSDF-LANG isabelle\n", "' CSDF-LANG en\n"))
-        self.assertNotEqual(without_names(implied), without_names(m))
+    def test_the_reader_refuses_a_label_prefixed_by_a_name_csdf_lang_does_not_declare(self):
+        with self.assertRaises(ReadError):
+            read(write(example("parallel", "output")).replace("' CSDF-LANG isabelle\n", "' CSDF-LANG en\n"))
 
 
 def without_line(text, i):
@@ -499,7 +497,7 @@ class RefusalTest(unittest.TestCase):
             write(example("promotion-single", "output"))
 
     def test_a_built_in_type_is_written_by_its_word_and_its_operands(self):
-        self.assertIn("idle : n ; dict nat (tuple nat (nat list))", write(built_in_typed()))
+        self.assertIn("idle : isabelle: n ; dict nat (tuple nat (nat list))", write(built_in_typed()))
 
     def test_the_reader_refuses_representations_of_a_type_of_different_shapes(self):
         with self.assertRaises(ReadError):

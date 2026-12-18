@@ -75,7 +75,7 @@ PlantUML は、無視する領域の行を他の行と同じく描画する。
 
 ```plantuml
 ' CSDF-LINT-DISABLE self-transition-repeatable 再送は繰り返してよい
-idle --> idle : retry
+idle --> idle : ja: retry
 ```
 
 CSDF ツールの lint の規則を、直後の1本の辺についてだけ止める。
