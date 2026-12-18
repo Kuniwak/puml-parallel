@@ -39,5 +39,19 @@ class BindTest(unittest.TestCase):
                          [Inst(1, Inst(7, ("c", 71))), Inst(2, Inst(7, ("c", 72)))])
 
 
+class InstanceTest(unittest.TestCase):
+    """Why an instance event pattern is no receive of the pair of the key and the value: a lifted send binds the key and
+    sends the value its instance computes, and a receive of the pair draws both from the input enumerator."""
+
+    def test_a_lifted_send_stands_for_the_value_each_instance_sends(self):
+        self.assertEqual(pattern_events_finite(keyed({}), PInst("rs", ("c", "!")), lambda ks: 10 * ks[0]),
+                         [Inst(1, ("c", 10)), Inst(2, ("c", 20))])
+
+    def test_counterexample_a_receive_of_the_pair_under_a_guard_loses_the_sent_values(self):
+        pairs = {"c": [(k, v) for k in [1, 2] for v in [0]]}  # the keys by the local inputs: a send has none of its own
+        received = pattern_events_finite(keyed(pairs), ("c", "?"), None)
+        self.assertEqual([b for b in received if b[1][1] == 10 * b[1][0]], [])
+
+
 if __name__ == '__main__':
     unittest.main()
