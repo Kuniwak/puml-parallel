@@ -2,6 +2,7 @@
 section's text. A driver takes a typed model (typed.py) and the DEFS it links, and returns what it writes.
 """
 import json
+import random
 
 import load  # noqa: F401  (the import path)
 import testgen
@@ -224,38 +225,29 @@ def transtable(t, defs, max_states=10000):
 
 # 実装ドライバー
 
-def impl(t, defs, lines, outputs=()):
-    """(exit status, lines written) for the input lines."""
-    m, s, out, lines = t.model, t.model.init()[0], [], list(lines)
-
-    def first(wanted):
-        for e in out_edges(m, s):
-            u = m.label(e)[1]
-            for b in [TICK] if u == TICK else pattern_events_finite(m, u, lambda ks: m.send(e, s, ks)):
-                if wanted(b) and m.guard(e, s, b):
-                    if b == TICK:
-                        return b, None
-                    posts = m.trans(e, s, b)
-                    if posts:
-                        return b, posts[0]
-        return None
-
+def impl(t, defs, lines, outputs=(), seed=0, internal_first=False):
+    """(exit status, lines written) for the input lines. Each step picks, by the pseudo-random generator of seed, one of
+    the transitions the state can make: internal ones, those of the outputs and that of the event of the next line.
+    internal_first, for the counterexample, picks the internal transitions alone while there are any."""
+    m, out, lines = t.model, [], list(lines)
+    rng = random.Random(seed)
+    s = rng.choice(m.init())
     while True:
-        got = first(internal) or first(lambda b: b != TICK and not internal(b) and b[0] in outputs)
-        if got:
-            if not internal(got[0]):
-                out.append(json.dumps(event_json(t, defs, got[0])))
-            s = got[1]
+        offered = event_of(t, defs, json.loads(lines[0])) if lines else None
+        cands = [(b, s2) for _, b, s2 in step(m, s)
+                 if internal(b) or (b[0] in outputs) or (offered is not None and b == offered)]
+        if internal_first and any(internal(b) for b, _ in cands):
+            cands = [c for c in cands if internal(c[0])]
+        if cands:
+            b, s = rng.choice(cands)
+            if not internal(b):
+                out.append(json.dumps(event_json(t, defs, b)))
+            if offered is not None and b == offered:
+                lines.pop(0)
             continue
         if lines:
-            b = event_of(t, defs, json.loads(lines.pop(0)))
-            got = first(lambda b2: b2 == b and b2 != TICK)
-            if not got:
-                return 1, out
-            out.append(json.dumps(event_json(t, defs, b)))
-            s = got[1]
-            continue
-        if first(lambda b: b == TICK):
+            return 1, out
+        if terminates(m, s):
             out.append(json.dumps({"end": True}))
             return 0, out
         return 2, out
