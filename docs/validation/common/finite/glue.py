@@ -274,15 +274,15 @@ def name_json(n):
     t = n.tag
     if t == "Drawn":
         return {"type": "DRAWN", "scope": list(n[1]), "src": n[2], "labels": list(n[3]), "dst": n[4]}
-    if t == "Synced":
-        return {"type": "SYNCED", "left": name_json(n[1]), "right": name_json(n[2])}
+    if t == "InterfaceParallelSync":
+        return {"type": "INTERFACE_PARALLEL_SYNC", "left": name_json(n[1]), "right": name_json(n[2])}
     if t == "OnRight":
         return {"type": "ON_RIGHT", "left": name_json(n[1]), "right_state": n[2]}
     if t == "OnLeft":
         return {"type": "ON_LEFT", "left_state": n[1], "right": name_json(n[2])}
     if t == "Lifted":
         return {"type": "LIFTED", "promote": n[1], "local": name_json(n[2])}
-    return {"type": "COMBINED", "edges": [name_json(x) for x in n[1]]}
+    return {"type": "PROMOTION_SYNC", "edges": [name_json(x) for x in n[1]]}
 
 
 def event_json(e):
@@ -376,15 +376,15 @@ def _name(j):
     t = j["type"]
     if t == "DRAWN":
         return C("Drawn", j["scope"], j["src"], j["labels"], j["dst"])
-    if t == "SYNCED":
-        return C("Synced", _name(j["left"]), _name(j["right"]))
+    if t == "INTERFACE_PARALLEL_SYNC":
+        return C("InterfaceParallelSync", _name(j["left"]), _name(j["right"]))
     if t == "ON_RIGHT":
         return C("OnRight", _name(j["left"]), j["right_state"])
     if t == "ON_LEFT":
         return C("OnLeft", j["left_state"], _name(j["right"]))
     if t == "LIFTED":
         return C("Lifted", j["promote"], _name(j["local"]))
-    return C("Combined", [_name(x) for x in j["edges"]])
+    return C("PromotionSync", [_name(x) for x in j["edges"]])
 
 
 def _event(j, pre, prm):

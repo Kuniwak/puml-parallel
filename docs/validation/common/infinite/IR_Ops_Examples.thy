@@ -303,7 +303,7 @@ definition rc2 :: model where
 lemma "promote rc2 = Err ''channel type clash between promotions''"
   by eval
 
-(* Synced, the clash goes: one combined edge per pair, its event the nested instance events, the outer key first. *)
+(* InterfaceParallelSync, the clash goes: one combined edge per pair, its event the nested instance events, the outer key first. *)
 definition rc2s :: "sync list \<Rightarrow> model" where "rc2s sy = rc2\<lparr>m_syncs := sy\<rparr>"
 definition both :: "string list \<Rightarrow> sync list" where "both cs = [(c, [(''receipts'', ''k''), (''shelves'', ''j'')]). c \<leftarrow> cs]"
 
@@ -608,18 +608,18 @@ proof -
   ultimately show ?thesis by (simp only: comp2_eq distinct_map)
 qed
 
-lemma sync_edge_name: "sync_edge sl sr a b = Some e \<Longrightarrow> e_name e = Synced (e_name a) (e_name b)"
+lemma sync_edge_name: "sync_edge sl sr a b = Some e \<Longrightarrow> e_name e = InterfaceParallelSync (e_name a) (e_name b)"
   by (auto simp: sync_edge_def split: option.splits prod.splits)
 
 lemma synced_names:
   "map e_name [e. a \<leftarrow> xs, b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge sl sr a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-   = [Synced (e_name a) (e_name b). a \<leftarrow> xs, b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge sl sr a b \<noteq> None]"
+   = [InterfaceParallelSync (e_name a) (e_name b). a \<leftarrow> xs, b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge sl sr a b \<noteq> None]"
 proof (induct xs)
   case Nil then show ?case by simp
 next
   case (Cons a xs)
   have "map e_name [e. b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge sl sr a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-        = [Synced (e_name a) (e_name b). b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge sl sr a b \<noteq> None]"
+        = [InterfaceParallelSync (e_name a) (e_name b). b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge sl sr a b \<noteq> None]"
     by (induct ys) (auto simp: sync_edge_name split: option.splits cong: if_cong)
   with Cons show ?case by (simp cong: if_cong)
 qed
@@ -681,7 +681,7 @@ theorem parallel_names_distinct:
     and sl: "distinct (map fst (m_states L))" and sr: "distinct (map fst (m_states R))"
   shows "distinct (map e_name (m_edges M))"
 proof -
-  let ?A = "[Synced (e_name a) (e_name b). a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a \<and> synced S b \<and> sync_edge (m_states L) (m_states R) a b \<noteq> None]"
+  let ?A = "[InterfaceParallelSync (e_name a) (e_name b). a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a \<and> synced S b \<and> sync_edge (m_states L) (m_states R) a b \<noteq> None]"
   let ?B = "[OnRight (e_name a) (fst r). a \<leftarrow> m_edges L, r \<leftarrow> m_states R, \<not> synced S a]"
   let ?C = "[OnLeft (fst l) (e_name b). l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b]"
   from ok have "map e_name (m_edges M) = ?A @ ?B @ ?C"

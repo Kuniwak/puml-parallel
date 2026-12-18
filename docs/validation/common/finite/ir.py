@@ -371,7 +371,7 @@ def sync_edge(sl, sr, a, b):
     if r is None:
         return None
     ev, extra, sa, sb = r
-    return Edge(C("Synced", a.e_name, b.e_name), pair_id(a.e_src, b.e_src), pair_id(a.e_dst, b.e_dst), ev,
+    return Edge(C("InterfaceParallelSync", a.e_name, b.e_name), pair_id(a.e_src, b.e_src), pair_id(a.e_dst, b.e_dst), ev,
                 conj([substs(sa, rename("_1", a.e_guard)), substs(sb, rename("_2", b.e_guard))] + extra),
                 C("Conjoin", [substs(sa, side("_1", state_vars(sl, a.e_dst), a.e_post)),
                               substs(sb, side("_2", state_vars(sr, b.e_dst), b.e_post))]),
@@ -453,14 +453,14 @@ def parallel(S, L, R):
     ls, rs = L.m_start, R.m_start
     return ok(Model(
         sts, merge_channels(L.m_channels, R.m_channels),
-        StartEdge(C("Synced", ls.s_name, rs.s_name), pair_id(ls.s_dst, rs.s_dst),
+        StartEdge(C("InterfaceParallelSync", ls.s_name, rs.s_name), pair_id(ls.s_dst, rs.s_dst),
                   C("Conjoin", [side("_1", state_vars(L.m_states, ls.s_dst), ls.s_post),
                                 side("_2", state_vars(R.m_states, rs.s_dst), rs.s_post)])),
         [e for a in L.m_edges for b in R.m_edges if synced(S, a) and synced(S, b)
          for e in [sync_edge(L.m_states, R.m_states, a, b)] if e is not None]
         + [left_edge(L.m_states, a, r) for a in L.m_edges if not synced(S, a) for r in R.m_states]
         + [right_edge(R.m_states, l, b) for l in L.m_states for b in R.m_edges if not synced(S, b)],
-        [EndEdge(C("Synced", a.t_name, b.t_name), pair_id(a.t_src, b.t_src)) for a in L.m_ends for b in R.m_ends],
+        [EndEdge(C("InterfaceParallelSync", a.t_name, b.t_name), pair_id(a.t_src, b.t_src)) for a in L.m_ends for b in R.m_ends],
         [], L.m_syncs + R.m_syncs))
 
 
@@ -600,7 +600,7 @@ def combine(s, gs):
     for e in reversed(es):
         reads, writes = hints_join(e.e_reads, reads), hints_join(e.e_writes, writes)
     return [g.g_dict for g in gs], Edge(
-        C("Combined", [e.e_name for e in es]), es[0].e_src, es[0].e_dst, event,
+        C("PromotionSync", [e.e_name for e in es]), es[0].e_src, es[0].e_dst, event,
         conj([substs(sigma, g) for sigma, (g, p) in zip(sigmas2, gps)] + extra),
         C("Conjoin", [substs(sigma, p) for sigma, (g, p) in zip(sigmas2, gps)]), reads, writes)
 

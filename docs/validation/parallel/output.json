@@ -110,7 +110,7 @@
     "type": "START_EDGE",
     "id": "s0",
     "name": {
-      "type": "SYNCED",
+      "type": "INTERFACE_PARALLEL_SYNC",
       "left": {
         "type": "DRAWN",
         "scope": [],
@@ -136,7 +136,7 @@
       "type": "EDGE",
       "id": "e0",
       "name": {
-        "type": "SYNCED",
+        "type": "INTERFACE_PARALLEL_SYNC",
         "left": {
           "type": "DRAWN",
           "scope": [],
@@ -182,7 +182,7 @@
       "type": "EDGE",
       "id": "e1",
       "name": {
-        "type": "SYNCED",
+        "type": "INTERFACE_PARALLEL_SYNC",
         "left": {
           "type": "DRAWN",
           "scope": [],
@@ -332,7 +332,7 @@
       "type": "END_EDGE",
       "id": "t0",
       "name": {
-        "type": "SYNCED",
+        "type": "INTERFACE_PARALLEL_SYNC",
         "left": {
           "type": "DRAWN",
           "scope": [],
