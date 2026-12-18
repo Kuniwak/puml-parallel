@@ -3,15 +3,11 @@
 theory IR_Ops_Examples imports IR_Ops_Spec begin
 
 abbreviation T :: "string \<Rightarrow> part" where "T s \<equiv> Text s"
-(* The identifiers that the isabelle glue's parse reads: each has the spelling it read as its notation. *)
-abbreviation pre :: "string \<Rightarrow> part" where "pre v \<equiv> Sub (PreVar v (Some v))"
-abbreviation post :: "string \<Rightarrow> part" where "post v \<equiv> Sub (PostVar v (Some (v @ [CHR 0x27])))"
-abbreviation prm :: "string \<Rightarrow> part" where "prm v \<equiv> Sub (ChanParam v (Some v))"
-(* The identifiers that an operation renames or generates: they have no notation. *)
-abbreviation cp :: "string \<Rightarrow> ist" where "cp v \<equiv> ChanParam v None"
-abbreviation gpre :: "string \<Rightarrow> part" where "gpre v \<equiv> Sub (PreVar v None)"
-abbreviation gpost :: "string \<Rightarrow> part" where "gpost v \<equiv> Sub (PostVar v None)"
-abbreviation gprm :: "string \<Rightarrow> part" where "gprm v \<equiv> Sub (cp v)"
+(* The identifiers, whether the isabelle glue's parse reads them or an operation renames or generates them. *)
+abbreviation cp :: "string \<Rightarrow> ist" where "cp v \<equiv> ChanParam v"
+abbreviation pre :: "string \<Rightarrow> part" where "pre v \<equiv> Sub (PreVar v)"
+abbreviation post :: "string \<Rightarrow> part" where "post v \<equiv> Sub (PostVar v)"
+abbreviation prm :: "string \<Rightarrow> part" where "prm v \<equiv> Sub (cp v)"
 
 definition nat_ty :: ty where "nat_ty = TyName ''nat''"
 
@@ -59,7 +55,7 @@ lemma "(case par_out of Ok m \<Rightarrow> map (\<lambda>e. (e_src e, e_dst e, e
   by eval
 
 lemma "(case par_out of Ok m \<Rightarrow> e_guard (hd (m_edges m)) | Err e \<Rightarrow> Conj []) =
-  Conj [Opaque [T ''0 < '', Sub (Opaque [T ''3'']), T '' & '', gpre ''n_1'', T '' + '', Sub (Opaque [T ''3'']), T '' <= 3''],
+  Conj [Opaque [T ''0 < '', Sub (Opaque [T ''3'']), T '' & '', pre ''n_1'', T '' + '', Sub (Opaque [T ''3'']), T '' <= 3''],
         Opaque [T ''True'']]"
   by eval
 
@@ -70,8 +66,8 @@ lemma "(case par_out of Ok m \<Rightarrow> (map fst (m_states m), s_dst (m_start
 (* The posts of parallel are conjoins: each side's post, renamed apart and its vars renamed (renamevars) into those of the
    product state. The coin box's post gives n, which is n_1 of the product state; the customer's post gives no variable. *)
 lemma "(case par_out of Ok m \<Rightarrow> (s_post (m_start m), e_post (hd (m_edges m))) | Err e \<Rightarrow> (Conj [], Conj [])) =
-  (Conjoin [RenameVars (Opaque [gpost ''n_1'', T '' = 0'']) [(''n'', ''n_1'')], RenameVars (Opaque [T ''True'']) []],
-   Conjoin [RenameVars (Opaque [gpost ''n_1'', T '' = '', gpre ''n_1'', T '' + '', Sub (Opaque [T ''3''])]) [(''n'', ''n_1'')],
+  (Conjoin [RenameVars (Opaque [post ''n_1'', T '' = 0'']) [(''n'', ''n_1'')], RenameVars (Opaque [T ''True'']) []],
+   Conjoin [RenameVars (Opaque [post ''n_1'', T '' = '', pre ''n_1'', T '' + '', Sub (Opaque [T ''3''])]) [(''n'', ''n_1'')],
             RenameVars (Opaque [T ''True'']) []])"
   by eval
 
@@ -123,8 +119,8 @@ definition cap_r :: edge where
   "cap_r = \<lparr>e_name = dn ''b'' ''c!j'' ''b'', e_src = ''b'', e_dst = ''b'', e_event = Inst ''qs'' ''j'' (Send ''c'' (Opaque [prm ''j'', T '' * 2''])),
      e_guard = Opaque [prm ''j'', T '' ok2''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>"
 lemma "(case sync_edge [] [] cap_l cap_r of Some e \<Rightarrow> (e_event e, e_guard e) | None \<Rightarrow> (Tick, Conj [])) =
-  (Inst ''rs'' ''k_1'' (Send ''c'' (Opaque [gprm ''k_1'', T '' * 2''])),
-   Conj [Opaque [Sub (Opaque [gprm ''k_1'', T '' * 2'']), T '' ok''], Opaque [gprm ''k_1'', T '' ok2'']])"
+  (Inst ''rs'' ''k_1'' (Send ''c'' (Opaque [prm ''k_1'', T '' * 2''])),
+   Conj [Opaque [Sub (Opaque [prm ''k_1'', T '' * 2'']), T '' ok''], Opaque [prm ''k_1'', T '' ok2'']])"
   by eval
 
 (* Counterexample: an instance event and a plain event without a value do not unify, and parallel composition
@@ -241,14 +237,14 @@ lemma "(case rc_out of Ok m \<Rightarrow> (map fst (m_states m), map (\<lambda>e
 (* The creating edge requires the instance to be absent and puts it at its destination; the local guard and post
    read the received value v as it is, and the key k. *)
 lemma "(case rc_out of Ok m \<Rightarrow> (e_guard (hd (m_edges m)), e_post (hd (m_edges m))) | Err e \<Rightarrow> (Conj [], Conj [])) =
-  (Conj [Absent (PreVar ''receipts'' None) rk, Opaque [T ''0 < '', prm ''v'']],
-   Conjoin [Put ''receipts'' (PostVar ''receipts'' None) (PreVar ''receipts'' None) rk ''pending''
-              (Opaque [Sub (Member (Snd (Subscript (PostVar ''receipts'' None) rk)) ''amount''), T '' = '', prm ''v''])])"
+  (Conj [Absent (PreVar ''receipts'') rk, Opaque [T ''0 < '', prm ''v'']],
+   Conjoin [Put ''receipts'' (PostVar ''receipts'') (PreVar ''receipts'') rk ''pending''
+              (Opaque [Sub (Member (Snd (Subscript (PostVar ''receipts'') rk)) ''amount''), T '' = '', prm ''v''])])"
   by eval
 
 (* The removing edge removes the instance; the other instances and the other variables keep their values. *)
 lemma "(case rc_out of Ok m \<Rightarrow> e_post (last (m_edges m)) | Err e \<Rightarrow> Conj []) =
-  Conjoin [Remove ''receipts'' (PostVar ''receipts'' None) (PreVar ''receipts'' None) rk]"
+  Conjoin [Remove ''receipts'' (PostVar ''receipts'') (PreVar ''receipts'') rk]"
   by eval
 
 (* A local send stays a send: its value is the instance's, determined by the key, and no guard compares a sampled value. *)
@@ -257,11 +253,11 @@ definition report :: edge where
      e_event = Send ''report'' (Opaque [pre ''amount'']), e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''],
      e_reads = None, e_writes = None\<rparr>"
 definition amount_k :: ist where
-  "amount_k = Member (Snd (Subscript (PreVar ''receipts'' None) rk)) ''amount''"
+  "amount_k = Member (Snd (Subscript (PreVar ''receipts'') rk)) ''amount''"
 
 lemma "(case promote (rc_with [report] []) of Ok m \<Rightarrow> map (\<lambda>e. (e_event e, e_guard e)) (filter (\<lambda>e. e_name e = Lifted ''runningReceipts'' (e_name report)) (m_edges m))
         | Err e \<Rightarrow> []) =
-  [(inst (Send ''report'' (Opaque [Sub amount_k])), Conj [AtLocal (PreVar ''receipts'' None) rk ''accepted'', Opaque [T ''True'']])]"
+  [(inst (Send ''report'' (Opaque [Sub amount_k])), Conj [AtLocal (PreVar ''receipts'') rk ''accepted'', Opaque [T ''True'']])]"
   by eval
 
 (* The instance's tau has no name, so no sync set synchronises it and hiding leaves it as it is. *)
@@ -282,7 +278,7 @@ lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> [] | Ok m \<Ri
          (case parallel [''report''] m outer_rx of Err e \<Rightarrow> [] | Ok m' \<Rightarrow>
            map (\<lambda>e. (e_event e, e_guard e)) (filter (\<lambda>e. ev_name (e_event e) = Some ''report'') (m_edges m')))) =
   [(Inst ''receipts'' ''k_1'' (Send ''report'' (Opaque [Sub (rename ''_1'' amount_k)])),
-    Conj [rename ''_1'' (Conj [AtLocal (PreVar ''receipts'' None) rk ''accepted'', Opaque [T ''True'']]),
+    Conj [rename ''_1'' (Conj [AtLocal (PreVar ''receipts'') rk ''accepted'', Opaque [T ''True'']]),
           Opaque [Sub (Tuple (cp ''k_1'') (Opaque [Sub (rename ''_1'' amount_k)])), T '' ok'']])]"
   by eval
 
@@ -319,8 +315,8 @@ lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove'']))
 (* The two sides of a sync receive one value: the second side's v, renamed v_2, is the first side's v, renamed v_1. *)
 lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove'']))
         of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''] | Err e \<Rightarrow> []) =
-  [Conj [Conj [Absent (PreVar ''receipts'' None) rk, Opaque [T ''0 < '', gprm ''v_1'']],
-         Conj [Absent (PreVar ''shelves'' None) (cp ''j''), Opaque [T ''0 < '', gprm ''v_1'']]]]"
+  [Conj [Conj [Absent (PreVar ''receipts'') rk, Opaque [T ''0 < '', prm ''v_1'']],
+         Conj [Absent (PreVar ''shelves'') (cp ''j''), Opaque [T ''0 < '', prm ''v_1'']]]]"
   by eval
 
 (* Counterexample to capture: a sync that names the receipts key v, the identifier of the local receive arrive?v.
@@ -328,8 +324,8 @@ lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove'']))
 lemma "(case promote (rc2s [(c, [(''receipts'', ''v''), (''shelves'', ''j'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
         of Ok m \<Rightarrow> [(e_event e, e_guard e). e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''] | Err e \<Rightarrow> []) =
   [(Inst ''receipts'' ''v'' (Inst ''shelves'' ''j'' (Recv ''arrive'' ''v_1'')),
-    Conj [Conj [Absent (PreVar ''receipts'' None) (cp ''v''), Opaque [T ''0 < '', gprm ''v_1'']],
-          Conj [Absent (PreVar ''shelves'' None) (cp ''j''), Opaque [T ''0 < '', gprm ''v_1'']]])]"
+    Conj [Conj [Absent (PreVar ''receipts'') (cp ''v''), Opaque [T ''0 < '', prm ''v_1'']],
+          Conj [Absent (PreVar ''shelves'') (cp ''j''), Opaque [T ''0 < '', prm ''v_1'']]])]"
   by eval
 
 (* Counterexamples: an event that binds one identifier twice gives Err, whether a sync names one identifier for two
@@ -344,8 +340,8 @@ lemma "promote (rc2s [(c, [(''receipts'', ''k''), (''shelves'', ''k'')]). c \<le
 lemma "(case promote (rc2s [(c, [(''receipts'', ''r''), (''shelves'', ''s'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
         of Ok m \<Rightarrow> [(e_event e, e_guard e). e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''accept''] | Err e \<Rightarrow> []) =
   [(Inst ''receipts'' ''r'' (Inst ''shelves'' ''s'' (EvName ''accept'')),
-    Conj [Conj [AtLocal (PreVar ''receipts'' None) (cp ''r'') ''pending'', Opaque [T ''True'']],
-          Conj [AtLocal (PreVar ''shelves'' None) (cp ''s'') ''pending'', Opaque [T ''True'']]])]"
+    Conj [Conj [AtLocal (PreVar ''receipts'') (cp ''r'') ''pending'', Opaque [T ''True'']],
+          Conj [AtLocal (PreVar ''shelves'') (cp ''s'') ''pending'', Opaque [T ''True'']]])]"
   by eval
 
 (* A local diagram that promotes two dictionaries in its state shelf (nested Promotion), with its own syncs. *)
@@ -383,14 +379,14 @@ lemma "(case promote outer of Ok m \<Rightarrow> (map_of (m_channels m) ''arrive
 
 (* Nested: the outer put stores the shelf, whose post is the inner conjoin of the two puts. Localizing reads the inner
    dictionaries as members of the area instance, and keeps the names the inner post gives. *)
-abbreviation aPost :: "string \<Rightarrow> ist" where "aPost x \<equiv> Member (Snd (Subscript (PostVar ''areas'' None) (cp ''a''))) x"
-abbreviation aPre :: "string \<Rightarrow> ist" where "aPre x \<equiv> Member (Snd (Subscript (PreVar ''areas'' None) (cp ''a''))) x"
+abbreviation aPost :: "string \<Rightarrow> ist" where "aPost x \<equiv> Member (Snd (Subscript (PostVar ''areas'') (cp ''a''))) x"
+abbreviation aPre :: "string \<Rightarrow> ist" where "aPre x \<equiv> Member (Snd (Subscript (PreVar ''areas'') (cp ''a''))) x"
 lemma "(case promote outer of Ok m \<Rightarrow> [e_post e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''] | Err e \<Rightarrow> []) =
-  [Conjoin [Put ''areas'' (PostVar ''areas'' None) (PreVar ''areas'' None) (cp ''a'') ''shelf''
+  [Conjoin [Put ''areas'' (PostVar ''areas'') (PreVar ''areas'') (cp ''a'') ''shelf''
      (Conjoin [Put ''receipts'' (aPost ''receipts'') (aPre ''receipts'') (cp ''k'') ''pending''
-                 (Opaque [Sub (Member (Snd (Subscript (aPost ''receipts'') (cp ''k''))) ''amount''), T '' = '', gprm ''v_1'']),
+                 (Opaque [Sub (Member (Snd (Subscript (aPost ''receipts'') (cp ''k''))) ''amount''), T '' = '', prm ''v_1'']),
                Put ''shelves'' (aPost ''shelves'') (aPre ''shelves'') (cp ''j'') ''pending''
-                 (Opaque [Sub (Member (Snd (Subscript (aPost ''shelves'') (cp ''j''))) ''amount''), T '' = '', gprm ''v_1''])])]]"
+                 (Opaque [Sub (Member (Snd (Subscript (aPost ''shelves'') (cp ''j''))) ''amount''), T '' = '', prm ''v_1''])])]]"
   by eval
 
 (* Counterexample: an inner and an outer Promotion with one dictionary name and different key types are an error
@@ -451,19 +447,19 @@ lemma "promote (rc_with [report\<lparr>e_event := Tick\<rparr>] []) = Err ''a lo
 (* constrain e?q matches the local receive edges on e only, and binds q to the local received value. *)
 lemma "(case promote (rc_with [] [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])
         of Ok m \<Rightarrow> map (\<lambda>e. e_guard e) (m_edges m) | Err e \<Rightarrow> []) ! 0 =
-  Conj [Absent (PreVar ''receipts'' None) rk, Opaque [T ''0 < '', prm ''v''], Opaque [gprm ''v'', T '' ok'']]"
+  Conj [Absent (PreVar ''receipts'') rk, Opaque [T ''0 < '', prm ''v''], Opaque [prm ''v'', T '' ok'']]"
   by eval
 
 (* constrain e!q binds q to the instance's sent value. *)
 lemma "(case promote (rc_with [report] [(CSend ''report'' ''q'', Opaque [prm ''q'', T '' ok''])])
         of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''report''] | Err e \<Rightarrow> []) =
-  [Conj [AtLocal (PreVar ''receipts'' None) rk ''accepted'', Opaque [T ''True''], Opaque [Sub (Opaque [Sub amount_k]), T '' ok'']]]"
+  [Conj [AtLocal (PreVar ''receipts'') rk ''accepted'', Opaque [T ''True''], Opaque [Sub (Opaque [Sub amount_k]), T '' ok'']]]"
   by eval
 
 (* constrain e.l matches by value: its condition holds on every edge on e whose value equals l, whatever its form. *)
 lemma "(case promote (rc_with [report] [(CLit ''report'' (Opaque [T ''7'']), Opaque [T ''cond''])])
         of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''report''] | Err e \<Rightarrow> []) =
-  [Conj [AtLocal (PreVar ''receipts'' None) rk ''accepted'', Opaque [T ''True''],
+  [Conj [AtLocal (PreVar ''receipts'') rk ''accepted'', Opaque [T ''True''],
          Implies (Equal (Opaque [Sub amount_k]) (Opaque [T ''7''])) (Opaque [T ''cond''])]]"
   by eval
 
@@ -475,27 +471,27 @@ lemma "promote (rc_with [] [(CSend ''arrive'' ''q'', Opaque [prm ''q''])]) = Err
 (* constrain e matches the local edges on the event e without a value, and constrain tau the local tau edges. *)
 lemma "(case promote (rc_with [] [(CEvent ''accept'', Opaque [T ''cond''])])
         of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''accept''] | Err e \<Rightarrow> []) =
-  [Conj [AtLocal (PreVar ''receipts'' None) rk ''pending'', Opaque [T ''True''], Opaque [T ''cond'']]]"
+  [Conj [AtLocal (PreVar ''receipts'') rk ''pending'', Opaque [T ''True''], Opaque [T ''cond'']]]"
   by eval
 lemma "(case promote (rc_with [] [(CTau, Opaque [T ''cond''])])
         of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> m_edges m, ev_name (e_event e) = None] | Err e \<Rightarrow> []) =
-  [Conj [AtLocal (PreVar ''receipts'' None) rk ''pending'', Opaque [T ''100 < '', Sub amount_k], Opaque [T ''cond'']]]"
+  [Conj [AtLocal (PreVar ''receipts'') rk ''pending'', Opaque [T ''100 < '', Sub amount_k], Opaque [T ''cond'']]]"
   by eval
 
 (* Counterexample: constrain e matches by the form of the event, so it matches no receive on e and gives Err. *)
 lemma "promote (rc_with [] [(CEvent ''arrive'', Opaque [T ''cond''])]) = Err ''a constrain matches no edge''"
   by eval
 
-section \<open>Notation\<close>
+section \<open>Renaming\<close>
 
-(* An identifier keeps the notation its parse read while the operations leave it as it is. An operation that renames
-   or generates an identifier leaves it without notation, so that render spells it from its name and its kind:
-   a notation suffixed as the name would put the suffix after the prime, and keep would be the tautology n = n. *)
+(* rename suffixes the name of every identifier and rename_params that of every channel parameter, whatever the kind;
+   render spells each identifier from its name and its kind, so that n_1 is a post-state variable spelled n_1'.
+   keep generates the identifiers of one name, a post-state and a pre-state variable. *)
 lemma "rename ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
-         Opaque [gpost ''n_1'', T '' = '', gpre ''n_1'', T '' + '', gprm ''x_1'']"
+         Opaque [post ''n_1'', T '' = '', pre ''n_1'', T '' + '', prm ''x_1'']"
       "rename_params ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
-         Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', gprm ''x_1'']"
-      "keep ''n'' = Keep ''n'' (PostVar ''n'' None) (PreVar ''n'' None)"
+         Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x_1'']"
+      "keep ''n'' = Keep ''n'' (PostVar ''n'') (PreVar ''n'')"
   by eval+
 
 section \<open>Hints\<close>
@@ -732,8 +728,8 @@ lemma "promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', P
 lemma "(case promote (rc3\<lparr>m_promotes := m_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k''
              (TyName ''ReceiptId'') (TyName ''Receipt'') None [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])]\<rparr>)
         of Ok m \<Rightarrow> [(e_src e, e_guard e). e \<leftarrow> m_edges m, ev_name (e_event e) = Some ''arrive''] | Err e \<Rightarrow> []) =
-  [(''running'', Conj [Absent (PreVar ''receipts'' None) rk, Opaque [T ''0 < '', prm ''v''], Opaque [gprm ''v'', T '' ok'']]),
-   (''paused'', Conj [Absent (PreVar ''receipts'' None) rk, Opaque [T ''0 < '', prm ''v''], Opaque [gprm ''v'', T '' ok'']])]"
+  [(''running'', Conj [Absent (PreVar ''receipts'') rk, Opaque [T ''0 < '', prm ''v''], Opaque [prm ''v'', T '' ok'']]),
+   (''paused'', Conj [Absent (PreVar ''receipts'') rk, Opaque [T ''0 < '', prm ''v''], Opaque [prm ''v'', T '' ok'']])]"
   by eval
 
 (* Counterexample: the IDs that joined the dictionary and the local edge's ID gave the two lifted copies of a local

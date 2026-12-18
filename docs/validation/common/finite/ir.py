@@ -6,8 +6,7 @@ the Isabelle functions give the outputs these functions give on the examples (IR
 
 A value of a datatype of IR_Spec.thy is a C (its constructor's name and arguments); an Isabelle list is a
 Python list, a pair a Python tuple, a string a Python str, and a record a dataclass. An option is None or the
-value itself, except in the argument of Tau and the notation of an identifier, whose None and Some are C("None") and
-C("Some", x).
+value itself, except in the argument of Tau, whose None and Some are C("None") and C("Some", x).
 """
 from dataclasses import dataclass, field, replace
 
@@ -189,11 +188,11 @@ def map_event(ex, bd, e):
 
 
 def rename(x, e):
-    return map_ident(lambda i: C(i.tag, i[1] + x, C("None")), e)
+    return map_ident(lambda i: C(i.tag, i[1] + x), e)
 
 
 def rename_params(x, e):
-    return map_ident(lambda i: C(i.tag, i[1] + x, C("None")) if i.tag == "ChanParam" else i, e)
+    return map_ident(lambda i: C(i.tag, i[1] + x) if i.tag == "ChanParam" else i, e)
 
 
 def substs(sigma, e):
@@ -236,7 +235,7 @@ def digits(n):
 
 
 def keep(v):
-    return C("Keep", v, C("PostVar", v, C("None")), C("PreVar", v, C("None")))
+    return C("Keep", v, C("PostVar", v), C("PreVar", v))
 
 
 def empty_text(pre, post):
@@ -268,10 +267,10 @@ def ev_value(e):
     if e.tag in ("Chan", "Send"):
         return e[2]
     if e.tag == "Recv":
-        return C("ChanParam", e[2], C("None"))
+        return C("ChanParam", e[2])
     if e.tag == "Inst":
         v = ev_value(e[3])
-        k = C("ChanParam", e[2], C("None"))
+        k = C("ChanParam", e[2])
         return k if v is None else C("Tuple", k, v)
     return None
 
@@ -291,7 +290,7 @@ def match_value(e, w):
 
 def unify(a, b):
     ta, tb = a.tag, b.tag
-    cp = lambda x: C("ChanParam", x, C("None"))
+    cp = lambda x: C("ChanParam", x)
     if ta == "EvName" and tb == "EvName":
         return (a, [], [], []) if a[1] == b[1] else None
     if ta in ("Chan", "Send", "Recv") and tb in ("Chan", "Send", "Recv"):
@@ -497,7 +496,7 @@ def hide(H, m):
 def localize(d, k, e):
     def f(i):
         if i.tag in ("PreVar", "PostVar"):
-            return C("Member", C("Snd", C("Subscript", C(i.tag, d, C("None")), k)), i[1])
+            return C("Member", C("Snd", C("Subscript", C(i.tag, d), k)), i[1])
         return i
     return map_ident(f, e)
 
@@ -507,22 +506,22 @@ def localize_event(d, k, e):
 
 
 def put_inst(d, k, s, p):
-    return C("Put", d, C("PostVar", d, C("None")), C("PreVar", d, C("None")), k, s, localize(d, k, p))
+    return C("Put", d, C("PostVar", d), C("PreVar", d), k, s, localize(d, k, p))
 
 
 def remove_inst(d, k):
-    return C("Remove", d, C("PostVar", d, C("None")), C("PreVar", d, C("None")), k)
+    return C("Remove", d, C("PostVar", d), C("PreVar", d), k)
 
 
 def lift_event(d, k, e):
     if e.tag == "Tau":
-        return C("Tau", C("Some", C("Inst", d, k, localize_event(d, C("ChanParam", k, C("None")), e))))
-    return C("Inst", d, k, localize_event(d, C("ChanParam", k, C("None")), e))
+        return C("Tau", C("Some", C("Inst", d, k, localize_event(d, C("ChanParam", k), e))))
+    return C("Inst", d, k, localize_event(d, C("ChanParam", k), e))
 
 
 def constrain_guard(loc, kappa, f, g, e):
     if f.tag == "CRecv" and e.tag == "Recv":
-        return substs([(f[2], C("ChanParam", e[2], C("None")))] + kappa, g) if f[1] == e[1] else None
+        return substs([(f[2], C("ChanParam", e[2]))] + kappa, g) if f[1] == e[1] else None
     if f.tag == "CSend" and e.tag == "Send":
         return substs([(f[2], loc(e[2]))] + kappa, g) if f[1] == e[1] else None
     if f.tag == "CLit":
@@ -539,7 +538,7 @@ def constrain_guard(loc, kappa, f, g, e):
 
 def lift_one(j, p, cons, n, ev, g, pre, post, keeps):
     d, k = p.p_dict, p.p_id_param
-    key = C("ChanParam", k, C("None"))
+    key = C("ChanParam", k)
     loc = lambda v: localize(d, key, v)
     cs = [c for a, f, c0 in cons for c in [constrain_guard(loc, [(a, key)], f, c0, ev)] if c is not None]
     return GenEdge(localize_event(d, key, ev), k, d,
@@ -551,14 +550,14 @@ def lift_one(j, p, cons, n, ev, g, pre, post, keeps):
 def lift_local(j, p, cons, L):
     d = p.p_dict
     return ([lift_one(j, p, cons, s.ls_name, s.ls_event, s.ls_guard,
-                      lambda k: C("Absent", C("PreVar", d, C("None")), k),
+                      lambda k: C("Absent", C("PreVar", d), k),
                       lambda k, s=s: put_inst(d, k, s.ls_dst, s.ls_post), False) for s in L.l_starts]
             + [lift_one(j, p, cons, e.e_name, e.e_event, e.e_guard,
-                        lambda k, e=e: C("AtLocal", C("PreVar", d, C("None")), k, e.e_src),
+                        lambda k, e=e: C("AtLocal", C("PreVar", d), k, e.e_src),
                         lambda k, e=e: put_inst(d, k, e.e_dst, e.e_post),
                         e.e_src == e.e_dst and e.e_writes == []) for e in L.l_edges]
             + [lift_one(j, p, cons, e.le_name, e.le_event, e.le_guard,
-                        lambda k, e=e: C("AtLocal", C("PreVar", d, C("None")), k, e.le_src),
+                        lambda k, e=e: C("AtLocal", C("PreVar", d), k, e.le_src),
                         lambda k: remove_inst(d, k), False) for e in L.l_ends])
 
 
@@ -585,7 +584,7 @@ def unify_all(es):
 def combine(s, gs):
     c, args = s
     xs = ["_" + digits(i) for i in range(1, len(gs) + 1)]
-    keys = [(g.g_key + x, C("ChanParam", q, C("None"))) for g, (d, q), x in zip(gs, args, xs)]
+    keys = [(g.g_key + x, C("ChanParam", q)) for g, (d, q), x in zip(gs, args, xs)]
     es = [g.g_edge for g in gs]
     gps = [(rename_params(x, e.e_guard), rename_params(x, e.e_post)) for e, x in zip(es, xs)]
     r = unify_all([substs_event([kappa], rename_params_event(x, g.g_local)) for g, kappa, x in zip(gs, keys, xs)])

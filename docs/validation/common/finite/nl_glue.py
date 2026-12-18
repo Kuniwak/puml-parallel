@@ -28,7 +28,7 @@ def plain(e):
     """The rendering of e without brackets."""
     t = e.tag
     if t in ("ChanParam", "PreVar", "PostVar"):
-        return e[2][1] if e[2].tag == "Some" else "$" + e[1] + ("'" if t == "PostVar" else "")
+        return "$" + e[1] + ("'" if t == "PostVar" else "")
     if t == "Opaque":
         return "".join(p[1] if p.tag == "Text" else plain(p[1]) for p in e[1])
     if t == "Conj":
@@ -118,7 +118,7 @@ def closing(text, i):
 
 def opaque(text, pre, post, prm):
     """The opaque of text, whose identifiers $x (a pre-state variable or a channel parameter) and $x' (a post-state
-    variable) in pre, post or prm are Idents, each with the spelling it read as its notation."""
+    variable) in pre, post or prm are Idents."""
     parts, last = [], 0
 
     def text_part(s):
@@ -131,11 +131,11 @@ def opaque(text, pre, post, prm):
         text_part(text[last:m.start()])
         x, prime = m.group(1), m.group(2)
         if prime and x in post:
-            parts.append(C("Sub", C("PostVar", x, C("Some", m.group(0)))))
+            parts.append(C("Sub", C("PostVar", x)))
         elif not prime and x in prm:
-            parts.append(C("Sub", C("ChanParam", x, C("Some", m.group(0)))))
+            parts.append(C("Sub", C("ChanParam", x)))
         elif not prime and x in pre:
-            parts.append(C("Sub", C("PreVar", x, C("Some", m.group(0)))))
+            parts.append(C("Sub", C("PreVar", x)))
         else:
             text_part(m.group(0))
         last = m.end()

@@ -17,18 +17,18 @@ def text(s):
 
 def cp(x):
     """The channel parameter x that parse reads spelled $x."""
-    return C("ChanParam", x, C("Some", "$" + x))
+    return C("ChanParam", x)
 
 
 def pre(x):
     """The pre-state variable x that parse reads spelled $x."""
-    return C("PreVar", x, C("Some", "$" + x))
+    return C("PreVar", x)
 
 
 def access(d, k, x):
     """The localized variable x of the instance of the key k in the dictionary d, as Promotion writes it: Promotion
-    generates the identifiers of d and k, so they have no notation."""
-    return C("Member", C("Snd", C("Subscript", C("PreVar", d, C("None")), C("ChanParam", k, C("None")))), x)
+    generates the identifiers of d and k."""
+    return C("Member", C("Snd", C("Subscript", C("PreVar", d), C("ChanParam", k))), x)
 
 
 def operations_ists():
@@ -77,7 +77,7 @@ class ScopeTest(unittest.TestCase):
 
     def test_parse_gives_a_name_in_a_pre_and_in_a_post_position_the_kind_of_its_position(self):
         self.assertEqual(parse("$n' は $n より 1 大きい", pre=["n"], post=["n"]),
-                         C("Opaque", [C("Sub", C("PostVar", "n", C("Some", "$n'"))), C("Text", " は "), C("Sub", pre("n")),
+                         C("Opaque", [C("Sub", C("PostVar", "n")), C("Text", " は "), C("Sub", pre("n")),
                                       C("Text", " より 1 大きい")]))
 
     def test_counterexample_a_name_in_a_post_position_not_in_the_post_state_variables_stays_text(self):
@@ -93,15 +93,15 @@ class ScopeTest(unittest.TestCase):
                 self.assertEqual(parse(s, pre=["n"], post=["n"], prm=["n"]), text(s))
 
 
-class NotationTest(unittest.TestCase):
-    """parse gives an identifier its spelling $x or $x' as its notation; render writes an identifier without one, as a
-    tool renames or generates it, as $ and its name, with ' after a post-state variable."""
+class SpellingTest(unittest.TestCase):
+    """parse reads $x and $x' as identifiers of their kinds and their names; render writes every identifier, read or
+    renamed or generated, as $ and its name, with ' after a post-state variable."""
 
-    def test_parse_gives_an_identifier_its_spelling_with_the_dollar_as_its_notation(self):
+    def test_parse_reads_an_identifier_spelled_with_the_dollar_as_its_kind_and_its_name(self):
         self.assertEqual(parse("$n' は $x", pre=["n"], post=["n"], prm=["x"]),
-                         C("Opaque", [C("Sub", C("PostVar", "n", C("Some", "$n'"))), C("Text", " は "), C("Sub", cp("x"))]))
+                         C("Opaque", [C("Sub", C("PostVar", "n")), C("Text", " は "), C("Sub", cp("x"))]))
 
-    def test_render_writes_an_identifier_without_notation_as_the_dollar_and_its_name(self):
+    def test_render_writes_a_renamed_identifier_as_the_dollar_and_its_name(self):
         renamed = ir.rename("_1", parse("$n' は $n より $x 大きい", pre=["n"], post=["n"], prm=["x"]))
         self.assertEqual(render(renamed), "$n_1' は $n_1 より $x_1 大きい")
 

@@ -16,21 +16,21 @@ def text(s):
     return C("Opaque", [C("Text", s)])
 
 
-def read(tag, name, notation):
-    """The part of the identifier of the kind tag and the name that parse reads spelled notation."""
-    return C("Sub", C(tag, name, C("Some", notation)))
+def read(tag, name):
+    """The part of the identifier of the kind tag and the name that parse reads."""
+    return C("Sub", C(tag, name))
 
 
 def cp(x):
-    return read("ChanParam", x, x)
+    return read("ChanParam", x)
 
 
 def pre(x):
-    return read("PreVar", x, x)
+    return read("PreVar", x)
 
 
 def post(x):
-    return read("PostVar", x, x + "'")
+    return read("PostVar", x)
 
 
 def opaques(e):
@@ -131,28 +131,30 @@ class LocalStateTest(unittest.TestCase):
     def test_counterexample_parse_gives_no_at_node(self):
         self.assertEqual(self.GUARD, C("Opaque", [C("Text", "atlocal("), pre("receipts"), C("Text", ", 1, 'pending')")]))
 
-class NotationTest(unittest.TestCase):
-    """An identifier parse reads has the spelling it read as its notation, and render writes it; an identifier a tool
-    renamed or generated has none, and render spells it from its name and its kind (INNER_SYNTAX_TREE_ja.md)."""
+class SpellingTest(unittest.TestCase):
+    """An identifier is its kind and its name alone, whether parse read it or a tool renamed or generated it, and
+    render spells every identifier from its name and its kind (INNER_SYNTAX_TREE_ja.md, GLUE_ja.md#render)."""
 
     PARSED = parse("n' = n + x", pre=["n"], post=["n"], prm=["x"])
 
-    def test_parse_gives_each_identifier_the_spelling_it_read_as_its_notation(self):
+    def test_parse_gives_each_identifier_its_kind_and_its_name(self):
         self.assertEqual(self.PARSED, C("Opaque", [post("n"), C("Text", " = "), pre("n"), C("Text", " + "), cp("x")]))
+
+    def test_an_identifier_parse_reads_equals_the_one_a_tool_generates(self):
+        generated_post, generated_pre = ir.keep("n")[2:]
+        self.assertEqual(parse("n' = n", pre=["n"], post=["n"]),
+                         C("Opaque", [C("Sub", generated_post), C("Text", " = "), C("Sub", generated_pre)]))
 
     def test_render_spells_a_renamed_identifier_from_its_name_and_its_kind(self):
         self.assertEqual(render_isabelle(ir.rename("_1", self.PARSED)), "n_1' = n_1 + x_1")
 
-    def test_counterexample_a_rename_that_suffixes_the_notation_too_writes_the_suffix_after_the_prime(self):
-        suffixed = ir.map_ident(lambda i: C(i.tag, i[1] + "_1", C("Some", i[2][1] + "_1")), self.PARSED)
-        self.assertEqual(render_isabelle(suffixed), "n'_1 = n_1 + x_1")
-
     def test_render_writes_the_frame_keep_generates_as_the_post_variable_equal_to_the_pre_variable(self):
         self.assertEqual(render_isabelle(ir.keep("n_1")), "n_1' = n_1")
 
-    def test_counterexample_a_keep_that_gives_its_identifiers_their_names_as_notation_writes_a_tautology(self):
-        named = C("Keep", "n_1", C("PostVar", "n_1", C("Some", "n_1")), C("PreVar", "n_1", C("Some", "n_1")))
-        self.assertEqual(render_isabelle(named), "n_1 = n_1")
+    def test_counterexample_a_render_that_spells_an_identifier_by_its_name_alone_writes_a_tautology(self):
+        by_name = lambda e: e[1] if e.tag in ("PreVar", "PostVar") else render_isabelle(e)
+        p, q = ir.keep("n_1")[2:]
+        self.assertEqual(by_name(p) + " = " + by_name(q), "n_1 = n_1")
 
 
 class RoundTripTest(unittest.TestCase):
@@ -189,7 +191,7 @@ class BuiltinNameTest(unittest.TestCase):
         self.assertLessEqual(set(glue.BUILTINS) - {"fdict", "others_eq"}, set(first_column("BUILTIN_ja.md")))
 
     def test_the_python_glue_renders_the_application_of_a_builtin_function_by_its_name(self):
-        rendered = [render_python(C("AtLocal", C("PreVar", "rs", C("None")), C("ChanParam", "k", C("None")), "busy")), render_python(C("Conjoin", [text("True")])),
+        rendered = [render_python(C("AtLocal", C("PreVar", "rs"), C("ChanParam", "k"), "busy")), render_python(C("Conjoin", [text("True")])),
                     render_python(C("RenameVars", text("True"), [("n", "n_1")]))]
         names = set(first_column("BUILTIN_ja.md"))
         for r in rendered:

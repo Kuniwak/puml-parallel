@@ -11,9 +11,9 @@ section \<open>IST の書き換え\<close>
 fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" and map_ident_part :: "(ist \<Rightarrow> ist) \<Rightarrow> part \<Rightarrow> part" where
   "map_ident f (Opaque ps) = Opaque (map (map_ident_part f) ps)"
 | "map_ident f (Conj gs) = Conj (map (map_ident f) gs)"
-| "map_ident f (ChanParam n t) = f (ChanParam n t)"
-| "map_ident f (PreVar n t) = f (PreVar n t)"
-| "map_ident f (PostVar n t) = f (PostVar n t)"
+| "map_ident f (ChanParam n) = f (ChanParam n)"
+| "map_ident f (PreVar n) = f (PreVar n)"
+| "map_ident f (PostVar n) = f (PostVar n)"
 | "map_ident f (Member e m) = Member (map_ident f e) m"
 | "map_ident f (Subscript e i) = Subscript (map_ident f e) (map_ident f i)"
 | "map_ident f (Fst e) = Fst (map_ident f e)"
@@ -44,16 +44,16 @@ fun map_event :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<Rightarrow> st
    表記は parse が元の名前について読んだ綴りであり、付けた名前の綴りでないからである
    （例：事後の状態変数 n の表記 n' に接尾辞 _1 を付けた n'_1 は、事後の状態変数 n_1 の綴りでない）。 *)
 definition rename :: "string \<Rightarrow> ist \<Rightarrow> ist" where
-  "rename x = map_ident (\<lambda>i. case i of ChanParam n t \<Rightarrow> ChanParam (n @ x) None
-                                      | PreVar n t \<Rightarrow> PreVar (n @ x) None | PostVar n t \<Rightarrow> PostVar (n @ x) None)"
+  "rename x = map_ident (\<lambda>i. case i of ChanParam n \<Rightarrow> ChanParam (n @ x)
+                                      | PreVar n \<Rightarrow> PreVar (n @ x) | PostVar n \<Rightarrow> PostVar (n @ x))"
 
 (* チャネルパラメータの名前に接尾辞を付け、表記を除く。状態変数は変えない。sync は組み合わせる辺の識別子をこれで分ける。 *)
 definition rename_params :: "string \<Rightarrow> ist \<Rightarrow> ist" where
-  "rename_params x = map_ident (\<lambda>i. case i of ChanParam n t \<Rightarrow> ChanParam (n @ x) None | _ \<Rightarrow> i)"
+  "rename_params x = map_ident (\<lambda>i. case i of ChanParam n \<Rightarrow> ChanParam (n @ x) | _ \<Rightarrow> i)"
 
 (* チャネルパラメータを、σ がその名前に与える IST に同時に置き換える。 *)
 definition substs :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" where
-  "substs \<sigma> = map_ident (\<lambda>i. case i of ChanParam m u \<Rightarrow> (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i)"
+  "substs \<sigma> = map_ident (\<lambda>i. case i of ChanParam m \<Rightarrow> (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i)"
 
 (* 置き換え σ の後に置き換え τ を施す置き換え。 *)
 definition then_substs :: "(string \<times> ist) list \<Rightarrow> (string \<times> ist) list \<Rightarrow> (string \<times> ist) list" where
@@ -82,7 +82,7 @@ fun digits :: "nat \<Rightarrow> string" where
 
 (* 状態変数 v が事前の値を保つ事後条件。演算が生成する識別子は表記をもたない。 *)
 definition keep :: "var_name \<Rightarrow> ist" where
-  "keep v = Keep v (PostVar v None) (PreVar v None)"
+  "keep v = Keep v (PostVar v) (PreVar v)"
 
 (* 状態 ID の状態の状態変数の名前。 *)
 definition state_vars :: "(state_id \<times> state) list \<Rightarrow> state_id \<Rightarrow> var_name list" where
@@ -107,8 +107,8 @@ fun ev_name :: "event \<Rightarrow> chan_name option" where
 fun ev_value :: "event \<Rightarrow> ist option" where
   "ev_value (Chan c l) = Some l"
 | "ev_value (Send c v) = Some v"
-| "ev_value (Recv c x) = Some (ChanParam x None)"
-| "ev_value (Inst d k e) = Some (case ev_value e of Some v \<Rightarrow> Tuple (ChanParam k None) v | None \<Rightarrow> ChanParam k None)"
+| "ev_value (Recv c x) = Some (ChanParam x)"
+| "ev_value (Inst d k e) = Some (case ev_value e of Some v \<Rightarrow> Tuple (ChanParam k) v | None \<Rightarrow> ChanParam k)"
 | "ev_value _ = None"
 
 (* インスタンスのイベントを、他方が送る値 w に合わせる。受信する部分（キーと局所の受信）は w の対応する部分に置き換え、
@@ -135,9 +135,9 @@ fun unify :: "event \<Rightarrow> event \<Rightarrow> (event \<times> ist list \
 | "unify (Chan c l) (Recv d y) = (if c = d then Some (Chan c l, [], [], [(y, l)])  else None)"
 | "unify (Recv c x) (Send d v) = (if c = d then Some (Send d v, [], [(x, v)], []) else None)"
 | "unify (Send c v) (Recv d y) = (if c = d then Some (Send c v, [], [], [(y, v)]) else None)"
-| "unify (Recv c x) (Recv d y) = (if c = d then Some (Recv c x, [], [], [(y, ChanParam x None)]) else None)"
+| "unify (Recv c x) (Recv d y) = (if c = d then Some (Recv c x, [], [], [(y, ChanParam x)]) else None)"
 | "unify (Inst d k e) (Inst d' k' e') = (case unify e e' of
-     Some (u, gs, \<sigma>a, \<sigma>b) \<Rightarrow> let \<kappa> = [(k', ChanParam k None)]; ren = map (\<lambda>(n, t). (n, substs \<kappa> t)) in
+     Some (u, gs, \<sigma>a, \<sigma>b) \<Rightarrow> let \<kappa> = [(k', ChanParam k)]; ren = map (\<lambda>(n, t). (n, substs \<kappa> t)) in
        Some (Inst d k (substs_event \<kappa> u), map (substs \<kappa>) gs, ren \<sigma>a, \<kappa> @ ren \<sigma>b)
    | None \<Rightarrow> None)"
 | "unify (Inst d k e) (Recv c y) = (case (ev_name e, ev_value (Inst d k e)) of
@@ -299,8 +299,8 @@ section \<open>Promotion\<close>
 
 (* 局所の状態変数を、辞書 d のキー k のインスタンスの状態変数に置き換える。 *)
 definition localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist" where
-  "localize d k = map_ident (\<lambda>i. case i of PreVar n t \<Rightarrow> Member (Snd (Subscript (PreVar d None) k)) n
-                                         | PostVar n t \<Rightarrow> Member (Snd (Subscript (PostVar d None) k)) n | _ \<Rightarrow> i)"
+  "localize d k = map_ident (\<lambda>i. case i of PreVar n \<Rightarrow> Member (Snd (Subscript (PreVar d) k)) n
+                                         | PostVar n \<Rightarrow> Member (Snd (Subscript (PostVar d) k)) n | _ \<Rightarrow> i)"
 
 (* 局所の図のイベントの式を、辞書 d のキー k のインスタンスの式にする。 *)
 definition localize_event :: "var_name \<Rightarrow> ist \<Rightarrow> event \<Rightarrow> event" where
@@ -308,18 +308,18 @@ definition localize_event :: "var_name \<Rightarrow> ist \<Rightarrow> event \<R
 
 (* 辞書 d のキー k のインスタンスを、局所の状態 s と、局所の事後条件 p の事後状態にする事後条件。 *)
 definition put_inst :: "var_name \<Rightarrow> ist \<Rightarrow> state_id \<Rightarrow> ist \<Rightarrow> ist" where
-  "put_inst d k s p = Put d (PostVar d None) (PreVar d None) k s (localize d k p)"
+  "put_inst d k s p = Put d (PostVar d) (PreVar d) k s (localize d k p)"
 
 (* 辞書 d のキー k のインスタンスを消す事後条件。 *)
 definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
-  "remove_inst d k = Remove d (PostVar d None) (PreVar d None) k"
+  "remove_inst d k = Remove d (PostVar d) (PreVar d) k"
 
 (* 局所の図のイベントを、辞書 d のキーの識別子 k のインスタンスのイベントにする。
    局所の tau と局所で隠蔽したイベントは内部イベントのままであり、インスタンスのイベントを元のイベントにもつ。
    局所の図は ✓ をもたない（promote_core がエラーにする）。 *)
 fun lift_event :: "dict_name \<Rightarrow> string \<Rightarrow> event \<Rightarrow> event" where
-  "lift_event d k (Tau t) = Tau (Some (Inst d k (localize_event d (ChanParam k None) (Tau t))))"
-| "lift_event d k e = Inst d k (localize_event d (ChanParam k None) e)"
+  "lift_event d k (Tau t) = Tau (Some (Inst d k (localize_event d (ChanParam k) (Tau t))))"
+| "lift_event d k e = Inst d k (localize_event d (ChanParam k) e)"
 
 (* constrain の照合：局所の図のイベント e に constrain (f, g) が掛かるとき、持ち上げた辺に加えるガードを返す。
    ? と ! はチャネルと向きで照合し、識別子を受信した値または送る値に置き換える。
@@ -328,7 +328,7 @@ fun lift_event :: "dict_name \<Rightarrow> string \<Rightarrow> event \<Rightarr
    \<kappa> は、constrain を付けた promote の ID の引数名を持ち上げた辺のキーに置き換える。
    ? と ! の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
 fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<times> ist) list \<Rightarrow> constrain_form \<Rightarrow> ist \<Rightarrow> event \<Rightarrow> ist option" where
-  "constrain_guard loc \<kappa> (CRecv c q) g (Recv d x) = (if c = d then Some (substs ((q, ChanParam x None) # \<kappa>) g) else None)"
+  "constrain_guard loc \<kappa> (CRecv c q) g (Recv d x) = (if c = d then Some (substs ((q, ChanParam x) # \<kappa>) g) else None)"
 | "constrain_guard loc \<kappa> (CSend c q) g (Send d v) = (if c = d then Some (substs ((q, loc v) # \<kappa>) g) else None)"
 | "constrain_guard loc \<kappa> (CLit c l) g e = (case (ev_name e, ev_value e) of
      (Some d, Some w) \<Rightarrow> if c = d then Some (Implies (Equal (loc w) l) (substs \<kappa> g)) else None | _ \<Rightarrow> None)"
@@ -350,7 +350,7 @@ record gen_edge =
    constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
 definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> constrain_form \<times> ist) list \<Rightarrow> edge_name \<Rightarrow> event \<Rightarrow> ist \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
   "lift_one j p cons n ev g pre post keeps = (
-     let d = p_dict p; k = p_id_param p; key = ChanParam k None; loc = localize d key;
+     let d = p_dict p; k = p_id_param p; key = ChanParam k; loc = localize d key;
          cs = concat [(case constrain_guard loc [(a, key)] f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (a, f, c) \<leftarrow> cons] in
      \<lparr>g_local = localize_event d key ev, g_key = k, g_dict = d,
       g_edge = \<lparr>e_name = Lifted j n, e_src = p_parent p, e_dst = p_parent p, e_event = lift_event d k ev,
@@ -362,12 +362,12 @@ definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<t
 definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> constrain_form \<times> ist) list \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
   "lift_local j p cons L = (let d = p_dict p in
      [lift_one j p cons (ls_name s) (ls_event s) (ls_guard s)
-        (\<lambda>k. Absent (PreVar d None) k) (\<lambda>k. put_inst d k (ls_dst s) (ls_post s)) False. s \<leftarrow> l_starts L]
+        (\<lambda>k. Absent (PreVar d) k) (\<lambda>k. put_inst d k (ls_dst s) (ls_post s)) False. s \<leftarrow> l_starts L]
    @ [lift_one j p cons (e_name e) (e_event e) (e_guard e)
-        (\<lambda>k. AtLocal (PreVar d None) k (e_src e)) (\<lambda>k. put_inst d k (e_dst e) (e_post e))
+        (\<lambda>k. AtLocal (PreVar d) k (e_src e)) (\<lambda>k. put_inst d k (e_dst e) (e_post e))
         (e_src e = e_dst e \<and> e_writes e = Some []). e \<leftarrow> l_edges L]
    @ [lift_one j p cons (le_name e) (le_event e) (le_guard e)
-        (\<lambda>k. AtLocal (PreVar d None) k (le_src e)) (\<lambda>k. remove_inst d k) False. e \<leftarrow> l_ends L])"
+        (\<lambda>k. AtLocal (PreVar d) k (le_src e)) (\<lambda>k. remove_inst d k) False. e \<leftarrow> l_ends L])"
 
 (* 局所の図の辺のイベント。 *)
 definition local_events :: "local_model \<Rightarrow> event list" where
@@ -390,7 +390,7 @@ fun unify_all :: "event list \<Rightarrow> (event \<times> ist list \<times> (st
 definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name list \<times> edge) option" where
   "combine s gs = (case s of (c, args) \<Rightarrow>
      let xs = map (\<lambda>i. ''_'' @ digits i) [1..<Suc (length gs)];
-         keys = [(g_key g @ x, ChanParam q None). (g, (d, q), x) \<leftarrow> zip gs (zip args xs)];
+         keys = [(g_key g @ x, ChanParam q). (g, (d, q), x) \<leftarrow> zip gs (zip args xs)];
          es = map g_edge gs;
          gps = [(rename_params x (e_guard e), rename_params x (e_post e)). (e, x) \<leftarrow> zip es xs] in
      (case unify_all [substs_event [\<kappa>] (rename_params_event x (g_local g)). (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] of

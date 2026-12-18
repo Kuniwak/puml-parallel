@@ -134,7 +134,7 @@ def render_isabelle(e):
     if t in ("Conj", "Conjoin"):
         return " \\<and> ".join(c(g, i == len(e[1]) - 1) for i, g in enumerate(e[1])) if e[1] else "True"
     if t in ("ChanParam", "PreVar", "PostVar"):
-        return e[2][1] if e[2].tag == "Some" else e[1] + ("'" if t == "PostVar" else "")
+        return e[1] + ("'" if t == "PostVar" else "")
     if t == "Member":
         return e[2] + " " + a(e[1])
     if t == "Subscript":
@@ -163,7 +163,7 @@ def render_isabelle(e):
 
 def render_python(e, predicate=False):
     """The python rendering, or the predicate rendering when predicate is true. It writes an identifier by its name,
-    the name evaluate binds, whatever the notation the isabelle glue's parse read."""
+    the name evaluate binds."""
     def r(x):
         return render_python(x, predicate)
 
@@ -248,11 +248,11 @@ def _opaque(text, pre, post, prm):
         text_part(text[last:m.start()])
         name, prime = m.group(1), m.group(2)
         if name is not None and prime and name in post:
-            parts.append(C("Sub", C("PostVar", name, C("Some", m.group(0)))))
+            parts.append(C("Sub", C("PostVar", name)))
         elif name is not None and not prime and name in prm:
-            parts.append(C("Sub", C("ChanParam", name, C("Some", m.group(0)))))
+            parts.append(C("Sub", C("ChanParam", name)))
         elif name is not None and not prime and name in pre:
-            parts.append(C("Sub", C("PreVar", name, C("Some", m.group(0)))))
+            parts.append(C("Sub", C("PreVar", name)))
         else:
             text_part(m.group(0))
         last = m.end()
