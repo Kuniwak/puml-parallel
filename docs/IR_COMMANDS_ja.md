@@ -148,6 +148,8 @@ csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`AN
 局所の図のモデルの各値は、展開して書いた本体の中に同じく書く。
 辺のヒントは、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
 表現ごとの値（`Repr`）は、表現ごとに内部表現の文字列のまま書く。
+ただし、ラベルの末尾の空の文字列のガードと事後条件は、区切りの `;` とともに書かない（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl` などはそれらを省略できる）。
+`post` がどの表現でも空の文字列である開始の辺は、ラベルを書かない。
 csdfir は、状態・チャネル・辺・promote・sync の宣言を、内部表現の JSON に現れる順に書く。
 csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前) の `src`・`labels`・`dst`）が同じ辺を、最初の1本だけ書く。
 書いた形が同じ辺は同じ遷移をもつので、1本だけ書いても図の意味は変わらない。

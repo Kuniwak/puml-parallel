@@ -191,6 +191,26 @@ class RoundTripTest(unittest.TestCase):
             with self.subTest(states=list(m["states"]), langs=m["langs"]):
                 self.assertEqual(without_names(read(write(m))), without_names(m))
 
+    def test_a_start_edge_whose_posts_are_all_empty_is_written_without_a_label_and_read_back(self):
+        for m in writable() + [twofold(m, "python") for m in writable()]:
+            m = copy.deepcopy(m)
+            m["start_edge"]["post"] = [""] * len(m["langs"])
+            with self.subTest(states=list(m["states"]), langs=m["langs"]):
+                text = write(m)
+                self.assertIn("[*] --> " + m["start_edge"]["dst"] + "\n", text)
+                self.assertEqual(without_names(read(text)), without_names(m))
+                self.assertEqual(read(text)["start_edge"]["name"]["labels"], [])
+
+    def test_an_empty_guard_and_post_that_nothing_follows_are_omitted_and_read_back_empty(self):
+        for guard, post, written in [("", "", "{e} : {v}\n"), ("g", "", "{e} : {v} ; g\n"), ("", "p", "{e} : {v} ;  ; p\n")]:
+            m = copy.deepcopy(writable()[0])
+            e = next(e for e in m["edges"] if e["event"]["type"] == "EVENT")
+            e["guard"], e["post"] = [guard], [post]
+            with self.subTest(guard=guard, post=post):
+                text = write(m)
+                self.assertIn(written.format(e=e["src"] + " --> " + e["dst"], v=e["event"]["name"]), text)
+                self.assertEqual(without_names(read(text)), without_names(m))
+
     def with_regions(self, text):
         """text with two ignore regions after its CSDF-LANG line: one with lines the grammar refuses, one with an
         edge that the diagram does not have."""

@@ -216,8 +216,12 @@ def event_text(ev, i):
 
 
 def label(e, i):
-    """The label of the representation i of an edge that has an event: its event, its guard and its post, if any."""
-    return " ; ".join([event_text(e["event"], i), e["guard"][i]] + ([e["post"][i]] if "post" in e else []))
+    """The label of the representation i of an edge that has an event: its event, its guard and its post, if any,
+    without the empty guard and post that no nonempty one follows (SYNTAX_ja.md's edgeDecl lets them be omitted)."""
+    parts = [event_text(e["event"], i), e["guard"][i]] + ([e["post"][i]] if "post" in e else [])
+    while len(parts) > 1 and parts[-1] == "":
+        parts.pop()
+    return " ; ".join(parts)
 
 
 def written_once(es, form):
@@ -305,7 +309,10 @@ class Writer:
             out.append(pad + "end note")
         if "start_edge" in b:
             s = b["start_edge"]
-            out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + s["post"][k]))
+            if any(s["post"]):
+                out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + s["post"][k]))
+            else:
+                out.append(pad + "[*] --> " + s["dst"])
         for s in written_once(b.get("start_edges", []), self.form):
             out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + label(s, k)))
         for e in written_once(b["edges"], self.form):
@@ -380,7 +387,10 @@ def read(text):
         raise ReadError("a diagram that declares no CSDF-LANG: it declares its representations on the line after @startuml")
     langs = lines[1].split()[2:]
     r = Reader(unignored([x.strip() for x in lines[2:-1]]), langs, prefix_pattern(langs))
-    return {"version": VERSION, "langs": langs, **r.body([]), "raw": text}
+    b = r.body([])
+    if not b["start_edge"]["post"]:
+        b["start_edge"]["post"] = [""] * len(langs)  # the post a start edge without a label omits
+    return {"version": VERSION, "langs": langs, **b, "raw": text}
 
 
 def typed(b):
@@ -529,7 +539,7 @@ def add_edge(b, scope, src, dst, labels, hints):
         b["end_edges"].append({"type": "END_EDGE", "id": "t%d" % len(b["end_edges"]), "name": name, "src": src,
                                "event": {"type": "TICK"}})
         return
-    fields = [label.split(" ; ") for label in labels]
+    fields = [(label.split(" ; ") + ["", ""])[:3] for label in labels]  # the omitted guard and post are empty
     event, guard = event_of([f[0] for f in fields]), [f[1] for f in fields]
     if src == "[*]":
         b["start_edges"].append({"type": "LOCAL_START_EDGE", "id": "ls%d" % len(b["start_edges"]), "name": name,
