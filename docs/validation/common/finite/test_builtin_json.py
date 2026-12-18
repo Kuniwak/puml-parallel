@@ -51,6 +51,16 @@ class BuiltinJsonTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             to_json([{"n": 1}], "post")
 
+    def test_deserializing_an_array_with_two_pairs_of_one_key_is_an_error(self):
+        for t, j in ((STOCK, [["a", 1], ["a", 2]]), (GRID, [[[0, 9], "z"], [[0, 9], "z"]])):
+            with self.subTest(json=j), self.assertRaises(ValueError):
+                from_json(j, t)
+
+    def test_counterexample_a_deserialize_that_takes_two_pairs_of_one_key_loses_one_and_writes_back_another_json(self):
+        j = [["a", 1], ["a", 2]]
+        with mock.patch.object(builtin_json, "repeated", lambda pairs: False):
+            self.assertNotEqual(to_json(from_json(j, STOCK), STOCK), j)
+
     def test_counterexample_a_dict_in_the_order_its_keys_were_put_in_gives_equal_dicts_unequal_json(self):
         with mock.patch.object(builtin_json, "ordered", lambda pairs: pairs):
             self.assertNotEqual(text({"a": 1, "b": 2}, STOCK), text({"b": 2, "a": 1}, STOCK))

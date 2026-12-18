@@ -27,6 +27,12 @@ def ordered(pairs):
     return sorted(pairs, key=lambda p: utf16(canonical(p[0])))
 
 
+def repeated(pairs):
+    """Whether two of the pairs of the JSON of a dict have keys of one canonical JSON."""
+    keys = [canonical(p[0]) for p in pairs]
+    return len(set(keys)) != len(keys)
+
+
 def to_json(v, t):
     """The JSON value of the value v of the type t; ValueError for a post, which has no JSON."""
     if t == "post":
@@ -39,9 +45,11 @@ def to_json(v, t):
 
 
 def from_json(j, t):
-    """The value of the type t whose JSON value is j."""
+    """The value of the type t whose JSON value is j; ValueError when j is the JSON of no value of t."""
     if isinstance(t, tuple) and t[0] == "tuple":
         return (from_json(j[0], t[1]), from_json(j[1], t[2]))
     if isinstance(t, tuple) and t[0] == "dict":
+        if repeated(j):
+            raise ValueError("no JSON of a dict: two pairs of one key")
         return {from_json(k, t[1]): from_json(x, t[2]) for k, x in j}
     return j
