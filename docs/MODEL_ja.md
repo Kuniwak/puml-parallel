@@ -225,7 +225,7 @@ lemma bind_binds: "b \<in> set (bind send keys inp ks e) \<Longrightarrow> binds
 end
 ```
 
-モデルは、構成要素のほかに、emit が埋め込む内部表現の `version`・内部表現の同一性・表現の番号をもつ（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
+モデルは、構成要素のほかに、emit が埋め込む内部表現の `version`・内部表現の指紋・表現の番号をもつ（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
 
 モデルは部品を与えるだけであり、部品の組み立てはドライバーが行う。
 束縛は、有限モードでは理論の `bind`、無限モードでは `binds` が定める。
