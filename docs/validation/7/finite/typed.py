@@ -68,5 +68,7 @@ def state_of(t, defs, j):
 
 
 def unbound(t, s):
-    """The state variables of the state's state ID that the state has no value for (MODEL_ja.md#意味論)."""
-    return sorted(set(t.var_types[t.model.state_id(s)]) - set(t.vars_of(s)))
+    """The state variables of the state's state ID that the state has no value for (MODEL_ja.md#意味論), in the order
+    the state declares them."""
+    has = t.vars_of(s)
+    return [v for v in t.var_types[t.model.state_id(s)] if v not in has]

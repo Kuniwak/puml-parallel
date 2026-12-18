@@ -64,7 +64,7 @@ def animation(t, defs, session):
 def bmc(t, defs, monitor, check_unbound=False):
     """(exit status, lines written). Breadth first from the initial states; the monitor monitor_<monitor> says
     whether a state is bad. A counterexample is written as a trace (GUARD_JUDGE_JSON_ja.md's Trace), an unbound
-    post-state as the edge names from an initial state to it and its unbound state variables."""
+    post-state as {"edges": the edge names from an initial state to it, "unbound": its unbound state variables}."""
     m = t.model
     bad = defs("monitor_" + monitor)
     defs.has("monitor_reads_" + monitor)  # the reductions may use these; this search is a full one
@@ -80,7 +80,7 @@ def bmc(t, defs, monitor, check_unbound=False):
             for e, b, s2 in step(m, s):
                 path = names + (m.label(e)[0],)
                 if check_unbound and unbound(t, s2):
-                    return 2, [json.dumps(list(path)), json.dumps(unbound(t, s2))]
+                    return 2, [json.dumps({"edges": list(path), "unbound": unbound(t, s2)})]
                 if s2 not in seen:
                     seen.add(s2)
                     nxt.append((s2, events if internal(b) else events + (b,), path))
@@ -277,8 +277,8 @@ class Unbound(Exception):
 
 def test_driver(t, defs, adapter, steps, alphabet, check_unbound=True):
     """Drives the adapter by steps (the test generation driver's lines) instead of a seed. Returns (exit status,
-    records): a record is ("safety", π^<e>), ("liveness", π, R) or, on an unbound post-state, ("unbound", π, edge
-    name, state variables) with exit status 2."""
+    records): a record is ("safety", π^<e>), ("liveness", π, R) or, on an unbound post-state, the JSON line
+    {"trace": π, "edges": [the edge name], "unbound": the state variables} with exit status 2."""
     m, records, pi = t.model, [], []
 
     def moves(ss, b):
@@ -324,7 +324,7 @@ def test_driver(t, defs, adapter, steps, alphabet, check_unbound=True):
                 spec = closure(moves(spec, b))
                 pi.append(b)
     except Unbound as u:
-        return 2, records + [("unbound", trace_json(pi), u.edge, u.names)]
+        return 2, records + [json.dumps({"trace": trace_json(pi), "edges": [u.edge], "unbound": u.names})]
     return 0, records
 
 

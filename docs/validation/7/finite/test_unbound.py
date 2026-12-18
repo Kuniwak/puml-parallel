@@ -1,6 +1,6 @@
 """Unbound post-states (MODEL_ja.md#意味論, DRIVER_ja.md, E33): the BMC driver given its option and the test driver
-stop at a transition to one, write the edge names to it (the test driver: π and the edge name) and the state variables
-without a value, and exit with status 2.
+stop at a transition to one, write (the test driver: record) one JSON line {"edges": [...], "unbound": [...]} of the
+edge names to it and the state variables without a value (the test driver: with π as "trace"), and exit with status 2.
 
 Counterexample: a driver that does not check treats the unbound post-state as any other and ends with another
 status and output on the same model."""
@@ -9,7 +9,9 @@ import unittest
 
 import load  # noqa: F401  (the import path)
 import drivers
-from typed import Defs
+from types import SimpleNamespace
+
+from typed import Defs, Typed, unbound
 from typed_examples import COIN_BOX, UNBOUND_COIN_BOX, DEFS, ALPHABET
 
 COIN = "Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x"
@@ -18,10 +20,18 @@ C2 = {"channel": "coin", "value": 2}
 STEPS = [json.dumps(C2), json.dumps({"event": "vend"})]
 
 
+class UnboundTest(unittest.TestCase):
+    def test_the_unbound_variables_are_in_the_order_the_state_declares_them(self):
+        t = Typed(model=None, channel_types={}, var_types={"S": {"z": "Count", "a": "Count", "m": "Count"}},
+                  vars_of=lambda s: {"a": 0}, make_state=None)
+        t.model = SimpleNamespace(state_id=lambda s: "S")
+        self.assertEqual(unbound(t, ("S",)), ["z", "m"])
+
+
 class BmcTest(unittest.TestCase):
     def test_given_the_option_the_bmc_writes_the_edge_names_and_the_unbound_variables_and_exits_with_2(self):
         self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(DEFS), "never", check_unbound=True),
-                         (2, [json.dumps([COIN, VEND]), json.dumps(["n"])]))
+                         (2, [json.dumps({"edges": [COIN, VEND], "unbound": ["n"]})]))
 
     def test_given_the_option_the_bmc_finds_nothing_on_a_model_without_an_unbound_post_state(self):
         self.assertEqual(drivers.bmc(COIN_BOX, Defs(DEFS), "never", check_unbound=True), (0, []))
@@ -36,7 +46,7 @@ class TestDriverTest(unittest.TestCase):
                                    ALPHABET, check_unbound)
 
     def test_the_test_driver_records_pi_the_edge_name_and_the_unbound_variables_and_exits_with_2(self):
-        self.assertEqual(self.run_driver(), (2, [("unbound", [C2], VEND, ["n"])]))
+        self.assertEqual(self.run_driver(), (2, [json.dumps({"trace": [C2], "edges": [VEND], "unbound": ["n"]})]))
 
     def test_the_test_driver_records_nothing_on_a_spec_without_an_unbound_post_state(self):
         self.assertEqual(drivers.test_driver(COIN_BOX, Defs(DEFS), drivers.ModelAdapter(COIN_BOX, ALPHABET), STEPS,
