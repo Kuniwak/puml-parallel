@@ -175,9 +175,10 @@ class RoundTripTest(unittest.TestCase):
 
 
 def first_column(doc):
-    """The names in backquotes that begin the rows of the tables of the document doc of the docs."""
+    """The names in backquotes, without the arguments after them, that begin the rows of the tables of the document doc
+    of the docs."""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", doc), encoding="utf-8") as f:
-        return re.findall(r"^\|\s*`(\w+)`\s*\|", f.read(), re.M)
+        return re.findall(r"^\|\s*`(\w+)[^`]*`\s*\|", f.read(), re.M)
 
 
 class BuiltinNameTest(unittest.TestCase):
