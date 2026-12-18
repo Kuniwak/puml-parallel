@@ -5,6 +5,6 @@ import hashlib
 from builtin_json import canonical
 
 
-def identity(m):
+def fingerprint(m):
     """The identity of the IR JSON m."""
     return hashlib.sha256(canonical(m).encode("utf-8")).hexdigest()
