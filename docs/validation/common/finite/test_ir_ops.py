@@ -131,6 +131,19 @@ def hint_violations(m, universe):
     return sorted(bad)
 
 
+class PairIdTest(unittest.TestCase):
+    """The state ID of a product state, which the user sees in the diagram written and in the traces, tells apart
+    every pair of state IDs: esc keeps __ for the separator alone."""
+    PAIRS = [("a_", "b"), ("a", "_b"), ("a__b", "c"), ("a", "b__c")]
+
+    def test_distinct_pairs_of_state_ids_give_distinct_ids(self):
+        self.assertEqual(len({ir.pair_id(a, b) for a, b in self.PAIRS}), len(self.PAIRS))
+
+    def test_counterexample_ids_joined_without_esc_collide(self):
+        with mock.patch.object(ir, "esc", lambda s: s):
+            self.assertLess(len({ir.pair_id(a, b) for a, b in self.PAIRS}), len(self.PAIRS))
+
+
 class HintsTest(unittest.TestCase):
     """The hints parallel composition derives hold of the composition (model_hints of MODEL_ja.md) when the operands'
     hints hold of the operands, one operand declaring writes and the other leaving them out."""

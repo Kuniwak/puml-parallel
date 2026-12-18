@@ -4,6 +4,10 @@ The isabelle examples are the inputs of ../../hide, ../../parallel, ../../promot
 ../../promotion-nested. `python3 ir_examples.py` writes their input.json and output.json (the output is the
 operation of ir.py on the input) and ../infinite/IR_Ops_Generated.thy, in which the Isabelle build checks that the
 Isabelle function of each operation gives the same output. test_ir_ops.py checks that the files are current.
+The output is what ir.py returns, no evidence that ir.py is right: rewriting the files makes these checks pass however
+wrong the operations are. What can fail on a wrong operation is the Isabelle check of the same output, the checks of
+test_ir_ops.py against the models (compose.py, examples.py), and the expected values and counterexamples of
+test_ir_ops.py, test_invariants.py and ../infinite/IR_Ops_Examples.thy.
 
 The python examples have two representations: python (finite mode) and predicate (infinite mode, see glue.py).
 test_ir_ops.py runs them as finite-mode models against compose.py and examples.py, and checks D4 on them.
