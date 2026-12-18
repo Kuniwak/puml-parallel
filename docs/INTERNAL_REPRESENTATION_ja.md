@@ -1059,5 +1059,5 @@ end note
 
 `constrain lang: e?q ; c`・`constrain lang: e!q ; c`・`constrain lang: e.v ; c`・`constrain lang: e ; c`・`constrain lang: tau ; c` は、それぞれ内部表現の `p_constrains` の要素 `(CRecv e q, c)`・`(CSend e q, c)`・`(CLit e v, c)`・`(CEvent e, c)`・`(CTau, c)` になる。
 constrain は、注記を付けた `<<promote>>` の複合状態の辞書に掛かる（`dict_constrains`）。
-すなわち、constrain は、その辞書の局所の図から生成したすべての辺に、辞書を動かすどの状態でも掛かる。
-注記を付ける複合状態は辞書を指すためのものであり、辞書を動かす状態を絞り込まない。
+すなわち、constrain は、その辞書の局所の図から生成したすべての辺に、大局の図のどの状態でも掛かる。
+注記を付ける複合状態は辞書を指すためのものであり、constrain が掛かる大局の図の状態を絞り込まない。
