@@ -158,6 +158,16 @@ def bodies(b):
     return [b] + [x for p in b["promotes"].values() if p["model"] is not None for x in bodies(p["model"])]
 
 
+def undeclared(b):
+    """Why an edge of the diagram b leaves or enters a state the diagram does not declare, or None (condition 10 of the
+    semantic analysis of SYNTAX_ja.md)."""
+    ends = [x for e in b["edges"] + b["end_edges"] + start_edges(b) for x in (e.get("src"), e.get("dst")) if x]
+    missing = [x for x in ends if x not in b["states"]]
+    if missing:
+        return "an edge of a state the diagram does not declare: " + missing[0]
+    return None
+
+
 def start_edges(b):
     """The start edges of the diagram b: the one of a model, those of a local diagram."""
     return [b["start_edge"]] if "start_edge" in b else b["start_edges"]
@@ -363,6 +373,8 @@ def event_of(texts):
         return {"type": "TAU", "original": event_of([t[len("tau("):-1] for t in texts])}
     if m is None:
         return {"type": "EVENT", "name": texts[0]}
+    if m.group(1) == "tau":
+        raise ReadError("a channel named tau: tau is the internal event (condition 1 of the syntax of SYNTAX_ja.md)")
     values = [re.fullmatch(r"\w+[.?!](.*)", t).group(1) for t in texts]
     key = {".": ("CHAN", "literal"), "?": ("RECV", "free_ident"), "!": ("SEND", "expr")}[m.group(2)]
     return {"type": key[0], "name": m.group(1), key[1]: values}
@@ -471,6 +483,9 @@ class Reader:
             elif line.startswith("constrain "):
                 g = fullmatch(r"constrain " + tag + r"(.*?) ; (.*)", line)
                 event, guard = g.group(2), g.group(3)
+                if target not in b["promotes"]:
+                    raise ReadError("a constrain on %s, no <<promote>> state of the diagram (condition 11 of the semantic "
+                                    "analysis of SYNTAX_ja.md)" % target)
                 cs = b["promotes"][target]["constrains"]
                 if not cs or self.full(cs[-1]["guard"]):
                     cs.append(constrain_of(event))
@@ -512,6 +527,9 @@ class Reader:
         if None in start_edges(b) or not start_edges(b):
             raise ReadError("a diagram without a start edge: the body of a diagram has one or more")
         why = undefined(b, len(self.langs), labels)
+        if why is not None:
+            raise ReadError(why)
+        why = undeclared(b)
         if why is not None:
             raise ReadError(why)
         return typed(b)

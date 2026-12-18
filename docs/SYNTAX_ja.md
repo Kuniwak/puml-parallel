@@ -29,11 +29,12 @@ constrainNote = "note" SP ("left" / "right" / "top" / "bottom") SP "of" SP state
 constrainDecl = "constrain" SP lang ":" eventPattern ";" guard
 
 representationsLine = "'" SP "CSDF-LANG" 1*(SP name) LF
-annotationLine = "'" SP "CSDF-" name *unicode_char LF ; name は LANG・IGNORE-BEGIN・IGNORE-END 以外であり、名前と引数は ANNOTATION_ja.md で定める
+annotationLine = "'" SP "CSDF-" annotationName [SP *unicode_char] LF ; 引数は ANNOTATION_ja.md で定める
+annotationName = "HINT-READS" / "HINT-WRITES" / "LINT-DISABLE"
 ignoreRegion  = ignoreBegin *ignoreLine ignoreEnd
 ignoreBegin   = "'" SP "CSDF-IGNORE-BEGIN" LF
 ignoreEnd     = "'" SP "CSDF-IGNORE-END" LF
-ignoreLine    = *unicode_char LF ; ignoreEnd に当たらない行
+ignoreLine    = *unicode_char LF
 
 startEdgeDecl = "[*]" SP "-->" SP stateID [":" lang ":" post] LF
 edgeDecl      = stateID SP "-->" SP stateID ":" lang ":" eventPattern [";" guard [";" post]] LF
@@ -43,8 +44,8 @@ localStartEdgeDecl = "[*]" SP "-->" SP stateID ":" lang ":" eventPattern [";" gu
 localEndEdgeDecl   = stateID SP "-->" SP "[*]" ":" lang ":" eventPattern [";" guard] LF
 
 eventPattern  = "tau" / "tau(" visiblePattern ")" / visiblePattern ; tau は内部イベント。tau( ) の中は元のイベントパターン
-visiblePattern = name / channel ("." / "?" / "!") opaque ; name と channel に tau は使えない。"?" opaque は受信フィールド、"!" opaque は送信フィールド
-opaque        = 1*unicode_char_except_semicolon_and_separator ; 値は省略できない
+visiblePattern = name / channel ("." / "?" / "!") opaque ; "?" opaque は受信フィールド、"!" opaque は送信フィールド
+opaque        = 1*unicode_char_except_semicolon ; 値は省略できない
 guard         = *textElement
 post          = *textElement
 textElement   = unicode_char_except_semicolon
@@ -52,7 +53,7 @@ textElement   = unicode_char_except_semicolon
 type          = builtinType / typeName
 builtinType   = ("tuple" / "dict") SP typeOperand SP typeOperand ; 組み込み型（BUILTIN_ja.md）
 typeOperand   = "(" type ")" / 1*unicode_char_except_semicolon_space_and_parens
-typeName      = 1*unicode_char_except_semicolon ; builtinType に当たらない文字列。言語の型の名前
+typeName      = 1*unicode_char_except_semicolon ; 言語の型の名前
 
 stateID = name
 var     = name
@@ -63,6 +64,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 図は、`CSDF-LANG` の行（`representationsLine`）に1つ以上の表現の言語名を並べて、表現をその順に宣言する（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
 表現の名前とは、その表現の言語名である。
 図は、1つの辺を表現ごとに1本ずつ、ラベルの先頭に表現の名前と `:`（文法規則の `lang ":"`）を付けて書く。
+辺または宣言の、1つの表現について書いた1本を、その辺または宣言の表現という。
 同じ辺の表現は、宣言した表現の順に連続して書く。
 開始の辺、状態変数の宣言、promote の引数の宣言、`channel`・`sync`・`constrain` の宣言も同様である。
 表現の数によらず表現の名前を書くので、ラベルのどこまでが表現の名前かは、`CSDF-LANG` の行によらず文法規則だけで決まる。
@@ -84,22 +86,29 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 `<<promote>>` の複合状態の本体は、局所の図のファイルを取り込む `!include` の行か、局所の図の宣言を展開して直接書いた `diagramBody` である。
 展開して書いた局所の図（`diagramBody`）は `CSDF-LANG` の行をもたない。
 展開して書いた局所の図の辺と各宣言は、囲む図の `CSDF-LANG` が宣言した表現ごとに、囲む図の辺と各宣言と同じく表現の名前を付けて書く（意味解析の条件2）。
-アノテーションの行（`annotationLine`）の名前は `LANG`・`IGNORE-BEGIN`・`IGNORE-END` 以外の名前であり、名前と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
-すなわち、`CSDF-LANG` は、`diagramBody` の前の `representationsLine` にだけ書く。
+アノテーションの行（`annotationLine`）の名前の意味と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
+`CSDF-LANG` は、`diagramBody` の前の `representationsLine` にだけ書く。
 これにより、構文解析器は、`diagramBody` を読む前に図の表現を知り、ラベルの表現の名前が宣言の順に並ぶかを検査できる。
-無視する領域（`ignoreRegion`）は、最初に現れる `CSDF-IGNORE-END` の行で閉じる。
 構文解析器は、無視する領域の行を読まない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-ignore-begin-と-csdf-ignore-end)）。
 
 
 ## 構文の条件
 
-構文解析は、文法規則の `diagram` から導出できる図が次の条件を満たすかを検査する。
+構文解析は、図を、次の条件を満たす文法規則の `diagram` からの導出で読む。
 
-1. 1つの辺または宣言の、表現ごとに書いた行は連続し、遷移元と遷移先が同じであり、表現の名前が `CSDF-LANG` の宣言の順に並ぶ。
-2. 同じ状態変数の宣言の表現ごとに書いた行どうしで、状態変数の名前が等しい。
+1. `visiblePattern` の `name` と `channel` は `tau` でない。
+2. `typeName` は、`builtinType` から導出できる文字列でない。
+3. `ignoreLine` は、`ignoreEnd` から導出できる行でない。
+4. `'` の行コメントは、`' CSDF-` で始まらない。
+5. 1つの辺または宣言の表現は連続し、遷移元と遷移先が同じであり、表現の名前が `CSDF-LANG` の宣言の順に並ぶ。
+6. 同じ状態変数の宣言の表現どうしで、状態変数の名前が等しい。
 
-構文エラーとは、図が文法規則の `diagram` から導出できないか、構文の条件1・2のどちらかを満たさないことである。
-条件2は、表現ごとに異なるのが型だけだからである。
+構文エラーとは、図が条件1〜6を満たす導出をもたないことである。
+条件1は、`tau` を内部イベントの名前として予約し、イベントパターン `tau` を `eventPattern` の1つ目の選択肢だけから導出するためである（例：`tau.1` と `tau?x` は構文エラーである）。
+条件2は、`builtinType` から導出できる型を組み込み型として読むためである。
+条件3は、無視する領域を最初に現れる `CSDF-IGNORE-END` の行で閉じるためである。
+条件4により、`' CSDF-` で始まる行は、`representationsLine`・`annotationLine`・`ignoreBegin`・`ignoreEnd` のどれかであり、名前を書き誤った行と本体の中の `' CSDF-LANG` の行は構文エラーである。
+条件6は、表現ごとに異なるのが型だけだからである。
 
 
 ## 意味解析
@@ -107,7 +116,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 意味解析は、構文エラーでない図が次の条件を満たすかを検査する。
 
 1. 局所の図でない図では、終端の辺が出る状態からほかの辺は出ない。
-2. 各辺・開始の辺・状態変数の宣言・promote の引数の宣言・`channel`・`sync`・`constrain` の宣言が、図の `CSDF-LANG`（展開して書いた局所の図では、囲む図の `CSDF-LANG`）で宣言したすべての表現の定義をもつ。
+2. 各辺・開始の辺・状態変数の宣言・promote の引数の宣言・`channel`・`sync`・`constrain` の宣言は、図の `CSDF-LANG`（展開して書いた局所の図では、囲む図の `CSDF-LANG`）が宣言したどの表現についても、その表現をもつ。
 3. 局所の図の開始の辺と終端の辺はイベントパターンをもち、局所の図でない図の開始の辺と終端の辺はイベントパターンをもたない。
 4. 局所の図でない図は、開始の辺をちょうど1本もつ。
 5. `<<promote>>` の複合状態（`promoteDecl`）は、状態の宣言（`stateDecl`）の中にある。
@@ -115,6 +124,9 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 7. 同じ宣言の型（`type`）の表現どうしで、`typeName` を除いた形が等しい。
 8. 同じスコープの2本の辺の書かれた形は、字句として異なる。
 9. 図と、それが `!include` で取り込むか展開して書いた局所の図の状態 ID は、互いに異なる。
+10. 辺の遷移元と遷移先、および状態変数の宣言の状態 ID は、辺または宣言を書いた図（局所の図の中ではその局所の図）が宣言した状態の ID である。
+11. promote の引数の宣言の状態 ID と `constrain` の注記（`constrainNote`）の状態 ID は、同じ図の `<<promote>>` の複合状態の ID である。
+12. `<<promote>>` の複合状態は、promote の引数の宣言をちょうど1つもつ。
 
 局所の図とは `<<promote>>` の複合状態の本体の図であり、本体を `!include` で書いたか展開して直接書いたかによらない。
 条件1により、✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
@@ -125,6 +137,8 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 条件6が状態の中に状態を宣言した図を拒むのは、CSDF の状態が UML の状態機械の階層の意味（複合状態から出る辺が中のすべての状態から出る、など）をもたず、その意味を期待して書いた図を別の意味で受け付けないためである。
 
 条件9は、局所の図が大局の図と1つの名前空間に状態を置くからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion-の記法)）。
+条件10〜12は、内部表現の辺と状態と promote が同じモデルの中で互いを指し、promote が ID の引数名・ID の型・インスタンスの型を1つずつもつからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#不変条件)）。
+PlantUML は宣言のない状態を辺から作るが、CSDF は宣言のない状態を書き誤りとして拒む。
 
 `csdflint` は、構文エラーの箇所と、意味解析の条件を満たさない箇所を報告する。
 意味解析を要するコマンド（内部表現を作るコマンド [csdfir](IR_COMMANDS_ja.md#csdfir)）は、構文エラーの図と、条件を満たさない図にエラーを返す。

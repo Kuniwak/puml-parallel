@@ -531,6 +531,42 @@ class RefusalTest(unittest.TestCase):
         self.assertIn("tau(vend)", write(m))
         self.assertEqual(without_names(read(write(m))), without_names(m))
 
+    def test_the_reader_refuses_a_channel_named_tau(self):
+        text = write(example("parallel", "output"))
+        for pattern in ("tau.1", "tau?y", "tau!1"):
+            with self.subTest(pattern=pattern), self.assertRaises(ReadError):
+                read(text.replace(": isabelle: vend ;", ": isabelle: " + pattern + " ;"))
+
+    def test_the_reader_refuses_an_edge_to_a_state_its_diagram_does_not_declare(self):
+        text = write(example("parallel", "output"))
+        for old, new in (("idle__c1 --> done__c2 :", "idle__c1 --> nowhere :"), ("done__c2 --> [*]", "nowhere --> [*]")):
+            with self.subTest(edge=new), self.assertRaises(ReadError):
+                read(text.replace(old, new))
+
+    def test_counterexample_a_reader_that_takes_an_undeclared_state_breaks_the_invariant_on_the_states_of_edges(self):
+        text = write(example("parallel", "output")).replace("idle__c1 --> done__c2 :", "idle__c1 --> nowhere :")
+        with mock.patch.object(csdf_text, "undeclared", lambda b: None):
+            m = read(text)
+        self.assertTrue(any(e["dst"] not in m["states"] for e in m["edges"]))
+
+    def test_the_reader_refuses_a_constrain_on_a_state_that_is_no_promote(self):
+        text = write(model_json(constrained())).replace("note bottom of pausedReceipts", "note bottom of paused")
+        with self.assertRaises(ReadError):
+            read(text)
+
+    def test_the_reader_refuses_a_promote_without_the_declaration_of_its_parameters(self):
+        text = write(model_json(constrained()))
+        line = next(x for x in text.splitlines() if x.strip().startswith("pausedReceipts : "))
+        with self.assertRaises(ReadError):
+            read(text.replace(line + "\n", ""))
+
+    def test_counterexample_an_event_named_tau_reads_back_as_the_internal_event(self):
+        m = example("parallel", "output")
+        e = next(e for e in m["edges"] if e["pattern"]["type"] == "EVENT")
+        e["pattern"]["name"] = "tau"
+        self.assertEqual(next(x for x in read(write(m))["edges"] if x["src"] == e["src"] and x["dst"] == e["dst"])
+                         ["pattern"]["type"], "TAU")
+
     def test_counterexample_a_hidden_edge_written_as_tau_reads_back_without_its_original_event(self):
         m = example("hide", "output")
         with mock.patch.object(csdf_text, "event_text", lambda ev, i: "tau" if ev["type"] == "TAU" else kept(ev, i)):
