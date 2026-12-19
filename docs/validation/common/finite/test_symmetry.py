@@ -12,7 +12,7 @@ def lock(bad_holder=None):
     edges = [("Free", "take", "Held"), ("Held", "release", "Free")] + ([("Held", "err", "Error")] if bad_holder else [])
     labels = {"take": ("Free --> Held : take?x", ("take", "?")), "release": ("Held --> Free : release", ("release",)),
               "err": ("Held --> Error : err", ("err",))}
-    return Model(init=lambda: [("Free", None)], state_id=lambda s: s[0], edges=edges, label=lambda e: labels[e],
+    return Model(init=lambda: [("Free", None)], state_id=lambda s: s[0], edges=edges, name=lambda e: labels[e][0], pattern=lambda e: labels[e][1],
                  inputs={"take": ["a", "b"]},
                  guard=lambda e, s, b: e != "err" or s[1] == bad_holder, leaves=lambda e, s, b: [],
                  guard_tree=lambda e: And(()),

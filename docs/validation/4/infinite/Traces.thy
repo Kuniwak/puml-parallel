@@ -18,7 +18,7 @@ lemma empty_trace: "init s \<Longrightarrow> [] \<in> traces"
 
 end
 
-interpretation coin_box: model cb_init fst cb_edges cb_label cb_guard cb_trans .
+interpretation coin_box: model cb_init fst cb_edges cb_name cb_pattern cb_guard cb_trans .
 
 
 lemma "[EVis (Coin, Some 2), EVis (Vend, None), ETick] \<in> coin_box.traces"

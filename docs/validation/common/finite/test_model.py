@@ -8,7 +8,7 @@ from model import Model, Hidden, pattern_events_finite
 
 def with_inputs(inputs):
     """A model whose input enumerators are inputs; pattern_events_finite uses no other part."""
-    return Model(init=None, state_id=None, edges=[], label=None, inputs=inputs, guard=None,
+    return Model(init=None, state_id=None, edges=[], name=None, pattern=None, inputs=inputs, guard=None,
                  leaves=None, guard_tree=None, trans=None)
 
 

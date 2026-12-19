@@ -117,22 +117,22 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
     for a in state_ids(m1):
         for b in state_ids(m2):
             for src, e1, t1 in m1.edges:
-                if src == a and not synced(m1.label(e1)[1]):
+                if src == a and not synced(m1.pattern(e1)):
                     e = ("L", e1, b); edges.append(((a, b), e, (t1, b)))
-                    info[e] = (side_written(m1.label(e1)[0], a, b, t1, b), m1.label(e1)[1])
+                    info[e] = (side_written(m1.name(e1), a, b, t1, b), m1.pattern(e1))
             for src, e2, t2 in m2.edges:
-                if src == b and not synced(m2.label(e2)[1]):
+                if src == b and not synced(m2.pattern(e2)):
                     e = ("R", a, e2); edges.append(((a, b), e, (a, t2)))
-                    info[e] = (side_written(m2.label(e2)[0], a, b, a, t2), m2.label(e2)[1])
+                    info[e] = (side_written(m2.name(e2), a, b, a, t2), m2.pattern(e2))
             for s1, e1, t1 in m1.edges:
                 for s2, e2, t2 in m2.edges:
-                    if s1 == a and s2 == b and synced(m1.label(e1)[1]):
-                        r = unify(m1.label(e1)[1], m2.label(e2)[1])
+                    if s1 == a and s2 == b and synced(m1.pattern(e1)):
+                        r = unify(m1.pattern(e1), m2.pattern(e2))
                         if r is not None:
                             u, sender = r
                             e = ("S", e1, e2)
                             edges.append(((a, b), e, None if u == TICK else (t1, t2)))
-                            info[e] = (written(a, b, t1, t2, u, m1.label(e1)[0], m2.label(e2)[0]), u)
+                            info[e] = (written(a, b, t1, t2, u, m1.name(e1), m2.name(e2)), u)
                             senders[e] = sender
 
     def sides(e, s, b):
@@ -144,7 +144,7 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         """Each side that sends a value sends the value of the event."""
         ok = True
         for m, ei, si, bi in sides(e, s, b):
-            u = m.label(ei)[1]
+            u = m.pattern(ei)
             if sends(u):
                 ok = ok and m.send(ei, si) == bi[1]
             elif literal(u):
@@ -195,7 +195,7 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         init=lambda: [(s1, s2) for s1 in m1.init() for s2 in m2.init()],
         state_id=lambda s: (m1.state_id(s[0]), m2.state_id(s[1])),
         edges=edges,
-        label=lambda e: info[e],
+        name=lambda e: info[e][0], pattern=lambda e: info[e][1],
         inputs=inputs,
         guard=guard, leaves=leaves, guard_tree=guard_tree, trans=trans, send=send,
     )

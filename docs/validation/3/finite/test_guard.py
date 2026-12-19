@@ -20,7 +20,7 @@ class TestGuard(unittest.TestCase):
         for src, e, _ in shop.edges:
             for n in range(5):
                 s = ((src[0], n), (src[1],))
-                for b in ([("coin", 3), ("coin", 1)] if shop.label(e)[1][0:1] == ("coin",) else [shop.label(e)[1]]):
+                for b in ([("coin", 3), ("coin", 1)] if shop.pattern(e)[0:1] == ("coin",) else [shop.pattern(e)]):
                     assert consistent(shop, e, s, b)
 
 

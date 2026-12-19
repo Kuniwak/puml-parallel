@@ -8,7 +8,7 @@ from model import Model, And, Or, Not, Leaf, TICK
 
 def tree_model(tree):
     """A model whose one edge e has the guard tree tree; mcdc reads only guard_tree."""
-    return Model(init=lambda: [], state_id=lambda s: s, edges=[], label=None, inputs={}, guard=None, leaves=None,
+    return Model(init=lambda: [], state_id=lambda s: s, edges=[], name=None, pattern=None, inputs={}, guard=None, leaves=None,
                  guard_tree=lambda e: tree, trans=None)
 
 

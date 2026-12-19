@@ -16,7 +16,7 @@ theorem invariant:
 
 end
 
-interpretation coin_box: model cb_init fst cb_edges cb_label cb_guard cb_trans .
+interpretation coin_box: model cb_init fst cb_edges cb_name cb_pattern cb_guard cb_trans .
 
 
 (* The coin box never holds more than 3. *)

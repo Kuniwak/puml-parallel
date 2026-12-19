@@ -562,10 +562,11 @@ def interpret(m, inputs):
     edges = [(e.e_src, i, e.e_dst) for i, e in enumerate(m.m_edges)] + [(t.t_src, ("end", j), None) for j, t in enumerate(m.m_ends)]
     value = lambda x: evaluate(x, {})
 
-    def label(i):
-        if isinstance(i, tuple):
-            return repr(m.m_ends[i[1]].t_name), TICK
-        return repr(m.m_edges[i].e_name), unbound(m.m_edges[i].e_pattern, value)
+    def name(i):
+        return repr(m.m_ends[i[1]].t_name) if isinstance(i, tuple) else repr(m.m_edges[i].e_name)
+
+    def pattern(i):
+        return TICK if isinstance(i, tuple) else unbound(m.m_edges[i].e_pattern, value)
 
     def guard(i, s, b):
         return isinstance(i, tuple) or evaluate(m.m_edges[i].e_guard, env(s, m.m_edges[i], b))
@@ -579,7 +580,7 @@ def interpret(m, inputs):
 
     return Model(init=lambda: [mk(m.m_start.s_dst, d) for d in evaluate(m.m_start.s_post, {})],
                  state_id=lambda s: s[0],
-                 edges=edges, label=label, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],
+                 edges=edges, name=name, pattern=pattern, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],
                  guard_tree=lambda i: Leaf(0), trans=trans, send=send)
 
 
@@ -593,7 +594,7 @@ def lts(m):
         for src, e, dst in m.edges:
             if src != m.state_id(s):
                 continue
-            for b in pattern_events_finite(m, m.label(e)[1], lambda e=e, s=s: m.send(e, s)):
+            for b in pattern_events_finite(m, m.pattern(e), lambda e=e, s=s: m.send(e, s)):
                 if not m.guard(e, s, b):
                     continue
                 if dst is None:

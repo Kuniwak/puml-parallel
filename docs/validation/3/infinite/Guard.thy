@@ -19,9 +19,9 @@ fun leaf_ids :: "gtree \<Rightarrow> nat list" where
 lemma "leaf_ids (And [Leaf 0, Leaf 0]) \<noteq> [0..<2]"
   by (simp add: upt_rec)
 
-locale analysed_model = model init state_id edges label guard trans
+locale analysed_model = model init state_id edges name pattern guard trans
   for init :: "'s \<Rightarrow> bool" and state_id :: "'s \<Rightarrow> 'sid"
-  and edges :: "('sid \<times> 'e \<times> 'sid option) list" and label :: "'e \<Rightarrow> string \<times> ('h, 'v) pat"
+  and edges :: "('sid \<times> 'e \<times> 'sid option) list" and name :: "'e \<Rightarrow> string" and pattern :: "'e \<Rightarrow> ('h, 'v) pat"
   and guard and trans +
   fixes tree   :: "'e \<Rightarrow> gtree"
     and leaves :: "'e \<Rightarrow> 's \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> bool list"

@@ -29,8 +29,8 @@ class Replay:
 
 
 def bound_out(m, s):
-    """(edge, event) of each out-edge of s and each event its label stands for."""
-    return [(e, b) for e in out_edges(m, s) for u in [m.label(e)[1]]
+    """(edge, event) of each out-edge of s and each event its pattern stands for."""
+    return [(e, b) for e in out_edges(m, s) for u in [m.pattern(e)]
             for b in ([TICK] if u == TICK else pattern_events_finite(m, u, lambda e=e: m.send(e, s)))]
 
 

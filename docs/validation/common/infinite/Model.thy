@@ -1,5 +1,5 @@
 (* The parts an infinite-mode model gives (MODEL_ja.md), and the built-in binding.
-   state_id, edges and label are the same in both modes;
+   state_id, edges, name and pattern are the same in both modes;
    init, guard and trans are predicates. A receive ranges over the channel's whole type,
    so the inputs are not a part here. *)
 theory Model imports Main begin
@@ -7,7 +7,7 @@ theory Model imports Main begin
 (* An event (FDR's Event): τ, ✓, or a visible event on a channel, carrying a value or none. *)
 datatype 'c ev = ETau | ETick | EVis 'c
 
-(* An event pattern: what the label gives. An event carries no state variable,
+(* An event pattern: what the pattern part gives. An event carries no state variable,
    so a pattern needs no state. *)
 datatype ('h, 'v) pat = PTau | PTick | PSig 'h | PRecv 'h | PSend 'h 'v
 
@@ -26,7 +26,8 @@ locale model =
   fixes init     :: "'s \<Rightarrow> bool"                                  (* init_infinite *)
     and state_id :: "'s \<Rightarrow> 'sid"                                   (* state_id *)
     and edges    :: "('sid \<times> 'e \<times> 'sid option) list"                (* edges *)
-    and label    :: "'e \<Rightarrow> string \<times> ('h, 'v) pat"               (* label *)
+    and name     :: "'e \<Rightarrow> string"                                (* name *)
+    and pattern  :: "'e \<Rightarrow> ('h, 'v) pat"                         (* pattern *)
     and guard    :: "'e \<Rightarrow> 's \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> bool"         (* guard_infinite *)
     and trans    :: "'e \<Rightarrow> 's \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> 's \<Rightarrow> bool"   (* trans_infinite *)
 

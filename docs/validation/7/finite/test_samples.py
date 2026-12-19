@@ -66,7 +66,7 @@ def refusals_without_guards(t, defs, traces_json, alphabet):
     for tj in traces_json:
         for q in drivers.after(m, [event_of(t, defs, j) for j in tj]):
             if stable(m, q):
-                labelled = {b for e in out_edges(m, q) for b in pattern_events_finite(m, m.label(e)[1], lambda: None)
+                labelled = {b for e in out_edges(m, q) for b in pattern_events_finite(m, m.pattern(e), lambda: None)
                              if not internal(b)}
                 r = [b for b in alphabet if b not in labelled]
                 if r:

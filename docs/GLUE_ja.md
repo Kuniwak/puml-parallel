@@ -213,7 +213,7 @@ type EmitResponse = {
 
 1. 状態の状態 ID は、`model` の `states` の状態 ID であり、状態は、その状態 ID の状態の `vars` の状態変数の値をもつ。
 2. 辺列挙子は、辺ごとに、`src`・辺の一時的な ID・`dst`（終端の辺では `None`）の組を1つもち、ほかの組をもたない。
-3. ラベル子は、辺の一時的な ID から、辺の名前（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）と、辺の `pattern` を次のように写したイベントパターンの組を返す：`TAU` を `PTau`（`original` があるとき `Some` にその写像）、`TICK` を `PTick`、`EVENT` を `PSig`、`CHAN` を `literal` の文字列の値の `PVal`、`SEND` を `PSend`、`RECV` を `PRecv`。
+3. 命名子は、辺の一時的な ID から辺の名前（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）を返し、パターン子は、辺の一時的な ID から、辺の `pattern` を次のように写したイベントパターンを返す：`TAU` を `PTau`（`original` があるとき `Some` にその写像）、`TICK` を `PTick`、`EVENT` を `PSig`、`CHAN` を `literal` の文字列の値の `PVal`、`SEND` を `PSend`、`RECV` を `PRecv`。
 4. ガード構造子は、辺の `guard` の文字列を、その言語の論理積・論理和・否定で分けた構文木を返し、それ以外の部分式を葉とする。
 5. 辺のヒント `reads`・`writes` は、辺の `reads`・`writes` である。
 6. 初期化子が返す初期状態は、状態 ID が `start_edge` の `dst` であり、`start_edge` の `post` の文字列の値が許す状態である。

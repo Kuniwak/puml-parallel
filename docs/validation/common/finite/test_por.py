@@ -16,7 +16,7 @@ def counters():
         return [("S", 1, s[2])] if e == "incx" else [("S", s[1], 1)]
 
     return Model(init=lambda: [("S", 0, 0)], state_id=lambda s: s[0],
-                 edges=[("S", "incx", "S"), ("S", "incy", "S")], label=lambda e: LABELS[e], inputs={},
+                 edges=[("S", "incx", "S"), ("S", "incy", "S")], name=lambda e: LABELS[e][0], pattern=lambda e: LABELS[e][1], inputs={},
                  guard=lambda e, s, b: s[1 if e == "incx" else 2] == 0, leaves=lambda e, s, b: [],
                  guard_tree=lambda e: And(()), trans=trans)
 

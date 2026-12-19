@@ -31,13 +31,13 @@ lemma "unify (PRecv ''coin'') (PSend ''coin'' (3 :: nat)) = Some (PSend ''coin''
    the composition's own input for the channel. *)
 
 locale two_models =
-  m1: model init1 sid1 edges1 label1 guard1 trans1 +
-  m2: model init2 sid2 edges2 label2 guard2 trans2
+  m1: model init1 sid1 edges1 name1 pattern1 guard1 trans1 +
+  m2: model init2 sid2 edges2 name2 pattern2 guard2 trans2
   for init1 :: "'s1 \<Rightarrow> bool" and sid1 :: "'s1 \<Rightarrow> 'i1"
-  and edges1 :: "('i1 \<times> 'e1 \<times> 'i1 option) list" and label1 :: "'e1 \<Rightarrow> string \<times> ('h, 'v) pat"
+  and edges1 :: "('i1 \<times> 'e1 \<times> 'i1 option) list" and name1 :: "'e1 \<Rightarrow> string" and pattern1 :: "'e1 \<Rightarrow> ('h, 'v) pat"
   and guard1 trans1
   and init2 :: "'s2 \<Rightarrow> bool" and sid2 :: "'s2 \<Rightarrow> 'i2"
-  and edges2 :: "('i2 \<times> 'e2 \<times> 'i2 option) list" and label2 :: "'e2 \<Rightarrow> string \<times> ('h, 'v) pat"
+  and edges2 :: "('i2 \<times> 'e2 \<times> 'i2 option) list" and name2 :: "'e2 \<Rightarrow> string" and pattern2 :: "'e2 \<Rightarrow> ('h, 'v) pat"
   and guard2 trans2 +
   fixes S :: "'h set"
 begin
@@ -56,7 +56,7 @@ definition par :: "'s1 \<times> 's2 \<Rightarrow> ('h \<times> 'v option) ev \<R
 definition comp_step :: "'s1 \<times> 's2 \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> 's1 \<times> 's2 \<Rightarrow> bool" where
   "comp_step s b t \<longleftrightarrow>
      (synced b \<and> (\<exists>e1 t1 e2 t2 r. (sid1 (fst s), e1, t1) \<in> set edges1 \<and> (sid2 (snd s), e2, t2) \<in> set edges2
-        \<and> unify (snd (label1 e1)) (snd (label2 e2)) = Some r \<and> binds r b
+        \<and> unify (pattern1 e1) (pattern2 e2) = Some r \<and> binds r b
         \<and> guard1 e1 (fst s) b \<and> trans1 e1 (fst s) b (fst t)
         \<and> guard2 e2 (snd s) b \<and> trans2 e2 (snd s) b (snd t)))
    \<or> (\<not> synced b \<and> m1.step (fst s) b (fst t) \<and> snd t = snd s)
@@ -65,7 +65,7 @@ definition comp_step :: "'s1 \<times> 's2 \<Rightarrow> ('h \<times> 'v option) 
 lemma synced_pair:
   assumes sy: "synced b"
   shows "(\<exists>e1 t1 e2 t2 r. (sid1 (fst s), e1, t1) \<in> set edges1 \<and> (sid2 (snd s), e2, t2) \<in> set edges2
-        \<and> unify (snd (label1 e1)) (snd (label2 e2)) = Some r \<and> binds r b
+        \<and> unify (pattern1 e1) (pattern2 e2) = Some r \<and> binds r b
         \<and> guard1 e1 (fst s) b \<and> trans1 e1 (fst s) b (fst t)
         \<and> guard2 e2 (snd s) b \<and> trans2 e2 (snd s) b (snd t))
      \<longleftrightarrow> m1.step (fst s) b (fst t) \<and> m2.step (snd s) b (snd t)"
@@ -74,17 +74,17 @@ proof
   from sy have nt: "b \<noteq> ETau" "b \<noteq> ETick" by (auto simp: synced_def)
   { assume ?l
     then obtain e1 t1 e2 t2 r where m: "(sid1 (fst s), e1, t1) \<in> set edges1" "(sid2 (snd s), e2, t2) \<in> set edges2"
-      and u: "unify (snd (label1 e1)) (snd (label2 e2)) = Some r" and br: "binds r b"
+      and u: "unify (pattern1 e1) (pattern2 e2) = Some r" and br: "binds r b"
       and g: "guard1 e1 (fst s) b" "trans1 e1 (fst s) b (fst t)" "guard2 e2 (snd s) b" "trans2 e2 (snd s) b (snd t)"
       by blast
-    from unify_sound[OF u] br have "binds (snd (label1 e1)) b" "binds (snd (label2 e2)) b" by auto
+    from unify_sound[OF u] br have "binds (pattern1 e1) b" "binds (pattern2 e2) b" by auto
     with m g nt show ?r unfolding m1.step_def m2.step_def by blast }
   { assume ?r
     then obtain e1 t1 e2 t2 where m: "(sid1 (fst s), e1, t1) \<in> set edges1" "(sid2 (snd s), e2, t2) \<in> set edges2"
-      and b1: "binds (snd (label1 e1)) b" and b2: "binds (snd (label2 e2)) b"
+      and b1: "binds (pattern1 e1) b" and b2: "binds (pattern2 e2) b"
       and g: "guard1 e1 (fst s) b" "trans1 e1 (fst s) b (fst t)" "guard2 e2 (snd s) b" "trans2 e2 (snd s) b (snd t)"
       unfolding m1.step_def m2.step_def by blast
-    from unify_complete[OF b1 b2 nt(1)] obtain r where u: "unify (snd (label1 e1)) (snd (label2 e2)) = Some r" by blast
+    from unify_complete[OF b1 b2 nt(1)] obtain r where u: "unify (pattern1 e1) (pattern2 e2) = Some r" by blast
     with unify_sound[OF u] b1 b2 have "binds r b" by simp
     with m u g show ?l by blast }
 qed

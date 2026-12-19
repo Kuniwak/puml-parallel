@@ -42,11 +42,11 @@ def mapped(result, f):
 
 def hidden(m: Model, H) -> Model:
     """Hiding on a finite-mode model: the events of H become internal events that keep the original."""
-    def label(e):
-        name, u = m.label(e)
+    def pattern(e):
+        u = m.pattern(e)
         c = u.event if hasattr(u, "dict") else u
-        return name, Hidden(u) if isinstance(c, tuple) and c[0] in H else u
-    return replace(m, label=label)
+        return Hidden(u) if isinstance(c, tuple) and c[0] in H else u
+    return replace(m, pattern=pattern)
 
 
 def map_nodes(f, e):
@@ -90,7 +90,7 @@ def d4_mismatches(fin, prd, universe):
         bad.append(("start", None, None))
     for i, (fe, pe) in enumerate(zip(fin.m_edges, prd.m_edges)):
         for s in candidates(fe.e_src):
-            for b in pattern_events_finite(fm, fm.label(i)[1], lambda i=i, s=s: fm.send(i, s)):
+            for b in pattern_events_finite(fm, fm.pattern(i), lambda i=i, s=s: fm.send(i, s)):
                 if fm.guard(i, s, b):
                     env = {**dict(zip(names[s[0]], s[1:])), **binding(pe.e_pattern, b)}
                     if listed(lambda: fm.trans(i, s, b)) != admitted(pe.e_post, env, pe.e_dst):
@@ -117,7 +117,7 @@ def hint_violations(m, universe):
             return tuple(value(t, x) for x in (names[t[0]] if e.e_writes is None else e.e_writes))
 
         for s in states(e.e_src):
-            for b in pattern_events_finite(fm, fm.label(i)[1], lambda s=s: fm.send(i, s)):
+            for b in pattern_events_finite(fm, fm.pattern(i), lambda s=s: fm.send(i, s)):
                 if e.e_writes is not None and any(value(t, x) != value(s, x) for t in fm.trans(i, s, b)
                                                   for x in names[t[0]] if x not in e.e_writes):
                     bad.add((i, "writes"))
@@ -468,7 +468,7 @@ class D4Test(unittest.TestCase):
 def fired(fm, s):
     """The events the finite-mode model fm binds at the state s whose guards hold, each with a post-state."""
     return [(b, t) for src, i, dst in fm.edges if src == s[0] and not isinstance(i, tuple)
-            for b in pattern_events_finite(fm, fm.label(i)[1], lambda i=i: fm.send(i, s)) if fm.guard(i, s, b)
+            for b in pattern_events_finite(fm, fm.pattern(i), lambda i=i: fm.send(i, s)) if fm.guard(i, s, b)
             for t in fm.trans(i, s, b)]
 
 

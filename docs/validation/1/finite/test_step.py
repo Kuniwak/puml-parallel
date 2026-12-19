@@ -20,7 +20,7 @@ class TestStep(unittest.TestCase):
         first = step(shop, s0)
         assert [(b, t) for _, b, t in first] == [(("coin", 3), (("Idle", 3), ("C1",)))]
         # A synchronised edge has one name: its written form after composition.
-        assert shop.label(first[0][0])[0] == "(Idle, C0) --> (Idle, C1) : coin!3 ; (x > 0 and n + x <= 3) and (true) ; n' = n + x"
+        assert shop.name(first[0][0]) == "(Idle, C0) --> (Idle, C1) : coin!3 ; (x > 0 and n + x <= 3) and (true) ; n' = n + x"
         nxt = {(b, t) for _, b, t in step(shop, first[0][2])}
         assert (("vend",), (("Done", 1), ("C2",))) in nxt and (TAU, (("Idle", 0), ("C1",))) in nxt
         assert terminates(shop, (("Done", 1), ("C2",))) and not terminates(shop, (("Done", 1), ("C1",)))
@@ -28,7 +28,7 @@ class TestStep(unittest.TestCase):
         # Both sides receive: the composition's input alone decides the values, whichever side is left.
         def receiver(name):
             return Model(init=lambda: [("A",)], state_id=lambda s: s[0],
-                         edges=[("A", name, "B")], label=lambda e: (name, ("coin", "?")), inputs={"coin": [7]},
+                         edges=[("A", name, "B")], name=lambda e: name, pattern=lambda e: ("coin", "?"), inputs={"coin": [7]},
                          guard=lambda e, s, b: True, leaves=lambda e, s, b: [], guard_tree=lambda e: And(()),
                          trans=lambda e, s, b: [("B",)])
         l, r = receiver("l"), receiver("r")

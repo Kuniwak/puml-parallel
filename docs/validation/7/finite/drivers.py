@@ -27,7 +27,7 @@ def after(m, trace):
 
 def stands_for(m, e, s, b):
     """Whether the event pattern of e stands for the event b, a value given by hand included."""
-    u = m.label(e)[1]
+    u = m.pattern(e)
     if u == TICK or len(u) == 1:
         return b == u
     if b == TICK or len(b) != 2 or b[0] != u[0]:
@@ -79,7 +79,7 @@ def bmc(t, defs, check_unbound=False):
             if bad(s):
                 return 1, [json.dumps({"version": 1, "events": [event_json(t, defs, b) for b in events]})]
             for e, b, s2 in step(m, s):
-                path = names + (m.label(e)[0],)
+                path = names + (m.name(e),)
                 if check_unbound and unbound(t, s2):
                     return 2, [json.dumps({"edges": list(path), "unbound": unbound(t, s2)})]
                 if s2 not in seen:
@@ -103,7 +103,7 @@ def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
     def evaluations(s, i):
         out = set()
         for e in out_edges(m, s):
-            u = m.label(e)[1]
+            u = m.pattern(e)
             for b in [TICK] if u == TICK else pattern_events_finite(m, u, lambda: m.send(e, s)):
                 if internal(b) or (i < len(events) and b == events[i]):
                     out.add((e, tuple(m.leaves(e, s, b))))
@@ -138,7 +138,7 @@ def difftest(t, defs, req):
         return [state_json(t, defs, s) for s in m.init()]
     if req[0] == "INPUT":
         return [defs("to_json_" + t.channel_types[req[1]])(v) for v in m.inputs[req[1]]]
-    e = next(e for _, e, _ in m.edges if m.label(e)[0] == req[1])
+    e = next(e for _, e, _ in m.edges if m.name(e) == req[1])
     return [state_json(t, defs, q) for q in m.trans(e, state_of(t, defs, req[2]), event_of(t, defs, req[3]))]
 
 
@@ -267,7 +267,7 @@ def test_driver(t, defs, adapter, steps, alphabet, check_unbound=True):
             for e, b2, s2 in step(m, s):
                 if b2 == b or (b is None and internal(b2)):
                     if check_unbound and unbound(t, s2):
-                        raise Unbound(m.label(e)[0], unbound(t, s2))
+                        raise Unbound(m.name(e), unbound(t, s2))
                     out.add(s2)
         return out
 
