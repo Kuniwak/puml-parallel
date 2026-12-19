@@ -10,7 +10,7 @@ from failures import initials, stable
 from model import TICK, pattern_events_finite, internal, out_edges
 from step import step, terminates
 from traces import tau_closure
-from typed import event_json, event_of, state_json, state_of, unbound
+from typed import event_json, event_of, serializer, state_json, state_of, type_names, unbound
 
 
 def utf16(text):
@@ -69,8 +69,9 @@ def bmc(t, defs, check_unbound=False):
     m = t.model
     bad = defs("monitor")
     defs.has("monitor_reads")  # the reductions may use these; this search is a full one
-    for ty in sorted(set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}):
-        defs("is_symmetric_" + ty)
+    types = set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}
+    for name in sorted(set().union(*map(type_names, types))):
+        defs("is_symmetric_" + name)
     level = [(s, (), ()) for s in m.init()]
     seen = {s for s, _, _ in level}
     while level:
@@ -137,7 +138,7 @@ def difftest(t, defs, req):
     if req[0] == "INIT":
         return [state_json(t, defs, s) for s in m.init()]
     if req[0] == "INPUT":
-        return [defs("to_json_" + t.channel_types[req[1]])(v) for v in m.inputs[req[1]]]
+        return [serializer(defs, t.channel_types[req[1]])(v) for v in m.inputs[req[1]]]
     e = next(e for _, e, _ in m.edges if m.label(e)[0] == req[1])
     return [state_json(t, defs, q) for q in m.trans(e, state_of(t, defs, req[2]), event_of(t, defs, req[3]))]
 

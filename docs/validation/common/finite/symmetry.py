@@ -9,6 +9,24 @@ from itertools import permutations, product
 from step import step
 
 
+def judge(ty, named):
+    """The symmetry judge of the type ty, a type name or ("tuple", a, b) or ("dict", k, v); named gives the judge of a
+    type name, the one DEFS names. A tuple's values are judged in place; two dicts, by some bijection of their keys
+    under which each key and its value are judged true with those they are mapped to."""
+    if isinstance(ty, tuple) and ty[0] == "tuple":
+        a, b = judge(ty[1], named), judge(ty[2], named)
+        return lambda v, w: a(v[0], w[0]) and b(v[1], w[1])
+    if isinstance(ty, tuple) and ty[0] == "dict":
+        k, x = judge(ty[1], named), judge(ty[2], named)
+
+        def dicts(d, e):
+            keys = list(d)
+            return len(d) == len(e) and any(all(k(a, f) and x(d[a], e[f]) for a, f in zip(keys, p))
+                                            for p in permutations(list(e)))
+        return dicts
+    return named(ty)
+
+
 def classes(values, is_symmetric):
     """The values split into classes by the predicate, each class in the order its values first appear."""
     out = []

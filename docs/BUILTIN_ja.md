@@ -18,7 +18,7 @@
 
 ## 組み込み型の JSON
 
-`tuple 'a 'b` と `dict 'k 'v` の値の JSON とは、emit が生成する serialize が値を写す JSON の値であり、deserialize はそれを元の値に写す（[`DEFS_ja.md`](DEFS_ja.md)）。
+`tuple 'a 'b` と `dict 'k 'v` の値の JSON とは、emit が生成する serialize が値を写す JSON の値であり、deserialize はそれを元の値に写す（[`DEFS_ja.md`](DEFS_ja.md#serialize-と-deserialize)）。
 `post` の値は JSON をもたない（emit は `post` の serialize・deserialize を生成しない）。
 
 | 組み込み型    | 値の JSON                                                                       |
