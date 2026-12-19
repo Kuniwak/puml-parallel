@@ -2,9 +2,9 @@ import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from model import TAU, TICK
 from examples import coin_box as m, shop
-from guard import consistent, numbered
+from guard import consistent, evaluate, numbered
 from dataclasses import replace
-from model import And, Leaf
+from model import And, Not, Op, Leaf
 
 
 class TestGuard(unittest.TestCase):
@@ -23,6 +23,16 @@ class TestGuard(unittest.TestCase):
                 for b in ([("coin", 3), ("coin", 1)] if shop.pattern(e)[0:1] == ("coin",) else [shop.pattern(e)]):
                     assert consistent(shop, e, s, b)
 
+
+    def test_a_node_gives_the_value_of_its_operator_from_those_of_its_operands(self):
+        # a != (b and not c), whose leaves are numbered from left to right.
+        tree = Op(lambda bs: bs[0] != bs[1], (Leaf(0), And((Leaf(1), Not(Leaf(2))))))
+        self.assertTrue(numbered(tree, [True, True, False]))
+        for a in (True, False):
+            for b in (True, False):
+                for c in (True, False):
+                    self.assertEqual(evaluate(tree, [a, b, c]), a != (b and not c))
+        self.assertFalse(numbered(Op(lambda bs: bs[0] != bs[1], (Leaf(1), Leaf(0))), [True, True]))
 
     def test_counterexamples_are_rejected(self):
         # A tree whose leaves are all Leaf 0 is not numbered, though evaluating it may still agree.

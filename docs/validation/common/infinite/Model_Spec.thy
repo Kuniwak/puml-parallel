@@ -56,22 +56,19 @@ fun pattern_events_infinite :: "'v \<Rightarrow> ('n, 'v) event_pattern \<Righta
 | "pattern_events_infinite send (PSend c) b \<longleftrightarrow> b = EVal c send"
 | "pattern_events_infinite send (PRecv c) b \<longleftrightarrow> (\<exists>x. b = EVal c x)"
 
-(* ガードの論理結合子の構文木。葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
-datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
+(* ガードの構文木。節 Op f ts は、オペランドの構文木のリスト ts をもつ論理結合子の適用であり、f はオペランドの真偽値のリストから論理結合子の値を返す。
+   葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
+datatype gtree = Leaf nat | Op "bool list \<Rightarrow> bool" "gtree list"
 
 (* 構文木の葉の番号を、左から順に並べたリスト。 *)
 fun leaf_ids :: "gtree \<Rightarrow> nat list" where
   "leaf_ids (Leaf i) = [i]"
-| "leaf_ids (And ts) = concat (map leaf_ids ts)"
-| "leaf_ids (Or ts) = concat (map leaf_ids ts)"
-| "leaf_ids (Not t) = leaf_ids t"
+| "leaf_ids (Op f ts) = concat (map leaf_ids ts)"
 
 (* 葉の真偽値のリストを、構文木に従って結合した真偽値。 *)
 fun evaluate :: "gtree \<Rightarrow> bool list \<Rightarrow> bool" where
   "evaluate (Leaf i) ls = ls ! i"
-| "evaluate (And ts) ls = (\<forall>t \<in> set ts. evaluate t ls)"
-| "evaluate (Or ts) ls = (\<exists>t \<in> set ts. evaluate t ls)"
-| "evaluate (Not t) ls = (\<not> evaluate t ls)"
+| "evaluate (Op f ts) ls = f (map (\<lambda>t. evaluate t ls) ts)"
 
 (* モードによらない構成要素：図の構造。's は図の状態の型（glue が与える）、
    'e は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。

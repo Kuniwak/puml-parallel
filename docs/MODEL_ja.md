@@ -38,7 +38,7 @@
 | 開始の辺 | `start_edge` | `'e` | 真 | 開始の辺の一時的な ID である。 | `'e` | 真 | 有限モードと同じ |
 | 命名子 | `name` | `'e ⇒ edge_name` | `e` は開始の辺か辺列挙子の辺である。 | `e` の辺の名前を返す。開始の辺と辺列挙子の辺の名前は互いに異なる。 | `'e ⇒ edge_name` | `e` は開始の辺か辺列挙子の辺である。 | 有限モードと同じ |
 | パターン子 | `pattern` | `'e ⇒ ('n, 'v) event_pattern` | `e` は辺列挙子の辺である。 | `e` のイベントパターンを返す。終端の辺について `PTick` を返し、ほかの辺について `PTick` でないイベントパターンを返す。 | `'e ⇒ ('n, 'v) event_pattern` | `e` は辺列挙子の辺である。 | 有限モードと同じ |
-| ガード構造子 | `guard_tree` | `'e ⇒ gtree` | `e` は辺列挙子の辺である。 | `e` のガードを論理結合子で分けた構文木を返す。葉の番号は、構文木の左から順に 0, 1, 2, … である。 | `'e ⇒ gtree` | `e` は辺列挙子の辺である。 | `e` のガードを論理結合子で分けた構文木を返す。 |
+| ガード構造子 | `guard_tree` | `'e ⇒ gtree` | `e` は辺列挙子の辺である。 | `e` のガードの[構文木](#ガードの構文木)を返す。葉の番号は、構文木の左から順に 0, 1, 2, … である。 | `'e ⇒ gtree` | `e` は辺列挙子の辺である。 | `e` のガードの[構文木](#ガードの構文木)を返す。 |
 | 辺のヒント | `reads`・`writes` | `'e ⇒ var_name list option` | `e` は辺列挙子の辺である。 | `e` の `reads`・`writes` の宣言の状態変数の名前のリストを `Some` に入れて返し、宣言のない辺について `None` を返す。`writes` は、遷移で値が変わりうる状態変数のリストであり、`reads` は、その値だけで、ガードの値・送る値・事後状態の `writes` の状態変数（`writes` の宣言のない辺では、すべての状態変数）の値が決まる事前の状態変数のリストである（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)）。 | `'e ⇒ var_name list option` | `e` は辺列挙子の辺である。 | 有限モードと同じ |
 | 初期化子 | `init_finite`・`init_infinite` | `'s list` | 真 | 初期状態のリストである。両モードを与えるモデルでは、リストのどの状態についても、無限モードの初期化子は真を返す。 | `'s ⇒ bool` | 真 | `s` が初期状態であるとき真を、それ以外のとき偽を返す。 |
 | 送信式評価子 | `send_finite`・`send_infinite` | `'e ⇒ 's ⇒ 'v` | `e` は辺列挙子の辺であり、`e` のイベントパターンは送信フィールドをもつ（理論の `has_send`）。 | `e` の送信フィールド `!式` の式の、事前状態 `s` での値を返す。両モードを与えるモデルでは、無限モードの送信式評価子が返す値に等しい。 | `'e ⇒ 's ⇒ 'v` | `e` は辺列挙子の辺であり、`e` のイベントパターンは送信フィールドをもつ（理論の `has_send`）。 | `e` の送信フィールド `!式` の式の、事前状態 `s` での値を返す。 |
@@ -112,22 +112,19 @@ fun pattern_events_infinite :: "'v \<Rightarrow> ('n, 'v) event_pattern \<Righta
 | "pattern_events_infinite send (PSend c) b \<longleftrightarrow> b = EVal c send"
 | "pattern_events_infinite send (PRecv c) b \<longleftrightarrow> (\<exists>x. b = EVal c x)"
 
-(* ガードの論理結合子の構文木。葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
-datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
+(* ガードの構文木。節 Op f ts は、オペランドの構文木のリスト ts をもつ論理結合子の適用であり、f はオペランドの真偽値のリストから論理結合子の値を返す。
+   葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
+datatype gtree = Leaf nat | Op "bool list \<Rightarrow> bool" "gtree list"
 
 (* 構文木の葉の番号を、左から順に並べたリスト。 *)
 fun leaf_ids :: "gtree \<Rightarrow> nat list" where
   "leaf_ids (Leaf i) = [i]"
-| "leaf_ids (And ts) = concat (map leaf_ids ts)"
-| "leaf_ids (Or ts) = concat (map leaf_ids ts)"
-| "leaf_ids (Not t) = leaf_ids t"
+| "leaf_ids (Op f ts) = concat (map leaf_ids ts)"
 
 (* 葉の真偽値のリストを、構文木に従って結合した真偽値。 *)
 fun evaluate :: "gtree \<Rightarrow> bool list \<Rightarrow> bool" where
   "evaluate (Leaf i) ls = ls ! i"
-| "evaluate (And ts) ls = (\<forall>t \<in> set ts. evaluate t ls)"
-| "evaluate (Or ts) ls = (\<exists>t \<in> set ts. evaluate t ls)"
-| "evaluate (Not t) ls = (\<not> evaluate t ls)"
+| "evaluate (Op f ts) ls = f (map (\<lambda>t. evaluate t ls) ts)"
 
 (* モードによらない構成要素：図の構造。's は図の状態の型（glue が与える）、
    'e は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
@@ -251,6 +248,18 @@ emit とユーザーは、健全性条件を満たす構成要素を定義する
 有限モードで見つけた安全性の違反は無限モードでも違反である。
 一方、有限モードで見つけたデッドロックや活性の違反は、サンプリングで間引いた値のために偽陽性でありうる。
 これは許容する（見つけた違反の原因を調べればすぐわかるため）。
+
+
+## ガードの構文木
+
+論理結合子とは、ガードの言語の演算子か CSDF の[組み込み関数](BUILTIN_ja.md#組み込み関数)のうち、どのオペランド（引数）の型も結果の型も真偽値であるものである（例：Python の `and`・`or`・`not`、真偽値どうしの `==`・`!=`、組み込み関数 `implies`）。
+ガードの構文木（理論の `gtree`）は、次の規則で定まる木である。
+
+* ガードが空の文字列であるとき、構文木は、オペランドをもたない論理積の節である。
+* 式が論理結合子の適用であるとき、式の構文木は節 `Op f ts` である。
+  `ts` は、オペランドの式の構文木を左から順に並べたリストである。
+  `f` は、オペランドの真偽値のリストから、適用の値を返す関数である。
+* ほかの式の構文木は、葉である（例：`x > 0`、DEFS の関数の適用、真偽値の状態変数）。
 
 
 ## 状態空間の削減のための情報

@@ -1,22 +1,18 @@
-(* 3. Guard evaluation: the guard analyser's leaves, combined by the connective tree,
+(* 3. Guard evaluation: the guard analyser's leaves, combined by the guard's tree,
    agree with the guard evaluator. In both modes the guard is a function to bool,
    so this file states the rule once; ../finite checks it on the example. *)
 theory Guard imports "../../common/infinite/Model" begin
 
 fun evaluate :: "gtree \<Rightarrow> bool list \<Rightarrow> bool" where
   "evaluate (Leaf i) ls = (i < length ls \<and> ls ! i)"
-| "evaluate (And ts) ls = (\<forall>t \<in> set ts. evaluate t ls)"
-| "evaluate (Or ts) ls = (\<exists>t \<in> set ts. evaluate t ls)"
-| "evaluate (Not t) ls = (\<not> evaluate t ls)"
+| "evaluate (Op f ts) ls = f (map (\<lambda>t. evaluate t ls) ts)"
 
 fun leaf_ids :: "gtree \<Rightarrow> nat list" where
   "leaf_ids (Leaf i) = [i]"
-| "leaf_ids (And ts) = concat (map leaf_ids ts)"
-| "leaf_ids (Or ts) = concat (map leaf_ids ts)"
-| "leaf_ids (Not t) = leaf_ids t"
+| "leaf_ids (Op f ts) = concat (map leaf_ids ts)"
 
 (* A tree whose leaves are all Leaf 0 is not numbered once it has two leaves. *)
-lemma "leaf_ids (And [Leaf 0, Leaf 0]) \<noteq> [0..<2]"
+lemma "leaf_ids (Op (list_all id) [Leaf 0, Leaf 0]) \<noteq> [0..<2]"
   by (simp add: upt_rec)
 
 locale analysed_model = model init state_id edges name pattern guard trans

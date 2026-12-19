@@ -27,23 +27,32 @@ def internal(b) -> bool:
 
 
 @dataclass(frozen=True)
-class And:
-    operands: tuple
-
-
-@dataclass(frozen=True)
-class Or:
-    operands: tuple
-
-
-@dataclass(frozen=True)
-class Not:
-    operand: object
-
-
-@dataclass(frozen=True)
 class Leaf:
+    """Model_Spec's Leaf: a part of a guard that no operator on booleans makes, by its position in the leaves."""
     index: int
+
+
+@dataclass(frozen=True)
+class Op:
+    """Model_Spec's Op: a use of an operator on booleans; value gives its value from the list of those of its operands."""
+    value: Callable[[list], bool]
+    operands: tuple
+
+
+def _negation(bs):
+    return not bs[0]
+
+
+def And(operands: tuple) -> Op:
+    return Op(all, operands)
+
+
+def Or(operands: tuple) -> Op:
+    return Op(any, operands)
+
+
+def Not(operand) -> Op:
+    return Op(_negation, (operand,))
 
 
 @dataclass
@@ -56,7 +65,7 @@ class Model:
     inputs: dict                                     # input_finite_c: [v], one per channel, no pre-state
     guard: Callable[[Hashable, Hashable, object], bool]       # guard_finite: e -> s -> bound -> bool
     leaves: Callable[[Hashable, Hashable, object], list]      # leaves_finite
-    guard_tree: Callable[[Hashable], object]                  # the connective tree of an edge's guard
+    guard_tree: Callable[[Hashable], object]                  # the tree of the operators on booleans of an edge's guard
     trans: Callable[[Hashable, Hashable, object], list]       # trans_finite: e -> s -> bound -> [s']
     send: Callable[[Hashable, Hashable], object] = None       # send_finite: e -> s -> v
     start_edge: Hashable = None                               # start_edge: the start edge, not in edges

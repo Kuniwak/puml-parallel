@@ -19,8 +19,9 @@ fun binds :: "('h, 'v) pat \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow
 | "binds (PRecv h) b \<longleftrightarrow> (\<exists>v. b = EVis (h, Some v))"
 | "binds (PSend h v) b \<longleftrightarrow> b = EVis (h, Some v)"
 
-(* The connective tree of a guard; a leaf names a value of the guard analyser. *)
-datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
+(* The tree of the operators on booleans of a guard: Op f ts gives the value of an operator from those of its operands
+   by f, and a leaf names a value of the guard analyser. *)
+datatype gtree = Leaf nat | Op "bool list \<Rightarrow> bool" "gtree list"
 
 locale model =
   fixes init     :: "'s \<Rightarrow> bool"                                  (* init_infinite *)

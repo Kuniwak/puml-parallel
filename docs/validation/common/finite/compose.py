@@ -10,7 +10,9 @@ patterns unified. Unification needs no state, since an event carries no state va
   c! with c!v or with c!: c!v, or the first c!; the step needs the other side's value to be the same.
 ✓ synchronises: the composition ends when both sides end.
 """
-from model import Model, TAU, TICK, And, Or, Not, Leaf, Hidden
+from dataclasses import replace
+
+from model import Model, TAU, TICK, And, Leaf, Hidden
 
 
 def channel(u):
@@ -87,20 +89,16 @@ def written(a, b, t1, t2, u, n1, n2):
 
 
 def size(t) -> int:
-    """The number of leaves a connective tree reads (its leaves are numbered from 0)."""
+    """The number of leaves a guard's tree reads (its leaves are numbered from 0)."""
     if isinstance(t, Leaf):
         return t.index + 1
-    if isinstance(t, Not):
-        return size(t.operand)
     return max((size(x) for x in t.operands), default=0)
 
 
 def shift(t, k):
     if isinstance(t, Leaf):
         return Leaf(t.index + k)
-    if isinstance(t, Not):
-        return Not(shift(t.operand, k))
-    return type(t)(tuple(shift(x, k) for x in t.operands))
+    return replace(t, operands=tuple(shift(x, k) for x in t.operands))
 
 
 def state_ids(m: Model) -> list:

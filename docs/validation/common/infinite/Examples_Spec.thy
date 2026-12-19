@@ -43,8 +43,8 @@ fun cb_leaves :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rig
 | "cb_leaves EStart _ _ = []"
 
 fun cb_tree :: "edge \<Rightarrow> gtree" where
-  "cb_tree ECoin = And [Leaf 0, Leaf 1]" | "cb_tree EVend = Leaf 0"
-| "cb_tree ERefund = Leaf 0" | "cb_tree EEnd = And []"
+  "cb_tree ECoin = Op (list_all id) [Leaf 0, Leaf 1]" | "cb_tree EVend = Leaf 0"
+| "cb_tree ERefund = Leaf 0" | "cb_tree EEnd = Op (list_all id) []"
 | "cb_tree EStart = Leaf 7"  (* 開始の辺はガード構造子の事前条件を満たさないので、葉の番号が leaves_numbered を満たさなくてもモデルである。 *)
 
 fun cb_guard :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> bool" where
@@ -162,8 +162,12 @@ qed
 
 (* A counterexample: numbering both leaves of the coin edge 0 breaks leaves_numbered,
    so a model with that tree is not an interpretation. *)
-lemma "leaf_ids (And [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_leaves ECoin s b)]"
+lemma "leaf_ids (Op (list_all id) [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_leaves ECoin s b)]"
   by (simp add: cb_leaves_length upt_rec)
+
+(* 論理積のほかの論理結合子の節：a ≠ b の値は、葉 a と b の真偽値から節の関数で決まる。 *)
+lemma "evaluate (Op (\<lambda>bs. bs ! 0 \<noteq> bs ! 1) [Leaf 0, Op (\<lambda>bs. \<not> bs ! 0) [Leaf 1]]) [a, b] = (a \<noteq> (\<not> b))"
+  by simp
 
 (* A counterexample: a finite post-state the infinite predicate does not allow breaks trans_sound. *)
 lemma "\<not> cb_trans_infinite ECoin (Idle, 0) (EVal Coin 1) (Idle, 2)"
@@ -199,7 +203,7 @@ fun cu_trans_infinite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) eve
 
 interpretation customer: model
   cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  KStart cu_name cu_pattern "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
+  KStart cu_name cu_pattern "\<lambda>_. Op (list_all id) []" "\<lambda>_. None" "\<lambda>_. None"
   "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
   "\<lambda>s. s = C0" cu_send "\<lambda>_ _ _. True" cu_trans_infinite
 proof unfold_locales
@@ -213,7 +217,7 @@ fun cu_send_other :: "cedge \<Rightarrow> cloc \<Rightarrow> nat" where "cu_send
 
 interpretation customer_other: model
   cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  KStart cu_name cu_pattern "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
+  KStart cu_name cu_pattern "\<lambda>_. Op (list_all id) []" "\<lambda>_. None" "\<lambda>_. None"
   "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
   "\<lambda>s. s = C0" cu_send_other "\<lambda>_ _ _. True" cu_trans_infinite
 proof unfold_locales
@@ -374,7 +378,7 @@ lemma lk_perm_free: "lk_perm \<pi> s = Free \<longleftrightarrow> s = Free" by (
 lemma lk_perm_held: "lk_perm \<pi> s = Held w \<longleftrightarrow> (\<exists>v. s = Held v \<and> w = \<pi> v)" by (cases s) auto
 
 interpretation lock: model_symmetry
-  lk_state_id "[(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]" LStart lk_name lk_pattern "\<lambda>_. And []"
+  lk_state_id "[(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]" LStart lk_name lk_pattern "\<lambda>_. Op (list_all id) []"
   "\<lambda>_. None" "\<lambda>_. None"
   "[Free]" "\<lambda>_ _. 0" lk_input "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" lk_trans lk_sym lk_perm
 proof unfold_locales

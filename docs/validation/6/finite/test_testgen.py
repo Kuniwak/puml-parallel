@@ -3,7 +3,13 @@ import unittest
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import testgen as t
 from examples import coin_box, shop, receipts
-from model import Model, And, Or, Not, Leaf, TICK
+from model import Model, And, Or, Not, Op, Leaf, TICK
+
+
+# The values of other operators on booleans from those of their operands: a != b, implies a b, and a if c else b.
+XOR = lambda bs: bs[0] != bs[1]
+IMPLIES = lambda bs: not bs[0] or bs[1]
+IF_ELSE = lambda bs: bs[1] if bs[0] else bs[2]
 
 
 def tree_model(tree):
@@ -33,6 +39,16 @@ class McdcTest(unittest.TestCase):
     def test_a_disjunction_and_a_negation(self):
         self.assertEqual(mcdc_of(Or((Leaf(0), Leaf(1))), (False, False), (True, False)), 1)
         self.assertEqual(mcdc_of(Not(Leaf(0)), (True,), (False,)), 1)
+
+    def test_every_operator_on_booleans_splits_the_guard(self):
+        self.assertEqual(mcdc_of(Op(XOR, (Leaf(0), Leaf(1))), (True, True), (True, False), (False, True)), 2)
+        self.assertEqual(mcdc_of(Op(IMPLIES, (Leaf(0), Leaf(1))), (True, False), (False, False), (True, True)), 2)
+        self.assertEqual(mcdc_of(Op(IF_ELSE, (Leaf(0), Leaf(1), Leaf(2))),
+                                 (True, True, False), (False, True, False), (True, False, False), (False, True, True)), 3)
+
+    def test_counterexample_an_operator_on_booleans_taken_as_one_leaf_shows_one_leaf_for_both_operands(self):
+        # The evaluations of a != b at (a, b) = (T, T), (T, F), (F, T), with a != b as one leaf.
+        self.assertEqual(mcdc_of(Leaf(0), (False,), (True,), (True,)), 1)
 
     def test_counterexample_two_evaluations_differing_in_two_leaves_show_neither(self):
         self.assertEqual(mcdc_of(And((Leaf(0), Leaf(1))), (True, True), (False, False)), 0)
