@@ -45,7 +45,6 @@ DEFS は、モニター・モニターが読む状態変数の宣言・目的関
 Promotion が生成したチャネルの入力子は、大局の値（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）を並べる。
 すなわち、局所の図のチャネルがフィールドをもつとき、入力子はキーと局所の値の組（組み込み型 `tuple`）を並べ、フィールドをもたないとき、入力子はキーを並べる。
 Promotion が局所の図の `tau` から生成した辺は辞書 `d` の名前のチャネルでキーを受信するので、入力子 `input_<d>` は辞書 `d` のキーを並べる。
-有限モードのドライバーは入力子が並べる値だけを束縛するので、インスタンスが送る値は、その値を含む組を入力子が並べるときに限り試される。
 受信するチャネルの入力子が DEFS にないとき、emit したモデルのビルドが失敗する（[`GLUE_ja.md`](GLUE_ja.md#emit) のモデルの条件8）。
 `post` を除く CSDF の組み込み型と、JSON の値の型に対応する言語の型（真偽値・整数・浮動小数点数・文字列・配列・null）の serialize・deserialize は emit が生成する。
 `post` の値は状態変数とフィールドの値にならないので、emit は `post` の serialize・deserialize を生成しない。
