@@ -249,12 +249,12 @@ def tracesamp(t, defs, depth):
 
 def refusals(t, defs, traces, alphabet):
     """For each trace (a list of VisibleEvent), a pair (trace, refusal) per subset-maximal distinct refusal R_q of the
-    stable states q after it, R_q the elements of alphabet q has no transition for; the empty set is not written."""
+    stable states q after it, R_q the elements of alphabet q has no transition for."""
     m, out = t.model, []
     for trace in traces:
         ss = after(m, [event_of(t, defs, j) for j in trace])
         rs = {frozenset(b for b in alphabet if b not in initials(m, q)) for q in ss if stable(m, q)}
-        for r in sorted((r for r in rs if r and not any(r < r2 for r2 in rs)), key=lambda r: [alphabet.index(b) for b in r]):
+        for r in sorted((r for r in rs if not any(r < r2 for r2 in rs)), key=lambda r: [alphabet.index(b) for b in r]):
             out.append((trace, [event_json(t, defs, b) for b in alphabet if b in r]))
     return out
 

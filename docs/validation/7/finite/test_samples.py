@@ -29,13 +29,13 @@ def samples_are_the_traces(samples, depth=DEPTH):
 
 def refusals_are_the_maximal_failures(written, depth=DEPTH):
     """Each written (trace, refusal) is a failure of the model, and the refusals of a trace are those of its stable
-    states that no other refusal of the trace contains, the empty one left out."""
+    states that no other refusal of the trace contains."""
     fs = failures(COIN_BOX.model, depth, [b for b in ALPHABET if b != TICK])
     got = {(bound([t]).pop(), frozenset(bound([r]).pop())) for t, r in written}
     want = set()
     for t in {t for t, _ in got}:
         rs = {r for t2, r in fs if t2 == t}
-        want |= {(t, r) for r in rs if r and not any(r < r2 for r2 in rs)}
+        want |= {(t, r) for r in rs if not any(r < r2 for r2 in rs)}
     return got == want
 
 
@@ -102,6 +102,19 @@ class RefusalsTest(unittest.TestCase):
         c1, c2 = {"channel": "coin", "value": 1}, {"channel": "coin", "value": 2}
         self.assertEqual(drivers.refusals(COIN_BOX, Defs(DEFS), [[c1, c2]], ALPHABET),
                          [([c1, c2], [{"event": "vend"}, {"end": True}])])
+
+    def test_a_stable_state_that_refuses_nothing_gives_the_empty_refusal(self):
+        self.assertEqual(drivers.refusals(COIN_BOX, Defs(DEFS), [[]], [("coin", 1)]), [([], [])])
+
+    def test_counterexample_the_empty_refusal_left_out_misses_a_specification_that_diverges(self):
+        # Idle of the specification refunds for ever: after the empty trace it has no stable state, so no failure.
+        diverging = replace(COIN_BOX, model=replace(
+            COIN_BOX.model, guard=lambda e, s, b: True if e == "e_refund" else COIN_BOX.model.guard(e, s, b)))
+        alphabet, spec = [("coin", 1)], replace(COIN_BOX, model=diverging.model)
+        query = lambda t, r: json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r})
+        found = [query(t, r) for t, r in drivers.refusals(COIN_BOX, Defs(DEFS), [[]], alphabet)]
+        self.assertEqual(drivers.trace_validation_lines(spec, Defs(DEFS), found)[0], 1)
+        self.assertEqual(drivers.trace_validation_lines(spec, Defs(DEFS), [q for q in found if json.loads(q)["refusals"]])[0], 0)
 
     def test_counterexample_refusals_of_unstable_states_hold_an_event_a_stable_state_accepts(self):
         written = refusals_of_every_state(COIN_BOX, Defs(DEFS), all_traces(), ALPHABET)
