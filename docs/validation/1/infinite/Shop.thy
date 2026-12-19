@@ -7,7 +7,7 @@ interpretation shop: two_models
   "\<lambda>s. s = C0" id cu_edges cu_label "\<lambda>_ _ _. True" cu_trans
   "{Coin, Vend}" .
 
-lemma "shop.comp_step ((Idle, 0), C0) (Vis (Coin, Some 3)) ((Idle, 3), C1)"
+lemma "shop.comp_step ((Idle, 0), C0) (EVis (Coin, Some 3)) ((Idle, 3), C1)"
 proof -
   have "(Idle, ECoin, Some Idle) \<in> set cb_edges" "(C0, KCoin, Some C1) \<in> set cu_edges"
     by (simp_all add: cb_edges_def cu_edges_def)

@@ -16,7 +16,7 @@ fun unify :: "('h, 'v) pat \<Rightarrow> ('h, 'v) pat \<Rightarrow> ('h, 'v) pat
 lemma unify_sound: "unify p q = Some r \<Longrightarrow> binds r b \<longleftrightarrow> binds p b \<and> binds q b"
   by (induction p q rule: unify.induct) (auto split: if_splits)
 
-lemma unify_complete: "binds p b \<Longrightarrow> binds q b \<Longrightarrow> b \<noteq> Tau \<Longrightarrow> \<exists>r. unify p q = Some r"
+lemma unify_complete: "binds p b \<Longrightarrow> binds q b \<Longrightarrow> b \<noteq> ETau \<Longrightarrow> \<exists>r. unify p q = Some r"
   by (cases p; cases q; auto)
 
 (* Swapping the sides gives a pattern standing for the same events: P || Q = Q || P. *)
@@ -43,7 +43,7 @@ locale two_models =
 begin
 
 definition synced :: "('h \<times> 'v option) ev \<Rightarrow> bool" where
-  "synced b \<longleftrightarrow> (\<exists>h v. b = Vis (h, v) \<and> h \<in> S)"
+  "synced b \<longleftrightarrow> (\<exists>h v. b = EVis (h, v) \<and> h \<in> S)"
 
 (* CSP generalised parallel on the two transition relations: the meaning to reach. *)
 definition par :: "'s1 \<times> 's2 \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> 's1 \<times> 's2 \<Rightarrow> bool" where
@@ -71,7 +71,7 @@ lemma synced_pair:
      \<longleftrightarrow> m1.step (fst s) b (fst t) \<and> m2.step (snd s) b (snd t)"
     (is "?l \<longleftrightarrow> ?r")
 proof
-  from sy have nt: "b \<noteq> Tau" "b \<noteq> Tick" by (auto simp: synced_def)
+  from sy have nt: "b \<noteq> ETau" "b \<noteq> ETick" by (auto simp: synced_def)
   { assume ?l
     then obtain e1 t1 e2 t2 r where m: "(sid1 (fst s), e1, t1) \<in> set edges1" "(sid2 (snd s), e2, t2) \<in> set edges2"
       and u: "unify (snd (label1 e1)) (snd (label2 e2)) = Some r" and br: "binds r b"

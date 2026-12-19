@@ -70,14 +70,14 @@ datatype ('n, 'v) event_pattern =
 
 (* イベント（FDR の Event）：イベントパターンのフィールドに値を与えたもの。 *)
 datatype ('n, 'v) event =
-    Tau "('n, 'v) event option"  (* tau：Some に元のイベントをもつ *)
-  | Tick                         (* ✓ *)
-  | Sig 'n                       (* フィールドをもたない c *)
-  | Val 'n 'v                    (* c.v *)
+    ETau "('n, 'v) event option"  (* tau：Some に元のイベントをもつ *)
+  | ETick                         (* ✓ *)
+  | ESig 'n                       (* フィールドをもたない c *)
+  | EVal 'n 'v                    (* c.v *)
 
-(* 内部イベント：最も外側の構成子が Tau のイベントは、中身によらず内部イベントである。 *)
+(* 内部イベント：最も外側の構成子が ETau のイベントは、中身によらず内部イベントである。 *)
 fun internal :: "('n, 'v) event \<Rightarrow> bool" where
-  "internal (Tau _) = True"
+  "internal (ETau _) = True"
 | "internal _ = False"
 
 (* イベントパターンが c!式 をもつか：送信式評価子の値を束縛に使うのは、このイベントパターンの辺だけである。 *)
@@ -89,24 +89,24 @@ fun has_send :: "('n, 'v) event_pattern \<Rightarrow> bool" where
 (* 有限モードのイベントパターンのイベント：送る値 send と入力子 inp から、イベントパターンが表すイベントのうち有限モードで試すもののリストを返す。
    c!式 は send に、c?識別子 は入力子が並べる値に束縛する。 *)
 fun pattern_events_finite :: "'v \<Rightarrow> ('n \<Rightarrow> 'v list) \<Rightarrow> ('n, 'v) event_pattern \<Rightarrow> ('n, 'v) event list" where
-  "pattern_events_finite send inp (PTau None) = [Tau None]"
-| "pattern_events_finite send inp (PTau (Some e)) = map (\<lambda>b. Tau (Some b)) (pattern_events_finite send inp e)"
-| "pattern_events_finite send inp PTick = [Tick]"
-| "pattern_events_finite send inp (PSig c) = [Sig c]"
-| "pattern_events_finite send inp (PVal c x) = [Val c x]"
-| "pattern_events_finite send inp (PSend c) = [Val c send]"
-| "pattern_events_finite send inp (PRecv c) = map (Val c) (inp c)"
+  "pattern_events_finite send inp (PTau None) = [ETau None]"
+| "pattern_events_finite send inp (PTau (Some e)) = map (\<lambda>b. ETau (Some b)) (pattern_events_finite send inp e)"
+| "pattern_events_finite send inp PTick = [ETick]"
+| "pattern_events_finite send inp (PSig c) = [ESig c]"
+| "pattern_events_finite send inp (PVal c x) = [EVal c x]"
+| "pattern_events_finite send inp (PSend c) = [EVal c send]"
+| "pattern_events_finite send inp (PRecv c) = map (EVal c) (inp c)"
 
 (* 無限モードのイベントパターンのイベント：b がイベントパターンの表すイベントのどれかであるとき真を返す。
    受信の値は、その型のすべての値である。 *)
 fun pattern_events_infinite :: "'v \<Rightarrow> ('n, 'v) event_pattern \<Rightarrow> ('n, 'v) event \<Rightarrow> bool" where
-  "pattern_events_infinite send (PTau None) b \<longleftrightarrow> b = Tau None"
-| "pattern_events_infinite send (PTau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = Tau (Some b') \<and> pattern_events_infinite send e b')"
-| "pattern_events_infinite send PTick b \<longleftrightarrow> b = Tick"
-| "pattern_events_infinite send (PSig c) b \<longleftrightarrow> b = Sig c"
-| "pattern_events_infinite send (PVal c x) b \<longleftrightarrow> b = Val c x"
-| "pattern_events_infinite send (PSend c) b \<longleftrightarrow> b = Val c send"
-| "pattern_events_infinite send (PRecv c) b \<longleftrightarrow> (\<exists>x. b = Val c x)"
+  "pattern_events_infinite send (PTau None) b \<longleftrightarrow> b = ETau None"
+| "pattern_events_infinite send (PTau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = ETau (Some b') \<and> pattern_events_infinite send e b')"
+| "pattern_events_infinite send PTick b \<longleftrightarrow> b = ETick"
+| "pattern_events_infinite send (PSig c) b \<longleftrightarrow> b = ESig c"
+| "pattern_events_infinite send (PVal c x) b \<longleftrightarrow> b = EVal c x"
+| "pattern_events_infinite send (PSend c) b \<longleftrightarrow> b = EVal c send"
+| "pattern_events_infinite send (PRecv c) b \<longleftrightarrow> (\<exists>x. b = EVal c x)"
 
 (* ガードの論理結合子の構文木。葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
 datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree
@@ -195,11 +195,11 @@ locale model_hints = model_finite +
 
 (* イベントのフィールドの値に、値の置換 \<pi> を施す。 *)
 fun perm_event :: "('v \<Rightarrow> 'v) \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) event" where
-  "perm_event \<pi> (Tau None) = Tau None"
-| "perm_event \<pi> (Tau (Some b)) = Tau (Some (perm_event \<pi> b))"
-| "perm_event \<pi> Tick = Tick"
-| "perm_event \<pi> (Sig c) = Sig c"
-| "perm_event \<pi> (Val c v) = Val c (\<pi> v)"
+  "perm_event \<pi> (ETau None) = ETau None"
+| "perm_event \<pi> (ETau (Some b)) = ETau (Some (perm_event \<pi> b))"
+| "perm_event \<pi> ETick = ETick"
+| "perm_event \<pi> (ESig c) = ESig c"
+| "perm_event \<pi> (EVal c v) = EVal c (\<pi> v)"
 
 (* 値の上の関係 is_sym が許す置換：値の全単射であって、各値を is_sym が真を返す値に移すもの。 *)
 definition admissible :: "('v \<Rightarrow> 'v \<Rightarrow> bool) \<Rightarrow> ('v \<Rightarrow> 'v) \<Rightarrow> bool" where

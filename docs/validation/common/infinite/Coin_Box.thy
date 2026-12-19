@@ -23,14 +23,14 @@ fun cb_label :: "edge \<Rightarrow> string \<times> (chan, nat) pat" where
 | "cb_label EEnd = (''Done --> [*]'', PTick)"
 
 fun cb_guard :: "edge \<Rightarrow> state \<Rightarrow> (chan \<times> nat option) ev \<Rightarrow> bool" where
-  "cb_guard ECoin (_, n) (Vis (Coin, Some x)) \<longleftrightarrow> 0 < x \<and> n + x \<le> 3"
+  "cb_guard ECoin (_, n) (EVis (Coin, Some x)) \<longleftrightarrow> 0 < x \<and> n + x \<le> 3"
 | "cb_guard EVend (_, n) _ \<longleftrightarrow> 2 \<le> n"
 | "cb_guard ERefund (_, n) _ \<longleftrightarrow> n = 3"
 | "cb_guard EEnd _ _ \<longleftrightarrow> True"
 | "cb_guard _ _ _ \<longleftrightarrow> False"
 
 fun cb_trans :: "edge \<Rightarrow> state \<Rightarrow> (chan \<times> nat option) ev \<Rightarrow> state \<Rightarrow> bool" where
-  "cb_trans ECoin (_, n) (Vis (Coin, Some x)) s' \<longleftrightarrow> s' = (Idle, n + x)"
+  "cb_trans ECoin (_, n) (EVis (Coin, Some x)) s' \<longleftrightarrow> s' = (Idle, n + x)"
 | "cb_trans EVend (_, n) _ s' \<longleftrightarrow> s' = (Done, n - 2)"
 | "cb_trans ERefund _ _ s' \<longleftrightarrow> s' = (Idle, 0)"
 | "cb_trans _ _ _ _ \<longleftrightarrow> False"

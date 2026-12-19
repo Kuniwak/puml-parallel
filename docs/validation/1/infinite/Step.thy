@@ -6,12 +6,12 @@ theory Step imports "../../common/infinite/Model" begin
 context model begin
 
 definition step :: "'s \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> 's \<Rightarrow> bool" where
-  "step s b s' \<longleftrightarrow> b \<noteq> Tick \<and> (\<exists>e t. (state_id s, e, t) \<in> set edges
+  "step s b s' \<longleftrightarrow> b \<noteq> ETick \<and> (\<exists>e t. (state_id s, e, t) \<in> set edges
      \<and> binds (snd (label e)) b \<and> guard e s b \<and> trans e s b s')"
 
 (* ✓ has no post-state, so it is a property of the pre-state. *)
 definition terminates :: "'s \<Rightarrow> bool" where
-  "terminates s \<longleftrightarrow> (\<exists>e. (state_id s, e, None) \<in> set edges \<and> snd (label e) = PTick \<and> guard e s Tick)"
+  "terminates s \<longleftrightarrow> (\<exists>e. (state_id s, e, None) \<in> set edges \<and> snd (label e) = PTick \<and> guard e s ETick)"
 
 end
 

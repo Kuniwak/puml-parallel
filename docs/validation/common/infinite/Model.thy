@@ -5,7 +5,7 @@
 theory Model imports Main begin
 
 (* An event (FDR's Event): τ, ✓, or a visible event on a channel, carrying a value or none. *)
-datatype 'c ev = Tau | Tick | Vis 'c
+datatype 'c ev = ETau | ETick | EVis 'c
 
 (* An event pattern: what the label gives. An event carries no state variable,
    so a pattern needs no state. *)
@@ -13,11 +13,11 @@ datatype ('h, 'v) pat = PTau | PTick | PSig 'h | PRecv 'h | PSend 'h 'v
 
 (* The built-in binding: which events a pattern stands for. *)
 fun binds :: "('h, 'v) pat \<Rightarrow> ('h \<times> 'v option) ev \<Rightarrow> bool" where
-  "binds PTau b \<longleftrightarrow> b = Tau"
-| "binds PTick b \<longleftrightarrow> b = Tick"
-| "binds (PSig h) b \<longleftrightarrow> b = Vis (h, None)"
-| "binds (PRecv h) b \<longleftrightarrow> (\<exists>v. b = Vis (h, Some v))"
-| "binds (PSend h v) b \<longleftrightarrow> b = Vis (h, Some v)"
+  "binds PTau b \<longleftrightarrow> b = ETau"
+| "binds PTick b \<longleftrightarrow> b = ETick"
+| "binds (PSig h) b \<longleftrightarrow> b = EVis (h, None)"
+| "binds (PRecv h) b \<longleftrightarrow> (\<exists>v. b = EVis (h, Some v))"
+| "binds (PSend h v) b \<longleftrightarrow> b = EVis (h, Some v)"
 
 (* The connective tree of a guard; a leaf names a value of the guard analyser. *)
 datatype gtree = Leaf nat | And "gtree list" | Or "gtree list" | Not gtree

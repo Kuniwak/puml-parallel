@@ -17,7 +17,7 @@ TICK = "tick"
 
 @dataclass(frozen=True)
 class Hidden:
-    """PTau (Some u) and Tau (Some b) of Model_Spec: an internal event pattern or event that keeps its original."""
+    """PTau (Some u) and ETau (Some b) of Model_Spec: an internal event pattern or event that keeps its original."""
     event: object
 
 

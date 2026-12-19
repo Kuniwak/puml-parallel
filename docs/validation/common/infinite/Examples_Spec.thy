@@ -29,7 +29,7 @@ fun cb_input :: "chan \<Rightarrow> nat list" where "cb_input Coin = [1, 2]" | "
 
 (* The guard analyser: one value per leaf, the same number for every state and event. *)
 fun cb_leaves :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> bool list" where
-  "cb_leaves ECoin (_, n) (Val Coin x) = [0 < x, n + x \<le> 3]"
+  "cb_leaves ECoin (_, n) (EVal Coin x) = [0 < x, n + x \<le> 3]"
 | "cb_leaves ECoin _ _ = [False, False]"
 | "cb_leaves EVend (_, n) _ = [2 \<le> n]"
 | "cb_leaves ERefund (_, n) _ = [n = 3]"
@@ -40,20 +40,20 @@ fun cb_tree :: "edge \<Rightarrow> gtree" where
 | "cb_tree ERefund = Leaf 0" | "cb_tree EEnd = And []"
 
 fun cb_guard :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> bool" where
-  "cb_guard ECoin (_, n) (Val Coin x) \<longleftrightarrow> 0 < x \<and> n + x \<le> 3"
+  "cb_guard ECoin (_, n) (EVal Coin x) \<longleftrightarrow> 0 < x \<and> n + x \<le> 3"
 | "cb_guard ECoin _ _ \<longleftrightarrow> False"
 | "cb_guard EVend (_, n) _ \<longleftrightarrow> 2 \<le> n"
 | "cb_guard ERefund (_, n) _ \<longleftrightarrow> n = 3"
 | "cb_guard EEnd _ _ \<longleftrightarrow> True"
 
 fun cb_trans_finite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> state list" where
-  "cb_trans_finite ECoin (_, n) (Val Coin x) = [(Idle, n + x)]"
+  "cb_trans_finite ECoin (_, n) (EVal Coin x) = [(Idle, n + x)]"
 | "cb_trans_finite EVend (_, n) _ = [(Done, n - 2)]"
 | "cb_trans_finite ERefund _ _ = [(Idle, 0)]"
 | "cb_trans_finite _ _ _ = []"
 
 fun cb_trans_infinite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> state \<Rightarrow> bool" where
-  "cb_trans_infinite ECoin (_, n) (Val Coin x) s' \<longleftrightarrow> s' = (Idle, n + x)"
+  "cb_trans_infinite ECoin (_, n) (EVal Coin x) s' \<longleftrightarrow> s' = (Idle, n + x)"
 | "cb_trans_infinite EVend (_, n) _ s' \<longleftrightarrow> s' = (Done, n - 2)"
 | "cb_trans_infinite ERefund _ _ s' \<longleftrightarrow> s' = (Idle, 0)"
 | "cb_trans_infinite _ _ _ _ \<longleftrightarrow> False"
@@ -110,7 +110,7 @@ lemma "leaf_ids (And [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_leaves ECoin s b
   by (simp add: cb_leaves_length upt_rec)
 
 (* A counterexample: a finite post-state the infinite predicate does not allow breaks trans_sound. *)
-lemma "\<not> cb_trans_infinite ECoin (Idle, 0) (Val Coin 1) (Idle, 2)"
+lemma "\<not> cb_trans_infinite ECoin (Idle, 0) (EVal Coin 1) (Idle, 2)"
   by simp
 
 
@@ -210,7 +210,7 @@ qed
 (* 反例：書き換える状態変数を writes から漏らすと writes_sound を破る（vend は n を書き換える）。 *)
 lemma "\<not> (\<forall>s s' b x. s' \<in> set (cb_trans_finite EVend s b) \<longrightarrow> x \<notin> set [] \<longrightarrow> cb_var s' x = cb_var s x)"
 proof -
-  have "(Done, 0) \<in> set (cb_trans_finite EVend (Idle, 2) (Sig Vend))" by simp
+  have "(Done, 0) \<in> set (cb_trans_finite EVend (Idle, 2) (ESig Vend))" by simp
   moreover have "cb_var (Done, 0) ''n'' \<noteq> cb_var (Idle, 2) ''n''" by simp
   ultimately show ?thesis by (metis empty_iff list.set(1))
 qed
@@ -219,7 +219,7 @@ qed
 lemma "\<not> (\<forall>s1 s2 b. cb_state_id s1 = cb_state_id s2 \<longrightarrow> (\<forall>x \<in> set []. cb_var s1 x = cb_var s2 x) \<longrightarrow>
          cb_guard EVend s1 b = cb_guard EVend s2 b)"
 proof -
-  have "cb_state_id (Idle, 2) = cb_state_id (Idle, 0)" "cb_guard EVend (Idle, 2) (Sig Vend) \<noteq> cb_guard EVend (Idle, 0) (Sig Vend)"
+  have "cb_state_id (Idle, 2) = cb_state_id (Idle, 0)" "cb_guard EVend (Idle, 2) (ESig Vend) \<noteq> cb_guard EVend (Idle, 0) (ESig Vend)"
     by simp_all
   then show ?thesis by (metis empty_iff list.set(1))
 qed
@@ -227,12 +227,12 @@ qed
 
 (* Promotion が局所の tau から生成する辺の束縛：元のイベントパターンの受信を入力子の値ごとに束縛し、どのイベントも内部イベントである。 *)
 lemma "pattern_events_finite 0 (\<lambda>c. if c = ''rs'' then [1, 2 :: nat] else []) (PTau (Some (PRecv ''rs''))) =
-         [Tau (Some (Val ''rs'' 1)), Tau (Some (Val ''rs'' 2))]"
+         [ETau (Some (EVal ''rs'' 1)), ETau (Some (EVal ''rs'' 2))]"
       "map internal (pattern_events_finite 0 (\<lambda>c. if c = ''rs'' then [1, 2 :: nat] else []) (PTau (Some (PRecv ''rs'')))) = [True, True]"
   by simp_all
 
-(* 反例：Tau で包まない受信のイベントは内部イベントでない。 *)
-lemma "\<not> internal (Val ''rs'' (1 :: nat))"
+(* 反例：ETau で包まない受信のイベントは内部イベントでない。 *)
+lemma "\<not> internal (EVal ''rs'' (1 :: nat))"
   by simp
 
 (* 対称判定子：ロックは保持者 0 と 1 を区別しないので、0 と 1 を同じ類にする対称判定子について model_symmetry を満たす。
@@ -250,7 +250,7 @@ fun lk_label :: "ledge \<Rightarrow> edge_name \<times> (lchan, nat) event_patte
 fun lk_input :: "lchan \<Rightarrow> nat list" where "lk_input Take = [0, 1]" | "lk_input Rel = []"
 
 fun lk_trans :: "ledge \<Rightarrow> lloc \<Rightarrow> (lchan, nat) event \<Rightarrow> lloc list" where
-  "lk_trans LTake Free (Val Take v) = [Held v]"
+  "lk_trans LTake Free (EVal Take v) = [Held v]"
 | "lk_trans LRel (Held _) _ = [Free]"
 | "lk_trans _ _ _ = []"
 
@@ -263,10 +263,10 @@ lemma lk_admissible_input: "admissible lk_sym \<pi> \<Longrightarrow> v < 2 \<lo
   unfolding admissible_def lk_sym_def by (metis not_less)
 
 lemma lk_trans_iff: "s' \<in> set (lk_trans e s b) \<longleftrightarrow>
-    (e = LTake \<and> s = Free \<and> (\<exists>v. b = Val Take v \<and> s' = Held v)) \<or> (e = LRel \<and> (\<exists>w. s = Held w) \<and> s' = Free)"
+    (e = LTake \<and> s = Free \<and> (\<exists>v. b = EVal Take v \<and> s' = Held v)) \<or> (e = LRel \<and> (\<exists>w. s = Held w) \<and> s' = Free)"
   by (cases "(e, s, b)" rule: lk_trans.cases) auto
 
-lemma perm_event_val: "perm_event \<pi> b = Val c w \<longleftrightarrow> (\<exists>v. b = Val c v \<and> w = \<pi> v)"
+lemma perm_event_val: "perm_event \<pi> b = EVal c w \<longleftrightarrow> (\<exists>v. b = EVal c v \<and> w = \<pi> v)"
   by (cases "(\<pi>, b)" rule: perm_event.cases) auto
 
 lemma lk_perm_free: "lk_perm \<pi> s = Free \<longleftrightarrow> s = Free" by (cases s) auto
@@ -363,8 +363,8 @@ proof -
 qed
 
 (* 反例：コインボックスは n を区別するので、0 と 1 を入れ替える置換について trans_perm を破る。 *)
-lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (Val Coin 1)) \<and>
-       (Idle, 0) \<notin> set (cb_trans_finite ECoin (Idle, 1) (perm_event (\<lambda>n::nat. if n = 0 then 1 else if n = 1 then 0 else n) (Val Coin 1)))"
+lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (EVal Coin 1)) \<and>
+       (Idle, 0) \<notin> set (cb_trans_finite ECoin (Idle, 1) (perm_event (\<lambda>n::nat. if n = 0 then 1 else if n = 1 then 0 else n) (EVal Coin 1)))"
   by simp
 
 end
