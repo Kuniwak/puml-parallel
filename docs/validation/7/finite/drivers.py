@@ -214,17 +214,23 @@ def refusals(t, defs, traces, alphabet):
 
 # 実装ドライバー
 
-def impl(t, defs, lines, outputs=(), seed=0, internal_first=False):
+def event_name(b):
+    """The name of the visible event b, as csdfirevents writes it: the event's own, or its channel's."""
+    return b[0]
+
+
+def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event_name):
     """(exit status, lines written) for the input lines. Each step picks, by the pseudo-random generator of seed, one of
-    the transitions the state can make: internal ones, those of the outputs and that of the event of the next line.
-    internal_first, for the counterexample, picks the internal transitions alone while there are any."""
+    the transitions the state can make: internal ones, those of the events whose name is in outputs and that of the
+    event of the next line. internal_first, for the counterexample, picks the internal transitions alone while there
+    are any; name_of, for another, names an event otherwise."""
     m, out, lines = t.model, [], list(lines)
     rng = random.Random(seed)
     s = rng.choice(m.init())
     while True:
         offered = event_of(t, defs, json.loads(lines[0])) if lines else None
         cands = [(b, s2) for _, b, s2 in step(m, s)
-                 if internal(b) or (b[0] in outputs) or (offered is not None and b == offered)]
+                 if internal(b) or name_of(b) in outputs or (offered is not None and b == offered)]
         if internal_first and any(internal(b) for b, _ in cands):
             cands = [c for c in cands if internal(c[0])]
         if cands:
