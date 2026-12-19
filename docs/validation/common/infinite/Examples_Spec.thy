@@ -67,6 +67,9 @@ fun cb_trans_infinite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) eve
 | "cb_trans_infinite ERefund _ _ s' \<longleftrightarrow> s' = (Idle, 0)"
 | "cb_trans_infinite _ _ _ _ \<longleftrightarrow> False"
 
+lemma cb_trans_sound: "s' \<in> set (cb_trans_finite e s b) \<Longrightarrow> cb_trans_infinite e s b s'"
+  by (induct e s b rule: cb_trans_finite.induct) auto
+
 lemma cb_leaves_length:
   "length (cb_leaves e s b) = (case e of ECoin \<Rightarrow> 2 | EVend \<Rightarrow> 1 | ERefund \<Rightarrow> 1 | EEnd \<Rightarrow> 0 | EStart \<Rightarrow> 0)"
   by (induct e s b rule: cb_leaves.induct) auto
@@ -97,11 +100,47 @@ next
   fix p e q s b assume "(p, e, q) \<in> set cb_edges"
   then show "cb_guard e s b = evaluate (cb_tree e) (cb_leaves e s b)"
     by (induct e s b rule: cb_leaves.induct) (auto simp: cb_edges_def)
-next
-  fix e s b s' assume "s' \<in> set (cb_trans_finite e s b)" then show "cb_trans_infinite e s b s'"
-    by (induct e s b rule: cb_trans_finite.induct) auto
 qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def
-         intro: cb_lands_finite cb_lands_infinite)
+         intro: cb_lands_finite cb_lands_infinite cb_trans_sound)
+
+(* 遷移子の事前条件：ガードが偽のイベントと終端の辺の ✓ について有限モードの遷移子が何を返しても、モデルである。
+   この遷移子は、そのとき、遷移先でない状態を返し、無限モードの遷移子が許さない事後状態を返す。 *)
+definition lx_trans :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> state list" where
+  "lx_trans e s b = (if cb_guard e s b \<and> e \<noteq> EEnd then cb_trans_finite e s b else [(Done, snd s + 1)])"
+
+lemma lx_trans_applied: "(p, e, Some t) \<in> set cb_edges \<Longrightarrow> cb_guard e s b \<Longrightarrow> lx_trans e s b = cb_trans_finite e s b"
+  by (auto simp: cb_edges_def lx_trans_def)
+
+interpretation coin_box_lax: model
+  cb_state_id cb_edges EStart cb_name cb_pattern cb_tree cb_reads cb_writes
+  cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_leaves lx_trans
+  cb_init_infinite "\<lambda>_ _. 0" cb_guard cb_trans_infinite
+proof unfold_locales
+  fix p e q s b assume "(p, e, q) \<in> set cb_edges"
+  then have "e = ECoin \<or> e = EVend \<or> e = ERefund \<or> e = EEnd" by (auto simp: cb_edges_def)
+  then show "leaf_ids (cb_tree e) = [0..<length (cb_leaves e s b)]"
+    by (elim disjE) (simp_all add: cb_leaves_length upt_rec)
+next
+  fix p e q s b assume "(p, e, q) \<in> set cb_edges"
+  then show "cb_guard e s b = evaluate (cb_tree e) (cb_leaves e s b)"
+    by (induct e s b rule: cb_leaves.induct) (auto simp: cb_edges_def)
+next
+  fix p e t s b s' assume "(p, e, Some t) \<in> set cb_edges" "cb_state_id s = p" "cb_guard e s b" "s' \<in> set (lx_trans e s b)"
+  then show "cb_state_id s' = t" by (simp add: lx_trans_applied) (rule cb_lands_finite)
+next
+  fix p e t s b s' assume "(p, e, Some t) \<in> set cb_edges" "cb_guard e s b" "s' \<in> set (lx_trans e s b)"
+  then show "cb_trans_infinite e s b s'" by (simp add: lx_trans_applied cb_trans_sound)
+qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def intro: cb_lands_infinite)
+
+(* 反例：ガードが真で終端の辺でないときも遷移先でない状態を返す遷移子は、trans_finite_lands を破る。 *)
+lemma "\<not> (\<forall>p e t s b s'. (p, e, Some t) \<in> set cb_edges \<longrightarrow> cb_state_id s = p \<longrightarrow> cb_guard e s b \<longrightarrow>
+         s' \<in> set ((\<lambda>_ _ _. [(Done, 0)]) e s b) \<longrightarrow> cb_state_id s' = t)"
+proof -
+  have "(''idle'', ECoin, Some ''idle'') \<in> set cb_edges" by (simp add: cb_edges_def)
+  moreover have "cb_state_id (Idle, 0) = ''idle''" "cb_guard ECoin (Idle, 0) (EVal Coin 1)" "cb_state_id (Done, 0) \<noteq> ''idle''"
+    by simp_all
+  ultimately show ?thesis by (metis list.set_intros(1))
+qed
 
 (* A counterexample: an end edge labelled with a visible event breaks end_is_tick. *)
 lemma "\<not> model_struct cb_edges EStart cb_name (\<lambda>e. if e = EEnd then PSig Vend :: (chan, nat) event_pattern else cb_pattern e)"
@@ -119,15 +158,6 @@ lemma "\<not> model_struct ((''idle'', EStart, Some ''idle'') # cb_edges) EStart
 proof
   assume "model_struct ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_pattern"
   from model_struct.start_not_edge[OF this, of "''idle''" "Some ''idle''"] show False by simp
-qed
-
-(* A counterexample: a post-state outside the edge's destination breaks trans_finite_lands. *)
-lemma "\<not> (\<forall>p e q s b s'. (p, e, Some q) \<in> set cb_edges \<longrightarrow> cb_state_id s = p \<longrightarrow>
-         s' \<in> set ((\<lambda>_ _ _. [(Done, 0)]) e s b) \<longrightarrow> cb_state_id s' = q)"
-proof -
-  have "(''idle'', ECoin, Some ''idle'') \<in> set cb_edges" by (simp add: cb_edges_def)
-  moreover have "cb_state_id (Idle, 0) = ''idle''" "cb_state_id (Done, 0) \<noteq> ''idle''" by simp_all
-  ultimately show ?thesis by (metis list.set_intros(1))
 qed
 
 (* A counterexample: numbering both leaves of the coin edge 0 breaks leaves_numbered,
@@ -219,14 +249,53 @@ next
   then show "cb_var s' x = cb_var s x"
     by (induct e s b rule: cb_trans_finite.induct) auto
 next
-  fix e rs s1 s2 b assume "cb_reads e = Some rs" "cb_state_id s1 = cb_state_id s2"
+  fix p e q rs s1 s2 b assume "cb_reads e = Some rs" "cb_state_id s1 = cb_state_id s2"
     "\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x"
   then have "s1 = s2" by (rule cb_reads_same)
-  then show "cb_guard e s1 b = cb_guard e s2 b \<and> (\<lambda>_ _. 0) e s1 = (\<lambda>_ _. 0::nat) e s2 \<and>
-       (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
-         ` set (cb_trans_finite e s1 b) =
-       (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
-         ` set (cb_trans_finite e s2 b)" by simp
+  then show "cb_guard e s1 b = cb_guard e s2 b \<and>
+       (has_send (cb_pattern e) \<longrightarrow> (\<lambda>_ _. 0) e s1 = (\<lambda>_ _. 0::nat) e s2) \<and>
+       (q \<noteq> None \<and> cb_guard e s1 b \<longrightarrow>
+         (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
+           ` set (cb_trans_finite e s1 b) =
+         (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
+           ` set (cb_trans_finite e s2 b))" by simp
+qed
+
+(* 送信式評価子と遷移子の事前条件：c!式 をもたない辺の送る値と、ガードが偽のイベントと終端の辺の事後状態は、ヒントの条件を受けない。
+   ✓ の辺は何も読まないと宣言してもよい。送る値は n を返し、遷移子は coin_box_lax の遷移子である。 *)
+fun lx_reads :: "edge \<Rightarrow> var_name list option" where
+  "lx_reads EEnd = Some []" | "lx_reads _ = Some [''n'']"
+
+interpretation coin_box_lax_hints: model_hints
+  cb_state_id cb_edges EStart cb_name cb_pattern cb_tree lx_reads cb_writes
+  cb_init_finite "\<lambda>_ s. snd s" cb_input cb_guard cb_leaves lx_trans cb_var
+proof unfold_locales
+  fix s1 s2 assume "cb_state_id s1 = cb_state_id s2" "cb_var s1 = cb_var s2"
+  then show "s1 = s2" by (rule cb_var_determines)
+next
+  fix p e t ws s' s b x assume "(p, e, Some t) \<in> set cb_edges" "cb_guard e s b" "cb_writes e = Some ws"
+    "s' \<in> set (lx_trans e s b)" "x \<notin> set ws"
+  then show "cb_var s' x = cb_var s x"
+    by (simp add: lx_trans_applied) (induct e s b rule: cb_trans_finite.induct, auto)
+next
+  fix p e q rs s1 s2 b assume e: "(p, e, q) \<in> set cb_edges" and rs: "lx_reads e = Some rs"
+    and same: "cb_state_id s1 = cb_state_id s2" "\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x"
+  show "cb_guard e s1 b = cb_guard e s2 b \<and>
+       (has_send (cb_pattern e) \<longrightarrow> (\<lambda>_ s. snd s) e s1 = (\<lambda>_ s. snd s) e s2) \<and>
+       (q \<noteq> None \<and> cb_guard e s1 b \<longrightarrow>
+         (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
+           ` set (lx_trans e s1 b) =
+         (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
+           ` set (lx_trans e s2 b))"
+  proof (cases "e = EEnd")
+    case True
+    then show ?thesis using e by (auto simp: cb_edges_def)
+  next
+    case False
+    then have "cb_reads e = Some rs" using rs by (cases e) auto
+    then have "s1 = s2" using same by (rule cb_reads_same)
+    then show ?thesis by simp
+  qed
 qed
 
 (* 反例：状態変数を1つも返さない var は var_determines を破る（n だけが違う2つの状態が同じ var をもつ）。

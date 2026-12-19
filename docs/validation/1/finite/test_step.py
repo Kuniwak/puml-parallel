@@ -1,7 +1,7 @@
 import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import replace
-from model import TAU, Hidden, internal
+from model import TAU, TICK, Hidden, internal, out_edges, pattern_events_finite
 from examples import coin_box as m, shop, receipts
 from step import step, terminates
 from model import Model, And
@@ -56,6 +56,18 @@ class TestStep(unittest.TestCase):
         assert internal(Hidden(("rs", 1))) and not internal(("rs", 1))
         only_two = replace(receipts, inputs={**receipts.inputs, "rs": [2]})
         assert [b for e, b, _ in step(only_two, s3) if e == "r_done"] == []
+
+    def test_the_parts_are_free_outside_their_preconditions(self):
+        """trans where the guard is false or for ✓, and send on an edge without a send field, give any value."""
+        lax = replace(m, trans=lambda e, s, b: m.trans(e, s, b) if b != TICK and m.guard(e, s, b) else [("Done", s[1] + 1)],
+                      send=lambda e, s: 99)
+        for s in (("Idle", 0), ("Idle", 2), ("Idle", 3), ("Done", 1)):
+            self.assertEqual(step(lax, s), step(m, s))
+        # A counterexample: a step that uses the transitions whatever the guard gives post-states the guard forbids.
+        s0 = ("Idle", 0)
+        unguarded = [(e, b, t) for e in out_edges(lax, s0) if lax.pattern(e) != TICK
+                     for b in pattern_events_finite(lax, lax.pattern(e), lambda: None) for t in lax.trans(e, s0, b)]
+        self.assertNotEqual(unguarded, step(m, s0))
 
 
 if __name__ == '__main__':

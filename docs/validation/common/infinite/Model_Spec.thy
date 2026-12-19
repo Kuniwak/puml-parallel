@@ -23,7 +23,7 @@ datatype ('n, 'v) event =
   | ESig 'n                       (* フィールドをもたない c *)
   | EVal 'n 'v                    (* c.v *)
 
-(* 内部イベント：最も外側の構成子が ETau のイベントは、中身によらず内部イベントである。 *)
+(* 内部イベント：ETau のイベントは、元のイベントによらず内部イベントである。 *)
 fun internal :: "('n, 'v) event \<Rightarrow> bool" where
   "internal (ETau _) = True"
 | "internal _ = False"
@@ -101,7 +101,7 @@ locale model_finite = model_struct +
   assumes leaves_numbered:  "(p, e, q) \<in> set edges \<Longrightarrow> leaf_ids (guard_tree e) = [0..<length (leaves_finite e s b)]"
     and leaves_sound:     "(p, e, q) \<in> set edges \<Longrightarrow> guard_finite e s b = evaluate (guard_tree e) (leaves_finite e s b)"
     and trans_finite_lands:
-      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
+      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 
 (* 無限モードの構成要素。無限モードの入力子はその型のすべての値を受け付ける述語なので、ここには現れない。 *)
 locale model_infinite = model_struct +
@@ -110,7 +110,7 @@ locale model_infinite = model_struct +
     and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"       (* ガード評価子 *)
     and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
   assumes trans_infinite_lands:
-      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = t"
+      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> guard_infinite e s b \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = t"
 
 (* 両モードを与えるモデル：有限モードは無限モードの標本である。 *)
 locale model =
@@ -124,7 +124,7 @@ locale model =
   assumes init_sound:  "s \<in> set init_finite \<Longrightarrow> init_infinite s"
     and send_sound:    "(p, e, q) \<in> set edges \<Longrightarrow> has_send (pattern e) \<Longrightarrow> send_finite e s = send_infinite e s"
     and guard_sound:   "(p, e, q) \<in> set edges \<Longrightarrow> guard_finite e s b = guard_infinite e s b"
-    and trans_sound:   "(p, e, q) \<in> set edges \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
+    and trans_sound:   "(p, e, Some t) \<in> set edges \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
 
 (* 辺のヒントの意味：有限モードのモデルが辺のヒントについて満たす条件。宣言のない辺には何も課さない。
    var は、状態と状態変数の名前から、その状態変数の値を返し、状態変数でない名前には None を返す。
@@ -136,14 +136,16 @@ locale model_hints = model_finite +
   fixes var :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option"
   assumes var_determines: "state_id s1 = state_id s2 \<Longrightarrow> var s1 = var s2 \<Longrightarrow> s1 = s2"
     and writes_sound:
-      "(p, e, q) \<in> set edges \<Longrightarrow> writes e = Some ws \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> x \<notin> set ws \<Longrightarrow> var s' x = var s x"
+      "(p, e, Some t) \<in> set edges \<Longrightarrow> guard_finite e s b \<Longrightarrow> writes e = Some ws \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> x \<notin> set ws \<Longrightarrow> var s' x = var s x"
     and reads_sound:
       "(p, e, q) \<in> set edges \<Longrightarrow> reads e = Some rs \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> (\<forall>x \<in> set rs. var s1 x = var s2 x) \<Longrightarrow>
-       guard_finite e s1 b = guard_finite e s2 b \<and> send_finite e s1 = send_finite e s2 \<and>
-       (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
-         ` set (trans_finite e s1 b) =
-       (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
-         ` set (trans_finite e s2 b)"
+       guard_finite e s1 b = guard_finite e s2 b \<and>
+       (has_send (pattern e) \<longrightarrow> send_finite e s1 = send_finite e s2) \<and>
+       (q \<noteq> None \<and> guard_finite e s1 b \<longrightarrow>
+         (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
+           ` set (trans_finite e s1 b) =
+         (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
+           ` set (trans_finite e s2 b))"
 
 (* イベントのフィールドの値に、値の置換 \<pi> を施す。 *)
 fun perm_event :: "('v \<Rightarrow> 'v) \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) event" where
@@ -171,7 +173,7 @@ locale model_symmetry = model_finite +
     and send_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow> has_send (pattern e) \<Longrightarrow>
        send_finite e (perm \<pi> s) = \<pi> (send_finite e s)"
     and guard_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow> guard_finite e (perm \<pi> s) (perm_event \<pi> b) = guard_finite e s b"
-    and trans_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow>
+    and trans_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, Some t) \<in> set edges \<Longrightarrow> guard_finite e s b \<Longrightarrow>
        s' \<in> set (trans_finite e s b) \<longleftrightarrow> perm \<pi> s' \<in> set (trans_finite e (perm \<pi> s) (perm_event \<pi> b))"
 
 (* 有限モードで試すイベントは、イベントパターンが表すイベントである。 *)

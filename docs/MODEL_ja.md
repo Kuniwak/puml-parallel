@@ -4,46 +4,48 @@
 状態遷移モデルには、有界モデル検査・アニメーション用の有限モードと、定理証明用の無限モードがある。
 
 イベントパターンの集合は、次の2つの規則に従って要素を含む集合のうち最小のもの（この帰納的な定義の最小不動点）であり、下の理論の `event_pattern` の値の集合に等しい。
-したがって、2つの規則が作らないものはイベントパターンでない。
 
 1. `tau`、✓、フィールドをもたない `c`、`c.リテラル`、`c!式`、`c?識別子` は、イベントパターンである。
 2. `e` がイベントパターンであるとき、`e` を元のイベントパターンとしてもつ `tau` は、イベントパターンである。
 
 `c.リテラル`・`c!式`・`c?識別子` の `c` をチャネル、`.リテラル`・`!式`・`?識別子` をフィールドと呼び、`?識別子` を受信フィールド、`!式` を送信フィールドと呼ぶ。
 イベントの集合は、次の2つの規則に従って要素を含む集合のうち最小のもの（この帰納的な定義の最小不動点）であり、下の理論の `event` の値の集合に等しい。
-したがって、2つの規則が作らないものはイベントでない。
 
 1. `tau`、✓、フィールドをもたない `c`、`c.値` は、イベントである。
 2. `b` がイベントであるとき、`b` を元のイベントとしてもつ `tau` は、イベントである。
 
 イベントパターンが表すイベントとは、イベントパターンの受信フィールドと送信フィールドに値を与えたイベントであり、下の理論の `pattern_events_finite` と `pattern_events_infinite` が定める。
 イベント `c.v` の `v` を、そのフィールドの値と呼ぶ。
-受信変数とは、イベントパターンがイベントの値に束縛する識別子であり、受信フィールド `?識別子` の識別子である。
-ガードと事後条件は、受信変数でそのイベントのフィールドの値を読む。
+受信変数とは、受信フィールド `?識別子` の識別子である。
+ガードと事後条件は、受信変数で、その受信フィールドの値を読む。
 
 モデルは次の構成要素からなり、ユーザーが各言語の処理系でコンパイルし、ドライバーと組み合わせて利用する。
+構成要素は、[事前条件と事後条件（DbC）](GLOSSARY_ja.md#事前条件と事後条件dbc)で定める。
 表の「理論の名前」は、下の理論で構成要素を表す名前であり、`_finite` は有限モードの構成要素、`_infinite` は無限モードの構成要素である。
+ほかの構成要素はモードによらず、両モードを与えるモデルの2つのモードは、それらを共有する。
+無限モードは入力子とガード解析子をもたない。
+表の型は下の理論の型であり、`'s` は状態の型、`'e` は辺の一時的な ID の型、`'n` は名前の型、`'v` は値の型である。
+表の `e` は辺、`s` は事前状態、`b` はイベント、`c` はチャネル、`s'` は事後状態である。
 状態 ID は図で状態に付けた別名（`state "Running" as running` の `running`）である。
-状態宣言とは、状態 ID と、状態変数の名前から状態変数の型への部分写像の組である。
 状態とは、状態 ID と、状態変数の名前からその値への部分写像の組であり、モデルの中では言語グルーが与える状態の型の値で表す。
 表の「辺」は、1回のビルドの中で1本の辺を指す辺の一時的な ID であり、辺の名前は、ビルドをまたいで1本の辺を指す値である（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
-束縛とは、ドライバーがイベントパターンからイベントを作ることである。
+辺列挙子の辺とは、辺列挙子のリストの組の辺である。
 
-| 構成要素                     | 理論の名前                                 | 定義 |
-|:----------------------------:|:------------------------------------------:|:----:|
-| 状態 ID 子                   | `state_id`                                 | 状態から、その状態の状態 ID を返す関数。 |
-| 辺列挙子                     | `edges`                                    | 遷移元の状態 ID・辺・遷移先の状態 ID の組をすべて並べたリスト。終端の辺の遷移先は `None` である。 |
-| 開始の辺                     | `start_edge`                               | 開始の辺。辺列挙子はこの辺の組をもたない。 |
-| 命名子                       | `name`                                     | 開始の辺または辺列挙子の辺から、辺の名前を返す関数。 |
-| パターン子                   | `pattern`                                  | 辺から、辺のイベントパターンを返す関数。 |
-| ガード構造子                 | `guard_tree`                               | 辺から、ガードの論理結合子の構文木を返す関数。 |
-| 辺のヒント                   | `reads`・`writes`                          | 辺から、辺が読む事前の状態変数と書く事後の状態変数の名前のリストを返す関数。宣言のない辺には `None` を返す（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)）。 |
-| 初期化子                     | `init_finite`・`init_infinite`             | 有限モードでは初期状態のリスト、無限モードでは状態が初期状態であるか否かを返す述語。 |
-| 送信式評価子                     | `send_finite`・`send_infinite`             | 辺と事前状態から、辺のイベントパターンがもつ送信フィールド `!式` の式の値（送る値）を返す関数。イベントパターンが送信フィールドをもたない辺について返す値は束縛に使わない。 |
-| 入力子                       | `input_finite`                             | チャネルから、受信の値として試す値のリストを返す関数。 |
-| ガード評価子                 | `guard_finite`・`guard_infinite`           | 辺・事前状態・イベントから、ガードの真偽値を返す関数。 |
-| ガード解析子                 | `leaves_finite`                            | 辺・事前状態・イベントから、ガード構造子の構文木の葉の真偽値を葉の番号の順に並べたリストを返す関数。 |
-| 遷移子                       | `trans_finite`・`trans_infinite`           | 辺・事前状態・イベントから、有限モードでは事後状態のリストを返す関数、無限モードでは状態が事後状態であるか否かを返す述語。 |
+| 構成要素 | 理論の名前 | 有限モードの型 | 有限モードの事前条件 | 有限モードの事後条件（DbC） | 無限モードの型 | 無限モードの事前条件 | 無限モードの事後条件（DbC） |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 状態 ID 子 | `state_id` | `'s ⇒ state_id` | 真 | `s` の状態 ID を返す。 | `'s ⇒ state_id` | 真 | 有限モードと同じ |
+| 辺列挙子 | `edges` | `(state_id × 'e × state_id option) list` | 真 | 開始の辺を除く辺ごとに、遷移元の状態 ID・辺・遷移先の状態 ID（終端の辺では `None`）の組を1つもち、ほかの組をもたないリストである。 | `(state_id × 'e × state_id option) list` | 真 | 有限モードと同じ |
+| 開始の辺 | `start_edge` | `'e` | 真 | 開始の辺の一時的な ID である。 | `'e` | 真 | 有限モードと同じ |
+| 命名子 | `name` | `'e ⇒ edge_name` | `e` は開始の辺か辺列挙子の辺である。 | `e` の辺の名前を返す。開始の辺と辺列挙子の辺の名前は互いに異なる。 | `'e ⇒ edge_name` | `e` は開始の辺か辺列挙子の辺である。 | 有限モードと同じ |
+| パターン子 | `pattern` | `'e ⇒ ('n, 'v) event_pattern` | `e` は辺列挙子の辺である。 | `e` のイベントパターンを返す。終端の辺について `PTick` を返し、ほかの辺について `PTick` でないイベントパターンを返す。 | `'e ⇒ ('n, 'v) event_pattern` | `e` は辺列挙子の辺である。 | 有限モードと同じ |
+| ガード構造子 | `guard_tree` | `'e ⇒ gtree` | `e` は辺列挙子の辺である。 | `e` のガードを論理結合子で分けた構文木を返す。葉の番号は、構文木の左から順に 0, 1, 2, … である。 | `'e ⇒ gtree` | `e` は辺列挙子の辺である。 | `e` のガードを論理結合子で分けた構文木を返す。 |
+| 辺のヒント | `reads`・`writes` | `'e ⇒ var_name list option` | `e` は辺列挙子の辺である。 | `e` の `reads`・`writes` の宣言の状態変数の名前のリストを `Some` に入れて返し、宣言のない辺について `None` を返す。`writes` は、遷移で値が変わりうる状態変数のリストであり、`reads` は、その値だけで、ガードの値・送る値・事後状態の `writes` の状態変数（`writes` の宣言のない辺では、すべての状態変数）の値が決まる事前の状態変数のリストである（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)）。 | `'e ⇒ var_name list option` | `e` は辺列挙子の辺である。 | 有限モードと同じ |
+| 初期化子 | `init_finite`・`init_infinite` | `'s list` | 真 | 初期状態のリストである。両モードを与えるモデルでは、リストのどの状態についても、無限モードの初期化子は真を返す。 | `'s ⇒ bool` | 真 | `s` が初期状態であるとき真を、それ以外のとき偽を返す。 |
+| 送信式評価子 | `send_finite`・`send_infinite` | `'e ⇒ 's ⇒ 'v` | `e` は辺列挙子の辺であり、`e` のイベントパターンは送信フィールドをもつ（理論の `has_send`）。 | `e` の送信フィールド `!式` の式の、事前状態 `s` での値を返す。両モードを与えるモデルでは、無限モードの送信式評価子が返す値に等しい。 | `'e ⇒ 's ⇒ 'v` | `e` は辺列挙子の辺であり、`e` のイベントパターンは送信フィールドをもつ（理論の `has_send`）。 | `e` の送信フィールド `!式` の式の、事前状態 `s` での値を返す。 |
+| 入力子 | `input_finite` | `'n ⇒ 'v list` | 真 | チャネル `c` について、受信の値として試す値のリストを返す。 | — | — | — |
+| ガード評価子 | `guard_finite`・`guard_infinite` | `'e ⇒ 's ⇒ ('n, 'v) event ⇒ bool` | `e` は辺列挙子の辺である。 | 事前状態 `s` とイベント `b` についての `e` のガードの真偽値を返す。この真偽値は、ガード解析子が返す葉の真偽値を、ガード構造子が返す構文木で結合した値（理論の `evaluate`）に等しい。両モードを与えるモデルでは、無限モードのガード評価子が返す真偽値に等しい。 | `'e ⇒ 's ⇒ ('n, 'v) event ⇒ bool` | `e` は辺列挙子の辺である。 | 事前状態 `s` とイベント `b` についての `e` のガードの真偽値を返す。 |
+| ガード解析子 | `leaves_finite` | `'e ⇒ 's ⇒ ('n, 'v) event ⇒ bool list` | `e` は辺列挙子の辺である。 | 事前状態 `s` とイベント `b` についての、ガード構造子の構文木の葉の真偽値を、葉の番号の順に並べたリストを返す。 | — | — | — |
+| 遷移子 | `trans_finite`・`trans_infinite` | `'e ⇒ 's ⇒ ('n, 'v) event ⇒ 's list` | `e` は辺列挙子の辺であって終端の辺でなく、有限モードのガード評価子は `e`・`s`・`b` について真を返す。 | `e` の事後条件が事前状態 `s` とイベント `b` について許す事後状態のリストを返す。`s` の状態 ID が `e` の遷移元の状態 ID であるとき、リストのどの状態の状態 ID も `e` の遷移先の状態 ID である。両モードを与えるモデルでは、リストのどの状態についても、無限モードの遷移子は真を返す。 | `'e ⇒ 's ⇒ ('n, 'v) event ⇒ 's ⇒ bool` | `e` は辺列挙子の辺であって終端の辺でなく、無限モードのガード評価子は `e`・`s`・`b` について真を返す。 | `s'` が、`e` の事後条件が事前状態 `s` とイベント `b` について許す事後状態であるとき真を、それ以外のとき偽を返す。`s` の状態 ID が `e` の遷移元の状態 ID であるとき、真を返す `s'` の状態 ID は `e` の遷移先の状態 ID である。 |
 
 構成要素の型と健全性条件を、Isabelle の理論として次に定める。
 `model_struct` はモードによらない構成要素、`model_finite` は有限モード、`model_infinite` は無限モード、`model` は両モードを与えるモデルである。
@@ -77,7 +79,7 @@ datatype ('n, 'v) event =
   | ESig 'n                       (* フィールドをもたない c *)
   | EVal 'n 'v                    (* c.v *)
 
-(* 内部イベント：最も外側の構成子が ETau のイベントは、中身によらず内部イベントである。 *)
+(* 内部イベント：ETau のイベントは、元のイベントによらず内部イベントである。 *)
 fun internal :: "('n, 'v) event \<Rightarrow> bool" where
   "internal (ETau _) = True"
 | "internal _ = False"
@@ -155,7 +157,7 @@ locale model_finite = model_struct +
   assumes leaves_numbered:  "(p, e, q) \<in> set edges \<Longrightarrow> leaf_ids (guard_tree e) = [0..<length (leaves_finite e s b)]"
     and leaves_sound:     "(p, e, q) \<in> set edges \<Longrightarrow> guard_finite e s b = evaluate (guard_tree e) (leaves_finite e s b)"
     and trans_finite_lands:
-      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
+      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 
 (* 無限モードの構成要素。無限モードの入力子はその型のすべての値を受け付ける述語なので、ここには現れない。 *)
 locale model_infinite = model_struct +
@@ -164,7 +166,7 @@ locale model_infinite = model_struct +
     and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"       (* ガード評価子 *)
     and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
   assumes trans_infinite_lands:
-      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = t"
+      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> guard_infinite e s b \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = t"
 
 (* 両モードを与えるモデル：有限モードは無限モードの標本である。 *)
 locale model =
@@ -178,7 +180,7 @@ locale model =
   assumes init_sound:  "s \<in> set init_finite \<Longrightarrow> init_infinite s"
     and send_sound:    "(p, e, q) \<in> set edges \<Longrightarrow> has_send (pattern e) \<Longrightarrow> send_finite e s = send_infinite e s"
     and guard_sound:   "(p, e, q) \<in> set edges \<Longrightarrow> guard_finite e s b = guard_infinite e s b"
-    and trans_sound:   "(p, e, q) \<in> set edges \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
+    and trans_sound:   "(p, e, Some t) \<in> set edges \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
 
 (* 辺のヒントの意味：有限モードのモデルが辺のヒントについて満たす条件。宣言のない辺には何も課さない。
    var は、状態と状態変数の名前から、その状態変数の値を返し、状態変数でない名前には None を返す。
@@ -190,14 +192,16 @@ locale model_hints = model_finite +
   fixes var :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option"
   assumes var_determines: "state_id s1 = state_id s2 \<Longrightarrow> var s1 = var s2 \<Longrightarrow> s1 = s2"
     and writes_sound:
-      "(p, e, q) \<in> set edges \<Longrightarrow> writes e = Some ws \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> x \<notin> set ws \<Longrightarrow> var s' x = var s x"
+      "(p, e, Some t) \<in> set edges \<Longrightarrow> guard_finite e s b \<Longrightarrow> writes e = Some ws \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> x \<notin> set ws \<Longrightarrow> var s' x = var s x"
     and reads_sound:
       "(p, e, q) \<in> set edges \<Longrightarrow> reads e = Some rs \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> (\<forall>x \<in> set rs. var s1 x = var s2 x) \<Longrightarrow>
-       guard_finite e s1 b = guard_finite e s2 b \<and> send_finite e s1 = send_finite e s2 \<and>
-       (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
-         ` set (trans_finite e s1 b) =
-       (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
-         ` set (trans_finite e s2 b)"
+       guard_finite e s1 b = guard_finite e s2 b \<and>
+       (has_send (pattern e) \<longrightarrow> send_finite e s1 = send_finite e s2) \<and>
+       (q \<noteq> None \<and> guard_finite e s1 b \<longrightarrow>
+         (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
+           ` set (trans_finite e s1 b) =
+         (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
+           ` set (trans_finite e s2 b))"
 
 (* イベントのフィールドの値に、値の置換 \<pi> を施す。 *)
 fun perm_event :: "('v \<Rightarrow> 'v) \<Rightarrow> ('n, 'v) event \<Rightarrow> ('n, 'v) event" where
@@ -225,7 +229,7 @@ locale model_symmetry = model_finite +
     and send_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow> has_send (pattern e) \<Longrightarrow>
        send_finite e (perm \<pi> s) = \<pi> (send_finite e s)"
     and guard_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow> guard_finite e (perm \<pi> s) (perm_event \<pi> b) = guard_finite e s b"
-    and trans_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow>
+    and trans_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, Some t) \<in> set edges \<Longrightarrow> guard_finite e s b \<Longrightarrow>
        s' \<in> set (trans_finite e s b) \<longleftrightarrow> perm \<pi> s' \<in> set (trans_finite e (perm \<pi> s) (perm_event \<pi> b))"
 
 (* 有限モードで試すイベントは、イベントパターンが表すイベントである。 *)
@@ -237,25 +241,8 @@ end
 
 モデルは、構成要素のほかに、emit が埋め込む内部表現の `version`・内部表現の正規形・表現の番号をもつ（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
 
-モデルは部品を与えるだけであり、部品の組み立てはドライバーが行う。
-束縛は、有限モードでは理論の `pattern_events_finite`、無限モードでは `pattern_events_infinite` が定める。
-ドライバーは、辺 `e` のイベントパターンを事前状態 `s` で束縛するとき、送信式評価子を `e` と `s` に適用した値（`send_finite e s` または `send_infinite e s`）を `send` として、`pattern_events_finite` または `pattern_events_infinite` に与える。
-束縛はイベントパターンの形と送信式評価子と入力子で決まるので、ユーザーは書かず、ドライバーの固定のライブラリが組み込みで与える。
-隠蔽した辺の `tau` は元のイベントパターンをもつので、ドライバーは元のイベントパターンの形で束縛し、ガードと事後条件は受信した値を読める。
-Promotion が局所の図の `tau` から生成する `tau` は、辞書の名前のチャネルでキーを受信するイベントパターンを元のイベントパターンとしてもつ（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
-したがって、ドライバーはその `tau` のキーを束縛し、ガードと事後条件はどのインスタンスの `tau` であるかを読める。
-
-送信式評価子は辺と事前状態だけを受け、入力子は事前状態を受けない。
-したがって、束縛は辺と事前状態だけで決まり、ドライバーは遷移子を呼ぶ前に束縛を済ませる。
-イベントパターンは状態によらず辺だけで決まる。
-
-状態 ID 子・辺列挙子・開始の辺・命名子・パターン子・ガード構造子・辺のヒントは、モードによらず同じ値を返すので、両モードで同じものを使う。
-
-ドライバーは、ガード評価子が真を返す辺とイベントについてだけ遷移子を呼ぶ。
-✓ の後に状態はないので、ドライバーは ✓ について遷移子を呼ばない。
-
 健全性条件は、無限モードを扱える処理系（典型的には定理証明支援系）で実際に証明できる必要がある。
-また、健全性条件から、いずれの構成要素も純粋かつ例外フリーであることが要求される。
+また、健全性条件から、いずれの構成要素も、事前条件を満たす入力について純粋かつ例外フリーであることが要求される。
 emit とユーザーは、健全性条件を満たす構成要素を定義する。
 構成要素が健全性条件を満たすことは、ドライバーの事前条件である（[`DRIVER_ja.md`](DRIVER_ja.md#ドライバーの事前条件)）。
 
@@ -329,7 +316,16 @@ DEFS の対称判定子と置換子がこの `is_sym` と `perm` に当たるこ
 
 ## 意味論
 
-モデルの意味は CSP 安定失敗意味論によって定める。
+モデルの意味は、次の遷移をもつラベル付き遷移システムの CSP 安定失敗意味論によって定める。
+辺 `e` の、事前状態 `s` でのイベントとは、有限モードでは `pattern_events_finite (send_finite e s) input_finite (pattern e)` のリストの要素であり、無限モードでは `pattern_events_infinite (send_infinite e s) (pattern e)` が真を返すイベントである。
+モデルは、次の条件をすべて満たす辺 `e` があるとき、またそのときに限り、遷移 `s −b→ s'` をもつ。
+
+* 辺列挙子のリストに、`s` の状態 ID を遷移元とし、`e` を辺とし、`None` でない遷移先をもつ組がある。
+* `b` は、`e` の事前状態 `s` でのイベントである。
+* ガード評価子は `e`・`s`・`b` について真を返す。
+* 有限モードでは `s'` は遷移子が `e`・`s`・`b` について返すリストの要素であり、無限モードでは遷移子は `e`・`s`・`b`・`s'` について真を返す。
+
+モデルは、`s` の状態 ID を遷移元とする終端の辺 `e` があり、ガード評価子が `e`・`s`・✓ について真を返すとき、またそのときに限り、状態 `s` で ✓ を起こす。
 
 有限モードの事後条件は、事前状態と受信変数の値を受け、事後状態のリストを返すその言語の式である。
 事後条件が空のリストを返すとき、その辺による遷移はない。
