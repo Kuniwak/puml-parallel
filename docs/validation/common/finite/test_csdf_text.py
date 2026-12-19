@@ -396,6 +396,31 @@ class SyncAgreementTest(unittest.TestCase):
         self.assertEqual(without_names(r), without_names(read(self.text())))
 
 
+class NameAgreementTest(unittest.TestCase):
+    """The representations of a state variable declaration name one state variable, and the representations of a channel
+    declaration name one channel (condition 6 of the syntax of SYNTAX_ja.md): the reader refuses a declaration whose
+    representations name different ones."""
+    RENAMES = (("channel isabelle: arrive : nat\n", "channel isabelle: depart : nat\n"),
+               ("pending : isabelle: amount ; nat\n", "pending : isabelle: total ; nat\n"))
+
+    def text(self):
+        text = write(twofold(model_json(synced()), "python"))
+        for line, _ in self.RENAMES:
+            self.assertIn(line, text)
+        return text
+
+    def test_the_reader_refuses_a_declaration_whose_representations_name_other_channels_or_state_variables(self):
+        for line, other in self.RENAMES:
+            with self.subTest(line=other), self.assertRaises(ReadError):
+                read(self.text().replace(line, other))
+
+    def test_counterexample_the_reader_reads_the_declaration_when_every_representation_names_the_other_one(self):
+        for line, other in self.RENAMES:
+            with self.subTest(line=other):
+                read(self.text().replace(line, other).replace(line.replace("isabelle", "python"),
+                                                              other.replace("isabelle", "python")))
+
+
 class InputTest(unittest.TestCase):
     """csdfir reads a text whose first character but blanks is { as JSON, a composition tree when it is an object with op
     at its top level and an IR otherwise, and any other text as a diagram."""
