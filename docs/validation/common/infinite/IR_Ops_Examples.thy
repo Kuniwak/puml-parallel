@@ -297,10 +297,15 @@ definition rc2 :: model where
 lemma "promote rc2 = Err ''channel type clash between promotions''"
   by eval
 
-(* GeneralisedParallelSync, the clash goes: one combined edge per pair, which receives into the first identifier of the sync
-   the global value, the keys in the order of the sync and the local value innermost. *)
+(* GeneralisedParallelSync, the clash goes: one combined edge per pair, which receives into the ID argument name of the first
+   dictionary of the sync the global value, the keys in the order of the sync and the local value innermost. *)
 definition rc2s :: "sync list \<Rightarrow> model" where "rc2s sy = rc2\<lparr>m_syncs := sy\<rparr>"
-definition both :: "string list \<Rightarrow> sync list" where "both cs = [(c, [(''receipts'', ''k''), (''shelves'', ''j'')]). c \<leftarrow> cs]"
+definition both :: "string list \<Rightarrow> sync list" where "both cs = [(c, [''receipts'', ''shelves'']). c \<leftarrow> cs]"
+
+(* rc2s whose receipts have the ID argument name x. *)
+definition rc2k :: "string \<Rightarrow> sync list \<Rightarrow> model" where
+  "rc2k x sy = (rc2s sy)\<lparr>m_promotes := (''runningReceipts'', Promote ''running'' ''receipts'' x (TyName ''ReceiptId'') (TyName ''Receipt'')
+                                                  (Some rc_local) []) # tl (m_promotes rc2)\<rparr>"
 
 lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove'']))
         of Ok m \<Rightarrow> (map_of (m_channels m) ''arrive'', map_of (m_channels m) ''accept'',
@@ -318,28 +323,31 @@ lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove'']))
          Conj [Absent (PreVar ''shelves'') (Fst (Snd rk)), Opaque [T ''0 < '', Sub (Snd (Snd rk))]]]]"
   by eval
 
-(* Counterexample to capture: a sync whose first identifier is v, the identifier of the local receive arrive?v.
+(* Counterexample to capture: the first dictionary of a sync whose ID argument name is v, the identifier of the local receive arrive?v.
    The local receives are renamed apart before the keys are put in, so the global value v and the received value stay apart. *)
-lemma "(case promote (rc2s [(c, [(''receipts'', ''v''), (''shelves'', ''j'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
+lemma "(case promote (rc2k ''v'' (both [''arrive'', ''accept'', ''remove'']))
         of Ok m \<Rightarrow> [(e_pattern e, e_guard e). e \<leftarrow> m_edges m, pattern_name (e_pattern e) = Some ''arrive''] | Err e \<Rightarrow> []) =
   [(Recv ''arrive'' ''v'',
     Conj [Conj [Absent (PreVar ''receipts'') (Fst (cp ''v'')), Opaque [T ''0 < '', Sub (Snd (Snd (cp ''v'')))]],
           Conj [Absent (PreVar ''shelves'') (Fst (Snd (cp ''v''))), Opaque [T ''0 < '', Sub (Snd (Snd (cp ''v'')))]]])]"
   by eval
 
-(* The combined edge receives into the first identifier of the sync alone; the identifiers after it bind nothing,
-   so a sync that names one identifier for two dictionaries combines as one that names two. *)
-lemma "promote (rc2s [(c, [(''receipts'', ''k''), (''shelves'', ''k'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
-       = promote (rc2s (both [''arrive'', ''accept'', ''remove'']))"
-  by eval
-
-(* The first identifier of a sync binds the global value in place of each promotion's own key identifier.
+(* The ID argument name of the first dictionary of a sync, r for the receipts, binds the global value of the combined edge.
    accept has no local value, so the shelves key is Snd r. *)
-lemma "(case promote (rc2s [(c, [(''receipts'', ''r''), (''shelves'', ''s'')]). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
+lemma "(case promote (rc2k ''r'' (both [''arrive'', ''accept'', ''remove'']))
         of Ok m \<Rightarrow> [(e_pattern e, e_guard e). e \<leftarrow> m_edges m, pattern_name (e_pattern e) = Some ''accept''] | Err e \<Rightarrow> []) =
   [(Recv ''accept'' ''r'',
     Conj [Conj [AtLocal (PreVar ''receipts'') (Fst (cp ''r'')) ''pending'', Opaque [T ''True'']],
           Conj [AtLocal (PreVar ''shelves'') (Snd (cp ''r'')) ''pending'', Opaque [T ''True'']]])]"
+  by eval
+
+(* Counterexample: the ID argument name of a later dictionary binds nothing. With the shelves first, the combined edge
+   receives into j, the shelves key is Fst j and the receipts key Snd j. *)
+lemma "(case promote (rc2k ''r'' [(c, [''shelves'', ''receipts'']). c \<leftarrow> [''arrive'', ''accept'', ''remove'']])
+        of Ok m \<Rightarrow> [(e_pattern e, e_guard e). e \<leftarrow> m_edges m, pattern_name (e_pattern e) = Some ''accept''] | Err e \<Rightarrow> []) =
+  [(Recv ''accept'' ''j'',
+    Conj [Conj [AtLocal (PreVar ''shelves'') (Fst (cp ''j'')) ''pending'', Opaque [T ''True'']],
+          Conj [AtLocal (PreVar ''receipts'') (Snd (cp ''j'')) ''pending'', Opaque [T ''True'']]])]"
   by eval
 
 (* A local diagram that promotes two dictionaries in its state shelf (nested Promotion), with its own syncs. *)
@@ -398,17 +406,17 @@ lemma "promote (outer\<lparr>m_states := [(''running'', \<lparr>st_name = ''Runn
   by eval
 
 (* Counterexamples: the syncs that would merge nothing, or merge what can never happen, are errors. *)
-lemma "promote (rc\<lparr>m_syncs := [(''tau'', [(''receipts'', ''k'')])]\<rparr>) = Err ''tau cannot be synced''"
+lemma "promote (rc\<lparr>m_syncs := [(''tau'', [''receipts''])]\<rparr>) = Err ''tau cannot be synced''"
   by eval
 lemma "promote (rc\<lparr>m_syncs := [(''accept'', [])]\<rparr>) = Err ''a sync needs a dictionary''"
   by eval
 lemma "promote (rc2s (both [''arrive'', ''accept'', ''remove''] @ both [''accept''])) = Err ''two syncs of one event''"
   by eval
-lemma "promote (rc\<lparr>m_syncs := [(''accept'', [(''receipts'', ''k''), (''receipts'', ''j'')])]\<rparr>) = Err ''a sync names one dictionary twice''"
+lemma "promote (rc\<lparr>m_syncs := [(''accept'', [''receipts'', ''receipts''])]\<rparr>) = Err ''a sync names one dictionary twice''"
   by eval
-lemma "promote (rc\<lparr>m_syncs := [(''accept'', [(''receipts'', ''k''), (''shelves'', ''j'')])]\<rparr>) = Err ''a sync names an unknown dictionary''"
+lemma "promote (rc\<lparr>m_syncs := [(''accept'', [''receipts'', ''shelves''])]\<rparr>) = Err ''a sync names an unknown dictionary''"
   by eval
-lemma "promote (rc\<lparr>m_syncs := [(''ping'', [(''receipts'', ''k'')])]\<rparr>) = Err ''a sync names an event a local diagram lacks''"
+lemma "promote (rc\<lparr>m_syncs := [(''ping'', [''receipts''])]\<rparr>) = Err ''a sync names an event a local diagram lacks''"
   by eval
 
 (* Counterexample: a sync of dictionaries promoted in different states can never fire. *)

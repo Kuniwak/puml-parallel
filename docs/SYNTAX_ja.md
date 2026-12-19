@@ -23,8 +23,7 @@ channelsDecl  = "note" SP "as" SP name LF 1*(channelDecl LF) "end" SP "note" LF
 channelDecl   = "channel" SP lang ":" channel [":" type]
 
 syncNote      = "note" SP "as" SP name LF 1*(syncDecl LF) "end" SP "note" LF
-syncDecl      = "sync" SP lang ":" channel ":" syncArg *("," syncArg)
-syncArg       = var "(" var ")" ; 辞書（ID の引数名）
+syncDecl      = "sync" SP lang ":" channel ":" var *("," var) ; 組み合わせる辞書
 constrainNote = "note" SP ("left" / "right" / "top" / "bottom") SP "of" SP stateID LF 1*(constrainDecl LF) "end" SP "note" LF
 constrainDecl = "constrain" SP lang ":" eventPattern ";" guard
 
@@ -102,13 +101,15 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 4. `'` の行コメントは、`' CSDF-` で始まらない。
 5. 1つの辺または宣言の表現は連続し、遷移元と遷移先が同じであり、表現の名前が `CSDF-LANG` の宣言の順に並ぶ。
 6. 同じ状態変数の宣言の表現どうしで、状態変数の名前が等しい。
+7. 同じ `sync` の宣言の表現どうしで、チャネルと辞書の並びが等しい。
 
-構文エラーとは、図が条件1〜6を満たす導出をもたないことである。
+構文エラーとは、図が条件1〜7を満たす導出をもたないことである。
 条件1は、`tau` を内部イベントの名前として予約し、イベントパターン `tau` を `eventPattern` の1つ目の選択肢だけから導出するためである（例：`tau.1` と `tau?x` は構文エラーである）。
 条件2は、`builtinType` から導出できる型を組み込み型として読むためである。
 条件3は、無視する領域を最初に現れる `CSDF-IGNORE-END` の行で閉じるためである。
 条件4により、`' CSDF-` で始まる行は、`representationsLine`・`annotationLine`・`ignoreBegin`・`ignoreEnd` のどれかであり、名前を書き誤った行と本体の中の `' CSDF-LANG` の行は構文エラーである。
 条件6は、表現ごとに異なるのが型だけだからである。
+条件7は、`sync` の宣言のチャネルと辞書がどちらも表現によらない名前だからである。
 
 
 ## 意味解析
@@ -220,7 +221,7 @@ type SyncNote = {
   "type": "SYNC";
   "line": number;
   "id": string;
-  "syncs": {"lang": string; "channel": string; "args": {"dict": string; "id_param": string}[]}[]; // 書かれた順
+  "syncs": {"lang": string; "channel": string; "dicts": string[]}[]; // 書かれた順
 };
 
 type ConstrainNote = {

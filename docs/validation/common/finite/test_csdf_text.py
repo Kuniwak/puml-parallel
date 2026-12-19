@@ -92,9 +92,6 @@ def twofold(m, lang):
                 for k in ("arg", "guard"):
                     if k in c:
                         c[k] = c[k] * 2
-        for y in b["syncs"]:
-            for a in y["args"]:
-                a["id_param"] = a["id_param"] * 2
     return m
 
 
@@ -258,7 +255,7 @@ class PromoteTest(unittest.TestCase):
 
     def test_the_syncs_and_the_constrains_are_written_as_their_notes(self):
         text = write(model_json(enclosed(synced())))
-        self.assertIn("sync isabelle: accept : receipts(k), audits(j)\n", text)
+        self.assertIn("sync isabelle: accept : receipts, audits\n", text)
         self.assertIn("note bottom of runningReceipts\n    constrain isabelle: arrive?q ; q mod 10 = 0\n", text)
 
     def test_a_constrain_of_each_form_is_written_as_its_event(self):
@@ -272,9 +269,9 @@ class PromoteTest(unittest.TestCase):
                 with self.subTest(states=list(m["states"])):
                     self.assertNotEqual(without_names(read(write(m))), without_names(m))
 
-    def test_counterexample_a_writer_that_writes_the_arguments_of_a_sync_out_of_order_swaps_them(self):
-        backwards = lambda s, i: ", ".join(a["dict"] + "(" + a["id_param"][i] + ")" for a in reversed(s["args"]))
-        with mock.patch.object(csdf_text, "sync_args", backwards):
+    def test_counterexample_a_writer_that_writes_the_dictionaries_of_a_sync_out_of_order_swaps_them(self):
+        backwards = lambda s: ", ".join(reversed(s["dicts"]))
+        with mock.patch.object(csdf_text, "sync_dicts", backwards):
             for m in (model_json(synced()), model_json(enclosed(synced()))):
                 with self.subTest(states=list(m["states"])):
                     self.assertNotEqual(without_names(read(write(m))), without_names(m))
@@ -375,6 +372,28 @@ class DefinitionTest(unittest.TestCase):
                     except ReadError:
                         self.fail("read without the checks")
                     self.assertNotEqual(without_names(r), without_names(read(text)))
+
+
+class SyncAgreementTest(unittest.TestCase):
+    """The representations of a sync declaration name one channel and one list of dictionaries (condition 7 of the
+    syntax of SYNTAX_ja.md): the reader refuses a sync whose representations differ."""
+    LINE = "sync python: accept : receipts, audits\n"
+
+    def text(self):
+        text = write(twofold(model_json(synced()), "python"))
+        self.assertIn(self.LINE, text)
+        return text
+
+    def test_the_reader_refuses_a_sync_whose_representations_name_other_channels_or_dictionaries(self):
+        for other in ("sync python: remove : receipts, audits\n", "sync python: accept : audits, receipts\n",
+                      "sync python: accept : receipts\n"):
+            with self.subTest(line=other), self.assertRaises(ReadError):
+                read(self.text().replace(self.LINE, other))
+
+    def test_counterexample_a_reader_that_compares_no_representations_of_a_sync_reads_the_first_alone(self):
+        with mock.patch.object(csdf_text, "unlike", lambda done, sync: None):
+            r = read(self.text().replace(self.LINE, "sync python: accept : audits, receipts\n"))
+        self.assertEqual(without_names(r), without_names(read(self.text())))
 
 
 class InputTest(unittest.TestCase):

@@ -122,7 +122,7 @@ type Promote = {
   "constrains": Constrain[]; // 書かれた順
 };
 
-type Sync = {"channel": ChannelID; "args": {"dict": DictName; "id_param": Repr<string>}[]}; // args は書かれた順
+type Sync = {"channel": ChannelID; "dicts": DictName[]}; // dicts は書かれた順
 
 type Model = {
   "version": ModelVersion;
@@ -369,8 +369,8 @@ record 't local_end_edge_t =
   le_guard :: 't
 type_synonym local_end_edge = "ist local_end_edge_t"
 
-(* sync：チャネル名と、組み合わせる辞書の名前とその ID の引数名を書かれた順に並べたもの。 *)
-type_synonym sync = "chan_name \<times> (dict_name \<times> string) list"
+(* sync：チャネル名と、組み合わせる辞書の名前を書かれた順に並べたもの。 *)
+type_synonym sync = "chan_name \<times> dict_name list"
 
 (* constrain の対象：書かれた形ごとに、局所の図の辺のイベントパターンと照合する。 *)
 datatype 't constrain_form_t = CRecv chan_name string | CSend chan_name string | CLit chan_name 't | CEvent chan_name | CTau
@@ -787,15 +787,15 @@ fun snds :: "nat \<Rightarrow> ist \<Rightarrow> ist" where
   "snds 0 w = w"
 | "snds (Suc i) w = snds i (Snd w)"
 
-(* sync (c, args) に書いた順に辞書ごとに1本ずつ選んだ辺を、1本の辺にする。
-   組み合わせた辺は、sync に書いた最初の識別子 q に大局の値を受信する。
+(* sync (c, ds) に書いた順に辞書ごとに1本ずつ選んだ辺を、1本の辺にする。
+   組み合わせた辺は、最初の辺の識別子 g_key、すなわち sync に書いた最初の辞書の promote の ID の引数名に大局の値を受信する。
    大局の値は、sync に書いた順のキーを外側から並べ、局所の値を最も内側に置いた入れ子の組 (k₁, (k₂, v)) であり、局所の値がなければ (k₁, k₂) である。
    i 番目の辺の局所の受信変数には接尾辞 _i を付け、辺どうしの識別子を分ける。
    局所の図のイベントパターンを単一化した結果の受信変数は、大局の値の最も内側の値に置き換わる。
    結果は、書き換える辞書と辺である。 *)
 definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name list \<times> edge) option" where
-  "combine s gs = (case s of (c, args) \<Rightarrow>
-     let n = length gs; q = snd (hd args); w = RecvVar q;
+  "combine s gs = (case s of (c, ds) \<Rightarrow>
+     let n = length gs; q = g_key (hd gs); w = RecvVar q;
          xs = map (\<lambda>i. ''_'' @ digits i) [1..<Suc n];
          keys = [(if Suc i < n then Fst (snds i w) else lift_key (snds i w) (g_local g)). (i, g) \<leftarrow> zip [0..<n] gs];
          es = [g_at g \<kappa> [(y, RecvVar (y @ x)). y \<leftarrow> recv_vars_of (g_local g)] []. (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] in
@@ -815,8 +815,8 @@ fun choices :: "'a list list \<Rightarrow> 'a list list" where
 
 (* 組み合わせるのは、同じ親の状態の辺どうしである。 *)
 definition apply_sync :: "(dict_name \<times> gen_edge list) list \<Rightarrow> sync \<Rightarrow> (var_name list \<times> edge) list" where
-  "apply_sync gens s = (case s of (c, args) \<Rightarrow>
-     let per = [filter (\<lambda>g. pattern_name (g_local g) = Some c) (case map_of gens d of Some gs \<Rightarrow> gs | None \<Rightarrow> []). (d, q) \<leftarrow> args] in
+  "apply_sync gens s = (case s of (c, ds) \<Rightarrow>
+     let per = [filter (\<lambda>g. pattern_name (g_local g) = Some c) (case map_of gens d of Some gs \<Rightarrow> gs | None \<Rightarrow> []). d \<leftarrow> ds] in
      concat [(case combine s gs of Some r \<Rightarrow> [r] | None \<Rightarrow> []).
                gs \<leftarrow> choices per, list_all (\<lambda>g. g_src g = g_src (hd gs)) gs])"
 
@@ -856,9 +856,9 @@ definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> (cha
 
 (* sync したイベントパターンのチャネル：sync に書いた順に、外側からキーの型と組にする。 *)
 definition sync_channel :: "(state_id \<times> promote) list \<Rightarrow> sync \<Rightarrow> chan_name \<times> ty" where
-  "sync_channel ps s = (case s of (c, args) \<Rightarrow>
-     let ks = map (\<lambda>(d, q). dict_key_ty ps d) args;
-         v = (case args of (d, q) # _ \<Rightarrow> (case dict_model ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None) | [] \<Rightarrow> None) in
+  "sync_channel ps s = (case s of (c, ds) \<Rightarrow>
+     let ks = map (dict_key_ty ps) ds;
+         v = (case ds of d # _ \<Rightarrow> (case dict_model ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None) | [] \<Rightarrow> None) in
      (c, case v of Some t \<Rightarrow> foldr TyTuple ks t | None \<Rightarrow> foldr TyTuple (butlast ks) (last ks)))"
 
 (* sync が組み合わせる辺がないか、組み合わせた辺が意味をもたないときの理由。promote_core はそれを Err で返す。 *)
@@ -868,15 +868,15 @@ definition sync_error :: "(state_id \<times> promote) list \<Rightarrow> sync li
          has = (\<lambda>d c. case dict_model ps d of Some L \<Rightarrow> c \<in> set (concat (map (\<lambda>ev. case pattern_name ev of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) | None \<Rightarrow> False);
          local_ty = (\<lambda>d c. case dict_model ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None);
          parents = (\<lambda>d. [p_parent p. (i, p) \<leftarrow> ps, p_dict p = d]) in
-     if list_ex (\<lambda>(c, args). c = ''tau'') syncs then Some ''tau cannot be synced''
-     else if list_ex (\<lambda>(c, args). args = []) syncs then Some ''a sync needs a dictionary''
+     if list_ex (\<lambda>(c, ds). c = ''tau'') syncs then Some ''tau cannot be synced''
+     else if list_ex (\<lambda>(c, ds). ds = []) syncs then Some ''a sync needs a dictionary''
      else if \<not> distinct (map fst syncs) then Some ''two syncs of one event''
-     else if list_ex (\<lambda>(c, args). \<not> distinct (map fst args)) syncs then Some ''a sync names one dictionary twice''
-     else if list_ex (\<lambda>(c, args). list_ex (\<lambda>(d, q). d \<notin> set dicts) args) syncs then Some ''a sync names an unknown dictionary''
-     else if list_ex (\<lambda>(c, args). list_ex (\<lambda>(d, q). \<not> has d c) args) syncs then Some ''a sync names an event a local diagram lacks''
-     else if list_ex (\<lambda>(c, args). \<not> (\<forall>(d, q) \<in> set args. \<forall>(d', q') \<in> set args. local_ty d c = local_ty d' c)) syncs
+     else if list_ex (\<lambda>(c, ds). \<not> distinct ds) syncs then Some ''a sync names one dictionary twice''
+     else if list_ex (\<lambda>(c, ds). list_ex (\<lambda>d. d \<notin> set dicts) ds) syncs then Some ''a sync names an unknown dictionary''
+     else if list_ex (\<lambda>(c, ds). list_ex (\<lambda>d. \<not> has d c) ds) syncs then Some ''a sync names an event a local diagram lacks''
+     else if list_ex (\<lambda>(c, ds). \<not> (\<forall>d \<in> set ds. \<forall>d' \<in> set ds. local_ty d c = local_ty d' c)) syncs
        then Some ''channel type clash in a sync''
-     else if list_ex (\<lambda>(c, args). \<not> list_ex (\<lambda>j. \<forall>(d, q) \<in> set args. j \<in> set (parents d)) (parents (fst (hd args)))) syncs
+     else if list_ex (\<lambda>(c, ds). \<not> list_ex (\<lambda>j. \<forall>d \<in> set ds. j \<in> set (parents d)) (parents (hd ds))) syncs
        then Some ''the dictionaries of a sync never move in one state''
      else None)"
 
@@ -885,7 +885,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
     \<Rightarrow> ((state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list) result" where
   "promote_core sts chs ps syncs = (
      let dicts = remdups (map (p_dict \<circ> snd) ps);
-         synced_by = (\<lambda>d c. \<exists>(c', args) \<in> set syncs. c' = c \<and> d \<in> fst ` set args);
+         synced_by = (\<lambda>d c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds);
          names = (\<lambda>L. map fst (l_channels L) @ concat (map (\<lambda>ev. case pattern_name (inner_pattern ev) of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) in
      if list_ex (\<lambda>d. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
      else if list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_id_type q \<noteq> p_id_type p) ps) ps
@@ -1048,15 +1048,14 @@ Promotion は入れ子にできる。
 
 ```plantuml
 note as sync1
-  sync python: LOG : receipts(receipt_id), cycles(base_date)
-  sync go: LOG : receipts(receiptID), cycles(baseDate)
+  sync python: LOG : receipts, cycles
+  sync go: LOG : receipts, cycles
 end note
 ```
 
-`sync lang: e : m₁(p₁), m₂(p₂)` は、それを書いた図の内部表現の `m_syncs`（局所の図では `l_syncs`）の要素 `(e, [(m₁, p₁), (m₂, p₂)])` になる。
+`sync lang: e : m₁, m₂` は、それを書いた図の内部表現の `m_syncs`（局所の図では `l_syncs`）の要素 `(e, [m₁, m₂])` になる。
 sync は、組み合わせる局所の図のイベントパターンを単一化し、その結果を `m₂`・`m₁` の順に持ち上げる（`combine`）。
-したがって、組み合わせた辺は、`p₁` に、`m₁` のキー `k₁`・`m₂` のキー `k₂`・局所の値 `v` の入れ子の組 `(k₁, (k₂, v))` を受信し、局所の値がなければ `(k₁, k₂)` を受信する。
-`p₂` は、組み合わせた辺のどの式にも現れない。
+したがって、組み合わせた辺は、遷移元の状態で `m₁` を動かす promote の ID の引数名に、`m₁` のキー `k₁`・`m₂` のキー `k₂`・局所の値 `v` の入れ子の組 `(k₁, (k₂, v))` を受信し、局所の値がなければ `(k₁, k₂)` を受信する。
 
 #### constrain
 

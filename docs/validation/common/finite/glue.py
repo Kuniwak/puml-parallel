@@ -333,7 +333,7 @@ def _promotes_json(ps, scope=""):
 
 
 def _syncs_json(sy):
-    return [{"channel": c, "args": [{"dict": d, "id_param": [q]} for d, q in args]} for c, args in sy]
+    return [{"channel": c, "dicts": ds} for c, ds in sy]
 
 
 def local_json(L, scope):
@@ -444,7 +444,7 @@ def _promotes(j, states):
 
 
 def _syncs(j):
-    return [(s["channel"], [(a["dict"], a["id_param"][0]) for a in s["args"]]) for s in j]
+    return [(s["channel"], s["dicts"]) for s in j]
 
 
 def _local(j):

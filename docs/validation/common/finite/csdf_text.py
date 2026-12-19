@@ -116,6 +116,15 @@ def out_of_order(langs, lang, done):
     return None
 
 
+def unlike(done, sync):
+    """Why the definition sync of a sync declaration cannot follow the done definitions of the declaration, or None: the
+    definitions of a sync declaration name one channel and one list of dictionaries (condition 7 of the syntax of
+    SYNTAX_ja.md)."""
+    if done and sync != done[0]:
+        return "a sync whose representations name different channels or dictionaries"
+    return None
+
+
 def nested(parent, promote):
     """Why a state declared in the body of the state parent (None at the top of a diagram) cannot be, or None: the body
     of a state declares <<promote>> states alone (condition 6 of the semantic analysis of SYNTAX_ja.md)."""
@@ -126,11 +135,11 @@ def nested(parent, promote):
 
 def undefined(b, n, pending):
     """Why a declaration of the diagram b lacks the definition of one of the n representations, or None (condition 2 of
-    the semantic analysis of SYNTAX_ja.md); pending holds the definitions of the edges not yet complete."""
+    the semantic analysis of SYNTAX_ja.md); pending holds the definitions of the edges and of the sync not yet
+    complete."""
     defined = ([c["field_type"]["name"] for c in b["channels"].values()] +
                [v["type"] for s in b["states"].values() for v in s["vars"]] +
                [p[f] for p in b["promotes"].values() for f in PARAMS] +
-               [a["id_param"] for y in b["syncs"] for a in y["args"]] +
                [c["guard"] for p in b["promotes"].values() for c in p["constrains"]])
     if pending or any(len(x) != n for x in defined):
         return "a declaration without the definition of each representation CSDF-LANG declares"
@@ -246,9 +255,9 @@ def local_of(p):
     return p["model"]
 
 
-def sync_args(s, i):
-    """The arguments of the sync s in the representation i, in the order of the sync."""
-    return ", ".join(a["dict"] + "(" + a["id_param"][i] + ")" for a in s["args"])
+def sync_dicts(s):
+    """The dictionaries of the sync s, in the order of the sync."""
+    return ", ".join(s["dicts"])
 
 
 def constrain_event(c, i):
@@ -317,7 +326,7 @@ class Writer:
         if b["syncs"]:
             out.append(pad + "note as " + note_name("syncs", scope))
             out.extend(x for s in b["syncs"]
-                       for x in self.each(lambda k, t: pad + "sync " + t + s["channel"] + " : " + sync_args(s, k)))
+                       for x in self.each(lambda k, t: pad + "sync " + t + s["channel"] + " : " + sync_dicts(s)))
             out.append(pad + "end note")
         for i, p in b["promotes"].items():
             if p["constrains"]:
@@ -439,6 +448,7 @@ class Reader:
         b = {"states": {}, "channels": {}, "edges": [], "end_edges": [], "promotes": {}, "syncs": []}
         b.update({"start_edges": []} if scope else {"start_edge": None})
         parents, hints, labels, tag, target = [None], {"reads": None, "writes": None}, {}, self.tag, None
+        sync_defs = []  # the definitions of the sync declaration not yet complete
         while self.at < len(self.lines):
             line = self.lines[self.at]
             self.at += 1
@@ -468,12 +478,15 @@ class Reader:
                 ch["field_type"]["name"].append(g.group(3))
             elif line.startswith("sync "):
                 g = fullmatch(r"sync " + tag + r"(\w+) : (.*)", line)
-                args = [re.fullmatch(r"(\w+)\((\w+)\)", a).groups() for a in g.group(3).split(", ")]
-                if not b["syncs"] or self.full(b["syncs"][-1]["args"][0]["id_param"]):
-                    b["syncs"].append({"channel": g.group(2), "args": [{"dict": d, "id_param": []} for d, q in args]})
-                self.defines(g, b["syncs"][-1]["args"][0]["id_param"])
-                for a, (d, q) in zip(b["syncs"][-1]["args"], args):
-                    a["id_param"].append(q)
+                sync = {"channel": g.group(2), "dicts": g.group(3).split(", ")}
+                self.defines(g, sync_defs)
+                why = unlike(sync_defs, sync)
+                if why is not None:
+                    raise ReadError(why)
+                sync_defs.append(sync)
+                if self.full(sync_defs):
+                    b["syncs"].append(sync_defs[0])
+                    sync_defs = []
             elif line.startswith("constrain "):
                 g = fullmatch(r"constrain " + tag + r"(.*?) ; (.*)", line)
                 event, guard = g.group(2), g.group(3)
@@ -520,7 +533,7 @@ class Reader:
                     var["type"].append(t)
         if None in start_edges(b) or not start_edges(b):
             raise ReadError("a diagram without a start edge: the body of a diagram has one or more")
-        why = undefined(b, len(self.langs), labels)
+        why = undefined(b, len(self.langs), labels or sync_defs)
         if why is not None:
             raise ReadError(why)
         why = undeclared(b)

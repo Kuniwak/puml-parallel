@@ -126,7 +126,7 @@ def synced():
     return replace(m, m_states=[("running", running), m.m_states[1], ("runningAudits", State("audits", "running", []))],
                    m_promotes=m.m_promotes + [("runningAudits", Promote("running", "audits", "j", nat("AuditId"),
                                                                        nat("Audit"), audits(["runningAudits"])))],
-                   m_syncs=[(c, [("receipts", "k"), ("audits", "j")]) for c in ("accept", "remove")])
+                   m_syncs=[(c, ["receipts", "audits"]) for c in ("accept", "remove")])
 
 
 # The operation of each example of ../../: (directory, operation, Isabelle call, its arguments for JSON, operands).

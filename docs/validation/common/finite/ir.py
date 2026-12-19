@@ -552,8 +552,8 @@ def snds(i, w):
 
 
 def combine(s, gs):
-    c, args = s
-    n, q = len(gs), args[0][1]
+    c, ds = s
+    n, q = len(gs), gs[0].g_key
     w = C("RecvVar", q)
     xs = ["_" + digits(i + 1) for i in range(n)]
     keys = [C("Fst", snds(i, w)) if i + 1 < n else lift_key(snds(i, w), g.g_local) for i, g in enumerate(gs)]
@@ -579,8 +579,8 @@ def choices(xss):
 
 
 def apply_sync(gens, s):
-    c, args = s
-    per = [[g for g in (map_of(gens, d) or []) if pattern_name(g.g_local) == c] for d, q in args]
+    c, ds = s
+    per = [[g for g in (map_of(gens, d) or []) if pattern_name(g.g_local) == c] for d in ds]
     return [r for gs in choices(per) if all(g.g_src == gs[0].g_src for g in gs)
             for r in [combine(s, gs)] if r is not None]
 
@@ -638,9 +638,9 @@ def _foldr_tuple(ks, t):
 
 
 def sync_channel(ps, s):
-    c, args = s
-    ks = [dict_key_ty(ps, d) for d, q in args]
-    L = dict_model(ps, args[0][0]) if args else None
+    c, ds = s
+    ks = [dict_key_ty(ps, d) for d in ds]
+    L = dict_model(ps, ds[0]) if ds else None
     v = map_of(L.l_channels, c) if L is not None else None
     return c, (_foldr_tuple(ks, v) if v is not None else _foldr_tuple(ks[:-1], ks[-1]))
 
@@ -659,21 +659,21 @@ def sync_error(ps, syncs):
     def parents(d):
         return [p.p_parent for i, p in ps if p.p_dict == d]
 
-    if any(c == "tau" for c, args in syncs):
+    if any(c == "tau" for c, ds in syncs):
         return "tau cannot be synced"
-    if any(args == [] for c, args in syncs):
+    if any(ds == [] for c, ds in syncs):
         return "a sync needs a dictionary"
-    if not distinct([c for c, args in syncs]):
+    if not distinct([c for c, ds in syncs]):
         return "two syncs of one event"
-    if any(not distinct([d for d, q in args]) for c, args in syncs):
+    if any(not distinct(ds) for c, ds in syncs):
         return "a sync names one dictionary twice"
-    if any(d not in dicts for c, args in syncs for d, q in args):
+    if any(d not in dicts for c, ds in syncs for d in ds):
         return "a sync names an unknown dictionary"
-    if any(not has(d, c) for c, args in syncs for d, q in args):
+    if any(not has(d, c) for c, ds in syncs for d in ds):
         return "a sync names an event a local diagram lacks"
-    if any(local_ty(d, c) != local_ty(d2, c) for c, args in syncs for d, q in args for d2, q2 in args):
+    if any(local_ty(d, c) != local_ty(d2, c) for c, ds in syncs for d in ds for d2 in ds):
         return "channel type clash in a sync"
-    if any(not any(all(j in parents(d) for d, q in args) for j in parents(args[0][0])) for c, args in syncs):
+    if any(not any(all(j in parents(d) for d in ds) for j in parents(ds[0])) for c, ds in syncs):
         return "the dictionaries of a sync never move in one state"
     return None
 
@@ -682,7 +682,7 @@ def promote_core(sts, chs, ps, syncs):
     dicts = remdups([p.p_dict for i, p in ps])
 
     def synced_by(d, c):
-        return any(c2 == c and d in [d2 for d2, q in args] for c2, args in syncs)
+        return any(c2 == c and d in ds for c2, ds in syncs)
 
     def names(L):
         return [c for c, t in L.l_channels] + _names([inner_pattern(ev) for ev in local_patterns(L)])

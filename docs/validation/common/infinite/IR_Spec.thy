@@ -95,8 +95,8 @@ record 't local_end_edge_t =
   le_guard :: 't
 type_synonym local_end_edge = "ist local_end_edge_t"
 
-(* sync：チャネル名と、組み合わせる辞書の名前とその ID の引数名を書かれた順に並べたもの。 *)
-type_synonym sync = "chan_name \<times> (dict_name \<times> string) list"
+(* sync：チャネル名と、組み合わせる辞書の名前を書かれた順に並べたもの。 *)
+type_synonym sync = "chan_name \<times> dict_name list"
 
 (* constrain の対象：書かれた形ごとに、局所の図の辺のイベントパターンと照合する。 *)
 datatype 't constrain_form_t = CRecv chan_name string | CSend chan_name string | CLit chan_name 't | CEvent chan_name | CTau

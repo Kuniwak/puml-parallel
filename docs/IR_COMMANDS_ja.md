@@ -300,8 +300,8 @@ csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` �
 辺の名前の文字列は、モデルのラベル子が返す辺の名前と同じく、`EdgeName` を RFC 8785 で正規化した JSON の文字列である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
 文字列は[文字列の順](GLOSSARY_ja.md#文字列の順)で比べ、組は要素の順に辞書式に比べる。
 すべてのモデルの辺の名前は互いに異なるので（[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)の条件5）、辺の順は1つに決まる。
-状態の `vars`、promote の `constrains`、および sync の `args` は並べ替えない。
-`vars` の順は積の状態の状態変数の順を決め（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#型)）、`args` の順は sync の意味を決めるからである。
+状態の `vars`、promote の `constrains`、および sync の `dicts` は並べ替えない。
+`vars` の順は積の状態の状態変数の順を決め（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#型)）、`dicts` の順は sync の意味を決めるからである。
 出力の `raw` は入力の `raw` である。
 
 

@@ -14,7 +14,7 @@ from ir import C
 from compose import compose
 from glue import interpret, lts, evaluate, binding, fdict, load_model, model_json
 from ir_examples import (VALIDATION, cases, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py, shelves_py,
-                          tally_py, meter_py)
+                          tally_py, meter_py, synced)
 from model import Model, Hidden, pattern_events_finite
 
 INPUTS = {"coin": [1, 2, 3], **examples.receipts.inputs}
@@ -523,6 +523,29 @@ class NestedPromotionTest(unittest.TestCase):
 
     def test_counterexample_the_keys_innermost_first_name_a_shelf_that_is_not_installed(self):
         self.assertEqual(self.store((7, (1, 5))), [])
+
+
+class SyncTest(unittest.TestCase):
+    """A sync names its dictionaries alone: the edge it combines receives the global value into the ID argument name of
+    its first dictionary, the identifier the lifted edges of that dictionary receive into."""
+
+    def patterns(self, m, name):
+        return [e.e_pattern for e in ok(ir.promote(m)).m_edges if ir.pattern_name(e.e_pattern) == name]
+
+    def test_a_combined_edge_receives_where_the_lifted_edges_of_the_first_dictionary_receive(self):
+        self.assertEqual(self.patterns(synced(), "arrive"), [C("Recv", "arrive", "k")])
+        self.assertEqual(self.patterns(synced(), "accept"), [C("Recv", "accept", "k")])
+
+    def test_a_combined_edge_receives_into_the_id_argument_name_its_first_dictionary_declares(self):
+        m = synced()
+        (i, p), b = m.m_promotes
+        self.assertEqual(self.patterns(replace(m, m_promotes=[(i, replace(p, p_id_param="r")), b]), "accept"),
+                         [C("Recv", "accept", "r")])
+
+    def test_counterexample_the_id_argument_name_of_a_later_dictionary_names_no_combined_edge(self):
+        m = synced()
+        self.assertEqual(self.patterns(replace(m, m_syncs=[(c, ["audits", "receipts"]) for c, ds in m.m_syncs]), "accept"),
+                         [C("Recv", "accept", "j")])
 
 
 class DictionaryNameTest(unittest.TestCase):

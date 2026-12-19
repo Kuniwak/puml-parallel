@@ -55,8 +55,6 @@ def other_reprs(m):
     for p in m["promotes"].values():
         yield p["id_param"]
         yield from (n for k in ("id_type", "item_type") for n in type_names(p[k]))
-    for s in m["syncs"]:
-        yield from (a["id_param"] for a in s["args"])
 
 
 def distinct(xs):
