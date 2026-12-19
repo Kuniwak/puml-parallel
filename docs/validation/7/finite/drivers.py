@@ -1,0 +1,397 @@
+"""7. Prototypes of the drivers of DRIVER_ja.md that link DEFS definitions (finite mode), each written from its
+section's text. A driver takes a typed model (typed.py) and the DEFS it links, and returns what it writes.
+"""
+import json
+import random
+
+import load  # noqa: F401  (the import path)
+import testgen
+from builtin_json import canonical, utf16
+from failures import initials, stable
+from guard import evaluate
+from model import TICK, pattern_events_finite, internal, out_edges
+from step import step, terminates
+from traces import tau_closure
+from typed import event_json, event_of, serializer, state_json, state_of, type_names, unbound
+
+
+def canonical_text(j):
+    """The RFC 8785 canonical text of the JSON j as UTF-16 code units: the strings the drivers order by."""
+    return utf16(canonical(j))
+
+
+def after(m, trace):
+    """The states the model may be in after the visible events of trace (✓ left out)."""
+    ss = tau_closure(m, m.init())
+    for b in trace:
+        ss = tau_closure(m, {s2 for s in ss for _, b2, s2 in step(m, s) if b2 == b})
+    return ss
+
+
+def stands_for(m, e, s, b):
+    """Whether the event pattern of e stands for the event b, a value given by hand included."""
+    u = m.pattern(e)
+    if u == TICK or len(u) == 1:
+        return b == u
+    if b == TICK or len(b) != 2 or b[0] != u[0]:
+        return False
+    return u[1] == "?" or b[1] == (m.send(e, s) if len(u) == 2 else u[2])
+
+
+# アニメーションドライバー
+
+def animation(t, defs, session):
+    """Answers each request: ("INIT",) the initial states, ("MOVES",) the transitions from the current state,
+    ("FIRE", VisibleEvent) the post-states of an event given by hand, moving to the first, and ("SET", state) a
+    state given by hand."""
+    m, out, s = t.model, [], None
+    for req in session:
+        if req[0] == "INIT":
+            s = m.init()[0]
+            out.append([state_json(t, defs, q) for q in m.init()])
+        elif req[0] == "MOVES":
+            out.append([[event_json(t, defs, b), state_json(t, defs, q)] for _, b, q in step(m, s)])
+        elif req[0] == "FIRE":
+            b = event_of(t, defs, req[1])
+            posts = [q for e in out_edges(m, s) if stands_for(m, e, s, b) and m.guard(e, s, b)
+                     for q in m.trans(e, s, b)]
+            s = posts[0] if posts else s
+            out.append([state_json(t, defs, q) for q in posts])
+        else:
+            s = state_of(t, defs, req[1])
+            out.append(state_json(t, defs, s))
+    return out
+
+
+# 有界モデル検査ドライバー
+
+def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
+    """(exit status, lines written). Breadth first from the initial states, the monitor of DEFS (monitor_init, monitor)
+    reading each trace with its auxiliary state; a state with the auxiliary state the monitor reached it with is
+    visited once. A counterexample is written as a trace (GUARD_JUDGE_JSON_ja.md's Trace), an unbound post-state as
+    {"edges": the edge names from an initial state to it, "unbound": its unbound state variables}. visited, for the
+    counterexample, is what the search records as visited."""
+    m = t.model
+    monitor_init, monitor = defs("monitor_init"), defs("monitor")
+    defs.has("monitor_reads")  # the reductions may use these; this search is a full one
+    types = set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}
+    for name in sorted(set().union(*map(type_names, types))):
+        defs("is_symmetric_" + name)
+
+    def counterexample(events):
+        return 1, [json.dumps({"version": 1, "events": [event_json(t, defs, b) for b in events]})]
+
+    level, seen = [], set()
+    for s in m.init():
+        holds, g = monitor_init(s)
+        if not holds:
+            return counterexample(())
+        if visited(s, g) not in seen:
+            seen.add(visited(s, g))
+            level.append((s, g, (), ()))
+    while level:
+        nxt = []
+        for s, g, events, names in level:
+            for e, b, s2 in step(m, s):
+                path = names + (m.name(e),)
+                if check_unbound and unbound(t, s2):
+                    return 2, [json.dumps({"edges": list(path), "unbound": unbound(t, s2)})]
+                holds, g2 = monitor(g, b, s2)
+                events2 = events if internal(b) else events + (b,)
+                if not holds:
+                    return counterexample(events2)
+                if visited(s2, g2) not in seen:
+                    seen.add(visited(s2, g2))
+                    nxt.append((s2, g2, events2, path))
+        level = nxt
+    return 0, []
+
+
+# ガード網羅判定ドライバー
+
+OBSERVED = {"observe": True}  # GUARD_JUDGE_JSON_ja.md's Observation
+
+
+def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
+    """For a StepSequence, each edge's guard tree with the leaves' values the edge sequences matching it evaluate: at each
+    state a sequence passes, the guards of the edges out of it for the internal events and for the trace's next
+    event, and at the state of an observation those for every event. A sequence may go on with internal events after the trace's last event; after_last=False, which the spec
+    rules out, ends it there. "all" keeps the values every sequence evaluates, "some" those some sequence does."""
+    m = t.model
+    events = [testgen.OBSERVE if j == OBSERVED else event_of(t, defs, j) for j in trace["events"]]
+    runs = []
+
+    def evaluations(s, i, observed=False):
+        out, ahead = set(), next((b for b in events[i:] if b != testgen.OBSERVE), None)
+        for e in out_edges(m, s):
+            u = m.pattern(e)
+            for b in [TICK] if u == TICK else pattern_events_finite(m, u, lambda: m.send(e, s)):
+                if observed or internal(b) or b == ahead:
+                    out.add((e, tuple(m.leaves(e, s, b))))
+        return out
+
+    def go(s, i, taus, acc):
+        acc = acc | evaluations(s, i)
+        if i == len(events):
+            runs.append(acc)
+        elif events[i] == testgen.OBSERVE:
+            go(s, i + 1, taus, acc | evaluations(s, i, observed=True))
+        for e, b, s2 in step(m, s):
+            if internal(b) and taus < tau_bound and (after_last or i < len(events)):
+                go(s2, i, taus + 1, acc)
+            elif i < len(events) and b == events[i]:
+                go(s2, i + 1, 0, acc)
+        if i == len(events) - 1 and events[i] == TICK and terminates(m, s):
+            runs.append(acc)
+
+    for s in m.init():
+        go(s, 0, 0, frozenset())
+    if not runs:
+        return {"no_match": True}
+    got = frozenset.intersection(*runs) if mode == "all" else frozenset.union(*runs)
+    return {e: (m.guard_tree(e), sorted(ls for e2, ls in got if e2 == e)) for e in sorted({e for e, _ in got})}
+
+
+TRACE_KEYS = {"version", "events"}
+
+
+def guard_coverage_lines(t, defs, lines, match="all"):
+    """(exit status, lines written) of the executable reading a StepSequence per line: a Judgement per line, the status 0
+    when every judgement has edges, 1 when one is unmatched and none unreadable, 2 when one is unreadable."""
+    out, status = [], 0
+    for line in lines:
+        tr = json.loads(line)
+        if tr.get("version") != 1 or set(tr) != TRACE_KEYS:
+            out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
+            status = 2
+            continue
+        got = guard_coverage(t, defs, tr, match)
+        if got == {"no_match": True}:
+            out.append(json.dumps({"version": 1, "unmatched": True}))
+            status = max(status, 1)
+            continue
+        edges = [{"edge": t.model.name(e),
+                  "evaluations": [{"leaves": list(v), "guard": evaluate(tree, list(v))} for v in vs]}
+                 for e, (tree, vs) in got.items()]
+        edges.sort(key=lambda ej: utf16(ej["edge"]))
+        out.append(json.dumps({"version": 1, "edges": edges}))
+    return status, out
+
+
+# 差分テストドライバー
+
+def difftest(t, defs, req):
+    """Answers ("INIT",), ("INPUT", channel) and ("TRANS", edge name, state, VisibleEvent) in JSON."""
+    m = t.model
+    if req[0] == "INIT":
+        return [state_json(t, defs, s) for s in m.init()]
+    if req[0] == "INPUT":
+        return [serializer(defs, t.channel_types[req[1]])(v) for v in m.inputs[req[1]]]
+    e = next(e for _, e, _ in m.edges if m.name(e) == req[1])
+    return [state_json(t, defs, q) for q in m.trans(e, state_of(t, defs, req[2]), event_of(t, defs, req[3]))]
+
+
+# トレースバリデーションドライバー
+
+def trace_validation(t, defs, query):
+    m = t.model
+    trace = [event_of(t, defs, j) for j in query["events"]]
+    ended = trace[-1:] == [TICK]
+    ss = after(m, trace[:-1] if ended else trace)
+    if query["type"] == "TRACE":
+        member = bool(ss) and (not ended or any(terminates(m, s) for s in ss))
+    else:
+        refused = {event_of(t, defs, j) for j in query["refusals"]}
+        member = any(stable(m, s) and not refused & initials(m, s) for s in ss)
+    return {"version": 1, "member": member}
+
+
+QUERY_KEYS = {"TRACE": {"version", "type", "events"}, "FAILURE": {"version", "type", "events", "refusals"}}
+
+
+def trace_validation_lines(t, defs, lines):
+    """(exit status, lines written) of the executable reading the query lines: an answer per line, the status 0 when
+    every answer is a member, 1 when one is not and none is unreadable, 2 when one is unreadable."""
+    out, status = [], 0
+    for line in lines:
+        q = json.loads(line)
+        if q.get("version") != 1 or set(q) != QUERY_KEYS.get(q.get("type"), set()):
+            out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
+            status = 2
+            continue
+        a = trace_validation(t, defs, q)
+        out.append(json.dumps(a))
+        status = max(status, 0 if a["member"] else 1)
+    return status, out
+
+
+# トレース標本ドライバー
+
+def tracesamp(t, defs, depth):
+    """The traces of at most depth events, ✓ ending some, shortest first, as lists of VisibleEvent."""
+    m, out = t.model, []
+    level = {(): tau_closure(m, m.init())}
+    for n in range(depth + 1):
+        nxt = {}
+        for trace in sorted(level, key=lambda tr: canonical_text([event_json(t, defs, b) for b in tr])):
+            out.append([event_json(t, defs, b) for b in trace])
+            if n < depth and any(terminates(m, s) for s in level[trace]):
+                out.append([event_json(t, defs, b) for b in trace + (TICK,)])
+            for s in level[trace]:
+                for _, b, s2 in step(m, s):
+                    if n < depth and not internal(b):
+                        nxt.setdefault(trace + (b,), set()).add(s2)
+        level = {tr: tau_closure(m, ss) for tr, ss in nxt.items()}
+    return out
+
+
+# 拒否集合ドライバー
+
+def refusals(t, defs, traces, alphabet):
+    """For each trace (a list of VisibleEvent), a pair (trace, refusal) per subset-maximal distinct refusal R_q of the
+    stable states q after it, R_q the elements of alphabet q has no transition for."""
+    m, out = t.model, []
+    for trace in traces:
+        ss = after(m, [event_of(t, defs, j) for j in trace])
+        rs = {frozenset(b for b in alphabet if b not in initials(m, q)) for q in ss if stable(m, q)}
+        for r in sorted((r for r in rs if not any(r < r2 for r2 in rs)), key=lambda r: [alphabet.index(b) for b in r]):
+            out.append((trace, [event_json(t, defs, b) for b in alphabet if b in r]))
+    return out
+
+
+# 実装ドライバー
+
+def event_name(b):
+    """The name of the visible event b, as csdfirevents writes it: the event's own, or its channel's."""
+    return b[0]
+
+
+def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event_name):
+    """(exit status, lines written) for the input lines. Each step picks, by the pseudo-random generator of seed, one of
+    the transitions the state can make: internal ones, those of the events whose name is in outputs and that of the
+    event of the next line. internal_first, for the counterexample, picks the internal transitions alone while there
+    are any; name_of, for another, names an event otherwise."""
+    m, out, lines = t.model, [], list(lines)
+    rng = random.Random(seed)
+    s = rng.choice(m.init())
+    while True:
+        offered = event_of(t, defs, json.loads(lines[0])) if lines else None
+        cands = [(b, s2) for _, b, s2 in step(m, s)
+                 if internal(b) or name_of(b) in outputs or (offered is not None and b == offered)]
+        if internal_first and any(internal(b) for b, _ in cands):
+            cands = [c for c in cands if internal(c[0])]
+        if cands:
+            b, s = rng.choice(cands)
+            if not internal(b):
+                out.append(json.dumps(event_json(t, defs, b)))
+            if offered is not None and b == offered:
+                lines.pop(0)
+            continue
+        if lines:
+            return 1, out
+        if terminates(m, s):
+            out.append(json.dumps({"end": True}))
+            return 0, out
+        return 2, out
+
+
+# テスト生成ドライバー
+
+def testgen_driver(t, defs, budget):
+    f = defs("objective")
+    return [json.dumps({"observe": True} if st == testgen.OBSERVE else event_json(t, defs, st.event))
+            for st in testgen.generate(t.model, f, budget, key=lambda b: canonical_text(event_json(t, defs, b)))]
+
+
+# テストドライバー
+
+class Unbound(Exception):
+    def __init__(self, edge, names):
+        self.edge, self.names = edge, names
+
+
+def test_driver(t, defs, adapter, steps, alphabet, check_unbound=True):
+    """Drives the adapter by steps (the test generation driver's lines) instead of a seed. Returns (exit status,
+    records): a record is ("safety", π^<e>), ("liveness", π, R) or, on an unbound post-state, the JSON line
+    {"trace": π, "edges": [the edge name], "unbound": the state variables} with exit status 2."""
+    m, records, pi = t.model, [], []
+
+    def moves(ss, b):
+        out = set()
+        for s in ss:
+            for e, b2, s2 in step(m, s):
+                if b2 == b or (b is None and internal(b2)):
+                    if check_unbound and unbound(t, s2):
+                        raise Unbound(m.name(e), unbound(t, s2))
+                    out.add(s2)
+        return out
+
+    def closure(ss):
+        ss = set(ss)
+        while True:
+            more = moves(ss, None) - ss
+            if not more:
+                return ss
+            ss |= more
+
+    def trace_json(evs):
+        return [event_json(t, defs, b) for b in evs]
+
+    try:
+        adapter.reset()
+        spec = closure(m.init())
+        for line in steps:
+            answer = adapter.query()
+            refused = {event_of(t, defs, j) for j in answer["refusals"]}
+            enabled = {b for s in spec for b in initials(m, s)}
+            for b in alphabet:
+                if b not in refused and b not in enabled:
+                    records.append(("safety", trace_json(pi + [b])))
+            if answer["stable"] and not any(stable(m, s) and not refused & initials(m, s) for s in spec):
+                records.append(("liveness", trace_json(pi), sorted(answer["refusals"], key=json.dumps)))
+            step_json = json.loads(line)
+            if step_json.get("observe"):
+                continue
+            b = event_of(t, defs, step_json)
+            if b in enabled and adapter.fire(step_json):
+                if b == TICK:
+                    break
+                spec = closure(moves(spec, b))
+                pi.append(b)
+    except Unbound as u:
+        return 2, records + [json.dumps({"trace": trace_json(pi), "edges": [u.edge], "unbound": u.names})]
+    return 0, records
+
+
+class ModelAdapter:
+    """A test adapter over an implementation given as a typed model: it takes its internal transitions before it
+    answers, so it is always stable when asked."""
+
+    def __init__(self, t, alphabet):
+        self.t, self.alphabet, self.s = t, alphabet, None
+
+    def _json(self, b):
+        return event_json(self.t, lambda name: (lambda v: v), b)
+
+    def reset(self):
+        self.s = self.t.model.init()[0]
+
+    def _settle(self):
+        while True:
+            taus = [s2 for _, b, s2 in step(self.t.model, self.s) if internal(b)]
+            if not taus:
+                return
+            self.s = taus[0]
+
+    def query(self):
+        self._settle()
+        can = initials(self.t.model, self.s)
+        return {"stable": True, "refusals": [self._json(b) for b in self.alphabet if b not in can]}
+
+    def fire(self, j):
+        self._settle()
+        for _, b, s2 in step(self.t.model, self.s):
+            if self._json(b) == j:
+                self.s = s2
+                return True
+        return j.get("end", False) and terminates(self.t.model, self.s)

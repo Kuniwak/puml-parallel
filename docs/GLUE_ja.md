@@ -18,8 +18,7 @@ CSDF ツールのコマンドライン引数 `-evaluator "<lang>=<CMD> [<ARG>...
 
 言語グルーとツールは標準入出力で JSON Lines により通信する。
 ツールは1行に1つのリクエストを送信し、言語グルーは1リクエストにつき1行に1つのレスポンスを返す。
-ツールはまだ1つもリクエストを送っていないときか、レスポンスを受信したあとのみリクエストを送信できる。
-つまりレスポンスを待たないリクエストは許されない。
+ツールは、まだ1つもリクエストを送っていないときか、前のリクエストのレスポンスを受信したあとにだけ、リクエストを送信する。
 
 言語グルーのプロセスの起動タイミングおよび生存期間は実装依存とする。
 
@@ -31,6 +30,25 @@ CSDF ツールのコマンドライン引数 `-evaluator "<lang>=<CMD> [<ARG>...
 追加の手続きにより正確な parse および lint ができるようになるが、その過程で任意コードの実行が可能で不安全になりえ、かつ遅いという欠点がある。
 
 任意の定理証明支援系 `X` について、`csdfglue-X` と `csdfglue-X-noprover` がそれぞれあるなら、それぞれの emit および render の結果は byte-to-byte で一致する必要がある。
+
+
+## 辞書のキーの型
+
+言語グルーは、組み込み型 `dict 'k 'v` の `'k` と、Promotion の辞書のキー（promote の `id_type`）に許す型を定め、言語グルーの文書に書く。
+この型を、言語グルーのキーの型という。
+言語グルーは、キーの型を、その言語のハッシュ表か順序付きの写像（例：二分探索木）がキーとして保持できる型から選ぶ。
+これは、辞書の値をキーで引く操作が、辞書の大きさに比例する時間をとらないようにするためである。
+キーの型でない型を辞書のキーにもつ内部表現を emit したとき、emit はエラーを返さず、生成したモデルのビルドが失敗する（[emit](#emit) のモデルの条件12）。
+emit がキーの型を検査しないのは、言語の型の名前が言語の型のどれを指すかを、言語処理系でなければ決められないからである。
+
+
+## 識別子の綴り
+
+言語グルーは、IST の識別子（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md) の `Ident`）を表現に書く文字列を、識別子の種類と `name` から決める関数として定め、言語グルーの文書に書く。
+この文字列を、識別子の綴りという（例：Isabelle の glue の綴りは、名前が `n` の受信変数と事前の状態変数では `n` であり、事後の状態変数では `n'` である）。
+綴りは識別子の種類と `name` だけから決まるので、parse が読んだ識別子と、ツールが名前を変えたか生成した識別子は、同じ規則で書かれる。
+parse は綴りのとおりに書かれた識別子だけを `Ident` に読み、render はどの `Ident` も綴りで書く。
+したがって、parse した文字列を render すると、元の文字列になる。
 
 
 ## グルーメソッド
@@ -64,15 +82,19 @@ CSDF ツールのコマンドライン引数 `-evaluator "<lang>=<CMD> [<ARG>...
 | `csdfglue-lean-noprover`     | v     | v                                         |       | v      |      |
 
 もし言語グルーがグルーメソッドを実行するための処理の過程で、ユーザー定義の任意のコードを実行可能な場合、ユーザーの安全の確保のために言語グルーは明示的に `CSDF_UNSAFE_ALLOW_EVAL=1` を環境変数に指定しない限り実行を拒否する（未指定時を含む `1` 以外の値のときは無効とみなす）。
+言語グルーの設定に、特定の言語グルーにだけ効く環境変数は使わない。
+そのような環境変数は、別の言語グルーを指定したときにも効いたと利用者に錯覚させるからである。
+`CSDF_UNSAFE_ALLOW_EVAL` はどの言語グルーにも同じ意味で効くので、この錯覚を生まない。
 実行を拒否した場合に、安全なフォールバックをおこなうか、全体としてエラーとするかは言語グルーの実装依存とする。
 コマンドライン引数ではなく環境変数にした理由は、ツールの起動都度の指定が面倒だからである。
 
 
 ### メソッドの記述形式
 
-メソッドは契約による設計（Design by Contract; DbC）で仕様を記述する。
-「DbC の事後条件」のつもりで「事後条件」と書くと CSDF の事後条件と紛らわしいので、この文書では「事後条件（DbC）」と書く。
-なおどのグルーメソッドも事前条件は真である。
+メソッドは[事前条件と事後条件（DbC）](GLOSSARY_ja.md#事前条件と事後条件dbc)で仕様を記述する。
+どのグルーメソッドも事前条件は真である。
+したがって、グルーメソッドはどの入力についても停止し、事後条件（DbC）を満たさなければならない。
+エラーを返すことも事後条件（DbC）の一部であり、エラーを返す入力でもグルーメソッドは停止する。
 そこで事後条件（DbC）だけを「出力」に記述する。
 
 
@@ -88,6 +110,7 @@ type Method = "HELLO" | "EMIT" | "PARSE" | "RENDER" | "LINT";
 #### エラーレスポンス
 
 言語グルーはエラーを返すときがある。
+どのグルーメソッドも、リクエストの `protocol` に言語グルーが対応しないとき、エラーを返す。
 エラーレスポンスは次のように表現する：
 
 ```typescript
@@ -136,7 +159,7 @@ type HelloResponse = {
 
 ### emit
 
-emit は図のモデルと出力する表現の番号を受け取り、各言語で解釈可能なモデルとメタデータ（原文と使った表現の番号）をコード生成する。
+emit は内部表現と出力する表現の番号を受け取り、各言語で解釈可能なモデルとメタデータ（内部表現の正規形と使った表現の番号）をコード生成する。
 
 言語グルーは emit するモデルの場所やユーザー拡張ファイルの場所を知ってもよい（知らなくてもよい）。
 
@@ -152,6 +175,7 @@ type EmitRequest = {
   "method": "EMIT";
   "protocol": 4;
   "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
+  "out_dir": string; // ファイルを書き出すディレクトリへのパス。相対パスの場合は CSDF ツールの cwd から計算される。
   "lang_index": number; // 出力する表現の番号。Model の langs の添字（0 始まり）。
   "model": Model; // コンパイルしたいモデルの内部表現。
 };
@@ -160,9 +184,20 @@ type EmitRequest = {
 
 #### 出力
 
-emit の事後条件（DbC）でエラーになる条件は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+emit は、次のエラーの条件のいずれかに当たるときに限り、エラーを返す。
 
-もし成功したら、
+1. リクエストの `protocol` に言語グルーが対応しない。
+2. `lang_index` が `model` の `langs` の添字の範囲外である。
+3. `model` の `langs` の `lang_index` 番目の言語を、言語グルーが扱わない。
+4. `model` の `version` のメジャーバージョンに、言語グルーが対応しない。
+5. `defs` が与えられ、そのファイルが存在しないか読めない。
+6. `model` が、その `version` の内部表現の型か[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)を満たさない。
+7. `model` の `promotes` か `syncs` が空でない。
+8. 出力の書き出しが失敗する（入出力のエラー）。
+
+エラーの条件7は、emit が合成し終わった内部表現からモデルを生成し、言語グルーが合成の処理をもたないからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+
+エラーを返さないとき、emit は、`out_dir` とその親のディレクトリのうちないものを作り、ファイルを `out_dir` のディレクトリの下に書き出し、次のレスポンスを返す。
 
 ```typescript
 type EmitResponse = {
@@ -171,13 +206,38 @@ type EmitResponse = {
 };
 ```
 
-それ以外はエラーレスポンスを返す。
+書き出したファイルのモデルの構成要素（[`MODEL_ja.md`](MODEL_ja.md)）とメタデータは、`model` とその `lang_index` 番目の表現について、次のモデルの条件を満たす。
+以下で、辺とは `model` の `edges` と `end_edges` の要素であり、文字列とは辺や開始の辺の `Repr` の `lang_index` 番目の文字列である。
+文字列の値とは、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の名前に、事前状態の状態変数の値・イベントの値・事後状態の状態変数の値を与えた、その言語の式の値である。
+[`MODEL_ja.md`](MODEL_ja.md#イベント) がガードと事後条件の値を定めない辺の、ガードと事後条件の文字列の値は定めない。
+
+1. 状態の状態 ID は、`model` の `states` の状態 ID であり、状態は、その状態 ID の状態の `vars` の状態変数の値をもつ。
+2. 辺列挙子は、辺ごとに、`src`・辺の一時的な ID・`dst`（終端の辺では `None`）の組を1つもち、ほかの組をもたない。
+   モデルの構成要素の開始の辺は、`model` の `start_edge` の一時的な ID である。
+3. 命名子は、辺または `start_edge` の一時的な ID から、その辺の名前（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）を返し、パターン子は、辺の一時的な ID から、辺の `pattern` を次のように写したイベントパターンを返す：`TAU` を `PTau`（`original` があるとき `Some` にその写像）、`TICK` を `PTick`、`EVENT` を `PSig`、`CHAN` を `literal` の文字列の値の `PVal`、`SEND` を `PSend`、`RECV` を `PRecv`。
+4. ガード構造子は、辺の `guard` の文字列の式の[ガードの構文木](MODEL_ja.md#ガードの構文木)を返す。
+5. 辺のヒント `reads`・`writes` は、辺の `reads`・`writes` である。
+6. 初期化子が返す初期状態は、状態 ID が `start_edge` の `dst` であり、`start_edge` の `post` の文字列の値が許す状態である。
+7. 送信式評価子は、イベントパターンが `SEND` を含む辺について、`expr` の文字列の値を返す。
+8. 入力子は、DEFS の入力子（[`DEFS_ja.md`](DEFS_ja.md)）であり、受信するチャネルの入力子が DEFS にないとき、モデルのビルドが失敗する。
+9. ガード評価子は、`guard` の文字列の値を返し、ガード解析子は、ガード構造子が返す構文木の葉の式の値を返す。
+10. 遷移子が返す事後状態は、状態 ID が辺の `dst` であり、`post` の文字列の値が許す状態である。
+11. モデルは、内部表現の `version`、`model` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、および `lang_index` を埋め込んでもつ。
+12. `model` の状態変数かフィールドの型に現れる `DICT` の `key` の型が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
+13. モデルは、状態とイベントに置換を施す置換子（[`DEFS_ja.md`](DEFS_ja.md#対称判定子)）をもつ。
+
+モデルの条件6と条件10の「許す」は、有限モードでは事後条件の値のリストが与える状態であり、無限モードでは事後条件の述語が真を返す状態である（[`MODEL_ja.md`](MODEL_ja.md#意味論)）。
+生成する関数の名前は言語グルーが決め、ユーザーは書かない。
+
+エラーを返さないとき、emit は、`files` のパスにすでにあるファイルを、書き出したファイルで置き換え、`out_dir` の下の、`files` のパスでないファイルを変えない。
 
 
 ### parse
 
 parse は各言語の表現から IST へ変換する。
-識別子の `name` は表現に依存しない状態変数やチャネルパラメータの名前であり、言語固有の綴り（例：Perl の `$`）は parse が外す。
+parse は、表現に書かれた[識別子の綴り](#識別子の綴り)を、その種類と名前の `Ident` に読む（例：Isabelle の `n'` は、`name` が `n` の `POST_STATE_VAR` になる）。
+parse は、構文解析する文字列ごとに、その文字列が指しうる受信変数・事前の状態変数・事後の状態変数の名前を受け取る。
+文字列だけからは、識別子がそれらのどれを指すか、またはどれも指さないかが決まらないからである。
 
 #### 入力
 
@@ -186,14 +246,30 @@ type ParseRequest = {
   "method": "PARSE";
   "protocol": 4;
   "defs": string | undefined; // ユーザー拡張ファイルへのパス。相対パスの場合は CSDF ツールの cwd から計算される。DEFS がない場合は省略可能。
-  "texts": string[]; // 構文解析するガードまたは事後条件の文字列。図に書かれたまま。
+  "texts": ParseText[];
+};
+
+type ParseText = {
+  "text": string; // 構文解析する文字列（ガード・事後条件・イベントパターンのフィールドの `.`・`?`・`!` の後ろの文字列など）。内部表現に書かれたまま。
+  "recv_vars": string[]; // text が指しうる受信変数の名前
+  "pre_state_vars": StateVarName[]; // text が指しうる事前の状態変数の名前
+  "post_state_vars": StateVarName[]; // text が指しうる事後の状態変数の名前
 };
 ```
 
 
 #### 出力
 
-parse の事後条件（DbC）でエラーになる条件は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+parse が受け付ける文字列は各言語の構文解析器によって決まるので、この文書はそれを述語 `valid lang s`（表現 `lang` で文字列 `s` が構文として正しいとき真）として扱い、中身を定めない。
+parse は、`texts` の各要素の `text` の文字列 `s` について、`valid lang s` が真のとき `{"ok": true; "ist": ...}` を返し、偽のとき `{"ok": false; ...}` を返す。
+
+`{"ok": true; "ist": ...}` の `ist` の `Ident` は、`text` の中で、要素の `recv_vars`・`pre_state_vars`・`post_state_vars` の名前を指す出現のちょうど全体である。
+`recv_vars` の名前を指す出現は `RECV_VAR` の、`pre_state_vars` の名前を指す出現は `PRE_STATE_VAR` の、`post_state_vars` の名前を指す出現は `POST_STATE_VAR` の `Ident` になる（例：`pre_state_vars` と `post_state_vars` が `n` をもつとき、Isabelle の `n' = n + 1` では、`n'` が事後の状態変数 `n` を指し、`n` が事前の状態変数 `n` を指す）。
+同じ名前が `recv_vars` と `pre_state_vars` の両方にあるとき、その名前を指す出現は `RECV_VAR` になる。
+出現が名前を指すか否かは各言語の構文で決まるので、この文書はそれを `valid lang s` と同じく述語として扱い、中身を定めない（例：文字列リテラルの中の名前はどの名前も指さない）。
+名前を指さない出現は、`Ident` にならず、`OPAQUE_TEXT` の部品の文字列の一部になる。
+空の文字列は、どの言語でも構文として正しい。
+parse は、空の文字列を、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の節が定める IST にする。
 
 成功したら、
 
@@ -215,7 +291,7 @@ type ParseResponse = {
 ### render
 
 render は IST から各言語の表現へ変換する。
-識別子の言語固有の綴りは render が付ける。
+render は、`Ident` を、その種類と `name` の[識別子の綴り](#識別子の綴り)で書く（例：Isabelle の glue は、事後の状態変数 `n_1` を `n_1'` と書く）。
 
 #### 入力
 
@@ -230,7 +306,7 @@ type RenderRequest = {
 
 #### 出力
 
-render の事後条件（DbC）でエラーになる条件は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+render は、リクエストの `protocol` に言語グルーが対応しないときに限り、エラーを返す。
 
 成功したら、
 
@@ -240,16 +316,13 @@ type Part = {"type": "PART_TEXT"; "text": string}
           | {"type": "PART_PRE_VAR"; "text": string}
           | {"type": "PART_POST_VAR"; "text": string};
 
-type RenderResult = {"ok": true; "parts": Part[]}
-                  | {"ok": false; "message": string};
+type RenderResult = {"parts": Part[]};
 
 type RenderResponse = {
   "protocol": 4;
   "results": RenderResult[]; // ists と同じ順に並べる
 };
 ```
-
-エラーレスポンスのメッセージと同様に、文字列化エラーのエラーメッセージも比較してはならない。
 
 それ以外はエラーレスポンスを返す。
 
@@ -274,12 +347,13 @@ type LintRequest = {
 
 #### 出力
 
-lint の事後条件（DbC）は各言語処理系によってまちまちであるため、ここでは統一的には定めない。
+lint が報告する内容は言語処理系によって違うので、この文書は定めない。
 
 ```typescript
-type Severity = "ERROR" // 実行すると確実に問題が発生する。
-              | "WARNING" // 問題が発生する可能性がある。
-              | "STYLE_PROBLEM" // コーディングスタイルだけの問題。
+type Severity = "ERROR" // 確実に誤りである。
+              | "WARN" // 書き手の意図とおそらく違う。
+              | "HINT" // 疑わしいが、意図どおりでありうる。
+              | "STYLE_PROBLEM" // 意味ではなく書き方だけの問題。
 
 type LintResponse = {
   "protocol": 4;
@@ -291,7 +365,7 @@ type Location = LocationTarget
               | {"type": "LOC_ANNOTATION"; "target": LocationTarget; "name": string} // target に付く ' CSDF-* 行。name は CSDF- に続く名前
               | {"type": "LOC_GLOBAL_ANNOTATION"; "name": string}; // 特定の対象に付かない ' CSDF-* 行（例：CSDF-LANG）。name は CSDF- に続く名前
 
-type LocationTarget = {"type": "LOC_EDGE"; "scope": StateID[]; "src": StateID; "dst": StateID; "lang": Lang | undefined; "event": string; "guard": string; "post": string}
+type LocationTarget = {"type": "LOC_EDGE"; "scope": StateID[]; "src": StateID; "dst": StateID; "lang": Lang | undefined; "pattern": string; "guard": string; "post": string}
                     | {"type": "LOC_START_EDGE"; "scope": StateID[]; "dst": StateID; "lang": Lang | undefined; "post": string}
                     | {"type": "LOC_END_EDGE"; "scope": StateID[]; "src": StateID}
                     | {"type": "LOC_STATE_VAR"; "scope": StateID[]; "state": StateID; "var_name": StateVarName}

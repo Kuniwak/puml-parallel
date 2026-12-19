@@ -1,0 +1,251 @@
+{
+  "operation": "promote",
+  "operand": {
+    "version": "1.0.0",
+    "langs": [
+      "isabelle"
+    ],
+    "states": {
+      "running": {
+        "name": "Running",
+        "parent": null,
+        "vars": [
+          {
+            "name": "receipts",
+            "type": {
+              "type": "NAME",
+              "name": [
+                "(ReceiptId, Receipt) map"
+              ]
+            }
+          }
+        ]
+      },
+      "runningReceipts": {
+        "name": "receipts",
+        "parent": "running",
+        "vars": []
+      }
+    },
+    "channels": {},
+    "start_edge": {
+      "type": "START_EDGE",
+      "id": "s0",
+      "name": {
+        "type": "WRITTEN",
+        "scope": [],
+        "src": "[*]",
+        "labels": [],
+        "dst": "running"
+      },
+      "dst": "running",
+      "post": [
+        "receipts' = Map.empty"
+      ]
+    },
+    "edges": [],
+    "end_edges": [],
+    "promotes": {
+      "runningReceipts": {
+        "parent": "running",
+        "dict": "receipts",
+        "id_param": [
+          "k"
+        ],
+        "id_type": {
+          "type": "NAME",
+          "name": [
+            "ReceiptId"
+          ]
+        },
+        "item_type": {
+          "type": "NAME",
+          "name": [
+            "Receipt"
+          ]
+        },
+        "model": {
+          "states": {
+            "pending": {
+              "name": "Pending",
+              "parent": null,
+              "vars": [
+                {
+                  "name": "amount",
+                  "type": {
+                    "type": "NAME",
+                    "name": [
+                      "nat"
+                    ]
+                  }
+                }
+              ]
+            },
+            "accepted": {
+              "name": "Accepted",
+              "parent": null,
+              "vars": [
+                {
+                  "name": "amount",
+                  "type": {
+                    "type": "NAME",
+                    "name": [
+                      "nat"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "channels": {
+            "arrive": {
+              "name": "arrive",
+              "field_type": {
+                "type": "NAME",
+                "name": [
+                  "nat"
+                ]
+              }
+            }
+          },
+          "start_edges": [
+            {
+              "type": "LOCAL_START_EDGE",
+              "id": "runningReceipts.ls0",
+              "name": {
+                "type": "WRITTEN",
+                "scope": [
+                  "runningReceipts"
+                ],
+                "src": "[*]",
+                "labels": [
+                  "arrive?v"
+                ],
+                "dst": "pending"
+              },
+              "dst": "pending",
+              "pattern": {
+                "type": "RECV",
+                "name": "arrive",
+                "free_ident": [
+                  "v"
+                ]
+              },
+              "guard": [
+                "0 < v"
+              ],
+              "post": [
+                "amount' = v"
+              ]
+            }
+          ],
+          "edges": [
+            {
+              "type": "EDGE",
+              "id": "runningReceipts.e0",
+              "name": {
+                "type": "WRITTEN",
+                "scope": [
+                  "runningReceipts"
+                ],
+                "src": "pending",
+                "labels": [
+                  "accept"
+                ],
+                "dst": "accepted"
+              },
+              "src": "pending",
+              "dst": "accepted",
+              "pattern": {
+                "type": "EVENT",
+                "name": "accept"
+              },
+              "guard": [
+                "True"
+              ],
+              "post": [
+                "amount' = amount"
+              ],
+              "hints": {
+                "reads": null,
+                "writes": null
+              }
+            },
+            {
+              "type": "EDGE",
+              "id": "runningReceipts.e1",
+              "name": {
+                "type": "WRITTEN",
+                "scope": [
+                  "runningReceipts"
+                ],
+                "src": "pending",
+                "labels": [
+                  "tau"
+                ],
+                "dst": "pending"
+              },
+              "src": "pending",
+              "dst": "pending",
+              "pattern": {
+                "type": "TAU",
+                "original": null
+              },
+              "guard": [
+                "100 < amount"
+              ],
+              "post": [
+                "amount' = 100"
+              ],
+              "hints": {
+                "reads": null,
+                "writes": null
+              }
+            }
+          ],
+          "end_edges": [
+            {
+              "type": "LOCAL_END_EDGE",
+              "id": "runningReceipts.le0",
+              "name": {
+                "type": "WRITTEN",
+                "scope": [
+                  "runningReceipts"
+                ],
+                "src": "accepted",
+                "labels": [
+                  "remove"
+                ],
+                "dst": "[*]"
+              },
+              "src": "accepted",
+              "pattern": {
+                "type": "EVENT",
+                "name": "remove"
+              },
+              "guard": [
+                "True"
+              ]
+            }
+          ],
+          "promotes": {},
+          "syncs": []
+        },
+        "constrains": [
+          {
+            "form": "RECV",
+            "name": "arrive",
+            "arg": [
+              "q"
+            ],
+            "guard": [
+              "q mod 10 = 0"
+            ]
+          }
+        ]
+      }
+    },
+    "syncs": [],
+    "raw": ""
+  }
+}

@@ -1,0 +1,360 @@
+{
+  "version": "1.0.0",
+  "langs": [
+    "isabelle"
+  ],
+  "states": {
+    "idle__c0": {
+      "name": "(Idle, C0)",
+      "parent": null,
+      "vars": [
+        {
+          "name": "n_1",
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
+        }
+      ]
+    },
+    "idle__c1": {
+      "name": "(Idle, C1)",
+      "parent": null,
+      "vars": [
+        {
+          "name": "n_1",
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
+        }
+      ]
+    },
+    "idle__c2": {
+      "name": "(Idle, C2)",
+      "parent": null,
+      "vars": [
+        {
+          "name": "n_1",
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
+        }
+      ]
+    },
+    "done__c0": {
+      "name": "(Done, C0)",
+      "parent": null,
+      "vars": [
+        {
+          "name": "n_1",
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
+        }
+      ]
+    },
+    "done__c1": {
+      "name": "(Done, C1)",
+      "parent": null,
+      "vars": [
+        {
+          "name": "n_1",
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
+        }
+      ]
+    },
+    "done__c2": {
+      "name": "(Done, C2)",
+      "parent": null,
+      "vars": [
+        {
+          "name": "n_1",
+          "type": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "channels": {
+    "coin": {
+      "name": "coin",
+      "field_type": {
+        "type": "NAME",
+        "name": [
+          "nat"
+        ]
+      }
+    }
+  },
+  "start_edge": {
+    "type": "START_EDGE",
+    "id": "s0",
+    "name": {
+      "type": "GENERALISED_PARALLEL_SYNC",
+      "left": {
+        "type": "WRITTEN",
+        "scope": [],
+        "src": "[*]",
+        "labels": [],
+        "dst": "idle"
+      },
+      "right": {
+        "type": "WRITTEN",
+        "scope": [],
+        "src": "[*]",
+        "labels": [],
+        "dst": "c0"
+      }
+    },
+    "dst": "idle__c0",
+    "post": [
+      "(n_1' = 0) \\<and> True"
+    ]
+  },
+  "edges": [
+    {
+      "type": "EDGE",
+      "id": "e0",
+      "name": {
+        "type": "GENERALISED_PARALLEL_SYNC",
+        "left": {
+          "type": "WRITTEN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "coin?x"
+          ],
+          "dst": "idle"
+        },
+        "right": {
+          "type": "WRITTEN",
+          "scope": [],
+          "src": "c0",
+          "labels": [
+            "coin!3"
+          ],
+          "dst": "c1"
+        }
+      },
+      "src": "idle__c0",
+      "dst": "idle__c1",
+      "pattern": {
+        "type": "CHAN",
+        "name": "coin",
+        "literal": [
+          "3"
+        ]
+      },
+      "guard": [
+        "(0 < 3 \\<and> n_1 + 3 <= 3) \\<and> True"
+      ],
+      "post": [
+        "(n_1' = n_1 + 3) \\<and> True"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": [
+          "n_1"
+        ]
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e1",
+      "name": {
+        "type": "GENERALISED_PARALLEL_SYNC",
+        "left": {
+          "type": "WRITTEN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "vend"
+          ],
+          "dst": "done"
+        },
+        "right": {
+          "type": "WRITTEN",
+          "scope": [],
+          "src": "c1",
+          "labels": [
+            "vend"
+          ],
+          "dst": "c2"
+        }
+      },
+      "src": "idle__c1",
+      "dst": "done__c2",
+      "pattern": {
+        "type": "EVENT",
+        "name": "vend"
+      },
+      "guard": [
+        "2 <= n_1 \\<and> True"
+      ],
+      "post": [
+        "(n_1' = n_1 - 2) \\<and> True"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": [
+          "n_1"
+        ]
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e2",
+      "name": {
+        "type": "GENERALISED_PARALLEL_LEFT",
+        "left": {
+          "type": "WRITTEN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "tau"
+          ],
+          "dst": "idle"
+        },
+        "right_state": "c0"
+      },
+      "src": "idle__c0",
+      "dst": "idle__c0",
+      "pattern": {
+        "type": "TAU",
+        "original": null
+      },
+      "guard": [
+        "n_1 = 3"
+      ],
+      "post": [
+        "(n_1' = 0)"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": [
+          "n_1"
+        ]
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e3",
+      "name": {
+        "type": "GENERALISED_PARALLEL_LEFT",
+        "left": {
+          "type": "WRITTEN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "tau"
+          ],
+          "dst": "idle"
+        },
+        "right_state": "c1"
+      },
+      "src": "idle__c1",
+      "dst": "idle__c1",
+      "pattern": {
+        "type": "TAU",
+        "original": null
+      },
+      "guard": [
+        "n_1 = 3"
+      ],
+      "post": [
+        "(n_1' = 0)"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": [
+          "n_1"
+        ]
+      }
+    },
+    {
+      "type": "EDGE",
+      "id": "e4",
+      "name": {
+        "type": "GENERALISED_PARALLEL_LEFT",
+        "left": {
+          "type": "WRITTEN",
+          "scope": [],
+          "src": "idle",
+          "labels": [
+            "tau"
+          ],
+          "dst": "idle"
+        },
+        "right_state": "c2"
+      },
+      "src": "idle__c2",
+      "dst": "idle__c2",
+      "pattern": {
+        "type": "TAU",
+        "original": null
+      },
+      "guard": [
+        "n_1 = 3"
+      ],
+      "post": [
+        "(n_1' = 0)"
+      ],
+      "hints": {
+        "reads": null,
+        "writes": [
+          "n_1"
+        ]
+      }
+    }
+  ],
+  "end_edges": [
+    {
+      "type": "END_EDGE",
+      "id": "t0",
+      "name": {
+        "type": "GENERALISED_PARALLEL_SYNC",
+        "left": {
+          "type": "WRITTEN",
+          "scope": [],
+          "src": "done",
+          "labels": [],
+          "dst": "[*]"
+        },
+        "right": {
+          "type": "WRITTEN",
+          "scope": [],
+          "src": "c2",
+          "labels": [],
+          "dst": "[*]"
+        }
+      },
+      "src": "done__c2",
+      "pattern": {
+        "type": "TICK"
+      }
+    }
+  ],
+  "promotes": {},
+  "syncs": [],
+  "raw": ""
+}
