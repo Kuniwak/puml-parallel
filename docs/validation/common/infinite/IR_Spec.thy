@@ -6,9 +6,8 @@ theory IR_Spec imports Main begin
 type_synonym state_id = string
 type_synonym var_name = string
 type_synonym chan_name = string
-(* 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前。キー列挙子とインスタンスのイベントパターンは、辞書をこの名前で指す。
-   Promotion の時点では、辞書の名前は、親の状態がインスタンスを保持する状態変数の名前でもある。
-   並行合成は状態変数の名前に接尾辞を付けるが、辞書の名前を変えない。 *)
+(* 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前。
+   Promotion の時点では、辞書の名前は、親の状態がインスタンスを保持する状態変数の名前でもある。 *)
 type_synonym dict_name = string
 
 (* フィールドの型と状態変数の型。TyTuple は組み込み型 tuple、TyDict は組み込み型 dict である。 *)
@@ -44,7 +43,6 @@ datatype 't event_pattern_t =
   | Chan chan_name 't                (* CHAN：リテラル *)
   | Recv chan_name string            (* RECV：束縛する識別子 *)
   | Send chan_name 't                (* SEND：送る値の式 *)
-  | Inst dict_name string "'t event_pattern_t"  (* INST：辞書の名前、キーの識別子、局所の図のイベントパターン *)
 type_synonym event_pattern = "ist event_pattern_t"
 
 record state =

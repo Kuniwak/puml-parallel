@@ -2,7 +2,6 @@ import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from model import TICK
 from examples import coin_box as m, shop, receipts
-from model import Inst
 from traces import traces
 
 
@@ -19,9 +18,9 @@ class TestTraces(unittest.TestCase):
         assert (("coin", 3), ("vend",), TICK) in ts
         assert (("coin", 1),) not in ts               # the customer sends coin.3 only
         tr = traces(receipts, 4)
-        # The instance's tau is left out: the key 1 can arrive again after it is accepted.
-        assert (Inst(1, ("arrive", 10)), Inst(1, ("accept", 10)), Inst(1, ("arrive", 20))) in tr
-        assert (Inst(1, ("arrive", 10)), Inst(1, ("arrive", 20))) not in tr
+        # The lifted tau is left out: the key 1 can arrive again after it is accepted.
+        assert (("arrive", (1, 10)), ("accept", (1, 10)), ("arrive", (1, 20))) in tr
+        assert (("arrive", (1, 10)), ("arrive", (1, 20))) not in tr
 
 
 if __name__ == '__main__':

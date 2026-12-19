@@ -12,7 +12,7 @@ import re
 from dataclasses import fields
 
 from ir import C, recv_vars_of, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
-from model import Model, TAU, TICK, Hidden, PInst, Leaf
+from model import Model, TAU, TICK, Hidden, Leaf
 
 
 # The builtins.
@@ -297,9 +297,7 @@ def event_json(e):
         return {"type": "CHAN", "name": e[1], "literal": [render_isabelle(e[2])]}
     if t == "Recv":
         return {"type": "RECV", "name": e[1], "free_ident": [e[2]]}
-    if t == "Send":
-        return {"type": "SEND", "name": e[1], "expr": [render_isabelle(e[2])]}
-    return {"type": "INST", "dict": e[1], "key_ident": [e[2]], "pattern": event_json(e[3])}
+    return {"type": "SEND", "name": e[1], "expr": [render_isabelle(e[2])]}
 
 
 def _states_json(sts):
@@ -361,8 +359,8 @@ def model_json(m):
 
 
 # Reading the IR JSON back, with the isabelle glue's parse and the names each text may refer to
-# (INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前): a guard and a send value, the pre-state and the identifiers the
-# edge's event binds; a post, also the post-state.
+# (INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前): a guard, the pre-state and the identifiers the edge's event binds;
+# a post, also the post-state; a send value, the pre-state.
 
 def _ty(j):
     if j["type"] == "NAME":
@@ -387,28 +385,25 @@ def _name(j):
     return C("PromotionSync", [_name(x) for x in j["edges"]])
 
 
-def _event(j, pre, prm):
+def _event(j, pre):
     t = j["type"]
     if t == "EVENT":
         return C("EvName", j["name"])
     if t == "TAU":
-        return C("Tau", C("None") if j["original"] is None else C("Some", _event(j["original"], pre, prm)))
+        return C("Tau", C("None") if j["original"] is None else C("Some", _event(j["original"], pre)))
     if t == "TICK":
         return C("Tick")
     if t == "CHAN":
         return C("Chan", j["name"], parse(j["literal"][0]))
     if t == "RECV":
         return C("Recv", j["name"], j["free_ident"][0])
-    if t == "SEND":
-        return C("Send", j["name"], parse(j["expr"][0], pre=pre, prm=prm))
-    return C("Inst", j["dict"], j["key_ident"][0], _event(j["pattern"], pre, prm))
+    return C("Send", j["name"], parse(j["expr"][0], pre=pre))
 
 
 def _scoped_event(j, pre):
-    """The event of j, whose send values may refer to pre and to the identifiers the event binds (the keys of its
-    instances), and those identifiers."""
-    prm = recv_vars_of(_event(j, (), ()))
-    return _event(j, pre, prm), prm
+    """The event of j, whose send values may refer to pre, and the identifiers it binds."""
+    ev = _event(j, pre)
+    return ev, recv_vars_of(ev)
 
 
 def _vars(states, i):
@@ -537,33 +532,24 @@ def unbound(e, value):
         return (e[1], "!", value(e[2]))
     if t == "Recv":
         return (e[1], "?")
-    if t == "Send":
-        return (e[1], "!")
-    return PInst(e[1], unbound(e[3], value))
+    return (e[1], "!")
 
 
 def binding(e, b):
     """The receive variables the IR event pattern e binds in the event b."""
     if e.tag == "Tau" and e[1].tag == "Some":
         return binding(e[1][1], b.event)
-    if e.tag == "Inst":
-        return {e[2]: b.key, **binding(e[3], b.event)}
     if e.tag == "Recv":
         return {e[2]: b[1]}
     return {}
 
 
-def send_expr(e, ks):
-    """The expression the IR event pattern e sends, and the receive variables the keys ks (outer first) bind."""
-    if e.tag == "Tau":
-        return send_expr(e[1][1], ks)
-    if e.tag == "Inst":
-        v, env = send_expr(e[3], ks[1:])
-        return v, {e[2]: ks[0], **env}
-    return e[2], {}
+def send_expr(e):
+    """The expression the IR event pattern e sends."""
+    return send_expr(e[1][1]) if e.tag == "Tau" else e[2]
 
 
-def interpret(m, inputs, keys):
+def interpret(m, inputs):
     """The finite-mode model of the IR m, whose guards, posts and sends are Python."""
     names = {i: [v for v, _ in s.st_vars] for i, s in m.m_states}
 
@@ -588,19 +574,13 @@ def interpret(m, inputs, keys):
         e = m.m_edges[i]
         return [mk(e.e_dst, d) for d in evaluate(e.e_post, env(s, e, b))]
 
-    def send(i, s, ks):
-        """The driver binds before it evaluates the guard, so a send must give a value for every key; a send that
-        reads the instance of a key that has none gives None, and the guard rejects that key."""
-        v, bound = send_expr(m.m_edges[i].e_pattern, ks)
-        try:
-            return evaluate(v, {**dict(zip(names[s[0]], s[1:])), **bound})
-        except (KeyError, IndexError, TypeError):
-            return None
+    def send(i, s):
+        return evaluate(send_expr(m.m_edges[i].e_pattern), dict(zip(names[s[0]], s[1:])))
 
     return Model(init=lambda: [mk(m.m_start.s_dst, d) for d in evaluate(m.m_start.s_post, {})],
                  state_id=lambda s: s[0],
                  edges=edges, label=label, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],
-                 guard_tree=lambda i: Leaf(0), trans=trans, send=send, keys=keys)
+                 guard_tree=lambda i: Leaf(0), trans=trans, send=send)
 
 
 def lts(m):
@@ -613,7 +593,7 @@ def lts(m):
         for src, e, dst in m.edges:
             if src != m.state_id(s):
                 continue
-            for b in pattern_events_finite(m, m.label(e)[1], lambda ks, e=e, s=s: m.send(e, s, ks)):
+            for b in pattern_events_finite(m, m.label(e)[1], lambda e=e, s=s: m.send(e, s)):
                 if not m.guard(e, s, b):
                     continue
                 if dst is None:

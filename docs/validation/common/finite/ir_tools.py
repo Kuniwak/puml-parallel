@@ -27,8 +27,6 @@ def sort(m):
 
 def pattern_name(ev):
     """INTERNAL_REPRESENTATION_ja.md's pattern_name of the event ev, or None."""
-    if ev["type"] == "INST":
-        return pattern_name(ev["pattern"])
     return ev.get("name")
 
 

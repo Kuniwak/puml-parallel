@@ -31,7 +31,7 @@ class Replay:
 def bound_out(m, s):
     """(edge, event) of each out-edge of s and each event its label stands for."""
     return [(e, b) for e in out_edges(m, s) for u in [m.label(e)[1]]
-            for b in ([TICK] if u == TICK else pattern_events_finite(m, u, lambda ks, e=e: m.send(e, s, ks)))]
+            for b in ([TICK] if u == TICK else pattern_events_finite(m, u, lambda e=e: m.send(e, s)))]
 
 
 def evaluate_at(m, r, s, e, b):

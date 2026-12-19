@@ -32,7 +32,7 @@ def stands_for(m, e, s, b):
         return b == u
     if b == TICK or len(b) != 2 or b[0] != u[0]:
         return False
-    return u[1] == "?" or b[1] == (m.send(e, s, ()) if len(u) == 2 else u[2])
+    return u[1] == "?" or b[1] == (m.send(e, s) if len(u) == 2 else u[2])
 
 
 # アニメーションドライバー
@@ -104,7 +104,7 @@ def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
         out = set()
         for e in out_edges(m, s):
             u = m.label(e)[1]
-            for b in [TICK] if u == TICK else pattern_events_finite(m, u, lambda ks: m.send(e, s, ks)):
+            for b in [TICK] if u == TICK else pattern_events_finite(m, u, lambda: m.send(e, s)):
                 if internal(b) or (i < len(events) and b == events[i]):
                     out.add((e, tuple(m.leaves(e, s, b))))
         return out

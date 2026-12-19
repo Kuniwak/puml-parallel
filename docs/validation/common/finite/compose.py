@@ -7,29 +7,16 @@ patterns unified. Unification needs no state, since an event carries no state va
   c!v with c!w: c!v when v = w, else no edge;
   c?x with c?y: c?x, bound by the composition's own input `inputs`;
   c?x with c! (the send form, whose value a model's send gives): c!, whose value the sender's send gives;
-  c! with c!v or with c!: c!v, or the first c!; the step needs the other side's value to be the same;
-  an instance event of d with an instance event of d': the instance event of d of the two local events
-    unified, bound with one key that both sides see;
-  an instance event with c?x: the instance event; the plain side receives the key and the value as one
-    value (key, value), or the key alone when the local event has no value (IR_Ops_Spec.thy's pattern_value);
-  an instance event with c!v or c!: the plain send; the instance side takes its key and its value from the
-    sent value, and the step needs its own sent value, if any, to be that part.
+  c! with c!v or with c!: c!v, or the first c!; the step needs the other side's value to be the same.
 ✓ synchronises: the composition ends when both sides end.
 """
-from model import Model, TAU, TICK, And, Or, Not, Leaf, Hidden, PInst, Inst
+from model import Model, TAU, TICK, And, Or, Not, Leaf, Hidden
 
 
 def channel(u):
-    if isinstance(u, PInst):
-        return channel(u.event)
     if u in (TAU, TICK) or isinstance(u, Hidden):
         return None
     return u[0]
-
-
-def local(u):
-    """The plain pattern inside the instance patterns u."""
-    return local(u.event) if isinstance(u, PInst) else u
 
 
 def sends(u) -> bool:
@@ -41,60 +28,12 @@ def literal(u) -> bool:
     return u not in (TAU, TICK) and not isinstance(u, Hidden) and len(u) == 3
 
 
-def has_value(u) -> bool:
-    """Whether the events of the pattern u have a value (IR_Ops_Spec.thy's pattern_value is Some)."""
-    return isinstance(u, PInst) or (u not in (TAU, TICK) and not isinstance(u, Hidden) and len(u) > 1)
-
-
-def value(b):
-    """The value of the event b: an instance's key paired with its local event's value, if any."""
-    if isinstance(b, Inst):
-        return (b.key, value(b.event)) if has_value_bound(b.event) else b.key
-    return b[1]
-
-
-def has_value_bound(b) -> bool:
-    return isinstance(b, Inst) or (b not in (TAU, TICK) and not isinstance(b, Hidden) and len(b) > 1)
-
-
-def as_pattern(u, b):
-    """The event of the pattern u that the event b of the composition stands for."""
-    if isinstance(u, PInst) and not isinstance(b, Inst):
-        return unflat(u, b[1])
-    if not isinstance(u, PInst) and isinstance(b, Inst):
-        return local_channel(b), value(b)
-    return b
-
-
-def local_channel(b):
-    return local_channel(b.event) if isinstance(b, Inst) else b[0]
-
-
-def unflat(u, w):
-    """The bound instance event of the pattern u whose value is w."""
-    if not isinstance(u, PInst):
-        return (u[0], w) if has_value(u) else (u[0],)
-    if has_value(u.event):
-        return Inst(w[0], unflat(u.event, w[1]))
-    return Inst(w, unflat(u.event, None))
-
-
 def unify(p, q):
     """The event pattern both patterns stand for and the side (1 or 2) whose send gives its value, or None."""
     if p == TICK and q == TICK:
         return TICK, None
     if channel(p) is None or channel(p) != channel(q):
         return None
-    if isinstance(p, PInst) and isinstance(q, PInst):
-        r = unify(p.event, q.event)
-        return None if r is None else (PInst(p.dict, r[0]), r[1])
-    if isinstance(p, PInst) or isinstance(q, PInst):
-        i, o, side = (p, q, 1) if isinstance(p, PInst) else (q, p, 2)
-        if len(o) == 1:
-            return None
-        if o[1] == "?":
-            return i, (side if sends(local(i)) else None)
-        return o, (3 - side if sends(o) else None)
     if len(p) == 1 and len(q) == 1:
         return p, None
     if len(p) == 1 or len(q) == 1:
@@ -113,8 +52,6 @@ def unify(p, q):
 def pretty(u):
     if u in (TAU, TICK):
         return u
-    if isinstance(u, PInst):
-        return u.dict + "[" + pretty(u.event) + "]"
     if isinstance(u, Hidden):
         return "tau(" + pretty(u.event) + ")"
     return u[0] + ("" if len(u) == 1 else u[1] + ("" if len(u) == 2 else str(u[2])))
@@ -201,22 +138,17 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
     def sides(e, s, b):
         """The two sides of a synchronised edge: (model, edge, state, the event it sees)."""
         _, e1, e2 = e
-        return [(m1, e1, s[0], as_pattern(m1.label(e1)[1], b)), (m2, e2, s[1], as_pattern(m2.label(e2)[1], b))]
+        return [(m1, e1, s[0], b), (m2, e2, s[1], b)]
 
     def agree(e, s, b):
-        """Each side that sends a value sends the value of the event it sees."""
-        def keys(x):
-            return (x.key,) + keys(x.event) if isinstance(x, Inst) else ()
-
-        def inner(x):
-            return inner(x.event) if isinstance(x, Inst) else x
+        """Each side that sends a value sends the value of the event."""
         ok = True
         for m, ei, si, bi in sides(e, s, b):
-            u = local(m.label(ei)[1])
+            u = m.label(ei)[1]
             if sends(u):
-                ok = ok and m.send(ei, si, keys(bi)) == inner(bi)[1]
+                ok = ok and m.send(ei, si) == bi[1]
             elif literal(u):
-                ok = ok and u[2] == inner(bi)[1]
+                ok = ok and u[2] == bi[1]
         return ok
 
     def guard(e, s, b):
@@ -252,12 +184,12 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         (_, e1, s1, b1), (_, e2, s2, b2) = sides(e, s, b)
         return [(t1, t2) for t1 in m1.trans(e1, s1, b1) for t2 in m2.trans(e2, s2, b2)]
 
-    def send(e, s, ks):
+    def send(e, s):
         if e[0] == "L":
-            return m1.send(e[1], s[0], ks)
+            return m1.send(e[1], s[0])
         if e[0] == "R":
-            return m2.send(e[2], s[1], ks)
-        return m1.send(e[1], s[0], ks) if senders[e] == 1 else m2.send(e[2], s[1], ks)
+            return m2.send(e[2], s[1])
+        return m1.send(e[1], s[0]) if senders[e] == 1 else m2.send(e[2], s[1])
 
     return Model(
         init=lambda: [(s1, s2) for s1 in m1.init() for s2 in m2.init()],
@@ -266,5 +198,4 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         label=lambda e: info[e],
         inputs=inputs,
         guard=guard, leaves=leaves, guard_tree=guard_tree, trans=trans, send=send,
-        keys={**m2.keys, **m1.keys},
     )

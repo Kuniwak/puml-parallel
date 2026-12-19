@@ -178,12 +178,6 @@ def refusal(m):
     for b in bodies(m):
         if any(unreadable_names(t) for t in types(b)):
             return "a type name that reads back as another type: the diagram writes a type by SYNTAX_ja.md's type"
-        for e in start_edges(b) + b["edges"] + b["end_edges"]:
-            ev = e.get("pattern", {"type": "TICK"})
-            while ev["type"] == "TAU" and ev["original"] is not None:
-                ev = ev["original"]
-            if ev["type"] == "INST":
-                return "an instance event: the diagram has no syntax for it"
         if not start_edges(b):
             return "a local diagram without a start edge: the body of a diagram has one or more"
     labels = [s for b in bodies(m) for r in label_reprs(b) for s in r]

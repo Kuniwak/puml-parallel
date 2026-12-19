@@ -48,6 +48,15 @@
         ]
       }
     },
+    "receipts": {
+      "name": "receipts",
+      "field_type": {
+        "type": "NAME",
+        "name": [
+          "ReceiptId"
+        ]
+      }
+    },
     "remove": {
       "name": "remove",
       "field_type": {
@@ -95,24 +104,17 @@
       "src": "running",
       "dst": "running",
       "pattern": {
-        "type": "INST",
-        "dict": "receipts",
-        "key_ident": [
+        "type": "RECV",
+        "name": "arrive",
+        "free_ident": [
           "k"
-        ],
-        "pattern": {
-          "type": "RECV",
-          "name": "arrive",
-          "free_ident": [
-            "v"
-          ]
-        }
+        ]
       },
       "guard": [
-        "(absent receipts k) \\<and> 0 < v \\<and> v mod 10 = 0"
+        "(absent receipts (fst k)) \\<and> 0 < (snd k) \\<and> (snd k) mod 10 = 0"
       ],
       "post": [
-        "(putvars receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = v))"
+        "(putvars receipts' receipts (fst k) ''pending'' ((amount (snd (the (receipts' (fst k))))) = (snd k)))"
       ],
       "hints": {
         "reads": null,
@@ -142,15 +144,11 @@
       "src": "running",
       "dst": "running",
       "pattern": {
-        "type": "INST",
-        "dict": "receipts",
-        "key_ident": [
+        "type": "RECV",
+        "name": "accept",
+        "free_ident": [
           "k"
-        ],
-        "pattern": {
-          "type": "EVENT",
-          "name": "accept"
-        }
+        ]
       },
       "guard": [
         "(at receipts k ''pending'') \\<and> True"
@@ -190,15 +188,11 @@
       "pattern": {
         "type": "TAU",
         "original": {
-          "type": "INST",
-          "dict": "receipts",
-          "key_ident": [
+          "type": "RECV",
+          "name": "receipts",
+          "free_ident": [
             "k"
-          ],
-          "pattern": {
-            "type": "TAU",
-            "original": null
-          }
+          ]
         }
       },
       "guard": [
@@ -237,15 +231,11 @@
       "src": "running",
       "dst": "running",
       "pattern": {
-        "type": "INST",
-        "dict": "receipts",
-        "key_ident": [
+        "type": "RECV",
+        "name": "remove",
+        "free_ident": [
           "k"
-        ],
-        "pattern": {
-          "type": "EVENT",
-          "name": "remove"
-        }
+        ]
       },
       "guard": [
         "(at receipts k ''accepted'') \\<and> True"

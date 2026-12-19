@@ -217,6 +217,25 @@ def auditor_py(pred=False):
                  [("Hqs", Promote("H", "qs", "j", nat("Key"), nat("Seen"), local, []))])
 
 
+def shelves_py():
+    """shelves as a python diagram: the dictionary shelves of G, whose shelf holds the dictionary boxes (nested Promotion).
+    A shelf is installed and retired when it holds no box; a box stores the weight w it receives and is taken."""
+    box_sc, shelf_sc = ["Gshelves", "openBoxes"], ["Gshelves"]
+    box = Local([("stored", State("stored", None, [("weight", nat())]))], [("store", nat())],
+                [LocalStartEdge(dn(box_sc, "[*]", "store?w", "stored"), "stored", C("Recv", "store", "w"),
+                                ex("w > 0", prm=["w"]), ex('[{"weight": w}]', post=["weight"], prm=["w"]))],
+                [], [LocalEndEdge(dn(box_sc, "stored", "take", "[*]"), "stored", C("EvName", "take"), TRUE)], [], [])
+    shelf = Local([("open", State("open", None, [("boxes", nat("dict"))])), ("openBoxes", State("boxes", "open", []))], [],
+                  [LocalStartEdge(dn(shelf_sc, "[*]", "install", "open"), "open", C("EvName", "install"), TRUE,
+                                  ex('[{"boxes": fdict()}]', post=["boxes"]))],
+                  [], [LocalEndEdge(dn(shelf_sc, "open", "retire", "[*]"), "open", C("EvName", "retire"),
+                                    ex("len(boxes) == 0", pre=["boxes"]))],
+                  [("openBoxes", Promote("open", "boxes", "b", nat("BoxId"), nat("Box"), box, []))], [])
+    return model([("G", State("G", None, [("shelves", nat("dict"))])), ("Gshelves", State("shelves", "G", []))], [],
+                 start("G", ex('[{"shelves": fdict()}]', post=["shelves"])), [], [],
+                 [("Gshelves", Promote("G", "shelves", "s", nat("ShelfId"), nat("Shelf"), shelf, []))])
+
+
 def tally_py():
     """A diagram whose edges declare their hints: coin?x adds x to n and keeps t, reading and writing n; reset sets n
     and t to 0, reading nothing and declaring no writes, so that it writes every variable of its destination."""

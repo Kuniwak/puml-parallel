@@ -3,7 +3,7 @@
 A model gives parts only; the drivers in ../../<n>/finite assemble them.
 A state is a tuple whose first element is its state ID here; a model says so by state_id.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Callable, Hashable
 
 TAU = "tau"
@@ -11,28 +11,13 @@ TICK = "tick"
 
 # An event pattern is TAU, TICK, (c,) for an event without a field,
 # (c, "?") for a receive field, (c, "!", v) for a send field of a literal or a DEFS constant,
-# (c, "!") for a send field whose value the model's send gives, Hidden(u) for a hidden u,
-# or PInst(d, u) for the event pattern u of an instance of the dictionary d.
-# An event (FDR's Event) is TAU, TICK, (c,), (c, v), Hidden(b) or Inst(k, b).
+# (c, "!") for a send field whose value the model's send gives, or Hidden(u) for a hidden u.
+# An event (FDR's Event) is TAU, TICK, (c,), (c, v) or Hidden(b).
 
 
 @dataclass(frozen=True)
 class Hidden:
     """PTau (Some u) and Tau (Some b) of Model_Spec: an internal event pattern or event that keeps its original."""
-    event: object
-
-
-@dataclass(frozen=True)
-class PInst:
-    """PInst d u of Model_Spec: the event pattern u of an instance of the dictionary d."""
-    dict: str
-    event: object
-
-
-@dataclass(frozen=True)
-class Inst:
-    """Inst k b of Model_Spec: the event b of the instance with the key k."""
-    key: object
     event: object
 
 
@@ -72,8 +57,7 @@ class Model:
     leaves: Callable[[Hashable, Hashable, object], list]      # leaves_finite
     guard_tree: Callable[[Hashable], object]                  # the connective tree of an edge's guard
     trans: Callable[[Hashable, Hashable, object], list]       # trans_finite: e -> s -> bound -> [s']
-    send: Callable[[Hashable, Hashable, tuple], object] = None  # send_finite: e -> s -> keys -> v
-    keys: dict = field(default_factory=dict)                  # keys_finite_d: [k], one per dictionary
+    send: Callable[[Hashable, Hashable], object] = None       # send_finite: e -> s -> v
 
 
 def out_edges(m: Model, s) -> list:
@@ -82,17 +66,15 @@ def out_edges(m: Model, s) -> list:
     return [e for src, e, _ in m.edges if src == sid]
 
 
-def pattern_events_finite(m: Model, u, send, ks=()) -> list:
-    """The built-in binding (Model_Spec's pattern_events_finite): the events an event pattern stands for, ks being the keys bound
-    so far, the outer instance's key first. A send is bound to the value send gives from ks."""
+def pattern_events_finite(m: Model, u, send) -> list:
+    """The built-in binding (Model_Spec's pattern_events_finite): the events an event pattern stands for.
+    A send is bound to the value send() gives, which is called for a send alone."""
     if isinstance(u, Hidden):
-        return [Hidden(b) for b in pattern_events_finite(m, u.event, send, ks)]
-    if isinstance(u, PInst):
-        return [Inst(k, b) for k in m.keys[u.dict] for b in pattern_events_finite(m, u.event, send, ks + (k,))]
+        return [Hidden(b) for b in pattern_events_finite(m, u.event, send)]
     if u in (TAU, TICK) or len(u) == 1:
         return [u]
     if u[1] == "?":
         return [(u[0], v) for v in m.inputs[u[0]]]
     if len(u) == 2:
-        return [(u[0], send(ks))]
+        return [(u[0], send())]
     return [(u[0], u[2])]

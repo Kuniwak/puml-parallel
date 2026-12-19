@@ -16,8 +16,5 @@ type Tick = {"end": true}; // ✓。
 ```
 
 イベント `c.v`・`c?x`・`c!n` は、どれも通信した値の JSON `v` を使って `{"channel": "c", "value": v}` と書く。
-キー `k` のインスタンスのイベント（[`MODEL_ja.md`](MODEL_ja.md) の `Inst k b`）は、局所の図のイベント `b` のチャネル `c` を使って `{"channel": "c", "value": [k, v]}` と書く。
-ここで `[k, v]` は、キーと `b` の通信した値の組（組み込み型 `tuple`）の JSON であり、`k` はキーの JSON、`v` は `b` の通信した値の JSON である（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み型の-json)）。
-`b` がフィールドをもたなければ、value は `k` である。
-`b` がインスタンスのイベントであれば、`v` は `b` の value である（例：`[k, [k2, v]]`）。
+Promotion が生成したチャネル `c` のイベントの値は大局の値（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）なので、キー `k` と局所の値 `v` の組の大局の値のイベントは `{"channel": "c", "value": [k, v]}` と書く（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み型の-json)）。
 ドライバーは、知らないバージョン番号か知らないフィールドをもつトレースについて、判定の代わりに、そのトレースを読めないことを返す。

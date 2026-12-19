@@ -10,9 +10,10 @@ The customer: it inserts a 3-coin, then takes the goods.
 The receipts: a Promotion of the local diagram
   [*] --arrive?v ; ; n' = v--> pending --accept!n--> accepted --tau--> [*]
 into the dictionary rs of the global state G, written as its finite mode gives it
-(INTERNAL_REPRESENTATION_ja.md#promotion): every edge is an instance event.
+(INTERNAL_REPRESENTATION_ja.md#合成): every edge receives into k the global value, the pair (key, local value) on
+arrive and accept, and the key on the channel rs of the local tau.
 """
-from model import Model, TAU, TICK, And, Leaf, Hidden, PInst
+from model import Model, TAU, TICK, And, Leaf, Hidden
 from compose import compose
 
 
@@ -102,15 +103,22 @@ shop = compose(coin_box, customer, {"coin", "vend"}, {})
 
 
 def _rc_instance(b):
-    """The key and the local event of an instance event, hidden or not."""
-    b = b.event if isinstance(b, Hidden) else b
-    return b.key, b.event
+    """The key and the local value of an event of the receipts, hidden or not; the key alone has no local value."""
+    v = (b.event if isinstance(b, Hidden) else b)[1]
+    return v if isinstance(v, tuple) else (v, None)
 
 
 def _rc_moves(e, rs, k) -> bool:
     if e == "r_arrive":
         return k not in rs
     return k in rs and rs[k][0] == {"r_accept": "pending", "r_done": "accepted"}[e]
+
+
+def _rc_guard(e, s, b) -> bool:
+    """The instance of the key moves, and an accept sends the instance's own n."""
+    rs = dict(s[1])
+    k, v = _rc_instance(b)
+    return _rc_moves(e, rs, k) and (e != "r_accept" or v == rs[k][1])
 
 
 def _rc_with(rs, k, x):
@@ -123,32 +131,31 @@ def _rc_with(rs, k, x):
 
 
 def _rc_trans(e, s, b):
-    k, lb = _rc_instance(b)
+    k, v = _rc_instance(b)
     rs = dict(s[1])
-    if not _rc_moves(e, rs, k):
+    if not _rc_guard(e, s, b):
         return []
     if e == "r_arrive":
-        return [_rc_with(rs, k, ("pending", lb[1]))]
+        return [_rc_with(rs, k, ("pending", v))]
     if e == "r_accept":
         return [_rc_with(rs, k, ("accepted", rs[k][1]))]
     return [_rc_with(rs, k, None)]
 
 
-_RC_LABELS = {"r_arrive": ("G --> G : arrive?v", PInst("rs", ("arrive", "?"))),
-              "r_accept": ("G --> G : accept!n", PInst("rs", ("accept", "!"))),
-              "r_done": ("G --> G : tau", Hidden(PInst("rs", TAU)))}
+_RC_LABELS = {"r_arrive": ("G --> G : arrive?k", ("arrive", "?")),
+              "r_accept": ("G --> G : accept?k", ("accept", "?")),
+              "r_done": ("G --> G : tau(rs?k)", Hidden(("rs", "?")))}
+
+_RC_PAIRS = [(k, v) for k in (1, 2) for v in (10, 20)]
 
 receipts = Model(
     init=lambda: [("G", ())],
     state_id=lambda s: s[0],
     edges=[("G", e, "G") for e in _RC_LABELS],
     label=lambda e: _RC_LABELS[e],
-    inputs={"arrive": [10, 20]},
-    guard=lambda e, s, b: _rc_moves(e, dict(s[1]), _rc_instance(b)[0]),
-    leaves=lambda e, s, b: [_rc_moves(e, dict(s[1]), _rc_instance(b)[0])],
+    inputs={"arrive": _RC_PAIRS, "accept": _RC_PAIRS, "rs": [1, 2]},
+    guard=_rc_guard,
+    leaves=lambda e, s, b: [_rc_guard(e, s, b)],
     guard_tree=lambda e: Leaf(0),
     trans=_rc_trans,
-    # The driver binds before it evaluates the guard, so the send value is total: 0 for a key not in rs.
-    send=lambda e, s, ks: dict(s[1]).get(ks[0], ("", 0))[1],
-    keys={"rs": [1, 2]},
 )

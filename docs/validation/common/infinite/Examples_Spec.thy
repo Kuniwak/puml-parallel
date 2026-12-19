@@ -77,8 +77,8 @@ lemma cb_lands_infinite:
 
 interpretation coin_box: model
   cb_state_id cb_edges cb_label cb_tree cb_reads cb_writes
-  cb_init_finite "\<lambda>_ _ _. 0" "\<lambda>_. []" cb_input cb_guard cb_leaves cb_trans_finite
-  cb_init_infinite "\<lambda>_ _ _. 0" cb_guard cb_trans_infinite
+  cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_leaves cb_trans_finite
+  cb_init_infinite "\<lambda>_ _. 0" cb_guard cb_trans_infinite
 proof unfold_locales
   fix e s b show "leaf_ids (cb_tree e) = [0..<length (cb_leaves e s b)]"
     by (cases e) (simp_all add: cb_leaves_length upt_rec)
@@ -127,7 +127,7 @@ fun cu_label :: "cedge \<Rightarrow> edge_name \<times> (chan, nat) event_patter
 | "cu_label KVend = (''c1 --> c2 : vend'', PSig Vend)"
 | "cu_label KEnd = (''c2 --> [*]'', PTick)"
 
-fun cu_send :: "cedge \<Rightarrow> cloc \<Rightarrow> nat list \<Rightarrow> nat" where "cu_send KCoin _ _ = 3" | "cu_send _ _ _ = 0"
+fun cu_send :: "cedge \<Rightarrow> cloc \<Rightarrow> nat" where "cu_send KCoin _ = 3" | "cu_send _ _ = 0"
 
 fun cu_trans_finite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) event \<Rightarrow> cloc list" where
   "cu_trans_finite KCoin _ _ = [C1]" | "cu_trans_finite KVend _ _ = [C2]" | "cu_trans_finite KEnd _ _ = []"
@@ -140,7 +140,7 @@ fun cu_trans_infinite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) eve
 interpretation customer: model
   cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
   cu_label "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
-  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
+  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
   "\<lambda>s. s = C0" cu_send "\<lambda>_ _ _. True" cu_trans_infinite
 proof unfold_locales
   fix e s b s' assume "s' \<in> set (cu_trans_finite e s b)" then show "cu_trans_infinite e s b s'"
@@ -149,12 +149,12 @@ qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
 
 (* send_sound は c!式 をもつ辺だけに課す：c!式 をもたない vend の辺で両モードの送信値子が異なっても、モデルである。
    送信値子の値は c!式 の束縛にだけ使うので、ほかの辺の値は意味をもたない。 *)
-fun cu_send_other :: "cedge \<Rightarrow> cloc \<Rightarrow> nat list \<Rightarrow> nat" where "cu_send_other KCoin _ _ = 3" | "cu_send_other _ _ _ = 7"
+fun cu_send_other :: "cedge \<Rightarrow> cloc \<Rightarrow> nat" where "cu_send_other KCoin _ = 3" | "cu_send_other _ _ = 7"
 
 interpretation customer_other: model
   cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
   cu_label "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
-  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
+  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
   "\<lambda>s. s = C0" cu_send_other "\<lambda>_ _ _. True" cu_trans_infinite
 proof unfold_locales
   fix e s b s' assume "s' \<in> set (cu_trans_finite e s b)" then show "cu_trans_infinite e s b s'"
@@ -162,8 +162,8 @@ proof unfold_locales
 qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
 
 (* 反例：c!式 をもつ coin の辺で送信値子が異なれば send_sound を破る。 *)
-lemma "\<not> (\<forall>p e q s ks. (p, e, q) \<in> set [(''c0'', KCoin, Some ''c1'')] \<longrightarrow> has_send (snd (cu_label e)) \<longrightarrow>
-         cu_send e s ks = (\<lambda>_ _ _. 4::nat) e s ks)"
+lemma "\<not> (\<forall>p e q s. (p, e, q) \<in> set [(''c0'', KCoin, Some ''c1'')] \<longrightarrow> has_send (snd (cu_label e)) \<longrightarrow>
+         cu_send e s = (\<lambda>_ _. 4::nat) e s)"
   by auto
 
 
@@ -180,7 +180,7 @@ lemma cb_reads_same:
 
 interpretation coin_box_hints: model_hints
   cb_state_id cb_edges cb_label cb_tree cb_reads cb_writes
-  cb_init_finite "\<lambda>_ _ _. 0" "\<lambda>_. []" cb_input cb_guard cb_leaves cb_trans_finite cb_var
+  cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_leaves cb_trans_finite cb_var
 proof unfold_locales
   fix s1 s2 assume "cb_state_id s1 = cb_state_id s2" "cb_var s1 = cb_var s2"
   then show "s1 = s2" by (rule cb_var_determines)
@@ -189,10 +189,10 @@ next
   then show "cb_var s' x = cb_var s x"
     by (induct e s b rule: cb_trans_finite.induct) auto
 next
-  fix e rs s1 s2 b ks assume "cb_reads e = Some rs" "cb_state_id s1 = cb_state_id s2"
+  fix e rs s1 s2 b assume "cb_reads e = Some rs" "cb_state_id s1 = cb_state_id s2"
     "\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x"
   then have "s1 = s2" by (rule cb_reads_same)
-  then show "cb_guard e s1 b = cb_guard e s2 b \<and> (\<lambda>_ _ _. 0) e s1 ks = (\<lambda>_ _ _. 0::nat) e s2 ks \<and>
+  then show "cb_guard e s1 b = cb_guard e s2 b \<and> (\<lambda>_ _. 0) e s1 = (\<lambda>_ _. 0::nat) e s2 \<and>
        (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
          ` set (cb_trans_finite e s1 b) =
        (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
@@ -225,44 +225,14 @@ proof -
 qed
 
 
-(* インスタンスのイベントの束縛：辞書 rs のキー列挙子は [1, 2] であり、送る値はインスタンスのキーの10倍である。 *)
-definition rs_keys :: "string \<Rightarrow> nat list" where "rs_keys d = (if d = ''rs'' then [1, 2] else [])"
-
-(* 局所の送信は、キー列挙子のキーごとに、入力子によらずそのインスタンスの送る値だけに束縛する。 *)
-lemma "pattern_events_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PInst ''rs'' (PSend ''accept'')) =
-         [Inst 1 (Val ''accept'' 10), Inst 2 (Val ''accept'' 20)]"
-  by (simp add: rs_keys_def)
-
-(* 反例：送信を (キー, 値) の受信として入力子で標本化すると、入力子にない値を束縛しない。
-   入力子が空なら、局所の送信のどの値も束縛しない。 *)
-lemma "pattern_events_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PRecv ''accept'') = []"
-  by simp
-
-(* 反例：キー列挙子にないキーは、有限モードでは束縛せず、無限モードでは束縛する。 *)
-lemma "Inst 3 (Val ''accept'' 30) \<notin> set (pattern_events_finite (\<lambda>ks. 10 * hd ks) rs_keys (\<lambda>_. []) [] (PInst ''rs'' (PSend ''accept'')))"
-      "pattern_events_infinite (\<lambda>ks. 10 * hd ks) [] (PInst ''rs'' (PSend ''accept'')) (Inst (3 :: nat) (Val ''accept'' 30))"
-  by (simp_all add: rs_keys_def)
-
-(* 入れ子のインスタンス：外側のキーから束縛し、局所の受信は入力子の値に、局所の送信は外側から順のキーのリストで決まる値に束縛する。 *)
-lemma "pattern_events_finite (\<lambda>_. 0) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. [5]) [] (PInst ''rs'' (PInst ''xs'' (PRecv ''c''))) =
-         [Inst 1 (Inst 7 (Val ''c'' 5)), Inst 2 (Inst 7 (Val ''c'' 5))]"
-      "pattern_events_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))) =
-         [Inst 1 (Inst 7 (Val ''c'' 17)), Inst 2 (Inst 7 (Val ''c'' 27))]"
+(* Promotion が局所の tau から生成する辺の束縛：元のイベントパターンの受信を入力子の値ごとに束縛し、どのイベントも内部イベントである。 *)
+lemma "pattern_events_finite 0 (\<lambda>c. if c = ''rs'' then [1, 2 :: nat] else []) (PTau (Some (PRecv ''rs''))) =
+         [Tau (Some (Val ''rs'' 1)), Tau (Some (Val ''rs'' 2))]"
+      "map internal (pattern_events_finite 0 (\<lambda>c. if c = ''rs'' then [1, 2 :: nat] else []) (PTau (Some (PRecv ''rs'')))) = [True, True]"
   by simp_all
 
-(* 反例：キーのリストを内側のキーから順に並べると、キー 1・7 のインスタンスは 71 を送る。
-   pattern_events_finite と pattern_events_infinite は外側から順のキーのリスト [1, 7] を送信値子に渡すので、71 を束縛しない。 *)
-lemma "Inst 1 (Inst 7 (Val ''c'' 71)) \<notin>
-         set (pattern_events_finite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) (\<lambda>d. if d = ''rs'' then [1, 2] else [7 :: nat]) (\<lambda>_. []) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))))"
-      "\<not> pattern_events_infinite (\<lambda>ks. 10 * ks ! 0 + ks ! 1) [] (PInst ''rs'' (PInst ''xs'' (PSend ''c''))) (Inst (1 :: nat) (Inst 7 (Val ''c'' 71)))"
-  by simp_all
-
-(* インスタンスの tau（PTau の中のインスタンスのイベントパターン）は内部イベントである。 *)
-lemma "map internal (pattern_events_finite (\<lambda>_. 0) rs_keys (\<lambda>_. []) [] (PTau (Some (PInst ''rs'' (PTau None))))) = [True, True]"
-  by (simp add: rs_keys_def)
-
-(* 反例：Tau で包まないインスタンスのイベントは、局所のイベントが tau でも内部イベントでない。 *)
-lemma "\<not> internal (Inst (1 :: nat) (Tau None :: (string, nat) event))"
+(* 反例：Tau で包まない受信のイベントは内部イベントでない。 *)
+lemma "\<not> internal (Val ''rs'' (1 :: nat))"
   by simp
 
 (* 対称判定子：ロックは保持者 0 と 1 を区別しないので、0 と 1 を同じ類にする対称判定子について model_symmetry を満たす。
@@ -305,7 +275,7 @@ lemma lk_perm_held: "lk_perm \<pi> s = Held w \<longleftrightarrow> (\<exists>v.
 interpretation lock: model_symmetry
   lk_state_id "[(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]" lk_label "\<lambda>_. And []"
   "\<lambda>_. None" "\<lambda>_. None"
-  "[Free]" "\<lambda>_ _ _. 0" "\<lambda>_. []" lk_input "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" lk_trans lk_sym lk_perm
+  "[Free]" "\<lambda>_ _. 0" lk_input "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" lk_trans lk_sym lk_perm
 proof unfold_locales
   show "equivp lk_sym" by (rule equivpI) (auto simp: reflp_def symp_def transp_def lk_sym_def)
 next

@@ -61,7 +61,7 @@ class EventsTest(unittest.TestCase):
         self.assertEqual(events(irs), ["coin", "vend"])
         self.assertEqual(events(irs, only_common=True), ["coin"])
 
-    def test_the_name_of_an_instance_event_is_that_of_its_local_event(self):
+    def test_the_names_of_a_promoted_model_are_those_of_its_local_events_and_not_the_dictionary_of_its_taus(self):
         self.assertEqual(events([example("promotion-single", "output")]), ["accept", "arrive", "remove"])
 
     def test_counterexample_a_lister_that_reads_the_original_of_a_tau_lists_a_hidden_event(self):

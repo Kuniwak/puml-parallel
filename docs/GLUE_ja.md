@@ -213,16 +213,16 @@ type EmitResponse = {
 
 1. 状態の状態 ID は、`model` の `states` の状態 ID であり、状態は、その状態 ID の状態の `vars` の状態変数の値をもつ。
 2. 辺列挙子は、辺ごとに、`src`・辺の一時的な ID・`dst`（終端の辺では `None`）の組を1つもち、ほかの組をもたない。
-3. ラベル子は、辺の一時的な ID から、辺の名前（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）と、辺の `pattern` を次のように写したイベントパターンの組を返す：`TAU` を `PTau`（`original` があるとき `Some` にその写像）、`TICK` を `PTick`、`EVENT` を `PSig`、`CHAN` を `literal` の文字列の値の `PLit`、`SEND` を `PSend`、`RECV` を `PRecv`、`INST` を `dict` と `pattern` の写像の `PInst`。
+3. ラベル子は、辺の一時的な ID から、辺の名前（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）と、辺の `pattern` を次のように写したイベントパターンの組を返す：`TAU` を `PTau`（`original` があるとき `Some` にその写像）、`TICK` を `PTick`、`EVENT` を `PSig`、`CHAN` を `literal` の文字列の値の `PLit`、`SEND` を `PSend`、`RECV` を `PRecv`。
 4. ガード構造子は、辺の `guard` の文字列を、その言語の論理積・論理和・否定で分けた構文木を返し、それ以外の部分式を葉とする。
 5. 辺のヒント `reads`・`writes` は、辺の `reads`・`writes` である。
 6. 初期化子が返す初期状態は、状態 ID が `start_edge` の `dst` であり、`start_edge` の `post` の文字列の値が許す状態である。
 7. 送信値子は、イベントパターンが `SEND` を含む辺について、`expr` の文字列の値を返す。
-8. 入力子とキー列挙子は、DEFS の入力子とキー列挙子（[`DEFS_ja.md`](DEFS_ja.md)）であり、受信するチャネルの入力子か Promotion の辞書のキー列挙子が DEFS にないとき、モデルのビルドが失敗する。
+8. 入力子は、DEFS の入力子（[`DEFS_ja.md`](DEFS_ja.md)）であり、受信するチャネルの入力子が DEFS にないとき、モデルのビルドが失敗する。
 9. ガード評価子とガード解析子は、`guard` の文字列の値と、その葉の値を返す。
 10. 遷移子が返す事後状態は、状態 ID が辺の `dst` であり、`post` の文字列の値が許す状態である。
 11. モデルは、内部表現の `version`、`model` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、および `lang_index` を埋め込んでもつ。
-12. `model` の状態変数かフィールドの型に現れる `DICT` の `key` の型か、インスタンスのイベントパターンのキーの型（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の関数 `model_keys`）が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
+12. `model` の状態変数かフィールドの型に現れる `DICT` の `key` の型が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
 13. モデルは、状態とイベントに置換を施す置換子（[`DEFS_ja.md`](DEFS_ja.md#対称判定子)）をもつ。
 
 モデルの条件6と条件10の「許す」は、有限モードでは事後条件の値のリストが与える状態であり、無限モードでは事後条件の述語が真を返す状態である（[`MODEL_ja.md`](MODEL_ja.md#意味論)）。

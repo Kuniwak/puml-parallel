@@ -1,7 +1,7 @@
 import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import replace
-from model import TAU, Inst, Hidden, pattern_events_finite, internal
+from model import TAU, Hidden, internal
 from examples import coin_box as m, shop, receipts
 from step import step, terminates
 from model import Model, And
@@ -36,25 +36,26 @@ class TestStep(unittest.TestCase):
         assert [b for _, b, _ in step(lr, lr.init()[0])] == [("coin", 5), ("coin", 6)]
         assert [b for _, b, _ in step(rl, rl.init()[0])] == [("coin", 5), ("coin", 6)]
 
-    def test_instance(self):
-        # The key comes from the key list, the received value from the input of the local channel.
+    def test_promoted(self):
+        # A promoted edge receives the pair of the key and the local value from the input of its channel.
         s0 = receipts.init()[0]
         assert [b for _, b, _ in step(receipts, s0)] == [
-            Inst(1, ("arrive", 10)), Inst(1, ("arrive", 20)), Inst(2, ("arrive", 10)), Inst(2, ("arrive", 20))]
-        # A lifted send binds exactly the instance's own value, though no input exists for accept.
+            ("arrive", (1, 10)), ("arrive", (1, 20)), ("arrive", (2, 10)), ("arrive", (2, 20))]
+        # A promoted send fires for the listed pair whose value is the instance's own; the guard rejects the others.
         s1 = ("G", ((1, ("pending", 20)),))
-        assert [(e, b) for e, b, _ in step(receipts, s1) if e == "r_accept"] == [("r_accept", Inst(1, ("accept", 20)))]
-        # A counterexample: the send sampled as a receive of (key, value) pairs misses (1, 20).
-        sampled = replace(receipts, inputs={"arrive": [10, 20], "accept": [(1, 10), (2, 20)]})
-        assert ("accept", (1, 20)) not in pattern_events_finite(sampled, ("accept", "?"), None)
-        # The send's value depends on the instance: each key binds its own value.
+        assert [(e, b) for e, b, _ in step(receipts, s1) if e == "r_accept"] == [("r_accept", ("accept", (1, 20)))]
+        # A counterexample: an input that lists no pair with the instance's value tries none.
+        unlisted = replace(receipts, inputs={**receipts.inputs, "accept": [(1, 10), (2, 20)]})
+        assert [b for e, b, _ in step(unlisted, s1) if e == "r_accept"] == []
+        # The send's value depends on the instance: each key fires with its own value.
         s2 = ("G", ((1, ("pending", 10)), (2, ("pending", 20))))
-        assert [b for e, b, _ in step(receipts, s2) if e == "r_accept"] == [Inst(1, ("accept", 10)), Inst(2, ("accept", 20))]
-        # The instance's tau is internal, and a key outside the key list is never bound.
+        assert [b for e, b, _ in step(receipts, s2) if e == "r_accept"] == [("accept", (1, 10)), ("accept", (2, 20))]
+        # The lifted tau is internal; it receives its key on the channel rs, from the input of rs.
         s3 = ("G", ((1, ("accepted", 20)),))
-        assert [(b, t) for e, b, t in step(receipts, s3) if e == "r_done"] == [(Hidden(Inst(1, TAU)), ("G", ()))]
-        assert internal(Hidden(Inst(1, TAU))) and not internal(Inst(1, TAU))
-        assert all(b.key in (1, 2) for _, b, _ in step(receipts, s0))
+        assert [(b, t) for e, b, t in step(receipts, s3) if e == "r_done"] == [(Hidden(("rs", 1)), ("G", ()))]
+        assert internal(Hidden(("rs", 1))) and not internal(("rs", 1))
+        only_two = replace(receipts, inputs={**receipts.inputs, "rs": [2]})
+        assert [b for e, b, _ in step(only_two, s3) if e == "r_done"] == []
 
 
 if __name__ == '__main__':

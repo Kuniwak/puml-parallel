@@ -492,9 +492,11 @@ class RefusalTest(unittest.TestCase):
                     except ReadError:
                         pass
 
-    def test_the_writer_refuses_an_instance_event(self):
-        with self.assertRaises(WriteError):
-            write(example("promotion-single", "output"))
+    def test_the_outputs_of_promotion_are_written_and_read_back(self):
+        for d in ("promotion-single", "promotion-nested"):
+            with self.subTest(example=d):
+                m = example(d, "output")
+                self.assertEqual(without_names(read(write(m))), without_names(m))
 
     def test_a_built_in_type_is_written_by_its_word_and_its_operands(self):
         self.assertIn("idle : isabelle: n ; dict nat (tuple nat (nat list))", write(built_in_typed()))

@@ -122,15 +122,11 @@
       "src": "running",
       "dst": "running",
       "pattern": {
-        "type": "INST",
-        "dict": "shelves",
-        "key_ident": [
+        "type": "RECV",
+        "name": "install",
+        "free_ident": [
           "s"
-        ],
-        "pattern": {
-          "type": "EVENT",
-          "name": "install"
-        }
+        ]
       },
       "guard": [
         "(absent shelves s) \\<and> True"
@@ -172,31 +168,17 @@
       "src": "running",
       "dst": "running",
       "pattern": {
-        "type": "INST",
-        "dict": "shelves",
-        "key_ident": [
+        "type": "RECV",
+        "name": "store",
+        "free_ident": [
           "s"
-        ],
-        "pattern": {
-          "type": "INST",
-          "dict": "boxes",
-          "key_ident": [
-            "b"
-          ],
-          "pattern": {
-            "type": "RECV",
-            "name": "store",
-            "free_ident": [
-              "w"
-            ]
-          }
-        }
+        ]
       },
       "guard": [
-        "(at shelves s ''open'') \\<and> ((absent (boxes (snd (the (shelves s)))) b) \\<and> 0 < w)"
+        "(at shelves (fst s) ''open'') \\<and> ((absent (boxes (snd (the (shelves (fst s))))) (fst (snd s))) \\<and> 0 < (snd (snd s)))"
       ],
       "post": [
-        "(putvars shelves' shelves s ''open'' ((putvars (boxes (snd (the (shelves' s)))) (boxes (snd (the (shelves s)))) b ''stored'' ((weight (snd (the ((boxes (snd (the (shelves' s)))) b)))) = w))))"
+        "(putvars shelves' shelves (fst s) ''open'' ((putvars (boxes (snd (the (shelves' (fst s))))) (boxes (snd (the (shelves (fst s))))) (fst (snd s)) ''stored'' ((weight (snd (the ((boxes (snd (the (shelves' (fst s))))) (fst (snd s)))))) = (snd (snd s))))))"
       ],
       "hints": {
         "reads": [
@@ -232,28 +214,17 @@
       "src": "running",
       "dst": "running",
       "pattern": {
-        "type": "INST",
-        "dict": "shelves",
-        "key_ident": [
+        "type": "RECV",
+        "name": "take",
+        "free_ident": [
           "s"
-        ],
-        "pattern": {
-          "type": "INST",
-          "dict": "boxes",
-          "key_ident": [
-            "b"
-          ],
-          "pattern": {
-            "type": "EVENT",
-            "name": "take"
-          }
-        }
+        ]
       },
       "guard": [
-        "(at shelves s ''open'') \\<and> ((at (boxes (snd (the (shelves s)))) b ''stored'') \\<and> True)"
+        "(at shelves (fst s) ''open'') \\<and> ((at (boxes (snd (the (shelves (fst s))))) (snd s) ''stored'') \\<and> True)"
       ],
       "post": [
-        "(putvars shelves' shelves s ''open'' ((removevars (boxes (snd (the (shelves' s)))) (boxes (snd (the (shelves s)))) b)))"
+        "(putvars shelves' shelves (fst s) ''open'' ((removevars (boxes (snd (the (shelves' (fst s))))) (boxes (snd (the (shelves (fst s))))) (snd s))))"
       ],
       "hints": {
         "reads": [
@@ -285,15 +256,11 @@
       "src": "running",
       "dst": "running",
       "pattern": {
-        "type": "INST",
-        "dict": "shelves",
-        "key_ident": [
+        "type": "RECV",
+        "name": "retire",
+        "free_ident": [
           "s"
-        ],
-        "pattern": {
-          "type": "EVENT",
-          "name": "retire"
-        }
+        ]
       },
       "guard": [
         "(at shelves s ''open'') \\<and> (boxes (snd (the (shelves s)))) = Map.empty"

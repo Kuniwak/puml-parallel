@@ -3,7 +3,7 @@ invariants that an IR JSON breaks."""
 import json
 
 # The field of the text of each event that has one.
-EVENT_TEXTS = {"CHAN": "literal", "RECV": "free_ident", "SEND": "expr", "INST": "key_ident"}
+EVENT_TEXTS = {"CHAN": "literal", "RECV": "free_ident", "SEND": "expr"}
 
 
 def models(m):
@@ -21,7 +21,7 @@ def edges(m):
 def events(e):
     """The event e and the events it holds."""
     yield e
-    inner = e["original"] if e["type"] == "TAU" else e["pattern"] if e["type"] == "INST" else None
+    inner = e["original"] if e["type"] == "TAU" else None
     if inner is not None:
         yield from events(inner)
 

@@ -13,12 +13,11 @@ import examples
 from ir import C
 from compose import compose
 from glue import interpret, lts, evaluate, binding, fdict, load_model, model_json
-from ir_examples import (VALIDATION, cases, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py,
+from ir_examples import (VALIDATION, cases, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py, shelves_py,
                           tally_py, meter_py)
 from model import Model, Hidden, pattern_events_finite
 
-INPUTS = {"coin": [1, 2, 3], "arrive": [10, 20]}
-KEYS = {"rs": [1, 2], "qs": [1, 2]}
+INPUTS = {"coin": [1, 2, 3], **examples.receipts.inputs}
 
 
 def ok(r):
@@ -27,7 +26,7 @@ def ok(r):
 
 
 def run(m):
-    return interpret(m, INPUTS, KEYS)
+    return interpret(m, INPUTS)
 
 
 def flat_pair(s):
@@ -91,7 +90,7 @@ def d4_mismatches(fin, prd, universe):
         bad.append(("start", None, None))
     for i, (fe, pe) in enumerate(zip(fin.m_edges, prd.m_edges)):
         for s in candidates(fe.e_src):
-            for b in pattern_events_finite(fm, fm.label(i)[1], lambda ks, i=i, s=s: fm.send(i, s, ks)):
+            for b in pattern_events_finite(fm, fm.label(i)[1], lambda i=i, s=s: fm.send(i, s)):
                 if fm.guard(i, s, b):
                     env = {**dict(zip(names[s[0]], s[1:])), **binding(pe.e_pattern, b)}
                     if listed(lambda: fm.trans(i, s, b)) != admitted(pe.e_post, env, pe.e_dst):
@@ -118,14 +117,14 @@ def hint_violations(m, universe):
             return tuple(value(t, x) for x in (names[t[0]] if e.e_writes is None else e.e_writes))
 
         for s in states(e.e_src):
-            for b in pattern_events_finite(fm, fm.label(i)[1], lambda ks, s=s: fm.send(i, s, ks)):
+            for b in pattern_events_finite(fm, fm.label(i)[1], lambda s=s: fm.send(i, s)):
                 if e.e_writes is not None and any(value(t, x) != value(s, x) for t in fm.trans(i, s, b)
                                                   for x in names[t[0]] if x not in e.e_writes):
                     bad.add((i, "writes"))
                 for s2 in states(e.e_src) if e.e_reads is not None else []:
                     if all(value(s, x) == value(s2, x) for x in e.e_reads) and (
                             fm.guard(i, s, b) != fm.guard(i, s2, b)
-                            or (e.e_pattern.tag == "Send" and fm.send(i, s, ()) != fm.send(i, s2, ()))
+                            or (e.e_pattern.tag == "Send" and fm.send(i, s) != fm.send(i, s2))
                             or {compared(t) for t in fm.trans(i, s, b)} != {compared(t) for t in fm.trans(i, s2, b)}):
                         bad.add((i, "reads"))
     return sorted(bad)
@@ -193,16 +192,16 @@ class ReadBackTest(unittest.TestCase):
             return load_model(model_json(m))
         self.assertEqual(model_json(ok(ir.parallel(S, read_back(L), read_back(R)))), model_json(ok(ir.parallel(S, L, R))))
 
-    def test_an_instance_send_read_back_composes_as_the_instance_send(self):
+    def test_a_promoted_send_read_back_composes_as_the_promoted_send(self):
         self.assert_read_back_composes_alike(["accept"], ok(ir.promote(receipts_py())), listener_py())
 
-    def test_two_instance_events_read_back_compose_as_the_instance_events(self):
+    def test_two_promoted_receives_read_back_compose_as_the_promoted_receives(self):
         self.assert_read_back_composes_alike(["accept"], ok(ir.promote(receipts_py())), ok(ir.promote(auditor_py())))
 
-    def test_counterexample_a_send_read_without_the_keys_of_its_instances_composes_otherwise(self):
-        def keyless(j, pre):
-            return glue._event(j, pre, ()), glue.recv_vars_of(glue._event(j, (), ()))
-        with mock.patch.object(glue, "_scoped_event", keyless), self.assertRaises(AssertionError):
+    def test_counterexample_a_guard_read_without_the_identifier_its_event_binds_composes_otherwise(self):
+        def unbound(j, pre):
+            return glue._event(j, pre), []
+        with mock.patch.object(glue, "_scoped_event", unbound), self.assertRaises(AssertionError):
             self.assert_read_back_composes_alike(["accept"], ok(ir.promote(receipts_py())), listener_py())
 
 
@@ -298,19 +297,19 @@ class ConstrainTest(unittest.TestCase):
         (i, p), = m.m_promotes
         return replace(m, m_states=m.m_states + paused, m_promotes=[(i, replace(p, p_constrains=[])), block])
 
-    def guards(self, m, event):
-        """The source and the last conjunct of the guard of each edge promote gives m whose local event is event."""
-        return [(e.e_src, e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges if e.e_pattern[1:] == ("receipts", "k", event)]
+    def guards(self, m, name):
+        """The source and the last conjunct of the guard of each edge promote gives m on the channel name."""
+        return [(e.e_src, e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges if e.e_pattern == C("Recv", name, "k")]
 
     def test_a_constrain_on_the_block_without_body_holds_in_every_state_of_the_dictionary(self):
         m = self.receipts_in_two_states([(C("CRecv", "arrive", "q"), glue.parse("q > 0", prm=["q"]))])
-        held = C("Opaque", [C("Sub", C("RecvVar", "v")), C("Text", " > 0")])
-        self.assertEqual(self.guards(m, C("Recv", "arrive", "v")), [("running", held), ("paused", held)])
+        held = C("Opaque", [C("Sub", C("Snd", C("RecvVar", "k"))), C("Text", " > 0")])
+        self.assertEqual(self.guards(m, "arrive"), [("running", held), ("paused", held)])
 
     def test_a_constrain_on_an_event_without_a_value_holds_on_the_edges_of_the_event(self):
         cond = glue.parse("cond")
         m = self.receipts_in_two_states([(C("CEvent", "accept"), cond)])
-        self.assertEqual(self.guards(m, C("EvName", "accept")), [("running", cond), ("paused", cond)])
+        self.assertEqual(self.guards(m, "accept"), [("running", cond), ("paused", cond)])
 
     def test_a_constrain_on_tau_holds_on_the_edges_of_the_local_tau(self):
         cond = glue.parse("cond")
@@ -338,7 +337,7 @@ class ConstrainTest(unittest.TestCase):
     def keyed_guards(self, m):
         """The source, the key and the last conjunct of the guard of each edge promote gives m on the local event accept."""
         return [(e.e_src, e.e_pattern[2], e.e_guard[1][-1]) for e in ok(ir.promote(m)).m_edges
-                if e.e_pattern.tag == "Inst" and e.e_pattern[3] == C("EvName", "accept")]
+                if ir.pattern_name(e.e_pattern) == "accept"]
 
     def test_the_guard_of_a_constrain_reads_the_key_its_block_names_as_the_key_of_each_lifted_edge(self):
         def held(k):
@@ -359,47 +358,12 @@ class ConstrainTest(unittest.TestCase):
 
     def test_a_receive_constrain_whose_argument_is_named_as_the_key_reads_the_received_value(self):
         m = self.receipts_in_two_states([(C("CRecv", "arrive", "k"), glue.parse("k > 0", prm=["k"]))])
-        held = C("Opaque", [C("Sub", C("RecvVar", "v")), C("Text", " > 0")])
-        self.assertEqual(self.guards(m, C("Recv", "arrive", "v")), [("running", held), ("paused", held)])
+        held = C("Opaque", [C("Sub", C("Snd", C("RecvVar", "k"))), C("Text", " > 0")])
+        self.assertEqual(self.guards(m, "arrive"), [("running", held), ("paused", held)])
 
     def test_counterexample_a_constrain_on_an_event_without_a_value_matches_no_receive(self):
         m = self.receipts_in_two_states([(C("CEvent", "arrive"), glue.parse("cond"))])
         self.assertEqual(ir.promote(m), ir.err("a constrain matches no edge"))
-
-class SharedDictionaryTest(unittest.TestCase):
-    """Dictionaries of one name share their key list keys_<d>, so they are an error only when their key types
-    disagree, in a Promotion and in a parallel composition alike (DEFS_ja.md)."""
-
-    def receipts_keyed(self, key):
-        m = ir_examples.receipts()
-        (i, p), = m.m_promotes
-        return replace(m, m_promotes=[(i, replace(p, p_id_type=C("TyName", key)))])
-
-    def renamed(self, e):
-        """The event e with each channel or event name n renamed n_b."""
-        if e.tag in ("EvName", "Chan", "Recv", "Send"):
-            return C(e.tag, e[1] + "_b", *e[2:])
-        if e.tag == "Inst":
-            return C("Inst", e[1], e[2], self.renamed(e[3]))
-        if e.tag == "Tau" and e[1].tag == "Some":
-            return C("Tau", C("Some", self.renamed(e[1][1])))
-        return e
-
-    def test_two_promoted_diagrams_with_a_dictionary_of_one_name_and_one_key_type_compose(self):
-        a = ok(ir.promote(self.receipts_keyed("ReceiptId")))
-        self.assertEqual(ir.parallel([], a, a).tag, "Ok")
-
-    def test_counterexample_two_promoted_diagrams_whose_dictionaries_of_one_name_disagree_on_the_key_type(self):
-        a, b = ok(ir.promote(self.receipts_keyed("ReceiptId"))), ok(ir.promote(self.receipts_keyed("OtherId")))
-        # b's channels are renamed apart from a's, so that the channel types do not clash first.
-        b = replace(b, m_channels=[(c + "_b", t) for c, t in b.m_channels],
-                    m_edges=[replace(e, e_pattern=self.renamed(e.e_pattern)) for e in b.m_edges])
-        self.assertEqual(ir.parallel([], a, b), ir.err("dictionaries of the same name disagree on the key type"))
-
-    def test_the_key_type_is_read_from_the_channel_of_each_instance_event(self):
-        a = ok(ir.promote(self.receipts_keyed("ReceiptId")))
-        self.assertEqual(set(ir.model_keys(a)), {("receipts", C("TyName", "ReceiptId"))})
-
 
 class CrossCheckTest(unittest.TestCase):
     """The operations of ir.py, read as finite-mode models, against the models compose.py and examples.py build."""
@@ -417,10 +381,10 @@ class CrossCheckTest(unittest.TestCase):
     def test_two_sends_synchronise_when_their_values_agree(self):
         self.assert_parallel_is_compose(["coin", "vend"], payer_py(), payer_py())
 
-    def test_an_instance_send_synchronises_with_a_plain_receive_of_the_key_and_the_value(self):
+    def test_a_promoted_send_synchronises_with_a_plain_receive_of_the_key_and_the_value(self):
         self.assert_parallel_is_compose(["accept"], ok(ir.promote(receipts_py())), listener_py())
 
-    def test_two_instance_events_synchronise_on_one_key(self):
+    def test_two_promoted_receives_synchronise_on_one_key(self):
         self.assert_parallel_is_compose(["accept"], ok(ir.promote(receipts_py())), ok(ir.promote(auditor_py())))
 
     def test_counterexample_a_composition_without_an_edge_differs(self):
@@ -499,6 +463,133 @@ class D4Test(unittest.TestCase):
     def test_counterexample_a_promotion_without_the_frame_of_the_other_state_variables(self):
         no_keep = lambda e: C("Conjoin", [f for f in e[1] if f.tag != "KeepVars"]) if e.tag == "Conjoin" else e
         self.assertNotEqual(d4_mismatches(mutate(self.rc(False), no_keep), mutate(self.rc(True), no_keep), self.RS), [])
+
+
+def fired(fm, s):
+    """The events the finite-mode model fm binds at the state s whose guards hold, each with a post-state."""
+    return [(b, t) for src, i, dst in fm.edges if src == s[0] and not isinstance(i, tuple)
+            for b in pattern_events_finite(fm, fm.label(i)[1], lambda i=i: fm.send(i, s)) if fm.guard(i, s, b)
+            for t in fm.trans(i, s, b)]
+
+
+def instances(**xs):
+    """The value of the dictionary rs of receipts_py: each key with its local state and its n."""
+    return fdict({int(k[1:]): (st, fdict({"n": n})) for k, (st, n) in xs.items()})
+
+
+class PromotedEventsTest(unittest.TestCase):
+    """In finite mode, a lifted edge receives the global value of its channel from the channel's input enumerator:
+    the pair of the key and the local value, or the key. A local send is tried only for the pairs the input lists."""
+    NONE = {"arrive": [], "accept": [], "rs": []}
+
+    def fire(self, inputs, s, channel):
+        fm = interpret(ok(ir.promote(receipts_py())), {**self.NONE, **inputs})
+        return [(b, t) for b, t in fired(fm, s) if (b.event if isinstance(b, Hidden) else b)[0] == channel]
+
+    def test_a_promoted_send_fires_when_the_input_lists_the_key_and_the_sent_value(self):
+        s = ("G", instances(k1=("pending", 20)))
+        self.assertEqual(self.fire({"accept": [(1, 20)]}, s, "accept"),
+                         [(("accept", (1, 20)), ("G", instances(k1=("accepted", 20))))])
+
+    def test_counterexample_a_promoted_send_does_not_fire_when_the_input_lists_other_pairs(self):
+        s = ("G", instances(k1=("pending", 20)))
+        self.assertEqual(self.fire({"accept": [(1, 10), (2, 20)]}, s, "accept"), [])
+
+    def test_a_lifted_tau_binds_its_key_from_the_input_of_the_dictionary_and_removes_that_instance(self):
+        s = ("G", instances(k1=("accepted", 10), k2=("accepted", 20)))
+        self.assertEqual(self.fire({"rs": [2]}, s, "rs"), [(Hidden(("rs", 2)), ("G", instances(k1=("accepted", 10))))])
+
+    def test_the_guard_of_a_lifted_tau_reads_the_instance_of_its_key(self):
+        s = ("G", instances(k1=("pending", 10), k2=("accepted", 20)))
+        self.assertEqual(self.fire({"rs": [1, 2]}, s, "rs"), [(Hidden(("rs", 2)), ("G", instances(k1=("pending", 10))))])
+
+
+class NestedPromotionTest(unittest.TestCase):
+    """Nested Promotion lifts the lifted pattern again: the global value of a box's store is (shelf, (box, weight))."""
+    INPUTS = {"install": [1], "retire": [], "take": []}
+
+    def store(self, value):
+        fm = interpret(ok(ir.promote(shelves_py())), {**self.INPUTS, "store": [value]})
+        (_, installed), = fired(fm, fm.init()[0])
+        return [(b, t) for b, t in fired(fm, installed) if b[0] == "store"]
+
+    def test_the_channel_of_a_nested_receive_nests_the_outer_key_outside(self):
+        self.assertEqual(dict(ok(ir.promote(shelves_py())).m_channels)["store"],
+                         C("TyTuple", C("TyName", "ShelfId"), C("TyTuple", C("TyName", "BoxId"), C("TyName", "nat"))))
+
+    def test_a_nested_receive_reads_the_shelf_the_box_and_the_weight_from_the_global_value(self):
+        boxes = fdict({7: ("stored", fdict({"weight": 5}))})
+        self.assertEqual(self.store((1, (7, 5))), [(("store", (1, (7, 5))), ("G", fdict({1: ("open", fdict({"boxes": boxes}))})))])
+
+    def test_counterexample_the_keys_innermost_first_name_a_shelf_that_is_not_installed(self):
+        self.assertEqual(self.store((7, (1, 5))), [])
+
+
+class DictionaryNameTest(unittest.TestCase):
+    """A lifted tau receives the key on the channel of its dictionary's name, so a dictionary named as a channel of
+    the enclosing or of the local diagram is an error."""
+
+    def named(self, d, channels=()):
+        m = receipts_py()
+        (i, p), = m.m_promotes
+        return replace(m, m_channels=list(channels), m_promotes=[(i, replace(p, p_dict=d))])
+
+    def test_a_dictionary_named_as_a_channel_of_its_local_diagram_is_an_error(self):
+        self.assertEqual(ir.promote(self.named("accept")), ir.err("a dictionary and a channel share a name"))
+
+    def test_a_dictionary_named_as_a_channel_of_the_enclosing_diagram_is_an_error(self):
+        self.assertEqual(ir.promote(self.named("rs", [("rs", C("TyName", "Key"))])), ir.err("a dictionary and a channel share a name"))
+
+    def test_counterexample_a_dictionary_named_apart_from_every_channel_promotes_with_its_channel(self):
+        self.assertIn(("rs", C("TyName", "Key")), ok(ir.promote(self.named("rs"))).m_channels)
+
+
+class KeyTypesTest(unittest.TestCase):
+    """Two promoted diagrams whose dictionaries have different key types compose: each lifted tau receives its key on
+    the channel of its own dictionary's name, whose type is that dictionary's key type."""
+
+    def receipts_as(self, d, key, suffix):
+        """ir_examples.receipts without its constrain, with the dictionary d of the key type key, and its local events
+        renamed with suffix."""
+        def renamed(e):
+            if e.tag in ("EvName", "Chan", "Recv", "Send"):
+                return C(e.tag, e[1] + suffix, *e[2:])
+            return e
+        m = ir_examples.receipts()
+        (i, p), = m.m_promotes
+        L = p.p_model
+        L = replace(L, l_channels=[(c + suffix, t) for c, t in L.l_channels],
+                    l_starts=[replace(s, ls_pattern=renamed(s.ls_pattern)) for s in L.l_starts],
+                    l_edges=[replace(e, e_pattern=renamed(e.e_pattern)) for e in L.l_edges],
+                    l_ends=[replace(e, le_pattern=renamed(e.le_pattern)) for e in L.l_ends])
+        return ok(ir.promote(replace(m, m_promotes=[(i, replace(p, p_dict=d, p_id_type=C("TyName", key), p_model=L,
+                                                                p_constrains=[]))])))
+
+    def test_two_promoted_diagrams_whose_dictionaries_have_different_key_types_compose(self):
+        r = ir.parallel([], self.receipts_as("receipts", "ReceiptId", ""), self.receipts_as("orders", "OrderId", "_b"))
+        self.assertEqual(r.tag, "Ok")
+        self.assertTrue({("receipts", C("TyName", "ReceiptId")), ("orders", C("TyName", "OrderId"))} <= set(r[1].m_channels))
+
+    def test_counterexample_the_taus_lifted_onto_one_channel_tau_clash_on_its_type(self):
+        def one_tau(m, d):
+            def lifted(e):
+                o = ir.inner_pattern(e)
+                return C("Tau", C("Some", C("Recv", "tau", o[2]))) if e.tag == "Tau" and o[:2] == ("Recv", d) else e
+            return replace(m, m_channels=[("tau" if c == d else c, t) for c, t in m.m_channels],
+                           m_edges=[replace(e, e_pattern=lifted(e.e_pattern)) for e in m.m_edges])
+        a = one_tau(self.receipts_as("receipts", "ReceiptId", ""), "receipts")
+        b = one_tau(self.receipts_as("orders", "OrderId", "_b"), "orders")
+        self.assertEqual(ir.parallel([], a, b), ir.err("channel type mismatch"))
+
+
+class DictionaryKeyTypeTest(unittest.TestCase):
+    """The blocks of one dictionary, moved in two states, agree on its key type."""
+
+    def test_counterexample_blocks_that_disagree_on_the_key_type_are_an_error(self):
+        m = DictionaryBlocksTest().receipts_in_two_states("Receipt")
+        (i, p), (j, q) = m.m_promotes
+        m = replace(m, m_promotes=[(i, p), (j, replace(q, p_id_type=C("TyName", "OtherId")))])
+        self.assertEqual(ir.promote(m), ir.err("the blocks of a dictionary disagree on the key type"))
 
 
 if __name__ == "__main__":
