@@ -1,8 +1,8 @@
-"""csdfirsort, csdfirevents and csdfirtranstable (IR_COMMANDS_ja.md) over the IR JSON."""
+"""csdfirsort, csdfirevents, csdfirtranstable and csdfirdecorate (IR_COMMANDS_ja.md) over the IR JSON."""
 import copy
 
 from builtin_json import canonical, utf16
-from csdf_text import event_text
+from csdf_text import Writer, event_text, refusal
 from invariants import models, edges
 
 
@@ -64,3 +64,71 @@ def transtable(m, k=0):
         cells += ["✓" if any(e["src"] == i for e in m["end_edges"]) else ""] if tick else []
         rows.append([i, st["name"]] + cells)
     return rows
+
+
+HEADINGS = {"en": ("event: ", "if: ", "then: ", "keeps: "), "ja": ("イベント：", "条件：", "変化：", "保つ：")}
+
+
+def terms(e):
+    """The terms of the IST e: the operands of a conjunction or a conjoin, else e alone."""
+    return list(e[1]) if e.tag in ("Conj", "Conjoin") else [e]
+
+
+def recv_names(ev, k):
+    """The receive variables of the event pattern ev in the representation k."""
+    if ev["type"] == "TAU":
+        return [] if ev["original"] is None else recv_names(ev["original"], k)
+    return [ev["free_ident"][k]] if ev["type"] == "RECV" else []
+
+
+class DecoratingWriter(Writer):
+    """The writer of csdfirdecorate: each label is the lines of the event, the conjuncts of the guard and of the post
+    and the variables kept, after their headings, joined by PlantUML's \\n."""
+
+    def __init__(self, b, langs, k, parse, render, words):
+        super().__init__(langs)
+        self.b, self.k, self.parse, self.render, self.words = b, k, parse, render, words
+
+    def each(self, f):
+        """The line of the representation k alone, as csdfirswitch leaves it."""
+        return [f(self.k, self.langs[self.k] + ": ")]
+
+    def vars_of(self, i):
+        return [] if i is None else [v["name"] for v in self.b["states"][i]["vars"]]
+
+    def lines(self, e, k):
+        pre, post = self.vars_of(e.get("src")), self.vars_of(e.get("dst"))
+        prm = recv_names(e["pattern"], k) if "pattern" in e else []
+        out = [self.words[0] + event_text(e["pattern"], k)] if "pattern" in e else []
+        if "guard" in e:
+            out += [self.words[1] + self.render(g) for g in terms(self.parse(e["guard"][k], pre, (), prm))]
+        if "post" in e:
+            ts = terms(self.parse(e["post"][k], pre, post, prm))
+            out += [self.words[2] + self.render(g) for g in ts if g.tag != "KeepVars"]
+            kept = [g[1] for g in ts if g.tag == "KeepVars"]
+            out += [self.words[3] + ", ".join(kept)] if kept else []
+        return "\\n".join(out)
+
+    def label(self, e, k, prefix):
+        return self.lines(e, k)
+
+    def start_label(self, s, k, prefix):
+        return self.lines(s, k)
+
+
+def decorate(m, k=0, lang="en", parse=None, render=None):
+    """csdfirdecorate -lang-index k -lang lang with the glue parse and render of the k-th representation: the diagram
+    csdfir -format csdf writes of the k-th representation of m, each label made the decorated lines.
+    ValueError for an IR whose promotes are not empty, an unknown lang, an index out of the representations, or an
+    IR the diagram syntax cannot write but for its semicolons."""
+    if m["promotes"]:
+        raise ValueError("Promotion before decorating")
+    if lang not in HEADINGS:
+        raise ValueError("an unknown lang")
+    if not 0 <= k < len(m["langs"]):
+        raise ValueError("the index is out of the representations")
+    why = refusal(m, semicolons=False)
+    if why is not None:
+        raise ValueError(why)
+    w = DecoratingWriter(m, m["langs"], k, parse, render, HEADINGS[lang])
+    return "\n".join(["@startuml", "' CSDF-LANG " + m["langs"][k]] + w.body(m, [], 0) + ["@enduml"]) + "\n"

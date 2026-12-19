@@ -1,6 +1,6 @@
 # 内部表現のコマンド
 
-内部表現のコマンドとは、内部表現（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）を作り、合成の演算を行い、並べ替え、図に書き出し、名前を挙げ、状態遷移表を書き、言語グルーの emit に渡す CSDF ツールである。
+内部表現のコマンドとは、内部表現（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）を作り、合成の演算を行い、並べ替え、図に書き出し、名前を挙げ、状態遷移表を書き、人が読むラベルの図を書き、言語グルーの emit に渡す CSDF ツールである。
 各コマンドは1つの仕事だけをし、ユーザーはパイプでコマンドを組み合わせる。
 
 | コマンド           | 入力                 | 出力                  | 仕事                             |
@@ -13,6 +13,7 @@
 | `csdfirsort`       | 内部表現             | 内部表現              | 宣言を決まった順に並べる         |
 | `csdfirevents`     | 1つ以上の内部表現    | 名前の行              | イベントとチャネルの名前を挙げる |
 | `csdfirtranstable` | 内部表現             | TSV                   | 状態遷移表を書く                 |
+| `csdfirdecorate`   | 内部表現             | 描くための図          | ラベルを人が読む形に書く         |
 | `csdfiremit`       | 内部表現             | emit が書いたファイル | 言語グルーの emit に渡す         |
 
 ```sh
@@ -21,6 +22,7 @@ csdfir B.puml | csdfirpromote > b.json
 csdfirparallel -sync coin,vend a.json b.json | csdfirhide -events vend | csdfiremit -lang-index 0 -out-dir model
 csdfirparallel -sync coin,vend a.json b.json | csdfir -format csdf > ab.puml
 csdfir A.puml | csdfirsort | csdfir -format csdf
+csdfir A.puml | csdfirdecorate -lang ja | plantuml -pipe -tsvg > A.svg
 csdfirevents -only-common a.json b.json
 csdfirparallel -sync "$(csdfirevents -only-common a.json b.json | paste -sd, -)" a.json b.json
 ```
@@ -351,6 +353,55 @@ csdfirtranstable は、[RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) の CS
 同じ行は1回だけ書く。
 `✓` の列のセルは、`s` が遷移元の終端の辺があるとき `✓` であり、ないとき空である。
 空のセルは、状態がその列のイベントパターンの辺をもたないことを表す。
+
+## csdfirdecorate
+
+csdfirdecorate は、内部表現の図の各辺のラベルを、イベント・条件・変化・保つ変数の行に分けて人が読む形にした図を書く。
+出力のラベルは図の記法のラベルでないので、出力は描くためだけに用いる。
+
+
+### 入力
+
+csdfirdecorate は、内部表現を読む。
+引数 `-lang-index` は表現の番号であり、与えないとき 0 である。
+引数 `-lang` は見出しの自然言語の名前（[言語名](GLOSSARY_ja.md#言語名)）であり、与えないとき `en` である。
+csdfirdecorate は、`promotes` が空でない内部表現にエラーを返す（Promotion を行ってから与える）。
+
+
+### 出力
+
+csdfirdecorate は、`-lang-index` の番号の表現の言語グルーの parse で、内部表現のガードと事後条件の文字列を IST にする。
+csdfirdecorate は、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、[演算のコマンド](#演算のコマンド)と同じく、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表がその文字列に定める名前にする。
+csdfirdecorate は、次のときエラーを返す。
+
+1. `-lang` が `en` と `ja` のどちらでもない。
+2. `-lang-index` の番号が `langs` の添字の範囲外である。
+3. 言語グルーが、parse または render をサポートしないか、エラーを返す。
+4. parse が、どれかの文字列に `{"ok": false}` を返す。
+5. 内部表現が、`-format csdf` のエラーの条件1から条件3のどれかに当たる。
+
+条件5が `-format csdf` の条件4（`;` を含む文字列）を含まないのは、飾ったラベルが `;` でイベントパターン・ガード・事後条件を区切らないからである。
+それ以外のとき、csdfirdecorate の出力は、`-lang-index` の番号の表現だけにした内部表現（csdfirswitch の出力）を `csdfir -format csdf` で書いた図の、各ラベルを飾ったラベルに替えたものである。
+ここでラベルとは、辺・開始の辺・終端の辺の宣言の行の ` : ` の後の文字列であり、表現の名前を含む。
+飾ったラベルは、次の行を、この順に PlantUML の改行 `\n` でつないだものである。
+
+1. イベントの行：辺がイベントパターンをもつとき、イベントパターンを `csdfir -format csdf` がラベルに書く文字列。
+2. 条件の行：ガードの IST の項ごとに1行であり、項を言語グルーの render で書いた文字列。
+3. 変化の行：事後条件の IST の項のうち `keepvars` でない項ごとに1行であり、項を言語グルーの render で書いた文字列。
+4. 保つ変数の行：事後条件の IST の項に `keepvars` があるとき1行であり、それらの `var_name` を項の順に `, ` で区切って並べた文字列。
+
+IST の項とは、IST が `conjunction` か `conjoin` のときその被演算子であり、それ以外のとき IST 自身である。
+各行は、`-lang` に応じた次の見出しで始まる。
+
+| 行             | `en`      | `ja`         |
+|:--------------:|:---------:|:------------:|
+| イベントの行   | `event: ` | `イベント：` |
+| 条件の行       | `if: `    | `条件：`     |
+| 変化の行       | `then: `  | `変化：`     |
+| 保つ変数の行   | `keeps: ` | `保つ：`     |
+
+演算のコマンドが生成した節（`renamevars`・`putvars`・`removevars` など）は parse の結果の `opaque` の中身なので（[演算のコマンド](#演算のコマンド)）、その節は、その節を含む項の行に、render が書いた文字列のまま現れる。
+
 
 ## csdfiremit
 
