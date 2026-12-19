@@ -182,8 +182,8 @@ def start_edges(b):
     return [b["start_edge"]] if "start_edge" in b else b["start_edges"]
 
 
-def refusal(m):
-    """Why the diagram syntax cannot express m, or None."""
+def refusal(m, semicolons=True):
+    """Why the diagram syntax cannot express m, or None; a semicolon in a label is let pass unless semicolons."""
     for b in bodies(m):
         if any(unreadable_names(t) for t in types(b)):
             return "a type name that reads back as another type: the diagram writes a type by SYNTAX_ja.md's type"
@@ -192,7 +192,7 @@ def refusal(m):
     labels = [s for b in bodies(m) for r in label_reprs(b) for s in r]
     if any("\n" in s or "\r" in s for s in labels + [s for b in bodies(m) for r in other_reprs(b) for s in r]):
         return "a text with a line break: the diagram writes each text on one line"
-    if any(";" in s for s in labels):
+    if semicolons and any(";" in s for s in labels):
         return "a text of a label with a semicolon: the diagram separates the event, the guard and the post of a label by ;"
     return None
 
