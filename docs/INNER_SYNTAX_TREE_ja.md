@@ -57,6 +57,8 @@ parse が返す IST は、最上位の連言だけを解析する。
 被演算子の中の連言は解析せず `opaque` のままにする。
 `opaque` の中では、parse のリクエストが与える名前を指す識別子だけを切り出し、`Ident` の部品にする（[`GLUE_ja.md`](GLUE_ja.md#parse)。例：事前と事後の状態変数の名前に `n` が与えられたとき、`n' = n + 1` は `n'`・` = `・`n`・` + 1` の4つの部品になる）。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
+IST は値の型をもたない構文木であり、有限モードの言語グルーの render と無限モードの言語グルーの render は、同じ IST をそれぞれのモードの式に書く。
+組み込み関数のモードごとの型と、有限モードの render が書かない引数は、[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み関数) が定める。
 
 合成のとき、ツールは `opaque` の `Ident` の部品を別の IST に置き換えてよい（例：Promotion で局所の変数をインスタンスの変数に置き換える）。
 `renamevars`・`keepvars`・`putvars`・`removevars` の `var_name` と `names` は状態変数の名前の文字列であり、`Ident` でない。

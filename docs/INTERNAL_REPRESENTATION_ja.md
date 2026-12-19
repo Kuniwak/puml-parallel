@@ -277,6 +277,8 @@ emit は、合成し終わった内部表現から1つのモデルを生成す�
 
 演算の関数は、内部表現の次の型の上で定める。
 型 `ist` は IST（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）であり、`ty` はフィールドと状態変数の型である。
+`ist` の値は文字列を構文解析した構文木であり、式を評価した値でない。
+例えば、`Send c v` の `v` は送る値の式の構文木であり、送る値は、emit したモデルが辺と事前状態ごとにその式を評価して求める（[`MODEL_ja.md`](MODEL_ja.md)）。
 
 ```isabelle
 theory IR_Spec imports Main begin
@@ -669,7 +671,8 @@ definition hide :: "chan_name list \<Rightarrow> model \<Rightarrow> model resul
 
 section \<open>Promotion\<close>
 
-(* 局所の状態変数を、辞書 d のキー k のインスタンスの状態変数に置き換える。 *)
+(* 局所の図の式の状態変数 x を、辞書 d をキーの式 k で引いた値の2つ目の値（インスタンスの状態変数のレコード）のメンバー x に置き換える。
+   置き換えた式を、局所の図の式のインスタンスの式という。 *)
 definition localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist" where
   "localize d k = map_ident (\<lambda>i. case i of PreVar n \<Rightarrow> Member (Snd (Subscript (PreVar d) k)) n
                                          | PostVar n \<Rightarrow> Member (Snd (Subscript (PostVar d) k)) n | _ \<Rightarrow> i)"
@@ -977,14 +980,16 @@ Promotion は、局所の図のイベントパターンを、promote の ID の�
 局所の値とは、局所の図のイベントのフィールドの値である。
 大局の値とは、局所の図のイベントパターンがフィールドをもつときキーと局所の値の組（組み込み型 `tuple`）であり、フィールドをもたないときキーである。
 キーの式は、局所の図のイベントパターンがフィールドをもつとき `Fst k` であり、フィールドをもたないとき `k` である（`lift_key`）。
-持ち上げた辺のガードと事後条件は、インスタンスの状態変数を、辞書をキーの式で引いて読む（`localize`）。
+局所の図の式のインスタンスの式とは、式の事前の状態変数 `x` を `Member (Snd (Subscript (PreVar d) κ)) x` に、事後の状態変数 `x` を `Member (Snd (Subscript (PostVar d) κ)) x` に置き換えた式である（`localize d κ`。`d` は辞書の名前、`κ` はキーの式である）。
+すなわち、インスタンスの式は、インスタンスの状態変数 `x` を、辞書をキーの式で引いた値（局所の状態 ID と `<Item>` の組）の2つ目の値のメンバー `x` として読む。
+持ち上げた辺のガードと事後条件は、局所の図のガードと事後条件のインスタンスの式を含む。
 局所の値は `Snd k` であり、持ち上げた辺は、局所の図のイベントパターンに応じて次の表のガードと受信変数の置き換えを加える（`lift_value`）。
 
 | 局所の図のイベントパターン             | 持ち上げたイベントパターン                               | 加えるガードと受信変数の置き換え |
 |:--------------------------------------:|:--------------------------------------------------------:|:--------------------------------:|
 | `c`                                    | `c?k`                                                    | なし |
 | `c?x`                                  | `c?k`                                                    | `x` を `Snd k` に置き換える |
-| `c!e`                                  | `c?k`                                                    | ガード `Snd k = e`（`e` はインスタンスの式にしたもの） |
+| `c!e`                                  | `c?k`                                                    | ガード `Snd k = e'`（`e'` は `e` のインスタンスの式） |
 | `c.l`                                  | `c?k`                                                    | ガード `Snd k = l` |
 | 元のイベントパターンをもたない `tau`   | 辞書の名前 `d` のチャネルの `d?k` を元のイベントパターンにもつ `tau` | なし |
 | 元のイベントパターン `o` をもつ `tau`  | `o` を持ち上げたものを元のイベントパターンにもつ `tau`   | `o` と同じ |

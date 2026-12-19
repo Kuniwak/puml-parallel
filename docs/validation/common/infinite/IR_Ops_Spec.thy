@@ -246,7 +246,8 @@ definition hide :: "chan_name list \<Rightarrow> model \<Rightarrow> model resul
 
 section \<open>Promotion\<close>
 
-(* 局所の状態変数を、辞書 d のキー k のインスタンスの状態変数に置き換える。 *)
+(* 局所の図の式の状態変数 x を、辞書 d をキーの式 k で引いた値の2つ目の値（インスタンスの状態変数のレコード）のメンバー x に置き換える。
+   置き換えた式を、局所の図の式のインスタンスの式という。 *)
 definition localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist" where
   "localize d k = map_ident (\<lambda>i. case i of PreVar n \<Rightarrow> Member (Snd (Subscript (PreVar d) k)) n
                                          | PostVar n \<Rightarrow> Member (Snd (Subscript (PostVar d) k)) n | _ \<Rightarrow> i)"
