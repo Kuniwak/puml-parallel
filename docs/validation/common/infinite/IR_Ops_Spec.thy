@@ -188,9 +188,13 @@ definition channels_agree :: "(chan_name \<times> ty) list \<Rightarrow> (chan_n
 definition merge_channels :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list" where
   "merge_channels cs ds = cs @ filter (\<lambda>(d, _). d \<notin> fst ` set cs) ds"
 
+(* イベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
+definition names_of :: "event_pattern list \<Rightarrow> chan_name list" where
+  "names_of evs = concat (map (\<lambda>ev. case ev of EvName n \<Rightarrow> [n] | _ \<Rightarrow> []) evs)"
+
 (* 図の辺のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
 definition plain_names :: "model \<Rightarrow> chan_name list" where
-  "plain_names m = concat [(case e_pattern e of EvName n \<Rightarrow> [n] | _ \<Rightarrow> []). e \<leftarrow> m_edges m]"
+  "plain_names m = names_of (map e_pattern (m_edges m))"
 
 (* 同期集合と隠蔽集合の名前を照合する、図の名前：フィールドをもたないイベントパターンの名前と、チャネルの名前。 *)
 definition known_names :: "model \<Rightarrow> chan_name list" where
@@ -465,10 +469,10 @@ definition sync_error :: "(state_id \<times> promote) list \<Rightarrow> sync li
        then Some ''the dictionaries of a sync never move in one state''
      else None)"
 
-(* Promotion の本体：状態、チャネル、promote、sync を受けて、promote の状態を除いた状態、チャネル、生成した辺を返す。 *)
-definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> (state_id \<times> promote) list \<Rightarrow> sync list
+(* Promotion の本体：状態、チャネル、フィールドをもたないイベントパターンの名前 pl、promote、sync を受けて、promote の状態を除いた状態、チャネル、生成した辺を返す。 *)
+definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> chan_name list \<Rightarrow> (state_id \<times> promote) list \<Rightarrow> sync list
     \<Rightarrow> ((state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list) result" where
-  "promote_core sts chs ps syncs = (
+  "promote_core sts chs pl ps syncs = (
      let dicts = remdups (map (p_dict \<circ> snd) ps);
          synced_by = (\<lambda>d c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds);
          names = (\<lambda>L. map fst (l_channels L) @ concat (map (\<lambda>ev. case pattern_name (inner_pattern ev) of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) in
@@ -489,6 +493,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
      else if \<not> (\<forall>(c, t) \<in> set chans. \<forall>(c', t') \<in> set chans. c = c' \<longrightarrow> t = t')
        then Err ''channel type clash between promotions''
      else if \<not> channels_agree chs chans then Err ''channel type clash with the enclosing diagram''
+     else if list_ex (\<lambda>n. n \<in> fst ` set chans) pl then Err ''an event and a channel share a name''
      else let
          gens = map (\<lambda>d. (d, concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d,
                                          L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts;
@@ -518,7 +523,7 @@ function (sequential) flatten :: "local_model \<Rightarrow> local_model result" 
      let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core sts chs ps' sy of
+     (case promote_core sts chs (names_of (local_patterns (Local sts chs ss es ts ps sy))) ps' sy of
        Err e \<Rightarrow> Err e
      | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [] []))))"
   by pat_completeness auto
@@ -532,7 +537,7 @@ definition promote :: "model \<Rightarrow> model result" where
          inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core (m_states m) (m_channels m) ps' (m_syncs m) of
+     (case promote_core (m_states m) (m_channels m) (plain_names m) ps' (m_syncs m) of
        Err e \<Rightarrow> Err e
      | Ok (sts, chs, es) \<Rightarrow> Ok (m\<lparr>m_states := sts, m_channels := chs, m_edges := m_edges m @ es,
                                    m_promotes := [], m_syncs := []\<rparr>))))"

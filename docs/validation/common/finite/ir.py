@@ -360,8 +360,12 @@ def merge_channels(cs, ds):
     return cs + [(d, t) for d, t in ds if d not in names]
 
 
+def names_of(evs):
+    return [ev[1] for ev in evs if ev.tag == "EvName"]
+
+
 def plain_names(m):
-    return [e.e_pattern[1] for e in m.m_edges if e.e_pattern.tag == "EvName"]
+    return names_of([e.e_pattern for e in m.m_edges])
 
 
 def known_names(m):
@@ -678,7 +682,7 @@ def sync_error(ps, syncs):
     return None
 
 
-def promote_core(sts, chs, ps, syncs):
+def promote_core(sts, chs, pl, ps, syncs):
     dicts = remdups([p.p_dict for i, p in ps])
 
     def synced_by(d, c):
@@ -708,6 +712,8 @@ def promote_core(sts, chs, ps, syncs):
         return err("channel type clash between promotions")
     if not channels_agree(chs, chans):
         return err("channel type clash with the enclosing diagram")
+    if any(n in [c for c, t in chans] for n in pl):
+        return err("an event and a channel share a name")
     gens = [(d, [g for i, p in ps if p.p_dict == d for g in lift_local(i, p, dict_constrains(ps, d), dict_model(ps, d))])
             for d in dicts]
     plain = [([g.g_dict], lift_plain(g)) for d, gs in gens for g in gs
@@ -739,7 +745,7 @@ def flatten(L):
     e = _first_error(inner)
     if e is not None:
         return err(e)
-    r = promote_core(L.l_states, L.l_channels, _with_inner(inner), L.l_syncs)
+    r = promote_core(L.l_states, L.l_channels, names_of(local_patterns(L)), _with_inner(inner), L.l_syncs)
     if r.tag == "Err":
         return r
     sts, chs, es = r[1]
@@ -751,7 +757,7 @@ def promote(m):
     e = _first_error(inner)
     if e is not None:
         return err(e)
-    r = promote_core(m.m_states, m.m_channels, _with_inner(inner), m.m_syncs)
+    r = promote_core(m.m_states, m.m_channels, plain_names(m), _with_inner(inner), m.m_syncs)
     if r.tag == "Err":
         return r
     sts, chs, es = r[1]

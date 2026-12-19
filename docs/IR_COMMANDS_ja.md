@@ -130,12 +130,12 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 csdfir は、`-format` が `csdf` のとき、値の内部表現が、`promotes` の局所モデル（`LocalModel`）の中を含めて、次のどれかをもつならば、エラーを返す。
 
 1. 型（`Ty`）の `NAME` のうち、`name` のどれかの文字列を型（`type`）として読んだ値が、その文字列を `name` とする `NAME` でないもの。
-2. `start_edges` が空の局所モデル。
-3. 改行文字（LF と CR）を含む `Repr<string>` の文字列。
+2. `start_edges` が空の局所モデル、または、ほかのモデルの状態と同じ状態 ID の状態。
+3. 図の1行の中に書けない文字列：改行文字（LF と CR）を含む `Repr<string>` の文字列、イベントパターンの空の `literal`・`free_ident`・`expr` の文字列、および、`stateName` の引用符の間の文字列として導出できない、状態の `name`。
 4. `;` を含む、イベントパターンの `literal`・`free_ident`・`expr` の文字列と、`guard`・`post`・`arg` の文字列。
 
 条件1は、図の記法が、組み込み型の形をもつ言語の型の名前を書く構文をもたないからである。
-条件2は、図の記法の局所の図（`diagramBody`）が1本以上の開始の辺をもつからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
+条件2は、意味解析の条件4と条件9による（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析)）。
 条件3と条件4は、図が文字列を図の1行に書き、ラベルのイベントパターン・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。
 条件3と条件4は図の記法だけの制約なので、内部表現の不変条件でない。
 
@@ -422,13 +422,11 @@ csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_
 
 csdfiremit は、次のときエラーを返す。
 
-1. 内部表現の `promotes` が空でない。
-2. 言語グルーが起動できないか、emit をサポートしない。
-3. emit がエラーを返す。
-4. `-out-dir` が与えられない。
-5. `-lang-index` の番号が `langs` の添字の範囲外である。
+1. 言語グルーが起動できないか、emit をサポートしない。
+2. emit がエラーを返す。
+3. `-out-dir` が与えられない。
+4. `-lang-index` の番号が `langs` の添字の範囲外である。
 
-条件1は、emit が合成し終わった内部表現からモデルを生成し、言語グルーが合成の処理をもたないからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
-条件4は、利用者が与えないディレクトリに emit がファイルを書かないためである。
-条件5は、csdfiremit が、起動する言語グルーを `-lang-index` の番号の表現の言語で決めるからである。
+条件3は、利用者が与えないディレクトリに emit がファイルを書かないためである。
+条件4は、csdfiremit が、起動する言語グルーを `-lang-index` の番号の表現の言語で決めるからである。
 それ以外のとき、csdfiremit は、emit のレスポンスの `files` を1行に1つ標準出力に書く。

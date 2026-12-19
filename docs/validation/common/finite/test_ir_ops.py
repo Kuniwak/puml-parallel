@@ -13,7 +13,7 @@ import examples
 from ir import C
 from compose import compose
 from glue import interpret, lts, evaluate, binding, fdict, load_model, model_json
-from ir_examples import (VALIDATION, cases, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py, shelves_py,
+from ir_examples import (VALIDATION, TRUE, cases, edge, enclosed, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py, shelves_py,
                           tally_py, meter_py, synced)
 from model import Model, Hidden, pattern_events_finite
 
@@ -578,6 +578,26 @@ class SyncTest(unittest.TestCase):
         m = synced()
         self.assertEqual(self.patterns(replace(m, m_syncs=[(c, ["audits", "receipts"]) for c, ds in m.m_syncs]), "accept"),
                          [C("Recv", "accept", "j")])
+
+
+class LiftedNameTest(unittest.TestCase):
+    """A lifted event receives on the channel of its name, so an event of the enclosing diagram without a value and of
+    the same name is an error: the promoted diagram would have the name both as an event and as a channel."""
+
+    def enclosing(self, event):
+        """The receipts whose enclosing diagram has the event without a value as an edge of its own."""
+        m = receipts_py()
+        return replace(m, m_edges=[edge([], "running", "running", event, C("EvName", event), TRUE, TRUE)])
+
+    def test_an_event_of_the_enclosing_diagram_named_as_a_lifted_event_is_an_error(self):
+        self.assertEqual(ir.promote(self.enclosing("accept")), ir.err("an event and a channel share a name"))
+
+    def test_the_same_in_a_local_diagram_is_an_error(self):
+        m = enclosed(self.enclosing("accept"))
+        self.assertEqual(ir.promote(m), ir.err("an event and a channel share a name"))
+
+    def test_counterexample_an_event_of_another_name_promotes(self):
+        self.assertEqual(ir.promote(self.enclosing("rest")).tag, "Ok")
 
 
 class DictionaryNameTest(unittest.TestCase):

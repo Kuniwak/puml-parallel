@@ -272,6 +272,49 @@ def meter_py():
     return model([("M", State("M", None, [("m", nat())]))], [("coin", nat())], start("M", p('[{"m": 0}]')),
                  [Edge(dn([], "M", "coin!3", "M"), "M", "M", C("Chan", "coin", ex("3")), TRUE, p('[{"m": 3}]'), [], None)], [])
 
+
+def two_blocks():
+    """The receipts moved in two states, running and paused, whose block has no body."""
+    m = receipts()
+    paused = [("paused", State("Paused", None, [("receipts", nat("(ReceiptId, Receipt) map"))])),
+              ("pausedReceipts", State("receipts", "paused", []))]
+    return replace(m, m_states=m.m_states + paused,
+                   m_promotes=m.m_promotes + [("pausedReceipts", Promote("paused", "receipts", "k", nat("ReceiptId"),
+                                                                        nat("Receipt")))])
+
+
+def constrained():
+    """The receipts of two_blocks with a constrain of each form but the receive one on the block in paused: on the
+    event accept, on tau, on the send report!q and on the literal 7 of report."""
+    m = two_blocks()
+    (i, p), (j, q) = m.m_promotes
+    local = replace(p.p_model, l_channels=p.p_model.l_channels + [("report", nat())],
+                    l_edges=p.p_model.l_edges + [edge(["runningReceipts"], "accepted", "accepted", "report!amount",
+                                                      C("Send", "report", ex("amount", pre=["amount"])), TRUE, TRUE)])
+    cs = [(C("CEvent", "accept"), ex("True")), (C("CTau"), ex("True")), (C("CSend", "report", "q"), ex("q > 0", prm=["q"])),
+          (C("CLit", "report", ex("7")), ex("True"))]
+    return replace(m, m_promotes=[(i, replace(p, p_model=local)), (j, replace(q, p_constrains=cs))])
+
+
+def enclosed(m):
+    """The diagram m as the local diagram of the dictionary areas, an area made by open and removed by close."""
+    s = m.m_start
+    local = Local(m.m_states, m.m_channels, [LocalStartEdge(s.s_name, s.s_dst, C("EvName", "open"), TRUE, s.s_post)],
+                  m.m_edges, [LocalEndEdge(t.t_name, t.t_src, C("EvName", "close"), TRUE) for t in m.m_ends],
+                  m.m_promotes, m.m_syncs)
+    states = [("site", State("Site", None, [("areas", nat("(AreaId, Area) map"))])),
+              ("siteAreas", State("areas", "site", []))]
+    return model(states, [], start("site", ex("areas' = Map.empty", post=["areas"])), [], [],
+                 [("siteAreas", Promote("site", "areas", "a", nat("AreaId"), nat("Area"), local))])
+
+
+def promoting():
+    """The IRs of diagrams with promotes: one with a constrain (../../promotion-single), nested ones
+    (../../promotion-nested), two dictionaries synced, a dictionary moved in two states, and syncs and a constrain in a
+    local diagram."""
+    return [receipts(), shelves(), synced(), two_blocks(), constrained(), enclosed(synced())]
+
+
 if __name__ == "__main__":
     for path, text in files().items():
         with open(path, "w", encoding="utf-8") as f:

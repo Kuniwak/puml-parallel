@@ -38,12 +38,13 @@ type Channel = {
   "field_type": Ty;
 };
 
-type EventPattern = {"type": "EVENT"; "name": EventID}
-           | {"type": "TAU"; "original": EventPattern | undefined} // 隠蔽した辺と、Promotion が局所の tau から生成した辺の元のイベントパターン。図に書かれた tau は original をもたない
-           | {"type": "TICK"}
+type EventPattern = VisiblePattern
+           | {"type": "TAU"; "original": VisiblePattern | undefined}; // 隠蔽した辺と、Promotion が局所の tau から生成した辺、および図に tau( ) で書いた辺の元のイベントパターン
+
+type VisiblePattern = {"type": "EVENT"; "name": EventID}
            | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
-           | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>} // 送る値の式
+           | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>}; // 送る値の式
 
 type Hints = { // ANNOTATION_ja.md の CSDF-HINT-READS・CSDF-HINT-WRITES
   "reads": StateVarName[] | undefined; // 宣言がなければ undefined
@@ -168,15 +169,23 @@ type LocalModel = { // 局所モデル：Promotion の局所の図（promote の
 内部表現は、型に加えて次の不変条件を満たす。
 次の条件のモデルは、内部表現の `Model` と、その `promotes` が入れ子にもつ局所モデル（`LocalModel`）のどれかであり、辺は、モデルの `start_edge`・`start_edges`・`edges`・`end_edges` の要素である。
 
-1. `Repr` の値は、`langs` と同じ数の要素をもつ。
+1. `langs` は空でなく、`Repr` の値は、`langs` と同じ数の要素をもつ。
 2. `parent` をもつ状態は、同じモデルの `promotes` の状態 ID の状態である。
-3. 辺の `src` と `dst`、`promotes` の状態 ID、および promote の `parent` は、同じモデルの `states` の状態 ID である。
+3. `promotes` の状態 ID は、同じモデルの `states` の状態 ID である。辺の `src` と `dst`、および promote の `parent` は、同じモデルの `states` の状態 ID のうち、`promotes` の状態 ID でないものである。
 4. `promotes` の状態 ID の状態は、`name` が promote の `dict` に等しく、`parent` が promote の `parent` に等しく、`vars` が空である。
 5. すべてのモデルの辺の名前は互いに異なり、辺の一時的な ID も互いに異なる。
+6. `StateID`・`StateVarName`・`EventID`・`ChannelID`・`DictName` の文字列は、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出でき、`EventID`・`ChannelID`・`DictName` の文字列は `tau` でない。
+7. `channels` の各値の `name` は、そのキーに等しい。辺のイベントパターンとその `original` のうち、`type` が `CHAN`・`RECV`・`SEND` のものの `name` は、同じモデルの `channels` のキーであり、辺のイベントパターンのうち、`type` が `EVENT` のものの `name` は、同じモデルの `channels` のキーでない。
+8. 1つの状態の `vars` の `name` は互いに異なる。
+9. promote の `parent` の状態は、promote の `dict` に等しい `name` の状態変数をもち、`parent` が同じ promote の `dict` は互いに異なる。
+10. `Model` の `end_edges` の `src` は互いに異なり、`edges` の `src` でも promote の `parent` でもない。
 
 条件2は、図の状態の宣言の本体が `<<promote>>` の複合状態だけを宣言するからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析) の条件6）。
 条件4は、promote とその状態が図の1つの `<<promote>>` の複合状態（`promoteDecl`）に対応し、`promoteDecl` が辞書の名前を状態の名前として書き、状態変数を宣言しないからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
+条件3が `promotes` の状態 ID を除くのは、Promotion が promote の状態を取り除くからである。
 条件5は、ビルドの外では辺を辺の名前で指し、ビルドの中では辺の一時的な ID で指すからである（[辺の名前](#辺の名前)）。
+条件7・8・9・10は、それぞれ、図が満たす意味解析の条件14・13・15・1に対応する（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析)）。
+演算（[合成](#合成)）が不変条件を満たす内部表現から作る内部表現は、不変条件を満たす。
 
 ### 等しさと正規形
 
@@ -268,7 +277,7 @@ emit は、合成し終わった内部表現から1つのモデルを生成す�
 同期の集合か隠蔽の集合の文字列が、どの入力の図でもフィールドをもたないイベントの名前でもチャネルの名前でもないとき、`parallels` と `hide` はエラーを返す（`known_names`）。
 文字列 `tau` と `✓` もこの規則に従う。
 例えば、図の `name` は `✓` を含まないので、csdfir が図から作った内部表現について、`✓` を同期の集合か隠蔽の集合に含む `parallels` と `hide`（csdfirparallel の `-sync` と csdfirhide の `-events`）はエラーを返す。
-同じく、イベントパターンの名前とチャネルは `tau` でないので（[`SYNTAX_ja.md`](SYNTAX_ja.md#構文の条件) の条件1）、`tau` を含む `parallels` と `hide` は、入力の図が `tau` という名前のチャネルをもたないとき、エラーを返す。
+同じく、イベントパターンの名前とチャネルは `tau` でないので（[`SYNTAX_ja.md`](SYNTAX_ja.md#構文の条件) の条件1）、`tau` を含む `parallels` と `hide` はエラーを返す。
 
 複数の図を合成する演算（並行合成・Promotion）では、すべての図のチャネルの名前と、フィールドをもたないイベントの名前は1つの名前空間にある。
 すなわち、異なる図の同じ名前は同じチャネル（イベント）を指す。
@@ -613,9 +622,13 @@ definition channels_agree :: "(chan_name \<times> ty) list \<Rightarrow> (chan_n
 definition merge_channels :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list" where
   "merge_channels cs ds = cs @ filter (\<lambda>(d, _). d \<notin> fst ` set cs) ds"
 
+(* イベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
+definition names_of :: "event_pattern list \<Rightarrow> chan_name list" where
+  "names_of evs = concat (map (\<lambda>ev. case ev of EvName n \<Rightarrow> [n] | _ \<Rightarrow> []) evs)"
+
 (* 図の辺のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
 definition plain_names :: "model \<Rightarrow> chan_name list" where
-  "plain_names m = concat [(case e_pattern e of EvName n \<Rightarrow> [n] | _ \<Rightarrow> []). e \<leftarrow> m_edges m]"
+  "plain_names m = names_of (map e_pattern (m_edges m))"
 
 (* 同期集合と隠蔽集合の名前を照合する、図の名前：フィールドをもたないイベントパターンの名前と、チャネルの名前。 *)
 definition known_names :: "model \<Rightarrow> chan_name list" where
@@ -890,10 +903,10 @@ definition sync_error :: "(state_id \<times> promote) list \<Rightarrow> sync li
        then Some ''the dictionaries of a sync never move in one state''
      else None)"
 
-(* Promotion の本体：状態、チャネル、promote、sync を受けて、promote の状態を除いた状態、チャネル、生成した辺を返す。 *)
-definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> (state_id \<times> promote) list \<Rightarrow> sync list
+(* Promotion の本体：状態、チャネル、フィールドをもたないイベントパターンの名前 pl、promote、sync を受けて、promote の状態を除いた状態、チャネル、生成した辺を返す。 *)
+definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> chan_name list \<Rightarrow> (state_id \<times> promote) list \<Rightarrow> sync list
     \<Rightarrow> ((state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list) result" where
-  "promote_core sts chs ps syncs = (
+  "promote_core sts chs pl ps syncs = (
      let dicts = remdups (map (p_dict \<circ> snd) ps);
          synced_by = (\<lambda>d c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds);
          names = (\<lambda>L. map fst (l_channels L) @ concat (map (\<lambda>ev. case pattern_name (inner_pattern ev) of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) in
@@ -914,6 +927,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
      else if \<not> (\<forall>(c, t) \<in> set chans. \<forall>(c', t') \<in> set chans. c = c' \<longrightarrow> t = t')
        then Err ''channel type clash between promotions''
      else if \<not> channels_agree chs chans then Err ''channel type clash with the enclosing diagram''
+     else if list_ex (\<lambda>n. n \<in> fst ` set chans) pl then Err ''an event and a channel share a name''
      else let
          gens = map (\<lambda>d. (d, concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d,
                                          L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts;
@@ -943,7 +957,7 @@ function (sequential) flatten :: "local_model \<Rightarrow> local_model result" 
      let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core sts chs ps' sy of
+     (case promote_core sts chs (names_of (local_patterns (Local sts chs ss es ts ps sy))) ps' sy of
        Err e \<Rightarrow> Err e
      | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [] []))))"
   by pat_completeness auto
@@ -957,7 +971,7 @@ definition promote :: "model \<Rightarrow> model result" where
          inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core (m_states m) (m_channels m) ps' (m_syncs m) of
+     (case promote_core (m_states m) (m_channels m) (plain_names m) ps' (m_syncs m) of
        Err e \<Rightarrow> Err e
      | Ok (sts, chs, es) \<Rightarrow> Ok (m\<lparr>m_states := sts, m_channels := chs, m_edges := m_edges m @ es,
                                    m_promotes := [], m_syncs := []\<rparr>))))"
@@ -997,6 +1011,7 @@ Promotion は、局所の図のイベントパターンを、promote の ID の�
 持ち上げたイベントパターンのチャネルの型は、大局の値の型である（`lift_channel`）。
 したがって、辞書の名前のチャネルの型はキーの型である。
 辞書の名前が、大局の図のチャネルの名前か、局所の図のチャネルかイベントの名前に等しいとき、Promotion はエラーを返す（`promote_core`）。
+同じく、持ち上げたイベントパターンのチャネルの名前が、大局の図のフィールドをもたないイベントの名前に等しいとき、Promotion はエラーを返す。
 入れ子の Promotion は、内側の Promotion が持ち上げたイベントパターンを同じ規則でもう一度持ち上げるので、外側のキー `k₁` と内側のキー `k₂` の大局の値は `(k₁, (k₂, v))` である。
 `constrain` をもたない Promotion は Z の free promotion に、`constrain` をもつ Promotion は Z の constrained promotion に従う。
 演算は、生成した辺の `reads`・`writes` を元の辺の宣言から導く（`sync_edge`・`left_edge`・`right_edge`・`lift_one`・`combine`）。

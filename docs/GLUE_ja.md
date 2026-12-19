@@ -192,7 +192,10 @@ emit は、次のエラーの条件のいずれかに当たるときに限り、
 4. `model` の `version` のメジャーバージョンに、言語グルーが対応しない。
 5. `defs` が与えられ、そのファイルが存在しないか読めない。
 6. `model` が、その `version` の内部表現の型か[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)を満たさない。
-7. 出力の書き出しが失敗する（入出力のエラー）。
+7. `model` の `promotes` か `syncs` が空でない。
+8. 出力の書き出しが失敗する（入出力のエラー）。
+
+エラーの条件7は、emit が合成し終わった内部表現からモデルを生成し、言語グルーが合成の処理をもたないからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
 
 エラーを返さないとき、emit は、`out_dir` とその親のディレクトリのうちないものを作り、ファイルを `out_dir` のディレクトリの下に書き出し、次のレスポンスを返す。
 
@@ -247,7 +250,7 @@ type ParseRequest = {
 };
 
 type ParseText = {
-  "text": string; // 構文解析する文字列（ガード・事後条件・イベントパターンのフィールドの値など）。内部表現に書かれたまま。
+  "text": string; // 構文解析する文字列（ガード・事後条件・イベントパターンのフィールドの `.`・`?`・`!` の後ろの文字列など）。内部表現に書かれたまま。
   "recv_vars": string[]; // text が指しうる受信変数の名前
   "pre_state_vars": StateVarName[]; // text が指しうる事前の状態変数の名前
   "post_state_vars": StateVarName[]; // text が指しうる事後の状態変数の名前

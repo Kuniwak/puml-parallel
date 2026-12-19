@@ -19,8 +19,9 @@ import ir
 from csdf_text import read, write, WriteError, ReadError
 from glue import model_json, parse as ex
 from invariants import violations
-from ir import C, State, Promote, Local, LocalStartEdge, LocalEndEdge
-from ir_examples import VALIDATION, TRUE, dn, edge, nat, model, start, receipts, shelves, synced
+from ir import C, State
+from ir_examples import (VALIDATION, TRUE, constrained, dn, edge, enclosed, nat, model, promoting, start, receipts, shelves,
+                         synced, two_blocks)
 
 EDGE_LISTS = ("edges", "end_edges")
 
@@ -94,48 +95,6 @@ def twofold(m, lang):
                     if k in c:
                         c[k] = c[k] * 2
     return m
-
-
-def two_blocks():
-    """The receipts moved in two states, running and paused, whose block has no body."""
-    m = receipts()
-    paused = [("paused", State("Paused", None, [("receipts", nat("(ReceiptId, Receipt) map"))])),
-              ("pausedReceipts", State("receipts", "paused", []))]
-    return replace(m, m_states=m.m_states + paused,
-                   m_promotes=m.m_promotes + [("pausedReceipts", Promote("paused", "receipts", "k", nat("ReceiptId"),
-                                                                        nat("Receipt")))])
-
-
-def constrained():
-    """The receipts of two_blocks with a constrain of each form but the receive one on the block in paused: on the
-    event accept, on tau, on the send report!q and on the literal 7 of report."""
-    m = two_blocks()
-    (i, p), (j, q) = m.m_promotes
-    local = replace(p.p_model, l_channels=p.p_model.l_channels + [("report", nat())],
-                    l_edges=p.p_model.l_edges + [edge(["runningReceipts"], "accepted", "accepted", "report!amount",
-                                                      C("Send", "report", ex("amount", pre=["amount"])), TRUE, TRUE)])
-    cs = [(C("CEvent", "accept"), ex("True")), (C("CTau"), ex("True")), (C("CSend", "report", "q"), ex("q > 0", prm=["q"])),
-          (C("CLit", "report", ex("7")), ex("True"))]
-    return replace(m, m_promotes=[(i, replace(p, p_model=local)), (j, replace(q, p_constrains=cs))])
-
-
-def enclosed(m):
-    """The diagram m as the local diagram of the dictionary areas, an area made by open and removed by close."""
-    s = m.m_start
-    local = Local(m.m_states, m.m_channels, [LocalStartEdge(s.s_name, s.s_dst, C("EvName", "open"), TRUE, s.s_post)],
-                  m.m_edges, [LocalEndEdge(t.t_name, t.t_src, C("EvName", "close"), TRUE) for t in m.m_ends],
-                  m.m_promotes, m.m_syncs)
-    states = [("site", State("Site", None, [("areas", nat("(AreaId, Area) map"))])),
-              ("siteAreas", State("areas", "site", []))]
-    return model(states, [], start("site", ex("areas' = Map.empty", post=["areas"])), [], [],
-                 [("siteAreas", Promote("site", "areas", "a", nat("AreaId"), nat("Area"), local))])
-
-
-def promoting():
-    """The IRs of diagrams with promotes: one with a constrain (../../promotion-single), nested ones
-    (../../promotion-nested), two dictionaries synced, a dictionary moved in two states, and syncs and a constrain in a
-    local diagram."""
-    return [receipts(), shelves(), synced(), two_blocks(), constrained(), enclosed(synced())]
 
 
 def writable():
@@ -418,8 +377,69 @@ class NameAgreementTest(unittest.TestCase):
     def test_counterexample_the_reader_reads_the_declaration_when_every_representation_names_the_other_one(self):
         for line, other in self.RENAMES:
             with self.subTest(line=other):
-                read(self.text().replace(line, other).replace(line.replace("isabelle", "python"),
-                                                              other.replace("isabelle", "python")))
+                text = self.text().replace(line, other).replace(line.replace("isabelle", "python"),
+                                                                other.replace("isabelle", "python"))
+                read(text.replace(": arrive?", ": depart?").replace(": arrive :", ": depart :"))
+
+
+START = "[*] --> running : isabelle: receipts' = Map.empty\n"
+GO = " : isabelle: go\n"
+# Changes of the diagram of the receipts that break a condition of the semantic analysis of SYNTAX_ja.md, with the
+# invariants of the IR that the IR read without the condition breaks.
+UNSOUND = {
+    "an end edge of the state of a promote": (START, START + "running --> [*]\n", [10]),
+    "an end edge of a state with another edge": (START, START + "other --> other" + GO + "other --> [*]\n", [10]),
+    "an edge to a promote": (START, START + "running --> runningReceipts" + GO, [3]),
+    "an edge from a promote": (START, START + "runningReceipts --> running" + GO, [3]),
+    "a start edge to a promote": (START, START.replace("--> running", "--> runningReceipts"), [3]),
+    "two state variables of one name": ("running : isabelle: receipts ; (ReceiptId, Receipt) map\n",
+                                        "running : isabelle: receipts ; (ReceiptId, Receipt) map\n" * 2, None),
+    "two channels of one name": ("channel isabelle: arrive : nat\n", "channel isabelle: arrive : nat\n" * 2, None),
+    "a channel not declared": ("    note as channels_runningReceipts\n    channel isabelle: arrive : nat\n    end note\n", "", [7]),
+    "an event named as a channel": ("isabelle: accept ;", "isabelle: arrive ;", [7]),
+    "a parent without the dictionary": ("running : isabelle: receipts ; ", "running : isabelle: others ; ", [9]),
+    "two promotes of one dictionary in one state": (
+        "running : isabelle: receipts", 'AGAIN\nrunning : isabelle: receipts', [9]),
+}
+
+
+def unsound(old, new):
+    text = write(model_json(receipts()))
+    if "AGAIN" in new:
+        i = text.index('  state "receipts" as runningReceipts')
+        return text[:i] + '  state "receipts" as again <<promote>>\n  again : isabelle: k ; ReceiptId ; Receipt\n' + text[i:]
+    if "other -->" in new:
+        text = text.replace('state "Running"', 'state "Other" as other\nstate "Running"')
+    assert text.count(old) == 1, old
+    return text.replace(old, new)
+
+
+class SemanticConditionTest(unittest.TestCase):
+    def test_the_reader_refuses_a_diagram_that_breaks_a_condition(self):
+        for name, (old, new, _) in UNSOUND.items():
+            with self.subTest(name), self.assertRaises(ReadError):
+                read(unsound(old, new))
+
+    def test_counterexample_a_reader_without_the_conditions_reads_an_ir_that_breaks_the_invariants(self):
+        with mock.patch.object(csdf_text, "unsound", lambda b: None):
+            for name, (old, new, broken) in UNSOUND.items():
+                if broken is not None:
+                    with self.subTest(name):
+                        self.assertEqual(violations(read(unsound(old, new))), broken)
+
+    def test_the_reader_refuses_a_state_variable_of_a_promote(self):
+        text = write(model_json(receipts())).replace("  runningReceipts : isabelle: k ;",
+                                                     "  runningReceipts : isabelle: x ; nat\n  runningReceipts : isabelle: k ;")
+        with self.assertRaises(ReadError):
+            read(text)
+
+    def test_the_reader_refuses_a_channel_without_a_type_and_a_channel_or_a_dictionary_named_tau(self):
+        text = write(model_json(receipts()))
+        for old, new in (("channel isabelle: arrive : nat", "channel isabelle: arrive"),
+                         ("channel isabelle: arrive : nat", "channel isabelle: arrive : nat\n    channel isabelle: tau : nat"),
+                         ('"receipts" as', '"tau" as')):
+            with self.subTest(new=new), self.assertRaises(ReadError):
+                read(text.replace(old, new))
 
 
 class InputTest(unittest.TestCase):
@@ -457,6 +477,10 @@ class NestingTest(unittest.TestCase):
     def test_counterexample_a_reader_that_takes_a_state_in_a_state_reads_an_ir_that_breaks_the_invariants(self):
         with mock.patch.object(csdf_text, "nested", lambda parent, promote: None):
             self.assertEqual(violations(read(grouped_text())), [2])
+
+
+def local_of_receipts(m):
+    return m["promotes"]["runningReceipts"]["model"]
 
 
 def startless():
@@ -544,6 +568,16 @@ class RefusalTest(unittest.TestCase):
         with mock.patch.object(csdf_text, "refusal", lambda m: None):
             m = named_type("tuple nat nat")
             self.assertEqual(read(write(m))["states"]["idle"]["vars"][0]["type"]["type"], "TUPLE")
+
+    def test_the_writer_refuses_what_the_lines_of_a_diagram_cannot_hold(self):
+        for name, f in (("a quote in a state name", lambda m: m["states"]["running"].update(name='a"b')),
+                        ("an empty state name", lambda m: m["states"]["running"].update(name="")),
+                        ("an empty field", lambda m: local_of_receipts(m)["start_edges"][0]["pattern"].update(free_ident=[""])),
+                        ("a state ID of two diagrams", lambda m: local_of_receipts(m)["states"].update(running=m["states"]["running"]))):
+            m = model_json(receipts())
+            f(m)
+            with self.subTest(name), self.assertRaises(WriteError):
+                write(m)
 
     def test_the_writer_refuses_a_local_diagram_without_a_start_edge(self):
         with self.assertRaises(WriteError):

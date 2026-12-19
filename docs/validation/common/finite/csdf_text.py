@@ -7,7 +7,7 @@ followed by its parameters; the syncs and the constrains are written as their no
 import json
 import re
 
-from invariants import label_reprs, other_reprs
+from invariants import EVENT_TEXTS, distinct, edges, ended, events, fielded, label_reprs, other_reprs, plain
 
 VERSION = "1.0.0"
 FORMS = {"?": "RECV", "!": "SEND", ".": "CHAN"}  # the form of a constrain by the mark of its event
@@ -177,6 +177,27 @@ def undeclared(b):
     return None
 
 
+def unsound(b):
+    """Why the diagram b breaks one of the conditions 1, 10, 14 and 15 of the semantic analysis of SYNTAX_ja.md that
+    undeclared leaves, or None."""
+    if "start_edge" in b and ended(b):
+        return "an end edge of a state with another edge or with a <<promote>> state"
+    promoted = [x for e in edges(b) for x in (e.get("src"), e.get("dst")) if x in b["promotes"]]
+    if promoted:
+        return "an edge of the <<promote>> state " + promoted[0]
+    missing = sorted(fielded(b) - set(b["channels"]))
+    if missing:
+        return "an event with a field on a channel the diagram does not declare: " + missing[0]
+    if plain(b) & set(b["channels"]):
+        return "an event without a field named as a channel: " + min(plain(b) & set(b["channels"]))
+    for p in b["promotes"].values():
+        if p["dict"] not in [v["name"] for v in b["states"].get(p["parent"], {"vars": []})["vars"]]:
+            return "a <<promote>> state in a state without the state variable " + p["dict"]
+    if not distinct((p["parent"], p["dict"]) for p in b["promotes"].values()):
+        return "two <<promote>> states of one dictionary in one state"
+    return None
+
+
 def start_edges(b):
     """The start edges of the diagram b: the one of a model, those of a local diagram."""
     return [b["start_edge"]] if "start_edge" in b else b["start_edges"]
@@ -189,6 +210,13 @@ def refusal(m, semicolons=True):
             return "a type name that reads back as another type: the diagram writes a type by SYNTAX_ja.md's type"
         if not start_edges(b):
             return "a local diagram without a start edge: the body of a diagram has one or more"
+        if any(re.fullmatch(r'([^"\\\n\r]|\\\\)+', s["name"]) is None for s in b["states"].values()):
+            return "a name of a state that SYNTAX_ja.md's stateName does not derive"
+        if any(not s for e in edges(b) if "pattern" in e for v in events(e["pattern"]) if v["type"] in EVENT_TEXTS
+               for s in v[EVENT_TEXTS[v["type"]]]):
+            return "an event whose field is empty"
+    if not distinct(i for b in bodies(m) for i in b["states"]):
+        return "a state ID of two diagrams"
     labels = [s for b in bodies(m) for r in label_reprs(b) for s in r]
     if any("\n" in s or "\r" in s for s in labels + [s for b in bodies(m) for r in other_reprs(b) for s in r]):
         return "a text with a line break: the diagram writes each text on one line"
@@ -470,6 +498,8 @@ class Reader:
                 if why is not None:
                     raise ReadError(why)
                 b["states"][i] = {"name": name, "parent": parents[-1], "vars": []}
+                if promote and name == "tau":
+                    raise ReadError("a dictionary named tau (condition 1 of the syntax of SYNTAX_ja.md)")
                 if promote:
                     b["promotes"][i] = {"parent": parents[-1], "dict": name, "id_param": [], "id_type": [],
                                         "item_type": [], "model": self.body(scope + [i]) if block else None,
@@ -481,6 +511,8 @@ class Reader:
                 target = g.group(1) if g else None
             elif line.startswith("channel "):
                 g = fullmatch(r"channel " + tag + r"(\w+) : (.*)", line)
+                if g.group(2) == "tau":
+                    raise ReadError("a channel named tau (condition 1 of the syntax of SYNTAX_ja.md)")
                 ch = b["channels"].setdefault(g.group(2), {"name": g.group(2), "field_type": {"type": "NAME", "name": []}})
                 self.defines(g, ch["field_type"]["name"])
                 ch["field_type"]["name"].append(g.group(3))
@@ -544,9 +576,9 @@ class Reader:
         why = undefined(b, len(self.langs), labels or sync_defs)
         if why is not None:
             raise ReadError(why)
-        why = undeclared(b)
-        if why is not None:
-            raise ReadError(why)
+        for why in (undeclared(b), unsound(b)):
+            if why is not None:
+                raise ReadError(why)
         return typed(b)
 
 
@@ -554,21 +586,22 @@ def add_edge(b, scope, src, dst, labels, hints):
     """Adds to the diagram b in the promote states scope its edge from src to dst with the labels, one per
     representation."""
     name = {"type": "WRITTEN", "scope": scope, "src": src, "labels": labels, "dst": dst}
+    at = ".".join(scope + [""])  # tells the IDs of the edges of one diagram from those of another
     if src == "[*]" and "start_edge" in b:
         b["start_edge"] = {"type": "START_EDGE", "id": "s0", "name": name, "dst": dst, "post": labels}
         return
     if dst == "[*]" and not labels:
-        b["end_edges"].append({"type": "END_EDGE", "id": "t%d" % len(b["end_edges"]), "name": name, "src": src,
+        b["end_edges"].append({"type": "END_EDGE", "id": at + "t%d" % len(b["end_edges"]), "name": name, "src": src,
                                "pattern": {"type": "TICK"}})
         return
     fields = [(label.split(" ; ") + ["", ""])[:3] for label in labels]  # the omitted guard and post are empty
     event, guard = event_of([f[0] for f in fields]), [f[1] for f in fields]
     if src == "[*]":
-        b["start_edges"].append({"type": "LOCAL_START_EDGE", "id": "ls%d" % len(b["start_edges"]), "name": name,
+        b["start_edges"].append({"type": "LOCAL_START_EDGE", "id": at + "ls%d" % len(b["start_edges"]), "name": name,
                                  "dst": dst, "pattern": event, "guard": guard, "post": [f[2] for f in fields]})
     elif dst == "[*]":
-        b["end_edges"].append({"type": "LOCAL_END_EDGE", "id": "le%d" % len(b["end_edges"]), "name": name, "src": src,
+        b["end_edges"].append({"type": "LOCAL_END_EDGE", "id": at + "le%d" % len(b["end_edges"]), "name": name, "src": src,
                                "pattern": event, "guard": guard})
     else:
-        b["edges"].append({"type": "EDGE", "id": "e%d" % len(b["edges"]), "name": name, "src": src, "dst": dst,
+        b["edges"].append({"type": "EDGE", "id": at + "e%d" % len(b["edges"]), "name": name, "src": src, "dst": dst,
                            "pattern": event, "guard": guard, "post": [f[2] for f in fields], "hints": hints})

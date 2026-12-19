@@ -20,7 +20,7 @@ promoteDecl   = "state" SP DQUOTE var DQUOTE SP "as" SP stateID SP "<<promote>>"
 promoteParamDecl = stateID ":" lang ":" var ";" type ";" type LF ; ID の引数名、ID の型、インスタンスの型
 
 channelsDecl  = "note" SP "as" SP name LF 1*(channelDecl LF) "end" SP "note" LF
-channelDecl   = "channel" SP lang ":" channel [":" type]
+channelDecl   = "channel" SP lang ":" channel ":" type
 
 syncNote      = "note" SP "as" SP name LF 1*(syncDecl LF) "end" SP "note" LF
 syncDecl      = "sync" SP lang ":" channel ":" var *("," var) ; 組み合わせる辞書
@@ -99,7 +99,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 
 構文解析は、図を、次の条件を満たす文法規則の `diagram` からの導出で読む。
 
-1. `visiblePattern` の `name` と `channel` は `tau` でない。
+1. `visiblePattern` の `name` と `channel`、`channelDecl` の `channel`、および `promoteDecl` の `var` は `tau` でない。
 2. `typeName` は、`builtinType` から導出できる文字列でない。
 3. `ignoreLine` は、`ignoreEnd` から導出できる行でない。
 4. `'` の行コメントは、`' CSDF-` で始まらない。
@@ -109,6 +109,7 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 
 構文エラーとは、図が条件1〜7を満たす導出をもたないことである。
 条件1は、`tau` を内部イベントの名前として予約し、イベントパターン `tau` を `eventPattern` の1つ目の選択肢だけから導出するためである（例：`tau.1` と `tau?x` は構文エラーである）。
+条件1が辞書の名前（`promoteDecl` の `var`）を含むのは、Promotion が辞書の名前のチャネルを作るからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
 条件2は、`builtinType` から導出できる型を組み込み型として読むためである。
 条件3は、無視する領域を最初に現れる `CSDF-IGNORE-END` の行で閉じるためである。
 条件4により、`' CSDF-` で始まる行は、`representationsLine`・`annotationLine`・`ignoreBegin`・`ignoreEnd` のどれかであり、名前を書き誤った行と本体の中の `' CSDF-LANG` の行は構文エラーである。
@@ -120,21 +121,25 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 
 意味解析は、構文エラーでない図が次の条件を満たすかを検査する。
 
-1. 局所の図でない図では、終端の辺が出る状態からほかの辺は出ない。
+1. 局所の図でない図の、終端の辺が出る状態からは、ほかの辺が出ず、その状態の宣言は `<<promote>>` の複合状態を囲まない。
 2. 各辺・開始の辺・状態変数の宣言・promote の引数の宣言・`channel`・`sync`・`constrain` の宣言は、図の `CSDF-LANG`（展開して書いた局所の図では、囲む図の `CSDF-LANG`）が宣言したどの表現についても、その表現をもつ。
 3. 局所の図の開始の辺と終端の辺はイベントパターンをもち、局所の図でない図の開始の辺と終端の辺はイベントパターンをもたない。
-4. 局所の図でない図は、開始の辺をちょうど1本もつ。
+4. 局所の図でない図は、開始の辺をちょうど1本もち、局所の図は、開始の辺を1本以上もつ。
 5. `<<promote>>` の複合状態（`promoteDecl`）は、状態の宣言（`stateDecl`）の中にある。
 6. 状態の宣言（`stateDecl`）の本体が宣言する状態は、`<<promote>>` の複合状態（`promoteDecl`）だけである。
 7. 同じ宣言の型（`type`）の表現どうしで、`typeName` を除いた形が等しい。
 8. 同じスコープの2本の辺の書かれた形は、字句として異なる。
 9. 図と、それが `!include` で取り込むか展開して書いた局所の図の状態 ID は、互いに異なる。
-10. 辺の遷移元の状態 ID と遷移先の状態 ID、および状態変数の宣言の状態 ID は、辺または宣言を書いた図（局所の図の中ではその局所の図）が宣言した状態の ID である。
+10. 辺の遷移元の状態 ID と遷移先の状態 ID、および状態変数の宣言の状態 ID は、辺または宣言を書いた図（局所の図の中ではその局所の図）が宣言した、`<<promote>>` の複合状態でない状態の ID である。
 11. promote の引数の宣言の状態 ID と `constrain` の注記（`constrainNote`）の状態 ID は、同じ図の `<<promote>>` の複合状態の ID である。
 12. `<<promote>>` の複合状態は、promote の引数の宣言をちょうど1つもつ。
+13. 同じ状態の2つの状態変数の宣言の状態変数の名前は互いに異なり、同じ図の2つの `channel` の宣言のチャネルの名前は互いに異なる。
+14. 辺のイベントパターンと元のイベントパターンがフィールドをもつとき、その辺を書いた図は、そのチャネルを `channel` で宣言する。辺のイベントパターンがフィールドをもたないイベントであるとき、その辺を書いた図は、そのイベントの名前を `channel` で宣言しない。
+15. `<<promote>>` の複合状態を囲む状態は、その複合状態の辞書の名前と同じ名前の状態変数を宣言する。同じ状態が囲む `<<promote>>` の複合状態の辞書の名前は、互いに異なる。
 
 局所の図とは `<<promote>>` の複合状態の本体の図であり、本体を `!include` で書いたか展開して直接書いたかによらない。
 条件1により、✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
+条件1が `<<promote>>` の複合状態を囲む状態を含むのは、Promotion がその状態から出る辺を作るからである。
 条件5は、Promotion が `<<promote>>` の複合状態を囲む状態を親の状態とするためである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion-の記法)）。
 ほかのイベントパターンの辺と並べて終了を選ばせたいときは、`tau` の辺で終了だけの状態に移る（例：`idle --> idle_term : en: tau` と `idle_term --> [*]`）。
 条件6により、本体をもつ状態の宣言は、`<<promote>>` の複合状態を囲む状態（親の状態）だけになる。
@@ -143,6 +148,10 @@ name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
 
 条件9は、局所の図が大局の図と1つの名前空間に状態を置くからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion-の記法)）。
 条件10〜12は、内部表現の辺と状態と promote が同じモデルの中で互いを指し、promote が ID の引数名・ID の型・インスタンスの型を1つずつもつからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#不変条件)）。
+条件10が `<<promote>>` の複合状態を除くのは、Promotion がその状態を取り除くからである。
+条件13は、状態変数とチャネルがどちらも名前ごとに1つの型をもつからである。
+条件14の前半は、フィールドの型が `channel` の宣言だけから決まるからであり、後半は、1つの名前がイベントとチャネルの両方を指さないようにするためである。
+条件15の前半は、Promotion が作る辺がその状態変数を読み書きするからであり、後半は、同じ局所の辺を同じ状態から2度作らないためである。
 PlantUML は宣言のない状態を辺から作るが、CSDF は宣言のない状態を書き誤りとして拒む。
 
 `csdflint` は、構文エラーの箇所と、意味解析の条件を満たさない箇所を報告する。
