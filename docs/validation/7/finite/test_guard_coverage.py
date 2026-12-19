@@ -22,9 +22,8 @@ C1, C2 = {"channel": "coin", "value": 1}, {"channel": "coin", "value": 2}
 
 def coverage(result):
     """The (edge, leaf) pairs the result shows to decide their guard alone, by the objective's MC/DC."""
-    m = SimpleNamespace(guard_tree=lambda e: result[e][0])
     r = SimpleNamespace(evaluations={(e, ls) for e, (_, lss) in result.items() for ls in lss})
-    return testgen.mcdc(m, r)
+    return testgen.mcdc(lambda e: result[e][0], r)
 
 
 def taken_only(t, trace):

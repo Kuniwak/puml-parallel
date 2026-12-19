@@ -62,30 +62,44 @@ def animation(t, defs, session):
 
 # 有界モデル検査ドライバー
 
-def bmc(t, defs, check_unbound=False):
-    """(exit status, lines written). Breadth first from the initial states; the monitor of DEFS says
-    whether a state is bad. A counterexample is written as a trace (GUARD_JUDGE_JSON_ja.md's Trace), an unbound
-    post-state as {"edges": the edge names from an initial state to it, "unbound": its unbound state variables}."""
+def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
+    """(exit status, lines written). Breadth first from the initial states, the monitor of DEFS (monitor_init, monitor)
+    reading each trace with its auxiliary state; a state with the auxiliary state the monitor reached it with is
+    visited once. A counterexample is written as a trace (GUARD_JUDGE_JSON_ja.md's Trace), an unbound post-state as
+    {"edges": the edge names from an initial state to it, "unbound": its unbound state variables}. visited, for the
+    counterexample, is what the search records as visited."""
     m = t.model
-    bad = defs("monitor")
+    monitor_init, monitor = defs("monitor_init"), defs("monitor")
     defs.has("monitor_reads")  # the reductions may use these; this search is a full one
     types = set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}
     for name in sorted(set().union(*map(type_names, types))):
         defs("is_symmetric_" + name)
-    level = [(s, (), ()) for s in m.init()]
-    seen = {s for s, _, _ in level}
+
+    def counterexample(events):
+        return 1, [json.dumps({"version": 1, "events": [event_json(t, defs, b) for b in events]})]
+
+    level, seen = [], set()
+    for s in m.init():
+        holds, g = monitor_init(s)
+        if not holds:
+            return counterexample(())
+        if visited(s, g) not in seen:
+            seen.add(visited(s, g))
+            level.append((s, g, (), ()))
     while level:
         nxt = []
-        for s, events, names in level:
-            if bad(s):
-                return 1, [json.dumps({"version": 1, "events": [event_json(t, defs, b) for b in events]})]
+        for s, g, events, names in level:
             for e, b, s2 in step(m, s):
                 path = names + (m.label(e)[0],)
                 if check_unbound and unbound(t, s2):
                     return 2, [json.dumps({"edges": list(path), "unbound": unbound(t, s2)})]
-                if s2 not in seen:
-                    seen.add(s2)
-                    nxt.append((s2, events if internal(b) else events + (b,), path))
+                holds, g2 = monitor(g, b, s2)
+                events2 = events if internal(b) else events + (b,)
+                if not holds:
+                    return counterexample(events2)
+                if visited(s2, g2) not in seen:
+                    seen.add(visited(s2, g2))
+                    nxt.append((s2, g2, events2, path))
         level = nxt
     return 0, []
 

@@ -111,7 +111,7 @@ def candidates(m, r):
     return [Fire(b) for b in visible] + ([Fire(TICK)] if TICK in fires else []) + [OBSERVE]
 
 
-def mcdc(m, r):
+def mcdc(guard_tree, r):
     """The guard MC/DC of the replay: the number of (edge, leaf) pairs some two evaluations of the edge show to decide
     its guard alone: they differ in that leaf only, and the guard's values differ (unique cause)."""
     covered = set()
@@ -119,7 +119,7 @@ def mcdc(m, r):
     for e, ls in r.evaluations:
         by_edge.setdefault(e, set()).add(ls)
     for e, vs in by_edge.items():
-        tree = m.guard_tree(e)
+        tree = guard_tree(e)
         for v in vs:
             for w in vs:
                 diff = [i for i in range(len(v)) if v[i] != w[i]]
@@ -128,26 +128,27 @@ def mcdc(m, r):
     return len(covered)
 
 
-def edge_coverage(m, r):
+def edge_coverage(guard_tree, r):
     """The number of edges whose transitions the replay followed."""
     return len(r.taken)
 
 
 def generate(m, objective, budget):
-    """The greedy driver: at each position, the candidate step of the largest increase of the objective, ties broken
-    by the order of candidates, an increase of zero or less included; it stops at the budget or after ✓."""
+    """The greedy driver, the objective taking the guard trees of m (its guard_tree) and a replay: at each position,
+    the candidate step of the largest increase of the objective, ties broken by the order of candidates, an increase
+    of zero or less included; it stops at the budget or after ✓."""
     steps, r = [], start(m)
-    value = objective(m, r)
+    value = objective(m.guard_tree, r)
     while len(steps) < budget:
         best = None
         for c in candidates(m, r):
             r2 = apply(m, r, c)
-            gain = objective(m, r2) - value
+            gain = objective(m.guard_tree, r2) - value
             if best is None or gain > best[0]:
                 best = (gain, c, r2)
         if best is None:
             break
         _, c, r = best
         steps.append(c)
-        value = objective(m, r)
+        value = objective(m.guard_tree, r)
     return steps

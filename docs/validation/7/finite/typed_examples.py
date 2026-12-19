@@ -41,17 +41,17 @@ UNBOUND_REFUND_COIN_BOX = _typed(replace(coin_box, trans=lambda e, s, b: [("Idle
 # An implementation of the coin box that takes any coin, whatever it holds.
 LAX_COIN_BOX = _typed(replace(coin_box, guard=lambda e, s, b: e == "e_coin" or coin_box.guard(e, s, b)))
 
-# Every definition a driver may ask for, for the coin box.
+# Every definition a driver may ask for, for the coin box. The monitor: the box never vends.
 DEFS = {
     "to_json_Coin": lambda v: v, "from_json_Coin": lambda j: j,
     "to_json_Count": lambda v: v, "from_json_Count": lambda j: j,
-    "monitor": lambda s: s[0] == "Done",              # a bad state: the box has vended
+    "monitor_init": lambda s: (s[0] != "Done", None), "monitor": lambda g, b, s: (s[0] != "Done", None),
     "monitor_reads": [],
     "is_symmetric_Coin": lambda v, w: v == w, "is_symmetric_Count": lambda v, w: v == w,
     "objective": testgen.mcdc,
 }
 
-# The DEFS whose monitor finds no state bad.
-NEVER_DEFS = {**DEFS, "monitor": lambda s: False}
+# The DEFS whose monitor finds every trace to hold.
+NEVER_DEFS = {**DEFS, "monitor_init": lambda s: (True, None), "monitor": lambda g, b, s: (True, None)}
 
 ALPHABET = [("coin", 1), ("coin", 2), ("vend",), "tick"]

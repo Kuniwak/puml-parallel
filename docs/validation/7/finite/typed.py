@@ -2,7 +2,7 @@
 events and states (GUARD_JUDGE_JSON_ja.md's VisibleEvent, DRIVER_ja.md's state object).
 
 A driver reaches DEFS through a Defs only, by the names of DEFS_ja.md's name table (to_json_<T>, from_json_<T>,
-monitor, monitor_reads, is_symmetric_<T>, objective), so that a test sees which names it needs.
+monitor_init, monitor, monitor_reads, is_symmetric_<T>, objective), so that a test sees which names it needs.
 
 A type is a type name or a builtin type with type arguments, ("tuple", a, b) or ("dict", k, v). A value is serialized
 and deserialized by the definitions of its declared type: those DEFS names for a type name, and for a builtin type
