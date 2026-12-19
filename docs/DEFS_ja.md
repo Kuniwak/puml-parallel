@@ -70,7 +70,7 @@ JSON の値の型に対応する言語の型（真偽値・整数・浮動小数
 1. 任意の値 `v` について、`v` を serialize して deserialize した値は `v` と等しい。
 2. JSON として等しい2つの JSON を deserialize した値は等しい。
 
-ここで値の等しさは [`MODEL_ja.md`](MODEL_ja.md#同値判定) の同値判定であり、JSON の等しさはオブジェクトのキーの順序を問わない構造的な等しさである。
+ここで値の等しさは [`MODEL_ja.md`](MODEL_ja.md#同値判定) の同値判定であり、JSON の等しさは [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) の正規形の文字列の等しさである。
 
 
 ## 値列挙子

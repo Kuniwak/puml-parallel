@@ -53,7 +53,8 @@ type RemoveVars = {"type": "REMOVEVARS"; "var_name": string; "post": IST; "pre":
 | `removevars`    | `RemoveVars`   |       | v      | 組み込み関数 `removevars` の適用。                               |
 
 parse が返す IST は、最上位の連言だけを解析する。
-すなわち、parse が返すのは `opaque` か、`opaque` を被演算子とする `conjunction` である。
+すなわち、空でない文字列について parse が返すのは `opaque` か、`opaque` を被演算子とする `conjunction` である。
+空の文字列の IST は [`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前) が定める。
 被演算子の中の連言は解析せず `opaque` のままにする。
 `opaque` の中では、parse のリクエストが与える名前を指す識別子だけを切り出し、`Ident` の部品にする（[`GLUE_ja.md`](GLUE_ja.md#parse)。例：事前と事後の状態変数の名前に `n` が与えられたとき、`n' = n + 1` は `n'`・` = `・`n`・` + 1` の4つの部品になる）。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
