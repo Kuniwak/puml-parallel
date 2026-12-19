@@ -12,7 +12,7 @@ datatype ('n, 'v) event_pattern =
     PTau "('n, 'v) event_pattern option"  (* tau：Some に元のイベントパターン（original）をもつ *)
   | PTick                                 (* ✓ *)
   | PSig 'n                               (* フィールドをもたない c *)
-  | PLit 'n 'v                            (* c.リテラル：'v はリテラルの値 *)
+  | PVal 'n 'v                            (* c.リテラル：'v はリテラルが表す値 *)
   | PSend 'n                              (* c!式：送信フィールドの値は送信式評価子が与える *)
   | PRecv 'n                              (* c?識別子：受信フィールド *)
 
@@ -41,7 +41,7 @@ fun pattern_events_finite :: "'v \<Rightarrow> ('n \<Rightarrow> 'v list) \<Righ
 | "pattern_events_finite send inp (PTau (Some e)) = map (\<lambda>b. Tau (Some b)) (pattern_events_finite send inp e)"
 | "pattern_events_finite send inp PTick = [Tick]"
 | "pattern_events_finite send inp (PSig c) = [Sig c]"
-| "pattern_events_finite send inp (PLit c x) = [Val c x]"
+| "pattern_events_finite send inp (PVal c x) = [Val c x]"
 | "pattern_events_finite send inp (PSend c) = [Val c send]"
 | "pattern_events_finite send inp (PRecv c) = map (Val c) (inp c)"
 
@@ -52,7 +52,7 @@ fun pattern_events_infinite :: "'v \<Rightarrow> ('n, 'v) event_pattern \<Righta
 | "pattern_events_infinite send (PTau (Some e)) b \<longleftrightarrow> (\<exists>b'. b = Tau (Some b') \<and> pattern_events_infinite send e b')"
 | "pattern_events_infinite send PTick b \<longleftrightarrow> b = Tick"
 | "pattern_events_infinite send (PSig c) b \<longleftrightarrow> b = Sig c"
-| "pattern_events_infinite send (PLit c x) b \<longleftrightarrow> b = Val c x"
+| "pattern_events_infinite send (PVal c x) b \<longleftrightarrow> b = Val c x"
 | "pattern_events_infinite send (PSend c) b \<longleftrightarrow> b = Val c send"
 | "pattern_events_infinite send (PRecv c) b \<longleftrightarrow> (\<exists>x. b = Val c x)"
 
