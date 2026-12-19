@@ -285,6 +285,38 @@ class UnknownNameTest(unittest.TestCase):
         pinger = replace(meter_py(), m_edges=[replace(e, e_pattern=C("EvName", "ping")) for e in meter_py().m_edges])
         self.assertEqual(ir.parallels(["ping"], tally_py(), [meter_py(), pinger]).tag, "Ok")
 
+class TickTest(unittest.TestCase):
+    """✓ has no name (pattern_name): no string names it, so a sync set or a hiding set that holds ✓ is an error, and
+    tick names the event tick; the end edges synchronise whatever the sync set, and hiding leaves them as they are
+    (INTERNAL_REPRESENTATION_ja.md#合成)."""
+
+    def ending(self, m):
+        return replace(m, m_ends=[ir_examples.end(m.m_states[0][0])])
+
+    def test_tick_is_no_name_to_sync_or_to_hide(self):
+        self.assertEqual(ir.parallels(["✓"], self.ending(tally_py()), [self.ending(meter_py())]),
+                         ir.err("a synced name is neither an event nor a channel"))
+        self.assertEqual(ir.hide(["✓"], self.ending(tally_py())), ir.err("a hidden name is neither an event nor a channel"))
+
+    def test_the_end_edges_synchronise_whatever_the_sync_set(self):
+        a, b = self.ending(tally_py()), self.ending(meter_py())
+        for S in ([], ["coin"]):
+            with self.subTest(sync=S):
+                self.assertEqual(ok(ir.parallels(S, a, [b])).m_ends,
+                                 [ir.EndEdge(C("GeneralisedParallelSync", a.m_ends[0].t_name, b.m_ends[0].t_name), "T__M")])
+
+    def test_hiding_leaves_the_end_edges(self):
+        m = self.ending(tally_py())
+        self.assertEqual(ok(ir.hide(["coin", "reset"], m)).m_ends, m.m_ends)
+
+    def test_counterexample_tick_names_the_event_tick_and_not_the_end_edges(self):
+        m = self.ending(tally_py())
+        m = replace(m, m_edges=[replace(e, e_pattern=C("EvName", "tick")) if e.e_pattern == C("EvName", "reset") else e
+                                for e in m.m_edges])
+        hidden = ok(ir.hide(["tick"], m))
+        self.assertIn(C("Tau", C("Some", C("EvName", "tick"))), [e.e_pattern for e in hidden.m_edges])
+        self.assertEqual(hidden.m_ends, m.m_ends)
+
 class ConstrainTest(unittest.TestCase):
     """A constrain belongs to the dictionary: written on one block, it holds on the dictionary's edges of every block."""
 
