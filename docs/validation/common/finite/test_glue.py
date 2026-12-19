@@ -231,5 +231,56 @@ class BuiltinNameTest(unittest.TestCase):
         self.assertEqual(names & {"at", "product", "relabel"}, set())
 
 
+def table_rows(doc, caption):
+    """The cells of the body rows of the table that follows the line caption in the document doc of the docs."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", doc), encoding="utf-8") as f:
+        lines = f.read().split("\n")
+    rows = []
+    for line in lines[lines.index(caption) + 1:]:
+        if line.startswith("|"):
+            rows.append([c.strip() for c in line.strip("|").split("|")])
+        elif rows:
+            break
+    return rows[2:]
+
+
+def type_agrees(ty, postcondition, mode):
+    """Whether the type of a row of the table of mode says the value its postcondition returns: in infinite mode a
+    post is a truth value, of the type bool, and no type says post; in finite mode a post is a list of partial maps, of
+    the type post. A pair type is the builtin tuple."""
+    result = ty.strip("`").split("=>")[-1].strip()
+    if mode == "infinite":
+        returned = "真を" in postcondition or re.fullmatch(r"`(\w+)` を返す。", postcondition)
+        return "*" not in ty and "post" not in ty and result == "bool" and bool(returned)
+    return "*" not in ty and result == "post" and "リストを返す" in postcondition
+
+
+class ModeTypeTest(unittest.TestCase):
+    """The builtin functions that build the post of a combined edge (BUILTIN_ja.md) return in infinite mode the truth
+    value an infinite-mode post is, and in finite mode the list of partial maps a finite-mode post is; each row of the
+    two tables writes the type of the value its postcondition returns."""
+
+    TABLES = {"infinite": table_rows("BUILTIN_ja.md", "無限モードの組み込み関数："),
+              "finite": table_rows("BUILTIN_ja.md", "有限モードの組み込み関数：")}
+
+    def test_each_row_writes_the_type_of_the_value_its_postcondition_returns(self):
+        for mode, rows in self.TABLES.items():
+            for name, ty, _, postcondition in rows:
+                with self.subTest(mode=mode, name=name):
+                    self.assertTrue(type_agrees(ty, postcondition, mode))
+
+    def test_the_predicate_rendering_of_an_infinite_mode_post_is_a_bool(self):
+        post = C("Conjoin", [ir.keep_var("n"), C("RenameVars", ir.keep_var("m"), [("m", "m")])])
+        self.assertIs(glue.evaluate(post, {"n": 1, "m": 2, "_post": {"n": 1, "m": 2}}, predicate=True), True)
+
+    def test_counterexample_a_row_typed_post_whose_postcondition_returns_true_or_false(self):
+        self.assertFalse(type_agrees("`post list => post`", "`ps` のすべての要素が真であるとき真を、それ以外のとき偽を返す。",
+                                     "infinite"))
+
+    def test_counterexample_a_pair_type_written_otherwise_than_with_tuple(self):
+        self.assertFalse(type_agrees("`post => (var_name * var_name) list => post`", "`p` の部分写像のリストを返す。",
+                                     "finite"))
+
+
 if __name__ == "__main__":
     unittest.main()
