@@ -8,6 +8,7 @@ from unittest import mock
 import load  # noqa: F401  (the import path)
 import glue
 import ir
+import ir_examples
 from ir import C
 from glue import parse, render_isabelle, render_python
 
@@ -84,7 +85,8 @@ class ParseTest(unittest.TestCase):
 
 class ScopeTest(unittest.TestCase):
     """parse makes Idents of exactly the occurrences of the names it is given, each of the kind of its position; an
-    occurrence in a string literal refers to no name."""
+    occurrence in a string literal refers to no name; and a finite-mode post, which returns the post-states, refers to
+    no post-state variable (INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)."""
 
     def test_parse_leaves_an_identifier_out_of_the_scope_as_text(self):
         self.assertEqual(parse("n' = m + 1", pre=["n"], post=["n"]), C("Opaque", [post("n"), C("Text", " = m + 1")]))
@@ -105,6 +107,24 @@ class ScopeTest(unittest.TestCase):
                 self.assertEqual(render_isabelle(parse(s, pre=["n"], post=["n"])), s)
                 self.assertFalse(any(p.tag == "Sub" and p[1][1] == "n" for o in opaques(parse(s, pre=["n"], post=["n"]))
                                      for p in o[1]))
+
+    def post_kinds(self, m):
+        """The kinds of the identifiers in the posts of the model m and of its local models."""
+        found = []
+        ir.map_ident(lambda i: found.append(i.tag) or i, C("Conj", [m.m_start.s_post] + [e.e_post for e in m.m_edges] +
+                                                            [s.ls_post for _, p in m.m_promotes if p.p_model
+                                                             for s in p.p_model.l_starts]))
+        return set(found)
+
+    def test_a_finite_mode_post_refers_to_no_post_state_variable(self):
+        for f in (ir_examples.coin_box_py, ir_examples.receipts_py, ir_examples.listener_py, ir_examples.auditor_py):
+            with self.subTest(example=f.__name__):
+                self.assertNotIn("PostVar", self.post_kinds(f()))
+
+    def test_counterexample_an_infinite_mode_post_refers_to_the_post_state_variables(self):
+        for f in (ir_examples.coin_box_py, ir_examples.receipts_py):
+            with self.subTest(example=f.__name__):
+                self.assertIn("PostVar", self.post_kinds(f(pred=True)))
 
     def test_counterexample_a_parse_skipping_only_double_quoted_strings_takes_a_name_in_an_isabelle_string(self):
         with mock.patch.object(glue, "_STRING", r'"[^"]*"'):

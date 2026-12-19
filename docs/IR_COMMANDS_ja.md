@@ -84,7 +84,7 @@ csdfir は、図の各宣言を、内部表現の対応する値にする。
 `langs` は、図の `CSDF-LANG` が宣言した言語名を宣言の順に並べたものである。
 状態の `vars` は、その状態の状態変数を図に宣言した順に並べたものである。
 辺の名前は、図に書いた辺の名前（`WRITTEN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
-ガード・事後条件・イベントパターンのフィールドの値は、表現ごとに図に書いた文字列のままである。
+ガード・事後条件と、イベントパターンのフィールドの `.`・`?`・`!` の後ろの文字列（`literal`・`free_ident`・`expr`）は、表現ごとに図に書いた文字列のままである。
 型（`type`）の値は、`builtinType` の `tuple` を `TUPLE` に、`dict` を `DICT` に、`typeName` を `NAME` にした `Ty` であり、`TUPLE` と `DICT` の2つの被演算子は `typeOperand` の値である。
 括弧で囲んだ `typeOperand` の値はその中の `type` の値であり、括弧で囲まない `typeOperand` の値はその文字列を `name` とする `NAME` である。
 図が省略したガードと事後条件は、空の文字列にする。
@@ -241,7 +241,8 @@ end
 ### 出力
 
 演算のコマンドは、内部表現の表現ごとに、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の文字列を、その表現の言語グルーの parse で IST にする。
-演算のコマンドは、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
+演算のコマンドは、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める受信変数・事前の状態変数・事後の状態変数（無限モード）の名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
+有限モードの事後条件はどの事後の状態変数も指さないので、有限モードの言語グルーの parse が返す IST は `post_state_vars` によらない。
 演算のコマンドは、関数の値の IST を、その表現の言語グルーの render で文字列にする。
 演算のコマンドは、次のときエラーを返す。
 
@@ -297,7 +298,7 @@ csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` �
 4. `start_edges` は、`dst`・辺の名前の文字列の組の順に並び、`end_edges` は、`src`・辺の名前の文字列の組の順に並ぶ。
 5. `syncs` は、`channel` の順に並ぶ。
 
-辺の名前の文字列は、モデルの命名子が返す辺の名前と同じく、`EdgeName` を RFC 8785 で正規化した JSON の文字列である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
+辺の名前の文字列は、[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前) が定める、モデルの命名子が返す文字列である。
 文字列は[文字列の順](GLOSSARY_ja.md#文字列の順)で比べ、組は要素の順に辞書式に比べる。
 すべてのモデルの辺の名前は互いに異なるので（[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)の条件5）、辺の順は1つに決まる。
 状態の `vars`、promote の `constrains`、および sync の `dicts` は並べ替えない。
@@ -345,10 +346,10 @@ csdfirtranstable は、[RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) の CS
 イベントパターンを書いた文字列は、`csdfir -format csdf` がラベルに書くイベントパターンの文字列である。
 `✓` の列は、`end_edges` が空でないときだけある。
 2行目以降は、`states` の状態ごとに `states` の順に1行である。
-状態 `s` の行のイベントパターン `p` の列のセルは、遷移元が `s` でイベントパターンが `p` の辺ごとに、`[ガード] → 遷移先` の行を `edges` の順に改行で区切って並べたものである。
+状態 `s` の行のイベントパターン `p` の列のセルは、遷移元の状態 ID が `s` でイベントパターンが `p` の辺ごとに、`[ガード] → 遷移先の状態 ID` の行を `edges` の順に改行で区切って並べたものである。
 ガードは `-lang-index` 番目の表現の文字列であり、空のときは `[ガード] ` を書かない。
 同じ行は1回だけ書く。
-`✓` の列のセルは、`s` が遷移元の終端の辺があるとき `✓` であり、ないとき空である。
+`✓` の列のセルは、遷移元の状態 ID が `s` の終端の辺があるとき `✓` であり、ないとき空である。
 空のセルは、状態がその列のイベントパターンの辺をもたないことを表す。
 
 ## csdfiremit
