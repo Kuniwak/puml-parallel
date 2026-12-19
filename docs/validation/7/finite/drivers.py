@@ -6,6 +6,7 @@ import random
 
 import load  # noqa: F401  (the import path)
 import testgen
+from builtin_json import canonical, utf16
 from failures import initials, stable
 from model import TICK, pattern_events_finite, internal, out_edges
 from step import step, terminates
@@ -13,8 +14,9 @@ from traces import tau_closure
 from typed import event_json, event_of, state_json, state_of, unbound
 
 
-def utf16(text):
-    return text.encode("utf-16-be")
+def canonical_text(j):
+    """The RFC 8785 canonical text of the JSON j as UTF-16 code units: the strings the drivers order by."""
+    return utf16(canonical(j))
 
 
 def after(m, trace):
@@ -184,7 +186,7 @@ def tracesamp(t, defs, depth):
     level = {(): tau_closure(m, m.init())}
     for n in range(depth + 1):
         nxt = {}
-        for trace in sorted(level, key=lambda tr: utf16(json.dumps([event_json(t, defs, b) for b in tr]))):
+        for trace in sorted(level, key=lambda tr: canonical_text([event_json(t, defs, b) for b in tr])):
             out.append([event_json(t, defs, b) for b in trace])
             if n < depth and any(terminates(m, s) for s in level[trace]):
                 out.append([event_json(t, defs, b) for b in trace + (TICK,)])
@@ -245,7 +247,7 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False):
 def testgen_driver(t, defs, budget):
     f = defs("objective")
     return [json.dumps({"observe": True} if st == testgen.OBSERVE else event_json(t, defs, st.event))
-            for st in testgen.generate(t.model, f, budget)]
+            for st in testgen.generate(t.model, f, budget, key=lambda b: canonical_text(event_json(t, defs, b)))]
 
 
 # テストドライバー
