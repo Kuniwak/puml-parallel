@@ -291,6 +291,14 @@ class Writer:
     def __init__(self, langs):
         self.langs = langs
 
+    def label(self, e, k):
+        """The label the line of the edge e writes in the representation k."""
+        return label(e, k)
+
+    def start_label(self, s, k):
+        """The label the line of the start edge s writes in the representation k: its post."""
+        return s["post"][k]
+
     def each(self, f):
         """The line f(k, prefix) of each representation k, prefix being the prefix of its labels: its name."""
         return [f(k, lang + ": ") for k, lang in enumerate(self.langs)]
@@ -312,17 +320,17 @@ class Writer:
         if "start_edge" in b:
             s = b["start_edge"]
             if any(s["post"]):
-                out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + s["post"][k]))
+                out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + self.start_label(s, k)))
             else:
                 out.append(pad + "[*] --> " + s["dst"])
         for s in written_once(b.get("start_edges", []), self.form):
-            out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + label(s, k)))
+            out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + self.label(s, k)))
         for e in written_once(b["edges"], self.form):
             out.extend(pad + x for x in hint_lines(e))
-            out.extend(self.each(lambda k, t: pad + e["src"] + " --> " + e["dst"] + " : " + t + label(e, k)))
+            out.extend(self.each(lambda k, t: pad + e["src"] + " --> " + e["dst"] + " : " + t + self.label(e, k)))
         for e in written_once(b["end_edges"], self.form):
             out.extend([pad + e["src"] + " --> [*]"] if e["type"] == "END_EDGE" else
-                       self.each(lambda k, t: pad + e["src"] + " --> [*] : " + t + label(e, k)))
+                       self.each(lambda k, t: pad + e["src"] + " --> [*] : " + t + self.label(e, k)))
         if b["syncs"]:
             out.append(pad + "note as " + note_name("syncs", scope))
             out.extend(x for s in b["syncs"]
