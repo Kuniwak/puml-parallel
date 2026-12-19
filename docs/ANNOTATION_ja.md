@@ -54,7 +54,6 @@ idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 モデルがこの意味（[`MODEL_ja.md`](MODEL_ja.md#状態空間の削減のための情報) の `model_hints`）を満たすことは、そのドライバーの事前条件である。
 ツールは図に書いた辺のガードや事後条件から `reads` と `writes` を求めず、宣言が正しいかも確かめない。
 合成の演算が生成した辺の `reads` と `writes` は、演算が元の辺の宣言から導く（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
-宣言のない辺があるとき、ドライバーはそれを要する削減を行わない。
 
 
 ## CSDF-IGNORE-BEGIN と CSDF-IGNORE-END
