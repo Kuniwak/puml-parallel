@@ -109,21 +109,24 @@ def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
 
 # ガード網羅判定ドライバー
 
+OBSERVED = {"observe": True}  # GUARD_JUDGE_JSON_ja.md's Observation
+
+
 def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
-    """For a Trace, each edge's guard tree with the leaves' values the edge sequences matching it evaluate: at each
+    """For a StepSequence, each edge's guard tree with the leaves' values the edge sequences matching it evaluate: at each
     state a sequence passes, the guards of the edges out of it for the internal events and for the trace's next
-    event. A sequence may go on with internal events after the trace's last event; after_last=False, which the spec
+    event, and at the state of an observation those for every event. A sequence may go on with internal events after the trace's last event; after_last=False, which the spec
     rules out, ends it there. "all" keeps the values every sequence evaluates, "some" those some sequence does."""
     m = t.model
-    events = [event_of(t, defs, j) for j in trace["events"]]
+    events = [testgen.OBSERVE if j == OBSERVED else event_of(t, defs, j) for j in trace["events"]]
     runs = []
 
-    def evaluations(s, i):
-        out = set()
+    def evaluations(s, i, observed=False):
+        out, ahead = set(), next((b for b in events[i:] if b != testgen.OBSERVE), None)
         for e in out_edges(m, s):
             u = m.pattern(e)
             for b in [TICK] if u == TICK else pattern_events_finite(m, u, lambda: m.send(e, s)):
-                if internal(b) or (i < len(events) and b == events[i]):
+                if observed or internal(b) or b == ahead:
                     out.add((e, tuple(m.leaves(e, s, b))))
         return out
 
@@ -131,6 +134,8 @@ def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
         acc = acc | evaluations(s, i)
         if i == len(events):
             runs.append(acc)
+        elif events[i] == testgen.OBSERVE:
+            go(s, i + 1, taus, acc | evaluations(s, i, observed=True))
         for e, b, s2 in step(m, s):
             if internal(b) and taus < tau_bound and (after_last or i < len(events)):
                 go(s2, i, taus + 1, acc)
@@ -151,7 +156,7 @@ TRACE_KEYS = {"version", "events"}
 
 
 def guard_coverage_lines(t, defs, lines, match="all"):
-    """(exit status, lines written) of the executable reading a Trace per line: a Judgement per line, the status 0
+    """(exit status, lines written) of the executable reading a StepSequence per line: a Judgement per line, the status 0
     when every judgement has edges, 1 when one is unmatched and none unreadable, 2 when one is unreadable."""
     out, status = [], 0
     for line in lines:

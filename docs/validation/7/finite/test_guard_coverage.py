@@ -5,7 +5,10 @@ function does (DEFS_ja.md#目的関数).
 Counterexamples: a driver that keeps only the values of the edges a sequence takes judges no leaf covered, whatever
 the traces; and a driver that returns the leaves' values without those of the guard leaves MC/DC undecided.
 
-The executable reads a Trace per line and writes a Judgement per line (GUARD_JUDGE_JSON_ja.md): per edge, its name,
+An observation evaluates the guards of the events that did not occur; without it, the fires of a generated test judge
+lower than the replay of the test.
+
+The executable reads a StepSequence per line and writes a Judgement per line (GUARD_JUDGE_JSON_ja.md): per edge, its name,
 the lists of the leaves' values, each with the value of the guard; it ends with 0, with 1 when a trace has no
 matching sequence, with 2 when a trace is unreadable. A judgement that kept the values each leaf took, not the lists, would leave MC/DC
 undecided: two sets of lists with the same values per leaf decide different leaves."""
@@ -23,6 +26,7 @@ from typed import Defs, Typed, event_json, event_of
 from typed_examples import COIN_BOX, DEFS
 from traces import traces
 
+OBSERVED = {"observe": True}
 C1, C2 = {"channel": "coin", "value": 1}, {"channel": "coin", "value": 2}
 
 
@@ -159,6 +163,31 @@ class GuardCoverageLinesTest(unittest.TestCase):
             for e, (tree, vs) in drivers.guard_coverage(COIN_BOX, Defs(DEFS), tr).items():
                 union.setdefault(e, (tree, set()))[1].update(vs)
         return {e: (tree, sorted(vs)) for e, (tree, vs) in union.items()}
+
+    def steps_json(self, budget):
+        """The steps the test generation driver writes for the guard MC/DC, and the value of their replay."""
+        m = COIN_BOX.model
+        steps = testgen.generate(m, testgen.mcdc, budget)
+        js = [OBSERVED if st == testgen.OBSERVE else event_json(COIN_BOX, Defs(DEFS), st.event) for st in steps]
+        return js, testgen.mcdc(m.guard_tree, testgen.replay(m, steps))
+
+    def test_the_generated_steps_judged_with_their_observations_reach_the_value_of_their_replay(self):
+        js, value = self.steps_json(4)
+        self.assertIn(OBSERVED, js)
+        status, out = self.run_lines(trace(*js), match="some")
+        self.assertEqual((status, mcdc_of_lines(out)), (0, value))
+
+    def test_counterexample_the_fires_alone_judge_lower_than_the_replay(self):
+        js, value = self.steps_json(4)
+        _, out = self.run_lines(trace(*(j for j in js if j != OBSERVED)), match="some")
+        self.assertLess(mcdc_of_lines(out), value)
+
+    def test_an_observation_evaluates_the_guard_of_an_event_that_did_not_occur(self):
+        # vend needs 2 coins: only the observation at Idle(0) evaluates its guard false.
+        vend = COIN_BOX.model.name("e_vend")
+        edges = lambda *js: {ej["edge"]: ej["evaluations"] for ej in json.loads(self.run_lines(trace(*js))[1][0])["edges"]}
+        self.assertNotIn(vend, edges())
+        self.assertEqual(edges(OBSERVED)[vend], [{"leaves": [False], "guard": False}])
 
     def test_a_trace_no_sequence_matches_is_unmatched_and_ends_with_1(self):
         status, out = self.run_lines(trace(C2), trace(C2, C2))
