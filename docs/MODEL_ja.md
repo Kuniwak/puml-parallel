@@ -33,7 +33,8 @@
 |:----------------------------:|:------------------------------------------:|:----:|
 | 状態 ID 子                   | `state_id`                                 | 状態から、その状態の状態 ID を返す関数。 |
 | 辺列挙子                     | `edges`                                    | 遷移元の状態 ID・辺・遷移先の状態 ID の組をすべて並べたリスト。終端の辺の遷移先は `None` である。 |
-| 命名子                       | `name`                                     | 辺から、辺の名前を返す関数。 |
+| 開始の辺                     | `start_edge`                               | 開始の辺。辺列挙子はこの辺の組をもたない。 |
+| 命名子                       | `name`                                     | 開始の辺または辺列挙子の辺から、辺の名前を返す関数。 |
 | パターン子                   | `pattern`                                  | 辺から、辺のイベントパターンを返す関数。 |
 | ガード構造子                 | `guard_tree`                               | 辺から、ガードの論理結合子の構文木を返す関数。 |
 | 辺のヒント                   | `reads`・`writes`                          | 辺から、辺が読む事前の状態変数と書く事後の状態変数の名前のリストを返す関数。宣言のない辺には `None` を返す（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)）。 |
@@ -127,17 +128,20 @@ fun evaluate :: "gtree \<Rightarrow> bool list \<Rightarrow> bool" where
 | "evaluate (Not t) ls = (\<not> evaluate t ls)"
 
 (* モードによらない構成要素：図の構造。's は図の状態の型（glue が与える）、
-   'e は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。 *)
+   'e は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
+   開始の辺 start_edge は辺列挙子の辺でない。この理論は、命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。 *)
 locale model_struct =
   fixes state_id   :: "'s \<Rightarrow> state_id"                                    (* 状態 ID 子 *)
     and edges      :: "(state_id \<times> 'e \<times> state_id option) list"           (* 辺列挙子 *)
+    and start_edge :: "'e"                                                  (* 開始の辺 *)
     and name       :: "'e \<Rightarrow> edge_name"                                   (* 命名子 *)
     and pattern    :: "'e \<Rightarrow> ('n, 'v) event_pattern"                        (* パターン子 *)
     and guard_tree :: "'e \<Rightarrow> gtree"                                       (* ガード構造子 *)
     and reads      :: "'e \<Rightarrow> var_name list option"                        (* 辺のヒント *)
     and writes     :: "'e \<Rightarrow> var_name list option"                        (* 辺のヒント *)
   assumes edges_distinct: "distinct (map (\<lambda>(_, e, _). e) edges)"
-    and names_distinct:   "distinct (map (\<lambda>(_, e, _). name e) edges)"
+    and start_not_edge:   "(p, start_edge, q) \<notin> set edges"
+    and names_distinct:   "distinct (name start_edge # map (\<lambda>(_, e, _). name e) edges)"
     and end_is_tick:      "(p, e, q) \<in> set edges \<Longrightarrow> (q = None) = (pattern e = PTick)"
 
 (* 有限モードの構成要素。 *)
@@ -148,10 +152,10 @@ locale model_finite = model_struct +
     and guard_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"         (* ガード評価子 *)
     and leaves_finite     :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool list"    (* ガード解析子 *)
     and trans_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> 's list"      (* 遷移子 *)
-  assumes leaves_numbered:  "leaf_ids (guard_tree e) = [0..<length (leaves_finite e s b)]"
-    and leaves_sound:     "guard_finite e s b = evaluate (guard_tree e) (leaves_finite e s b)"
+  assumes leaves_numbered:  "(p, e, q) \<in> set edges \<Longrightarrow> leaf_ids (guard_tree e) = [0..<length (leaves_finite e s b)]"
+    and leaves_sound:     "(p, e, q) \<in> set edges \<Longrightarrow> guard_finite e s b = evaluate (guard_tree e) (leaves_finite e s b)"
     and trans_finite_lands:
-      "(p, e, Some q) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = q"
+      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 
 (* 無限モードの構成要素。無限モードの入力子はその型のすべての値を受け付ける述語なので、ここには現れない。 *)
 locale model_infinite = model_struct +
@@ -160,21 +164,21 @@ locale model_infinite = model_struct +
     and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"       (* ガード評価子 *)
     and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
   assumes trans_infinite_lands:
-      "(p, e, Some q) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = q"
+      "(p, e, Some t) \<in> set edges \<Longrightarrow> state_id s = p \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = t"
 
 (* 両モードを与えるモデル：有限モードは無限モードの標本である。 *)
 locale model =
-  model_finite state_id edges name pattern guard_tree reads writes
+  model_finite state_id edges start_edge name pattern guard_tree reads writes
     init_finite send_finite input_finite guard_finite leaves_finite trans_finite +
-  model_infinite state_id edges name pattern guard_tree reads writes
+  model_infinite state_id edges start_edge name pattern guard_tree reads writes
     init_infinite send_infinite guard_infinite trans_infinite
-  for state_id edges name pattern guard_tree reads writes
+  for state_id edges start_edge name pattern guard_tree reads writes
     init_finite send_finite input_finite guard_finite leaves_finite trans_finite
     init_infinite send_infinite guard_infinite trans_infinite +
   assumes init_sound:  "s \<in> set init_finite \<Longrightarrow> init_infinite s"
     and send_sound:    "(p, e, q) \<in> set edges \<Longrightarrow> has_send (pattern e) \<Longrightarrow> send_finite e s = send_infinite e s"
-    and guard_sound:   "guard_finite e s b = guard_infinite e s b"
-    and trans_sound:   "s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
+    and guard_sound:   "(p, e, q) \<in> set edges \<Longrightarrow> guard_finite e s b = guard_infinite e s b"
+    and trans_sound:   "(p, e, q) \<in> set edges \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
 
 (* 辺のヒントの意味：有限モードのモデルが辺のヒントについて満たす条件。宣言のない辺には何も課さない。
    var は、状態と状態変数の名前から、その状態変数の値を返し、状態変数でない名前には None を返す。
@@ -186,9 +190,9 @@ locale model_hints = model_finite +
   fixes var :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option"
   assumes var_determines: "state_id s1 = state_id s2 \<Longrightarrow> var s1 = var s2 \<Longrightarrow> s1 = s2"
     and writes_sound:
-      "writes e = Some ws \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> x \<notin> set ws \<Longrightarrow> var s' x = var s x"
+      "(p, e, q) \<in> set edges \<Longrightarrow> writes e = Some ws \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> x \<notin> set ws \<Longrightarrow> var s' x = var s x"
     and reads_sound:
-      "reads e = Some rs \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> (\<forall>x \<in> set rs. var s1 x = var s2 x) \<Longrightarrow>
+      "(p, e, q) \<in> set edges \<Longrightarrow> reads e = Some rs \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> (\<forall>x \<in> set rs. var s1 x = var s2 x) \<Longrightarrow>
        guard_finite e s1 b = guard_finite e s2 b \<and> send_finite e s1 = send_finite e s2 \<and>
        (\<lambda>s' x. if (case writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then var s' x else None)
          ` set (trans_finite e s1 b) =
@@ -220,8 +224,8 @@ locale model_symmetry = model_finite +
     and input_perm: "admissible is_sym \<pi> \<Longrightarrow> v \<in> set (input_finite c) \<longleftrightarrow> \<pi> v \<in> set (input_finite c)"
     and send_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow> has_send (pattern e) \<Longrightarrow>
        send_finite e (perm \<pi> s) = \<pi> (send_finite e s)"
-    and guard_perm: "admissible is_sym \<pi> \<Longrightarrow> guard_finite e (perm \<pi> s) (perm_event \<pi> b) = guard_finite e s b"
-    and trans_perm: "admissible is_sym \<pi> \<Longrightarrow>
+    and guard_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow> guard_finite e (perm \<pi> s) (perm_event \<pi> b) = guard_finite e s b"
+    and trans_perm: "admissible is_sym \<pi> \<Longrightarrow> (p, e, q) \<in> set edges \<Longrightarrow>
        s' \<in> set (trans_finite e s b) \<longleftrightarrow> perm \<pi> s' \<in> set (trans_finite e (perm \<pi> s) (perm_event \<pi> b))"
 
 (* 有限モードで試すイベントは、イベントパターンが表すイベントである。 *)
@@ -245,7 +249,7 @@ Promotion が局所の図の `tau` から生成する `tau` は、辞書の名�
 したがって、束縛は辺と事前状態だけで決まり、ドライバーは遷移子を呼ぶ前に束縛を済ませる。
 イベントパターンは状態によらず辺だけで決まる。
 
-状態 ID 子・辺列挙子・命名子・パターン子・ガード構造子・辺のヒントは、モードによらず同じ値を返すので、両モードで同じものを使う。
+状態 ID 子・辺列挙子・開始の辺・命名子・パターン子・ガード構造子・辺のヒントは、モードによらず同じ値を返すので、両モードで同じものを使う。
 
 ドライバーは、ガード評価子が真を返す辺とイベントについてだけ遷移子を呼ぶ。
 ✓ の後に状態はないので、ドライバーは ✓ について遷移子を呼ばない。

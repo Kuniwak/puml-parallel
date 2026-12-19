@@ -563,6 +563,8 @@ def interpret(m, inputs):
     value = lambda x: evaluate(x, {})
 
     def name(i):
+        if i == "start":
+            return repr(m.m_start.s_name)
         return repr(m.m_ends[i[1]].t_name) if isinstance(i, tuple) else repr(m.m_edges[i].e_name)
 
     def pattern(i):
@@ -581,7 +583,7 @@ def interpret(m, inputs):
     return Model(init=lambda: [mk(m.m_start.s_dst, d) for d in evaluate(m.m_start.s_post, {})],
                  state_id=lambda s: s[0],
                  edges=edges, name=name, pattern=pattern, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],
-                 guard_tree=lambda i: Leaf(0), trans=trans, send=send)
+                 guard_tree=lambda i: Leaf(0), trans=trans, send=send, start_edge="start")
 
 
 def lts(m):

@@ -20,6 +20,7 @@ from compose import compose
 _CB_EDGES = [("Idle", "e_coin", "Idle"), ("Idle", "e_vend", "Done"),
              ("Idle", "e_refund", "Idle"), ("Done", "e_end", None)]
 _CB_LABELS = {
+    "e_start": ("[*] --> Idle : n' = 0", None),
     "e_coin": ("Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x", ("coin", "?")),
     "e_vend": ("Idle --> Done : vend ; n >= 2 ; n' = n - 2", ("vend",)),
     "e_refund": ("Idle --> Idle : tau ; n == 3 ; n' = 0", TAU),
@@ -80,9 +81,11 @@ coin_box = Model(
     leaves=_cb_leaves,
     guard_tree=lambda e: _CB_TREES[e],
     trans=_cb_trans,
+    start_edge="e_start",
 )
 
-_CU_LABELS = {"k_coin": ("C0 --> C1 : coin!3", ("coin", "!", 3)),
+_CU_LABELS = {"k_start": ("[*] --> C0", None),
+              "k_coin": ("C0 --> C1 : coin!3", ("coin", "!", 3)),
               "k_vend": ("C1 --> C2 : vend", ("vend",)),
               "k_end": ("C2 --> [*]", TICK)}
 
@@ -96,6 +99,7 @@ customer = Model(
     leaves=lambda e, s, b: [],
     guard_tree=lambda e: And(()),
     trans=lambda e, s, b: [({"k_coin": "C1", "k_vend": "C2"}[e],)] if e != "k_end" else [],
+    start_edge="k_start",
 )
 
 # The composition has no channel both sides receive on, so it needs no input.
@@ -142,6 +146,7 @@ def _rc_trans(e, s, b):
     return [_rc_with(rs, k, None)]
 
 
+_RC_START = ("r_start", "[*] --> G")
 _RC_LABELS = {"r_arrive": ("G --> G : arrive?k", ("arrive", "?")),
               "r_accept": ("G --> G : accept?k", ("accept", "?")),
               "r_done": ("G --> G : tau(rs?k)", Hidden(("rs", "?")))}
@@ -152,10 +157,11 @@ receipts = Model(
     init=lambda: [("G", ())],
     state_id=lambda s: s[0],
     edges=[("G", e, "G") for e in _RC_LABELS],
-    name=lambda e: _RC_LABELS[e][0], pattern=lambda e: _RC_LABELS[e][1],
+    name=lambda e: _RC_START[1] if e == _RC_START[0] else _RC_LABELS[e][0], pattern=lambda e: _RC_LABELS[e][1],
     inputs={"arrive": _RC_PAIRS, "accept": _RC_PAIRS, "rs": [1, 2]},
     guard=_rc_guard,
     leaves=lambda e, s, b: [_rc_guard(e, s, b)],
     guard_tree=lambda e: Leaf(0),
     trans=_rc_trans,
+    start_edge=_RC_START[0],
 )

@@ -195,7 +195,9 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         init=lambda: [(s1, s2) for s1 in m1.init() for s2 in m2.init()],
         state_id=lambda s: (m1.state_id(s[0]), m2.state_id(s[1])),
         edges=edges,
-        name=lambda e: info[e][0], pattern=lambda e: info[e][1],
+        name=lambda e: f"{m1.name(e[1])} || {m2.name(e[2])}" if e[0] == "I" else info[e][0],
+        pattern=lambda e: info[e][1],
         inputs=inputs,
         guard=guard, leaves=leaves, guard_tree=guard_tree, trans=trans, send=send,
+        start_edge=("I", m1.start_edge, m2.start_edge),
     )

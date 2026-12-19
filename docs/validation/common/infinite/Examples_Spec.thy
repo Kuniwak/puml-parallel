@@ -6,7 +6,7 @@ datatype chan = Coin | Vend
 
 (* The coin box. *)
 datatype loc = Idle | Done
-datatype edge = ECoin | EVend | ERefund | EEnd
+datatype edge = EStart | ECoin | EVend | ERefund | EEnd
 type_synonym state = "loc \<times> nat"
 
 definition cb_init_finite :: "state list" where "cb_init_finite = [(Idle, 0)]"
@@ -20,7 +20,8 @@ definition cb_edges :: "(state_id \<times> edge \<times> state_id option) list" 
                (''idle'', ERefund, Some ''idle''), (''done'', EEnd, None)]"
 
 fun cb_name :: "edge \<Rightarrow> edge_name" where
-  "cb_name ECoin = ''idle --> idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x''"
+  "cb_name EStart = ''[*] --> idle : n' = 0''"
+| "cb_name ECoin = ''idle --> idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x''"
 | "cb_name EVend = ''idle --> done : vend ; n >= 2 ; n' = n - 2''"
 | "cb_name ERefund = ''idle --> idle : tau ; n == 3 ; n' = 0''"
 | "cb_name EEnd = ''done --> [*]''"
@@ -28,6 +29,7 @@ fun cb_name :: "edge \<Rightarrow> edge_name" where
 fun cb_pattern :: "edge \<Rightarrow> (chan, nat) event_pattern" where
   "cb_pattern ECoin = PRecv Coin" | "cb_pattern EVend = PSig Vend"
 | "cb_pattern ERefund = PTau None" | "cb_pattern EEnd = PTick"
+| "cb_pattern EStart = PTau None"  (* 開始の辺はパターン子の事前条件を満たさないので、値は任意である。 *)
 
 fun cb_input :: "chan \<Rightarrow> nat list" where "cb_input Coin = [1, 2]" | "cb_input Vend = []"
 
@@ -38,10 +40,12 @@ fun cb_leaves :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rig
 | "cb_leaves EVend (_, n) _ = [2 \<le> n]"
 | "cb_leaves ERefund (_, n) _ = [n = 3]"
 | "cb_leaves EEnd _ _ = []"
+| "cb_leaves EStart _ _ = []"
 
 fun cb_tree :: "edge \<Rightarrow> gtree" where
   "cb_tree ECoin = And [Leaf 0, Leaf 1]" | "cb_tree EVend = Leaf 0"
 | "cb_tree ERefund = Leaf 0" | "cb_tree EEnd = And []"
+| "cb_tree EStart = Leaf 7"  (* 開始の辺はガード構造子の事前条件を満たさないので、葉の番号が leaves_numbered を満たさなくてもモデルである。 *)
 
 fun cb_guard :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> bool" where
   "cb_guard ECoin (_, n) (EVal Coin x) \<longleftrightarrow> 0 < x \<and> n + x \<le> 3"
@@ -49,6 +53,7 @@ fun cb_guard :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Righ
 | "cb_guard EVend (_, n) _ \<longleftrightarrow> 2 \<le> n"
 | "cb_guard ERefund (_, n) _ \<longleftrightarrow> n = 3"
 | "cb_guard EEnd _ _ \<longleftrightarrow> True"
+| "cb_guard EStart _ _ \<longleftrightarrow> True"
 
 fun cb_trans_finite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> state list" where
   "cb_trans_finite ECoin (_, n) (EVal Coin x) = [(Idle, n + x)]"
@@ -63,7 +68,7 @@ fun cb_trans_infinite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) eve
 | "cb_trans_infinite _ _ _ _ \<longleftrightarrow> False"
 
 lemma cb_leaves_length:
-  "length (cb_leaves e s b) = (case e of ECoin \<Rightarrow> 2 | EVend \<Rightarrow> 1 | ERefund \<Rightarrow> 1 | EEnd \<Rightarrow> 0)"
+  "length (cb_leaves e s b) = (case e of ECoin \<Rightarrow> 2 | EVend \<Rightarrow> 1 | ERefund \<Rightarrow> 1 | EEnd \<Rightarrow> 0 | EStart \<Rightarrow> 0)"
   by (induct e s b rule: cb_leaves.induct) auto
 
 (* 辺のヒント：どの辺も n だけを読み、n だけを書き換える。終端の辺は何も書き換えない。 *)
@@ -80,15 +85,18 @@ lemma cb_lands_infinite:
   by (induct e s b s' rule: cb_trans_infinite.induct) (auto simp: cb_edges_def)
 
 interpretation coin_box: model
-  cb_state_id cb_edges cb_name cb_pattern cb_tree cb_reads cb_writes
+  cb_state_id cb_edges EStart cb_name cb_pattern cb_tree cb_reads cb_writes
   cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_leaves cb_trans_finite
   cb_init_infinite "\<lambda>_ _. 0" cb_guard cb_trans_infinite
 proof unfold_locales
-  fix e s b show "leaf_ids (cb_tree e) = [0..<length (cb_leaves e s b)]"
-    by (cases e) (simp_all add: cb_leaves_length upt_rec)
+  fix p e q s b assume "(p, e, q) \<in> set cb_edges"
+  then have "e = ECoin \<or> e = EVend \<or> e = ERefund \<or> e = EEnd" by (auto simp: cb_edges_def)
+  then show "leaf_ids (cb_tree e) = [0..<length (cb_leaves e s b)]"
+    by (elim disjE) (simp_all add: cb_leaves_length upt_rec)
 next
-  fix e s b show "cb_guard e s b = evaluate (cb_tree e) (cb_leaves e s b)"
-    by (induct e s b rule: cb_leaves.induct) auto
+  fix p e q s b assume "(p, e, q) \<in> set cb_edges"
+  then show "cb_guard e s b = evaluate (cb_tree e) (cb_leaves e s b)"
+    by (induct e s b rule: cb_leaves.induct) (auto simp: cb_edges_def)
 next
   fix e s b s' assume "s' \<in> set (cb_trans_finite e s b)" then show "cb_trans_infinite e s b s'"
     by (induct e s b rule: cb_trans_finite.induct) auto
@@ -96,8 +104,22 @@ qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def
          intro: cb_lands_finite cb_lands_infinite)
 
 (* A counterexample: an end edge labelled with a visible event breaks end_is_tick. *)
-lemma "\<not> model_struct cb_edges cb_name (\<lambda>e. if e = EEnd then PSig Vend :: (chan, nat) event_pattern else cb_pattern e)"
+lemma "\<not> model_struct cb_edges EStart cb_name (\<lambda>e. if e = EEnd then PSig Vend :: (chan, nat) event_pattern else cb_pattern e)"
   by (auto simp: model_struct_def cb_edges_def)
+
+(* 反例：開始の辺の名前が辺列挙子の辺の名前と等しければ names_distinct を破る。 *)
+lemma "\<not> model_struct cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_pattern"
+proof
+  assume "model_struct cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_pattern"
+  from model_struct.names_distinct[OF this] show False by (simp add: cb_edges_def)
+qed
+
+(* 反例：開始の辺が辺列挙子の辺であれば start_not_edge を破る。 *)
+lemma "\<not> model_struct ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_pattern"
+proof
+  assume "model_struct ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_pattern"
+  from model_struct.start_not_edge[OF this, of "''idle''" "Some ''idle''"] show False by simp
+qed
 
 (* A counterexample: a post-state outside the edge's destination breaks trans_finite_lands. *)
 lemma "\<not> (\<forall>p e q s b s'. (p, e, Some q) \<in> set cb_edges \<longrightarrow> cb_state_id s = p \<longrightarrow>
@@ -121,31 +143,33 @@ lemma "\<not> cb_trans_infinite ECoin (Idle, 0) (EVal Coin 1) (Idle, 2)"
 (* The customer: C0 --coin!three--> C1 --vend--> C2 --> [*], with the DEFS constant three = 3.
    It sends, so it uses the send expression evaluator. *)
 datatype cloc = C0 | C1 | C2
-datatype cedge = KCoin | KVend | KEnd
+datatype cedge = KStart | KCoin | KVend | KEnd
 
 fun cu_state_id :: "cloc \<Rightarrow> state_id" where
   "cu_state_id C0 = ''c0''" | "cu_state_id C1 = ''c1''" | "cu_state_id C2 = ''c2''"
 
 fun cu_name :: "cedge \<Rightarrow> edge_name" where
-  "cu_name KCoin = ''c0 --> c1 : coin!three''" | "cu_name KVend = ''c1 --> c2 : vend''"
+  "cu_name KStart = ''[*] --> c0''" | "cu_name KCoin = ''c0 --> c1 : coin!three''" | "cu_name KVend = ''c1 --> c2 : vend''"
 | "cu_name KEnd = ''c2 --> [*]''"
 
 fun cu_pattern :: "cedge \<Rightarrow> (chan, nat) event_pattern" where
-  "cu_pattern KCoin = PSend Coin" | "cu_pattern KVend = PSig Vend" | "cu_pattern KEnd = PTick"
+  "cu_pattern KStart = PTau None" | "cu_pattern KCoin = PSend Coin" | "cu_pattern KVend = PSig Vend" | "cu_pattern KEnd = PTick"
 
 fun cu_send :: "cedge \<Rightarrow> cloc \<Rightarrow> nat" where "cu_send KCoin _ = 3" | "cu_send _ _ = 0"
 
 fun cu_trans_finite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) event \<Rightarrow> cloc list" where
   "cu_trans_finite KCoin _ _ = [C1]" | "cu_trans_finite KVend _ _ = [C2]" | "cu_trans_finite KEnd _ _ = []"
+| "cu_trans_finite KStart _ _ = []"
 
 fun cu_trans_infinite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) event \<Rightarrow> cloc \<Rightarrow> bool" where
   "cu_trans_infinite KCoin _ _ s' \<longleftrightarrow> s' = C1"
 | "cu_trans_infinite KVend _ _ s' \<longleftrightarrow> s' = C2"
 | "cu_trans_infinite KEnd _ _ _ \<longleftrightarrow> False"
+| "cu_trans_infinite KStart _ _ _ \<longleftrightarrow> False"
 
 interpretation customer: model
   cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  cu_name cu_pattern "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
+  KStart cu_name cu_pattern "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
   "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
   "\<lambda>s. s = C0" cu_send "\<lambda>_ _ _. True" cu_trans_infinite
 proof unfold_locales
@@ -159,7 +183,7 @@ fun cu_send_other :: "cedge \<Rightarrow> cloc \<Rightarrow> nat" where "cu_send
 
 interpretation customer_other: model
   cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  cu_name cu_pattern "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
+  KStart cu_name cu_pattern "\<lambda>_. And []" "\<lambda>_. None" "\<lambda>_. None"
   "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
   "\<lambda>s. s = C0" cu_send_other "\<lambda>_ _ _. True" cu_trans_infinite
 proof unfold_locales
@@ -185,7 +209,7 @@ lemma cb_reads_same:
   by (cases s1; cases s2; rename_tac l1 n1 l2 n2; case_tac l1; case_tac l2) auto
 
 interpretation coin_box_hints: model_hints
-  cb_state_id cb_edges cb_name cb_pattern cb_tree cb_reads cb_writes
+  cb_state_id cb_edges EStart cb_name cb_pattern cb_tree cb_reads cb_writes
   cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_leaves cb_trans_finite cb_var
 proof unfold_locales
   fix s1 s2 assume "cb_state_id s1 = cb_state_id s2" "cb_var s1 = cb_var s2"
@@ -245,15 +269,15 @@ lemma "\<not> internal (EVal ''rs'' (1 :: nat))"
    Free --take?x--> Held x --rel--> Free。入力子は 0 と 1 を並べる。 *)
 datatype lchan = Take | Rel
 datatype lloc = Free | Held nat
-datatype ledge = LTake | LRel
+datatype ledge = LStart | LTake | LRel
 
 fun lk_state_id :: "lloc \<Rightarrow> state_id" where "lk_state_id Free = ''free''" | "lk_state_id (Held _) = ''held''"
 
 fun lk_name :: "ledge \<Rightarrow> edge_name" where
-  "lk_name LTake = ''free --> held : take?x ; ; h' = x''" | "lk_name LRel = ''held --> free : rel''"
+  "lk_name LStart = ''[*] --> free''" | "lk_name LTake = ''free --> held : take?x ; ; h' = x''" | "lk_name LRel = ''held --> free : rel''"
 
 fun lk_pattern :: "ledge \<Rightarrow> (lchan, nat) event_pattern" where
-  "lk_pattern LTake = PRecv Take" | "lk_pattern LRel = PSig Rel"
+  "lk_pattern LStart = PTau None" | "lk_pattern LTake = PRecv Take" | "lk_pattern LRel = PSig Rel"
 
 fun lk_input :: "lchan \<Rightarrow> nat list" where "lk_input Take = [0, 1]" | "lk_input Rel = []"
 
@@ -281,7 +305,7 @@ lemma lk_perm_free: "lk_perm \<pi> s = Free \<longleftrightarrow> s = Free" by (
 lemma lk_perm_held: "lk_perm \<pi> s = Held w \<longleftrightarrow> (\<exists>v. s = Held v \<and> w = \<pi> v)" by (cases s) auto
 
 interpretation lock: model_symmetry
-  lk_state_id "[(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]" lk_name lk_pattern "\<lambda>_. And []"
+  lk_state_id "[(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]" LStart lk_name lk_pattern "\<lambda>_. And []"
   "\<lambda>_. None" "\<lambda>_. None"
   "[Free]" "\<lambda>_ _. 0" lk_input "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" lk_trans lk_sym lk_perm
 proof unfold_locales

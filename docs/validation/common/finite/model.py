@@ -59,6 +59,13 @@ class Model:
     guard_tree: Callable[[Hashable], object]                  # the connective tree of an edge's guard
     trans: Callable[[Hashable, Hashable, object], list]       # trans_finite: e -> s -> bound -> [s']
     send: Callable[[Hashable, Hashable], object] = None       # send_finite: e -> s -> v
+    start_edge: Hashable = None                               # start_edge: the start edge, not in edges
+
+
+def names_distinct(m: Model) -> bool:
+    """Model_Spec's names_distinct: the start edge and the edges of the edge enumerator have distinct names."""
+    names = [m.name(m.start_edge)] + [m.name(e) for _, e, _ in m.edges]
+    return len(names) == len(set(names))
 
 
 def out_edges(m: Model, s) -> list:
