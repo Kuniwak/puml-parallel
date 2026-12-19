@@ -14,6 +14,7 @@ import load  # noqa: F401  (the import path)
 import csdf_text
 
 kept = csdf_text.event_text
+kept_event_of = csdf_text.event_of
 import ir
 from csdf_text import read, write, WriteError, ReadError
 from glue import model_json, parse as ex
@@ -556,6 +557,24 @@ class RefusalTest(unittest.TestCase):
         m = example("hide", "output")
         self.assertIn("tau(vend)", write(m))
         self.assertEqual(without_names(read(write(m))), without_names(m))
+
+    def hidden_send(self):
+        """The hide example whose hidden edge is written tau(coin!f(n)): its original event pattern has a ) of its own."""
+        return write(example("hide", "output")).replace("tau(vend) ;", "tau(coin!f(n)) ;")
+
+    def test_the_original_event_pattern_of_tau_ends_before_the_last_character_of_the_event_pattern(self):
+        hidden = read(self.hidden_send())["edges"][1]["pattern"]
+        self.assertEqual(hidden, {"type": "TAU", "original": {"type": "SEND", "name": "coin", "expr": ["f(n)"]}})
+
+    def test_counterexample_a_reader_that_closes_tau_at_its_first_parenthesis_misreads_the_original(self):
+        def first_paren(texts):
+            if all(t.startswith("tau(") for t in texts):
+                return {"type": "TAU", "original": kept_event_of([t[len("tau("):t.index(")")] for t in texts])}
+            return kept_event_of(texts)
+
+        with mock.patch.object(csdf_text, "event_of", first_paren):
+            hidden = read(self.hidden_send())["edges"][1]["pattern"]
+        self.assertEqual(hidden["original"]["expr"], ["f(n"])
 
     def test_the_reader_refuses_a_channel_named_tau(self):
         text = write(example("parallel", "output"))
