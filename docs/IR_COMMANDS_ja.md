@@ -241,7 +241,8 @@ end
 ### 出力
 
 演算のコマンドは、内部表現の表現ごとに、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の文字列を、その表現の言語グルーの parse で IST にする。
-演算のコマンドは、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
+演算のコマンドは、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める受信変数・事前の状態変数・事後の状態変数（無限モード）の名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
+有限モードの事後条件はどの事後の状態変数も指さないので、有限モードの言語グルーの parse が返す IST は `post_state_vars` によらない。
 演算のコマンドは、関数の値の IST を、その表現の言語グルーの render で文字列にする。
 演算のコマンドは、次のときエラーを返す。
 
