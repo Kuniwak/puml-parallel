@@ -46,6 +46,10 @@ Promotion が生成したチャネルの入力子は、大局の値（[`INTERNAL
 すなわち、局所の図のチャネルがフィールドをもつとき、入力子はキーと局所の値の組（組み込み型 `tuple`）を並べ、フィールドをもたないとき、入力子はキーを並べる。
 Promotion が局所の図の `tau` から生成した辺は辞書 `d` の名前のチャネルでキーを受信するので、入力子 `input_<d>` は辞書 `d` のキーを並べる。
 受信するチャネルの入力子が DEFS にないとき、emit したモデルのビルドが失敗する（[`GLUE_ja.md`](GLUE_ja.md#emit) のモデルの条件8）。
+
+
+## serialize と deserialize
+
 `post` を除く CSDF の組み込み型と、JSON の値の型に対応する言語の型（真偽値・整数・浮動小数点数・文字列・配列・null）の serialize・deserialize は emit が生成する。
 `post` の値は状態変数とフィールドの値にならないので、emit は `post` の serialize・deserialize を生成しない。
 言語の組み込み型のうち JSON の値の型に対応しない型（例：Python の `frozenset`）の serialize・deserialize も emit が生成し、その値の JSON は言語グルーが定める。
@@ -54,9 +58,6 @@ emit が生成する serialize・deserialize の名前は、表の規則に型�
 組み込み型の値の JSON は [`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み型の-json) で定める。
 JSON の number は整数と浮動小数点数を区別しないので、deserialize は宣言した型に従って読む。
 ユーザーは DEFS に同じ名前の定義を書いて上書きできる。
-
-
-## serialize と deserialize
 
 ユーザーが上書きした serialize と deserialize が次の条件を満たすことは、ドライバーの事前条件である（[`DRIVER_ja.md`](DRIVER_ja.md#ドライバーの事前条件)）。
 
