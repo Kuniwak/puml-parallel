@@ -297,7 +297,7 @@ csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` �
 4. `start_edges` は、`dst`・辺の名前の文字列の組の順に並び、`end_edges` は、`src`・辺の名前の文字列の組の順に並ぶ。
 5. `syncs` は、`channel` の順に並ぶ。
 
-辺の名前の文字列は、モデルのラベル子が返す辺の名前と同じく、`EdgeName` を RFC 8785 で正規化した JSON の文字列である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
+辺の名前の文字列は、[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前) が定める、モデルのラベル子が返す文字列である。
 文字列は[文字列の順](GLOSSARY_ja.md#文字列の順)で比べ、組は要素の順に辞書式に比べる。
 すべてのモデルの辺の名前は互いに異なるので（[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)の条件5）、辺の順は1つに決まる。
 状態の `vars`、promote の `constrains`、および sync の `dicts` は並べ替えない。

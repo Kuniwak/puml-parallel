@@ -1,11 +1,11 @@
-"""The equality and the canonical form of IRs (INTERNAL_REPRESENTATION_ja.md#等しさと正規形). Two IRs are equal when
-their JSON are equal as structures, all the representations included, whatever the order of the members and the
-spacing. The canonical form, which emit embeds in the model and the difftest driver returns, is the RFC 8785 canonical
-JSON text of the IR: two IRs are equal exactly when their canonical forms are equal as strings, so a tool that compares
-them never takes two IRs for one.
+"""The equality and the canonical form of IRs (INTERNAL_REPRESENTATION_ja.md#等しさと正規形). The canonical form, which
+emit embeds in the model and the difftest driver returns, is the RFC 8785 canonical JSON text of the IR, all the
+representations included; two IRs are equal exactly when their canonical forms are equal as strings, whatever the order
+of the members and the spacing, so a tool that compares them never takes two IRs for one.
 
 Counterexamples: the JSON as written tells one IR from itself; the representation emitted alone takes two IRs for one;
-and a short digest of the canonical form takes two of the IRs here for one."""
+a short digest of the canonical form takes two of the IRs here for one; and an equality of the JSON as structures need
+not agree with the canonical form (RFC 8785 writes -0 as 0, and Python's == takes 1 for true)."""
 import copy
 import hashlib
 import itertools
@@ -56,6 +56,25 @@ class EqualityTest(unittest.TestCase):
 
     def test_an_ir_is_equal_to_itself_written_in_another_order_and_spacing(self):
         self.assertTrue(equal(json.loads(json.dumps(reordered(self.M), indent=4)), self.M))
+
+    def test_jsons_of_different_canonical_forms_are_not_equal(self):
+        self.assertNotEqual(canonical({"v": 1}), canonical({"v": True}))
+        self.assertFalse(equal({"v": 1}, {"v": True}))
+
+    def test_counterexample_an_equality_of_the_json_as_structures_takes_two_canonical_forms_for_one(self):
+        self.assertTrue({"v": 1} == {"v": True})
+
+    def test_an_ir_has_no_json_number(self):
+        def numbers(j):
+            if isinstance(j, dict):
+                return [x for v in j.values() for x in numbers(v)]
+            if isinstance(j, list):
+                return [x for v in j for x in numbers(v)]
+            return [j] if isinstance(j, (int, float)) and not isinstance(j, bool) else []
+
+        for d in ("hide", "parallel", "promotion-single", "promotion-nested"):
+            with self.subTest(example=d):
+                self.assertEqual(numbers(example(d, "output")), [])
 
     def test_irs_that_differ_in_a_representation_are_not_equal(self):
         m = twofold(self.M)
