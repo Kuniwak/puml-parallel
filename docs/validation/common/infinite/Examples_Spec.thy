@@ -115,7 +115,7 @@ lemma "\<not> cb_trans_infinite ECoin (Idle, 0) (Val Coin 1) (Idle, 2)"
 
 
 (* The customer: C0 --coin!three--> C1 --vend--> C2 --> [*], with the DEFS constant three = 3.
-   It sends, so it uses the send-value part. *)
+   It sends, so it uses the send expression evaluator. *)
 datatype cloc = C0 | C1 | C2
 datatype cedge = KCoin | KVend | KEnd
 
@@ -147,8 +147,8 @@ proof unfold_locales
     by (cases e) auto
 qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
 
-(* send_sound は c!式 をもつ辺だけに課す：c!式 をもたない vend の辺で両モードの送信値子が異なっても、モデルである。
-   送信値子の値は c!式 の束縛にだけ使うので、ほかの辺の値は意味をもたない。 *)
+(* send_sound は c!式 をもつ辺だけに課す：c!式 をもたない vend の辺で両モードの送信式評価子が異なっても、モデルである。
+   送信式評価子の値は c!式 の束縛にだけ使うので、ほかの辺の値は意味をもたない。 *)
 fun cu_send_other :: "cedge \<Rightarrow> cloc \<Rightarrow> nat" where "cu_send_other KCoin _ = 3" | "cu_send_other _ _ = 7"
 
 interpretation customer_other: model
@@ -161,7 +161,7 @@ proof unfold_locales
     by (cases e) auto
 qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
 
-(* 反例：c!式 をもつ coin の辺で送信値子が異なれば send_sound を破る。 *)
+(* 反例：c!式 をもつ coin の辺で送信式評価子が異なれば send_sound を破る。 *)
 lemma "\<not> (\<forall>p e q s. (p, e, q) \<in> set [(''c0'', KCoin, Some ''c1'')] \<longrightarrow> has_send (snd (cu_label e)) \<longrightarrow>
          cu_send e s = (\<lambda>_ _. 4::nat) e s)"
   by auto

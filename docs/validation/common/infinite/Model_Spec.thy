@@ -13,7 +13,7 @@ datatype ('n, 'v) event_pattern =
   | PTick                                 (* ✓ *)
   | PSig 'n                               (* フィールドをもたない c *)
   | PLit 'n 'v                            (* c.リテラル：'v はリテラルの値 *)
-  | PSend 'n                              (* c!式：送信フィールドの値は送信値子が与える *)
+  | PSend 'n                              (* c!式：送信フィールドの値は送信式評価子が与える *)
   | PRecv 'n                              (* c?識別子：受信フィールド *)
 
 (* イベント（FDR の Event）：イベントパターンのフィールドに値を与えたもの。 *)
@@ -28,7 +28,7 @@ fun internal :: "('n, 'v) event \<Rightarrow> bool" where
   "internal (Tau _) = True"
 | "internal _ = False"
 
-(* イベントパターンが c!式 をもつか：送信値子の値を束縛に使うのは、このイベントパターンの辺だけである。 *)
+(* イベントパターンが c!式 をもつか：送信式評価子の値を束縛に使うのは、このイベントパターンの辺だけである。 *)
 fun has_send :: "('n, 'v) event_pattern \<Rightarrow> bool" where
   "has_send (PSend c) = True"
 | "has_send (PTau (Some e)) = has_send e"
@@ -89,7 +89,7 @@ locale model_struct =
 (* 有限モードの構成要素。 *)
 locale model_finite = model_struct +
   fixes init_finite       :: "'s list"                                          (* 初期化子 *)
-    and send_finite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v"                                 (* 送信値子 *)
+    and send_finite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v"                                 (* 送信式評価子 *)
     and input_finite      :: "'n \<Rightarrow> 'v list"                                  (* 入力子 *)
     and guard_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"         (* ガード評価子 *)
     and leaves_finite     :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool list"    (* ガード解析子 *)
@@ -102,7 +102,7 @@ locale model_finite = model_struct +
 (* 無限モードの構成要素。無限モードの入力子はその型のすべての値を受け付ける述語なので、ここには現れない。 *)
 locale model_infinite = model_struct +
   fixes init_infinite       :: "'s \<Rightarrow> bool"                                     (* 初期化子 *)
-    and send_infinite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v"                               (* 送信値子 *)
+    and send_infinite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v"                               (* 送信式評価子 *)
     and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"       (* ガード評価子 *)
     and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
   assumes trans_infinite_lands:

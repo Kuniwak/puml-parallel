@@ -37,7 +37,7 @@
 | ガード構造子                 | `guard_tree`                               | 辺から、ガードの論理結合子の構文木を返す関数。 |
 | 辺のヒント                   | `reads`・`writes`                          | 辺から、辺が読む事前の状態変数と書く事後の状態変数の名前のリストを返す関数。宣言のない辺には `None` を返す（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)）。 |
 | 初期化子                     | `init_finite`・`init_infinite`             | 有限モードでは初期状態のリスト、無限モードでは状態が初期状態であるか否かを返す述語。 |
-| 送信値子                     | `send_finite`・`send_infinite`             | 辺と事前状態から、辺のイベントパターンがもつ送信フィールド `!式` の式の値（送る値）を返す関数。イベントパターンが送信フィールドをもたない辺について返す値は束縛に使わない。 |
+| 送信式評価子                     | `send_finite`・`send_infinite`             | 辺と事前状態から、辺のイベントパターンがもつ送信フィールド `!式` の式の値（送る値）を返す関数。イベントパターンが送信フィールドをもたない辺について返す値は束縛に使わない。 |
 | 入力子                       | `input_finite`                             | チャネルから、受信の値として試す値のリストを返す関数。 |
 | ガード評価子                 | `guard_finite`・`guard_infinite`           | 辺・事前状態・イベントから、ガードの真偽値を返す関数。 |
 | ガード解析子                 | `leaves_finite`                            | 辺・事前状態・イベントから、ガード構造子の構文木の葉の真偽値を葉の番号の順に並べたリストを返す関数。 |
@@ -65,7 +65,7 @@ datatype ('n, 'v) event_pattern =
   | PTick                                 (* ✓ *)
   | PSig 'n                               (* フィールドをもたない c *)
   | PLit 'n 'v                            (* c.リテラル：'v はリテラルの値 *)
-  | PSend 'n                              (* c!式：送信フィールドの値は送信値子が与える *)
+  | PSend 'n                              (* c!式：送信フィールドの値は送信式評価子が与える *)
   | PRecv 'n                              (* c?識別子：受信フィールド *)
 
 (* イベント（FDR の Event）：イベントパターンのフィールドに値を与えたもの。 *)
@@ -80,7 +80,7 @@ fun internal :: "('n, 'v) event \<Rightarrow> bool" where
   "internal (Tau _) = True"
 | "internal _ = False"
 
-(* イベントパターンが c!式 をもつか：送信値子の値を束縛に使うのは、このイベントパターンの辺だけである。 *)
+(* イベントパターンが c!式 をもつか：送信式評価子の値を束縛に使うのは、このイベントパターンの辺だけである。 *)
 fun has_send :: "('n, 'v) event_pattern \<Rightarrow> bool" where
   "has_send (PSend c) = True"
 | "has_send (PTau (Some e)) = has_send e"
@@ -141,7 +141,7 @@ locale model_struct =
 (* 有限モードの構成要素。 *)
 locale model_finite = model_struct +
   fixes init_finite       :: "'s list"                                          (* 初期化子 *)
-    and send_finite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v"                                 (* 送信値子 *)
+    and send_finite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v"                                 (* 送信式評価子 *)
     and input_finite      :: "'n \<Rightarrow> 'v list"                                  (* 入力子 *)
     and guard_finite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"         (* ガード評価子 *)
     and leaves_finite     :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool list"    (* ガード解析子 *)
@@ -154,7 +154,7 @@ locale model_finite = model_struct +
 (* 無限モードの構成要素。無限モードの入力子はその型のすべての値を受け付ける述語なので、ここには現れない。 *)
 locale model_infinite = model_struct +
   fixes init_infinite       :: "'s \<Rightarrow> bool"                                     (* 初期化子 *)
-    and send_infinite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v"                               (* 送信値子 *)
+    and send_infinite       :: "'e \<Rightarrow> 's \<Rightarrow> 'v"                               (* 送信式評価子 *)
     and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> bool"       (* ガード評価子 *)
     and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> ('n, 'v) event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
   assumes trans_infinite_lands:
@@ -233,13 +233,13 @@ end
 
 モデルは部品を与えるだけであり、部品の組み立てはドライバーが行う。
 束縛は、有限モードでは理論の `pattern_events_finite`、無限モードでは `pattern_events_infinite` が定める。
-ドライバーは、辺 `e` のイベントパターンを事前状態 `s` で束縛するとき、送信値子を `e` と `s` に適用した値（`send_finite e s` または `send_infinite e s`）を `send` として、`pattern_events_finite` または `pattern_events_infinite` に与える。
-束縛はイベントパターンの形と送信値子と入力子で決まるので、ユーザーは書かず、ドライバーの固定のライブラリが組み込みで与える。
+ドライバーは、辺 `e` のイベントパターンを事前状態 `s` で束縛するとき、送信式評価子を `e` と `s` に適用した値（`send_finite e s` または `send_infinite e s`）を `send` として、`pattern_events_finite` または `pattern_events_infinite` に与える。
+束縛はイベントパターンの形と送信式評価子と入力子で決まるので、ユーザーは書かず、ドライバーの固定のライブラリが組み込みで与える。
 隠蔽した辺の `tau` は元のイベントパターンをもつので、ドライバーは元のイベントパターンの形で束縛し、ガードと事後条件は受信した値を読める。
 Promotion が局所の図の `tau` から生成する `tau` は、辞書の名前のチャネルでキーを受信するイベントパターンを元のイベントパターンとしてもつ（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
 したがって、ドライバーはその `tau` のキーを束縛し、ガードと事後条件はどのインスタンスの `tau` であるかを読める。
 
-送信値子は辺と事前状態だけを受け、入力子は事前状態を受けない。
+送信式評価子は辺と事前状態だけを受け、入力子は事前状態を受けない。
 したがって、束縛は辺と事前状態だけで決まり、ドライバーは遷移子を呼ぶ前に束縛を済ませる。
 イベントパターンは状態によらず辺だけで決まる。
 
@@ -305,7 +305,7 @@ DEFS の対称判定子と置換子がこの `is_sym` と `perm` に当たるこ
 受信値を状態変数 `x` の値に制限したいときは `c!x` と書く。
 
 送信フィールド `!` の式（例：`c!x`、`c!(x + 1)`）が指しうる名前は、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の `SEND` の `expr` の行が定める。
-`!` の式の値は、辺と事前状態を受ける送信値子が返す。
+`!` の式の値は、辺と事前状態を受ける送信式評価子が返す。
 したがって、辺と事前状態が同じ2つの遷移は、事後状態によらず同じ値を送る。
 事後状態の値を送りたいときは、次のどちらかで書く。
 値を外部選択にしたいときは `c?v` と書き、事後条件に `x' = v` を書く（`{ s −c.v→ s' | v ∈ inputs(s, c) ∧ G ∧ R ∧ s'.x = v }`）。

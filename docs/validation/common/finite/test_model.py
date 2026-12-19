@@ -1,5 +1,5 @@
 """The built-in binding of model.py (Model_Spec's pattern_events_finite): a receive is bound to each value of the
-input enumerator of its channel, and a send to the value the send-value function gives."""
+input enumerator of its channel, and a send to the value the send expression evaluator gives."""
 import unittest
 
 import load  # noqa: F401  (the import path)
@@ -21,7 +21,7 @@ class BindTest(unittest.TestCase):
         self.assertEqual(pattern_events_finite(with_inputs({"rs": [1, 2]}), Hidden(("rs", "?")), None),
                          [Hidden(("rs", 1)), Hidden(("rs", 2))])
 
-    def test_a_send_is_bound_to_the_value_of_the_send_value_function_alone(self):
+    def test_a_send_is_bound_to_the_value_of_the_send_expression_evaluator_alone(self):
         self.assertEqual(pattern_events_finite(with_inputs({"c": [7]}), ("c", "!"), lambda: 3), [("c", 3)])
 
     def test_counterexample_a_send_bound_from_the_input_takes_values_the_model_does_not_send(self):
