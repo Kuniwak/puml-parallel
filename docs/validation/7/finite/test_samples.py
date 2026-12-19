@@ -14,7 +14,7 @@ from failures import failures, initials, stable
 from model import TICK, pattern_events_finite, internal, out_edges
 from traces import traces
 from typed import Defs, event_json, event_of
-from typed_examples import COIN_BOX, DEFS, ALPHABET
+from typed_examples import COIN_BOX, DEFS, ALPHABET, LAX_COIN_BOX
 
 DEPTH = 3
 
@@ -135,6 +135,45 @@ class PipelineTest(unittest.TestCase):
     def test_an_unknown_field_ends_with_2(self):
         bad = json.dumps({"version": 1, "type": "TRACE", "events": [], "guard": True})
         self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(DEFS), [bad])[0], 2)
+
+
+class SampledAlphabetTest(unittest.TestCase):
+    """The alphabet made of the events of the samples of the specification, one event deeper than the samples of the
+    implementation, finds what the alphabet of every event finds (the example of DRIVER_ja.md's 拒否集合ドライバー).
+
+    Counterexamples: after coin.2 the box vends and STUCK does not. The samples of STUCK have no vend, and neither have
+    those of the box up to the depth of the samples of STUCK, so either alphabet misses the refusal of vend."""
+    # An implementation of the coin box that never vends.
+    STUCK = replace(COIN_BOX, model=replace(COIN_BOX.model, guard=lambda e, s, b: (
+        e != "e_vend" and COIN_BOX.model.guard(e, s, b))))
+
+    def alphabet(self, t, depth):
+        events = {event_of(t, Defs(DEFS), j) for s in drivers.tracesamp(t, Defs(DEFS), depth) for j in s}
+        return sorted(events, key=repr)
+
+    def status(self, impl, depth, alphabet):
+        """The status of the trace validation executable of the box on the refusals of impl."""
+        samples = drivers.tracesamp(impl, Defs(DEFS), depth)
+        written = drivers.refusals(impl, Defs(DEFS), samples, alphabet)
+        return drivers.trace_validation_lines(COIN_BOX, Defs(DEFS), [
+            json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r}) for t, r in written])[0]
+
+    def test_the_deeper_samples_of_the_specification_find_what_every_event_finds(self):
+        for name, impl, want in (("box", COIN_BOX, 0), ("stuck", self.STUCK, 1), ("lax", LAX_COIN_BOX, None)):
+            for depth in range(1, DEPTH + 1):
+                with self.subTest(impl=name, depth=depth):
+                    got = self.status(impl, depth, self.alphabet(COIN_BOX, depth + 1))
+                    self.assertEqual(got, self.status(impl, depth, ALPHABET))
+                    if want is not None:
+                        self.assertEqual(got, want)
+
+    def test_counterexample_the_samples_of_the_implementation_miss_the_event_it_never_takes(self):
+        for depth in range(1, DEPTH + 1):
+            with self.subTest(depth=depth):
+                self.assertEqual(self.status(self.STUCK, depth, self.alphabet(self.STUCK, depth + 1)), 0)
+
+    def test_counterexample_samples_of_the_specification_no_deeper_miss_the_event_after_the_longest_trace(self):
+        self.assertEqual(self.status(self.STUCK, 1, self.alphabet(COIN_BOX, 1)), 0)
 
 
 if __name__ == "__main__":

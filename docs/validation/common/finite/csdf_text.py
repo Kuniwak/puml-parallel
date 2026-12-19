@@ -182,8 +182,8 @@ def start_edges(b):
     return [b["start_edge"]] if "start_edge" in b else b["start_edges"]
 
 
-def refusal(m):
-    """Why the diagram syntax cannot express m, or None."""
+def refusal(m, semicolons=True):
+    """Why the diagram syntax cannot express m, or None; a semicolon in a label is let pass unless semicolons."""
     for b in bodies(m):
         if any(unreadable_names(t) for t in types(b)):
             return "a type name that reads back as another type: the diagram writes a type by SYNTAX_ja.md's type"
@@ -192,7 +192,7 @@ def refusal(m):
     labels = [s for b in bodies(m) for r in label_reprs(b) for s in r]
     if any("\n" in s or "\r" in s for s in labels + [s for b in bodies(m) for r in other_reprs(b) for s in r]):
         return "a text with a line break: the diagram writes each text on one line"
-    if any(";" in s for s in labels):
+    if semicolons and any(";" in s for s in labels):
         return "a text of a label with a semicolon: the diagram separates the event, the guard and the post of a label by ;"
     return None
 
@@ -291,6 +291,14 @@ class Writer:
     def __init__(self, langs):
         self.langs = langs
 
+    def label(self, e, k, prefix):
+        """The text after " : " of the line of the edge e in the representation k: the prefix and its label."""
+        return prefix + label(e, k)
+
+    def start_label(self, s, k, prefix):
+        """The text after " : " of the line of the start edge s in the representation k: the prefix and its post."""
+        return prefix + s["post"][k]
+
     def each(self, f):
         """The line f(k, prefix) of each representation k, prefix being the prefix of its labels: its name."""
         return [f(k, lang + ": ") for k, lang in enumerate(self.langs)]
@@ -312,17 +320,17 @@ class Writer:
         if "start_edge" in b:
             s = b["start_edge"]
             if any(s["post"]):
-                out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + s["post"][k]))
+                out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + self.start_label(s, k, t)))
             else:
                 out.append(pad + "[*] --> " + s["dst"])
         for s in written_once(b.get("start_edges", []), self.form):
-            out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + t + label(s, k)))
+            out.extend(self.each(lambda k, t: pad + "[*] --> " + s["dst"] + " : " + self.label(s, k, t)))
         for e in written_once(b["edges"], self.form):
             out.extend(pad + x for x in hint_lines(e))
-            out.extend(self.each(lambda k, t: pad + e["src"] + " --> " + e["dst"] + " : " + t + label(e, k)))
+            out.extend(self.each(lambda k, t: pad + e["src"] + " --> " + e["dst"] + " : " + self.label(e, k, t)))
         for e in written_once(b["end_edges"], self.form):
             out.extend([pad + e["src"] + " --> [*]"] if e["type"] == "END_EDGE" else
-                       self.each(lambda k, t: pad + e["src"] + " --> [*] : " + t + label(e, k)))
+                       self.each(lambda k, t: pad + e["src"] + " --> [*] : " + self.label(e, k, t)))
         if b["syncs"]:
             out.append(pad + "note as " + note_name("syncs", scope))
             out.extend(x for s in b["syncs"]

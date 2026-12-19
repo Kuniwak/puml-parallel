@@ -6,15 +6,18 @@ import random
 
 import load  # noqa: F401  (the import path)
 import testgen
+from builtin_json import canonical, utf16
 from failures import initials, stable
+from guard import evaluate
 from model import TICK, pattern_events_finite, internal, out_edges
 from step import step, terminates
 from traces import tau_closure
 from typed import event_json, event_of, serializer, state_json, state_of, type_names, unbound
 
 
-def utf16(text):
-    return text.encode("utf-16-be")
+def canonical_text(j):
+    """The RFC 8785 canonical text of the JSON j as UTF-16 code units: the strings the drivers order by."""
+    return utf16(canonical(j))
 
 
 def after(m, trace):
@@ -144,6 +147,32 @@ def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
     return {e: (m.guard_tree(e), sorted(ls for e2, ls in got if e2 == e)) for e in sorted({e for e, _ in got})}
 
 
+TRACE_KEYS = {"version", "events"}
+
+
+def guard_coverage_lines(t, defs, lines, match="all"):
+    """(exit status, lines written) of the executable reading a Trace per line: a Judgement per line, the status 0
+    when every judgement has edges, 1 when one is unmatched and none unreadable, 2 when one is unreadable."""
+    out, status = [], 0
+    for line in lines:
+        tr = json.loads(line)
+        if tr.get("version") != 1 or set(tr) != TRACE_KEYS:
+            out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
+            status = 2
+            continue
+        got = guard_coverage(t, defs, tr, match)
+        if got == {"no_match": True}:
+            out.append(json.dumps({"version": 1, "unmatched": True}))
+            status = max(status, 1)
+            continue
+        edges = [{"edge": t.model.name(e),
+                  "evaluations": [{"leaves": list(v), "guard": evaluate(tree, list(v))} for v in vs]}
+                 for e, (tree, vs) in got.items()]
+        edges.sort(key=lambda ej: utf16(ej["edge"]))
+        out.append(json.dumps({"version": 1, "edges": edges}))
+    return status, out
+
+
 # 差分テストドライバー
 
 def difftest(t, defs, req):
@@ -199,7 +228,7 @@ def tracesamp(t, defs, depth):
     level = {(): tau_closure(m, m.init())}
     for n in range(depth + 1):
         nxt = {}
-        for trace in sorted(level, key=lambda tr: utf16(json.dumps([event_json(t, defs, b) for b in tr]))):
+        for trace in sorted(level, key=lambda tr: canonical_text([event_json(t, defs, b) for b in tr])):
             out.append([event_json(t, defs, b) for b in trace])
             if n < depth and any(terminates(m, s) for s in level[trace]):
                 out.append([event_json(t, defs, b) for b in trace + (TICK,)])
@@ -227,17 +256,23 @@ def refusals(t, defs, traces, alphabet):
 
 # 実装ドライバー
 
-def impl(t, defs, lines, outputs=(), seed=0, internal_first=False):
+def event_name(b):
+    """The name of the visible event b, as csdfirevents writes it: the event's own, or its channel's."""
+    return b[0]
+
+
+def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event_name):
     """(exit status, lines written) for the input lines. Each step picks, by the pseudo-random generator of seed, one of
-    the transitions the state can make: internal ones, those of the outputs and that of the event of the next line.
-    internal_first, for the counterexample, picks the internal transitions alone while there are any."""
+    the transitions the state can make: internal ones, those of the events whose name is in outputs and that of the
+    event of the next line. internal_first, for the counterexample, picks the internal transitions alone while there
+    are any; name_of, for another, names an event otherwise."""
     m, out, lines = t.model, [], list(lines)
     rng = random.Random(seed)
     s = rng.choice(m.init())
     while True:
         offered = event_of(t, defs, json.loads(lines[0])) if lines else None
         cands = [(b, s2) for _, b, s2 in step(m, s)
-                 if internal(b) or (b[0] in outputs) or (offered is not None and b == offered)]
+                 if internal(b) or name_of(b) in outputs or (offered is not None and b == offered)]
         if internal_first and any(internal(b) for b, _ in cands):
             cands = [c for c in cands if internal(c[0])]
         if cands:
@@ -260,7 +295,7 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False):
 def testgen_driver(t, defs, budget):
     f = defs("objective")
     return [json.dumps({"observe": True} if st == testgen.OBSERVE else event_json(t, defs, st.event))
-            for st in testgen.generate(t.model, f, budget)]
+            for st in testgen.generate(t.model, f, budget, key=lambda b: canonical_text(event_json(t, defs, b)))]
 
 
 # テストドライバー

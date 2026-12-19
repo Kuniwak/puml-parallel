@@ -1,4 +1,4 @@
-"""csdfirsort, csdfirevents and csdfirtranstable (IR_COMMANDS_ja.md), with counterexamples."""
+"""csdfirsort, csdfirevents, csdfirtranstable and csdfirdecorate (IR_COMMANDS_ja.md), with counterexamples."""
 import copy
 import unittest
 from unittest import mock
@@ -6,7 +6,9 @@ from unittest import mock
 import load  # noqa: F401  (the import path)
 import ir_tools
 from csdf_text import write
-from ir_tools import events, sort, transtable
+import glue
+import nl_glue
+from ir_tools import decorate, events, sort, transtable
 from test_csdf_text import example
 
 
@@ -126,6 +128,62 @@ class TranstableTest(unittest.TestCase):
         reachable = {m["start_edge"]["dst"]} | {e["dst"] for e in m["edges"] if e["src"] != "lost"}
         self.assertNotIn("lost", reachable)
         self.assertIn("lost", [r[0] for r in transtable(m)])
+
+
+def edge_line(text, head):
+    """The line of the diagram text that starts with head."""
+    return next(x for x in text.splitlines() if x.startswith(head))
+
+
+ISABELLE = {"parse": glue.parse, "render": glue.render_isabelle}
+
+
+class DecorateTest(unittest.TestCase):
+    def test_a_label_is_the_event_then_a_line_per_conjunct_of_the_guard_and_of_the_post(self):
+        out = decorate(coin_box(), **ISABELLE)
+        self.assertEqual(edge_line(out, "idle --> idle : event: coin"),
+                         r"idle --> idle : event: coin?x\nif: 0 < x\nif: n + x <= 3\nthen: n' = n + x")
+        self.assertEqual(edge_line(out, "[*] --> idle"), r"[*] --> idle : then: n' = 0")
+
+    def test_the_rest_of_the_diagram_is_as_csdfir_writes_it(self):
+        m = coin_box()
+        written, out = write(m).splitlines(), decorate(m, **ISABELLE).splitlines()
+        self.assertEqual([x for x in written if " : isabelle: " not in x or " --> " not in x],
+                         [x for x in out if " --> " not in x or " : " not in x])
+
+    def test_an_empty_post_keeps_the_variables_of_both_states(self):
+        m = coin_box()
+        m["edges"][0]["post"] = [""]
+        self.assertEqual(edge_line(decorate(m, **ISABELLE), "idle --> idle : event: coin"),
+                         r"idle --> idle : event: coin?x\nif: 0 < x\nif: n + x <= 3\nkeeps: n")
+
+    def test_a_clause_a_composing_command_generated_is_a_line_as_render_wrote_it(self):
+        out = decorate(example("parallel", "output"), **ISABELLE)
+        self.assertIn(r"\nthen: (n_1' = n_1 + 3)\nthen: True", out)
+
+    def test_the_headings_are_in_the_language_lang_names(self):
+        out = decorate(coin_box(), lang="ja", **ISABELLE)
+        self.assertEqual(edge_line(out, "idle --> done"), r"idle --> done : イベント：vend\n条件：2 <= n\n変化：n' = n - 2")
+
+    def test_the_glue_of_the_chosen_representation_splits_the_lines(self):
+        m = coin_box()
+        m["langs"] = ["ja"]
+        m["edges"][1]["guard"] = ["[|$n は 2 以上|] かつ [|$n は 9 以下|]"]
+        out = decorate(m, parse=nl_glue.parse, render=nl_glue.render)
+        self.assertIn(r"if: $n は 2 以上\nif: $n は 9 以下", edge_line(out, "idle --> done"))
+
+    def test_a_promoted_ir_an_unknown_lang_and_an_index_out_of_the_representations_are_errors(self):
+        for m, kw in ((example("promotion-single", "input")["operand"], {}), (coin_box(), {"lang": "fr"}),
+                      (coin_box(), {"k": 1})):
+            with self.subTest(kw=kw), self.assertRaises(ValueError):
+                decorate(m, **kw, **ISABELLE)
+
+    def test_counterexample_splitting_the_text_at_every_conjunction_word_cuts_a_disjunct(self):
+        m = coin_box()
+        m["edges"][1]["guard"] = [r"(2 <= n \<and> n < 9) \<or> n = 0"]
+        line = edge_line(decorate(m, **ISABELLE), "idle --> done")
+        self.assertEqual(line.count(r"\nif: "), 1)
+        self.assertEqual(len(m["edges"][1]["guard"][0].split(r" \<and> ")), 2)
 
 
 if __name__ == "__main__":

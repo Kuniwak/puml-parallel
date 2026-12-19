@@ -97,9 +97,15 @@ def replay(m, steps):
     return r
 
 
-def candidates(m, r):
+def model_text(b):
+    """The order of the visible events where no serialize is linked: the UTF-16 code units of the JSON of the model's
+    own event."""
+    return json.dumps(b, default=repr).encode("utf-16-be")
+
+
+def candidates(m, r, key=model_text):
     """The steps the driver may take next, in the order that breaks ties: the visible events some state may take
-    (guard true and a post-state), by their JSON text, then ✓, then OBSERVE. None after ✓."""
+    (guard true and a post-state), by key, then ✓, then OBSERVE. None after ✓."""
     if r.ended:
         return []
     fires = set()
@@ -107,7 +113,7 @@ def candidates(m, r):
         for e, b in bound_out(m, s):
             if not internal(b) and m.guard(e, s, b) and (b == TICK or m.trans(e, s, b)):
                 fires.add(b)
-    visible = sorted((b for b in fires if b != TICK), key=lambda b: json.dumps(b, default=repr).encode("utf-16-be"))
+    visible = sorted((b for b in fires if b != TICK), key=key)
     return [Fire(b) for b in visible] + ([Fire(TICK)] if TICK in fires else []) + [OBSERVE]
 
 
@@ -133,15 +139,15 @@ def edge_coverage(guard_tree, r):
     return len(r.taken)
 
 
-def generate(m, objective, budget):
+def generate(m, objective, budget, key=model_text):
     """The greedy driver, the objective taking the guard trees of m (its guard_tree) and a replay: at each position,
-    the candidate step of the largest increase of the objective, ties broken by the order of candidates, an increase
-    of zero or less included; it stops at the budget or after ✓."""
+    the candidate step of the largest increase of the objective, ties broken by the order of candidates (key orders
+    the visible events), an increase of zero or less included; it stops at the budget or after ✓."""
     steps, r = [], start(m)
     value = objective(m.guard_tree, r)
     while len(steps) < budget:
         best = None
-        for c in candidates(m, r):
+        for c in candidates(m, r, key):
             r2 = apply(m, r, c)
             gain = objective(m.guard_tree, r2) - value
             if best is None or gain > best[0]:
