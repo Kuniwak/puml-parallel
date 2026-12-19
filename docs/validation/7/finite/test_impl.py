@@ -2,7 +2,11 @@
 internal ones, those of the -output events and that of the event of the next input line, by a seeded pseudo-random
 choice. The coin box holding 3 may refund, an internal transition, or vend when vend is offered: with the seed, both
 happen over the seeds, and one seed always picks the same. A driver that picks the internal transitions first never
-vends there, so its traces leave out what one side of the internal choice does."""
+vends there, so its traces leave out what one side of the internal choice does.
+
+An -output name is a name csdfirevents writes: the name of an event without a field, or of a channel, whose every
+event the driver then makes unoffered. A driver that reads a name as one whole event (c.v) never sends a coin by the
+name coin."""
 import json
 import unittest
 
@@ -29,6 +33,16 @@ class ImplTest(unittest.TestCase):
 
     def test_counterexample_a_driver_that_picks_internal_transitions_first_never_vends_at_3(self):
         self.assertNotIn(repr(VENDED), self.runs(internal_first=True))
+
+    def test_the_output_name_of_a_channel_lets_the_driver_send_its_events_unoffered(self):
+        status, out = drivers.impl(COIN_BOX, Defs(DEFS), [], outputs={"coin", "vend"}, seed=0)
+        self.assertEqual(status, 0)
+        self.assertTrue(any(json.loads(x).get("channel") == "coin" for x in out))
+
+    def test_counterexample_names_read_as_whole_events_send_no_coin(self):
+        whole = lambda b: b[0] if len(b) == 1 else b[0] + "." + json.dumps(b[1])
+        status, out = drivers.impl(COIN_BOX, Defs(DEFS), [], outputs={"coin", "vend"}, seed=0, name_of=whole)
+        self.assertEqual((status, out), (2, []))
 
 
 if __name__ == "__main__":

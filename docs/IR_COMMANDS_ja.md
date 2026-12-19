@@ -22,6 +22,7 @@ csdfirparallel -sync coin,vend a.json b.json | csdfirhide -events vend | csdfire
 csdfirparallel -sync coin,vend a.json b.json | csdfir -format csdf > ab.puml
 csdfir A.puml | csdfirsort | csdfir -format csdf
 csdfirevents -only-common a.json b.json
+csdfirparallel -sync "$(csdfirevents -only-common a.json b.json | paste -sd, -)" a.json b.json
 ```
 
 
@@ -308,7 +309,7 @@ csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` �
 ## csdfirevents
 
 csdfirevents は、内部表現の辺のイベントパターンのうちフィールドをもたないイベントの名前とチャネルの名前を、1行に1つ書く。
-書く名前は、csdfirparallel の `-sync` と csdfirhide の `-events` が受け取る名前である。
+書く名前は、csdfirparallel の `-sync`、csdfirhide の `-events`、および[実装ドライバー](DRIVER_ja.md#実装ドライバー)の `-output` が受け取る名前である。
 
 
 ### 入力

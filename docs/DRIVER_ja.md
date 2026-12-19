@@ -454,9 +454,11 @@ DEFS：フィールドの型の serialize と deserialize。
 有限モードのモデルを読み込める。
 モデルとリンクしてビルドした実行ファイルを csdfimpl と呼ぶ。
 csdfimpl は、標準入力の各行のイベントを環境として申し出、起きたイベントを標準出力に1行に1つ書く。
-行は、イベントの `VisibleEvent`（[`GUARD_JUDGE_JSON_ja.md`](GUARD_JUDGE_JSON_ja.md)）の JSON である。
+標準入力の行と標準出力の行は、どちらもイベントの `VisibleEvent`（[`GUARD_JUDGE_JSON_ja.md`](GUARD_JUDGE_JSON_ja.md)）の JSON である。
+標準入力の各行が `VisibleEvent` の JSON であることは、このドライバーの事前条件である。
 
 引数 `-output` は、プロセスが環境の申し出によらずに起こすイベントの名前のリストであり、名前をコンマで区切って並べる。
+イベントの名前とは、`VisibleEvent` の `event` の値か `channel` の値であり、[csdfirevents](IR_COMMANDS_ja.md#csdfirevents) が書く名前である。
 引数 `-seed` は擬似乱数の種である。
 `-seed` を与えないとき、csdfimpl は種を決め、標準エラー出力に `seed: N`（`N` は種）を書く。
 状態 `s` の遷移とは、ガード評価子が真を返す辺とイベントについて、遷移子が返す事後状態のどれかへの遷移である。
