@@ -46,7 +46,7 @@ def listed(text, t):
             if "モニターが読む状態変数の宣言" in phrase:
                 out.add("monitor_reads")
             elif "モニター" in phrase:
-                out.add("monitor")
+                out |= {"monitor_init", "monitor"}
             if "目的関数" in phrase:
                 out.add("objective")
             if "対称判定子" in phrase:

@@ -1,0 +1,108 @@
+"""The monitor and the objective are chosen by choosing the DEFS (DEFS_ja.md): the drivers ask DEFS for the fixed names
+monitor_init, monitor, monitor_reads and objective, and run with each of the DEFS of defs/, three DEFS of the coin box
+that share the definitions of its types by import and differ in their monitor and objective.
+
+The bounded model checking driver finds the shortest counterexample of each monitor (DEFS_ja.md#モニター), one of them
+with an auxiliary state; the test generation driver makes the steps each objective leads to.
+
+Counterexamples: a bounded model checker that records the states it visits without the monitor's auxiliary state misses
+the counterexample of the monitor that keeps the coins paid; and a test generation driver that keeps one objective
+whatever the DEFS makes the same steps for every DEFS."""
+import importlib.util
+import json
+import os
+import re
+import sys
+import unittest
+
+import load  # noqa: F401  (the import path)
+import drivers
+import testgen
+from typed import Defs, event_json
+from typed_examples import COIN_BOX
+
+DEFS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "defs")
+NAMES = ["never_vends", "holds_at_most_3", "pays_at_most_3"]
+
+
+def load_defs(name):
+    """The definitions of the DEFS file defs/<name>.py, the names it binds."""
+    sys.path.insert(0, DEFS_DIR)
+    try:
+        spec = importlib.util.spec_from_file_location(name, os.path.join(DEFS_DIR, name + ".py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(DEFS_DIR)
+    return {k: v for k, v in vars(module).items() if not k.startswith("_")}
+
+
+def fixed_names():
+    """The Python names of DEFS_ja.md's name table that hold no channel or type name."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "DEFS_ja.md"), encoding="utf-8") as f:
+        text = f.read()
+    return set(re.findall(r"^\|[^|\n]*\|\s*`(\w+)`\s*\|\s*`\w+`\s*\|$", text, re.M))
+
+
+def trace(*events):
+    return json.dumps({"version": 1, "events": list(events)})
+
+
+COIN1, COIN2, VEND = {"channel": "coin", "value": 1}, {"channel": "coin", "value": 2}, {"event": "vend"}
+
+
+class MonitorSwapTest(unittest.TestCase):
+    def test_each_monitor_gives_its_verdict(self):
+        want = {"never_vends": (1, [trace(COIN2, VEND)]),
+                "holds_at_most_3": (0, []),
+                "pays_at_most_3": (1, [trace(COIN1, COIN2, COIN1)])}
+        for name in NAMES:
+            with self.subTest(defs=name):
+                self.assertEqual(drivers.bmc(COIN_BOX, Defs(load_defs(name))), want[name])
+
+    def test_the_driver_asks_for_the_fixed_names_alone(self):
+        for name in NAMES:
+            with self.subTest(defs=name):
+                d = Defs(load_defs(name))
+                drivers.bmc(COIN_BOX, d)
+                self.assertEqual({n for n in d.used if not n.startswith(("to_json_", "is_symmetric_"))},
+                                 {"monitor_init", "monitor", "monitor_reads"})
+
+    def test_the_fixed_names_are_those_of_the_name_table(self):
+        self.assertEqual(fixed_names(), {"monitor_init", "monitor", "monitor_reads", "objective"})
+
+    def test_counterexample_a_search_that_records_the_states_alone_misses_the_auxiliary_states_counterexample(self):
+        by_state = drivers.bmc(COIN_BOX, Defs(load_defs("pays_at_most_3")), visited=lambda s, g: s)
+        self.assertEqual(by_state, (0, []))
+
+
+class ObjectiveSwapTest(unittest.TestCase):
+    BUDGET = 6
+
+    def steps(self, defs):
+        return drivers.testgen_driver(COIN_BOX, Defs(defs), self.BUDGET)
+
+    def value(self, defs, lines):
+        """The value of the objective of defs on the replay of the lines."""
+        steps = [testgen.OBSERVE if json.loads(x).get("observe") else
+                 testgen.Fire(next(b for b in [("coin", 1), ("coin", 2), ("vend",), "tick"]
+                                   if event_json(COIN_BOX, Defs(defs), b) == json.loads(x)))
+                 for x in lines]
+        return defs["objective"](COIN_BOX.model.guard_tree, testgen.replay(COIN_BOX.model, steps))
+
+    def test_each_objective_leads_to_its_own_steps(self):
+        all_defs = {name: load_defs(name) for name in NAMES}
+        lines = {name: self.steps(d) for name, d in all_defs.items()}
+        self.assertEqual(len({tuple(x) for x in lines.values()}), len(NAMES))
+        for name, d in all_defs.items():
+            with self.subTest(defs=name):
+                self.assertEqual(self.value(d, lines[name]), max(self.value(d, x) for x in lines.values()))
+
+    def test_counterexample_a_driver_that_keeps_one_objective_makes_the_same_steps_for_every_defs(self):
+        kept = {name: drivers.testgen_driver(COIN_BOX, Defs({**load_defs(name), "objective": testgen.mcdc}), self.BUDGET)
+                for name in NAMES}
+        self.assertEqual(len({tuple(x) for x in kept.values()}), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

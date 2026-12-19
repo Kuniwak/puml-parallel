@@ -3,7 +3,7 @@ import unittest
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import testgen as t
 from examples import coin_box, shop, receipts
-from model import Model, And, Or, Not, Op, Leaf, TICK
+from model import And, Or, Not, Op, Leaf, TICK
 
 
 # The values of other operators on booleans from those of their operands: a != b, implies a b, and a if c else b.
@@ -12,14 +12,8 @@ IMPLIES = lambda bs: not bs[0] or bs[1]
 IF_ELSE = lambda bs: bs[1] if bs[0] else bs[2]
 
 
-def tree_model(tree):
-    """A model whose one edge e has the guard tree tree; mcdc reads only guard_tree."""
-    return Model(init=lambda: [], state_id=lambda s: s, edges=[], name=None, pattern=None, inputs={}, guard=None, leaves=None,
-                 guard_tree=lambda e: tree, trans=None)
-
-
 def mcdc_of(tree, *leaf_values):
-    return t.mcdc(tree_model(tree), t.Replay(frozenset(), {("e", v) for v in leaf_values}, set(), False))
+    return t.mcdc(lambda e: tree, t.Replay(frozenset(), {("e", v) for v in leaf_values}, set(), False))
 
 
 def first_candidate(m, budget):
@@ -59,7 +53,7 @@ class McdcTest(unittest.TestCase):
     def test_the_coin_box_reaches_every_coverable_pair(self):
         # coin's x > 0 is never false, as the inputs are 1 and 2: its leaf 0 cannot be shown to decide.
         r = t.replay(coin_box, t.generate(coin_box, t.mcdc, 4))
-        self.assertEqual(t.mcdc(coin_box, r), 3)
+        self.assertEqual(t.mcdc(coin_box.guard_tree, r), 3)
 
 
 class GenerateTest(unittest.TestCase):
@@ -83,18 +77,18 @@ class GenerateTest(unittest.TestCase):
 
     def test_edge_coverage_covers_every_edge_of_the_coin_box(self):
         r = t.replay(coin_box, t.generate(coin_box, t.edge_coverage, 4))
-        self.assertEqual(t.edge_coverage(coin_box, r), 4)
+        self.assertEqual(t.edge_coverage(coin_box.guard_tree, r), 4)
 
     def test_counterexample_a_selector_that_ignores_the_objective_covers_less(self):
         for objective, greedy, ignoring in ((t.mcdc, 3, 2), (t.edge_coverage, 4, 2)):
             with self.subTest(objective=objective.__name__):
-                self.assertEqual(objective(coin_box, t.replay(coin_box, t.generate(coin_box, objective, 4))), greedy)
-                self.assertEqual(objective(coin_box, t.replay(coin_box, first_candidate(coin_box, 4))), ignoring)
+                self.assertEqual(objective(coin_box.guard_tree, t.replay(coin_box, t.generate(coin_box, objective, 4))), greedy)
+                self.assertEqual(objective(coin_box.guard_tree, t.replay(coin_box, first_candidate(coin_box, 4))), ignoring)
 
     def test_counterexample_a_driver_that_stops_without_an_increase_stops_at_the_first_step(self):
         # No single first step shows a leaf to decide: MC/DC needs two evaluations of one edge.
         r = t.start(coin_box)
-        gains = [t.mcdc(coin_box, t.apply(coin_box, r, c)) for c in t.candidates(coin_box, r)]
+        gains = [t.mcdc(coin_box.guard_tree, t.apply(coin_box, r, c)) for c in t.candidates(coin_box, r)]
         self.assertEqual(max(gains), 0)
 
 

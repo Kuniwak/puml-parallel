@@ -4,7 +4,7 @@ import unittest
 
 import load  # noqa: F401  (the import path)
 from model import Model, And
-from symmetry import classes, reachable
+from symmetry import classes, judge, reachable
 
 
 def lock(bad_holder=None):
@@ -46,6 +46,44 @@ class SymmetryTest(unittest.TestCase):
         m = lock(bad_holder="b")
         self.assertTrue(bad(reachable(m)))
         self.assertFalse(bad(reachable(m, permute, SAME)))
+
+
+# The judges DEFS names: the keys K are all interchangeable, the values V are told apart.
+NAMED = {"K": lambda v, w: True, "V": lambda v, w: v == w}.get
+
+
+def swap(d):
+    """The permutation that swaps the keys a and b, applied to a dict of K to V."""
+    return {{"a": "b", "b": "a"}.get(k, k): v for k, v in d.items()}
+
+
+class CompoundJudgeTest(unittest.TestCase):
+    """The symmetry judge of a builtin type with type arguments is made of those of its type arguments, which DEFS
+    names (DEFS_ja.md#対称判定子): a tuple's values are judged in place, and two dicts are judged by a bijection of their
+    keys that relates each key and its value. Counterexample: a dict judge that relates the values of one key alone
+    judges false a dict and the dict a permutation of the keys maps it onto."""
+
+    def test_a_tuple_is_judged_by_its_values_in_place(self):
+        j = judge(("tuple", "K", "V"), NAMED)
+        self.assertTrue(j(("a", 1), ("b", 1)))
+        self.assertFalse(j(("a", 1), ("a", 2)))
+
+    def test_a_dict_is_judged_by_a_bijection_of_its_keys(self):
+        j = judge(("dict", "K", "V"), NAMED)
+        d = {"a": 1, "b": 2}
+        self.assertTrue(j(d, swap(d)))
+        self.assertFalse(j(d, {"a": 1, "b": 1}))
+        self.assertFalse(j(d, {"a": 1}))
+
+    def test_a_judge_of_nested_types_is_made_of_the_named_judges_alone(self):
+        asked = []
+        judge(("dict", "K", ("tuple", "K", "V")), lambda name: asked.append(name) or NAMED(name))
+        self.assertEqual(sorted(asked), ["K", "K", "V"])
+
+    def test_counterexample_a_dict_judge_by_the_values_of_one_key_judges_a_permuted_dict_apart(self):
+        d = {"a": 1, "b": 2}
+        by_key = lambda e, f: e.keys() == f.keys() and all(NAMED("V")(e[k], f[k]) for k in e)
+        self.assertFalse(by_key(d, swap(d)))
 
 
 if __name__ == "__main__":
