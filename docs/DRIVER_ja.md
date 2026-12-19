@@ -440,6 +440,17 @@ DEFS：フィールドの型の serialize。
 モデルのトレースでないトレースについては、何も書かない。
 実行ファイルは、読めない行があるとき、標準エラー出力に理由を書き、終了ステータス 1 で終わり、それ以外のとき終了ステータス 0 で終わる。
 
+実装のモデルが仕様のモデルの失敗の詳細化であるかを標本で確かめるとき、ユーザーは、アルファベットのファイルを仕様のモデルのトレースの標本から作れる。
+次の例の `spec-tracesamp`・`spec-tracevalidation` は、仕様のモデルとリンクしたトレース標本ドライバーとトレースバリデーションドライバーの実行ファイルであり、`impl-tracesamp`・`impl-refusals` は、実装のモデルとリンクしたトレース標本ドライバーと拒否集合ドライバーの実行ファイルである。
+
+```sh
+spec-tracesamp -depth 6 | jq -c '.events[]' | sort -u > alphabet.jsonl
+impl-tracesamp -depth 5 | impl-refusals -alphabet alphabet.jsonl | spec-tracevalidation
+```
+
+仕様の標本の `-depth` が実装の標本の `-depth` より 1 大きいので、アルファベットは、実装の標本のトレースの後に仕様のモデルが受け付けるイベントをすべて含む。
+実装の標本から作ったアルファベットは、仕様のモデルが受け付けて実装のモデルが一度も起こさないイベントを含まないので、そのイベントの拒否は `impl-refusals` の出力に現れない。
+
 DEFS：フィールドの型の serialize と deserialize。
 
 | 言語     | 対応                     |
