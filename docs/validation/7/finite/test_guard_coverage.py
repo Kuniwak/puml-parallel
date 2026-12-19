@@ -3,7 +3,12 @@ with the leaves' values the edge sequences matching a trace evaluate, from which
 function does (DEFS_ja.md#目的関数).
 
 Counterexamples: a driver that keeps only the values of the edges a sequence takes judges no leaf covered, whatever
-the traces; and a driver that returns the leaves' values without the tree leaves MC/DC undecided."""
+the traces; and a driver that returns the leaves' values without the tree leaves MC/DC undecided.
+
+The executable reads a Trace per line and writes a Judgement per line (GUARD_JUDGE_JSON_ja.md): per edge, its name,
+its guard tree and the lists of the leaves' values; it ends with 0, with 1 when a trace has no matching sequence,
+with 2 when a trace is unreadable. A judgement that kept the values each leaf took, not the lists, would leave MC/DC
+undecided: two sets of lists with the same values per leaf decide different leaves."""
 import json
 import unittest
 from types import SimpleNamespace
@@ -11,7 +16,7 @@ from types import SimpleNamespace
 import load  # noqa: F401  (the import path)
 import drivers
 import testgen
-from model import And, Or, Leaf, Model, TAU, internal
+from model import And, Or, Not, Leaf, Model, TAU, internal
 from step import step
 from typed import Defs, Typed, event_json, event_of
 from typed_examples import COIN_BOX, DEFS
@@ -99,6 +104,69 @@ class GuardCoverageTest(unittest.TestCase):
         under_and = {"e": (And((Leaf(0), Leaf(1))), values)}
         under_or = {"e": (Or((Leaf(0), Leaf(1))), values)}
         self.assertNotEqual(coverage(under_and), coverage(under_or))
+
+
+def lines(*traces_):
+    return [json.dumps(tr) for tr in traces_]
+
+
+def mcdc_of_lines(out):
+    """MC/DC of the union of the judgements' evaluations, by the objective's MC/DC."""
+    trees, evaluations = {}, set()
+    for line in out:
+        for ej in json.loads(line)["edges"]:
+            trees[ej["edge"]] = tree_of(ej["tree"])
+            evaluations |= {(ej["edge"], tuple(v)) for v in ej["evaluations"]}
+    return testgen.mcdc(SimpleNamespace(guard_tree=lambda e: trees[e]), SimpleNamespace(evaluations=evaluations))
+
+
+def tree_of(j):
+    if "leaf" in j:
+        return Leaf(j["leaf"])
+    if "not" in j:
+        return Not(tree_of(j["not"]))
+    return (And if "and" in j else Or)(tuple(tree_of(x) for x in j.get("and", j.get("or"))))
+
+
+class GuardCoverageLinesTest(unittest.TestCase):
+    def run_lines(self, *traces_, match="all"):
+        return drivers.guard_coverage_lines(COIN_BOX, Defs(DEFS), lines(*traces_), match)
+
+    def test_a_judgement_names_each_edge_with_its_tree_and_the_lists_of_its_leaves_values(self):
+        status, out = self.run_lines(trace(C2, C1, C2))
+        self.assertEqual(status, 0)
+        got = {ej["edge"]: ej for ej in json.loads(out[0])["edges"]}
+        coin = COIN_BOX.model.label("e_coin")[0]
+        self.assertEqual(got[coin]["tree"], {"and": [{"leaf": 0}, {"leaf": 1}]})
+        self.assertEqual(sorted(got[coin]["evaluations"]), [[True, False], [True, True]])
+
+    def test_the_mcdc_of_a_trace_set_is_that_of_the_union_of_the_judgements(self):
+        status, out = self.run_lines(trace(C2), trace(C2, C1, C2))
+        self.assertEqual(status, 0)
+        self.assertEqual(mcdc_of_lines(out), coverage(self.run_driver_union(trace(C2), trace(C2, C1, C2))))
+
+    def run_driver_union(self, *traces_):
+        union = {}
+        for tr in traces_:
+            for e, (tree, vs) in drivers.guard_coverage(COIN_BOX, Defs(DEFS), tr).items():
+                union.setdefault(e, (tree, set()))[1].update(vs)
+        return {e: (tree, sorted(vs)) for e, (tree, vs) in union.items()}
+
+    def test_a_trace_no_sequence_matches_is_unmatched_and_ends_with_1(self):
+        status, out = self.run_lines(trace(C2), trace(C2, C2))
+        self.assertEqual((status, json.loads(out[1])), (1, {"version": 1, "unmatched": True}))
+
+    def test_an_unreadable_trace_ends_with_2(self):
+        status, out = self.run_lines(trace(C2, C2), {"version": 1, "events": [], "extra": 0})
+        self.assertEqual(status, 2)
+        self.assertIn("unreadable", json.loads(out[1]))
+
+    def test_counterexample_the_values_each_leaf_took_leave_mcdc_undecided(self):
+        per_leaf = lambda vs: [sorted({v[i] for v in vs}) for i in range(2)]
+        pairs, singles = [(True, True), (False, False)], [(True, True), (False, True), (True, False)]
+        self.assertEqual(per_leaf(pairs), per_leaf(singles))
+        tree = And((Leaf(0), Leaf(1)))
+        self.assertNotEqual(coverage({"e": (tree, pairs)}), coverage({"e": (tree, singles)}))
 
 
 if __name__ == "__main__":

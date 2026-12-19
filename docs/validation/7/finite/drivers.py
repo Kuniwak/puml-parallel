@@ -8,7 +8,7 @@ import load  # noqa: F401  (the import path)
 import testgen
 from builtin_json import canonical, utf16
 from failures import initials, stable
-from model import TICK, pattern_events_finite, internal, out_edges
+from model import TICK, And, Leaf, Not, pattern_events_finite, internal, out_edges
 from step import step, terminates
 from traces import tau_closure
 from typed import event_json, event_of, state_json, state_of, unbound
@@ -129,6 +129,40 @@ def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
         return {"no_match": True}
     got = frozenset.intersection(*runs) if mode == "all" else frozenset.union(*runs)
     return {e: (m.guard_tree(e), sorted(ls for e2, ls in got if e2 == e)) for e in sorted({e for e, _ in got})}
+
+
+def tree_json(g):
+    """GUARD_JUDGE_JSON_ja.md's GuardTree of the guard tree g."""
+    if isinstance(g, Leaf):
+        return {"leaf": g.index}
+    if isinstance(g, Not):
+        return {"not": tree_json(g.operand)}
+    return {"and" if isinstance(g, And) else "or": [tree_json(x) for x in g.operands]}
+
+
+TRACE_KEYS = {"version", "events"}
+
+
+def guard_coverage_lines(t, defs, lines, match="all"):
+    """(exit status, lines written) of the executable reading a Trace per line: a Judgement per line, the status 0
+    when every judgement has edges, 1 when one is unmatched and none unreadable, 2 when one is unreadable."""
+    out, status = [], 0
+    for line in lines:
+        tr = json.loads(line)
+        if tr.get("version") != 1 or set(tr) != TRACE_KEYS:
+            out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
+            status = 2
+            continue
+        got = guard_coverage(t, defs, tr, match)
+        if got == {"no_match": True}:
+            out.append(json.dumps({"version": 1, "unmatched": True}))
+            status = max(status, 1)
+            continue
+        edges = [{"edge": t.model.label(e)[0], "tree": tree_json(tree), "evaluations": [list(v) for v in vs]}
+                 for e, (tree, vs) in got.items()]
+        edges.sort(key=lambda ej: utf16(ej["edge"]))
+        out.append(json.dumps({"version": 1, "edges": edges}))
+    return status, out
 
 
 # 差分テストドライバー

@@ -2,6 +2,7 @@
 driver with a prototype here, the test reads the line, runs the prototype on the coin box with DEFS holding the listed
 names only, and checks that every listed name is needed (without it the prototype cannot give its output, as the
 build that links it fails) and that the list is complete (the prototype asks for no other name)."""
+import json
 import os
 import re
 import unittest
@@ -70,7 +71,7 @@ SCENARIOS = {
     "アニメーションドライバー": animation,
     "WASM アニメーションドライバー": animation,
     "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs),
-    "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage(COIN_BOX, defs, {"version": 1, "events": [COIN2]}),
+    "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage_lines(COIN_BOX, defs, [json.dumps({"version": 1, "events": [COIN2]})]),
     "差分テストドライバー": lambda defs: [drivers.difftest(COIN_BOX, defs, r) for r in
                                   [("INIT",), ("INPUT", "coin"),
                                    ("TRANS", "Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x",
