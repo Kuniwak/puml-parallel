@@ -513,7 +513,7 @@ fun pattern_name :: "event_pattern \<Rightarrow> chan_name option" where
 | "pattern_name (Send c _) = Some c"
 | "pattern_name _ = None"
 
-(* イベントパターンのフィールドの値の IST。 *)
+(* イベントパターンのフィールドの .・!・? の後ろ（リテラル・式・識別子）の IST。 *)
 fun pattern_value :: "event_pattern \<Rightarrow> ist option" where
   "pattern_value (Chan c l) = Some l"
 | "pattern_value (Send c v) = Some v"

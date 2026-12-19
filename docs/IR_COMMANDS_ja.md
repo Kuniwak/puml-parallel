@@ -84,7 +84,7 @@ csdfir は、図の各宣言を、内部表現の対応する値にする。
 `langs` は、図の `CSDF-LANG` が宣言した言語名を宣言の順に並べたものである。
 状態の `vars` は、その状態の状態変数を図に宣言した順に並べたものである。
 辺の名前は、図に書いた辺の名前（`WRITTEN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
-ガード・事後条件・イベントパターンのフィールドの値は、表現ごとに図に書いた文字列のままである。
+ガード・事後条件と、イベントパターンのフィールドの `.`・`?`・`!` の後ろの文字列（`literal`・`free_ident`・`expr`）は、表現ごとに図に書いた文字列のままである。
 型（`type`）の値は、`builtinType` の `tuple` を `TUPLE` に、`dict` を `DICT` に、`typeName` を `NAME` にした `Ty` であり、`TUPLE` と `DICT` の2つの被演算子は `typeOperand` の値である。
 括弧で囲んだ `typeOperand` の値はその中の `type` の値であり、括弧で囲まない `typeOperand` の値はその文字列を `name` とする `NAME` である。
 図が省略したガードと事後条件は、空の文字列にする。

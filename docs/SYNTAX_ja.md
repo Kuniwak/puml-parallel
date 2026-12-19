@@ -149,7 +149,7 @@ PlantUML は宣言のない状態を辺から作るが、CSDF は宣言のない
 ## データ構造
 
 ```typescript
-// 具象構文木（CST）。ガード・事後条件・イベントパターンのフィールドの値は構文解析せず文字列のまま持つ。
+// 具象構文木（CST）。ガード・事後条件と、イベントパターンのフィールドの `.`・`?`・`!` の後ろの文字列は、構文解析せず文字列のまま持つ。
 type CST = {
   "name": string | undefined;
   "langs": string[]; // CSDF-LANG で宣言した表現の名前。宣言の順
@@ -215,7 +215,7 @@ type EdgeDecl = {
 
 type EventPatternDecl = {"type": "TAU"; "original": EventPatternDecl | undefined} // original は tau( ) の中の元のイベントパターン
                       | {"type": "EVENT"; "name": string}
-                      | {"type": "CHAN" | "RECV" | "SEND"; "name": string; "value": string}; // value は不透明
+                      | {"type": "CHAN" | "RECV" | "SEND"; "name": string; "value": string}; // value はフィールドの `.`・`?`・`!` の後ろの文字列（リテラル・式・識別子）であり、不透明である
 
 type SyncNote = {
   "type": "SYNC";
