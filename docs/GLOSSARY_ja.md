@@ -7,8 +7,9 @@ CSDF ツールの文書に出現する一般的でない用語の意味を定義
 ## CSDF ツール
 
 puml-parallel が提供する CLI ツールの総称。
-CSDF ツールの名前は、`csdf`・入力の形式・目的をこの順に並べたものである（例：内部表現 `ir` を入力とし Promotion を行う `csdfirpromote`）。
-図を入力とするツールは、入力の形式を省く（例：`csdfir`・`csdflint`）。
+CSDF ツールの名前は、入力の形式の名前と目的をこの順に並べたものである（例：図を入力とし lint を行う `csdflint`、図を入力とし内部表現を作る `csdfir`、内部表現を入力とし Promotion を行う `csdfirpromote`）。
+入力の形式の名前は、図が `csdf`、内部表現が `csdfir`、アニメーションドライバーの実行ファイルが `anim`、WASM アニメーションドライバーが `wasmanim` である。
+言語グルー（`csdfglue-<lang>`）と、モデルとリンクしてビルドした実装ドライバー（`csdfimpl`）は、この規則によらない名前をもつ。
 
 
 
