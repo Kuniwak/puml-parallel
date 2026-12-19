@@ -19,7 +19,7 @@ from csdf_text import read, write, WriteError, ReadError
 from glue import model_json, parse as ex
 from invariants import violations
 from ir import C, State, Promote, Local, LocalStartEdge, LocalEndEdge
-from ir_examples import VALIDATION, TRUE, dn, edge, nat, model, start, receipts, shelves
+from ir_examples import VALIDATION, TRUE, dn, edge, nat, model, start, receipts, shelves, synced
 
 EDGE_LISTS = ("edges", "end_edges")
 
@@ -96,26 +96,6 @@ def twofold(m, lang):
             for a in y["args"]:
                 a["id_param"] = a["id_param"] * 2
     return m
-
-
-def audits(scope):
-    """The local diagram of an audit, made by accept and removed by remove, the events of a receipt, and marked by
-    mark?t."""
-    return Local([("checked", State("Checked", None, []))], [("mark", nat())],
-                 [LocalStartEdge(dn(scope, "[*]", "accept", "checked"), "checked", C("EvName", "accept"), TRUE, TRUE)],
-                 [edge(scope, "checked", "checked", "mark?t", C("Recv", "mark", "t"), TRUE, TRUE)],
-                 [LocalEndEdge(dn(scope, "checked", "remove", "[*]"), "checked", C("EvName", "remove"), TRUE)], [], [])
-
-
-def synced():
-    """The receipts of ../../promotion-single and their audits, moved in one state, the audit of a key made and removed
-    with its receipt by the syncs of accept and remove."""
-    m = receipts()
-    running = replace(m.m_states[0][1], st_vars=m.m_states[0][1].st_vars + [("audits", nat("(AuditId, Audit) map"))])
-    return replace(m, m_states=[("running", running), m.m_states[1], ("runningAudits", State("audits", "running", []))],
-                   m_promotes=m.m_promotes + [("runningAudits", Promote("running", "audits", "j", nat("AuditId"),
-                                                                       nat("Audit"), audits(["runningAudits"])))],
-                   m_syncs=[(c, [("receipts", "k"), ("audits", "j")]) for c in ("accept", "remove")])
 
 
 def two_blocks():
