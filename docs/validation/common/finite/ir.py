@@ -368,13 +368,21 @@ def plain_names(m):
     return names_of([e.e_pattern for e in m.m_edges])
 
 
+def inner_pattern(e):
+    return inner_pattern(e[1][1]) if e.tag == "Tau" and e[1].tag == "Some" else e
+
+
+def event_names(m):
+    return names_of([inner_pattern(e.e_pattern) for e in m.m_edges])
+
+
 def known_names(m):
     return plain_names(m) + [c for c, _ in m.m_channels]
 
 
 def names_clash(L, R):
-    return (any(n in [c for c, _ in R.m_channels] for n in plain_names(L))
-            or any(n in [c for c, _ in L.m_channels] for n in plain_names(R)))
+    return (any(n in [c for c, _ in R.m_channels] for n in event_names(L))
+            or any(n in [c for c, _ in L.m_channels] for n in event_names(R)))
 
 
 def parallel(S, L, R):
@@ -430,6 +438,43 @@ def hide(H, m):
     return ok(replace(m, m_edges=[replace(e, e_pattern=hide_pattern(H, e.e_pattern)) for e in m.m_edges]))
 
 
+# 改名
+
+LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+
+
+def is_name(n):
+    return n != "" and n[0] in LETTERS and all(c in LETTERS + "0123456789" for c in n) and n != "tau"
+
+
+def new_name(R, n):
+    return next((b for a, b in R if a == n), n)
+
+
+def rename_event(R, e):
+    if e.tag == "Tau" and e[1].tag == "Some":
+        return C("Tau", C("Some", rename_event(R, e[1][1])))
+    return C(e.tag, new_name(R, e[1]), *e[2:]) if e.tag in ("EvName", "Chan", "Recv", "Send") else e
+
+
+def rename_events(R, m):
+    chs = remdups([(new_name(R, c), t) for c, t in m.m_channels])
+    m2 = replace(m, m_channels=chs, m_edges=[replace(e, e_pattern=rename_event(R, e.e_pattern)) for e in m.m_edges])
+    if m.m_promotes:
+        return err("Promotion before renaming")
+    if not distinct([a for a, b in R]):
+        return err("a name is renamed twice")
+    if not all(a in event_names(m) + [c for c, t in m.m_channels] for a, b in R):
+        return err("a renamed name is neither an event nor a channel")
+    if not all(is_name(b) for a, b in R):
+        return err("a new name is not a name")
+    if not channels_agree(chs, chs):
+        return err("channel type mismatch")
+    if any(n in [c for c, t in chs] for n in event_names(m2)):
+        return err("an event and a channel share a name")
+    return ok(m2)
+
+
 # Promotion
 
 def localize(d, k, e):
@@ -450,10 +495,6 @@ def put_inst(d, k, s, p):
 
 def remove_inst(d, k):
     return C("RemoveVars", d, C("PostVar", d), C("PreVar", d), k)
-
-
-def inner_pattern(e):
-    return inner_pattern(e[1][1]) if e.tag == "Tau" and e[1].tag == "Some" else e
 
 
 def lift_pattern(d, k, e):
@@ -745,7 +786,7 @@ def flatten(L):
     e = _first_error(inner)
     if e is not None:
         return err(e)
-    r = promote_core(L.l_states, L.l_channels, names_of(local_patterns(L)), _with_inner(inner), L.l_syncs)
+    r = promote_core(L.l_states, L.l_channels, names_of([inner_pattern(ev) for ev in local_patterns(L)]), _with_inner(inner), L.l_syncs)
     if r.tag == "Err":
         return r
     sts, chs, es = r[1]
@@ -757,7 +798,7 @@ def promote(m):
     e = _first_error(inner)
     if e is not None:
         return err(e)
-    r = promote_core(m.m_states, m.m_channels, plain_names(m), _with_inner(inner), m.m_syncs)
+    r = promote_core(m.m_states, m.m_channels, event_names(m), _with_inner(inner), m.m_syncs)
     if r.tag == "Err":
         return r
     sts, chs, es = r[1]

@@ -50,6 +50,15 @@ class CompositionTreeTest(unittest.TestCase):
             with self.subTest(events=events, sync=sync):
                 self.assertEqual(evaluate(tree(events, sync), MODELS.get), pipeline(events, sync))
 
+    def test_a_rename_gives_one_diagram_twice_with_names_of_its_own(self):
+        refer = {"op": "REFER", "path": "A.puml"}
+        other = {"op": "RENAME", "map": [{"from": "coin", "to": "coin_b"}, {"from": "vend", "to": "vend_b"}], "proc": refer}
+        both = {"op": "GENERALISED_PARALLEL", "sync": [], "procs": [refer, other]}
+        a = MODELS["A.puml"]
+        self.assertEqual(evaluate(both, MODELS.get),
+                         ir.parallels([], a, [ir.rename_events([("coin", "coin_b"), ("vend", "vend_b")], a)[1]]))
+        self.assertEqual([c for c, _ in evaluate(both, MODELS.get)[1].m_channels], ["coin", "coin_b"])
+
     def test_counterexample_a_tree_that_states_kinds_refuses_a_name_the_pipeline_accepts(self):
         wrong = tree([{"type": "EVENT", "name": "coin"}], [{"type": "CHANNEL", "name": "coin"}])
         self.assertEqual(pipeline(["coin"], ["coin"]).tag, "Ok")

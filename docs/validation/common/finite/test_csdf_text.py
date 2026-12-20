@@ -415,6 +415,7 @@ UNSOUND = {
     "two channels of one name": ("channel isabelle: arrive : nat\n", "channel isabelle: arrive : nat\n" * 2, None),
     "a channel not declared": ("    note as channels_runningReceipts\n    channel isabelle: arrive : nat\n    end note\n", "", [7]),
     "an event named as a channel": ("isabelle: accept ;", "isabelle: arrive ;", [7]),
+    "a hidden event named as a channel": ("isabelle: accept ;", "isabelle: tau(arrive) ;", [7]),
     "a parent without the dictionary": ("running : isabelle: receipts ; ", "running : isabelle: others ; ", [9]),
     "two promotes of one dictionary in one state": (
         "running : isabelle: receipts", 'AGAIN\nrunning : isabelle: receipts', [9]),
@@ -475,7 +476,7 @@ class InputTest(unittest.TestCase):
                 self.assertEqual(csdf_text.input_kind(text), kind)
 
     def test_no_ir_of_the_examples_has_op_at_its_top_level(self):
-        for d in ("hide", "parallel", "promotion-single", "promotion-nested"):
+        for d in ("hide", "rename", "parallel", "promotion-single", "promotion-nested"):
             j = example(d, "input")
             for m in j.get("operands", [j.get("operand")]) + [example(d, "output")]:
                 with self.subTest(example=d):

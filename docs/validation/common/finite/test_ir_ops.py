@@ -15,6 +15,7 @@ from compose import compose
 from glue import interpret, lts, evaluate, binding, fdict, load_model, model_json
 from ir_examples import (VALIDATION, TRUE, cases, edge, enclosed, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py, shelves_py,
                           tally_py, meter_py, synced)
+from invariants import violations
 from model import Model, Hidden
 
 INPUTS = {"coin": [1, 2, 3], **examples.receipts.inputs}
@@ -170,6 +171,7 @@ class GeneratedFilesTest(unittest.TestCase):
 
     def test_the_operations_run_over_the_json(self):
         ops = {"hide": lambda j, ms: ir.hide(j["hide"], *ms), "parallel": lambda j, ms: ir.parallel(j["sync"], *ms),
+               "rename": lambda j, ms: ir.rename_events([(r["from"], r["to"]) for r in j["map"]], *ms),
                "promote": lambda j, ms: ir.promote(*ms)}
         for d, op, run, call, args, operands in cases():
             with self.subTest(example=d):
@@ -259,6 +261,89 @@ class NameClashTest(unittest.TestCase):
 
     def test_counterexample_two_events_of_one_name_unsynced_compose(self):
         self.assertEqual(ir.parallel([], self.ticker(), self.ticker()).tag, "Ok")
+
+    def test_a_hidden_event_and_a_channel_of_one_name_are_an_error(self):
+        hidden = ok(ir.hide(["coin"], self.ticker()))
+        for left, right in ((tally_py(), hidden), (hidden, tally_py())):
+            with self.subTest(left=left.m_states[0][0]):
+                self.assertEqual(ir.parallel([], left, right), ir.err("an event and a channel share a name"))
+
+    def test_a_hidden_event_and_a_channel_promotion_generates_are_an_error(self):
+        m = receipts_py()
+        c = ok(ir.promote(m)).m_channels[0][0]
+        for pattern in (C("EvName", c), C("Tau", C("Some", C("EvName", c)))):
+            with self.subTest(pattern=pattern.tag):
+                clashing = replace(m, m_edges=m.m_edges + [replace(tally_py().m_edges[1], e_pattern=pattern)])
+                self.assertEqual(ir.promote(clashing), ir.err("an event and a channel share a name"))
+
+    def test_renaming_the_operand_first_lets_them_compose(self):
+        renamed = ok(ir.rename_events([("coin", "coin_meter")], ok(ir.hide(["coin"], self.ticker()))))
+        self.assertEqual(violations(model_json(ok(ir.parallel([], tally_py(), renamed)))), [])
+
+class RenameTest(unittest.TestCase):
+    """rename_events gives the events and the channels of a diagram other names, all at once (CSP's P[[a <- b]]), the
+    original events of taus included."""
+
+    def transitions(self, m, inputs, names=None):
+        """The transitions of m, the events named by names."""
+        init, steps = lts(interpret(m, inputs))
+        to = lambda b: Hidden(to(b.event)) if isinstance(b, Hidden) else (
+            ((names or {}).get(b[0], b[0]),) + b[1:] if isinstance(b, tuple) else b)
+        return init, {(s, to(b), t) for s, b, t in steps}
+
+    def test_the_transitions_are_those_of_the_diagram_renamed(self):
+        m = coin_box_py()
+        renamed = ok(ir.rename_events([("coin", "money"), ("vend", "goods")], m))
+        self.assertEqual(self.transitions(renamed, {"money": [1, 2, 3]}),
+                         self.transitions(m, {"coin": [1, 2, 3]}, {"coin": "money", "vend": "goods"}))
+
+    def test_renaming_hides_and_hiding_renames_alike(self):
+        m = coin_box_py()
+        R = [("vend", "goods")]
+        self.assertEqual(ok(ir.rename_events(R, ok(ir.hide(["vend"], m)))), ok(ir.hide(["goods"], ok(ir.rename_events(R, m)))))
+
+    def test_the_names_are_renamed_at_once(self):
+        m = replace(tally_py(), m_channels=[], m_edges=[replace(e, e_pattern=C("EvName", n)) for e, n in
+                                                        zip(tally_py().m_edges, ("a", "b"))])
+        swapped = ok(ir.rename_events([("a", "b"), ("b", "a")], m))
+        self.assertEqual([e.e_pattern for e in swapped.m_edges][:2], [C("EvName", "b"), C("EvName", "a")])
+        one = ok(ir.rename_events([("b", "a")], ok(ir.rename_events([("a", "b")], m))))
+        self.assertNotEqual(one, swapped)
+
+    def test_two_events_renamed_to_one_are_one_event(self):
+        m = replace(tally_py(), m_channels=[], m_edges=[replace(e, e_pattern=C("EvName", n)) for e, n in
+                                                        zip(tally_py().m_edges, ("a", "b"))])
+        merged = ok(ir.rename_events([("a", "c"), ("b", "c")], m))
+        self.assertEqual({e.e_pattern for e in merged.m_edges[:2]}, {C("EvName", "c")})
+        self.assertEqual(violations(model_json(merged)), [])
+
+    def test_two_channels_of_one_type_renamed_to_one_are_one_channel(self):
+        m = tally_py()
+        m = replace(m, m_channels=m.m_channels + [("bill", m.m_channels[0][1])])
+        self.assertEqual(ok(ir.rename_events([("bill", "coin")], m)).m_channels, tally_py().m_channels)
+
+    def test_a_channel_and_an_event_or_a_channel_of_another_type_renamed_to_one_are_an_error(self):
+        m = tally_py()
+        self.assertEqual(ir.rename_events([("reset", "coin")], m), ir.err("an event and a channel share a name"))
+        hidden = ok(ir.hide(["reset"], m))
+        self.assertEqual(ir.rename_events([("reset", "coin")], hidden), ir.err("an event and a channel share a name"))
+        other = replace(m, m_channels=m.m_channels + [("flag", C("TyName", "bool"))])
+        self.assertEqual(ir.rename_events([("flag", "coin")], other), ir.err("channel type mismatch"))
+
+    def test_a_name_renamed_twice_an_unknown_name_tau_and_a_promote_are_errors(self):
+        m = tally_py()
+        self.assertEqual(ir.rename_events([("coin", "a"), ("coin", "b")], m), ir.err("a name is renamed twice"))
+        self.assertEqual(ir.rename_events([("ping", "a")], m), ir.err("a renamed name is neither an event nor a channel"))
+        self.assertEqual(ir.rename_events([("coin", "tau")], m), ir.err("a new name is not a name"))
+        for bad in ("", "1st", "a b", "お金"):
+            with self.subTest(to=bad):
+                self.assertEqual(ir.rename_events([("coin", bad)], m), ir.err("a new name is not a name"))
+        self.assertEqual(ir.rename_events([], receipts_py()), ir.err("Promotion before renaming"))
+
+    def test_counterexample_leaving_the_originals_of_taus_breaks_the_invariant_on_channels(self):
+        m = ok(ir.hide(["coin"], tally_py()))
+        left = replace(ok(ir.rename_events([("coin", "money")], m)), m_edges=m.m_edges)
+        self.assertEqual(violations(model_json(left)), [7])
 
 class UnknownNameTest(unittest.TestCase):
     """A hidden or a synced name that no operand has as an event without a value or as a channel is an error, so that

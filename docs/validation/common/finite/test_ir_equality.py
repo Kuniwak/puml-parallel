@@ -72,7 +72,7 @@ class EqualityTest(unittest.TestCase):
                 return [x for v in j for x in numbers(v)]
             return [j] if isinstance(j, (int, float)) and not isinstance(j, bool) else []
 
-        for d in ("hide", "parallel", "promotion-single", "promotion-nested"):
+        for d in ("hide", "rename", "parallel", "promotion-single", "promotion-nested"):
             with self.subTest(example=d):
                 self.assertEqual(numbers(example(d, "output")), [])
 

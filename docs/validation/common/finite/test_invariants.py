@@ -12,7 +12,7 @@ from glue import model_json
 from ir import C
 from ir_examples import (VALIDATION, TRUE, edge, meter_py, promoting, tally_py)
 
-EXAMPLES = ("hide", "parallel", "promotion-single", "promotion-nested")
+EXAMPLES = ("hide", "rename", "parallel", "promotion-single", "promotion-nested")
 
 
 def read(d, f):
@@ -66,6 +66,8 @@ class InvariantTest(unittest.TestCase):
                 self.assertEqual((r.tag, violations(model_json(r[1]))), ("Ok", []))
                 h = ir.hide(["coin"], r[1])
                 self.assertEqual((h.tag, violations(model_json(h[1]))), ("Ok", []))
+                n = ir.rename_events([("coin", "money"), ("reset", "clear")], h[1])
+                self.assertEqual((n.tag, violations(model_json(n[1]))), ("Ok", []))
 
     def test_counterexample_an_edge_to_a_promote_state_promotes_to_an_edge_to_no_state(self):
         m = promoting()[0]
@@ -142,6 +144,11 @@ class InvariantTest(unittest.TestCase):
             L["channels"]["e"] = {"name": "e", "field_type": {"type": "NAME", "name": ["nat"]}}
             event_edge(m).update(pattern={"type": "EVENT", "name": "e"})
         self.assertEqual(violations(broken("promotion-single", shared)), [7])
+
+        def shared_hidden(m):
+            shared(m)
+            event_edge(m).update(pattern={"type": "TAU", "original": {"type": "EVENT", "name": "e"}})
+        self.assertEqual(violations(broken("promotion-single", shared_hidden)), [7])
 
     def test_counterexample_a_channel_under_another_key(self):
         def renamed(m):

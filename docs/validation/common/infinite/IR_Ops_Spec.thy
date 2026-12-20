@@ -196,15 +196,24 @@ definition names_of :: "event_pattern list \<Rightarrow> chan_name list" where
 definition plain_names :: "model \<Rightarrow> chan_name list" where
   "plain_names m = names_of (map e_pattern (m_edges m))"
 
+(* tau の元のイベントパターンをたどった、イベントパターンの中身。 *)
+fun inner_pattern :: "event_pattern \<Rightarrow> event_pattern" where
+  "inner_pattern (Tau (Some e)) = inner_pattern e"
+| "inner_pattern e = e"
+
+(* 図の辺のイベントパターンとその元のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
+definition event_names :: "model \<Rightarrow> chan_name list" where
+  "event_names m = names_of (map (inner_pattern \<circ> e_pattern) (m_edges m))"
+
 (* 同期集合と隠蔽集合の名前を照合する、図の名前：フィールドをもたないイベントパターンの名前と、チャネルの名前。 *)
 definition known_names :: "model \<Rightarrow> chan_name list" where
   "known_names m = plain_names m @ map fst (m_channels m)"
 
-(* 一方の図のフィールドをもたないイベントパターンと、他方の図のチャネルとが、名前を共有するとき真。
+(* 一方の図のフィールドをもたないイベントパターン（元のイベントパターンを含む）と、他方の図のチャネルとが、名前を共有するとき真。
    同期するか否かによらない。合成した図で、1つの名前がイベントパターンとチャネルの両方を指すからである。 *)
 definition names_clash :: "model \<Rightarrow> model \<Rightarrow> bool" where
-  "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (plain_names L). n \<in> fst ` set (m_channels R)) \<or>
-                         (\<exists>n \<in> set (plain_names R). n \<in> fst ` set (m_channels L))"
+  "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (event_names L). n \<in> fst ` set (m_channels R)) \<or>
+                         (\<exists>n \<in> set (event_names R). n \<in> fst ` set (m_channels L))"
 
 definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \<Rightarrow> model result" where
   "parallel S L R = (
@@ -248,6 +257,39 @@ definition hide :: "chan_name list \<Rightarrow> model \<Rightarrow> model resul
      else if \<not> list_all (\<lambda>n. n \<in> set (known_names m)) H then Err ''a hidden name is neither an event nor a channel''
      else Ok (m\<lparr>m_edges := map (\<lambda>e. e\<lparr>e_pattern := hide_pattern H (e_pattern e)\<rparr>) (m_edges m)\<rparr>))"
 
+section \<open>改名\<close>
+
+(* 図の構文の name であり、tau でない文字列。 *)
+definition is_name :: "string \<Rightarrow> bool" where
+  "is_name n \<longleftrightarrow> (let letters = ''abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_'' in
+     n \<noteq> [] \<and> hd n \<in> set letters \<and> set n \<subseteq> set (letters @ ''0123456789'') \<and> n \<noteq> ''tau'')"
+
+(* 古い名前と新しい名前の組のリスト R による、名前 n の新しい名前。R が古い名前としてもたない名前は変わらない。 *)
+definition new_name :: "(chan_name \<times> chan_name) list \<Rightarrow> chan_name \<Rightarrow> chan_name" where
+  "new_name R n = (case map_of R n of Some n' \<Rightarrow> n' | None \<Rightarrow> n)"
+
+fun rename_event :: "(chan_name \<times> chan_name) list \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
+  "rename_event R (EvName n) = EvName (new_name R n)"
+| "rename_event R (Chan c l) = Chan (new_name R c) l"
+| "rename_event R (Recv c x) = Recv (new_name R c) x"
+| "rename_event R (Send c v) = Send (new_name R c) v"
+| "rename_event R (Tau (Some e)) = Tau (Some (rename_event R e))"
+| "rename_event R e = e"
+
+(* イベントとチャネルの名前を、R の組のとおりに一斉に変える。 *)
+definition rename_events :: "(chan_name \<times> chan_name) list \<Rightarrow> model \<Rightarrow> model result" where
+  "rename_events R m = (
+     let chs = remdups (map (\<lambda>(c, t). (new_name R c, t)) (m_channels m));
+         m' = m\<lparr>m_channels := chs, m_edges := map (\<lambda>e. e\<lparr>e_pattern := rename_event R (e_pattern e)\<rparr>) (m_edges m)\<rparr> in
+     if m_promotes m \<noteq> [] then Err ''Promotion before renaming''
+     else if \<not> distinct (map fst R) then Err ''a name is renamed twice''
+     else if \<not> list_all (\<lambda>(a, b). a \<in> set (event_names m) \<union> fst ` set (m_channels m)) R
+       then Err ''a renamed name is neither an event nor a channel''
+     else if \<not> list_all (\<lambda>(a, b). is_name b) R then Err ''a new name is not a name''
+     else if \<not> channels_agree chs chs then Err ''channel type mismatch''
+     else if list_ex (\<lambda>n. n \<in> fst ` set chs) (event_names m') then Err ''an event and a channel share a name''
+     else Ok m')"
+
 section \<open>Promotion\<close>
 
 (* 局所の図の式の状態変数 x を、辞書 d をキーの式 k で引いた値の2つ目の値（インスタンスの状態変数のレコード）のメンバー x に置き換える。
@@ -267,11 +309,6 @@ definition put_inst :: "var_name \<Rightarrow> ist \<Rightarrow> state_id \<Righ
 (* 辞書 d のキー k のインスタンスを消す事後条件。 *)
 definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
   "remove_inst d k = RemoveVars d (PostVar d) (PreVar d) k"
-
-(* tau の元のイベントパターンをたどった、イベントパターンの中身。 *)
-fun inner_pattern :: "event_pattern \<Rightarrow> event_pattern" where
-  "inner_pattern (Tau (Some e)) = inner_pattern e"
-| "inner_pattern e = e"
 
 (* 局所の図のイベントパターンを、辞書 d の大局の図のイベントパターンにする。持ち上げたイベントパターンは、識別子 k に大局の値を受信する。
    チャネルは、局所の図のイベントパターンの名前であり、元のイベントパターンをもたない tau では辞書の名前である。
@@ -469,7 +506,7 @@ definition sync_error :: "(state_id \<times> promote) list \<Rightarrow> sync li
        then Some ''the dictionaries of a sync never move in one state''
      else None)"
 
-(* Promotion の本体：状態、チャネル、フィールドをもたないイベントパターンの名前 pl、promote、sync を受けて、promote の状態を除いた状態、チャネル、生成した辺を返す。 *)
+(* Promotion の本体：状態、チャネル、フィールドをもたないイベントパターン（元のイベントパターンを含む）の名前 pl、promote、sync を受けて、promote の状態を除いた状態、チャネル、生成した辺を返す。 *)
 definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> chan_name list \<Rightarrow> (state_id \<times> promote) list \<Rightarrow> sync list
     \<Rightarrow> ((state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list) result" where
   "promote_core sts chs pl ps syncs = (
@@ -523,7 +560,7 @@ function (sequential) flatten :: "local_model \<Rightarrow> local_model result" 
      let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core sts chs (names_of (local_patterns (Local sts chs ss es ts ps sy))) ps' sy of
+     (case promote_core sts chs (names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))) ps' sy of
        Err e \<Rightarrow> Err e
      | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [] []))))"
   by pat_completeness auto
@@ -537,7 +574,7 @@ definition promote :: "model \<Rightarrow> model result" where
          inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core (m_states m) (m_channels m) (plain_names m) ps' (m_syncs m) of
+     (case promote_core (m_states m) (m_channels m) (event_names m) ps' (m_syncs m) of
        Err e \<Rightarrow> Err e
      | Ok (sts, chs, es) \<Rightarrow> Ok (m\<lparr>m_states := sts, m_channels := chs, m_edges := m_edges m @ es,
                                    m_promotes := [], m_syncs := []\<rparr>))))"

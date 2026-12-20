@@ -96,6 +96,36 @@ lemma "parallel [] cb ev_coin = Err ''an event and a channel share a name''"
       "parallel [] cb cu \<noteq> Err ''an event and a channel share a name''"
   by eval+
 
+(* Counterexample: an event hidden in one operand and a channel of the same name in the other are an error too. Giving
+   the hidden event another name before the composition lets the two compose. *)
+definition hid_coin :: model where
+  "hid_coin = (case hide [''coin''] ev_coin of Ok m \<Rightarrow> m | Err _ \<Rightarrow> ev_coin)"
+lemma "map e_pattern (m_edges hid_coin) = [Tau (Some (EvName ''coin''))]"
+      "parallel [] cb hid_coin = Err ''an event and a channel share a name''"
+      "case rename_events [(''coin'', ''cu_coin'')] hid_coin of Ok m \<Rightarrow> (case parallel [] cb m of Ok _ \<Rightarrow> True | Err _ \<Rightarrow> False) | Err _ \<Rightarrow> False"
+  by eval+
+
+(* rename_events: coin becomes money in the channels and on the edges, and the names are renamed at once. *)
+lemma "rename_events [(''coin'', ''money'')] cb = Ok (cb\<lparr>m_channels := [(''money'', nat_ty)],
+         m_edges := [cb_e0\<lparr>e_pattern := Recv ''money'' ''x''\<rparr>, cb_e1]\<rparr>)"
+      "rename_events [] cb = Ok cb"
+      "rename_event [(''a'', ''b''), (''b'', ''a'')] (EvName ''a'') = EvName ''b''"
+      "rename_event [(''a'', ''b''), (''b'', ''a'')] (EvName ''b'') = EvName ''a''"
+  by eval+
+
+(* Counterexamples: renaming one pair after the other does not swap the two names; a name that is renamed twice, that
+   the diagram lacks, or whose new name is no name, and an event and a channel renamed to one name are errors. *)
+lemma "rename_event [(''b'', ''a'')] (rename_event [(''a'', ''b'')] (EvName ''a'')) \<noteq> EvName ''b''"
+      "rename_events [(''coin'', ''a''), (''coin'', ''b'')] cb = Err ''a name is renamed twice''"
+      "rename_events [(''ping'', ''a'')] cb = Err ''a renamed name is neither an event nor a channel''"
+      "rename_events [(''coin'', ''tau'')] cb = Err ''a new name is not a name''"
+      "rename_events [(''coin'', ''1st'')] cb = Err ''a new name is not a name''"
+      "rename_events [(''vend'', ''coin'')] cb = Err ''an event and a channel share a name''"
+      "rename_events [(''vend'', ''coin''), (''coin'', ''vend'')] cb \<noteq> Err ''an event and a channel share a name''"
+      "rename_events [(''flag'', ''coin'')] (cb\<lparr>m_channels := [(''coin'', nat_ty), (''flag'', TyName ''bool'')]\<rparr>) = Err ''channel type mismatch''"
+      "rename_events [(''bill'', ''coin'')] (cb\<lparr>m_channels := [(''coin'', nat_ty), (''bill'', nat_ty)]\<rparr>) = Ok cb"
+  by eval+
+
 (* A hidden or a synced name that no operand has as an event without a value or as a channel gives Err. The kinds
    that the composition tree writes do not reach the functions, which take names only. *)
 lemma "hide [''ping''] cb = Err ''a hidden name is neither an event nor a channel''"

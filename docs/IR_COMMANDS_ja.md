@@ -9,6 +9,7 @@
 | `csdfirpromote`    | 内部表現             | 内部表現              | Promotion を行う                 |
 | `csdfirparallel`   | 1つ以上の内部表現    | 内部表現              | 並行合成を行う                   |
 | `csdfirhide`       | 内部表現             | 内部表現              | 隠蔽を行う                       |
+| `csdfirrename`     | 内部表現             | 内部表現              | イベントとチャネルを改名する     |
 | `csdfirswitch`     | 内部表現             | 内部表現              | 表現を1つ選ぶ                    |
 | `csdfirsort`       | 内部表現             | 内部表現              | 宣言を決まった順に並べる         |
 | `csdfirevents`     | 1つ以上の内部表現    | 名前の行              | イベントとチャネルの名前を挙げる |
@@ -21,6 +22,7 @@ csdfir A.puml | csdfirpromote > a.json
 csdfir B.puml | csdfirpromote > b.json
 csdfirparallel -sync coin,vend a.json b.json | csdfirhide -events vend | csdfiremit -lang-index 0 -out-dir model
 csdfirparallel -sync coin,vend a.json b.json | csdfir -format csdf > ab.puml
+csdfir A.puml | csdfirpromote | csdfirhide -events log | csdfirrename -map log=a_log > a2.json
 csdfir A.puml | csdfirsort | csdfir -format csdf
 csdfir A.puml | csdfirdecorate -lang ja | plantuml -pipe -tsvg > A.svg
 csdfirevents -only-common a.json b.json
@@ -107,10 +109,11 @@ csdfir は、合成木の式を内部表現の上で評価し、その値を書�
 |:----------------------:|:-----------------------------------------------------------------:|
 | `REFER`                | 参照した図を csdfir で読んだ内部表現を csdfirpromote に与えた出力 |
 | `HIDE`                 | `proc` の値と `events` の名前を csdfirhide に与えた出力           |
+| `RENAME`               | `proc` の値と `map` の組を csdfirrename に与えた出力              |
 | `GENERALISED_PARALLEL` | `procs` の値と `sync` の名前を csdfirparallel に与えた出力        |
 
 したがって、合成木の値は、合成木と同じ形に内部表現のコマンドをつないだパイプラインの出力に等しい。
-`REFER` が csdfirpromote を使うのは、並行合成と隠蔽が、Promotion を行っていない内部表現をエラーにするからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+`REFER` が csdfirpromote を使うのは、並行合成・隠蔽・改名が、Promotion を行っていない内部表現をエラーにするからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
 csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) のエラーの条件を満たすとき、またはどれかの式のコマンドがエラーを返すとき、エラーを返す。
 
 
@@ -219,6 +222,9 @@ definition csdfirpromote :: "ir \<Rightarrow> ir result" where
 definition csdfirhide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
   "csdfirhide H M = run (\<lambda>ms. hide H (hd ms)) [M]"
 
+definition csdfirrename :: "(chan_name \<times> chan_name) list \<Rightarrow> ir \<Rightarrow> ir result" where
+  "csdfirrename R M = run (\<lambda>ms. rename_events R (hd ms)) [M]"
+
 definition csdfirparallel :: "chan_name list \<Rightarrow> ir list \<Rightarrow> ir result" where
   "csdfirparallel S Ms = run (\<lambda>ms. parallels S (hd ms) (tl ms)) Ms"
 
@@ -230,7 +236,7 @@ end
 
 ## 演算のコマンド
 
-演算のコマンドとは、内部表現に合成の演算を行う csdfirpromote・csdfirparallel・csdfirhide である。
+演算のコマンドとは、内部表現に合成の演算を行う csdfirpromote・csdfirparallel・csdfirhide・csdfirrename である。
 
 
 ### 入力
@@ -240,8 +246,10 @@ end
 | `csdfirpromote`  | 内部表現                                  | `promote`                                         |
 | `csdfirparallel` | `-sync` の名前のリスト、1つ以上の内部表現 | `parallels`（`-sync` の名前、内部表現を並べた順） |
 | `csdfirhide`     | `-events` の名前のリスト、内部表現        | `hide`（`-events` の名前）                        |
+| `csdfirrename`   | `-map` の組のリスト、内部表現             | `rename_events`（`-map` の組を並べた順）          |
 
 名前のリストは、名前をコンマで区切って並べる。
+組のリストは、`<古い名前>=<新しい名前>` をコンマで区切って並べる（例：`-map coin=coin_a,vend=vend_a`）。
 
 
 ### 出力
@@ -254,7 +262,7 @@ end
 
 1. `langs` のどれかの言語のグルーが、parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。
 2. 言語グルーがエラーを返す。
-3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`）が `Err` を返す。
+3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`・`csdfirrename`）が `Err` を返す。
 
 それ以外のとき、出力の内部表現は、理論のコマンドの関数が返す `Ok` の値である。
 出力の `raw` は空の文字列である。
@@ -321,7 +329,7 @@ csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` �
 ## csdfirevents
 
 csdfirevents は、内部表現の辺のイベントパターンのうちフィールドをもたないイベントの名前とチャネルの名前を、1行に1つ書く。
-書く名前は、csdfirparallel の `-sync`、csdfirhide の `-events`、および[実装ドライバー](DRIVER_ja.md#実装ドライバー)の `-output` が受け取る名前である。
+書く名前は、csdfirparallel の `-sync`、csdfirhide の `-events`、csdfirrename の `-map` の古い名前、および[実装ドライバー](DRIVER_ja.md#実装ドライバー)の `-output` が受け取る名前である。
 
 
 ### 入力

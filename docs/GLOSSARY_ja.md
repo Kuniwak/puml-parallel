@@ -15,7 +15,7 @@ CSDF ツールの名前は、入力の形式の名前と目的をこの順に並
 
 ## CSP の用語
 
-CSP の用語（イベント・トレース・拒否集合・安定失敗・発散・詳細化・隠蔽・外部選択・内部選択・一般化並行合成など）は、[FDR の手引き](https://cocotec.io/fdr/manual/)と Roscoe の *The Theory and Practice of Concurrency* に従う。
+CSP の用語（イベント・トレース・拒否集合・安定失敗・発散・詳細化・隠蔽・改名・外部選択・内部選択・一般化並行合成など）は、[FDR の手引き](https://cocotec.io/fdr/manual/)と Roscoe の *The Theory and Practice of Concurrency* に従う。
 CSDF の文書は、これらの用語を独自に定義しない。
 ただし、CSP の文献の間で呼び方が一致しない概念には、CSDF の文書が名前を定める。
 その名前は、ほかの用語と取り違えにくく、意味を思い出しやすいものを選ぶ（例：辺のラベルに書く `c`・`c.1`・`c?x`・`c!y` の形を、文献は construct・prefix・event などと呼び分けないので、CSDF の文書はイベントパターンと呼ぶ）。

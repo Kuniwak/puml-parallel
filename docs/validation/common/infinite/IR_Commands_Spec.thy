@@ -44,6 +44,9 @@ definition csdfirpromote :: "ir \<Rightarrow> ir result" where
 definition csdfirhide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
   "csdfirhide H M = run (\<lambda>ms. hide H (hd ms)) [M]"
 
+definition csdfirrename :: "(chan_name \<times> chan_name) list \<Rightarrow> ir \<Rightarrow> ir result" where
+  "csdfirrename R M = run (\<lambda>ms. rename_events R (hd ms)) [M]"
+
 definition csdfirparallel :: "chan_name list \<Rightarrow> ir list \<Rightarrow> ir result" where
   "csdfirparallel S Ms = run (\<lambda>ms. parallels S (hd ms) (tl ms)) Ms"
 

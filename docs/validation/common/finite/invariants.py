@@ -59,8 +59,8 @@ def other_reprs(m):
 
 
 def plain(m):
-    """The names of the edges of m whose event has no field."""
-    return {e["pattern"]["name"] for e in edges(m) if "pattern" in e and e["pattern"]["type"] == "EVENT"}
+    """The names of the events without a field of the edges of m, those of the original events included."""
+    return {v["name"] for e in edges(m) if "pattern" in e for v in events(e["pattern"]) if v["type"] == "EVENT"}
 
 
 def fielded(m):
