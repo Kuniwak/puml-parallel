@@ -458,7 +458,7 @@ def typed(b):
 
 
 def unignored(lines):
-    """The lines outside the ignore regions (SYNTAX_ja.md's ignoreRegion): a region closes at the first
+    """The lines, but the blank ones, outside the ignore regions (SYNTAX_ja.md's ignoreRegion): a region closes at the first
     CSDF-IGNORE-END after its CSDF-IGNORE-BEGIN. ReadError when a region is not closed."""
     out, inside = [], False
     for line in lines:
@@ -466,7 +466,7 @@ def unignored(lines):
             inside = True
         elif inside and line == "' CSDF-IGNORE-END":
             inside = False
-        elif not inside:
+        elif line and not inside:
             out.append(line)
     if inside:
         raise ReadError("an ignore region without CSDF-IGNORE-END")

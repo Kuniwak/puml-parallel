@@ -156,6 +156,11 @@ class RoundTripTest(unittest.TestCase):
                    "' CSDF-IGNORE-BEGIN\nIdle --> Idle : nonsense\n' CSDF-IGNORE-END\n")
         return "\n".join(head) + "\n" + regions + rest
 
+    def test_a_blank_line_is_not_read(self):
+        m = example("parallel", "output")
+        head, rest = write(m).split("\n", 2)[:2], write(m).split("\n", 2)[2]
+        self.assertEqual(without_names(read("\n".join(head) + "\n\n" + rest)), without_names(m))
+
     def test_the_lines_of_an_ignore_region_are_not_read(self):
         m = example("parallel", "output")
         self.assertEqual(without_names(read(self.with_regions(write(m)))), without_names(read(write(m))))
