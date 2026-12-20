@@ -28,16 +28,16 @@ def event_type(request):
     return {**{n: None for m, _ in request for n in plain_events(m)}, **dict(channels(request))}
 
 
-def refusal(request, event_type_name):
-    """The number of the error condition 6, 7 or 8 of emit that the request meets, or None. event_type_name is the name
-    the glue gives the event type."""
+def refusal(request, reserved):
+    """The number of the error condition 5, 6 or 7 of emit that the request meets, or None. reserved is the names the glue
+    gives the event type and the module of DEFS."""
     cs = channels(request)
-    if not distinct(n.lower() for n in model_names([m for m, _ in request]) + [event_type_name]):
-        return 6
+    if not distinct([n.lower() for n in model_names([m for m, _ in request])] + [n.lower() for n in reserved]):
+        return 5
     if any(c == d and t != u for c, t in cs for d, u in cs):
-        return 7
+        return 6
     if {c for c, _ in cs} & {n for m, _ in request for n in plain_events(m)}:
-        return 8
+        return 7
     return None
 
 

@@ -10,6 +10,8 @@ import unittest
 import load  # noqa: F401  (the import path)
 from emit_request import event_type, model_names, output_name, refusal
 
+RESERVED = ["Events", "Defs"]
+
 
 def ir(name=None, channels=None, events=(), hidden=()):
     """An IR JSON of the channels {name: type name}, with an edge per event and per hidden event."""
@@ -37,13 +39,15 @@ class NamesTest(unittest.TestCase):
     def test_two_models_of_one_name_are_an_error_their_case_ignored(self):
         for a, b in (("SPEC", "SPEC"), ("Spec", "SPEC")):
             with self.subTest(names=(a, b)):
-                self.assertEqual(refusal(request(ir(a), ir(b)), "Events"), 6)
+                self.assertEqual(refusal(request(ir(a), ir(b)), RESERVED), 5)
 
-    def test_a_model_of_the_name_of_the_event_type_is_an_error(self):
-        self.assertEqual(refusal(request(ir("events")), "Events"), 6)
+    def test_a_model_of_the_name_of_the_event_type_or_of_the_module_of_defs_is_an_error(self):
+        for name in ("events", "DEFS"):
+            with self.subTest(name=name):
+                self.assertEqual(refusal(request(ir(name)), RESERVED), 5)
 
     def test_counterexample_a_title_that_is_the_number_of_another_model(self):
-        self.assertEqual(refusal(request(ir("Model2"), ir()), "Events"), 6)
+        self.assertEqual(refusal(request(ir("Model2"), ir()), RESERVED), 5)
 
     def test_counterexample_the_names_compared_with_their_case_differ(self):
         self.assertEqual(len(set(model_names([ir("Spec"), ir("SPEC")]))), 2)
@@ -52,26 +56,26 @@ class NamesTest(unittest.TestCase):
 class EventTypeTest(unittest.TestCase):
     def test_the_event_type_holds_the_events_and_the_channels_of_every_model(self):
         ms = request(ir("A", {"coin": "nat"}, events=["vend"]), ir("B", {"coin": "nat", "lamp": "bool"}, hidden=["reset"]))
-        self.assertIsNone(refusal(ms, "Events"))
+        self.assertIsNone(refusal(ms, RESERVED))
         nat, boolean = {"type": "NAME", "name": "nat"}, {"type": "NAME", "name": "bool"}
         self.assertEqual(event_type(ms), {"vend": None, "reset": None, "coin": nat, "lamp": boolean})
 
     def test_a_channel_of_two_types_is_an_error(self):
-        self.assertEqual(refusal(request(ir("A", {"c": "nat"}), ir("B", {"c": "bool"})), "Events"), 7)
+        self.assertEqual(refusal(request(ir("A", {"c": "nat"}), ir("B", {"c": "bool"})), RESERVED), 6)
 
     def test_the_types_are_those_of_the_representation_each_model_is_emitted_in(self):
         a, b = ir("A", {"c": "nat"}), ir("B", {"c": "nat"})
         a, b = copy.deepcopy(a), copy.deepcopy(b)
         a["channels"]["c"]["field_type"]["name"] = ["int", "nat"]
-        self.assertIsNone(refusal([(a, 1), (b, 0)], "Events"))
-        self.assertEqual(refusal([(a, 0), (b, 0)], "Events"), 7)
+        self.assertIsNone(refusal([(a, 1), (b, 0)], RESERVED))
+        self.assertEqual(refusal([(a, 0), (b, 0)], RESERVED), 6)
 
     def test_a_channel_that_is_another_models_event_is_an_error(self):
-        self.assertEqual(refusal(request(ir("A", {"c": "nat"}), ir("B", events=["c"])), "Events"), 8)
+        self.assertEqual(refusal(request(ir("A", {"c": "nat"}), ir("B", events=["c"])), RESERVED), 7)
 
     def test_counterexample_a_hidden_event_of_the_same_model_named_as_its_channel(self):
         m = ir("A", {"c": "nat"}, hidden=["c"])
-        self.assertEqual(refusal(request(m), "Events"), 8)
+        self.assertEqual(refusal(request(m), RESERVED), 7)
 
 
 class OutputNameTest(unittest.TestCase):

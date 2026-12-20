@@ -444,7 +444,6 @@ csdfiremit は、1つ以上の内部表現を読む。
 引数 `-lang-index` は[表現の番号](#表現の番号)であり、読むすべての内部表現に共通である。
 内部表現ごとに違う番号の表現を使うとき、ユーザーは、先に csdfirswitch で内部表現ごとに表現を1つ選ぶ。
 csdfiremit は、内部表現を並べた順に、内部表現を `model`、`-lang-index` の番号を `lang_index` とする emit のリクエストの `models` の要素を作る。
-引数 `-defs` を与えたとき、csdfiremit はそのパスを emit のリクエストの `defs` にする。
 csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_dir` にする。
 
 

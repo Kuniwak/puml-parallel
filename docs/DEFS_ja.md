@@ -53,7 +53,8 @@ Promotion が局所の図の `tau` から生成した辺は辞書 `d` の名前�
 ドライバーは、状態変数の値とフィールドの値の JSON を、それぞれに宣言した型の deserialize で値にする。
 
 型引数をもたない型の serialize・deserialize は、表の規則に型名を当てはめた名前の定義である。
-JSON の値の型に対応する言語の型（真偽値・整数・浮動小数点数・文字列・null）の serialize・deserialize は emit が生成し、ユーザーは DEFS に同じ名前の定義を書いて上書きできる。
+JSON の値の型に対応する言語の型（真偽値・整数・浮動小数点数・文字列・null）の serialize・deserialize は emit が生成し、ユーザーは DEFS に書かない。
+それらの型の値を別の JSON で書きたいユーザーは、DEFS でその型に別名を付け（例：Python の `Cents = int`）、別名を型名として書き、別名の serialize・deserialize を DEFS に書く。
 それ以外の型引数をもたない型（例：DEFS のユーザー定義型）の serialize・deserialize は、ユーザーが DEFS に書く。
 型引数をもつ型の serialize・deserialize は、emit が型引数の型の serialize・deserialize を組み合わせて生成し、名前をもたない。
 組み込み型の値の JSON は [`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み型の-json) で定め、言語の型に型引数を与えた型の値の JSON は言語グルーが定める。
@@ -61,7 +62,7 @@ JSON の値の型に対応する言語の型（真偽値・整数・浮動小数
 ユーザー定義型に型引数を与えた型（例：`Box[int]`）を状態変数かフィールドの型に書いたとき、emit したモデルのビルドが失敗する。
 ユーザーは、DEFS でその型に別名を付け（例：Python の `IntBox = Box[int]`）、別名を型名として書く。
 
-ユーザーが上書きした serialize と deserialize が次の条件を満たすことは、ドライバーの事前条件である（[`DRIVER_ja.md`](DRIVER_ja.md#ドライバーの事前条件)）。
+ユーザーが DEFS に書いた serialize と deserialize が次の条件を満たすことは、ドライバーの事前条件である（[`DRIVER_ja.md`](DRIVER_ja.md#ドライバーの事前条件)）。
 
 1. 任意の値 `v` について、`v` を serialize して deserialize した値は `v` と等しい。
 2. JSON として等しい2つの JSON を deserialize した値は等しい。

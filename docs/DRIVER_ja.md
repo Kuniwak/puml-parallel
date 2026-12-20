@@ -32,7 +32,7 @@ serialize と deserialize は、節が挙げる型の値についてだけ要る
 どのドライバーにも共通の事前条件は次である。
 
 1. モデルの構成要素が、[`MODEL_ja.md`](MODEL_ja.md) の理論の健全性条件を満たす。
-2. ユーザーが上書きした serialize と deserialize が、[`DEFS_ja.md`](DEFS_ja.md#serialize-と-deserialize) の条件を満たす。
+2. ユーザーが DEFS に書いた serialize と deserialize が、[`DEFS_ja.md`](DEFS_ja.md#serialize-と-deserialize) の条件を満たす。
 3. 遷移子が[未束縛の事後状態](MODEL_ja.md#意味論)を返したかを検査しないドライバーでは、モデルの到達する状態に未束縛の事後状態がない。
 
 未束縛の事後状態を検査するドライバーは、有界モデル検査ドライバー（引数 `-check-unbound` を与えたとき）とテストドライバーであり、検査したときの振る舞いはそれぞれの節が定める。

@@ -89,7 +89,7 @@ csdfirrename -map-tsv map.tsv a.json
 
 | 引数        | 値                                                                                                |
 |:-----------:|:-------------------------------------------------------------------------------------------------:|
-| `-glue`     | `<lang>=<CMD>`：言語 `<lang>` の言語グルーを起動するコマンド（例：`-glue 'go=csdfglue-go defs.go'`） |
+| `-glue`     | `<lang>=<CMD>`：言語 `<lang>` の言語グルーを起動するコマンド（例：`-glue 'lean=csdfglue-lean -defs Defs.lean'`） |
 | `-glue-tsv` | 見出し付きの TSV のパス。列 `lang` の言語の言語グルーを、列 `command` のコマンドで起動する        |
 
 コマンドは、`-glue` と `-glue-tsv` が指定しない言語の言語グルーを、PATH 上で探す（[`GLUE_ja.md`](GLUE_ja.md#名前)）。
