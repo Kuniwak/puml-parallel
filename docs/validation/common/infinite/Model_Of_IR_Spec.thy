@@ -104,9 +104,9 @@ definition post_edges :: "(state_id \<times> 'edge_id \<times> state_id option) 
 (* 開始の辺 *)
 definition post_start_edge :: "'edge_id \<Rightarrow> bool" where "post_start_edge y \<longleftrightarrow> edge_of y = StartE (m_start M)"
 
-(* 命名子 *)
-definition pre_name :: "'edge_id \<Rightarrow> bool" where "pre_name e \<longleftrightarrow> edge_of e \<in> insert (StartE (m_start M)) Edges"
-definition post_name :: "'edge_id \<Rightarrow> edge_name \<Rightarrow> bool" where "post_name e y \<longleftrightarrow> y = name_text (ir_name_of (edge_of e))"
+(* 辺命名子 *)
+definition pre_edge_name :: "'edge_id \<Rightarrow> bool" where "pre_edge_name e \<longleftrightarrow> edge_of e \<in> insert (StartE (m_start M)) Edges"
+definition post_edge_name :: "'edge_id \<Rightarrow> edge_name \<Rightarrow> bool" where "post_edge_name e y \<longleftrightarrow> y = name_text (ir_name_of (edge_of e))"
 
 (* イベント判定子 *)
 definition pre_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_is_event e s b \<longleftrightarrow> outgoing e s"
@@ -191,7 +191,7 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
   fixes state_id   :: "'s \<Rightarrow> state_id"
     and edges      :: "(state_id \<times> 'edge_id \<times> state_id option) list"
     and start_edge :: "'edge_id"
-    and name       :: "'edge_id \<Rightarrow> edge_name"
+    and edge_name  :: "'edge_id \<Rightarrow> edge_name"
     and is_event   :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
     and guard_tree :: "'edge_id \<Rightarrow> gtree"
     and reads      :: "'edge_id \<Rightarrow> var_name list option"
@@ -203,7 +203,7 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
     and state_id_ok:  "pre_state_id s \<Longrightarrow> post_state_id s (state_id s)"
     and edges_ok:     "post_edges edges"
     and start_ok:     "post_start_edge start_edge"
-    and name_ok:      "pre_name e \<Longrightarrow> post_name e (name e)"
+    and name_ok:      "pre_edge_name e \<Longrightarrow> post_edge_name e (edge_name e)"
     and is_event_ok:  "pre_is_event e s b \<Longrightarrow> post_is_event e s b (is_event e s b)"
     and tree_ok:      "pre_guard_tree e \<Longrightarrow> post_guard_tree e (guard_tree e)"
     and reads_ok:     "pre_hints e \<Longrightarrow> post_reads e (reads e)"
@@ -211,11 +211,11 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
 
 (* 内部表現 M から生成した有限モードのモデル。 *)
 locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-    state_id edges start_edge name is_event guard_tree reads writes +
+    state_id edges start_edge edge_name is_event guard_tree reads writes +
   ir_model_finite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_finite input
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
-    and state_id edges start_edge name is_event guard_tree reads writes denotes_post_finite input +
+    and state_id edges start_edge edge_name is_event guard_tree reads writes denotes_post_finite input +
   fixes init_finite   :: "'s list"
     and events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"
     and guard_finite  :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
@@ -230,11 +230,11 @@ locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal deno
 
 (* 内部表現 M から生成した無限モードのモデル。 *)
 locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-    state_id edges start_edge name is_event guard_tree reads writes +
+    state_id edges start_edge edge_name is_event guard_tree reads writes +
   ir_model_infinite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_infinite
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
-    and state_id edges start_edge name is_event guard_tree reads writes denotes_post_infinite +
+    and state_id edges start_edge edge_name is_event guard_tree reads writes denotes_post_infinite +
   fixes init_infinite  :: "'s \<Rightarrow> bool"
     and guard_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
     and trans_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool"

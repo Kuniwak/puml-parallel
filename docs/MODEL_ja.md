@@ -12,7 +12,7 @@
 イベント `c.v` の `v` を、そのフィールドの値と呼ぶ。
 
 イベントパターンが表すイベントは、[内部表現のモデル](#内部表現のモデル)の理論の `denotes_event_pattern` が定める。
-例えば、`c?x` は、チャネル `c` のフィールドの型のすべての値 `v` についての `c.v` を表し、入力子のリストの値に限らない。
+例えば、`c?x` は、チャネル `c` のフィールドの型のすべての値 `v` についての `c.v` を表し、入力子の値に限らない。
 
 受信変数とは、受信フィールド `?識別子` の識別子である。
 ガードと事後条件は、受信変数で、その受信フィールドの値を読む。
@@ -37,12 +37,12 @@
 | 状態 ID 子 | `state_id` | `'s ⇒ state_id` | `'s ⇒ state_id` | 状態の状態 ID を返す。 | `pre_state_id` | `post_state_id` |
 | 辺列挙子 | `edges` | `(state_id × 'edge_id × state_id option) list` | `(state_id × 'edge_id × state_id option) list` | 開始の辺でない辺ごとの、遷移元の状態 ID・辺の ID・遷移先の状態 ID（終端の辺では `None`）の組のリストである。 | — | `post_edges` |
 | 開始の辺 | `start_edge` | `'edge_id` | `'edge_id` | 開始の辺の ID である。 | — | `post_start_edge` |
-| 命名子 | `name` | `'edge_id ⇒ edge_name` | `'edge_id ⇒ edge_name` | 辺の名前を返す。 | `pre_name` | `post_name` |
+| 辺命名子 | `edge_name` | `'edge_id ⇒ edge_name` | `'edge_id ⇒ edge_name` | 辺の名前を返す。 | `pre_edge_name` | `post_edge_name` |
 | イベント判定子 | `is_event` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | イベントが、事前状態で辺のイベントパターンが表すイベントであるか否かを返す。 | `pre_is_event` | `post_is_event` |
 | ガード構造子 | `guard_tree` | `'edge_id ⇒ gtree` | `'edge_id ⇒ gtree` | 辺のガードの[構文木](#ガードの構文木)を返す。有限モードでは、葉の番号は左から順に 0, 1, 2, … である。 | `pre_guard_tree` | `post_guard_tree`、有限モードではさらに `post_guard_tree_finite` |
 | 辺のヒント | `reads`・`writes` | `'edge_id ⇒ var_name list option` | `'edge_id ⇒ var_name list option` | 辺のヒント（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)）の宣言の状態変数の名前のリストを返し、宣言のない辺について `None` を返す。 | `pre_hints` | `post_reads`・`post_writes` |
 | 初期化子 | `init_finite`・`init_infinite` | `'s list` | `'s ⇒ bool` | 有限モードでは初期状態のリストであり、無限モードでは状態が初期状態であるか否かを返す。 | 有限モードは —、無限モードは `pre_init_infinite` | `post_init_finite`・`post_init_infinite` |
-| イベント列挙子 | `events_finite` | `'edge_id ⇒ 's ⇒ 'a event list` | — | 事前状態での辺のイベントのうち、有限モードで試すもののリストを返す。受信フィールドをもつ辺では、チャネルの[入力子](DEFS_ja.md)のリストの値 `v` ごとに、`v` を受信するイベントを1つずつ、同じ順に並べる。ほかの辺では、ただ1つのイベントを返す。 | `pre_events_finite` | `post_events_finite` |
+| イベント列挙子 | `events_finite` | `'edge_id ⇒ 's ⇒ 'a event list` | — | 事前状態での辺のイベントのうち、有限モードで試すもののリストを返す。受信フィールドをもつ辺では、チャネルの[入力子](DEFS_ja.md)の値 `v` ごとに、`v` を受信するイベントを1つずつ、同じ順に並べる。ほかの辺では、ただ1つのイベントを返す。 | `pre_events_finite` | `post_events_finite` |
 | ガード評価子 | `guard_finite`・`guard_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | 事前状態とイベントについての、辺のガードの真偽値を返す。 | `pre_guard` | `post_guard` |
 | ガード解析子 | `leaves_finite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool list` | — | 事前状態とイベントについての、ガードの構文木の葉の真偽値を、葉の番号の順に並べたリストを返す。 | `pre_guard` | `post_leaves_finite` |
 | 遷移子 | `trans_finite`・`trans_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's list` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool` | 有限モードでは、辺の事後条件が事前状態とイベントについて許す事後状態のリストを返し、無限モードでは、状態がそのような事後状態であるか否かを返す。 | `pre_trans` | `post_trans_finite`・`post_trans_infinite` |
@@ -93,27 +93,27 @@ fun evaluate :: "('l ⇒ bool) ⇒ 'l tree ⇒ bool" where
 
 (* モードによらない構成要素：図の構造。's は図の状態の型（glue が与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
-   開始の辺 start_edge は辺列挙子の辺でない。この理論は、命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
+   開始の辺 start_edge は辺列挙子の辺でない。この理論は、辺命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
    (state_id s, e, q) ∈ set edges は、e が状態 s から出る辺であることを表す。
    辺と状態を受ける構成要素が、s から出ない辺 e と s について返す値は定めない。 *)
 locale model_base =
   fixes state_id   :: "'s ⇒ state_id"                                 (* 状態 ID 子 *)
     and edges      :: "(state_id × 'edge_id × state_id option) list"  (* 辺列挙子 *)
     and start_edge :: "'edge_id"                                      (* 開始の辺 *)
-    and name       :: "'edge_id ⇒ edge_name"                          (* 命名子 *)
+    and edge_name  :: "'edge_id ⇒ edge_name"                          (* 辺命名子 *)
     and is_event   :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"               (* イベント判定子 *)
     and guard_tree :: "'edge_id ⇒ gtree"                              (* ガード構造子 *)
     and reads      :: "'edge_id ⇒ var_name list option"               (* 辺のヒント *)
     and writes     :: "'edge_id ⇒ var_name list option"               (* 辺のヒント *)
   assumes edges_distinct: "distinct (map (λ(_, e, _). e) edges)"
     and start_not_edge:   "(p, start_edge, q) ∉ set edges"
-    and names_distinct:   "distinct (name start_edge # map (λ(_, e, _). name e) edges)"
+    and names_distinct:   "distinct (edge_name start_edge # map (λ(_, e, _). edge_name e) edges)"
     and end_event:        "(state_id s, e, None) ∈ set edges ⟹ is_event e s b ⟷ b = Tick"
     and edge_event:       "(state_id s, e, Some t) ∈ set edges ⟹ ¬ is_event e s Tick"
 
 (* 有限モードの構成要素。 *)
-locale model_finite = model_base state_id edges start_edge name is_event guard_tree reads writes
-  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge name
+locale model_finite = model_base state_id edges start_edge edge_name is_event guard_tree reads writes
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
     and is_event      :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and guard_tree reads writes +
   fixes init_finite   :: "'s list"                               (* 初期化子 *)
     and events_finite :: "'edge_id ⇒ 's ⇒ 'a event list"         (* イベント列挙子 *)
@@ -127,8 +127,8 @@ locale model_finite = model_base state_id edges start_edge name is_event guard_t
       "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹ s' ∈ set (trans_finite e s b) ⟹ state_id s' = t"
 
 (* 無限モードの構成要素。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
-locale model_infinite = model_base state_id edges start_edge name is_event guard_tree reads writes
-  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge name
+locale model_infinite = model_base state_id edges start_edge edge_name is_event guard_tree reads writes
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
     and is_event       :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and guard_tree reads writes +
   fixes init_infinite  :: "'s ⇒ bool"                             (* 初期化子 *)
     and guard_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"       (* ガード評価子 *)
@@ -138,11 +138,11 @@ locale model_infinite = model_base state_id edges start_edge name is_event guard
 
 (* 両モードを与えるモデル：有限モードは無限モードの標本である。 *)
 locale model_both =
-  model_finite state_id edges start_edge name is_event guard_tree reads writes
+  model_finite state_id edges start_edge edge_name is_event guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
-  model_infinite state_id edges start_edge name is_event guard_tree reads writes
+  model_infinite state_id edges start_edge edge_name is_event guard_tree reads writes
     init_infinite guard_infinite trans_infinite
-  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge name
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite
     init_infinite guard_infinite trans_infinite +
@@ -158,9 +158,9 @@ locale model_both =
    writes：遷移で writes にない状態変数の値は変わらない。
    reads：reads の状態変数の値が等しい、同じ状態の2つの事前状態では、その辺のイベントとガードの値が等しく、
    一方の事後状態ごとに、書き換える状態変数（writes の宣言がなければすべての状態変数）の値が等しい事後状態が他方にある。 *)
-locale model_hints = model_finite state_id edges start_edge name is_event guard_tree reads writes
+locale model_hints = model_finite state_id edges start_edge edge_name is_event guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite
-  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge name
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
   fixes same :: "var_name ⇒ 's ⇒ 's ⇒ bool"
@@ -185,9 +185,9 @@ locale model_hints = model_finite state_id edges start_edge name is_event guard_
    状態変数とフィールドの型が違っても、対称変換は状態と可視イベントの型だけで表せる。
    どの対称変換も、状態 ID・初期状態・試すイベント・ガード・遷移を保つ。
    置換子 perms_finite は、状態を移すのに使ってよい対称変換のリストを返す。 *)
-locale model_symmetry = model_finite state_id edges start_edge name is_event guard_tree reads writes
+locale model_symmetry = model_finite state_id edges start_edge edge_name is_event guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite
-  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge name
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
   fixes syms         :: "(('s ⇒ 's) × ('a ⇒ 'a)) set"
@@ -253,7 +253,7 @@ emit とユーザーは、健全性条件を満たす構成要素を定義する
 | `denotes_post_infinite p m r r'` | 無限モードの事後条件 `p` の真偽値である。 | 対象言語と DEFS |
 | `tree_of g` | ガード `g` の[構文木](#ガードの構文木)である。 | 対象言語 |
 | `name_text n` | 辺の名前 `n` の文字列（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）である。 | CSDF |
-| `input c` | チャネル `c` の[入力子](DEFS_ja.md)のリストである。 | DEFS |
+| `input c` | チャネル `c` の[入力子](DEFS_ja.md)である。 | DEFS |
 | `state_view s` | 状態の型の値 `s` が表す、状態 ID と状態変数の値の組である。 | 言語グルー |
 | `event_view a` | 可視イベントの型の値 `a` が表す、名前とフィールドの値の組である。 | 言語グルー |
 | `edge_of e` | 辺の一時的な ID `e` が指す辺である。 | 言語グルー |
@@ -371,9 +371,9 @@ definition post_edges :: "(state_id × 'edge_id × state_id option) list ⇒ boo
 (* 開始の辺 *)
 definition post_start_edge :: "'edge_id ⇒ bool" where "post_start_edge y ⟷ edge_of y = StartE (m_start M)"
 
-(* 命名子 *)
-definition pre_name :: "'edge_id ⇒ bool" where "pre_name e ⟷ edge_of e ∈ insert (StartE (m_start M)) Edges"
-definition post_name :: "'edge_id ⇒ edge_name ⇒ bool" where "post_name e y ⟷ y = name_text (ir_name_of (edge_of e))"
+(* 辺命名子 *)
+definition pre_edge_name :: "'edge_id ⇒ bool" where "pre_edge_name e ⟷ edge_of e ∈ insert (StartE (m_start M)) Edges"
+definition post_edge_name :: "'edge_id ⇒ edge_name ⇒ bool" where "post_edge_name e y ⟷ y = name_text (ir_name_of (edge_of e))"
 
 (* イベント判定子 *)
 definition pre_is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_is_event e s b ⟷ outgoing e s"
@@ -458,7 +458,7 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
   fixes state_id   :: "'s ⇒ state_id"
     and edges      :: "(state_id × 'edge_id × state_id option) list"
     and start_edge :: "'edge_id"
-    and name       :: "'edge_id ⇒ edge_name"
+    and edge_name  :: "'edge_id ⇒ edge_name"
     and is_event   :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
     and guard_tree :: "'edge_id ⇒ gtree"
     and reads      :: "'edge_id ⇒ var_name list option"
@@ -470,7 +470,7 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
     and state_id_ok:  "pre_state_id s ⟹ post_state_id s (state_id s)"
     and edges_ok:     "post_edges edges"
     and start_ok:     "post_start_edge start_edge"
-    and name_ok:      "pre_name e ⟹ post_name e (name e)"
+    and name_ok:      "pre_edge_name e ⟹ post_edge_name e (edge_name e)"
     and is_event_ok:  "pre_is_event e s b ⟹ post_is_event e s b (is_event e s b)"
     and tree_ok:      "pre_guard_tree e ⟹ post_guard_tree e (guard_tree e)"
     and reads_ok:     "pre_hints e ⟹ post_reads e (reads e)"
@@ -478,11 +478,11 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
 
 (* 内部表現 M から生成した有限モードのモデル。 *)
 locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-    state_id edges start_edge name is_event guard_tree reads writes +
+    state_id edges start_edge edge_name is_event guard_tree reads writes +
   ir_model_finite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_finite input
   for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge"
-    and state_id edges start_edge name is_event guard_tree reads writes denotes_post_finite input +
+    and state_id edges start_edge edge_name is_event guard_tree reads writes denotes_post_finite input +
   fixes init_finite   :: "'s list"
     and events_finite :: "'edge_id ⇒ 's ⇒ 'a event list"
     and guard_finite  :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
@@ -497,11 +497,11 @@ locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal deno
 
 (* 内部表現 M から生成した無限モードのモデル。 *)
 locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-    state_id edges start_edge name is_event guard_tree reads writes +
+    state_id edges start_edge edge_name is_event guard_tree reads writes +
   ir_model_infinite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_infinite
   for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge"
-    and state_id edges start_edge name is_event guard_tree reads writes denotes_post_infinite +
+    and state_id edges start_edge edge_name is_event guard_tree reads writes denotes_post_infinite +
   fixes init_infinite  :: "'s ⇒ bool"
     and guard_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
     and trans_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool"
@@ -571,7 +571,7 @@ end
 
 受信フィールド `?` は自由変数だけをとる。
 その値域はチャネルのフィールドの型のすべての値である。
-有限モードで試す受信の値は、入力子のリストの値だけである。
+有限モードで試す受信の値は、入力子の値だけである。
 受信できる値の制限は、その辺のガードに書く。
 受信変数の名前が、遷移元の状態の状態変数の名前に等しい辺について、ガードと事後条件の値は定めない。
 受信値を状態変数 `x` の値に制限したいときは `c!x` と書く。

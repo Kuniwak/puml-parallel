@@ -11,7 +11,7 @@ type Judgement = {
 } | ErrorResponse; // ステップの列を読めないとき。
 
 type EdgeJudgement = {
-  "edge": string; // 辺の名前（命名子が返す文字列）。
+  "edge": string; // 辺の名前（辺命名子が返す文字列）。
   "evaluations": Evaluation[]; // 判定の評価の集合のこの辺の評価。順序は意味をもたない。
 };
 

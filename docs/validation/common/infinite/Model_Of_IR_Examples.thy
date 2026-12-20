@@ -157,7 +157,7 @@ proof unfold_locales
   show "cb.post_state_id s (cb_state_id s)" for s unfolding cb.post_state_id_def CState_def by simp
   show "cb.post_edges cb_edges" unfolding cb.post_edges_def cb_Edges cb_edges_def using cb_neq by (simp add: cb_edge)
   show "cb.post_start_edge EStart" unfolding cb.post_start_edge_def CB by simp
-  show "cb.post_name e (cb_name e)" for e unfolding cb.post_name_def by (cases e) (simp_all add: cb_edge)
+  show "cb.post_edge_name e (cb_name e)" for e unfolding cb.post_edge_name_def by (cases e) (simp_all add: cb_edge)
   show "cb.post_is_event e s b (cb_is_event e s b)" if "cb.pre_is_event e s b" for e s b
     using that unfolding cb.post_is_event_def cb.pre_is_event_def cb_outgoing by (cases e) (simp_all add: cb_happens)
   show "cb.post_guard_tree e (cb_tree e)" if "cb.pre_guard_tree e" for e
@@ -303,7 +303,7 @@ proof unfold_locales
   show "pn.post_state_id s (pn_state_id s)" for s unfolding pn.post_state_id_def by (cases s) simp_all
   show "pn.post_edges pn_edges" unfolding pn.post_edges_def pn_Edges pn_edges_def by (simp add: pn_edge)
   show "pn.post_start_edge PStart" unfolding pn.post_start_edge_def PN by simp
-  show "pn.post_name e (pn_name e)" for e unfolding pn.post_name_def by (cases e) (simp_all add: pn_edge)
+  show "pn.post_edge_name e (pn_name e)" for e unfolding pn.post_edge_name_def by (cases e) (simp_all add: pn_edge)
   show "pn.post_is_event e s b (pn_is_event e s b)" if "pn.pre_is_event e s b" for e s b
     using that unfolding pn.post_is_event_def pn.pre_is_event_def pn_outgoing by (elim disjE conjE exE) (simp_all add: pn_happens pn_is_event_def)
   show "pn.post_guard_tree e (pn_tree e)" if "pn.pre_guard_tree e" for e

@@ -33,27 +33,27 @@ fun evaluate :: "('l \<Rightarrow> bool) \<Rightarrow> 'l tree \<Rightarrow> boo
 
 (* モードによらない構成要素：図の構造。's は図の状態の型（glue が与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
-   開始の辺 start_edge は辺列挙子の辺でない。この理論は、命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
+   開始の辺 start_edge は辺列挙子の辺でない。この理論は、辺命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
    (state_id s, e, q) \<in> set edges は、e が状態 s から出る辺であることを表す。
    辺と状態を受ける構成要素が、s から出ない辺 e と s について返す値は定めない。 *)
 locale model_base =
   fixes state_id   :: "'s \<Rightarrow> state_id"                                 (* 状態 ID 子 *)
     and edges      :: "(state_id \<times> 'edge_id \<times> state_id option) list"  (* 辺列挙子 *)
     and start_edge :: "'edge_id"                                      (* 開始の辺 *)
-    and name       :: "'edge_id \<Rightarrow> edge_name"                          (* 命名子 *)
+    and edge_name  :: "'edge_id \<Rightarrow> edge_name"                          (* 辺命名子 *)
     and is_event   :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"               (* イベント判定子 *)
     and guard_tree :: "'edge_id \<Rightarrow> gtree"                              (* ガード構造子 *)
     and reads      :: "'edge_id \<Rightarrow> var_name list option"               (* 辺のヒント *)
     and writes     :: "'edge_id \<Rightarrow> var_name list option"               (* 辺のヒント *)
   assumes edges_distinct: "distinct (map (\<lambda>(_, e, _). e) edges)"
     and start_not_edge:   "(p, start_edge, q) \<notin> set edges"
-    and names_distinct:   "distinct (name start_edge # map (\<lambda>(_, e, _). name e) edges)"
+    and names_distinct:   "distinct (edge_name start_edge # map (\<lambda>(_, e, _). edge_name e) edges)"
     and end_event:        "(state_id s, e, None) \<in> set edges \<Longrightarrow> is_event e s b \<longleftrightarrow> b = Tick"
     and edge_event:       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> \<not> is_event e s Tick"
 
 (* 有限モードの構成要素。 *)
-locale model_finite = model_base state_id edges start_edge name is_event guard_tree reads writes
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+locale model_finite = model_base state_id edges start_edge edge_name is_event guard_tree reads writes
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
     and is_event      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
   fixes init_finite   :: "'s list"                               (* 初期化子 *)
     and events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"         (* イベント列挙子 *)
@@ -67,8 +67,8 @@ locale model_finite = model_base state_id edges start_edge name is_event guard_t
       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 
 (* 無限モードの構成要素。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
-locale model_infinite = model_base state_id edges start_edge name is_event guard_tree reads writes
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+locale model_infinite = model_base state_id edges start_edge edge_name is_event guard_tree reads writes
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
     and is_event       :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
   fixes init_infinite  :: "'s \<Rightarrow> bool"                             (* 初期化子 *)
     and guard_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"       (* ガード評価子 *)
@@ -78,11 +78,11 @@ locale model_infinite = model_base state_id edges start_edge name is_event guard
 
 (* 両モードを与えるモデル：有限モードは無限モードの標本である。 *)
 locale model_both =
-  model_finite state_id edges start_edge name is_event guard_tree reads writes
+  model_finite state_id edges start_edge edge_name is_event guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
-  model_infinite state_id edges start_edge name is_event guard_tree reads writes
+  model_infinite state_id edges start_edge edge_name is_event guard_tree reads writes
     init_infinite guard_infinite trans_infinite
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite
     init_infinite guard_infinite trans_infinite +
@@ -98,9 +98,9 @@ locale model_both =
    writes：遷移で writes にない状態変数の値は変わらない。
    reads：reads の状態変数の値が等しい、同じ状態の2つの事前状態では、その辺のイベントとガードの値が等しく、
    一方の事後状態ごとに、書き換える状態変数（writes の宣言がなければすべての状態変数）の値が等しい事後状態が他方にある。 *)
-locale model_hints = model_finite state_id edges start_edge name is_event guard_tree reads writes
+locale model_hints = model_finite state_id edges start_edge edge_name is_event guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
   fixes same :: "var_name \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> bool"
@@ -125,9 +125,9 @@ locale model_hints = model_finite state_id edges start_edge name is_event guard_
    状態変数とフィールドの型が違っても、対称変換は状態と可視イベントの型だけで表せる。
    どの対称変換も、状態 ID・初期状態・試すイベント・ガード・遷移を保つ。
    置換子 perms_finite は、状態を移すのに使ってよい対称変換のリストを返す。 *)
-locale model_symmetry = model_finite state_id edges start_edge name is_event guard_tree reads writes
+locale model_symmetry = model_finite state_id edges start_edge edge_name is_event guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
   fixes syms         :: "(('s \<Rightarrow> 's) \<times> ('a \<Rightarrow> 'a)) set"

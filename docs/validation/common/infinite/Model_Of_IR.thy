@@ -76,7 +76,7 @@ proof -
   thus ?thesis by (simp only: map_map)
 qed
 
-sublocale struct: model_base state_id edges start_edge name is_event guard_tree reads writes
+sublocale struct: model_base state_id edges start_edge edge_name is_event guard_tree reads writes
 proof unfold_locales
   have d: "distinct (map (\<lambda>(_, e, _). edge_of e) edges)" using edges_ok by (simp add: post_edges_def)
   hence "distinct (map edge_of (map (\<lambda>(_, e, _). e) edges))" by (simp add: comp_def case_prod_unfold)
@@ -85,8 +85,8 @@ proof unfold_locales
     using edge_in(1) start_ok by (fastforce simp: post_start_edge_def Edges_def)
   have i: "inj_on (name_text \<circ> ir_name_of) (insert (StartE (m_start M)) Edges)"
     using names unfolding distinct_map Edges_def by (simp only: list.set set_append set_map)
-  have n: "name e = (name_text \<circ> ir_name_of) (edge_of e)" if "edge_of e \<in> insert (StartE (m_start M)) Edges" for e
-    using name_ok that by (simp add: pre_name_def post_name_def)
+  have n: "edge_name e = (name_text \<circ> ir_name_of) (edge_of e)" if "edge_of e \<in> insert (StartE (m_start M)) Edges" for e
+    using name_ok that by (simp add: pre_edge_name_def post_edge_name_def)
   have E: "edge_of ` set (map (\<lambda>(_, e, _). e) edges) \<subseteq> Edges"
   proof (intro subsetI, elim imageE)
     fix i e assume i: "i = edge_of e" and "e \<in> set (map (\<lambda>(_, e, _). e) edges)"
@@ -101,14 +101,14 @@ proof unfold_locales
   hence "set (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) \<subseteq> insert (StartE (m_start M)) Edges" using E by blast
   ultimately have "distinct (map (name_text \<circ> ir_name_of) (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)))"
     unfolding distinct_map[of "name_text \<circ> ir_name_of"] using inj_on_subset[OF i] by blast
-  also have "map (name_text \<circ> ir_name_of) (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) = map name (start_edge # map (\<lambda>(_, e, _). e) edges)"
+  also have "map (name_text \<circ> ir_name_of) (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) = map edge_name (start_edge # map (\<lambda>(_, e, _). e) edges)"
     unfolding map_map
   proof (rule map_cong[OF refl])
     fix e assume "e \<in> set (start_edge # map (\<lambda>(_, e, _). e) edges)"
     hence "edge_of e \<in> insert (StartE (m_start M)) Edges" using E s by (auto simp del: set_map)
-    thus "((name_text \<circ> ir_name_of) \<circ> edge_of) e = name e" using n by simp
+    thus "((name_text \<circ> ir_name_of) \<circ> edge_of) e = edge_name e" using n by simp
   qed
-  finally show "distinct (name start_edge # map (\<lambda>(_, e, _). name e) edges)" by (simp add: comp_def case_prod_unfold)
+  finally show "distinct (edge_name start_edge # map (\<lambda>(_, e, _). edge_name e) edges)" by (simp add: comp_def case_prod_unfold)
   show "is_event e s b = (b = event.Tick)" if a: "(state_id s, e, None) \<in> set edges" for s e b
     using edge_in[OF a] event[OF a] by (cases "edge_of e") (auto simp: occurs_def map_tick)
   show "\<not> is_event e s event.Tick" if a: "(state_id s, e, Some t) \<in> set edges" for s e t
@@ -122,7 +122,7 @@ lemma edge_lands:
 end
 
 context model_infinite_of_ir begin
-sublocale model_infinite state_id edges start_edge name is_event guard_tree reads writes init_infinite guard_infinite trans_infinite
+sublocale model_infinite state_id edges start_edge edge_name is_event guard_tree reads writes init_infinite guard_infinite trans_infinite
 proof unfold_locales
   fix s e t b s'
   assume a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_infinite e s b" and t: "trans_infinite e s b s'"
@@ -136,7 +136,7 @@ qed
 end
 
 context model_finite_of_ir begin
-sublocale model_finite state_id edges start_edge name is_event guard_tree reads writes init_finite events_finite guard_finite leaves_finite trans_finite
+sublocale model_finite state_id edges start_edge edge_name is_event guard_tree reads writes init_finite events_finite guard_finite leaves_finite trans_finite
 proof unfold_locales
   fix s e q b assume a: "(state_id s, e, q) \<in> set edges"
   have p: "pre_guard_tree e" using edge_in(1)[OF a] by (simp add: pre_guard_tree_def)

@@ -50,7 +50,7 @@ type Ended = {
 };
 
 type EdgeEvent = {
-  "edge": string; // 辺の名前の文字列。命名子が返す。
+  "edge": string; // 辺の名前の文字列。辺命名子が返す。
   "event": VisibleEvent | null; // 内部イベントでは null。
 };
 ```
