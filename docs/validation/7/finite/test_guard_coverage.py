@@ -9,8 +9,8 @@ An observation evaluates the guards of the events that did not occur; without it
 lower than the replay of the test.
 
 The executable reads a StepSequence per line and writes a Judgement per line (GUARD_JUDGE_JSON_ja.md): per edge, its name,
-the lists of the leaves' values, each with the value of the guard; it ends with 0, with 1 when a trace has no
-matching sequence, with 2 when a trace is unreadable. A judgement that kept the values each leaf took, not the lists, would leave MC/DC
+the lists of the leaves' values, each with the value of the guard; it ends with 0, with 3 when a trace has no
+matching sequence, with 1 when a trace is unreadable. A judgement that kept the values each leaf took, not the lists, would leave MC/DC
 undecided: two sets of lists with the same values per leaf decide different leaves."""
 import json
 import unittest
@@ -189,13 +189,13 @@ class GuardCoverageLinesTest(unittest.TestCase):
         self.assertNotIn(vend, edges())
         self.assertEqual(edges(OBSERVED)[vend], [{"leaves": [False], "guard": False}])
 
-    def test_a_trace_no_sequence_matches_is_unmatched_and_ends_with_1(self):
+    def test_a_trace_no_sequence_matches_is_unmatched_and_ends_with_3(self):
         status, out = self.run_lines(trace(C2), trace(C2, C2))
-        self.assertEqual((status, json.loads(out[1])), (1, {"version": 1, "unmatched": True}))
+        self.assertEqual((status, json.loads(out[1])), (3, {"version": 1, "unmatched": True}))
 
-    def test_an_unreadable_trace_ends_with_2(self):
+    def test_an_unreadable_trace_ends_with_1(self):
         status, out = self.run_lines(trace(C2, C2), {"version": 1, "events": [], "extra": 0})
-        self.assertEqual(status, 2)
+        self.assertEqual(status, 1)
         self.assertIn("unreadable", json.loads(out[1]))
 
     def test_counterexample_the_values_each_leaf_took_leave_mcdc_undecided(self):

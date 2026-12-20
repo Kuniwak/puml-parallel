@@ -54,9 +54,9 @@ COIN1, COIN2, VEND = {"channel": "coin", "value": 1}, {"channel": "coin", "value
 
 class MonitorSwapTest(unittest.TestCase):
     def test_each_monitor_gives_its_verdict(self):
-        want = {"never_vends": (1, [trace(COIN2, VEND)]),
+        want = {"never_vends": (3, [trace(COIN2, VEND)]),
                 "holds_at_most_3": (0, []),
-                "pays_at_most_3": (1, [trace(COIN1, COIN2, COIN1)])}
+                "pays_at_most_3": (3, [trace(COIN1, COIN2, COIN1)])}
         for name in NAMES:
             with self.subTest(defs=name):
                 self.assertEqual(drivers.bmc(COIN_BOX, Defs(load_defs(name))), want[name])

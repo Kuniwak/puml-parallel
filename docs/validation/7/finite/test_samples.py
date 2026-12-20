@@ -113,7 +113,7 @@ class RefusalsTest(unittest.TestCase):
         alphabet, spec = [("coin", 1)], replace(COIN_BOX, model=diverging.model)
         query = lambda t, r: json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r})
         found = [query(t, r) for t, r in drivers.refusals(COIN_BOX, Defs(LINKED), [[]], alphabet)]
-        self.assertEqual(drivers.trace_validation_lines(spec, Defs(LINKED), found)[0], 1)
+        self.assertEqual(drivers.trace_validation_lines(spec, Defs(LINKED), found)[0], 3)
         self.assertEqual(drivers.trace_validation_lines(spec, Defs(LINKED), [q for q in found if json.loads(q)["refusals"]])[0], 0)
 
     def test_counterexample_refusals_of_unstable_states_hold_an_event_a_stable_state_accepts(self):
@@ -127,8 +127,8 @@ class RefusalsTest(unittest.TestCase):
 
 class PipelineTest(unittest.TestCase):
     """The lines the samplers write are queries the trace validation executable reads: the samples of the model and
-    the refusals after them are all members, so the executable ends with 0; a query of no trace ends it with 1, and
-    an unknown field with 2."""
+    the refusals after them are all members, so the executable ends with 0; a query of no trace ends it with 3, and
+    an unknown field with 1, with or without a query of no trace."""
 
     def queries(self):
         samples = drivers.tracesamp(COIN_BOX, Defs(LINKED), DEPTH)
@@ -141,13 +141,16 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(len(out), len(self.queries()))
 
-    def test_a_query_of_no_trace_ends_with_1(self):
+    def test_a_query_of_no_trace_ends_with_3(self):
         bad = json.dumps({"version": 1, "type": "TRACE", "events": [{"event": "vend"}]})
-        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), self.queries() + [bad])[0], 1)
+        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), self.queries() + [bad])[0], 3)
 
-    def test_an_unknown_field_ends_with_2(self):
+    def test_an_unknown_field_ends_with_1_even_with_a_query_of_no_trace(self):
         bad = json.dumps({"version": 1, "type": "TRACE", "events": [], "guard": True})
-        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), [bad])[0], 2)
+        no = json.dumps({"version": 1, "type": "TRACE", "events": [{"event": "vend"}]})
+        for lines in ([bad], [bad, no], [no, bad]):
+            with self.subTest(lines=lines):
+                self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), lines)[0], 1)
 
 
 class SampledAlphabetTest(unittest.TestCase):
@@ -172,7 +175,7 @@ class SampledAlphabetTest(unittest.TestCase):
             json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r}) for t, r in written])[0]
 
     def test_the_deeper_samples_of_the_specification_find_what_every_event_finds(self):
-        for name, impl, want in (("box", COIN_BOX, 0), ("stuck", self.STUCK, 1), ("lax", LAX_COIN_BOX, None)):
+        for name, impl, want in (("box", COIN_BOX, 0), ("stuck", self.STUCK, 3), ("lax", LAX_COIN_BOX, None)):
             for depth in range(1, DEPTH + 1):
                 with self.subTest(impl=name, depth=depth):
                     got = self.status(impl, depth, self.alphabet(COIN_BOX, depth + 1))

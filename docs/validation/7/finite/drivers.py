@@ -14,6 +14,9 @@ from step import step, terminates
 from traces import tau_closure
 from typed import event_json, event_of, serializer, state_json, state_of, type_names, unbound
 
+# The exit statuses (COMMAND_LINE_ja.md). NOT_OFFERED and STUCK are those of the implementation driver.
+YES, FAILED, NO, UNBOUND, NOT_OFFERED, STUCK = 0, 1, 3, 4, 5, 6
+
 
 def canonical_text(j):
     """The RFC 8785 canonical text of the JSON j as UTF-16 code units: the strings the drivers order by."""
@@ -69,7 +72,7 @@ def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
         defs("is_symmetric_" + name)
 
     def counterexample(events):
-        return 1, [json.dumps({"version": 1, "events": [event_json(t, defs, b) for b in events]})]
+        return NO, [json.dumps({"version": 1, "events": [event_json(t, defs, b) for b in events]})]
 
     level, seen = [], set()
     for s in m.init():
@@ -85,7 +88,7 @@ def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
             for e, b, s2 in step(m, s):
                 path = names + (m.name(e),)
                 if check_unbound and unbound(t, s2):
-                    return 2, [json.dumps({"edges": list(path), "unbound": unbound(t, s2)})]
+                    return UNBOUND, [json.dumps({"edges": list(path), "unbound": unbound(t, s2)})]
                 holds, g2 = monitor(g, b, s2)
                 events2 = events if internal(b) else events + (b,)
                 if not holds:
@@ -94,7 +97,7 @@ def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
                     seen.add(visited(s2, g2))
                     nxt.append((s2, g2, events2, path))
         level = nxt
-    return 0, []
+    return YES, []
 
 
 # ガード網羅判定ドライバー
@@ -145,19 +148,19 @@ TRACE_KEYS = {"version", "events"}
 
 
 def guard_coverage_lines(t, defs, lines, match="all"):
-    """(exit status, lines written) of the executable reading a StepSequence per line: a Judgement per line, the status 0
-    when every judgement has edges, 1 when one is unmatched and none unreadable, 2 when one is unreadable."""
-    out, status = [], 0
+    """(exit status, lines written) of the executable reading a StepSequence per line: a Judgement per line, the status YES
+    when every judgement has edges, NO when one is unmatched and none unreadable, FAILED when one is unreadable."""
+    out, status = [], YES
     for line in lines:
         tr = json.loads(line)
         if tr.get("version") != 1 or set(tr) != TRACE_KEYS:
             out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
-            status = 2
+            status = FAILED
             continue
         got = guard_coverage(t, defs, tr, match)
         if got == {"no_match": True}:
             out.append(json.dumps({"version": 1, "unmatched": True}))
-            status = max(status, 1)
+            status = status or NO
             continue
         edges = [{"edge": t.model.name(e),
                   "evaluations": [{"leaves": list(v), "guard": evaluate(tree, list(v))} for v in vs]}
@@ -203,18 +206,18 @@ QUERY_KEYS = {"TRACE": {"version", "type", "events"}, "FAILURE": {"version", "ty
 
 
 def trace_validation_lines(t, defs, lines):
-    """(exit status, lines written) of the executable reading the query lines: an answer per line, the status 0 when
-    every answer is a member, 1 when one is not and none is unreadable, 2 when one is unreadable."""
-    out, status = [], 0
+    """(exit status, lines written) of the executable reading the query lines: an answer per line, the status YES when
+    every answer is a member, NO when one is not and none is unreadable, FAILED when one is unreadable."""
+    out, status = [], YES
     for line in lines:
         q = json.loads(line)
         if q.get("version") != 1 or set(q) != QUERY_KEYS.get(q.get("type"), set()):
             out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
-            status = 2
+            status = FAILED
             continue
         a = trace_validation(t, defs, q)
         out.append(json.dumps(a))
-        status = max(status, 0 if a["member"] else 1)
+        status = status or (YES if a["member"] else NO)
     return status, out
 
 
@@ -281,11 +284,11 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
                 lines.pop(0)
             continue
         if lines:
-            return 1, out
+            return NOT_OFFERED, out
         if terminates(m, s):
             out.append(json.dumps({"end": True}))
-            return 0, out
-        return 2, out
+            return YES, out
+        return STUCK, out
 
 
 # テスト生成ドライバー
@@ -306,7 +309,7 @@ class Unbound(Exception):
 def test_driver(t, defs, adapter, steps, alphabet, check_unbound=True):
     """Drives the adapter by steps (the test generation driver's lines) instead of a seed. Returns (exit status,
     records): a record is ("safety", π^<e>), ("liveness", π, R) or, on an unbound post-state, the JSON line
-    {"trace": π, "edges": [the edge name], "unbound": the state variables} with exit status 2."""
+    {"trace": π, "edges": [the edge name], "unbound": the state variables} with exit status UNBOUND."""
     m, records, pi = t.model, [], []
 
     def moves(ss, b):
@@ -352,8 +355,8 @@ def test_driver(t, defs, adapter, steps, alphabet, check_unbound=True):
                 spec = closure(moves(spec, b))
                 pi.append(b)
     except Unbound as u:
-        return 2, records + [json.dumps({"trace": trace_json(pi), "edges": [u.edge], "unbound": u.names})]
-    return 0, records
+        return UNBOUND, records + [json.dumps({"trace": trace_json(pi), "edges": [u.edge], "unbound": u.names})]
+    return YES, records
 
 
 class ModelAdapter:
