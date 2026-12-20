@@ -24,7 +24,7 @@ csdfirparallel -sync coin,vend a.json b.json | csdfirhide -events vend | csdfire
 csdfirparallel -sync coin,vend a.json b.json | csdfir -out-format csdf > ab.puml
 csdfir A.puml | csdfirpromote | csdfirhide -events log | csdfirrename -map log=a_log > a2.json
 csdfir A.puml | csdfirsort | csdfir -out-format csdf
-csdfir A.puml | csdfirdecorate -lang ja | plantuml -pipe -tsvg > A.svg
+csdfir A.puml | csdfirdecorate -out-lang ja | plantuml -pipe -tsvg > A.svg
 csdfirevents -only-common a.json b.json | csdfirparallel -sync-tsv - a.json b.json
 ```
 
@@ -394,7 +394,7 @@ csdfirdecorate は、内部表現の図の各辺のラベルを、イベント�
 
 csdfirdecorate は、内部表現を読む。
 引数 `-lang-index` は[表現の番号](#表現の番号)である。
-引数 `-lang` は見出しの自然言語の名前（[言語名](GLOSSARY_ja.md#言語名)）であり、与えないとき `en` である。
+引数 `-out-lang` は見出しの自然言語の名前（[言語名](GLOSSARY_ja.md#言語名)）であり、与えないとき `en` である。
 csdfirdecorate は、`promotes` が空でない内部表現にエラーを返す（Promotion を行ってから与える）。
 
 
@@ -404,7 +404,7 @@ csdfirdecorate は、`-lang-index` の番号の表現の言語グルーの parse
 csdfirdecorate は、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、[演算のコマンド](#演算のコマンド)と同じく、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表がその文字列に定める名前にする。
 csdfirdecorate は、次のときエラーを返す。
 
-1. `-lang` が `en` と `ja` のどちらでもない。
+1. `-out-lang` が `en` と `ja` のどちらでもない。
 2. 言語グルーが、parse または render をサポートしないか、エラーを返す。
 3. parse が、どれかの文字列に `{"ok": false}` を返す。
 4. 内部表現が、`-out-format csdf` のエラーの条件1から条件3のどれかに当たる。
@@ -420,7 +420,7 @@ csdfirdecorate は、次のときエラーを返す。
 4. 保つ変数の行：事後条件の IST の項に `keepvars` があるとき1行であり、それらの `var_name` を項の順に `, ` で区切って並べた文字列。
 
 IST の項とは、IST が `conjunction` か `conjoin` のときその被演算子であり、それ以外のとき IST 自身である。
-各行は、`-lang` に応じた次の見出しで始まる。
+各行は、`-out-lang` に応じた次の見出しで始まる。
 
 | 行             | `en`      | `ja`         |
 |:--------------:|:---------:|:------------:|

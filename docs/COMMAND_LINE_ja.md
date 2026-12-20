@@ -129,7 +129,7 @@ csdfirrename -map-tsv map.tsv a.json
 |:---------------:|:------------------------------------------------------------------------------------------:|
 | `-out-dir`      | 複数のファイルを書き出すディレクトリのパス。この引数をもつコマンドで省略は引数の誤りである |
 | `-out-format`   | 出力の形式                                                                                 |
-| `-lang`         | 出力する文の自然言語の名前（[言語名](GLOSSARY_ja.md#言語名)）                              |
+| `-out-lang`     | 出力する文の自然言語の名前（[言語名](GLOSSARY_ja.md#言語名)）                              |
 | `-lang-index`   | 表現の番号（[`IR_COMMANDS_ja.md`](IR_COMMANDS_ja.md#表現の番号)）                          |
 | `-listen`       | 待ち受ける Unix Domain Socket のパス                                                       |
 | `-connect`      | つなぐ Unix Domain Socket のパス                                                           |
