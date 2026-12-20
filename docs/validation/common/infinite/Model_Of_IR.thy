@@ -2,45 +2,17 @@
    conditions the drivers rely on (model_finite, model_infinite). *)
 theory Model_Of_IR imports Model_Of_IR_Spec begin
 
-lemma shape_induct:
-  assumes "same_shape T U" "map f (leaves_of T) = map g (leaves_of U)"
-  shows "evaluate f T = evaluate g U"
-  using assms
-proof (induction T arbitrary: U)
-  case (Leaf l) thus ?case by (cases U) (auto simp: same_shape_def)
-next
-  case (Op h ts)
-  then obtain us where U: "U = Op h us" and m: "map (map_tree (\<lambda>_. ())) ts = map (map_tree (\<lambda>_. ())) us"
-    by (cases U) (auto simp: same_shape_def)
-  have len: "length (leaves_of t) = length (leaves_of u)" if "map_tree (\<lambda>_. ()) t = map_tree (\<lambda>_. ()) u" for t :: "'a tree" and u :: "'b tree"
-    using that
-  proof (induction t arbitrary: u)
-    case (Leaf l) thus ?case by (cases u) auto
-  next
-    case (Op k ts)
-    then obtain vs where u: "u = Op k vs" and e: "map (map_tree (\<lambda>_. ())) ts = map (map_tree (\<lambda>_. ())) vs" by (cases u) auto
-    have "list_all2 (\<lambda>a b. map_tree (\<lambda>_. ()) a = map_tree (\<lambda>_. ()) b) ts vs"
-      using e by (simp add: list.rel_eq[symmetric] list.rel_map)
-    hence "list_all2 (\<lambda>a b. length (leaves_of a) = length (leaves_of b)) ts vs"
-      by (rule list.rel_mono_strong) (use Op.IH in blast)
-    hence "map (length \<circ> leaves_of) ts = map (length \<circ> leaves_of) vs"
-      by (simp add: list.rel_eq[symmetric] list.rel_map)
-    thus ?case by (simp add: u length_concat)
-  qed
-  have "list_all2 (\<lambda>a b. map_tree (\<lambda>_. ()) a = map_tree (\<lambda>_. ()) b) ts us"
-    using m by (simp add: list.rel_eq[symmetric] list.rel_map)
-  moreover have "concat (map (map f \<circ> leaves_of) ts) = concat (map (map g \<circ> leaves_of) us)"
-    using Op.prems(2) by (simp add: U map_concat)
-  ultimately have "map (evaluate f) ts = map (evaluate g) us" using Op.IH
-  proof (induction ts us rule: list_all2_induct)
-    case (Cons t ts u us)
-    have "length (map f (leaves_of t)) = length (map g (leaves_of u))" using len[OF Cons.hyps(1)] by simp
-    with Cons.prems(1) have "map f (leaves_of t) = map g (leaves_of u)"
-      "concat (map (map f \<circ> leaves_of) ts) = concat (map (map g \<circ> leaves_of) us)" by (simp_all add: comp_def)
-    thus ?case using Cons by (auto simp: same_shape_def)
-  qed simp
-  thus ?case by (simp add: U)
-qed
+lemma evaluate_map: "evaluate f (map_tree g T) = evaluate (f \<circ> g) T"
+proof (induction T)
+  case (Op h ts) hence "map (evaluate f \<circ> map_tree g) ts = map (evaluate (f \<circ> g)) ts" by (simp add: comp_def)
+  thus ?case by (simp add: comp_def del: map_eq_conv)
+qed simp
+
+lemma evaluate_leaves: "(\<And>l. l \<in> set (leaves_of T) \<Longrightarrow> f l = g l) \<Longrightarrow> evaluate f T = evaluate g T"
+proof (induction T)
+  case (Op h ts) hence "map (evaluate f) ts = map (evaluate g) ts" by auto
+  thus ?case by (simp del: map_eq_conv)
+qed simp
 
 lemma map_tick: "map_event f b = event.Tick \<longleftrightarrow> b = event.Tick" by (cases b) auto
 
@@ -76,7 +48,7 @@ proof -
   thus ?thesis by (simp only: map_map)
 qed
 
-sublocale struct: model_base state_id edges start_edge edge_name is_event guard_tree reads writes
+sublocale struct: model_base state_id edges start_edge edge_name is_event
 proof unfold_locales
   have d: "distinct (map (\<lambda>(_, e, _). edge_of e) edges)" using edges_ok by (simp add: post_edges_def)
   hence "distinct (map edge_of (map (\<lambda>(_, e, _). e) edges))" by (simp add: comp_def case_prod_unfold)
@@ -122,7 +94,7 @@ lemma edge_lands:
 end
 
 context model_infinite_of_ir begin
-sublocale model_infinite state_id edges start_edge edge_name is_event guard_tree reads writes init_infinite guard_infinite trans_infinite
+sublocale model_infinite state_id edges start_edge edge_name is_event init_infinite guard_infinite trans_infinite
 proof unfold_locales
   fix s e t b s'
   assume a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_infinite e s b" and t: "trans_infinite e s b s'"
@@ -136,10 +108,10 @@ qed
 end
 
 context model_finite_of_ir begin
-sublocale model_finite state_id edges start_edge edge_name is_event guard_tree reads writes init_finite events_finite guard_finite leaves_finite trans_finite
+sublocale model_finite state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite
 proof unfold_locales
   fix s e q b assume a: "(state_id s, e, q) \<in> set edges"
-  have p: "pre_guard_tree e" using edge_in(1)[OF a] by (simp add: pre_guard_tree_def)
+  have p: "pre_guard_tree_finite e" using edge_in(1)[OF a] by (simp add: pre_guard_tree_finite_def)
   { assume b: "b \<in> set (events_finite e s)"
     have "post_events_finite e s (events_finite e s)" using events_ok out[OF a] by (simp add: pre_events_finite_def)
     hence "\<exists>m. occurs e s b m"
@@ -162,18 +134,14 @@ proof unfold_locales
   hence pg: "pre_guard e s b" using out[OF a] by (auto simp: pre_guard_def)
   have l: "leaves_finite e s b = map (\<lambda>l. denotes_leaf l m (vars s)) (leaves_of (guard_of e))"
     using leaves_ok[OF pg] m by (simp add: post_leaves_finite_def)
-  have n: "leaves_of (guard_tree e) = [0..<length (leaves_of (guard_of e))]" using numbers_ok[OF p] by (simp add: post_guard_tree_finite_def)
-  show "leaves_of (guard_tree e) = [0..<length (leaves_finite e s b)]" using l n by simp
+  have n: "leaves_of (guard_tree_finite e) = [0..<length (leaves_of (guard_of e))]" "map_tree (\<lambda>i. leaves_of (guard_of e) ! i) (guard_tree_finite e) = guard_of e"
+    using tree_ok[OF p] by (simp_all add: post_guard_tree_finite_def)
+  show "leaves_of (guard_tree_finite e) = [0..<length (leaves_finite e s b)]" using l n(1) by simp
   have "guard_finite e s b = evaluate (\<lambda>l. denotes_leaf l m (vars s)) (guard_of e)" using guard_ok[OF pg] m by (simp add: post_guard_def holds_def)
-  also have "\<dots> = evaluate ((!) (leaves_finite e s b)) (guard_tree e)"
-  proof (rule shape_induct[symmetric])
-    show "same_shape (guard_tree e) (guard_of e)" using tree_ok[OF p] unfolding post_guard_tree_def .
-    have "map ((!) (leaves_finite e s b)) [0..<length (leaves_finite e s b)] = leaves_finite e s b" by (rule map_nth)
-    moreover have "length (leaves_finite e s b) = length (leaves_of (guard_of e))" unfolding l by (rule length_map)
-    ultimately show "map ((!) (leaves_finite e s b)) (leaves_of (guard_tree e)) = map (\<lambda>l. denotes_leaf l m (vars s)) (leaves_of (guard_of e))"
-      unfolding n using l by simp
-  qed
-  finally show "guard_finite e s b = evaluate ((!) (leaves_finite e s b)) (guard_tree e)" .
+  also have "\<dots> = evaluate (\<lambda>l. denotes_leaf l m (vars s)) (map_tree (\<lambda>i. leaves_of (guard_of e) ! i) (guard_tree_finite e))" unfolding n(2) ..
+  also have "\<dots> = evaluate ((!) (leaves_finite e s b)) (guard_tree_finite e)"
+    unfolding evaluate_map by (rule evaluate_leaves) (simp add: n(1) l)
+  finally show "guard_finite e s b = evaluate ((!) (leaves_finite e s b)) (guard_tree_finite e)" .
 next
   fix s e t b s'
   assume a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_finite e s b" and t: "s' \<in> set (trans_finite e s b)"

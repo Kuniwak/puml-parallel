@@ -32,10 +32,6 @@ fun recv_of :: "'exp event_pattern_t \<Rightarrow> (chan_name \<times> string) o
 | "recv_of (event_pattern_t.Tau (Some p)) = recv_of p"
 | "recv_of _ = None"
 
-(* 2つの構文木の、葉を除いた形が等しい。 *)
-definition same_shape :: "'a tree \<Rightarrow> 'b tree \<Rightarrow> bool" where
-  "same_shape T U \<longleftrightarrow> map_tree (\<lambda>_. ()) T = map_tree (\<lambda>_. ()) U"
-
 (* 内部表現の1つの表現 M と、M の言語と、言語グルーが選ぶデータの表し方。
    'exp は M の言語の式の型、denotes_ で始まる引数は意味関数であり、state_view・event_view・edge_of は言語グルーが選ぶ。 *)
 locale ir_model_base =
@@ -112,18 +108,6 @@ definition post_edge_name :: "'edge_id \<Rightarrow> edge_name \<Rightarrow> boo
 definition pre_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_is_event e s b \<longleftrightarrow> outgoing e s"
 definition post_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool \<Rightarrow> bool" where "post_is_event e s b y \<longleftrightarrow> y = (\<exists>m. occurs e s b m)"
 
-(* ガード構造子 *)
-definition pre_guard_tree :: "'edge_id \<Rightarrow> bool" where "pre_guard_tree e \<longleftrightarrow> edge_of e \<in> Edges"
-definition post_guard_tree :: "'edge_id \<Rightarrow> gtree \<Rightarrow> bool" where "post_guard_tree e y \<longleftrightarrow> same_shape y (guard_of e)"
-(* 有限モードを与えるモデルのガード構造子は、さらに次を満たす。 *)
-definition post_guard_tree_finite :: "'edge_id \<Rightarrow> gtree \<Rightarrow> bool" where
-  "post_guard_tree_finite e y \<longleftrightarrow> leaves_of y = [0..<length (leaves_of (guard_of e))]"
-
-(* 辺のヒント *)
-definition pre_hints :: "'edge_id \<Rightarrow> bool" where "pre_hints e \<longleftrightarrow> edge_of e \<in> Edges"
-definition post_reads :: "'edge_id \<Rightarrow> var_name list option \<Rightarrow> bool" where "post_reads e y \<longleftrightarrow> y = reads_of (edge_of e)"
-definition post_writes :: "'edge_id \<Rightarrow> var_name list option \<Rightarrow> bool" where "post_writes e y \<longleftrightarrow> y = writes_of (edge_of e)"
-
 (* ガード評価子：両モードに共通である。 *)
 definition pre_guard :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_guard e s b \<longleftrightarrow> outgoing e s \<and> (\<exists>m. occurs e s b m)"
 definition post_guard :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool \<Rightarrow> bool" where
@@ -142,6 +126,18 @@ locale ir_model_finite = ir_model_base M denotes_type denotes_literal denotes_se
   fixes denotes_post_finite :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v env list"  (* 有限モードの事後条件の意味関数：受信変数と事前の状態変数の値を受け、事後の状態変数の値のリストを返す *)
     and input               :: "chan_name \<Rightarrow> 'v list"                   (* DEFS の入力子 *)
 begin
+
+(* ガード構造子：y は、ガードの構文木の葉の式を、左から順に 0, 1, 2, … の番号に替えた木である。
+   すなわち、y の葉の番号 i を i 番目の葉の式に替えた木は、論理結合子も含めて、ガードの構文木に等しい。 *)
+definition pre_guard_tree_finite :: "'edge_id \<Rightarrow> bool" where "pre_guard_tree_finite e \<longleftrightarrow> edge_of e \<in> Edges"
+definition post_guard_tree_finite :: "'edge_id \<Rightarrow> gtree \<Rightarrow> bool" where
+  "post_guard_tree_finite e y \<longleftrightarrow> leaves_of y = [0..<length (leaves_of (guard_of e))] \<and>
+                                map_tree (\<lambda>i. leaves_of (guard_of e) ! i) y = guard_of e"
+
+(* 辺のヒント *)
+definition pre_hints_finite :: "'edge_id \<Rightarrow> bool" where "pre_hints_finite e \<longleftrightarrow> edge_of e \<in> Edges"
+definition post_reads_finite :: "'edge_id \<Rightarrow> var_name list option \<Rightarrow> bool" where "post_reads_finite e y \<longleftrightarrow> y = reads_of (edge_of e)"
+definition post_writes_finite :: "'edge_id \<Rightarrow> var_name list option \<Rightarrow> bool" where "post_writes_finite e y \<longleftrightarrow> y = writes_of (edge_of e)"
 
 (* 初期化子 *)
 definition post_init_finite :: "'s list \<Rightarrow> bool" where
@@ -193,9 +189,6 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
     and start_edge :: "'edge_id"
     and edge_name  :: "'edge_id \<Rightarrow> edge_name"
     and is_event   :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
-    and guard_tree :: "'edge_id \<Rightarrow> gtree"
-    and reads      :: "'edge_id \<Rightarrow> var_name list option"
-    and writes     :: "'edge_id \<Rightarrow> var_name list option"
   assumes ir_names:   "distinct (map name_text (s_name (m_start M) # map e_name (m_edges M) @ map t_name (m_ends M)))"
     and ir_no_tick:   "i \<in> set (m_edges M) \<Longrightarrow> e_pattern i \<noteq> event_pattern_t.Tick"
     and state_view_ok:   "inj state_view" "StateSpace \<subseteq> range state_view"
@@ -205,23 +198,25 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
     and start_ok:     "post_start_edge start_edge"
     and name_ok:      "pre_edge_name e \<Longrightarrow> post_edge_name e (edge_name e)"
     and is_event_ok:  "pre_is_event e s b \<Longrightarrow> post_is_event e s b (is_event e s b)"
-    and tree_ok:      "pre_guard_tree e \<Longrightarrow> post_guard_tree e (guard_tree e)"
-    and reads_ok:     "pre_hints e \<Longrightarrow> post_reads e (reads e)"
-    and writes_ok:    "pre_hints e \<Longrightarrow> post_writes e (writes e)"
 
 (* 内部表現 M から生成した有限モードのモデル。 *)
 locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-    state_id edges start_edge edge_name is_event guard_tree reads writes +
+    state_id edges start_edge edge_name is_event +
   ir_model_finite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_finite input
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
-    and state_id edges start_edge edge_name is_event guard_tree reads writes denotes_post_finite input +
-  fixes init_finite   :: "'s list"
-    and events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"
-    and guard_finite  :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
-    and leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list"
-    and trans_finite  :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"
-  assumes numbers_ok: "pre_guard_tree e \<Longrightarrow> post_guard_tree_finite e (guard_tree e)"
+    and state_id edges start_edge edge_name is_event denotes_post_finite input +
+  fixes guard_tree_finite :: "'edge_id \<Rightarrow> gtree"
+    and reads_finite      :: "'edge_id \<Rightarrow> var_name list option"
+    and writes_finite     :: "'edge_id \<Rightarrow> var_name list option"
+    and init_finite       :: "'s list"
+    and events_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"
+    and guard_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
+    and leaves_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list"
+    and trans_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"
+  assumes tree_ok:    "pre_guard_tree_finite e \<Longrightarrow> post_guard_tree_finite e (guard_tree_finite e)"
+    and reads_ok:   "pre_hints_finite e \<Longrightarrow> post_reads_finite e (reads_finite e)"
+    and writes_ok:  "pre_hints_finite e \<Longrightarrow> post_writes_finite e (writes_finite e)"
     and init_ok:    "post_init_finite init_finite"
     and events_ok:  "pre_events_finite e s \<Longrightarrow> post_events_finite e s (events_finite e s)"
     and guard_ok:   "pre_guard e s b \<Longrightarrow> post_guard e s b (guard_finite e s b)"
@@ -230,11 +225,11 @@ locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal deno
 
 (* 内部表現 M から生成した無限モードのモデル。 *)
 locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-    state_id edges start_edge edge_name is_event guard_tree reads writes +
+    state_id edges start_edge edge_name is_event +
   ir_model_infinite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_infinite
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
-    and state_id edges start_edge edge_name is_event guard_tree reads writes denotes_post_infinite +
+    and state_id edges start_edge edge_name is_event denotes_post_infinite +
   fixes init_infinite  :: "'s \<Rightarrow> bool"
     and guard_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
     and trans_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool"
