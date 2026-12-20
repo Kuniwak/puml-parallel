@@ -7,7 +7,8 @@ followed by its parameters; the syncs and the constrains are written as their no
 import json
 import re
 
-from invariants import EVENT_TEXTS, distinct, edges, ended, events, fielded, identifier, label_reprs, other_reprs, plain
+from invariants import (EVENT_TEXTS, distinct, edges, ended, event_names, events, fielded, identifier, label_reprs, models, other_names,
+                        other_reprs, plain)
 
 VERSION = "1.0.0"
 FORMS = {"?": "RECV", "!": "SEND", ".": "CHAN"}  # the form of a constrain by the mark of its event
@@ -438,7 +439,11 @@ def read(text):
     b = r.body([])
     if not b["start_edge"]["post"]:
         b["start_edge"]["post"] = [""] * len(langs)  # the post a start edge without a label omits
-    return {"version": VERSION, **({"name": title} if title else {}), "langs": langs, **b, "raw": text}
+    m = {"version": VERSION, **({"name": title} if title else {}), "langs": langs, **b, "raw": text}
+    for x in sorted(set().union(*(event_names(x) | other_names(x) for x in models(m)))):
+        if not identifier(x):
+            raise ReadError(x + " is no name of SYNTAX_ja.md")
+    return m
 
 
 def typed(b):

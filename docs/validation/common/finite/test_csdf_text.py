@@ -258,7 +258,7 @@ class TitleTest(unittest.TestCase):
 
     def test_counterexample_a_title_that_is_no_name_is_refused(self):
         body = write(example("parallel", "output"))[len("@startuml"):]
-        for title in ("auto-generated-by: csdfparallel a.puml b.puml", "my shop", "1st", "../x"):
+        for title in ("auto-generated-by: csdfparallel a.puml b.puml", "my shop", "1st", "../x", "自動販売機"):
             with self.subTest(title=title), self.assertRaises(ReadError):
                 read("@startuml " + title + body)
 
@@ -633,6 +633,17 @@ class RefusalTest(unittest.TestCase):
         for pattern in ("tau.1", "tau?y", "tau!1"):
             with self.subTest(pattern=pattern), self.assertRaises(ReadError):
                 read(text.replace(": isabelle: vend ;", ": isabelle: " + pattern + " ;"))
+
+    def test_the_reader_refuses_an_id_of_other_letters_than_those_of_ascii(self):
+        text = write(example("parallel", "output"))
+        for old, new in (("idle__c0", "待機"), ("vend ;", "排出 ;"), ("channel isabelle: coin", "channel isabelle: 硬貨")):
+            self.assertIn(old, text)
+            with self.subTest(id=new), self.assertRaises(ReadError):
+                read(text.replace(old, new))
+
+    def test_the_display_name_of_a_state_has_any_letters(self):
+        text = write(example("parallel", "output")).replace('"(Idle, C0)"', '"待機"')
+        self.assertIn("待機", [s["name"] for s in read(text)["states"].values()])
 
     def test_the_reader_refuses_an_edge_to_a_state_its_diagram_does_not_declare(self):
         text = write(example("parallel", "output"))

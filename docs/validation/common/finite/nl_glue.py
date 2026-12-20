@@ -127,7 +127,7 @@ def opaque(text, pre, post, prm):
         elif s:
             parts.append(C("Text", s))
 
-    for m in re.finditer(r"\$(\w+)('?)", text):
+    for m in re.finditer(r"\$([A-Za-z_][A-Za-z0-9_]*)('?)", text):
         text_part(text[last:m.start()])
         x, prime = m.group(1), m.group(2)
         if prime and x in post:

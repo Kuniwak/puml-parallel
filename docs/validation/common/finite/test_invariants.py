@@ -119,13 +119,13 @@ class InvariantTest(unittest.TestCase):
         self.assertIn(1, violations(m))
 
     def test_counterexample_a_name_that_is_no_identifier_or_is_tau(self):
-        for name in ("c?x", "1st", "tau"):
+        for name in ("c?x", "1st", "tau", "投入", "café"):
             with self.subTest(name=name):
                 m = broken("promotion-single", lambda m: event_edge(m).update(pattern={"type": "EVENT", "name": name}))
                 self.assertEqual(violations(m), [6])
 
     def test_counterexample_a_model_name_that_is_no_identifier(self):
-        for name in ("a-b", "a b"):
+        for name in ("a-b", "投入"):
             with self.subTest(name=name):
                 self.assertEqual(violations(broken("promotion-single", lambda m: m.update(name=name))), [6])
         self.assertEqual(violations(broken("promotion-single", lambda m: m.update(name="tau"))), [])

@@ -80,6 +80,10 @@ class ScopeTest(unittest.TestCase):
                          C("Opaque", [C("Sub", C("PostVar", "n")), C("Text", " は "), C("Sub", pre("n")),
                                       C("Text", " より 1 大きい")]))
 
+    def test_a_name_ends_before_the_first_character_no_name_has(self):
+        self.assertEqual(parse("$nは0より大きい", pre=["n"]), C("Opaque", [C("Sub", pre("n")), C("Text", "は0より大きい")]))
+        self.assertEqual(parse("$n_1は0", pre=["n"]), text("$n_1は0"))
+
     def test_counterexample_a_name_in_a_post_position_not_in_the_post_state_variables_stays_text(self):
         self.assertEqual(parse("$n' は $n", pre=["n"]), C("Opaque", [C("Text", "$n' は "), C("Sub", pre("n"))]))
 

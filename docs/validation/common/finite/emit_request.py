@@ -32,7 +32,7 @@ def refusal(request, event_type_name):
     """The number of the error condition 6, 7 or 8 of emit that the request meets, or None. event_type_name is the name
     the glue gives the event type."""
     cs = channels(request)
-    if not distinct(n.casefold() for n in model_names([m for m, _ in request]) + [event_type_name]):
+    if not distinct(n.lower() for n in model_names([m for m, _ in request]) + [event_type_name]):
         return 6
     if any(c == d and t != u for c, t in cs for d, u in cs):
         return 7

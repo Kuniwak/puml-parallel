@@ -83,7 +83,7 @@ def other_names(m):
 
 def identifier(x):
     """Whether x derives from SYNTAX_ja.md's name."""
-    return re.fullmatch(r"[^\W\d]\w*", x) is not None
+    return re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", x) is not None
 
 
 def ended(m):

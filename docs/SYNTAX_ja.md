@@ -57,9 +57,12 @@ typeName      = 1*unicode_char_except_semicolon ; 言語の型の名前
 stateID = name
 var     = name
 channel = name
-name    = 1*(unicode_letter / unicode_digit / "_") ; 数字で始まらない
+name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名前
 ```
 
+`ascii_letter` は `A` から `Z` までと `a` から `z` までの文字であり、`ascii_digit` は `0` から `9` までの文字である。
+`name` を ASCII の文字に限るのは、識別子に使える文字が言語ごとに違うからである（例：Isabelle は漢字の識別子を受け付けない）。
+漢字などの文字で状態を説明するとき、書き手は状態の表示名（`stateName`）に書く。
 `unicode_char` の文字と、`unicode_char_except_` で始まる名前の文字は、LF でない Unicode の文字である。
 `unicode_char_except_` で始まる名前の文字は、さらに、名前の `except_` の後に挙げた文字（`semicolon` は `;`、`dquote` は `"`、`backslash` は `\`、`space` は空白、`parens` は `(` と `)`）でない。
 
