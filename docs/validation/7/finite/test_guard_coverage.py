@@ -9,8 +9,8 @@ An observation evaluates the guards of the events that did not occur; without it
 lower than the replay of the test.
 
 The executable reads a StepSequence per line and writes a Judgement per line (GUARD_JUDGE_JSON_ja.md): per edge, its name,
-the lists of the leaves' values, each with the value of the guard; it ends with 0, with 3 when a trace has no
-matching sequence, with 7 when a trace is unreadable. A judgement that kept the values each leaf took, not the lists, would leave MC/DC
+the lists of the leaves' values, each with the value of the guard; it ends with 0, with 6 when a trace has no
+matching sequence, with 4 when a trace is unreadable. A judgement that kept the values each leaf took, not the lists, would leave MC/DC
 undecided: two sets of lists with the same values per leaf decide different leaves."""
 import json
 import unittest
@@ -26,8 +26,8 @@ from typed import Defs, Typed, event_json, event_of
 from typed_examples import COIN_BOX, LINKED
 from traces import traces
 
-OBSERVED = {"observe": True}
-C1, C2 = {"channel": "coin", "value": 1}, {"channel": "coin", "value": 2}
+OBSERVED = {"method": "OBSERVE"}
+C1, C2 = {"type": "CHANNEL", "name": "coin", "value": 1}, {"type": "CHANNEL", "name": "coin", "value": 2}
 
 
 def coverage(result):
@@ -39,7 +39,7 @@ def coverage(result):
 def taken_only(t, trace):
     """The counterexample: the values of the leaves of the edges the sequences take, and of no other edge."""
     m, out = t.model, {}
-    tr = [event_of(t, Defs(LINKED), j) for j in trace["events"]]
+    tr = [event_of(t, Defs(LINKED), j["event"]) for j in trace["steps"]]
 
     def go(s, i, taus):
         for e, b, s2 in step(m, s):
@@ -65,8 +65,9 @@ AFTER_LAST = Typed(
     make_state=lambda sid, vs: (sid,))
 
 
-def trace(*events):
-    return {"version": 1, "events": list(events)}
+def sequence(*steps):
+    """The StepSequence of the steps, each OBSERVED or the event fired."""
+    return {"version": 1, "steps": [x if x == OBSERVED else drivers.perform(x) for x in steps]}
 
 
 class GuardCoverageTest(unittest.TestCase):
@@ -74,34 +75,34 @@ class GuardCoverageTest(unittest.TestCase):
         return drivers.guard_coverage(COIN_BOX, Defs(LINKED), tr, mode)
 
     def test_the_driver_returns_each_edge_s_guard_tree_with_its_leaves_values(self):
-        got = self.run_driver(trace(C2, C1, C2))
+        got = self.run_driver(sequence(C2, C1, C2))
         self.assertEqual(got["e_coin"], (And((Leaf(0), Leaf(1))), [(True, False), (True, True)]))
         self.assertEqual(got["e_refund"], (Leaf(0), [(False,), (True,)]))
 
     def test_a_trace_covers_a_leaf_by_a_guard_its_sequence_evaluates_false(self):
         # Idle(3) refuses coin.2 (3 + 2 > 3) before the refund takes it back to Idle(0).
-        self.assertEqual(coverage(self.run_driver(trace(C2, C1, C2))), 2)
+        self.assertEqual(coverage(self.run_driver(sequence(C2, C1, C2))), 2)
 
     def test_a_trace_no_sequence_matches_has_no_tree(self):
-        self.assertEqual(self.run_driver(trace(C2, C2)), {"no_match": True})
+        self.assertEqual(self.run_driver(sequence(C2, C2)), {"no_match": True})
 
-    def test_a_sequence_that_goes_on_with_internal_events_after_the_last_event_matches_the_trace(self):
-        a = trace({"event": "a"})
+    def test_a_sequence_that_goes_on_with_internal_events_after_the_last_event_matches_the_sequence(self):
+        a = sequence({"type": "EVENT", "name": "a"})
         self.assertEqual(drivers.guard_coverage(AFTER_LAST, Defs(LINKED), a, "some")["t_2"], (Leaf(0), [(False,)]))
         self.assertNotIn("t_2", drivers.guard_coverage(AFTER_LAST, Defs(LINKED), a, "all"))
 
     def test_counterexample_a_driver_that_ends_every_sequence_at_the_last_event_misses_a_value(self):
-        a = trace({"event": "a"})
+        a = sequence({"type": "EVENT", "name": "a"})
         self.assertNotIn("t_2", drivers.guard_coverage(AFTER_LAST, Defs(LINKED), a, "some", after_last=False))
 
-    def test_counterexample_keeping_only_the_edges_taken_covers_no_leaf_on_any_trace(self):
+    def test_counterexample_keeping_only_the_edges_taken_covers_no_leaf_on_any_sequence(self):
         for tr in traces(COIN_BOX.model, 4):
             if "tick" in tr:
                 continue
-            j = trace(*(event_json(COIN_BOX, Defs(LINKED), b) for b in tr))
-            with self.subTest(json.dumps(j["events"])):
+            j = sequence(*(event_json(COIN_BOX, Defs(LINKED), b) for b in tr))
+            with self.subTest(json.dumps(j["steps"])):
                 self.assertEqual(coverage(taken_only(COIN_BOX, j)), 0)
-        self.assertGreater(coverage(self.run_driver(trace(C2, C1, C2))), 0)
+        self.assertGreater(coverage(self.run_driver(sequence(C2, C1, C2))), 0)
 
     def test_counterexample_the_same_leaves_values_decide_different_leaves_under_different_trees(self):
         values = [(True, True), (True, False)]
@@ -136,7 +137,7 @@ class GuardCoverageLinesTest(unittest.TestCase):
         return drivers.guard_coverage_lines(COIN_BOX, Defs(LINKED), lines(*traces_), match)
 
     def test_a_judgement_names_each_edge_with_the_values_of_its_leaves_and_of_its_guard(self):
-        status, out = self.run_lines(trace(C2, C1, C2))
+        status, out = self.run_lines(sequence(C2, C1, C2))
         self.assertEqual(status, 0)
         got = {ej["edge"]: ej for ej in json.loads(out[0])["edges"]}
         coin = COIN_BOX.model.name("e_coin")
@@ -148,14 +149,14 @@ class GuardCoverageLinesTest(unittest.TestCase):
         xor = Op(lambda bs: bs[0] != bs[1], (Leaf(0), Leaf(0)))
         box = replace(COIN_BOX, model=replace(COIN_BOX.model, guard_tree=lambda e: xor if e == "e_refund"
                                               else COIN_BOX.model.guard_tree(e)))
-        _, out = drivers.guard_coverage_lines(box, Defs(LINKED), lines(trace(C2, C1, C2)))
+        _, out = drivers.guard_coverage_lines(box, Defs(LINKED), lines(sequence(C2, C1, C2)))
         got = {ej["edge"]: ej["evaluations"] for ej in json.loads(out[0])["edges"]}
         self.assertEqual({v["guard"] for v in got[COIN_BOX.model.name("e_refund")]}, {False})
 
     def test_the_mcdc_of_a_trace_set_is_that_of_the_union_of_the_judgements(self):
-        status, out = self.run_lines(trace(C2), trace(C2, C1, C2))
+        status, out = self.run_lines(sequence(C2), sequence(C2, C1, C2))
         self.assertEqual(status, 0)
-        self.assertEqual(mcdc_of_lines(out), coverage(self.run_driver_union(trace(C2), trace(C2, C1, C2))))
+        self.assertEqual(mcdc_of_lines(out), coverage(self.run_driver_union(sequence(C2), sequence(C2, C1, C2))))
 
     def run_driver_union(self, *traces_):
         union = {}
@@ -174,29 +175,29 @@ class GuardCoverageLinesTest(unittest.TestCase):
     def test_the_generated_steps_judged_with_their_observations_reach_the_value_of_their_replay(self):
         js, value = self.steps_json(4)
         self.assertIn(OBSERVED, js)
-        status, out = self.run_lines(trace(*js), match="some")
+        status, out = self.run_lines(sequence(*js), match="some")
         self.assertEqual((status, mcdc_of_lines(out)), (0, value))
 
     def test_counterexample_the_fires_alone_judge_lower_than_the_replay(self):
         js, value = self.steps_json(4)
-        _, out = self.run_lines(trace(*(j for j in js if j != OBSERVED)), match="some")
+        _, out = self.run_lines(sequence(*(j for j in js if j != OBSERVED)), match="some")
         self.assertLess(mcdc_of_lines(out), value)
 
     def test_an_observation_evaluates_the_guard_of_an_event_that_did_not_occur(self):
         # vend needs 2 coins: only the observation at Idle(0) evaluates its guard false.
         vend = COIN_BOX.model.name("e_vend")
-        edges = lambda *js: {ej["edge"]: ej["evaluations"] for ej in json.loads(self.run_lines(trace(*js))[1][0])["edges"]}
+        edges = lambda *js: {ej["edge"]: ej["evaluations"] for ej in json.loads(self.run_lines(sequence(*js))[1][0])["edges"]}
         self.assertNotIn(vend, edges())
         self.assertEqual(edges(OBSERVED)[vend], [{"leaves": [False], "guard": False}])
 
-    def test_a_trace_no_sequence_matches_is_unmatched_and_ends_with_3(self):
-        status, out = self.run_lines(trace(C2), trace(C2, C2))
-        self.assertEqual((status, json.loads(out[1])), (3, {"version": 1, "unmatched": True}))
+    def test_a_trace_no_sequence_matches_has_null_edges_and_ends_with_6(self):
+        status, out = self.run_lines(sequence(C2), sequence(C2, C2))
+        self.assertEqual((status, json.loads(out[1])), (6, {"version": 1, "edges": None}))
 
-    def test_an_unreadable_trace_ends_with_7(self):
-        status, out = self.run_lines(trace(C2, C2), {"version": 1, "events": [], "extra": 0})
-        self.assertEqual(status, 7)
-        self.assertIn("unreadable", json.loads(out[1]))
+    def test_an_unreadable_trace_ends_with_4(self):
+        status, out = self.run_lines(sequence(C2, C2), {"version": 1, "steps": [], "extra": 0})
+        self.assertEqual(status, 4)
+        self.assertIn("error", json.loads(out[1]))
 
     def test_counterexample_the_values_each_leaf_took_leave_mcdc_undecided(self):
         per_leaf = lambda vs: [sorted({v[i] for v in vs}) for i in range(2)]

@@ -15,7 +15,7 @@ from traces import tau_closure
 from typed import any_event_json, any_event_of, event_json, event_of, serializer, state_json, state_of, type_names, unbound
 
 # The exit statuses (COMMAND_LINE_ja.md). NOT_OFFERED and STUCK are those of the implementation driver.
-YES, NO, UNBOUND, NOT_OFFERED, STUCK, FAILED = 0, 3, 4, 5, 6, 7
+YES, FAILED, UNBOUND, NO, NOT_OFFERED, STUCK = 0, 4, 5, 6, 7, 8
 
 
 def canonical_text(j):
@@ -77,16 +77,21 @@ def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
 
 # ガード網羅判定ドライバー
 
-OBSERVED = {"observe": True}  # DRIVER_JSON_ja.md's Observation
+OBSERVED = {"method": "OBSERVE"}  # DRIVER_JSON_ja.md's Step
 
 
-def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
+def perform(event):
+    """The Step that fires the event, a VisibleEvent."""
+    return {"method": "PERFORM", "event": event}
+
+
+def guard_coverage(t, defs, sequence, mode="all", tau_bound=4, after_last=True):
     """For a StepSequence, each edge's guard tree with the leaves' values the edge sequences matching it evaluate: at each
     state a sequence passes, the guards of the edges out of it for the internal events and for the trace's next
     event, and at the state of an observation those for every event. A sequence may go on with internal events after the trace's last event; after_last=False, which the spec
     rules out, ends it there. "all" keeps the values every sequence evaluates, "some" those some sequence does."""
     m = t.model
-    events = [testgen.OBSERVE if j == OBSERVED else event_of(t, defs, j) for j in trace["events"]]
+    events = [testgen.OBSERVE if j == OBSERVED else event_of(t, defs, j["event"]) for j in sequence["steps"]]
     runs = []
 
     def evaluations(s, i, observed=False):
@@ -119,22 +124,22 @@ def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
     return {e: (m.guard_tree(e), sorted(ls for e2, ls in got if e2 == e)) for e in sorted({e for e, _ in got})}
 
 
-TRACE_KEYS = {"version", "events"}
+SEQUENCE_KEYS = {"version", "steps"}
 
 
 def guard_coverage_lines(t, defs, lines, match="all"):
     """(exit status, lines written) of the executable reading a StepSequence per line: a Judgement per line, the status YES
-    when every judgement has edges, NO when one is unmatched and none unreadable, FAILED when one is unreadable."""
+    when every judgement has edges, NO when one has null and none an error, FAILED when one has an error."""
     out, status = [], YES
     for line in lines:
         tr = json.loads(line)
-        if tr.get("version") != 1 or set(tr) != TRACE_KEYS:
-            out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
+        if tr.get("version") != 1 or set(tr) != SEQUENCE_KEYS:
+            out.append(json.dumps({"version": 1, "error": "an unknown version or field"}))
             status = FAILED
             continue
         got = guard_coverage(t, defs, tr, match)
         if got == {"no_match": True}:
-            out.append(json.dumps({"version": 1, "unmatched": True}))
+            out.append(json.dumps({"version": 1, "edges": None}))
             status = status or NO
             continue
         edges = [{"edge": t.model.name(e),
@@ -202,12 +207,12 @@ QUERY_KEYS = ({"version", "events"}, {"version", "events", "refusals"})  # of a 
 
 def trace_validation_lines(t, defs, lines):
     """(exit status, lines written) of the executable reading the query lines: an answer per line, the status YES when
-    every answer is a member, NO when one is not and none is unreadable, FAILED when one is unreadable."""
+    every answer is a member, NO when one is not and none has an error, FAILED when one has an error."""
     out, status = [], YES
     for line in lines:
         q = json.loads(line)
         if q.get("version") != 1 or set(q) not in QUERY_KEYS:
-            out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
+            out.append(json.dumps({"version": 1, "error": "an unknown version or field"}))
             status = FAILED
             continue
         a = trace_validation(t, defs, q)
@@ -281,7 +286,7 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
         if lines:
             return NOT_OFFERED, out
         if terminates(m, s):
-            out.append(json.dumps({"end": True}))
+            out.append(json.dumps({"type": "TICK"}))
             return YES, out
         return STUCK, out
 
@@ -291,8 +296,8 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
 def testgen_driver(t, defs, budget):
     f = defs("csdf_objective")
     steps = testgen.generate(t.model, f, budget, key=lambda b: canonical_text(event_json(t, defs, b)))
-    return [json.dumps({"version": 1, "events": [OBSERVED if st == testgen.OBSERVE else event_json(t, defs, st.event)
-                                                 for st in steps]})]
+    return [json.dumps({"version": 1, "steps": [OBSERVED if st == testgen.OBSERVE else perform(event_json(t, defs, st.event))
+                                                for st in steps]})]
 
 
 # テストドライバー
@@ -333,7 +338,7 @@ def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
         for line in lines:
             adapter.reset()
             pi, spec = [], closure(m.init())
-            for step_json in json.loads(line)["events"]:
+            for step_json in json.loads(line)["steps"]:
                 answer = adapter.query()
                 refused = {event_of(t, defs, j) for j in answer["refusals"]}
                 enabled = {b for s in spec for b in initials(m, s)}
@@ -344,8 +349,8 @@ def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
                     records.append(("liveness", trace_json(pi), sorted(answer["refusals"], key=json.dumps)))
                 if step_json == OBSERVED:
                     continue
-                b = event_of(t, defs, step_json)
-                if b in enabled and adapter.fire(step_json):
+                b = event_of(t, defs, step_json["event"])
+                if b in enabled and adapter.fire(step_json["event"]):
                     if b == TICK:
                         break
                     spec = closure(moves(spec, b))
@@ -386,4 +391,4 @@ class ModelAdapter:
             if self._json(b) == j:
                 self.s = s2
                 return True
-        return j.get("end", False) and terminates(self.t.model, self.s)
+        return j["type"] == "TICK" and terminates(self.t.model, self.s)

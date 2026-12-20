@@ -1,5 +1,6 @@
 """The tables (-X-tsv), and the lists by hand (-X a,b) of names and of pairs, of the arguments of the commands
 (COMMAND_LINE_ja.md), all read by the rules of RFC 4180, and the words of a command."""
+import os
 import re
 
 from invariants import identifier
@@ -7,12 +8,12 @@ from invariants import identifier
 
 class ArgumentError(Exception):
     """The command line itself is wrong."""
-    status = 8
+    status = 3
 
 
 class InputError(Exception):
     """What a file or the standard input holds is wrong."""
-    status = 7
+    status = 4
 
 
 def _rows(text, separator, error):
@@ -65,11 +66,29 @@ def pairs(by_hand, tsv, columns):
     return rows + (table(tsv, columns) if tsv is not None else [])
 
 
-WORD = r"""(?:[^ \t\r\n'"\\$`|&;<>()*?\[#~]|'[^']*'|"[^"\\$`]*")+"""
+# The grammar of a command (COMMAND_LINE_ja.md).
+NAME = "[A-Za-z_][A-Za-z0-9_]*"
+VARIABLE = r"\$(?:(%s)|\{(%s)\})" % (NAME, NAME)
+PLAIN = "[\x21\x25\x2B-\x3A\x3D\x40-\x5A\\x5D-\x5F\x61-\x7B\x7D\x80-\U0010FFFF]"
+SINGLE = "'[\x01-\x26\x28-\U0010FFFF]*'"
+DOUBLE = '"(?:[\x01-\x21\x23\x25-\x5B\\x5D-\x5F\x61-\U0010FFFF]|' + VARIABLE + ')*"'
+WORD = "(?:%s|%s|%s)+" % (PLAIN, SINGLE, DOUBLE)
 
 
-def words(command):
+def words(command, environment=os.environ):
     """The words of the value command of an argument that takes a command."""
     if not re.fullmatch(" *%s(?: +%s)* *" % (WORD, WORD), command):
         raise ArgumentError("not words separated by spaces")
-    return [re.sub(r"""'([^']*)'|"([^"]*)\"""", lambda m: m[2] if m[1] is None else m[1], w) for w in re.findall(WORD, command)]
+
+    def variable(m):
+        name = m[1] or m[2]
+        if name not in environment:
+            raise ArgumentError("no environment variable " + name)
+        return environment[name]
+
+    def value(part):
+        if part[0] == "'":
+            return part[1:-1]
+        return re.sub(VARIABLE, variable, part[1:-1]) if part[0] == '"' else part
+
+    return ["".join(value(p[0]) for p in re.finditer("%s|%s|%s" % (PLAIN, SINGLE, DOUBLE), w[0])) for w in re.finditer(WORD, command)]

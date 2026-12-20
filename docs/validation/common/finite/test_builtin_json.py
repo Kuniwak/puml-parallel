@@ -77,7 +77,7 @@ class BuiltinJsonTest(unittest.TestCase):
 
 def trace_examples(doc):
     """The JSON of the events in the backquotes of the text doc, the names k, k2 and v of JSON values taken as 0."""
-    return [re.sub(r"\b(k2|k|v)\b", "0", e) for e in re.findall(r'`(\{"channel".*?\})`', doc)]
+    return [re.sub(r"\b(k2|k|v)\b", "0", e) for e in re.findall(r'`(\{"type": "CHANNEL".*?\})`', doc)]
 
 
 class TraceExampleTest(unittest.TestCase):
@@ -93,7 +93,7 @@ class TraceExampleTest(unittest.TestCase):
 
     def test_counterexample_a_tuple_written_in_parentheses_is_no_json(self):
         with self.assertRaises(json.JSONDecodeError):
-            json.loads(trace_examples('`{"channel": "c", "value": (k, v)}`')[0])
+            json.loads(trace_examples('`{"type": "CHANNEL", "name": "c", "value": (k, v)}`')[0])
 
 
 if __name__ == "__main__":

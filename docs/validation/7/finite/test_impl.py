@@ -15,8 +15,8 @@ import drivers
 from typed import Defs
 from typed_examples import COIN_BOX, LINKED
 
-LINES = ['{"channel": "coin", "value": 1}', '{"channel": "coin", "value": 2}', '{"event": "vend"}']
-VENDED = (0, [*LINES, json.dumps({"end": True})])
+LINES = ['{"type": "CHANNEL", "name": "coin", "value": 1}', '{"type": "CHANNEL", "name": "coin", "value": 2}', '{"type": "EVENT", "name": "vend"}']
+VENDED = (0, [*LINES, json.dumps({"type": "TICK"})])
 
 
 class ImplTest(unittest.TestCase):
@@ -26,7 +26,7 @@ class ImplTest(unittest.TestCase):
     def test_over_the_seeds_the_driver_both_vends_and_refunds_at_3(self):
         runs = self.runs()
         self.assertIn(repr(VENDED), runs)
-        self.assertTrue(any(r.startswith("(5,") for r in runs))
+        self.assertTrue(any(r.startswith("(7,") for r in runs))
 
     def test_one_seed_picks_the_same_transitions(self):
         self.assertEqual(drivers.impl(COIN_BOX, Defs(LINKED), LINES, seed=7), drivers.impl(COIN_BOX, Defs(LINKED), LINES, seed=7))
@@ -37,12 +37,12 @@ class ImplTest(unittest.TestCase):
     def test_the_output_name_of_a_channel_lets_the_driver_send_its_events_unoffered(self):
         status, out = drivers.impl(COIN_BOX, Defs(LINKED), [], outputs={"coin", "vend"}, seed=0)
         self.assertEqual(status, 0)
-        self.assertTrue(any(json.loads(x).get("channel") == "coin" for x in out))
+        self.assertTrue(any(json.loads(x)["name"] == "coin" for x in out))
 
     def test_counterexample_names_read_as_whole_events_send_no_coin(self):
         whole = lambda b: b[0] if len(b) == 1 else b[0] + "." + json.dumps(b[1])
         status, out = drivers.impl(COIN_BOX, Defs(LINKED), [], outputs={"coin", "vend"}, seed=0, name_of=whole)
-        self.assertEqual((status, out), (6, []))
+        self.assertEqual((status, out), (8, []))
 
 
 if __name__ == "__main__":

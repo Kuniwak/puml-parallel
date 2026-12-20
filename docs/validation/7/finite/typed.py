@@ -83,31 +83,31 @@ def type_names(ty):
 
 def event_json(t, defs, b):
     if b == TICK:
-        return {"end": True}
+        return {"type": "TICK"}
     if len(b) == 1:
-        return {"event": b[0]}
-    return {"channel": b[0], "value": serializer(defs, t.channel_types[b[0]])(b[1])}
+        return {"type": "EVENT", "name": b[0]}
+    return {"type": "CHANNEL", "name": b[0], "value": serializer(defs, t.channel_types[b[0]])(b[1])}
 
 
 def event_of(t, defs, j):
-    if j.get("end"):
+    if j["type"] == "TICK":
         return TICK
-    if "event" in j:
-        return (j["event"],)
-    return (j["channel"], deserializer(defs, t.channel_types[j["channel"]])(j["value"]))
+    if j["type"] == "EVENT":
+        return (j["name"],)
+    return (j["name"], deserializer(defs, t.channel_types[j["name"]])(j["value"]))
 
 
 def any_event_json(t, defs, b):
     """The JSON of the event b, internal or not (DIFFTEST_JSON_ja.md's Event)."""
     if b == TAU:
-        return {"tau": None}
-    return {"tau": event_json(t, defs, b.event)} if isinstance(b, Hidden) else event_json(t, defs, b)
+        return {"type": "TAU"}
+    return {"type": "TAU", "original": event_json(t, defs, b.event)} if isinstance(b, Hidden) else event_json(t, defs, b)
 
 
 def any_event_of(t, defs, j):
-    if "tau" not in j:
+    if j["type"] != "TAU":
         return event_of(t, defs, j)
-    return TAU if j["tau"] is None else Hidden(event_of(t, defs, j["tau"]))
+    return Hidden(event_of(t, defs, j["original"])) if "original" in j else TAU
 
 
 def state_json(t, defs, s):

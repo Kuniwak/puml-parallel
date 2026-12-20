@@ -18,7 +18,7 @@ from typed import Defs
 from typed_examples import COIN_BOX, LINKED
 
 DRIVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "DRIVER_ja.md")
-C2, VEND, END = {"channel": "coin", "value": 2}, {"event": "vend"}, {"end": True}
+C2, VEND, END = {"type": "CHANNEL", "name": "coin", "value": 2}, {"type": "EVENT", "name": "vend"}, {"type": "TICK"}
 
 
 def twice(m, edge):
@@ -87,14 +87,14 @@ class AnimTest(unittest.TestCase):
         self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), [line])[0], 0)
 
     def test_an_event_by_hand_offers_the_values_the_input_enumerator_leaves_out(self):
-        by_hand, v = {"channel": "coin", "value": 3}, self.walk()
+        by_hand, v = {"type": "CHANNEL", "name": "coin", "value": 3}, self.walk()
         self.assertNotIn(by_hand, [c["event"] for c in v["choices"]])
         offered = self.ask("SHOW", session=v["session"], event=by_hand)["choices"]
         self.assertEqual([c["event"] for c in offered], [by_hand])
         self.assertEqual(self.ask("CHOOSE", session=v["session"], event=by_hand, choice=0)["chosen"], offered[0])
 
     def test_an_event_by_hand_whose_guard_is_false_offers_nothing(self):
-        v = self.ask("SHOW", session=self.walk()["session"], event={"channel": "coin", "value": 4})
+        v = self.ask("SHOW", session=self.walk()["session"], event={"type": "CHANNEL", "name": "coin", "value": 4})
         self.assertEqual(v["choices"], [])
 
     def test_back_undoes_one_choice_at_a_time(self):

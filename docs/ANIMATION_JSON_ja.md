@@ -17,11 +17,6 @@ type Response = View // NEW・SHOW・CHOOSE・BACK へのレスポンス。リ�
               | {"version": 1; "closed": SessionID} // CLOSE へのレスポンス。終えたセッション。
               | ErrorResponse;
 
-type ErrorResponse = {
-  "version": 1;
-  "error": string; // リクエストを処理しなかった理由。
-};
-
 type SessionID = string; // ASCII の英数字からなる。
 
 type View = {
@@ -60,7 +55,7 @@ type EdgeEvent = {
 };
 ```
 
-`VisibleEvent` と `State` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
+`VisibleEvent`・`State`・`ErrorResponse` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
 `phase` は、[状態遷移モデル](DRIVER_ja.md#アニメーションドライバーの状態遷移モデル)のセッションの状態の ID を大文字にしたものであり、`method` は、そのモデルのイベントの名前を大文字にしたものである。
 `choices` は、セッションの候補を次の順に並べたものであり、候補の番号は `choices` の添字（0 始まり）である。
 

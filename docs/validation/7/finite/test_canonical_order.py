@@ -17,8 +17,8 @@ from typed import Defs, event_json
 from typed_examples import COIN_BOX, LINKED
 
 SWAPPED = {**LINKED, "to_json_Coin": lambda v: {"z": v, "a": 3 - v}, "from_json_Coin": lambda j: j["z"]}
-COIN1 = {"channel": "coin", "value": {"z": 1, "a": 2}}
-COIN2 = {"channel": "coin", "value": {"z": 2, "a": 1}}
+COIN1 = {"type": "CHANNEL", "name": "coin", "value": {"z": 1, "a": 2}}
+COIN2 = {"type": "CHANNEL", "name": "coin", "value": {"z": 2, "a": 1}}
 
 
 # An objective whose every increase is 0, so that the earliest candidate wins every position.
@@ -36,7 +36,7 @@ class CanonicalOrderTest(unittest.TestCase):
 
     def test_the_earliest_candidate_by_its_canonical_text_breaks_a_tie(self):
         steps = drivers.testgen_driver(COIN_BOX, Defs(FLAT), 1)
-        self.assertEqual(json.loads(steps[0])["events"], [COIN2])
+        self.assertEqual(json.loads(steps[0])["steps"], [drivers.perform(COIN2)])
 
     def test_counterexample_a_generator_that_orders_by_the_text_as_written_takes_coin_1(self):
         written = lambda b: utf16(json.dumps(event_json(COIN_BOX, Defs(SWAPPED), b)))

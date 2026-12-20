@@ -1,20 +1,14 @@
 # ガード網羅判定ドライバーの JSON
 
 [ガード網羅判定ドライバー](DRIVER_ja.md#ガード網羅判定ドライバー)の判定の形式を定める。
-ドライバーに与えるステップの列は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) の `StepSequence` である。
+ドライバーに与えるステップの列は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) の `StepSequence` であり、`ErrorResponse` も同じ文書が定める。
 ステップの列と判定は1行に1つの JSON である。
 
 ```typescript
 type Judgement = {
   "version": 1;
-  "edges": EdgeJudgement[]; // 判定の評価の集合の辺ごとに1つ。edge の文字列の順に並べる。
-} | {
-  "version": 1;
-  "unmatched": true; // ステップの列に合う辺の列がない。
-} | {
-  "version": 1;
-  "unreadable": string; // ステップの列を読めない理由。
-};
+  "edges": EdgeJudgement[] | null; // 判定の評価の集合の辺ごとに1つ。edge の文字列の順に並べる。ステップの列に合う辺の列がないとき null。
+} | ErrorResponse; // ステップの列を読めないとき。
 
 type EdgeJudgement = {
   "edge": string; // 辺の名前（命名子が返す文字列）。
@@ -27,4 +21,4 @@ type Evaluation = {
 };
 ```
 
-ドライバーは、知らないバージョン番号か知らないフィールドをもつステップの列に、`unreadable` の判定を返す。
+ドライバーは、知らないバージョン番号か知らないフィールドをもつステップの列に、`ErrorResponse` を返す。

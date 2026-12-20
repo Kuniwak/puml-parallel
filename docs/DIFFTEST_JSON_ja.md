@@ -25,19 +25,14 @@ type Response = {"version": 1; "mode": "FINITE" | "INFINITE"; "ir": string; "lan
               | {"version": 1; "leaves": boolean[]} // LEAVES へのレスポンス。
               | ErrorResponse;
 
-type ErrorResponse = {
-  "version": 1;
-  "error": string; // リクエストに応えられない理由。
-};
-
 type Event = VisibleEvent
-           | {"tau": PlainEvent | ChannelEvent | null}; // 内部イベント。元のイベントをもつとき元のイベント、もたないとき null。
+           | {"type": "TAU"; "original": PlainEvent | ChannelEvent | undefined}; // 内部イベント。original は元のイベント。
 ```
 
 `method` は、`MODEL` を除き、リクエストに応える構成要素の理論の名前（[`MODEL_ja.md`](MODEL_ja.md) の表）から、`_finite`・`_infinite` を除いて大文字にした名前である。
 `edge` は、辺の名前の文字列（命名子が返す文字列）である。
 ドライバーは、`states`・`edges`・`events`・`leaves` を、構成要素が返すリストの順に並べる。
-`State`・`VisibleEvent`・`PlainEvent`・`ChannelEvent` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
+`State`・`VisibleEvent`・`PlainEvent`・`ChannelEvent`・`ErrorResponse` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
 
 ドライバーは、次のいずれかに当たるリクエストに、`ErrorResponse` を返す。
 

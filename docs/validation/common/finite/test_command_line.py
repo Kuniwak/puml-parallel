@@ -81,7 +81,7 @@ class NamesTest(unittest.TestCase):
                 names(text, None)
 
     def test_the_statuses_of_the_errors_are_none_a_language_ends_a_crash_with(self):
-        self.assertEqual((ArgumentError.status, InputError.status), (8, 7))
+        self.assertEqual((ArgumentError.status, InputError.status), (3, 4))
 
 
 class PairsTest(unittest.TestCase):
@@ -94,6 +94,9 @@ class PairsTest(unittest.TestCase):
         [[lang, command]] = pairs("lean,csdfglue-lean -defs 'My Defs.lean'", None, ["lang", "command"])
         self.assertEqual((lang, words(command)), ("lean", ["csdfglue-lean", "-defs", "My Defs.lean"]))
 
+    def test_a_backslash_is_read_as_it_is(self):
+        self.assertEqual(pairs(r"lean,a\nb", None, ["lang", "command"]), [["lean", r"a\nb"]])
+
     def test_counterexamples_a_line_of_another_number_of_values_is_an_error(self):
         for text in ("coin", "coin,coin_a,vend,vend_a", "coin=coin_a", "a,b\nc"):
             with self.subTest(text), self.assertRaises(ArgumentError):
@@ -102,20 +105,24 @@ class PairsTest(unittest.TestCase):
 
 class WordsTest(unittest.TestCase):
     GOOD = ["csdfglue-go", "  a   b ", "glue -defs 'My Defs.lean'", 'glue "it\'s"', "a'b c'\"d e\"f", "a '' \"\"", "--x=y {z} 50% a]b",
-            "ssh host './driver -listen /tmp/a.sock | cat'", "グルー '定 義'"]
+            "ssh host './driver -listen /tmp/a.sock | cat'", "グルー '定 義'",
+            'glue -defs "$V/My Defs.lean"', 'a "${V}b" "$V" x"$V"y', "a '$V' '\\'", 'a "$V}" "$V-b" "| *"']
+    ENVIRONMENT = {"V": "/a  b/*", "PATH": os.environ["PATH"]}
 
     def test_a_command_is_split_as_a_posix_shell_splits_it(self):
         for text in self.GOOD:
             with self.subTest(text):
-                sh = subprocess.run(["sh", "-c", "for x in " + text + "; do printf '%s\\0' \"$x\"; done"], capture_output=True, text=True)
-                self.assertEqual(words(text), sh.stdout.split("\0")[:-1])
-                self.assertEqual(words(text), shlex.split(text))
+                sh = subprocess.run(["sh", "-c", "for x in " + text + "; do printf '%s\\0' \"$x\"; done"], capture_output=True, text=True,
+                                    env=self.ENVIRONMENT)
+                self.assertEqual(words(text, self.ENVIRONMENT), sh.stdout.split("\0")[:-1])
+                if "$" not in text:
+                    self.assertEqual(words(text), shlex.split(text))
 
     def test_counterexamples_what_a_shell_would_act_on_is_an_error(self):
-        for text in ("", "  ", "a | b", "$HOME/glue", "~/glue", "a `b`", '"$HOME/glue"', "a\\ b", '"a\\b"', "a *.lean", "a # b", "a; b",
+        for text in ("", "  ", "a | b", "$HOME/glue", "~/glue", "a `b`", "$V", '"$5"', '"$"', '"${V"', '"${V:-a}"', '"$(b)"', '"$UNSET"', "a\x01", "a\x7f", "a\\ b", '"a\\b"', "a *.lean", "a # b", "a; b",
                      "a 'b", 'a "b', "a\nb", "a\tb", "a > b", "(a)", "a &", "a?", "[a]"):
             with self.subTest(text), self.assertRaises(ArgumentError):
-                words(text)
+                words(text, self.ENVIRONMENT)
 
 
 if __name__ == "__main__":

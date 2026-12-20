@@ -12,7 +12,7 @@ from typed_examples import COIN_BOX, LINKED
 
 M = COIN_BOX.model
 COIN = "Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x"
-IDLE0, C2 = {"state_id": "Idle", "vars": {"n": 0}}, {"channel": "coin", "value": 2}
+IDLE0, C2 = {"state_id": "Idle", "vars": {"n": 0}}, {"type": "CHANNEL", "name": "coin", "value": 2}
 
 
 def lines(*requests):

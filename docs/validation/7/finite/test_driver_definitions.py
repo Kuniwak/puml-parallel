@@ -20,7 +20,7 @@ from typed_examples import COIN_BOX as PATTERNED
 DRIVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "DRIVER_ja.md")
 # The coin box as a driver gets it: its components alone.
 COIN_BOX = replace(PATTERNED, model=components(PATTERNED.model))
-COIN2 = {"channel": "coin", "value": 2}
+COIN2 = {"type": "CHANNEL", "name": "coin", "value": 2}
 
 
 COIN_EDGE = "Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x"
@@ -86,7 +86,7 @@ SCENARIOS = {
     "アニメーションドライバー": animation,
     "WASM アニメーションドライバー": animation,
     "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs),
-    "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage_lines(COIN_BOX, defs, [json.dumps({"version": 1, "events": [COIN2]})]),
+    "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage_lines(COIN_BOX, defs, [json.dumps({"version": 1, "steps": [drivers.perform(COIN2)]})]),
     "差分テストドライバー": lambda defs: [drivers.difftest(COIN_BOX, defs, r) for r in
                                   [{"version": 1, "method": "INIT"},
                                    {"version": 1, "method": "EVENTS", "edge": COIN_EDGE, "state": IDLE0},
@@ -94,10 +94,10 @@ SCENARIOS = {
     "トレースバリデーションドライバー": lambda defs: [drivers.trace_validation(COIN_BOX, defs, q) for q in
                                           [{"version": 1, "events": [COIN2]},
                                            {"version": 1, "events": [COIN2],
-                                            "refusals": [{"channel": "coin", "value": 2}]}]],
+                                            "refusals": [{"type": "CHANNEL", "name": "coin", "value": 2}]}]],
     "トレース標本ドライバー": lambda defs: drivers.tracesamp(COIN_BOX, defs, 2),
     "拒否集合ドライバー": lambda defs: drivers.refusals(COIN_BOX, defs, [[], [COIN2]], ALPHABET),
-    "実装ドライバー": lambda defs: drivers.impl(COIN_BOX, defs, ['{"channel": "coin", "value": 2}', '{"event": "vend"}']),
+    "実装ドライバー": lambda defs: drivers.impl(COIN_BOX, defs, ['{"type": "CHANNEL", "name": "coin", "value": 2}', '{"type": "EVENT", "name": "vend"}']),
     "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, 6),
     "テストドライバー": lambda defs: drivers.test_driver(COIN_BOX, defs, drivers.ModelAdapter(LAX_COIN_BOX, ALPHABET),
                                                 testgen_steps(), ALPHABET),

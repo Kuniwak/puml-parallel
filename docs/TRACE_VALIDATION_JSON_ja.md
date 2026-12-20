@@ -9,11 +9,8 @@ type Query = Trace | Failure; // refusals をもつ問い合わせが Failure �
 type Answer = {
   "version": 1;
   "member": boolean; // Trace ならモデルのトレース集合に、Failure ならモデルの失敗集合に含まれるか。
-} | {
-  "version": 1;
-  "unreadable": string; // 問い合わせを読めない理由。
-};
+} | ErrorResponse; // 問い合わせを読めないとき。
 ```
 
-`Trace` と `Failure` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
-ドライバーは、知らないバージョン番号か知らないフィールドをもつ問い合わせに、`unreadable` の回答を返す。
+`Trace`・`Failure`・`ErrorResponse` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
+ドライバーは、知らないバージョン番号か知らないフィールドをもつ問い合わせに、`ErrorResponse` を返す。

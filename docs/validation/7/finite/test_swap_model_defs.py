@@ -49,14 +49,14 @@ def trace(*events):
     return json.dumps({"version": 1, "events": list(events)})
 
 
-COIN1, COIN2, VEND = {"channel": "coin", "value": 1}, {"channel": "coin", "value": 2}, {"event": "vend"}
+COIN1, COIN2, VEND = {"type": "CHANNEL", "name": "coin", "value": 1}, {"type": "CHANNEL", "name": "coin", "value": 2}, {"type": "EVENT", "name": "vend"}
 
 
 class MonitorSwapTest(unittest.TestCase):
     def test_each_monitor_gives_its_verdict(self):
-        want = {"never_vends": (3, [trace(COIN2, VEND)]),
+        want = {"never_vends": (6, [trace(COIN2, VEND)]),
                 "holds_at_most_3": (0, []),
-                "pays_at_most_3": (3, [trace(COIN1, COIN2, COIN1)])}
+                "pays_at_most_3": (6, [trace(COIN1, COIN2, COIN1)])}
         for name in NAMES:
             with self.subTest(defs=name):
                 self.assertEqual(drivers.bmc(COIN_BOX, Defs(load_defs(name))), want[name])
@@ -85,10 +85,10 @@ class ObjectiveSwapTest(unittest.TestCase):
 
     def value(self, defs, lines):
         """The value of the objective of defs on the replay of the line."""
-        steps = [testgen.OBSERVE if x.get("observe") else
+        steps = [testgen.OBSERVE if x == drivers.OBSERVED else
                  testgen.Fire(next(b for b in [("coin", 1), ("coin", 2), ("vend",), "tick"]
-                                   if event_json(COIN_BOX, Defs(defs), b) == x))
-                 for x in json.loads(lines[0])["events"]]
+                                   if event_json(COIN_BOX, Defs(defs), b) == x["event"]))
+                 for x in json.loads(lines[0])["steps"]]
         return defs["csdf_objective"](COIN_BOX.model.guard_tree, testgen.replay(COIN_BOX.model, steps))
 
     def test_each_objective_leads_to_its_own_steps(self):
