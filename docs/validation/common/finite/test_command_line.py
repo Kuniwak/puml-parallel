@@ -1,8 +1,12 @@
 """The tables and the lists of names the commands take (COMMAND_LINE_ja.md), and the exit status that tells an answer
 of no from a failure."""
+import json
+import os
+import shlex
+import subprocess
 import unittest
 
-from command_line import ArgumentError, InputError, names, table
+from command_line import ArgumentError, InputError, names, pairs, table, words
 
 
 class TableTest(unittest.TestCase):
@@ -18,6 +22,29 @@ class TableTest(unittest.TestCase):
 
     def test_a_quoted_field_holds_a_tab_and_a_newline(self):
         self.assertEqual(table('a\tb\r\n"x\ty\nz"\tw\r\n', ["a", "b"]), [["x\ty\nz", "w"]])
+
+    JQ = r'''def quoted: "\"" + gsub("\""; "\"\"") + "\""; ["event"], .[] | map(quoted) | join("\t")'''
+    VALUES = ["coin", "a\tb", 'q"r', '"all"', "c\\d", "x\ny", ""]
+
+    def jq(self, program):
+        """The table jq -r writes by the program for a row of each value."""
+        return subprocess.run(["jq", "-r", program], input=json.dumps([[v] for v in self.VALUES]), capture_output=True,
+                              text=True, check=True).stdout
+
+    def test_jq_writes_every_value_by_the_filter_of_the_document(self):
+        self.assertEqual(table(self.jq(self.JQ), ["event"]), [[v] for v in self.VALUES])
+
+    def test_the_document_shows_the_filter(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "COMMAND_LINE_ja.md"), encoding="utf-8") as f:
+            self.assertIn(self.JQ.split(";")[0], f.read())
+
+    def test_counterexamples_tsv_and_join_of_jq_do_not_write_every_value(self):
+        for last in ("@tsv", 'join("\t")'):
+            with self.subTest(last):
+                try:
+                    self.assertNotEqual(table(self.jq('["event"], .[] | ' + last), ["event"]), [[v] for v in self.VALUES])
+                except InputError:
+                    pass
 
     def test_a_table_of_no_row_is_the_empty_list(self):
         self.assertEqual(table("event\n", ["event"]), [])
@@ -53,8 +80,42 @@ class NamesTest(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(ArgumentError):
                 names(text, None)
 
-    def test_an_argument_is_wrong_with_2_and_an_input_with_1(self):
-        self.assertEqual((ArgumentError.status, InputError.status), (2, 1))
+    def test_the_statuses_of_the_errors_are_none_a_language_ends_a_crash_with(self):
+        self.assertEqual((ArgumentError.status, InputError.status), (8, 7))
+
+
+class PairsTest(unittest.TestCase):
+    def test_a_pair_by_hand_is_a_line_and_the_pairs_of_the_table_follow(self):
+        self.assertEqual(pairs("coin,coin_a\nvend,vend_a", None, ["from", "to"]), [["coin", "coin_a"], ["vend", "vend_a"]])
+        self.assertEqual(pairs("a,b", "to\tfrom\nd\tc\n", ["from", "to"]), [["a", "b"], ["c", "d"]])
+        self.assertEqual(pairs(None, None, ["from", "to"]), [])
+
+    def test_a_command_is_a_value_of_a_pair(self):
+        [[lang, command]] = pairs("lean,csdfglue-lean -defs 'My Defs.lean'", None, ["lang", "command"])
+        self.assertEqual((lang, words(command)), ("lean", ["csdfglue-lean", "-defs", "My Defs.lean"]))
+
+    def test_counterexamples_a_line_of_another_number_of_values_is_an_error(self):
+        for text in ("coin", "coin,coin_a,vend,vend_a", "coin=coin_a", "a,b\nc"):
+            with self.subTest(text), self.assertRaises(ArgumentError):
+                pairs(text, None, ["from", "to"])
+
+
+class WordsTest(unittest.TestCase):
+    GOOD = ["csdfglue-go", "  a   b ", "glue -defs 'My Defs.lean'", 'glue "it\'s"', "a'b c'\"d e\"f", "a '' \"\"", "--x=y {z} 50% a]b",
+            "ssh host './driver -listen /tmp/a.sock | cat'", "グルー '定 義'"]
+
+    def test_a_command_is_split_as_a_posix_shell_splits_it(self):
+        for text in self.GOOD:
+            with self.subTest(text):
+                sh = subprocess.run(["sh", "-c", "for x in " + text + "; do printf '%s\\0' \"$x\"; done"], capture_output=True, text=True)
+                self.assertEqual(words(text), sh.stdout.split("\0")[:-1])
+                self.assertEqual(words(text), shlex.split(text))
+
+    def test_counterexamples_what_a_shell_would_act_on_is_an_error(self):
+        for text in ("", "  ", "a | b", "$HOME/glue", "~/glue", "a `b`", '"$HOME/glue"', "a\\ b", '"a\\b"', "a *.lean", "a # b", "a; b",
+                     "a 'b", 'a "b', "a\nb", "a\tb", "a > b", "(a)", "a &", "a?", "[a]"):
+            with self.subTest(text), self.assertRaises(ArgumentError):
+                words(text)
 
 
 if __name__ == "__main__":

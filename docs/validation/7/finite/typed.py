@@ -1,5 +1,5 @@
 """A finite-mode model with the types its diagram declares, the DEFS definitions a driver links, and the JSON of
-events and states (GUARD_JUDGE_JSON_ja.md's VisibleEvent, ANIMATION_JSON_ja.md's State).
+events and states (DRIVER_JSON_ja.md's VisibleEvent and State).
 
 A driver reaches DEFS through a Defs only, by the names of DEFS_ja.md's name table (to_json_<T>, from_json_<T>,
 is_symmetric_<T>) and of DRIVER_ja.md's for the model extension file (csdf_monitor_init, csdf_monitor, csdf_monitor_reads, csdf_objective), so

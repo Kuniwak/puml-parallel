@@ -15,7 +15,7 @@ from traces import tau_closure
 from typed import any_event_json, any_event_of, event_json, event_of, serializer, state_json, state_of, type_names, unbound
 
 # The exit statuses (COMMAND_LINE_ja.md). NOT_OFFERED and STUCK are those of the implementation driver.
-YES, FAILED, NO, UNBOUND, NOT_OFFERED, STUCK = 0, 1, 3, 4, 5, 6
+YES, NO, UNBOUND, NOT_OFFERED, STUCK, FAILED = 0, 3, 4, 5, 6, 7
 
 
 def canonical_text(j):
@@ -36,7 +36,7 @@ def after(m, trace):
 def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
     """(exit status, lines written). Breadth first from the initial states, the monitor of MODEL_DEFS (csdf_monitor_init, csdf_monitor)
     reading each trace with its auxiliary state; a state with the auxiliary state the monitor reached it with is
-    visited once. A counterexample is written as a trace (GUARD_JUDGE_JSON_ja.md's Trace), an unbound post-state as
+    visited once. A counterexample is written as a trace (DRIVER_JSON_ja.md's Trace), an unbound post-state as
     {"version": 1, "edges": the edge names from an initial state to it, "unbound": its unbound state variables}. visited, for the
     counterexample, is what the search records as visited."""
     m = t.model
@@ -77,7 +77,7 @@ def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
 
 # ガード網羅判定ドライバー
 
-OBSERVED = {"observe": True}  # GUARD_JUDGE_JSON_ja.md's Observation
+OBSERVED = {"observe": True}  # DRIVER_JSON_ja.md's Observation
 
 
 def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):

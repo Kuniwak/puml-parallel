@@ -258,7 +258,7 @@ type EmitResponse = {
 11. モデルは、内部表現の `version`、`model` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、および `lang_index` を埋め込んでもつ。
 12. `model` の状態変数かフィールドの型に現れる `DICT` の `key` の型が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
 13. 置換子は、[`DEFS_ja.md`](DEFS_ja.md#対称判定子) の対称変換の集合の要素からなるリストを返す。
-14. 書き出したファイルは、可視イベントとその `VisibleEvent`（[`GUARD_JUDGE_JSON_ja.md`](GUARD_JUDGE_JSON_ja.md)）の JSON を互いに写す関数と、モデルの状態と、状態 ID と状態変数の名前ごとの値の JSON の組を互いに写す関数をもつ。
+14. 書き出したファイルは、可視イベントとその `VisibleEvent`（[`DRIVER_JSON_ja.md`](DRIVER_JSON_ja.md)）の JSON を互いに写す関数と、モデルの状態と、状態 ID と状態変数の名前ごとの値の JSON の組を互いに写す関数をもつ。
     これらの関数は、フィールドの値と状態変数の値を、それぞれに宣言した型の serialize と deserialize（[`DEFS_ja.md`](DEFS_ja.md#serialize-と-deserialize)）で写す。
 
 モデルの名前・状態 ID・イベントの名前・チャネルの名前が、言語の識別子として使えないか、DEFS か言語が定義する名前に等しいとき、書き出したファイルのビルドは失敗してよい。

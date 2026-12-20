@@ -187,12 +187,12 @@ note as channels
 end note
 
 [*] --> started : ja: args' は任意の引数の列である
-started --> finishing : ja: tau ; args に引数の誤りがある ; result' は、2 と、空と、誤りの理由の組である
-started --> finishing : ja: unreachable ; args に引数の誤りがない ; result' は、1 と、空と、つなげない理由の組である
+started --> finishing : ja: tau ; args に引数の誤りがある ; result' は、8 と、空と、誤りの理由の組である
+started --> finishing : ja: unreachable ; args に引数の誤りがない ; result' は、7 と、空と、つなげない理由の組である
 started --> waiting : ja: request!args の操作のリクエスト ; args に引数の誤りがない
 waiting --> finishing : ja: response?r ; r は error をもたない ; result' は、0 と、r の1行と、空の組である
-waiting --> finishing : ja: response?r ; r は error をもつ ; result' は、1 と、空と、r の error の組である
-waiting --> finishing : ja: disconnected ; 真 ; result' は、1 と、空と、接続が切れたことの組である
+waiting --> finishing : ja: response?r ; r は error をもつ ; result' は、7 と、空と、r の error の組である
+waiting --> finishing : ja: disconnected ; 真 ; result' は、7 と、空と、接続が切れたことの組である
 finishing --> finished : ja: finish!result
 finished --> [*]
 @enduml
@@ -270,7 +270,7 @@ HTML は、各 WASM アニメーションドライバーを、書き出すディ
 検査するドライバーは、未束縛の事後状態を返した遷移を見つけたとき、探索をやめ、1行の JSON `{"version": 1, "edges": [...], "unbound": [...]}` を標準出力に書き、終了ステータス 4 で終わる。
 `edges` は、初期状態からその遷移までに通った辺の名前の列である。
 `unbound` は、その事後状態が値をもたない状態変数の名前を、遷移先の状態が宣言する順に並べた列である。
-ドライバーは、モニターの反例を見つけたとき、そのトレースを [GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md) の `Trace` の JSON で標準出力に書き、終了ステータス 3 で終わる。
+ドライバーは、モニターの反例を見つけたとき、そのトレースを [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) の `Trace` の JSON で標準出力に書き、終了ステータス 3 で終わる。
 反例のトレースの行は、そのまま[トレースバリデーションドライバー](#トレースバリデーションドライバー)・[ガード網羅判定ドライバー](#ガード網羅判定ドライバー)・[拒否集合ドライバー](#拒否集合ドライバー)の入力と、[テストドライバー](#テストドライバー)の `-steps-jsonl` のファイルになる。
 ドライバーは、どちらも見つけずに探索を終えたとき、終了ステータス 0 で終わる。
 
@@ -451,9 +451,9 @@ HTML は、各 WASM アニメーションドライバーを、書き出すディ
 有限モードのモデルを読み込める。
 ビルドするとガード網羅判定器の実行ファイルができる。
 
-ステップの列と判定の形式は [GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md) で定める。
+判定の形式は [GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md) で定める。
 実行ファイルは、標準入力からステップの列（`StepSequence`）を1行に1つ読み、各ステップの列の判定（`Judgement`）を同じ順に標準出力に1行に1つ書く。
-実行ファイルは、標準入力を読み終えたとき、どの判定も `edges` をもつならば終了ステータス 0 で、`unmatched` の判定があり `unreadable` の判定がないならば 3 で、`unreadable` の判定があるならば 1 で終わる。
+実行ファイルは、標準入力を読み終えたとき、どの判定も `edges` をもつならば終了ステータス 0 で、`unmatched` の判定があり `unreadable` の判定がないならば 3 で、`unreadable` の判定があるならば 7 で終わる。
 引数 `-listen` に UDS のパスを与えたとき、実行ファイルは、[トレースバリデーションドライバー](#トレースバリデーションドライバー)と同じく、そのパスで待ち受ける。
 UDS で待ち受ける理由は[アニメーションドライバー](#アニメーションドライバー)と同じである。
 引数 `-match` は `all` か `some` であり、与えないとき `all` である。
@@ -588,13 +588,13 @@ harness -driver1-cmd ./go-difftest -driver2-cmd 'ssh build-host ./isabelle-difft
 実装から得たトレースまたは失敗を与えると、モデルのトレース集合や失敗集合にそれぞれ含まれるか否かを回答するプロセス。
 `π ∈ traces Impl ⟶ π ∈ traces Spec` の反例 `π` と、 `f ∈ failures Impl ⟶ f ∈ failures Spec` の反例 `f` を探索する探索的テストで用いる。
 実装のログなどからトレースを得て、事後的に判定する。
-与えるトレースと失敗の形式は [TRACE_VALIDATION_JSON_ja.md](TRACE_VALIDATION_JSON_ja.md) で定める。
+問い合わせと回答の形式は [TRACE_VALIDATION_JSON_ja.md](TRACE_VALIDATION_JSON_ja.md) で定める。
 トレースの値は deserialize でモデル上の値にする。
 
 モデルとリンクしてビルドすると、問い合わせに回答する実行ファイルができる。
 実行ファイルは、標準入力から問い合わせ（`Query`）を1行に1つ読み、各問い合わせの回答（`Answer`）を同じ順に標準出力に1行に1つ書く。
 1つの問い合わせは、1つのトレース（`Trace`）か1つの失敗（`Failure`）であり、その回答は、そのトレースがモデルのトレース集合に、またはその失敗がモデルの失敗集合に含まれるか否かである。
-実行ファイルは、標準入力を読み終えたとき、どの回答の `member` も真ならば終了ステータス 0 で、`member` が偽の回答があり `unreadable` の回答がないならば 3 で、`unreadable` の回答があるならば 1 で終わる。
+実行ファイルは、標準入力を読み終えたとき、どの回答の `member` も真ならば終了ステータス 0 で、`member` が偽の回答があり `unreadable` の回答がないならば 3 で、`unreadable` の回答があるならば 7 で終わる。
 引数 `-listen` に UDS のパスを与えたとき、実行ファイルは、標準入出力の代わりにそのパスで待ち受け、接続ごとに同じく問い合わせを読み回答を書き、終了させられるまで待ち受け続ける。
 UDS で待ち受ける理由は[アニメーションドライバー](#アニメーションドライバー)と同じである。
 トレースと失敗を1つの実行ファイルが検査するのは、問い合わせの `refusals` の有無がトレースと失敗を区別するからである。
@@ -622,7 +622,7 @@ UDS で待ち受ける理由は[アニメーションドライバー](#アニメ
 有限モードのモデルを読み込める。
 
 トレースの長さとは、トレースの可視イベントと ✓ の数である。
-モデルとリンクしてビルドした実行ファイルは、長さが引数 `-max-length`（与えないとき 10）以下のモデルのトレースをすべて、[GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md) の `Trace` の JSON で、1行に1つ標準出力に書き、終了ステータス 0 で終わる。
+モデルとリンクしてビルドした実行ファイルは、長さが引数 `-max-length`（与えないとき 10）以下のモデルのトレースをすべて、[DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) の `Trace` の JSON で、1行に1つ標準出力に書き、終了ステータス 0 で終わる。
 実行ファイルは、✓ で終わらないトレースを、短い順に、同じ長さでは `events` の JSON の [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) の正規形の文字列の[文字列の順](GLOSSARY_ja.md#文字列の順)に書き、✓ で終わるトレースを、その ✓ の前までのトレースの直後に書く。
 書いた行は、そのまま[トレースバリデーションドライバー](#トレースバリデーションドライバー)の問い合わせと[拒否集合ドライバー](#拒否集合ドライバー)の入力になる。
 
@@ -648,10 +648,10 @@ UDS で待ち受ける理由は[アニメーションドライバー](#アニメ
 トレースの標本から失敗の標本を作るのに用いる。
 有限モードのモデルを読み込める。
 
-モデルとリンクしてビルドした実行ファイルは、引数 `-alphabet-jsonl`（省略は引数の誤り）のファイルから `VisibleEvent`（[`GUARD_JUDGE_JSON_ja.md`](GUARD_JUDGE_JSON_ja.md)）の JSON を1行に1つ読み、その集合をアルファベットとする。
-実行ファイルは、標準入力から `Trace`（[GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md)）を1行に1つ読む。
+モデルとリンクしてビルドした実行ファイルは、引数 `-alphabet-jsonl`（省略は引数の誤り）のファイルから `VisibleEvent`（[`DRIVER_JSON_ja.md`](DRIVER_JSON_ja.md)）の JSON を1行に1つ読み、その集合をアルファベットとする。
+実行ファイルは、標準入力から `Trace`（[DRIVER_JSON_ja.md](DRIVER_JSON_ja.md)）を1行に1つ読む。
 安定状態 `q` の拒否集合 `R_q` とは、アルファベットのイベントのうち `q` が遷移をもたないイベントの集合である。
-実行ファイルは、各トレースについて、トレースの後にモデルがいうる安定状態 `q` の `R_q` のうち、ほかの `R_q` の真部分集合でないものを重複なく、`refusals` をアルファベットのファイルの順に並べた `Failure`（[TRACE_VALIDATION_JSON_ja.md](TRACE_VALIDATION_JSON_ja.md)）の JSON で、1行に1つ標準出力に書く。
+実行ファイルは、各トレースについて、トレースの後にモデルがいうる安定状態 `q` の `R_q` のうち、ほかの `R_q` の真部分集合でないものを重複なく、`refusals` をアルファベットのファイルの順に並べた `Failure`（[DRIVER_JSON_ja.md](DRIVER_JSON_ja.md)）の JSON で、1行に1つ標準出力に書く。
 モデルのトレースでないトレースについては、何も書かない。
 空の `R_q` も書くのは、トレースの後に仕様のモデルが安定状態をとらないとき、`R_q` が空である失敗も仕様のモデルの失敗でないからである。
 実行ファイルは、読めない行があるとき、エラーで終わる。
@@ -690,7 +690,7 @@ impl-tracesamp -max-length 5 | impl-refusals -alphabet-jsonl alphabet.jsonl | sp
 有限モードのモデルを読み込める。
 モデルとリンクしてビルドした実行ファイルを csdfimpl と呼ぶ。
 csdfimpl は、標準入力の各行のイベントを環境として申し出、起きたイベントを標準出力に1行に1つ書く。
-標準入力の行と標準出力の行は、どちらもイベントの `VisibleEvent`（[`GUARD_JUDGE_JSON_ja.md`](GUARD_JUDGE_JSON_ja.md)）の JSON である。
+標準入力の行と標準出力の行は、どちらもイベントの `VisibleEvent`（[`DRIVER_JSON_ja.md`](DRIVER_JSON_ja.md)）の JSON である。
 標準入力の各行が `VisibleEvent` の JSON であることは、このドライバーの事前条件である。
 
 引数 `-output-events`・`-output-events-tsv` は、プロセスが環境の申し出によらずに起こすイベントの[名前の列](COMMAND_LINE_ja.md#名前の列の引数)である。
@@ -751,13 +751,13 @@ csdfimpl は、内部イベントも含めて選べる遷移を擬似乱数で�
 ✓ の発火の後に、ステップはない。
 
 各位置の候補とは、状態の集合のどれかの状態が遷移をもつ、内部イベントでないイベントの発火、どれかの状態が ✓ の遷移をもつときの ✓ の発火、および観測である。
-候補の順は、内部イベントでないイベントの発火を、その `VisibleEvent`（[`GUARD_JUDGE_JSON_ja.md`](GUARD_JUDGE_JSON_ja.md)）の JSON の RFC 8785 の正規形の文字列の[文字列の順](GLOSSARY_ja.md#文字列の順)に並べ、次に ✓ の発火、最後に観測である。
+候補の順は、内部イベントでないイベントの発火を、その `VisibleEvent`（[`DRIVER_JSON_ja.md`](DRIVER_JSON_ja.md)）の JSON の RFC 8785 の正規形の文字列の[文字列の順](GLOSSARY_ja.md#文字列の順)に並べ、次に ✓ の発火、最後に観測である。
 候補の増分とは、列に候補を加えた列の再生の評価の記録の目的関数の値から、列の再生の評価の記録の目的関数の値を引いた値である。
 ドライバーは、空の列から始め、各位置で、増分が最も大きい候補のうち最も前の候補を列に加える（貪欲法）。
 ドライバーは、増分が 0 以下の候補も加える。
 MC/DC のように2つ以上のステップを経て初めて値が増える目的関数では、どの候補も増分が 0 である位置があるからである。
 ドライバーは、列の長さがステップ数の上限に達したとき、または ✓ の発火を加えたとき、列を書いて終わる。
-ドライバーは、列を、[GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md) の `StepSequence` の JSON で、標準出力に1行で書く。
+ドライバーは、列を、[DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) の `StepSequence` の JSON で、標準出力に1行で書く。
 
 このドライバーは、次の定義を要する。
 
@@ -830,14 +830,14 @@ CSDF は、次の2つの目的関数を言語ごとのライブラリで与え�
 
 テストドライバーは、仕様のトレースを辿るとき、遷移子が[未束縛の事後状態](MODEL_ja.md#意味論)を返したかを常に検査する。
 テストドライバーは、未束縛の事後状態を返した遷移を見つけたとき、実装を駆動するのをやめ、1行の JSON `{"version": 1, "events": [...], "edges": [...], "unbound": [...]}` を記録し、終了ステータス 4 で終わる。
-`events` は、そのときの `π` の `VisibleEvent`（[`GUARD_JUDGE_JSON_ja.md`](GUARD_JUDGE_JSON_ja.md)）の列である。
+`events` は、そのときの `π` の `VisibleEvent`（[`DRIVER_JSON_ja.md`](DRIVER_JSON_ja.md)）の列である。
 この `π` は、その遷移を見つけた発火のステップのイベントを、その遷移がそのイベントの遷移か、その後の内部イベントの遷移かによらず含まない。
 `edges` は、その遷移の辺の名前だけからなる列であり、`unbound` は、[有界モデル検査ドライバー](#有界モデル検査ドライバー)の `unbound` と同じである。
 
 深さ上限での打ち切り基準や、タイムアウトや目標カバレッジなどの停止基準を追加で与えられてもよい（なくても動かしただけ確かめるプロセスになる）。
 
 `-seed` を与えないとき、テストドライバーは、[実装ドライバー](#実装ドライバー)と同じく、種を決めて標準エラー出力に書く。
-ステップの列（[GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md) の `StepSequence`）を1行に1つ並べたファイルを、`-seed` の代わりに引数 `-steps-jsonl` に与えると、テストドライバーは、行ごとに手順1から始めて、手順7の選択をその行の列に従って行う。
+ステップの列（[DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) の `StepSequence`）を1行に1つ並べたファイルを、`-seed` の代わりに引数 `-steps-jsonl` に与えると、テストドライバーは、行ごとに手順1から始めて、手順7の選択をその行の列に従って行う。
 テストドライバーは、最後の行の列を終えたとき、違反を記録していれば終了ステータス 3 で、記録していなければ 0 で終わる。
 
 なお、τの発火を制御できないため同じ乱数シードを与えたとしても結果が変わりうる。

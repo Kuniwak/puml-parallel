@@ -81,7 +81,7 @@ def trace_examples(doc):
 
 
 class TraceExampleTest(unittest.TestCase):
-    PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "GUARD_JUDGE_JSON_ja.md")
+    PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "DRIVER_JSON_ja.md")
 
     def test_the_events_of_the_trace_of_the_guard_judge_driver_are_json(self):
         with open(self.PATH, encoding="utf-8") as f:

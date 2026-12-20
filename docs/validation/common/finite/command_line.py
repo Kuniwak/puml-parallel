@@ -1,5 +1,5 @@
-"""The tables (-X-tsv) and the lists of names (-X a,b) of the arguments of the commands (COMMAND_LINE_ja.md). Both are
-read by the rules of RFC 4180, and differ in the separator."""
+"""The tables (-X-tsv), and the lists by hand (-X a,b) of names and of pairs, of the arguments of the commands
+(COMMAND_LINE_ja.md), all read by the rules of RFC 4180, and the words of a command."""
 import re
 
 from invariants import identifier
@@ -7,12 +7,12 @@ from invariants import identifier
 
 class ArgumentError(Exception):
     """The command line itself is wrong."""
-    status = 2
+    status = 8
 
 
 class InputError(Exception):
     """What a file or the standard input holds is wrong."""
-    status = 1
+    status = 7
 
 
 def _rows(text, separator, error):
@@ -55,3 +55,21 @@ def names(by_hand, tsv):
     if not all(identifier(n) for n in listed):
         raise ArgumentError("a list by hand holds names only")
     return listed + [n for n, in table(tsv, ["event"])] if tsv is not None else listed
+
+
+def pairs(by_hand, tsv, columns):
+    """The pairs of -X (by_hand), a line each, and of the two columns of the table -X-tsv."""
+    rows = _rows(by_hand or "", ",", ArgumentError)
+    if any(len(r) != 2 for r in rows):
+        raise ArgumentError("a line by hand is a pair")
+    return rows + (table(tsv, columns) if tsv is not None else [])
+
+
+WORD = r"""(?:[^ \t\r\n'"\\$`|&;<>()*?\[#~]|'[^']*'|"[^"\\$`]*")+"""
+
+
+def words(command):
+    """The words of the value command of an argument that takes a command."""
+    if not re.fullmatch(" *%s(?: +%s)* *" % (WORD, WORD), command):
+        raise ArgumentError("not words separated by spaces")
+    return [re.sub(r"""'([^']*)'|"([^"]*)\"""", lambda m: m[2] if m[1] is None else m[1], w) for w in re.findall(WORD, command)]

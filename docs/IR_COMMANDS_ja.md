@@ -22,7 +22,7 @@ csdfir A.puml | csdfirpromote > a.json
 csdfir B.puml | csdfirpromote > b.json
 csdfirparallel -sync coin,vend a.json b.json | csdfirhide -events vend | csdfiremit -lang-index 0 -out-dir model
 csdfirparallel -sync coin,vend a.json b.json | csdfir -out-format csdf > ab.puml
-csdfir A.puml | csdfirpromote | csdfirhide -events log | csdfirrename -map log=a_log > a2.json
+csdfir A.puml | csdfirpromote | csdfirhide -events log | csdfirrename -map log,a_log > a2.json
 csdfir A.puml | csdfirsort | csdfir -out-format csdf
 csdfir A.puml | csdfirdecorate -out-lang ja | plantuml -pipe -tsvg > A.svg
 csdfirevents -only-common a.json b.json | csdfirparallel -sync-tsv - a.json b.json

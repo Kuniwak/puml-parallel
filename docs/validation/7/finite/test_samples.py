@@ -128,7 +128,7 @@ class RefusalsTest(unittest.TestCase):
 class PipelineTest(unittest.TestCase):
     """The lines the samplers write are queries the trace validation executable reads: the samples of the model and
     the refusals after them are all members, so the executable ends with 0; a query of no trace ends it with 3, and
-    an unknown field with 1, with or without a query of no trace."""
+    an unknown field with 7, with or without a query of no trace."""
 
     def queries(self):
         samples = drivers.tracesamp(COIN_BOX, Defs(LINKED), DEPTH)
@@ -143,18 +143,18 @@ class PipelineTest(unittest.TestCase):
 
     def test_a_misspelt_refusals_is_unreadable_not_a_trace(self):
         bad = json.dumps({"version": 1, "events": [], "refusal": []})
-        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), [bad])[0], 1)
+        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), [bad])[0], 7)
 
     def test_a_query_of_no_trace_ends_with_3(self):
         bad = json.dumps({"version": 1, "events": [{"event": "vend"}]})
         self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), self.queries() + [bad])[0], 3)
 
-    def test_an_unknown_field_ends_with_1_even_with_a_query_of_no_trace(self):
+    def test_an_unknown_field_ends_with_7_even_with_a_query_of_no_trace(self):
         bad = json.dumps({"version": 1, "events": [], "guard": True})
         no = json.dumps({"version": 1, "events": [{"event": "vend"}]})
         for lines in ([bad], [bad, no], [no, bad]):
             with self.subTest(lines=lines):
-                self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), lines)[0], 1)
+                self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), lines)[0], 7)
 
 
 class SampledAlphabetTest(unittest.TestCase):

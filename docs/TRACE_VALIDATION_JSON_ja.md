@@ -6,12 +6,6 @@
 ```typescript
 type Query = Trace | Failure; // refusals をもつ問い合わせが Failure である。
 
-type Failure = {
-  "version": 1;
-  "events": VisibleEvent[]; // トレース（可視イベントの列）。
-  "refusals": VisibleEvent[]; // そのトレースの後の安定状態が拒否した可視イベントの集合。順序は意味をもたない。
-};
-
 type Answer = {
   "version": 1;
   "member": boolean; // Trace ならモデルのトレース集合に、Failure ならモデルの失敗集合に含まれるか。
@@ -21,6 +15,5 @@ type Answer = {
 };
 ```
 
-`Trace` と `VisibleEvent` は [GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md) で定める。
-`refusals` に ✓ を含めるときは `{"end": true}` と書く。
+`Trace` と `Failure` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
 ドライバーは、知らないバージョン番号か知らないフィールドをもつ問い合わせに、`unreadable` の回答を返す。

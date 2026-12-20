@@ -58,14 +58,9 @@ type EdgeEvent = {
   "edge": string; // 辺の名前の文字列。命名子が返す。
   "event": VisibleEvent | null; // 内部イベントでは null。
 };
-
-type State = {
-  "state_id": StateID;
-  "vars": {[name: string]: unknown}; // 状態変数の名前ごとの、値を serialize した JSON。
-};
 ```
 
-`VisibleEvent` は [GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md) で定める。
+`VisibleEvent` と `State` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
 `phase` は、[状態遷移モデル](DRIVER_ja.md#アニメーションドライバーの状態遷移モデル)のセッションの状態の ID を大文字にしたものであり、`method` は、そのモデルのイベントの名前を大文字にしたものである。
 `choices` は、セッションの候補を次の順に並べたものであり、候補の番号は `choices` の添字（0 始まり）である。
 
