@@ -261,7 +261,7 @@ end
 | `csdfirhide`     | 内部表現          | `-events`・`-events-tsv`：隠すイベントの名前            | `hide`（名前）                            |
 | `csdfirrename`   | 内部表現          | `-map`・`-map-tsv`：古い名前（列 `from`）と新しい名前（列 `to`）の組 | `rename_events`（組を並べた順） |
 
-[名前の列の引数](COMMAND_LINE_ja.md#名前の列の引数)の規約により、`-sync` と `-sync-tsv` を省略した csdfirparallel は何も同期せず、`-events` と `-events-tsv` を省略した csdfirhide は何も隠さない。
+[名前の列の引数](COMMAND_LINE_ja.md#名前の列の引数)の規約により、`-sync` と `-sync-tsv` を省略した csdfirparallel は何も同期せず、`-events` と `-events-tsv` を省略した csdfirhide は何も隠さず、`-map` と `-map-tsv` を省略した csdfirrename は何も変えない。
 
 
 ### 出力
@@ -274,7 +274,7 @@ end
 
 1. `langs` のどれかの言語のグルーが、parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。
 2. 言語グルーがエラーを返す。
-3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`・`csdfirrename`）が `Err` を返す。
+3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`・`csdfirrename`）が `Err` を返す。例えば、`-sync` の名前がどの入力の内部表現にもないとき、`-events` の名前が入力の内部表現にないとき、`-map` の古い名前が入力の内部表現にないときである。
 
 それ以外のとき、出力の内部表現は、理論のコマンドの関数が返す `Ok` の値である。
 出力の `raw` は空の文字列である。

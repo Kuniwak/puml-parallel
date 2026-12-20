@@ -44,7 +44,7 @@ serialize と deserialize は、節が挙げる型の値についてだけ要る
 Unix Domain Socket (UDS) でツールと通信するサーバープロセス。
 利用者は、ドライバーが示す初期状態から1つを選び、各状態でドライバーが示す遷移から1つを選ぶことを繰り返して、すごろくのように状態遷移モデルを歩き回れる。
 有限モードのモデルを読み込める。
-ビルドすると、引数 `-listen`（省略は引数の誤り）の UDS で待ち受ける実行ファイルができる。
+ビルドすると、引数 `-listen` の UDS で待ち受ける実行ファイルができる（[`COMMAND_LINE_ja.md`](COMMAND_LINE_ja.md#ソケット)）。
 標準入出力で子プロセスとして待ち受けるのではなく UDS で待ち受ける理由は、複数セッションにまたがってインメモリでのキャッシュを可能にするためである。
 
 値は手で入力できる（入力子の与える値に制限されない）。
@@ -67,12 +67,63 @@ DEFS：状態変数とフィールドの型の serialize と deserialize。
 ### animrepl
 
 animrepl は、アニメーションドライバーの実行ファイルのパスを引数にとり、それを起動し、人が状態遷移モデルを歩き回るための TUI を表示するツールである。
+animrepl は、起動するドライバーに、ほかのプロセスが使わないパスを `-listen` で与える。
+したがって、利用者は、animrepl をいくつでも同時に使える。
 
 
 ### animcmd
 
 animcmd は、AI などのプログラムがアニメーションドライバーと通信するためのクライアントの CLI である。
-animcmd は、引数 `-connect`（省略は引数の誤り）の UDS で待ち受けるアニメーションドライバーと通信する。
+animcmd は、引数 `-connect` の UDS で待ち受けるアニメーションドライバー（[`COMMAND_LINE_ja.md`](COMMAND_LINE_ja.md#ソケット)）に、次の操作の1つをさせる。
+
+| 操作     | 引数                                                  | 働き                                             |
+|:--------:|:-----------------------------------------------------:|:------------------------------------------------:|
+| `new`    | なし                                                  | セッションを作る                                 |
+| `list`   | なし                                                  | ドライバーがもつセッションを並べる               |
+| `show`   | `-session`・`-event-json`                             | 今の状態と候補を示す                             |
+| `choose` | `-session`・`-event-json`、候補の番号（例：`choose 0`） | 候補を1つ選ぶ                                    |
+| `back`   | `-session`                                            | 最後に選んだ候補を取り消し、その前の状態に戻る   |
+| `close`  | `-session`                                            | セッションを終える                               |
+
+セッションとは、初期状態から選んだ候補の列である。
+ドライバーは、animcmd が終わっても、セッションを保つ。
+引数 `-session` は、セッションの ID である。
+ドライバーがセッションを1つだけもつとき、利用者は `-session` を省略できる。
+
+候補とは、利用者が次に選べるものであり、初期状態を選ぶ前は初期状態の1つ、選んだ後は今の状態からの1つの遷移か ✓ である。
+候補の番号は、`choices` の添字（0 始まり）である。
+`-event-json` を与えないとき、候補は、初期状態と、イベント列挙子が返すイベントの遷移と、✓ である。
+`-event-json` に1つの `VisibleEvent`（[`GUARD_JUDGE_JSON_ja.md`](GUARD_JUDGE_JSON_ja.md)）の JSON を与えたとき、候補は、そのイベントの遷移か ✓ だけである。
+利用者は、入力子の与えない値のイベントを、`-event-json` で選ぶ（例：`choose -event-json '{"channel":"coin","value":3}' 0`）。
+
+`new`・`show`・`choose`・`back` は、操作の後のセッションを、次の `View` の JSON で、標準出力に1行で書く。
+`list` は、セッションごとに `{"session": <ID>}` の JSON を、作った順に1行に1つ書く。
+`close` は何も書かない。
+
+```typescript
+type View = {
+  "version": 1;
+  "session": string; // セッションの ID。ASCII の英数字からなる。
+  "state": State | null; // 今の状態。初期状態を選ぶ前と、✓ の後は null。
+  "events": VisibleEvent[]; // 選んだ候補の可視イベントと ✓ の列。
+  "choices": Choice[]; // 候補。
+};
+
+type Choice = {
+  "event": VisibleEvent | null; // 遷移のイベント。初期状態と内部イベントでは null。
+  "edge": string | null; // 遷移の辺の名前。初期状態では null。
+  "state": State | null; // 選んだ後の状態。✓ では null。
+};
+
+type State = {
+  "state_id": StateID;
+  "vars": {[name: string]: unknown}; // 状態変数の名前ごとの、値を serialize した JSON。
+};
+```
+
+`View` の `version` と `events` は `Trace`（[`GUARD_JUDGE_JSON_ja.md`](GUARD_JUDGE_JSON_ja.md)）の形なので、利用者は、歩いたトレースを `jq -c '{version, events}'` で取り出し、トレースを読むドライバーに渡せる。
+
+animcmd は、`-session` のセッションがないとき、`-session` を省略したのにドライバーのセッションが1つでないとき、番号の候補がないとき、および取り消す候補がないとき、エラーを返し、セッションを変えない。
 
 
 ## WASM アニメーションドライバー
@@ -339,6 +390,7 @@ DEFS：フィールドの型の deserialize。
 値はすべて言語をまたいで等価判定でできるように JSON で返す。
 
 UDS で待ち受ける理由は[アニメーションドライバー](#アニメーションドライバー)と同じである。
+`-listen` の省略を許さないのは、ハーネスがいつも2つのドライバーにつなぐので、1つの既定のソケットでは足りないからである。
 
 DEFS：状態変数とフィールドの型の serialize と deserialize。
 
