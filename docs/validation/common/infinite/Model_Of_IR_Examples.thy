@@ -23,16 +23,16 @@ primrec truth :: "val \<Rightarrow> bool" where "truth (N n) = False" | "truth (
 abbreviation n_of where "n_of r x \<equiv> num (the (r x))"
 abbreviation b_of where "b_of r x \<equiv> truth (the (r x))"
 
-primrec EventView :: "ev \<Rightarrow> chan_name \<times> val option" where
-  "EventView (coin x) = (''coin'', Some (N x))" | "EventView vend = (''vend'', None)" | "EventView (lamp b) = (''lamp'', Some (B b))"
+primrec event_view :: "ev \<Rightarrow> chan_name \<times> val option" where
+  "event_view (coin x) = (''coin'', Some (N x))" | "event_view vend = (''vend'', None)" | "event_view (lamp b) = (''lamp'', Some (B b))"
 
-lemma event_view: "inj EventView"
+lemma event_view_ok: "inj event_view"
 proof (rule injI)
-  fix a b assume "EventView a = EventView b" thus "a = b" by (cases a; cases b) simp_all
+  fix a b assume "event_view a = event_view b" thus "a = b" by (cases a; cases b) simp_all
 qed
-lemma coin_event: "EventView a = (''coin'', Some v) \<longleftrightarrow> (\<exists>x. a = coin x \<and> v = N x)" by (cases a) auto
-lemma lamp_event: "EventView a = (''lamp'', Some v) \<longleftrightarrow> (\<exists>b. a = lamp b \<and> v = B b)" by (cases a) auto
-lemma vend_event: "EventView a = (''vend'', None) \<longleftrightarrow> a = vend" by (cases a) auto
+lemma coin_event: "event_view a = (''coin'', Some v) \<longleftrightarrow> (\<exists>x. a = coin x \<and> v = N x)" by (cases a) auto
+lemma lamp_event: "event_view a = (''lamp'', Some v) \<longleftrightarrow> (\<exists>b. a = lamp b \<and> v = B b)" by (cases a) auto
+lemma vend_event: "event_view a = (''vend'', None) \<longleftrightarrow> a = vend" by (cases a) auto
 lemmas view = coin_event lamp_event vend_event
 
 lemma single: assumes "dom r = {x}" "r x = Some w" shows "r = [x \<mapsto> w]"
@@ -76,13 +76,13 @@ primrec CEdge :: "edge \<Rightarrow> code ir_edge" where
   "CEdge EStart = StartE cb_start" | "CEdge ECoin = EdgeE cb_coin" | "CEdge EVend = EdgeE cb_vend" | "CEdge ERefund = EdgeE cb_refund" | "CEdge EEnd = EndE cb_end"
 definition cb_ir_reads where "cb_ir_reads e = (if e = EEnd then None else Some [''n''])"
 
-interpretation cb: ir_model_finite CB vals no_expr cond parts label_text CState EventView CEdge posts "\<lambda>c. [N 1, N 2]" .
+interpretation cb: ir_model_finite CB vals no_expr cond parts label_text CState event_view CEdge posts "\<lambda>c. [N 1, N 2]" .
 
-lemma cb_views: "cb.StateViews = range CState"
+lemma cb_views: "cb.StateSpace = range CState"
 proof (intro set_eqI iffI)
-  fix p assume h: "p \<in> cb.StateViews"
+  fix p assume h: "p \<in> cb.StateSpace"
   obtain q r where p: "p = (q, r)" by (cases p)
-  from h have q: "q = ''idle'' \<or> q = ''done''" and r: "dom r = {''n''}" "\<exists>k. r ''n'' = Some (N k)" unfolding p cb.StateViews_def CB by auto
+  from h have q: "q = ''idle'' \<or> q = ''done''" and r: "dom r = {''n''}" "\<exists>k. r ''n'' = Some (N k)" unfolding p cb.StateSpace_def CB by auto
   then obtain k where k: "r ''n'' = Some (N k)" by blast
   from q show "p \<in> range CState"
   proof
@@ -93,7 +93,7 @@ proof (intro set_eqI iffI)
 next
   fix p assume "p \<in> range CState"
   then obtain s where p: "p = CState s" by (rule rangeE)
-  show "p \<in> cb.StateViews" unfolding p CState_def cb_state_id_def cb.StateViews_def CB by (cases "fst s") simp_all
+  show "p \<in> cb.StateSpace" unfolding p CState_def cb_state_id_def cb.StateSpace_def CB by (cases "fst s") simp_all
 qed
 
 lemma cb_inj: "inj CState"
@@ -105,11 +105,11 @@ qed
 
 lemma cb_Edges: "cb.Edges = {EdgeE cb_coin, EdgeE cb_vend, EdgeE cb_refund, EndE cb_end}" unfolding cb.Edges_def CB by auto
 lemma cb_neq: "cb_coin \<noteq> cb_vend" "cb_coin \<noteq> cb_refund" "cb_vend \<noteq> cb_refund" by (simp_all add: cb_edge)
-lemma cb_events_view: "cb.EventViews \<subseteq> range EventView"
+lemma cb_events_view: "cb.Events \<subseteq> range event_view"
 proof
-  fix p assume "p \<in> cb.EventViews"
-  hence "p = (''vend'', None) \<or> (\<exists>x. p = (''coin'', Some (N x)))" unfolding cb.EventViews_def CB by (auto simp: cb_edge)
-  thus "p \<in> range EventView" by (metis EventView.simps(1,2) rangeI)
+  fix p assume "p \<in> cb.Events"
+  hence "p = (''vend'', None) \<or> (\<exists>x. p = (''coin'', Some (N x)))" unfolding cb.Events_def CB by (auto simp: cb_edge)
+  thus "p \<in> range event_view" by (metis event_view.simps(1,2) rangeI)
 qed
 
 lemma cb_occurs: "cb.occurs ECoin s b m \<longleftrightarrow> (\<exists>x. b = Visible (coin x) \<and> m = [''x'' \<mapsto> N x])" "cb.occurs EVend s b m \<longleftrightarrow> b = Visible vend \<and> m = Map.empty"
@@ -125,15 +125,15 @@ lemma cb_guard_of: "cb.guard_of ECoin = parts (e_guard cb_coin)" "cb.guard_of EV
 lemma cb_holds: "cb.holds ECoin s [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> snd s + x \<le> 3" "cb.holds EVend s m \<longleftrightarrow> 2 \<le> snd s" "cb.holds ERefund s m \<longleftrightarrow> snd s = 3" "cb.holds EEnd s m"
   unfolding cb.holds_def cb_guard_of by (simp_all add: cb_edge CState_def)
 
-interpretation cb_struct: model_struct_of_ir CB vals no_expr cond parts label_text CState EventView CEdge
+interpretation cb_struct: model_base_of_ir CB vals no_expr cond parts label_text CState event_view CEdge
   cb_state_id cb_edges EStart cb_name cb_is_event cb_tree cb_ir_reads cb_ir_reads
 proof unfold_locales
   show "distinct (map label_text (s_name (m_start CB) # map e_name (m_edges CB) @ map t_name (m_ends CB)))" unfolding CB by (simp add: cb_edge)
   show "e_pattern i \<noteq> event_pattern_t.Tick" if "i \<in> set (m_edges CB)" for i using that unfolding CB by (auto simp: cb_edge)
   show "inj CState" by (rule cb_inj)
-  show "cb.StateViews \<subseteq> range CState" unfolding cb_views ..
-  show "inj EventView" by (rule event_view)
-  show "cb.EventViews \<subseteq> range EventView" by (rule cb_events_view)
+  show "cb.StateSpace \<subseteq> range CState" unfolding cb_views ..
+  show "inj event_view" by (rule event_view_ok)
+  show "cb.Events \<subseteq> range event_view" by (rule cb_events_view)
   show "cb.post_state_id s (cb_state_id s)" for s unfolding cb.post_state_id_def CState_def by simp
   show "cb.post_edges cb_edges" unfolding cb.post_edges_def cb_Edges cb_edges_def using cb_neq by (simp add: cb_edge)
   show "cb.post_start_edge EStart" unfolding cb.post_start_edge_def CB by simp
@@ -146,7 +146,7 @@ proof unfold_locales
     using that unfolding cb.post_reads_def cb.post_writes_def cb.pre_hints_def cb_Edges by (cases e; simp add: cb_ir_reads_def cb_edge)+
 qed
 
-interpretation cb_finite: model_finite_of_ir CB vals no_expr cond parts label_text CState EventView CEdge
+interpretation cb_finite: model_finite_of_ir CB vals no_expr cond parts label_text CState event_view CEdge
   cb_state_id cb_edges EStart cb_name cb_is_event cb_tree cb_ir_reads cb_ir_reads posts "\<lambda>c. [N 1, N 2]"
   cb_init_finite cb_events cb_guard cb_leaves cb_trans_finite
 proof unfold_locales
@@ -170,11 +170,11 @@ qed
 definition receives_nothing where "receives_nothing e s b \<longleftrightarrow> e = EEnd \<and> b = event.Tick"
 definition receives_inputs where "receives_inputs e s b \<longleftrightarrow> b \<in> set (cb_events e s)"
 
-lemma "model cb_state_id cb_edges EStart cb_name receives_nothing cb_tree
+lemma "model_both cb_state_id cb_edges EStart cb_name receives_nothing cb_tree
   cb_init_finite (\<lambda>e s. if e = EEnd then [event.Tick] else []) cb_guard cb_leaves cb_trans_finite cb_init_infinite cb_guard cb_trans_infinite"
   by unfold_locales
      (unfold cb_out receives_nothing_def, auto simp: cb_edges_def cb_state_id_def cb_init_finite_def cb_init_infinite_def split: if_splits)
-lemma "model cb_state_id cb_edges EStart cb_name receives_inputs cb_tree
+lemma "model_both cb_state_id cb_edges EStart cb_name receives_inputs cb_tree
   cb_init_finite cb_events cb_guard cb_leaves cb_trans_finite cb_init_infinite cb_guard cb_trans_infinite"
   by unfold_locales
      (unfold cb_out receives_inputs_def, auto simp: cb_edges_def cb_state_id_def cb_init_finite_def cb_init_infinite_def)
@@ -218,15 +218,15 @@ primrec PState :: "pstate \<Rightarrow> state_id \<times> val env" where "PState
 primrec PEdge :: "pedge \<Rightarrow> code ir_edge" where "PEdge PStart = StartE pn_start" | "PEdge PLamp = EdgeE pn_lamp" | "PEdge PCoin = EdgeE pn_coin"
 abbreviation pn_input where "pn_input c \<equiv> if c = ''lamp'' then [B True, B False] else [N 1]"
 
-interpretation pn: ir_model_finite PN vals no_expr cond parts label_text PState EventView PEdge posts pn_input .
-interpretation pni: ir_model_infinite PN vals no_expr cond parts label_text PState EventView PEdge post .
+interpretation pn: ir_model_finite PN vals no_expr cond parts label_text PState event_view PEdge posts pn_input .
+interpretation pni: ir_model_infinite PN vals no_expr cond parts label_text PState event_view PEdge post .
 
-lemma pn_views: "pn.StateViews = range PState"
+lemma pn_views: "pn.StateSpace = range PState"
 proof (intro set_eqI iffI)
-  fix p assume h: "p \<in> pn.StateViews"
+  fix p assume h: "p \<in> pn.StateSpace"
   obtain q r where p: "p = (q, r)" by (cases p)
   from h have "(q = ''off'' \<and> dom r = {''k''} \<and> (\<exists>k. r ''k'' = Some (N k))) \<or> (q = ''on'' \<and> dom r = {''d''} \<and> (\<exists>d. r ''d'' = Some (B d)))"
-    unfolding p pn.StateViews_def PN by (simp add: conj_disj_distribR ex_disj_distrib image_iff Bex_def) metis
+    unfolding p pn.StateSpace_def PN by (simp add: conj_disj_distribR ex_disj_distrib image_iff Bex_def) metis
   thus "p \<in> range PState"
   proof (elim disjE conjE exE)
     fix k assume a: "q = ''off''" "dom r = {''k''}" "r ''k'' = Some (N k)"
@@ -238,7 +238,7 @@ proof (intro set_eqI iffI)
 next
   fix p assume "p \<in> range PState"
   then obtain s where p: "p = PState s" by (rule rangeE)
-  show "p \<in> pn.StateViews" unfolding p pn.StateViews_def PN by (cases s) simp_all
+  show "p \<in> pn.StateSpace" unfolding p pn.StateSpace_def PN by (cases s) simp_all
 qed
 
 lemma pn_inj: "inj PState"
@@ -249,11 +249,11 @@ proof (rule injI)
 qed
 
 lemma pn_Edges: "pn.Edges = {EdgeE pn_lamp, EdgeE pn_coin}" unfolding pn.Edges_def PN by auto
-lemma pn_events_view: "pn.EventViews \<subseteq> range EventView"
+lemma pn_events_view: "pn.Events \<subseteq> range event_view"
 proof
-  fix p assume "p \<in> pn.EventViews"
-  hence "(\<exists>x. p = (''coin'', Some (N x))) \<or> (\<exists>b. p = (''lamp'', Some (B b)))" unfolding pn.EventViews_def PN by (auto simp: pn_edge)
-  thus "p \<in> range EventView" by (metis EventView.simps(1,3) rangeI)
+  fix p assume "p \<in> pn.Events"
+  hence "(\<exists>x. p = (''coin'', Some (N x))) \<or> (\<exists>b. p = (''lamp'', Some (B b)))" unfolding pn.Events_def PN by (auto simp: pn_edge)
+  thus "p \<in> range event_view" by (metis event_view.simps(1,3) rangeI)
 qed
 
 lemma pn_occurs: "pn.occurs PLamp s b m \<longleftrightarrow> (\<exists>v. b = Visible (lamp v) \<and> m = [''b'' \<mapsto> B v])"
@@ -267,15 +267,15 @@ lemma pn_guard_of: "pn.guard_of PLamp = parts (e_guard pn_lamp)" "pn.guard_of PC
 lemma pn_holds: "pn.holds PLamp (Off k) [''b'' \<mapsto> B v] \<longleftrightarrow> v \<and> 0 < k" "pn.holds PCoin (On d) [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> d"
   unfolding pn.holds_def pn_guard_of by (simp_all add: pn_edge)
 
-interpretation pn_struct: model_struct_of_ir PN vals no_expr cond parts label_text PState EventView PEdge
+interpretation pn_struct: model_base_of_ir PN vals no_expr cond parts label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event pn_tree "\<lambda>_. None" "\<lambda>_. None"
 proof unfold_locales
   show "distinct (map label_text (s_name (m_start PN) # map e_name (m_edges PN) @ map t_name (m_ends PN)))" unfolding PN by (simp add: pn_edge)
   show "e_pattern i \<noteq> event_pattern_t.Tick" if "i \<in> set (m_edges PN)" for i using that unfolding PN by (auto simp: pn_edge)
   show "inj PState" by (rule pn_inj)
-  show "pn.StateViews \<subseteq> range PState" unfolding pn_views ..
-  show "inj EventView" by (rule event_view)
-  show "pn.EventViews \<subseteq> range EventView" by (rule pn_events_view)
+  show "pn.StateSpace \<subseteq> range PState" unfolding pn_views ..
+  show "inj event_view" by (rule event_view_ok)
+  show "pn.Events \<subseteq> range event_view" by (rule pn_events_view)
   show "pn.post_state_id s (pn_state_id s)" for s unfolding pn.post_state_id_def by (cases s) simp_all
   show "pn.post_edges pn_edges" unfolding pn.post_edges_def pn_Edges pn_edges_def by (simp add: pn_edge)
   show "pn.post_start_edge PStart" unfolding pn.post_start_edge_def PN by simp
@@ -288,7 +288,7 @@ proof unfold_locales
     using that unfolding pn.post_reads_def pn.post_writes_def pn.pre_hints_def pn_Edges by (cases e; simp add: pn_edge)+
 qed
 
-interpretation pn_finite: model_finite_of_ir PN vals no_expr cond parts label_text PState EventView PEdge
+interpretation pn_finite: model_finite_of_ir PN vals no_expr cond parts label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event pn_tree "\<lambda>_. None" "\<lambda>_. None" posts pn_input
   "[Off 1]" pn_events pn_guard pn_leaves pn_trans
 proof unfold_locales
@@ -305,11 +305,11 @@ proof unfold_locales
     using that unfolding pn.post_trans_finite_def pn.pre_trans_def pn_outgoing by (auto simp: pn_occurs pn_edge pn_trans_def)
 qed
 
-interpretation pn_infinite: model_infinite_of_ir PN vals no_expr cond parts label_text PState EventView PEdge
+interpretation pn_infinite: model_infinite_of_ir PN vals no_expr cond parts label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event pn_tree "\<lambda>_. None" "\<lambda>_. None" post
   "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"
 proof unfold_locales
-  show "range PState = pn.StateViews" by (rule pn_views[symmetric])
+  show "range PState = pn.StateSpace" by (rule pn_views[symmetric])
   have v: "(PState s = (q, r)) \<longleftrightarrow> (fst (PState s) = q \<and> snd (PState s) = r)" for s q r by (cases "PState s") simp
   have i: "PState s = PState t \<longleftrightarrow> s = t" for s t using pn_inj by (auto dest: injD)
   show "pni.post_init_infinite s (s = Off 1)" for s unfolding pni.post_init_infinite_def PN

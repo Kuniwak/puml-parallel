@@ -186,7 +186,7 @@ csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTA
 理論は、内部表現の JSON を、`langs` と、表現ごとの文字列の内部表現（`text_model`）のリストで表す。
 `text_model` は、[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の理論の内部表現の、IST の位置に表現の文字列をもつものである。
 言語グルーの parse と render は、理論の locale `ir_commands` の引数である。
-この理論は [`validation/common/infinite/IR_Commands_Spec.thy`](validation/common/infinite/IR_Commands_Spec.thy) と同じであり、Isabelle でビルドできる。
+この理論は [`validation/common/infinite/IR_Commands_Spec.thy`](validation/common/infinite/IR_Commands_Spec.thy) の[表記](GLOSSARY_ja.md#理論の表記)であり、Isabelle でビルドできる。
 
 ```isabelle
 theory IR_Commands_Spec imports IR_Ops_Spec begin
@@ -202,8 +202,8 @@ record ir =
   ir_reprs :: "text_model list"
 
 (* csdfirswitch：番号 i の表現だけをもつ内部表現。言語グルーを使わない。 *)
-definition csdfirswitch :: "nat \<Rightarrow> ir \<Rightarrow> ir result" where
-  "csdfirswitch i M = (if i < length (ir_langs M) then Ok \<lparr>ir_langs = [ir_langs M ! i], ir_reprs = [ir_reprs M ! i]\<rparr>
+definition csdfirswitch :: "nat ⇒ ir ⇒ ir result" where
+  "csdfirswitch i M = (if i < length (ir_langs M) then Ok ⦇ir_langs = [ir_langs M ! i], ir_reprs = [ir_reprs M ! i]⦈
      else Err ''the index is out of the representations'')"
 
 (* 演算のコマンド。parse l は、言語 l のグルーの parse を、文字列の内部表現の各文字列に、
@@ -211,35 +211,35 @@ definition csdfirswitch :: "nat \<Rightarrow> ir \<Rightarrow> ir result" where
    どれかの文字列に {"ok": false} を返すとき None を返す。
    render l は、言語 l のグルーの render を、内部表現の各 IST に施した文字列の内部表現を返す。 *)
 locale ir_commands =
-  fixes parse :: "string \<Rightarrow> text_model \<Rightarrow> model option"
-    and render :: "string \<Rightarrow> model \<Rightarrow> text_model"
+  fixes parse  :: "string ⇒ text_model ⇒ model option"
+    and render :: "string ⇒ model ⇒ text_model"
 begin
 
 (* 表現 i ごとに、各内部表現の表現 i の文字列の内部表現を言語 l で parse し、関数 f を施し、言語 l で render する。
    出力は、その値を表現の順に並べたものである。 *)
-definition each_repr :: "(model list \<Rightarrow> model result) \<Rightarrow> string \<Rightarrow> text_model list \<Rightarrow> text_model option" where
+definition each_repr :: "(model list ⇒ model result) ⇒ string ⇒ text_model list ⇒ text_model option" where
   "each_repr f l ts = (case those (map (parse l) ts) of
-     None \<Rightarrow> None
-   | Some ms \<Rightarrow> (case f ms of Ok m \<Rightarrow> Some (render l m) | Err e \<Rightarrow> None))"
+     None ⇒ None
+   | Some ms ⇒ (case f ms of Ok m ⇒ Some (render l m) | Err e ⇒ None))"
 
-definition run :: "(model list \<Rightarrow> model result) \<Rightarrow> ir list \<Rightarrow> ir result" where
-  "run f Ms = (case Ms of [] \<Rightarrow> Err ''no IR''
-   | M # _ \<Rightarrow> if \<exists>N \<in> set Ms. ir_langs N \<noteq> ir_langs M then Err ''the IRs disagree on the langs''
-     else (case those (map (\<lambda>(i, l). each_repr f l (map (\<lambda>N. ir_reprs N ! i) Ms)) (enumerate 0 (ir_langs M))) of
-       Some rs \<Rightarrow> Ok \<lparr>ir_langs = ir_langs M, ir_reprs = rs\<rparr>
-     | None \<Rightarrow> Err ''a representation fails to parse, to compose or to render''))"
+definition run :: "(model list ⇒ model result) ⇒ ir list ⇒ ir result" where
+  "run f Ms = (case Ms of [] ⇒ Err ''no IR''
+   | M # _ ⇒ if ∃N ∈ set Ms. ir_langs N ≠ ir_langs M then Err ''the IRs disagree on the langs''
+     else (case those (map (λ(i, l). each_repr f l (map (λN. ir_reprs N ! i) Ms)) (enumerate 0 (ir_langs M))) of
+       Some rs ⇒ Ok ⦇ir_langs = ir_langs M, ir_reprs = rs⦈
+     | None ⇒ Err ''a representation fails to parse, to compose or to render''))"
 
-definition csdfirpromote :: "ir \<Rightarrow> ir result" where
-  "csdfirpromote M = run (\<lambda>ms. promote (hd ms)) [M]"
+definition csdfirpromote :: "ir ⇒ ir result" where
+  "csdfirpromote M = run (λms. promote (hd ms)) [M]"
 
-definition csdfirhide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
-  "csdfirhide H M = run (\<lambda>ms. hide H (hd ms)) [M]"
+definition csdfirhide :: "chan_name list ⇒ ir ⇒ ir result" where
+  "csdfirhide H M = run (λms. hide H (hd ms)) [M]"
 
-definition csdfirrename :: "(chan_name \<times> chan_name) list \<Rightarrow> ir \<Rightarrow> ir result" where
-  "csdfirrename R M = run (\<lambda>ms. rename_events R (hd ms)) [M]"
+definition csdfirrename :: "(chan_name × chan_name) list ⇒ ir ⇒ ir result" where
+  "csdfirrename R M = run (λms. rename_events R (hd ms)) [M]"
 
-definition csdfirparallel :: "chan_name list \<Rightarrow> ir list \<Rightarrow> ir result" where
-  "csdfirparallel S Ms = run (\<lambda>ms. parallels S (hd ms) (tl ms)) Ms"
+definition csdfirparallel :: "chan_name list ⇒ ir list ⇒ ir result" where
+  "csdfirparallel S Ms = run (λms. parallels S (hd ms) (tl ms)) Ms"
 
 end
 

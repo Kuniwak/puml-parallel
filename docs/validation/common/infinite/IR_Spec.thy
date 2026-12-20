@@ -22,27 +22,27 @@ datatype ist =
   | PostVar string
   | Member ist string
   | Subscript ist ist
-  | Fst ist                         (* 組み込み関数 fst の適用 *)
-  | Snd ist                         (* 組み込み関数 snd の適用 *)
-  | Tuple ist ist                   (* 組み込み関数 tuple の適用：2つの値の組 *)
-  | AtLocal ist ist state_id        (* 組み込み関数 atlocal の適用：辞書、キー、局所の状態 *)
-  | Equal ist ist                   (* 組み込み関数 eq の適用 *)
-  | Implies ist ist                 (* 組み込み関数 implies の適用：含意 *)
-  | Absent ist ist                  (* 組み込み関数 absent の適用：辞書、キー *)
-  | Conjoin "ist list"              (* 組み込み関数 conjoin の適用：事後条件の連言 *)
+  | Fst ist                                      (* 組み込み関数 fst の適用 *)
+  | Snd ist                                      (* 組み込み関数 snd の適用 *)
+  | Tuple ist ist                                (* 組み込み関数 tuple の適用：2つの値の組 *)
+  | AtLocal ist ist state_id                     (* 組み込み関数 atlocal の適用：辞書、キー、局所の状態 *)
+  | Equal ist ist                                (* 組み込み関数 eq の適用 *)
+  | Implies ist ist                              (* 組み込み関数 implies の適用：含意 *)
+  | Absent ist ist                               (* 組み込み関数 absent の適用：辞書、キー *)
+  | Conjoin "ist list"                           (* 組み込み関数 conjoin の適用：事後条件の連言 *)
   | RenameVars ist "(var_name \<times> var_name) list"  (* 組み込み関数 renamevars の適用：事後条件、状態変数の改名 *)
-  | KeepVars var_name ist ist           (* 組み込み関数 keepvars の適用：状態変数の名前、事後の値、事前の値 *)
-  | PutVars var_name ist ist ist state_id ist  (* 組み込み関数 putvars の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
-  | RemoveVars var_name ist ist ist     (* 組み込み関数 removevars の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
+  | KeepVars var_name ist ist                    (* 組み込み関数 keepvars の適用：状態変数の名前、事後の値、事前の値 *)
+  | PutVars var_name ist ist ist state_id ist    (* 組み込み関数 putvars の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
+  | RemoveVars var_name ist ist ist              (* 組み込み関数 removevars の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
 and part = Text string | Sub ist
 
 datatype 't event_pattern_t =
     EvName chan_name                 (* EVENT *)
-  | Tau "'t event_pattern_t option"          (* TAU：original *)
+  | Tau "'t event_pattern_t option"  (* TAU：original *)
   | Tick
-  | Chan chan_name 't                (* CHAN：リテラル *)
-  | Recv chan_name string            (* RECV：束縛する識別子 *)
-  | Send chan_name 't                (* SEND：送る値の式 *)
+  | Chan chan_name 't      (* CHAN：リテラル *)
+  | Recv chan_name string  (* RECV：束縛する識別子 *)
+  | Send chan_name 't      (* SEND：送る値の式 *)
 type_synonym event_pattern = "ist event_pattern_t"
 
 record state =

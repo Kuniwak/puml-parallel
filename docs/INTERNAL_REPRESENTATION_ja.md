@@ -270,7 +270,7 @@ constrain は辞書を動かすすべての状態で辞書の辺に掛かるか�
 emit は、合成し終わった内部表現から1つのモデルを生成する。
 したがって、各言語の glue は合成の処理をもたない。
 
-各演算の仕様は、下の Isabelle の関数そのものである。
+各演算の仕様は、下の Isabelle の[理論](GLOSSARY_ja.md#理論の表記)の関数そのものである。
 すなわち、各演算の事前条件は真であり、事後条件は「出力は関数の値に等しい」である。
 関数の値の辺は、辺の一時的な ID の代わりに辺の名前をもつ（ID と名前の対応は[辺の名前](#辺の名前)で定める）。
 関数は1つの表現について書いてあり、CSDF ツールは表現ごとに同じ関数を適用する。
@@ -325,33 +325,33 @@ datatype ist =
   | PostVar string
   | Member ist string
   | Subscript ist ist
-  | Fst ist                         (* 組み込み関数 fst の適用 *)
-  | Snd ist                         (* 組み込み関数 snd の適用 *)
-  | Tuple ist ist                   (* 組み込み関数 tuple の適用：2つの値の組 *)
-  | AtLocal ist ist state_id        (* 組み込み関数 atlocal の適用：辞書、キー、局所の状態 *)
-  | Equal ist ist                   (* 組み込み関数 eq の適用 *)
-  | Implies ist ist                 (* 組み込み関数 implies の適用：含意 *)
-  | Absent ist ist                  (* 組み込み関数 absent の適用：辞書、キー *)
-  | Conjoin "ist list"              (* 組み込み関数 conjoin の適用：事後条件の連言 *)
-  | RenameVars ist "(var_name \<times> var_name) list"  (* 組み込み関数 renamevars の適用：事後条件、状態変数の改名 *)
-  | KeepVars var_name ist ist           (* 組み込み関数 keepvars の適用：状態変数の名前、事後の値、事前の値 *)
-  | PutVars var_name ist ist ist state_id ist  (* 組み込み関数 putvars の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
-  | RemoveVars var_name ist ist ist     (* 組み込み関数 removevars の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
+  | Fst ist                                      (* 組み込み関数 fst の適用 *)
+  | Snd ist                                      (* 組み込み関数 snd の適用 *)
+  | Tuple ist ist                                (* 組み込み関数 tuple の適用：2つの値の組 *)
+  | AtLocal ist ist state_id                     (* 組み込み関数 atlocal の適用：辞書、キー、局所の状態 *)
+  | Equal ist ist                                (* 組み込み関数 eq の適用 *)
+  | Implies ist ist                              (* 組み込み関数 implies の適用：含意 *)
+  | Absent ist ist                               (* 組み込み関数 absent の適用：辞書、キー *)
+  | Conjoin "ist list"                           (* 組み込み関数 conjoin の適用：事後条件の連言 *)
+  | RenameVars ist "(var_name × var_name) list"  (* 組み込み関数 renamevars の適用：事後条件、状態変数の改名 *)
+  | KeepVars var_name ist ist                    (* 組み込み関数 keepvars の適用：状態変数の名前、事後の値、事前の値 *)
+  | PutVars var_name ist ist ist state_id ist    (* 組み込み関数 putvars の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
+  | RemoveVars var_name ist ist ist              (* 組み込み関数 removevars の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
 and part = Text string | Sub ist
 
 datatype 't event_pattern_t =
     EvName chan_name                 (* EVENT *)
-  | Tau "'t event_pattern_t option"          (* TAU：original *)
+  | Tau "'t event_pattern_t option"  (* TAU：original *)
   | Tick
-  | Chan chan_name 't                (* CHAN：リテラル *)
-  | Recv chan_name string            (* RECV：束縛する識別子 *)
-  | Send chan_name 't                (* SEND：送る値の式 *)
+  | Chan chan_name 't      (* CHAN：リテラル *)
+  | Recv chan_name string  (* RECV：束縛する識別子 *)
+  | Send chan_name 't      (* SEND：送る値の式 *)
 type_synonym event_pattern = "ist event_pattern_t"
 
 record state =
   st_name :: string
   st_parent :: "state_id option"
-  st_vars :: "(var_name \<times> ty) list"
+  st_vars :: "(var_name × ty) list"
 
 (* 辺の名前（EdgeName）。 *)
 datatype edge_name =
@@ -399,19 +399,19 @@ record 't local_end_edge_t =
 type_synonym local_end_edge = "ist local_end_edge_t"
 
 (* sync：チャネル名と、組み合わせる辞書の名前を書かれた順に並べたもの。 *)
-type_synonym sync = "chan_name \<times> dict_name list"
+type_synonym sync = "chan_name × dict_name list"
 
 (* constrain の対象：書かれた形ごとに、局所の図の辺のイベントパターンと照合する。 *)
 datatype 't constrain_form_t = CRecv chan_name string | CSend chan_name string | CLit chan_name 't | CEvent chan_name | CTau
 type_synonym constrain_form = "ist constrain_form_t"
 
 datatype 't local_model_t = Local
-  (l_states: "(state_id \<times> state) list")
-  (l_channels: "(chan_name \<times> ty) list")
+  (l_states: "(state_id × state) list")
+  (l_channels: "(chan_name × ty) list")
   (l_starts: "'t local_start_edge_t list")
   (l_edges: "'t edge_t list")
   (l_ends: "'t local_end_edge_t list")
-  (l_promotes: "(state_id \<times> 't promote_t) list")
+  (l_promotes: "(state_id × 't promote_t) list")
   (l_syncs: "sync list")
 and 't promote_t = Promote
   (p_parent: state_id)
@@ -420,17 +420,17 @@ and 't promote_t = Promote
   (p_id_type: ty)
   (p_item_type: ty)
   (p_model: "'t local_model_t option")
-  (p_constrains: "('t constrain_form_t \<times> 't) list")
+  (p_constrains: "('t constrain_form_t × 't) list")
 type_synonym local_model = "ist local_model_t"
 type_synonym promote = "ist promote_t"
 
 record 't model_t =
-  m_states :: "(state_id \<times> state) list"
-  m_channels :: "(chan_name \<times> ty) list"
+  m_states :: "(state_id × state) list"
+  m_channels :: "(chan_name × ty) list"
   m_start :: "'t start_edge_t"
   m_edges :: "'t edge_t list"
   m_ends :: "end_edge list"
-  m_promotes :: "(state_id \<times> 't promote_t) list"
+  m_promotes :: "(state_id × 't promote_t) list"
   m_syncs :: "sync list"
 type_synonym model = "ist model_t"
 
@@ -449,11 +449,11 @@ theory IR_Ops_Spec imports IR_Spec begin
    事前条件は真であり、事後条件は「出力はこの関数の値に等しい」である。
    関数の値の辺は、辺の一時的な ID の代わりに辺の名前をもつ。 *)
 
-section \<open>IST の書き換え\<close>
+section ‹IST の書き換え›
 
 (* IST の識別子（受信変数と事前・事後の状態変数）のそれぞれを、f が返す IST に置き換える。
    事後条件の組み込み関数がもつ状態変数の名前は識別子でないので変えない。 *)
-fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" and map_ident_part :: "(ist \<Rightarrow> ist) \<Rightarrow> part \<Rightarrow> part" where
+fun map_ident :: "(ist ⇒ ist) ⇒ ist ⇒ ist" and map_ident_part :: "(ist ⇒ ist) ⇒ part ⇒ part" where
   "map_ident f (Opaque ps) = Opaque (map (map_ident_part f) ps)"
 | "map_ident f (Conj gs) = Conj (map (map_ident f) gs)"
 | "map_ident f (RecvVar n) = f (RecvVar n)"
@@ -477,7 +477,7 @@ fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" a
 | "map_ident_part f (Sub e) = Sub (map_ident f e)"
 
 (* イベントパターンの中の式を ex で、受信する識別子を bd で置き換える。 *)
-fun map_pattern :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<Rightarrow> string) \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
+fun map_pattern :: "(ist ⇒ ist) ⇒ (string ⇒ string) ⇒ event_pattern ⇒ event_pattern" where
   "map_pattern ex bd (Tau (Some e)) = Tau (Some (map_pattern ex bd e))"
 | "map_pattern ex bd (Chan c l) = Chan c (ex l)"
 | "map_pattern ex bd (Recv c x) = Recv c (bd x)"
@@ -485,57 +485,57 @@ fun map_pattern :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<Rightarrow> 
 | "map_pattern ex bd e = e"
 
 (* 状態変数と受信変数の名前に接尾辞を付ける。並行合成は2つの図の識別子をこれで分ける。 *)
-definition rename :: "string \<Rightarrow> ist \<Rightarrow> ist" where
-  "rename x = map_ident (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x)
-                                      | PreVar n \<Rightarrow> PreVar (n @ x) | PostVar n \<Rightarrow> PostVar (n @ x))"
+definition rename :: "string ⇒ ist ⇒ ist" where
+  "rename x = map_ident (λi. case i of RecvVar n ⇒ RecvVar (n @ x)
+                                      | PreVar n ⇒ PreVar (n @ x) | PostVar n ⇒ PostVar (n @ x))"
 
 (* 受信変数の名前に接尾辞を付ける。状態変数は変えない。sync は組み合わせる辺の識別子をこれで分ける。 *)
-definition rename_recv_vars :: "string \<Rightarrow> ist \<Rightarrow> ist" where
-  "rename_recv_vars x = map_ident (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x) | _ \<Rightarrow> i)"
+definition rename_recv_vars :: "string ⇒ ist ⇒ ist" where
+  "rename_recv_vars x = map_ident (λi. case i of RecvVar n ⇒ RecvVar (n @ x) | _ ⇒ i)"
 
 (* 受信変数を、σ がその名前に与える IST に同時に置き換える。 *)
-definition substs :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" where
-  "substs \<sigma> = map_ident (\<lambda>i. case i of RecvVar m \<Rightarrow> (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i)"
+definition substs :: "(string × ist) list ⇒ ist ⇒ ist" where
+  "substs σ = map_ident (λi. case i of RecvVar m ⇒ (case map_of σ m of Some t ⇒ t | None ⇒ i) | _ ⇒ i)"
 
 (* 置き換え σ の後に置き換え τ を施す置き換え。 *)
-definition then_substs :: "(string \<times> ist) list \<Rightarrow> (string \<times> ist) list \<Rightarrow> (string \<times> ist) list" where
-  "then_substs \<sigma> \<tau> = map (\<lambda>(n, t). (n, substs \<tau> t)) \<sigma> @ \<tau>"
+definition then_substs :: "(string × ist) list ⇒ (string × ist) list ⇒ (string × ist) list" where
+  "then_substs σ τ = map (λ(n, t). (n, substs τ t)) σ @ τ"
 
 (* イベントパターンの中の式の受信変数を置き換える。受信する識別子は変えない。 *)
-definition substs_pattern :: "(string \<times> ist) list \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
-  "substs_pattern \<sigma> = map_pattern (substs \<sigma>) id"
+definition substs_pattern :: "(string × ist) list ⇒ event_pattern ⇒ event_pattern" where
+  "substs_pattern σ = map_pattern (substs σ) id"
 
-definition rename_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
-  "rename_pattern x = map_pattern (rename x) (\<lambda>n. n @ x)"
+definition rename_pattern :: "string ⇒ event_pattern ⇒ event_pattern" where
+  "rename_pattern x = map_pattern (rename x) (λn. n @ x)"
 
-definition rename_recv_vars_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
-  "rename_recv_vars_pattern x = map_pattern (rename_recv_vars x) (\<lambda>n. n @ x)"
+definition rename_recv_vars_pattern :: "string ⇒ event_pattern ⇒ event_pattern" where
+  "rename_recv_vars_pattern x = map_pattern (rename_recv_vars x) (λn. n @ x)"
 
 (* イベントパターンの受信変数：受信する識別子。 *)
-fun recv_vars_of :: "event_pattern \<Rightarrow> string list" where
+fun recv_vars_of :: "event_pattern ⇒ string list" where
   "recv_vars_of (Tau (Some e)) = recv_vars_of e"
 | "recv_vars_of (Recv c x) = [x]"
 | "recv_vars_of e = []"
 
 (* 自然数の10進の表記。 *)
-fun digits :: "nat \<Rightarrow> string" where
+fun digits :: "nat ⇒ string" where
   "digits n = (if n < 10 then [char_of (48 + n)] else digits (n div 10) @ [char_of (48 + n mod 10)])"
 
 (* 状態変数 v が事前の値を保つ事後条件。 *)
-definition keep_var :: "var_name \<Rightarrow> ist" where
+definition keep_var :: "var_name ⇒ ist" where
   "keep_var v = KeepVars v (PostVar v) (PreVar v)"
 
 (* 状態 ID の状態の状態変数の名前。 *)
-definition state_vars :: "(state_id \<times> state) list \<Rightarrow> state_id \<Rightarrow> var_name list" where
-  "state_vars sts i = (case map_of sts i of Some st \<Rightarrow> map fst (st_vars st) | None \<Rightarrow> [])"
+definition state_vars :: "(state_id × state) list ⇒ state_id ⇒ var_name list" where
+  "state_vars sts i = (case map_of sts i of Some st ⇒ map fst (st_vars st) | None ⇒ [])"
 
-definition conj :: "ist list \<Rightarrow> ist" where
+definition conj :: "ist list ⇒ ist" where
   "conj gs = Conj gs"
 
-section \<open>並行合成\<close>
+section ‹並行合成›
 
 (* イベントパターンの名前：同期の判定に使う。tau と ✓ は名前をもたない。 *)
-fun pattern_name :: "event_pattern \<Rightarrow> chan_name option" where
+fun pattern_name :: "event_pattern ⇒ chan_name option" where
   "pattern_name (EvName n) = Some n"
 | "pattern_name (Chan c _) = Some c"
 | "pattern_name (Recv c _) = Some c"
@@ -543,7 +543,7 @@ fun pattern_name :: "event_pattern \<Rightarrow> chan_name option" where
 | "pattern_name _ = None"
 
 (* イベントパターンのフィールドの .・!・? の後ろ（リテラル・式・識別子）の IST。 *)
-fun pattern_value :: "event_pattern \<Rightarrow> ist option" where
+fun pattern_value :: "event_pattern ⇒ ist option" where
   "pattern_value (Chan c l) = Some l"
 | "pattern_value (Send c v) = Some v"
 | "pattern_value (Recv c x) = Some (RecvVar x)"
@@ -551,7 +551,7 @@ fun pattern_value :: "event_pattern \<Rightarrow> ist option" where
 
 (* 同期する2つのイベントパターンの単一化。結果は、イベントパターン、加えるガード、左右の受信変数の置き換えである。
    2つのイベントパターンが束縛する識別子は互いに異なるとする（呼び出す側が接尾辞で分ける）。 *)
-fun unify :: "event_pattern \<Rightarrow> event_pattern \<Rightarrow> (event_pattern \<times> ist list \<times> (string \<times> ist) list \<times> (string \<times> ist) list) option" where
+fun unify :: "event_pattern ⇒ event_pattern ⇒ (event_pattern × ist list × (string × ist) list × (string × ist) list) option" where
   "unify (EvName a) (EvName b) = (if a = b then Some (EvName a, [], [], []) else None)"
 | "unify (Chan c l) (Chan d m) = (if c = d then Some (Chan c l, [Equal l m], [], []) else None)"
 | "unify (Chan c l) (Send d v) = (if c = d then Some (Chan c l, [Equal l v], [], []) else None)"
@@ -565,155 +565,155 @@ fun unify :: "event_pattern \<Rightarrow> event_pattern \<Rightarrow> (event_pat
 | "unify _ _ = None"
 
 (* 状態 ID の _ を _u に置き換える。結果は __ を含まない。 *)
-fun esc :: "string \<Rightarrow> string" where
+fun esc :: "string ⇒ string" where
   "esc [] = []"
 | "esc (c # s) = (if c = CHR ''_'' then CHR ''_'' # CHR ''u'' # esc s else c # esc s)"
 
 (* 2つの状態 ID から、積の状態の状態 ID を作る。__ は2つの ID の区切りにだけ現れるので、異なる組からは異なる ID ができる。 *)
-definition pair_id :: "string \<Rightarrow> string \<Rightarrow> string" where
+definition pair_id :: "string ⇒ string ⇒ string" where
   "pair_id a b = esc a @ ''__'' @ esc b"
 
-definition pair_state :: "state \<Rightarrow> state \<Rightarrow> state" where
-  "pair_state a b = \<lparr>st_name = ''('' @ st_name a @ '', '' @ st_name b @ '')'', st_parent = None,
-     st_vars = map (\<lambda>(v, t). (v @ ''_1'', t)) (st_vars a) @ map (\<lambda>(v, t). (v @ ''_2'', t)) (st_vars b)\<rparr>"
+definition pair_state :: "state ⇒ state ⇒ state" where
+  "pair_state a b = ⦇st_name = ''('' @ st_name a @ '', '' @ st_name b @ '')'', st_parent = None,
+     st_vars = map (λ(v, t). (v @ ''_1'', t)) (st_vars a) @ map (λ(v, t). (v @ ''_2'', t)) (st_vars b)⦈"
 
 (* 2つのヒントの和。どちらかが宣言をもたなければ、和も宣言をもたない。 *)
-definition hints_join :: "'a list option \<Rightarrow> 'a list option \<Rightarrow> 'a list option" where
-  "hints_join a b = (case (a, b) of (Some x, Some y) \<Rightarrow> Some (x @ y) | _ \<Rightarrow> None)"
+definition hints_join :: "'a list option ⇒ 'a list option ⇒ 'a list option" where
+  "hints_join a b = (case (a, b) of (Some x, Some y) ⇒ Some (x @ y) | _ ⇒ None)"
 
-definition rename_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> var_name list option" where
-  "rename_hint x h = map_option (map (\<lambda>v. v @ x)) h"
+definition rename_hint :: "string ⇒ var_name list option ⇒ var_name list option" where
+  "rename_hint x h = map_option (map (λv. v @ x)) h"
 
 (* 辺が書く状態変数：writes の宣言、宣言がなければ遷移先の状態のすべての状態変数（MODEL_ja.md の model_hints）。
    並行合成は、生成した辺の writes をこれで導く。宣言のない writes をそのまま写すと、reads が比べる状態変数に、
    keep_var が事前の値に保つ他方の図の状態変数が加わり、宣言が model_hints を満たさなくなるからである。 *)
-definition writes_of :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> var_name list" where
-  "writes_of sts e = (case e_writes e of Some ws \<Rightarrow> ws | None \<Rightarrow> state_vars sts (e_dst e))"
+definition writes_of :: "(state_id × state) list ⇒ edge ⇒ var_name list" where
+  "writes_of sts e = (case e_writes e of Some ws ⇒ ws | None ⇒ state_vars sts (e_dst e))"
 
 (* 並行合成の一方の図の事後条件：識別子に接尾辞 x を付け、事後状態の状態変数 vs を積の状態の状態変数に改名する。 *)
-definition side :: "string \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> ist" where
-  "side x vs p = RenameVars (rename x p) [(v, v @ x). v \<leftarrow> vs]"
+definition side :: "string ⇒ var_name list ⇒ ist ⇒ ist" where
+  "side x vs p = RenameVars (rename x p) [(v, v @ x). v ← vs]"
 
 (* 同期する2本の辺から1本の辺を作る。sl と sr は左右の図の状態である。 *)
-definition sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> edge \<Rightarrow> edge option" where
+definition sync_edge :: "(state_id × state) list ⇒ (state_id × state) list ⇒ edge ⇒ edge ⇒ edge option" where
   "sync_edge sl sr a b = (case unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b)) of
-     None \<Rightarrow> None
-   | Some (ev, extra, \<sigma>a, \<sigma>b) \<Rightarrow> Some \<lparr>e_name = GeneralisedParallelSync (e_name a) (e_name b),
+     None ⇒ None
+   | Some (ev, extra, σa, σb) ⇒ Some ⦇e_name = GeneralisedParallelSync (e_name a) (e_name b),
        e_src = pair_id (e_src a) (e_src b), e_dst = pair_id (e_dst a) (e_dst b), e_pattern = ev,
-       e_guard = conj ([substs \<sigma>a (rename ''_1'' (e_guard a)), substs \<sigma>b (rename ''_2'' (e_guard b))] @ extra),
-       e_post = Conjoin [substs \<sigma>a (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
-                         substs \<sigma>b (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
+       e_guard = conj ([substs σa (rename ''_1'' (e_guard a)), substs σb (rename ''_2'' (e_guard b))] @ extra),
+       e_post = Conjoin [substs σa (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
+                         substs σb (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
        e_reads = hints_join (rename_hint ''_1'' (e_reads a)) (rename_hint ''_2'' (e_reads b)),
-       e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a) @ map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>)"
+       e_writes = Some (map (λv. v @ ''_1'') (writes_of sl a) @ map (λv. v @ ''_2'') (writes_of sr b))⦈)"
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
-definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
-  "left_edge sl a r = \<lparr>e_name = GeneralisedParallelLeft (e_name a) (fst r),
+definition left_edge :: "(state_id × state) list ⇒ edge ⇒ state_id × state ⇒ edge" where
+  "left_edge sl a r = ⦇e_name = GeneralisedParallelLeft (e_name a) (fst r),
        e_src = pair_id (e_src a) (fst r), e_dst = pair_id (e_dst a) (fst r),
        e_pattern = rename_pattern ''_1'' (e_pattern a),
        e_guard = rename ''_1'' (e_guard a),
-       e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars (snd r))),
-       e_reads = rename_hint ''_1'' (e_reads a), e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a))\<rparr>"
+       e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (λ(v, _). keep_var (v @ ''_2'')) (st_vars (snd r))),
+       e_reads = rename_hint ''_1'' (e_reads a), e_writes = Some (map (λv. v @ ''_1'') (writes_of sl a))⦈"
 
-definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
-  "right_edge sr l b = \<lparr>e_name = GeneralisedParallelRight (fst l) (e_name b),
+definition right_edge :: "(state_id × state) list ⇒ state_id × state ⇒ edge ⇒ edge" where
+  "right_edge sr l b = ⦇e_name = GeneralisedParallelRight (fst l) (e_name b),
        e_src = pair_id (fst l) (e_src b), e_dst = pair_id (fst l) (e_dst b),
        e_pattern = rename_pattern ''_2'' (e_pattern b),
        e_guard = rename ''_2'' (e_guard b),
-       e_post = Conjoin (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
-       e_reads = rename_hint ''_2'' (e_reads b), e_writes = Some (map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>"
+       e_post = Conjoin (map (λ(v, _). keep_var (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
+       e_reads = rename_hint ''_2'' (e_reads b), e_writes = Some (map (λv. v @ ''_2'') (writes_of sr b))⦈"
 
-definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
-  "synced S e \<longleftrightarrow> (case pattern_name (e_pattern e) of Some n \<Rightarrow> n \<in> set S | None \<Rightarrow> False)"
+definition synced :: "chan_name list ⇒ edge ⇒ bool" where
+  "synced S e ⟷ (case pattern_name (e_pattern e) of Some n ⇒ n ∈ set S | None ⇒ False)"
 
 (* 同じ名前のチャネルの型が等しいとき真：並行合成と Promotion は、偽のとき Err を返す。 *)
-definition channels_agree :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> bool" where
-  "channels_agree cs ds \<longleftrightarrow> (\<forall>(c, t) \<in> set cs. \<forall>(d, u) \<in> set ds. c = d \<longrightarrow> t = u)"
+definition channels_agree :: "(chan_name × ty) list ⇒ (chan_name × ty) list ⇒ bool" where
+  "channels_agree cs ds ⟷ (∀(c, t) ∈ set cs. ∀(d, u) ∈ set ds. c = d ⟶ t = u)"
 
-definition merge_channels :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list" where
-  "merge_channels cs ds = cs @ filter (\<lambda>(d, _). d \<notin> fst ` set cs) ds"
+definition merge_channels :: "(chan_name × ty) list ⇒ (chan_name × ty) list ⇒ (chan_name × ty) list" where
+  "merge_channels cs ds = cs @ filter (λ(d, _). d ∉ fst ` set cs) ds"
 
 (* イベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
-definition names_of :: "event_pattern list \<Rightarrow> chan_name list" where
-  "names_of evs = concat (map (\<lambda>ev. case ev of EvName n \<Rightarrow> [n] | _ \<Rightarrow> []) evs)"
+definition names_of :: "event_pattern list ⇒ chan_name list" where
+  "names_of evs = concat (map (λev. case ev of EvName n ⇒ [n] | _ ⇒ []) evs)"
 
 (* 図の辺のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
-definition plain_names :: "model \<Rightarrow> chan_name list" where
+definition plain_names :: "model ⇒ chan_name list" where
   "plain_names m = names_of (map e_pattern (m_edges m))"
 
 (* tau の元のイベントパターンをたどった、イベントパターンの中身。 *)
-fun inner_pattern :: "event_pattern \<Rightarrow> event_pattern" where
+fun inner_pattern :: "event_pattern ⇒ event_pattern" where
   "inner_pattern (Tau (Some e)) = inner_pattern e"
 | "inner_pattern e = e"
 
 (* 図の辺のイベントパターンとその元のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
-definition event_names :: "model \<Rightarrow> chan_name list" where
-  "event_names m = names_of (map (inner_pattern \<circ> e_pattern) (m_edges m))"
+definition event_names :: "model ⇒ chan_name list" where
+  "event_names m = names_of (map (inner_pattern ∘ e_pattern) (m_edges m))"
 
 (* 同期集合と隠蔽集合の名前を照合する、図の名前：フィールドをもたないイベントパターンの名前と、チャネルの名前。 *)
-definition known_names :: "model \<Rightarrow> chan_name list" where
+definition known_names :: "model ⇒ chan_name list" where
   "known_names m = plain_names m @ map fst (m_channels m)"
 
 (* 一方の図のフィールドをもたないイベントパターン（元のイベントパターンを含む）と、他方の図のチャネルとが、名前を共有するとき真。
    同期するか否かによらない。合成した図で、1つの名前がイベントパターンとチャネルの両方を指すからである。 *)
-definition names_clash :: "model \<Rightarrow> model \<Rightarrow> bool" where
-  "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (event_names L). n \<in> fst ` set (m_channels R)) \<or>
-                         (\<exists>n \<in> set (event_names R). n \<in> fst ` set (m_channels L))"
+definition names_clash :: "model ⇒ model ⇒ bool" where
+  "names_clash L R ⟷ (∃n ∈ set (event_names L). n ∈ fst ` set (m_channels R)) ∨
+                         (∃n ∈ set (event_names R). n ∈ fst ` set (m_channels L))"
 
-definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \<Rightarrow> model result" where
+definition parallel :: "chan_name list ⇒ model ⇒ model ⇒ model result" where
   "parallel S L R = (
-     let sts = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R] in
-     if m_promotes L \<noteq> [] \<or> m_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
-     else if \<not> channels_agree (m_channels L) (m_channels R) then Err ''channel type mismatch''
+     let sts = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a ← m_states L, b ← m_states R] in
+     if m_promotes L ≠ [] ∨ m_promotes R ≠ [] then Err ''Promotion before parallel composition''
+     else if ¬ channels_agree (m_channels L) (m_channels R) then Err ''channel type mismatch''
      else if names_clash L R then Err ''an event and a channel share a name''
-     else if (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and>
-                pattern_name (e_pattern a) = pattern_name (e_pattern b) \<and> unify (e_pattern a) (e_pattern b) = None)
+     else if (∃a ∈ set (m_edges L). ∃b ∈ set (m_edges R). synced S a ∧ synced S b ∧
+                pattern_name (e_pattern a) = pattern_name (e_pattern b) ∧ unify (e_pattern a) (e_pattern b) = None)
        then Err ''an event and a channel share a name''
-     else Ok \<lparr>m_states = sts,
+     else Ok ⦇m_states = sts,
        m_channels = merge_channels (m_channels L) (m_channels R),
-       m_start = \<lparr>s_name = GeneralisedParallelSync (s_name (m_start L)) (s_name (m_start R)),
+       m_start = ⦇s_name = GeneralisedParallelSync (s_name (m_start L)) (s_name (m_start R)),
          s_dst = pair_id (s_dst (m_start L)) (s_dst (m_start R)),
          s_post = Conjoin [side ''_1'' (state_vars (m_states L) (s_dst (m_start L))) (s_post (m_start L)),
-                           side ''_2'' (state_vars (m_states R) (s_dst (m_start R))) (s_post (m_start R))]\<rparr>,
-       m_edges = [e. a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (m_states L) (m_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-         @ [left_edge (m_states L) a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
-         @ [right_edge (m_states R) l b. l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b],
-       m_ends = [\<lparr>t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> m_ends L, b \<leftarrow> m_ends R],
+                           side ''_2'' (state_vars (m_states R) (s_dst (m_start R))) (s_post (m_start R))]⦈,
+       m_edges = [e. a ← m_edges L, b ← m_edges R, synced S a, synced S b, e ← (case sync_edge (m_states L) (m_states R) a b of Some e ⇒ [e] | None ⇒ [])]
+         @ [left_edge (m_states L) a r. a ← m_edges L, ¬ synced S a, r ← m_states R]
+         @ [right_edge (m_states R) l b. l ← m_states L, b ← m_edges R, ¬ synced S b],
+       m_ends = [⦇t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)⦈. a ← m_ends L, b ← m_ends R],
        m_promotes = [],
-       m_syncs = m_syncs L @ m_syncs R\<rparr>)"
+       m_syncs = m_syncs L @ m_syncs R⦈)"
 
 (* 1つ以上の図の並行合成：同じ同期集合で左から順に畳み込む。
    parallels は、同期集合のどれかの名前が、どの図の known_names にもないとき、Err を返す。畳み込む途中の2つの図が名前をもたなくてもよい。 *)
-fun parallel_fold :: "chan_name list \<Rightarrow> model \<Rightarrow> model list \<Rightarrow> model result" where
+fun parallel_fold :: "chan_name list ⇒ model ⇒ model list ⇒ model result" where
   "parallel_fold S m [] = Ok m"
-| "parallel_fold S m (r # rs) = (case parallel S m r of Ok m' \<Rightarrow> parallel_fold S m' rs | Err e \<Rightarrow> Err e)"
+| "parallel_fold S m (r # rs) = (case parallel S m r of Ok m' ⇒ parallel_fold S m' rs | Err e ⇒ Err e)"
 
-definition parallels :: "chan_name list \<Rightarrow> model \<Rightarrow> model list \<Rightarrow> model result" where
-  "parallels S m rs = (if list_ex (\<lambda>n. \<not> list_ex (\<lambda>x. n \<in> set (known_names x)) (m # rs)) S
+definition parallels :: "chan_name list ⇒ model ⇒ model list ⇒ model result" where
+  "parallels S m rs = (if list_ex (λn. ¬ list_ex (λx. n ∈ set (known_names x)) (m # rs)) S
      then Err ''a synced name is neither an event nor a channel'' else parallel_fold S m rs)"
 
-section \<open>隠蔽\<close>
+section ‹隠蔽›
 
-definition hide_pattern :: "chan_name list \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
-  "hide_pattern H e = (case pattern_name e of Some n \<Rightarrow> if n \<in> set H then Tau (Some e) else e | None \<Rightarrow> e)"
+definition hide_pattern :: "chan_name list ⇒ event_pattern ⇒ event_pattern" where
+  "hide_pattern H e = (case pattern_name e of Some n ⇒ if n ∈ set H then Tau (Some e) else e | None ⇒ e)"
 
-definition hide :: "chan_name list \<Rightarrow> model \<Rightarrow> model result" where
-  "hide H m = (if m_promotes m \<noteq> [] then Err ''Promotion before hiding''
-     else if \<not> list_all (\<lambda>n. n \<in> set (known_names m)) H then Err ''a hidden name is neither an event nor a channel''
-     else Ok (m\<lparr>m_edges := map (\<lambda>e. e\<lparr>e_pattern := hide_pattern H (e_pattern e)\<rparr>) (m_edges m)\<rparr>))"
+definition hide :: "chan_name list ⇒ model ⇒ model result" where
+  "hide H m = (if m_promotes m ≠ [] then Err ''Promotion before hiding''
+     else if ¬ list_all (λn. n ∈ set (known_names m)) H then Err ''a hidden name is neither an event nor a channel''
+     else Ok (m⦇m_edges := map (λe. e⦇e_pattern := hide_pattern H (e_pattern e)⦈) (m_edges m)⦈))"
 
-section \<open>改名\<close>
+section ‹改名›
 
 (* 図の構文の name であり、tau でない文字列。 *)
-definition is_name :: "string \<Rightarrow> bool" where
-  "is_name n \<longleftrightarrow> (let letters = ''abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_'' in
-     n \<noteq> [] \<and> hd n \<in> set letters \<and> set n \<subseteq> set (letters @ ''0123456789'') \<and> n \<noteq> ''tau'')"
+definition is_name :: "string ⇒ bool" where
+  "is_name n ⟷ (let letters = ''abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_'' in
+     n ≠ [] ∧ hd n ∈ set letters ∧ set n ⊆ set (letters @ ''0123456789'') ∧ n ≠ ''tau'')"
 
 (* 古い名前と新しい名前の組のリスト R による、名前 n の新しい名前。R が古い名前としてもたない名前は変わらない。 *)
-definition new_name :: "(chan_name \<times> chan_name) list \<Rightarrow> chan_name \<Rightarrow> chan_name" where
-  "new_name R n = (case map_of R n of Some n' \<Rightarrow> n' | None \<Rightarrow> n)"
+definition new_name :: "(chan_name × chan_name) list ⇒ chan_name ⇒ chan_name" where
+  "new_name R n = (case map_of R n of Some n' ⇒ n' | None ⇒ n)"
 
-fun rename_event :: "(chan_name \<times> chan_name) list \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
+fun rename_event :: "(chan_name × chan_name) list ⇒ event_pattern ⇒ event_pattern" where
   "rename_event R (EvName n) = EvName (new_name R n)"
 | "rename_event R (Chan c l) = Chan (new_name R c) l"
 | "rename_event R (Recv c x) = Recv (new_name R c) x"
@@ -722,55 +722,55 @@ fun rename_event :: "(chan_name \<times> chan_name) list \<Rightarrow> event_pat
 | "rename_event R e = e"
 
 (* イベントとチャネルの名前を、R の組のとおりに一斉に変える。 *)
-definition rename_events :: "(chan_name \<times> chan_name) list \<Rightarrow> model \<Rightarrow> model result" where
+definition rename_events :: "(chan_name × chan_name) list ⇒ model ⇒ model result" where
   "rename_events R m = (
-     let chs = remdups (map (\<lambda>(c, t). (new_name R c, t)) (m_channels m));
-         m' = m\<lparr>m_channels := chs, m_edges := map (\<lambda>e. e\<lparr>e_pattern := rename_event R (e_pattern e)\<rparr>) (m_edges m)\<rparr> in
-     if m_promotes m \<noteq> [] then Err ''Promotion before renaming''
-     else if \<not> distinct (map fst R) then Err ''a name is renamed twice''
-     else if \<not> list_all (\<lambda>(a, b). a \<in> set (event_names m) \<union> fst ` set (m_channels m)) R
+     let chs = remdups (map (λ(c, t). (new_name R c, t)) (m_channels m));
+         m' = m⦇m_channels := chs, m_edges := map (λe. e⦇e_pattern := rename_event R (e_pattern e)⦈) (m_edges m)⦈ in
+     if m_promotes m ≠ [] then Err ''Promotion before renaming''
+     else if ¬ distinct (map fst R) then Err ''a name is renamed twice''
+     else if ¬ list_all (λ(a, b). a ∈ set (event_names m) ∪ fst ` set (m_channels m)) R
        then Err ''a renamed name is neither an event nor a channel''
-     else if \<not> list_all (\<lambda>(a, b). is_name b) R then Err ''a new name is not a name''
-     else if \<not> channels_agree chs chs then Err ''channel type mismatch''
-     else if list_ex (\<lambda>n. n \<in> fst ` set chs) (event_names m') then Err ''an event and a channel share a name''
+     else if ¬ list_all (λ(a, b). is_name b) R then Err ''a new name is not a name''
+     else if ¬ channels_agree chs chs then Err ''channel type mismatch''
+     else if list_ex (λn. n ∈ fst ` set chs) (event_names m') then Err ''an event and a channel share a name''
      else Ok m')"
 
-section \<open>Promotion\<close>
+section ‹Promotion›
 
 (* 局所の図の式の状態変数 x を、辞書 d をキーの式 k で引いた値の2つ目の値（インスタンスの状態変数のレコード）のメンバー x に置き換える。
    置き換えた式を、局所の図の式のインスタンスの式という。 *)
-definition localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist" where
-  "localize d k = map_ident (\<lambda>i. case i of PreVar n \<Rightarrow> Member (Snd (Subscript (PreVar d) k)) n
-                                         | PostVar n \<Rightarrow> Member (Snd (Subscript (PostVar d) k)) n | _ \<Rightarrow> i)"
+definition localize :: "var_name ⇒ ist ⇒ ist ⇒ ist" where
+  "localize d k = map_ident (λi. case i of PreVar n ⇒ Member (Snd (Subscript (PreVar d) k)) n
+                                         | PostVar n ⇒ Member (Snd (Subscript (PostVar d) k)) n | _ ⇒ i)"
 
 (* 局所の図のイベントパターンの式を、辞書 d のキー k のインスタンスの式にする。 *)
-definition localize_pattern :: "var_name \<Rightarrow> ist \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
+definition localize_pattern :: "var_name ⇒ ist ⇒ event_pattern ⇒ event_pattern" where
   "localize_pattern d k = map_pattern (localize d k) id"
 
 (* 辞書 d のキー k のインスタンスを、局所の状態 s と、局所の事後条件 p の事後状態にする事後条件。 *)
-definition put_inst :: "var_name \<Rightarrow> ist \<Rightarrow> state_id \<Rightarrow> ist \<Rightarrow> ist" where
+definition put_inst :: "var_name ⇒ ist ⇒ state_id ⇒ ist ⇒ ist" where
   "put_inst d k s p = PutVars d (PostVar d) (PreVar d) k s (localize d k p)"
 
 (* 辞書 d のキー k のインスタンスを消す事後条件。 *)
-definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
+definition remove_inst :: "var_name ⇒ ist ⇒ ist" where
   "remove_inst d k = RemoveVars d (PostVar d) (PreVar d) k"
 
 (* 局所の図のイベントパターンを、辞書 d の大局の図のイベントパターンにする。持ち上げたイベントパターンは、識別子 k に大局の値を受信する。
    チャネルは、局所の図のイベントパターンの名前であり、元のイベントパターンをもたない tau では辞書の名前である。
    局所で隠蔽したイベントパターンは、元のイベントパターンを持ち上げたものを元のイベントパターンにもつ tau になる。
    局所の図は ✓ をもたない（promote_core がエラーにする）。 *)
-fun lift_pattern :: "dict_name \<Rightarrow> string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
+fun lift_pattern :: "dict_name ⇒ string ⇒ event_pattern ⇒ event_pattern" where
   "lift_pattern d k (Tau None) = Tau (Some (Recv d k))"
 | "lift_pattern d k (Tau (Some e)) = Tau (Some (lift_pattern d k e))"
-| "lift_pattern d k e = (case pattern_name e of Some c \<Rightarrow> Recv c k | None \<Rightarrow> e)"
+| "lift_pattern d k e = (case pattern_name e of Some c ⇒ Recv c k | None ⇒ e)"
 
 (* 大局の値 w からキーを読む式。局所の図のイベントパターン e が値をもつとき、大局の値はキーと局所の値の組であり、もたないとき、大局の値はキーである。 *)
-definition lift_key :: "ist \<Rightarrow> event_pattern \<Rightarrow> ist" where
+definition lift_key :: "ist ⇒ event_pattern ⇒ ist" where
   "lift_key w e = (if pattern_value (inner_pattern e) = None then w else Fst w)"
 
 (* 大局の値 w の第2要素から局所の値を読む、局所の受信変数の置き換えと加えるガード。
    局所の受信変数は第2要素に置き換わり、送る値とリテラルは第2要素に等しいというガードになる。loc は局所の式をインスタンスの式にする。 *)
-fun lift_value :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> event_pattern \<Rightarrow> (string \<times> ist) list \<times> ist list" where
+fun lift_value :: "(ist ⇒ ist) ⇒ ist ⇒ event_pattern ⇒ (string × ist) list × ist list" where
   "lift_value loc w (Tau (Some e)) = lift_value loc w e"
 | "lift_value loc w (Recv c x) = ([(x, Snd w)], [])"
 | "lift_value loc w (Send c v) = ([], [Equal (Snd w) (loc v)])"
@@ -781,24 +781,24 @@ fun lift_value :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> event
    ? と ! はチャネルと向きで照合し、識別子を受信した値または送る値に置き換える。
    リテラルはチャネルで照合し、辺の値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。
    値をもたないイベントパターンの名前はその名前のイベントパターンに、tau は内部イベントに照合する。
-   \<kappa> は、constrain を付けた promote の ID の引数名を持ち上げた辺のキーに置き換える。
+   κ は、constrain を付けた promote の ID の引数名を持ち上げた辺のキーに置き換える。
    ? と ! の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
-fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<times> ist) list \<Rightarrow> constrain_form \<Rightarrow> ist \<Rightarrow> event_pattern \<Rightarrow> ist option" where
-  "constrain_guard loc \<kappa> (CRecv c q) g (Recv d x) = (if c = d then Some (substs ((q, loc (RecvVar x)) # \<kappa>) g) else None)"
-| "constrain_guard loc \<kappa> (CSend c q) g (Send d v) = (if c = d then Some (substs ((q, loc v) # \<kappa>) g) else None)"
-| "constrain_guard loc \<kappa> (CLit c l) g e = (case (pattern_name e, pattern_value e) of
-     (Some d, Some w) \<Rightarrow> if c = d then Some (Implies (Equal (loc w) l) (substs \<kappa> g)) else None | _ \<Rightarrow> None)"
-| "constrain_guard loc \<kappa> (CEvent c) g (EvName d) = (if c = d then Some (substs \<kappa> g) else None)"
-| "constrain_guard loc \<kappa> CTau g (Tau t) = Some (substs \<kappa> g)"
-| "constrain_guard loc \<kappa> f g e = None"
+fun constrain_guard :: "(ist ⇒ ist) ⇒ (string × ist) list ⇒ constrain_form ⇒ ist ⇒ event_pattern ⇒ ist option" where
+  "constrain_guard loc κ (CRecv c q) g (Recv d x) = (if c = d then Some (substs ((q, loc (RecvVar x)) # κ) g) else None)"
+| "constrain_guard loc κ (CSend c q) g (Send d v) = (if c = d then Some (substs ((q, loc v) # κ) g) else None)"
+| "constrain_guard loc κ (CLit c l) g e = (case (pattern_name e, pattern_value e) of
+     (Some d, Some w) ⇒ if c = d then Some (Implies (Equal (loc w) l) (substs κ g)) else None | _ ⇒ None)"
+| "constrain_guard loc κ (CEvent c) g (EvName d) = (if c = d then Some (substs κ g) else None)"
+| "constrain_guard loc κ CTau g (Tau t) = Some (substs κ g)"
+| "constrain_guard loc κ f g e = None"
 
 (* Promotion で生成する辺の、持ち上げる前の形。 *)
 record gen_edge =
-  g_local :: event_pattern       (* 局所の図のイベントパターン *)
-  g_key :: string                (* 大局の値を受信する識別子：promote の ID の引数名 *)
-  g_dict :: var_name             (* 書き換える辞書の状態変数 *)
-  g_src :: state_id              (* 親の状態 *)
-  g_at :: "ist \<Rightarrow> (string \<times> ist) list \<Rightarrow> ist list \<Rightarrow> edge"
+  g_local :: event_pattern  (* 局所の図のイベントパターン *)
+  g_key :: string           (* 大局の値を受信する識別子：promote の ID の引数名 *)
+  g_dict :: var_name        (* 書き換える辞書の状態変数 *)
+  g_src :: state_id         (* 親の状態 *)
+  g_at :: "ist ⇒ (string × ist) list ⇒ ist list ⇒ edge"
     (* キーの式、局所の受信変数の置き換え、加えるガードから辺を作る関数。
        辺のイベントパターンは局所の図のイベントパターンであり、辺はフレーム（変えない状態変数）を加える前の形である *)
 
@@ -808,53 +808,53 @@ record gen_edge =
    keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
    ヒント：持ち上げた辺のガードと事後条件は辞書 d だけを読み、辞書 d は keeps のときに限り変わらない。
    constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
-definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> constrain_form \<times> ist) list \<Rightarrow> edge_name \<Rightarrow> event_pattern \<Rightarrow> ist
-    \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> (string \<times> ist) list \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
+definition lift_one :: "state_id ⇒ promote ⇒ (string × constrain_form × ist) list ⇒ edge_name ⇒ event_pattern ⇒ ist
+    ⇒ (ist ⇒ ist) ⇒ (ist ⇒ (string × ist) list ⇒ ist) ⇒ bool ⇒ gen_edge" where
   "lift_one j p cons n ev g pre post keeps = (
      let d = p_dict p;
-         at = (\<lambda>\<kappa> \<sigma> gs.
-           let loc = (\<lambda>t. localize d \<kappa> (substs \<sigma> t));
-               cs = concat [(case constrain_guard loc [(a, \<kappa>)] f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (a, f, c) \<leftarrow> cons] in
-           \<lparr>e_name = PromotionLifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = ev,
-            e_guard = conj ([pre \<kappa>, loc g] @ gs @ cs),
-            e_post = post \<kappa> \<sigma>,
-            e_reads = (if cs = [] then Some [d] else None), e_writes = Some (if keeps then [] else [d])\<rparr>) in
-     \<lparr>g_local = ev, g_key = p_id_param p, g_dict = d, g_src = p_parent p, g_at = at\<rparr>)"
+         at = (λκ σ gs.
+           let loc = (λt. localize d κ (substs σ t));
+               cs = concat [(case constrain_guard loc [(a, κ)] f c ev of Some c' ⇒ [c'] | None ⇒ []). (a, f, c) ← cons] in
+           ⦇e_name = PromotionLifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = ev,
+            e_guard = conj ([pre κ, loc g] @ gs @ cs),
+            e_post = post κ σ,
+            e_reads = (if cs = [] then Some [d] else None), e_writes = Some (if keeps then [] else [d])⦈) in
+     ⦇g_local = ev, g_key = p_id_param p, g_dict = d, g_src = p_parent p, g_at = at⦈)"
 
 (* sync で組み合わせない辺を持ち上げる。持ち上げた辺は識別子 g_key に大局の値を受信し、キーと局所の値をそこから読む。 *)
-definition lift_plain :: "gen_edge \<Rightarrow> edge" where
+definition lift_plain :: "gen_edge ⇒ edge" where
   "lift_plain g = (
-     let w = RecvVar (g_key g); e = g_local g; \<kappa> = lift_key w e in
-     (case lift_value (localize (g_dict g) \<kappa>) w e of
-       (\<sigma>, gs) \<Rightarrow> (g_at g \<kappa> \<sigma> gs)\<lparr>e_pattern := lift_pattern (g_dict g) (g_key g) e\<rparr>))"
+     let w = RecvVar (g_key g); e = g_local g; κ = lift_key w e in
+     (case lift_value (localize (g_dict g) κ) w e of
+       (σ, gs) ⇒ (g_at g κ σ gs)⦇e_pattern := lift_pattern (g_dict g) (g_key g) e⦈))"
 
 (* promote の状態 j の辞書に、局所の図 L の辺を持ち上げる前の形にする。cons は辞書の constrain である。 *)
-definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> constrain_form \<times> ist) list \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
+definition lift_local :: "state_id ⇒ promote ⇒ (string × constrain_form × ist) list ⇒ local_model ⇒ gen_edge list" where
   "lift_local j p cons L = (let d = p_dict p in
      [lift_one j p cons (ls_name s) (ls_pattern s) (ls_guard s)
-        (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst s) (substs \<sigma> (ls_post s))) False. s \<leftarrow> l_starts L]
+        (λk. Absent (PreVar d) k) (λk σ. put_inst d k (ls_dst s) (substs σ (ls_post s))) False. s ← l_starts L]
    @ [lift_one j p cons (e_name e) (e_pattern e) (e_guard e)
-        (\<lambda>k. AtLocal (PreVar d) k (e_src e)) (\<lambda>k \<sigma>. put_inst d k (e_dst e) (substs \<sigma> (e_post e)))
-        (e_src e = e_dst e \<and> e_writes e = Some []). e \<leftarrow> l_edges L]
+        (λk. AtLocal (PreVar d) k (e_src e)) (λk σ. put_inst d k (e_dst e) (substs σ (e_post e)))
+        (e_src e = e_dst e ∧ e_writes e = Some []). e ← l_edges L]
    @ [lift_one j p cons (le_name e) (le_pattern e) (le_guard e)
-        (\<lambda>k. AtLocal (PreVar d) k (le_src e)) (\<lambda>k \<sigma>. remove_inst d k) False. e \<leftarrow> l_ends L])"
+        (λk. AtLocal (PreVar d) k (le_src e)) (λk σ. remove_inst d k) False. e ← l_ends L])"
 
 (* 局所の図の辺のイベントパターン。 *)
-definition local_patterns :: "local_model \<Rightarrow> event_pattern list" where
+definition local_patterns :: "local_model ⇒ event_pattern list" where
   "local_patterns L = map ls_pattern (l_starts L) @ map e_pattern (l_edges L) @ map le_pattern (l_ends L)"
 
 (* sync：局所の図のイベントパターンを右から順に単一化する。結果は、イベントパターン、加えるガード、イベントパターンごとの受信変数の置き換えである。 *)
-fun unify_all :: "event_pattern list \<Rightarrow> (event_pattern \<times> ist list \<times> (string \<times> ist) list list) option" where
+fun unify_all :: "event_pattern list ⇒ (event_pattern × ist list × (string × ist) list list) option" where
   "unify_all [] = None"
 | "unify_all [e] = Some (e, [], [[]])"
 | "unify_all (e # es) = (case unify_all es of
-     None \<Rightarrow> None
-   | Some (u, gs, \<sigma>s) \<Rightarrow> (case unify e u of
-       None \<Rightarrow> None
-     | Some (u', gs', \<sigma>a, \<sigma>b) \<Rightarrow> Some (u', gs' @ map (substs \<sigma>b) gs, \<sigma>a # map (\<lambda>\<sigma>. then_substs \<sigma> \<sigma>b) \<sigma>s)))"
+     None ⇒ None
+   | Some (u, gs, σs) ⇒ (case unify e u of
+       None ⇒ None
+     | Some (u', gs', σa, σb) ⇒ Some (u', gs' @ map (substs σb) gs, σa # map (λσ. then_substs σ σb) σs)))"
 
 (* 値 w に Snd を i 回施した式。 *)
-fun snds :: "nat \<Rightarrow> ist \<Rightarrow> ist" where
+fun snds :: "nat ⇒ ist ⇒ ist" where
   "snds 0 w = w"
 | "snds (Suc i) w = snds i (Snd w)"
 
@@ -864,165 +864,165 @@ fun snds :: "nat \<Rightarrow> ist \<Rightarrow> ist" where
    i 番目の辺の局所の受信変数には接尾辞 _i を付け、辺どうしの識別子を分ける。
    局所の図のイベントパターンを単一化した結果の受信変数は、大局の値の最も内側の値に置き換わる。
    結果は、書き換える辞書と辺である。 *)
-definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name list \<times> edge) option" where
-  "combine s gs = (case s of (c, ds) \<Rightarrow>
+definition combine :: "sync ⇒ gen_edge list ⇒ (var_name list × edge) option" where
+  "combine s gs = (case s of (c, ds) ⇒
      let n = length gs; q = g_key (hd gs); w = RecvVar q;
-         xs = map (\<lambda>i. ''_'' @ digits i) [1..<Suc n];
-         keys = [(if Suc i < n then Fst (snds i w) else lift_key (snds i w) (g_local g)). (i, g) \<leftarrow> zip [0..<n] gs];
-         es = [g_at g \<kappa> [(y, RecvVar (y @ x)). y \<leftarrow> recv_vars_of (g_local g)] []. (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] in
-     (case unify_all [localize_pattern (g_dict g) \<kappa> (rename_recv_vars_pattern x (g_local g)). (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] of
-       None \<Rightarrow> None
-     | Some (u, extra, \<sigma>s) \<Rightarrow> (case lift_value id (snds (n - 1) w) u of
-       (\<tau>, lgs) \<Rightarrow> Some (map g_dict gs, \<lparr>e_name = PromotionSync (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es),
+         xs = map (λi. ''_'' @ digits i) [1..<Suc n];
+         keys = [(if Suc i < n then Fst (snds i w) else lift_key (snds i w) (g_local g)). (i, g) ← zip [0..<n] gs];
+         es = [g_at g κ [(y, RecvVar (y @ x)). y ← recv_vars_of (g_local g)] []. (g, κ, x) ← zip gs (zip keys xs)] in
+     (case unify_all [localize_pattern (g_dict g) κ (rename_recv_vars_pattern x (g_local g)). (g, κ, x) ← zip gs (zip keys xs)] of
+       None ⇒ None
+     | Some (u, extra, σs) ⇒ (case lift_value id (snds (n - 1) w) u of
+       (τ, lgs) ⇒ Some (map g_dict gs, ⦇e_name = PromotionSync (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es),
          e_pattern = Recv c q,
-         e_guard = conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es] @ extra @ lgs),
-         e_post = Conjoin [substs (then_substs \<sigma> \<tau>) (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es],
+         e_guard = conj ([substs (then_substs σ τ) (e_guard e). (σ, e) ← zip σs es] @ extra @ lgs),
+         e_post = Conjoin [substs (then_substs σ τ) (e_post e). (σ, e) ← zip σs es],
          e_reads = foldr hints_join (map e_reads es) (Some []),
-         e_writes = foldr hints_join (map e_writes es) (Some [])\<rparr>))))"
+         e_writes = foldr hints_join (map e_writes es) (Some [])⦈))))"
 
-fun choices :: "'a list list \<Rightarrow> 'a list list" where
+fun choices :: "'a list list ⇒ 'a list list" where
   "choices [] = [[]]"
-| "choices (xs # xss) = [x # ys. x \<leftarrow> xs, ys \<leftarrow> choices xss]"
+| "choices (xs # xss) = [x # ys. x ← xs, ys ← choices xss]"
 
 (* 組み合わせるのは、同じ親の状態の辺どうしである。 *)
-definition apply_sync :: "(dict_name \<times> gen_edge list) list \<Rightarrow> sync \<Rightarrow> (var_name list \<times> edge) list" where
-  "apply_sync gens s = (case s of (c, ds) \<Rightarrow>
-     let per = [filter (\<lambda>g. pattern_name (g_local g) = Some c) (case map_of gens d of Some gs \<Rightarrow> gs | None \<Rightarrow> []). d \<leftarrow> ds] in
-     concat [(case combine s gs of Some r \<Rightarrow> [r] | None \<Rightarrow> []).
-               gs \<leftarrow> choices per, list_all (\<lambda>g. g_src g = g_src (hd gs)) gs])"
+definition apply_sync :: "(dict_name × gen_edge list) list ⇒ sync ⇒ (var_name list × edge) list" where
+  "apply_sync gens s = (case s of (c, ds) ⇒
+     let per = [filter (λg. pattern_name (g_local g) = Some c) (case map_of gens d of Some gs ⇒ gs | None ⇒ []). d ← ds] in
+     concat [(case combine s gs of Some r ⇒ [r] | None ⇒ []).
+               gs ← choices per, list_all (λg. g_src g = g_src (hd gs)) gs])"
 
 (* 親の状態の状態変数のうち、書き換える辞書でないものは変えない。 *)
-definition finish :: "(state_id \<times> state) list \<Rightarrow> var_name list \<times> edge \<Rightarrow> edge" where
-  "finish sts r = (case r of (ds, e) \<Rightarrow>
-     let ks = map keep_var (filter (\<lambda>v. v \<notin> set ds) (state_vars sts (e_src e))) in
-     e\<lparr>e_post := (case e_post e of Conjoin fs \<Rightarrow> Conjoin (fs @ ks) | f \<Rightarrow> Conjoin (f # ks))\<rparr>)"
+definition finish :: "(state_id × state) list ⇒ var_name list × edge ⇒ edge" where
+  "finish sts r = (case r of (ds, e) ⇒
+     let ks = map keep_var (filter (λv. v ∉ set ds) (state_vars sts (e_src e))) in
+     e⦇e_post := (case e_post e of Conjoin fs ⇒ Conjoin (fs @ ks) | f ⇒ Conjoin (f # ks))⦈)"
 
 (* 辞書の局所の図：その辞書の promote の状態のうち、局所の図をもつただ1つのもののモデル。 *)
-definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> local_model option" where
-  "dict_model ps d = (case concat [(case p_model p of Some L \<Rightarrow> [L] | None \<Rightarrow> []). (i, p) \<leftarrow> ps, p_dict p = d] of
-     [L] \<Rightarrow> Some L | ls \<Rightarrow> None)"
+definition dict_model :: "(state_id × promote) list ⇒ dict_name ⇒ local_model option" where
+  "dict_model ps d = (case concat [(case p_model p of Some L ⇒ [L] | None ⇒ []). (i, p) ← ps, p_dict p = d] of
+     [L] ⇒ Some L | ls ⇒ None)"
 
 (* 辞書の constrain：その辞書のすべての promote の状態に付けた constrain と、その promote の ID の引数名。
    constrain は、注記を付けた promote の状態でなく辞書に掛かる。 *)
-definition dict_constrains :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> (string \<times> constrain_form \<times> ist) list" where
-  "dict_constrains ps d = concat [map (\<lambda>(f, g). (p_id_param p, f, g)) (p_constrains p). (i, p) \<leftarrow> ps, p_dict p = d]"
+definition dict_constrains :: "(state_id × promote) list ⇒ dict_name ⇒ (string × constrain_form × ist) list" where
+  "dict_constrains ps d = concat [map (λ(f, g). (p_id_param p, f, g)) (p_constrains p). (i, p) ← ps, p_dict p = d]"
 
 (* 辞書のキーの型：その辞書の promote の状態の ID の型。 *)
-definition dict_key_ty :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> ty" where
-  "dict_key_ty ps d = (case [p_id_type p. (i, p) \<leftarrow> ps, p_dict p = d] of t # ts \<Rightarrow> t | [] \<Rightarrow> TyName [])"
+definition dict_key_ty :: "(state_id × promote) list ⇒ dict_name ⇒ ty" where
+  "dict_key_ty ps d = (case [p_id_type p. (i, p) ← ps, p_dict p = d] of t # ts ⇒ t | [] ⇒ TyName [])"
 
 (* 局所の図のイベントパターン e を辞書 d に持ち上げたイベントパターンのチャネルと、その型（大局の値の型）。t はキーの型、cs は局所の図のチャネルである。
    局所のフィールドの型が V のとき、大局の値の型は tuple t V であり、局所のフィールドがないとき、大局の値の型は t である。 *)
-fun lift_channel :: "dict_name \<Rightarrow> ty \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> event_pattern \<Rightarrow> (chan_name \<times> ty) list" where
+fun lift_channel :: "dict_name ⇒ ty ⇒ (chan_name × ty) list ⇒ event_pattern ⇒ (chan_name × ty) list" where
   "lift_channel d t cs (Tau None) = [(d, t)]"
 | "lift_channel d t cs (Tau (Some e)) = lift_channel d t cs e"
-| "lift_channel d t cs e = (case pattern_name e of None \<Rightarrow> []
-     | Some n \<Rightarrow> [(n, case map_of cs n of Some v \<Rightarrow> TyTuple t v | None \<Rightarrow> t)])"
+| "lift_channel d t cs e = (case pattern_name e of None ⇒ []
+     | Some n ⇒ [(n, case map_of cs n of Some v ⇒ TyTuple t v | None ⇒ t)])"
 
 (* 辞書 d の局所の図から持ち上げる辺のチャネル。in_sync が真を返す名前のイベントパターンは sync で組み合わせるので、ここに含めない。 *)
-definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> (chan_name \<Rightarrow> bool) \<Rightarrow> dict_name \<Rightarrow> (chan_name \<times> ty) list" where
-  "dict_channels ps in_sync d = (case dict_model ps d of None \<Rightarrow> [] | Some L \<Rightarrow>
+definition dict_channels :: "(state_id × promote) list ⇒ (chan_name ⇒ bool) ⇒ dict_name ⇒ (chan_name × ty) list" where
+  "dict_channels ps in_sync d = (case dict_model ps d of None ⇒ [] | Some L ⇒
      remdups (concat [lift_channel d (dict_key_ty ps d) (l_channels L) ev.
-                        ev \<leftarrow> local_patterns L, case pattern_name ev of Some c \<Rightarrow> \<not> in_sync c | None \<Rightarrow> True]))"
+                        ev ← local_patterns L, case pattern_name ev of Some c ⇒ ¬ in_sync c | None ⇒ True]))"
 
 (* sync したイベントパターンのチャネル：sync に書いた順に、外側からキーの型と組にする。 *)
-definition sync_channel :: "(state_id \<times> promote) list \<Rightarrow> sync \<Rightarrow> chan_name \<times> ty" where
-  "sync_channel ps s = (case s of (c, ds) \<Rightarrow>
+definition sync_channel :: "(state_id × promote) list ⇒ sync ⇒ chan_name × ty" where
+  "sync_channel ps s = (case s of (c, ds) ⇒
      let ks = map (dict_key_ty ps) ds;
-         v = (case ds of d # _ \<Rightarrow> (case dict_model ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None) | [] \<Rightarrow> None) in
-     (c, case v of Some t \<Rightarrow> foldr TyTuple ks t | None \<Rightarrow> foldr TyTuple (butlast ks) (last ks)))"
+         v = (case ds of d # _ ⇒ (case dict_model ps d of Some L ⇒ map_of (l_channels L) c | None ⇒ None) | [] ⇒ None) in
+     (c, case v of Some t ⇒ foldr TyTuple ks t | None ⇒ foldr TyTuple (butlast ks) (last ks)))"
 
 (* sync が組み合わせる辺がないか、組み合わせた辺が意味をもたないときの理由。promote_core はそれを Err で返す。 *)
-definition sync_error :: "(state_id \<times> promote) list \<Rightarrow> sync list \<Rightarrow> string option" where
+definition sync_error :: "(state_id × promote) list ⇒ sync list ⇒ string option" where
   "sync_error ps syncs = (
-     let dicts = remdups (map (p_dict \<circ> snd) ps);
-         has = (\<lambda>d c. case dict_model ps d of Some L \<Rightarrow> c \<in> set (concat (map (\<lambda>ev. case pattern_name ev of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) | None \<Rightarrow> False);
-         local_ty = (\<lambda>d c. case dict_model ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None);
-         parents = (\<lambda>d. [p_parent p. (i, p) \<leftarrow> ps, p_dict p = d]) in
-     if list_ex (\<lambda>(c, ds). c = ''tau'') syncs then Some ''tau cannot be synced''
-     else if list_ex (\<lambda>(c, ds). ds = []) syncs then Some ''a sync needs a dictionary''
-     else if \<not> distinct (map fst syncs) then Some ''two syncs of one event''
-     else if list_ex (\<lambda>(c, ds). \<not> distinct ds) syncs then Some ''a sync names one dictionary twice''
-     else if list_ex (\<lambda>(c, ds). list_ex (\<lambda>d. d \<notin> set dicts) ds) syncs then Some ''a sync names an unknown dictionary''
-     else if list_ex (\<lambda>(c, ds). list_ex (\<lambda>d. \<not> has d c) ds) syncs then Some ''a sync names an event a local diagram lacks''
-     else if list_ex (\<lambda>(c, ds). \<not> (\<forall>d \<in> set ds. \<forall>d' \<in> set ds. local_ty d c = local_ty d' c)) syncs
+     let dicts = remdups (map (p_dict ∘ snd) ps);
+         has = (λd c. case dict_model ps d of Some L ⇒ c ∈ set (concat (map (λev. case pattern_name ev of Some n ⇒ [n] | None ⇒ []) (local_patterns L))) | None ⇒ False);
+         local_ty = (λd c. case dict_model ps d of Some L ⇒ map_of (l_channels L) c | None ⇒ None);
+         parents = (λd. [p_parent p. (i, p) ← ps, p_dict p = d]) in
+     if list_ex (λ(c, ds). c = ''tau'') syncs then Some ''tau cannot be synced''
+     else if list_ex (λ(c, ds). ds = []) syncs then Some ''a sync needs a dictionary''
+     else if ¬ distinct (map fst syncs) then Some ''two syncs of one event''
+     else if list_ex (λ(c, ds). ¬ distinct ds) syncs then Some ''a sync names one dictionary twice''
+     else if list_ex (λ(c, ds). list_ex (λd. d ∉ set dicts) ds) syncs then Some ''a sync names an unknown dictionary''
+     else if list_ex (λ(c, ds). list_ex (λd. ¬ has d c) ds) syncs then Some ''a sync names an event a local diagram lacks''
+     else if list_ex (λ(c, ds). ¬ (∀d ∈ set ds. ∀d' ∈ set ds. local_ty d c = local_ty d' c)) syncs
        then Some ''channel type clash in a sync''
-     else if list_ex (\<lambda>(c, ds). \<not> list_ex (\<lambda>j. \<forall>d \<in> set ds. j \<in> set (parents d)) (parents (hd ds))) syncs
+     else if list_ex (λ(c, ds). ¬ list_ex (λj. ∀d ∈ set ds. j ∈ set (parents d)) (parents (hd ds))) syncs
        then Some ''the dictionaries of a sync never move in one state''
      else None)"
 
 (* Promotion の本体：状態、チャネル、フィールドをもたないイベントパターン（元のイベントパターンを含む）の名前 pl、promote、sync を受けて、promote の状態を除いた状態、チャネル、生成した辺を返す。 *)
-definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> chan_name list \<Rightarrow> (state_id \<times> promote) list \<Rightarrow> sync list
-    \<Rightarrow> ((state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list) result" where
+definition promote_core :: "(state_id × state) list ⇒ (chan_name × ty) list ⇒ chan_name list ⇒ (state_id × promote) list ⇒ sync list
+    ⇒ ((state_id × state) list × (chan_name × ty) list × edge list) result" where
   "promote_core sts chs pl ps syncs = (
-     let dicts = remdups (map (p_dict \<circ> snd) ps);
-         synced_by = (\<lambda>d c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds);
-         names = (\<lambda>L. map fst (l_channels L) @ concat (map (\<lambda>ev. case pattern_name (inner_pattern ev) of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) in
-     if list_ex (\<lambda>d. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
-     else if list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_id_type q \<noteq> p_id_type p) ps) ps
+     let dicts = remdups (map (p_dict ∘ snd) ps);
+         synced_by = (λd c. ∃(c', ds) ∈ set syncs. c' = c ∧ d ∈ set ds);
+         names = (λL. map fst (l_channels L) @ concat (map (λev. case pattern_name (inner_pattern ev) of Some n ⇒ [n] | None ⇒ []) (local_patterns L))) in
+     if list_ex (λd. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
+     else if list_ex (λ(i, p). list_ex (λ(j, q). p_dict q = p_dict p ∧ p_id_type q ≠ p_id_type p) ps) ps
        then Err ''the blocks of a dictionary disagree on the key type''
-     else if list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_item_type q \<noteq> p_item_type p) ps) ps
+     else if list_ex (λ(i, p). list_ex (λ(j, q). p_dict q = p_dict p ∧ p_item_type q ≠ p_item_type p) ps) ps
        then Err ''the blocks of a dictionary disagree on the item type''
-     else if list_ex (\<lambda>d. case dict_model ps d of Some L \<Rightarrow> Tick \<in> set (local_patterns L) | None \<Rightarrow> False) dicts
+     else if list_ex (λd. case dict_model ps d of Some L ⇒ Tick ∈ set (local_patterns L) | None ⇒ False) dicts
        then Err ''a local diagram has no tick''
-     else if list_ex (\<lambda>d. d \<in> fst ` set chs \<or> list_ex (\<lambda>d'. case dict_model ps d' of Some L \<Rightarrow> d \<in> set (names L) | None \<Rightarrow> False) dicts) dicts
+     else if list_ex (λd. d ∈ fst ` set chs ∨ list_ex (λd'. case dict_model ps d' of Some L ⇒ d ∈ set (names L) | None ⇒ False) dicts) dicts
        then Err ''a dictionary and a channel share a name''
-     else (case sync_error ps syncs of Some e \<Rightarrow> Err e | None \<Rightarrow>
-     let chans = concat [dict_channels ps (synced_by d) d. d \<leftarrow> dicts] @ map (sync_channel ps) syncs in
-     if list_ex (\<lambda>d. list_ex (\<lambda>(a, f, g). \<not> list_ex (\<lambda>ev. constrain_guard id [] f g ev \<noteq> None)
-                    (case dict_model ps d of Some L \<Rightarrow> local_patterns L | None \<Rightarrow> [])) (dict_constrains ps d)) dicts
+     else (case sync_error ps syncs of Some e ⇒ Err e | None ⇒
+     let chans = concat [dict_channels ps (synced_by d) d. d ← dicts] @ map (sync_channel ps) syncs in
+     if list_ex (λd. list_ex (λ(a, f, g). ¬ list_ex (λev. constrain_guard id [] f g ev ≠ None)
+                    (case dict_model ps d of Some L ⇒ local_patterns L | None ⇒ [])) (dict_constrains ps d)) dicts
        then Err ''a constrain matches no edge''
-     else if \<not> (\<forall>(c, t) \<in> set chans. \<forall>(c', t') \<in> set chans. c = c' \<longrightarrow> t = t')
+     else if ¬ (∀(c, t) ∈ set chans. ∀(c', t') ∈ set chans. c = c' ⟶ t = t')
        then Err ''channel type clash between promotions''
-     else if \<not> channels_agree chs chans then Err ''channel type clash with the enclosing diagram''
-     else if list_ex (\<lambda>n. n \<in> fst ` set chans) pl then Err ''an event and a channel share a name''
+     else if ¬ channels_agree chs chans then Err ''channel type clash with the enclosing diagram''
+     else if list_ex (λn. n ∈ fst ` set chans) pl then Err ''an event and a channel share a name''
      else let
-         gens = map (\<lambda>d. (d, concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d,
-                                         L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts;
-         plain = [([g_dict g], lift_plain g). (d, gs) \<leftarrow> gens, g \<leftarrow> gs,
-                    case pattern_name (g_local g) of Some c \<Rightarrow> \<not> synced_by d c | None \<Rightarrow> True];
+         gens = map (λd. (d, concat [lift_local i p (dict_constrains ps d) L. (i, p) ← ps, p_dict p = d,
+                                         L ← (case dict_model ps d of Some L ⇒ [L] | None ⇒ [])])) dicts;
+         plain = [([g_dict g], lift_plain g). (d, gs) ← gens, g ← gs,
+                    case pattern_name (g_local g) of Some c ⇒ ¬ synced_by d c | None ⇒ True];
          combined = concat (map (apply_sync gens) syncs) in
-       Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
+       Ok (filter (λ(i, s). i ∉ fst ` set ps) sts, merge_channels chs (remdups chans),
          map (finish sts) (plain @ combined))))"
 
-definition with_model :: "promote \<Rightarrow> local_model option \<Rightarrow> promote" where
+definition with_model :: "promote ⇒ local_model option ⇒ promote" where
   "with_model p L = Promote (p_parent p) (p_dict p) (p_id_param p) (p_id_type p) (p_item_type p) L (p_constrains p)"
 
 lemma inner_smaller:
-  "(i, p) \<in> set ps \<Longrightarrow> p_model p = Some L \<Longrightarrow> size L < Suc (n + size_list (size_prod (\<lambda>x. 0) size) ps)"
+  "(i, p) ∈ set ps ⟹ p_model p = Some L ⟹ size L < Suc (n + size_list (size_prod (λx. 0) size) ps)"
 proof -
-  assume m: "(i, p) \<in> set ps" and l: "p_model p = Some L"
+  assume m: "(i, p) ∈ set ps" and l: "p_model p = Some L"
   from l have "size L < size p" by (cases p) auto
-  also have "size p \<le> size_prod (\<lambda>x. 0) size (i, p)" by simp
-  also from m have "\<dots> \<le> size_list (size_prod (\<lambda>x. 0) size) ps" by (rule size_list_estimation') simp
+  also have "size p ≤ size_prod (λx. 0) size (i, p)" by simp
+  also from m have "… ≤ size_list (size_prod (λx. 0) size) ps" by (rule size_list_estimation') simp
   finally show ?thesis by simp
 qed
 
 (* 入れ子の Promotion：内側の局所の図から順に持ち上げ、promote と sync をもたない局所の図にする。
    内側の Promotion が Err を返すとき、最初の Err を返す。 *)
-function (sequential) flatten :: "local_model \<Rightarrow> local_model result" where
+function (sequential) flatten :: "local_model ⇒ local_model result" where
   "flatten (Local sts chs ss es ts ps sy) = (
-     let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
-     (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
-     let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
+     let inner = map (λ(i, p). (i, p, map_option flatten (p_model p))) ps in
+     (case [e. (i, p, Some (Err e)) ← inner] of e # _ ⇒ Err e | [] ⇒
+     let ps' = map (λ(i, p, r). (i, with_model p (case r of Some (Ok L) ⇒ Some L | _ ⇒ None))) inner in
      (case promote_core sts chs (names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))) ps' sy of
-       Err e \<Rightarrow> Err e
-     | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [] []))))"
+       Err e ⇒ Err e
+     | Ok (sts', chs', es') ⇒ Ok (Local sts' chs' ss (es @ es') ts [] []))))"
   by pat_completeness auto
 termination
   by (relation "measure size") (auto intro: inner_smaller)
 
 (* 1つの図の中で同じ名前の辞書は、複数の状態で動かす1つの辞書である。 *)
-definition promote :: "model \<Rightarrow> model result" where
+definition promote :: "model ⇒ model result" where
   "promote m = (
      let ps = m_promotes m;
-         inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
-     (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
-     let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
+         inner = map (λ(i, p). (i, p, map_option flatten (p_model p))) ps in
+     (case [e. (i, p, Some (Err e)) ← inner] of e # _ ⇒ Err e | [] ⇒
+     let ps' = map (λ(i, p, r). (i, with_model p (case r of Some (Ok L) ⇒ Some L | _ ⇒ None))) inner in
      (case promote_core (m_states m) (m_channels m) (event_names m) ps' (m_syncs m) of
-       Err e \<Rightarrow> Err e
-     | Ok (sts, chs, es) \<Rightarrow> Ok (m\<lparr>m_states := sts, m_channels := chs, m_edges := m_edges m @ es,
-                                   m_promotes := [], m_syncs := []\<rparr>))))"
+       Err e ⇒ Err e
+     | Ok (sts, chs, es) ⇒ Ok (m⦇m_states := sts, m_channels := chs, m_edges := m_edges m @ es,
+                                   m_promotes := [], m_syncs := []⦈))))"
 
 end
 ```

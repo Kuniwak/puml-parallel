@@ -89,7 +89,7 @@ lemma cb_out: "(cb_state_id s, e, q) \<in> set cb_edges \<longleftrightarrow>
     (fst s = Done \<and> e = EEnd \<and> q = None)"
   by (cases "fst s") (auto simp: cb_state_id_def cb_edges_def)
 
-interpretation coin_box: model
+interpretation coin_box: model_both
   cb_state_id cb_edges EStart cb_name cb_is_event cb_tree cb_reads cb_writes
   cb_init_finite cb_events cb_guard cb_leaves cb_trans_finite
   cb_init_infinite cb_guard cb_trans_infinite
@@ -105,7 +105,7 @@ definition lx_leaves :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Right
 definition lx_trans :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> state list" where
   "lx_trans e s b = (if cb_is_event e s b \<and> cb_guard e s b \<and> e \<noteq> EEnd then cb_trans_finite e s b else [(Done, snd s + 1)])"
 
-interpretation coin_box_lax: model
+interpretation coin_box_lax: model_both
   cb_state_id cb_edges EStart cb_name cb_is_event cb_tree cb_reads cb_writes
   cb_init_finite cb_events lx_guard lx_leaves lx_trans
   cb_init_infinite cb_guard cb_trans_infinite
@@ -134,31 +134,31 @@ proof
 qed
 
 (* A counterexample: an end edge labelled with a visible event breaks end_event. *)
-lemma "\<not> model_struct cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b)"
+lemma "\<not> model_base cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b)"
 proof
-  assume "model_struct cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b)"
-  from model_struct.end_event[OF this, of "(Done, 0)" EEnd Tick] show False by (simp add: cb_out)
+  assume "model_base cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b)"
+  from model_base.end_event[OF this, of "(Done, 0)" EEnd Tick] show False by (simp add: cb_out)
 qed
 
 (* 反例：終端の辺でない辺のイベントに ✓ を含めると edge_event を破る。 *)
-lemma "\<not> model_struct cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b)"
+lemma "\<not> model_base cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b)"
 proof
-  assume "model_struct cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b)"
-  from model_struct.edge_event[OF this, of "(Idle, 0)" EVend "''done''"] show False by (simp add: cb_out)
+  assume "model_base cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b)"
+  from model_base.edge_event[OF this, of "(Idle, 0)" EVend "''done''"] show False by (simp add: cb_out)
 qed
 
 (* 反例：開始の辺の名前が辺列挙子の辺の名前と等しければ names_distinct を破る。 *)
-lemma "\<not> model_struct cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event"
+lemma "\<not> model_base cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event"
 proof
-  assume "model_struct cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event"
-  from model_struct.names_distinct[OF this] show False by (simp add: cb_edges_def)
+  assume "model_base cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event"
+  from model_base.names_distinct[OF this] show False by (simp add: cb_edges_def)
 qed
 
 (* 反例：開始の辺が辺列挙子の辺であれば start_not_edge を破る。 *)
-lemma "\<not> model_struct cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event"
+lemma "\<not> model_base cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event"
 proof
-  assume "model_struct cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event"
-  from model_struct.start_not_edge[OF this, of "''idle''" "Some ''idle''"] show False by simp
+  assume "model_base cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event"
+  from model_base.start_not_edge[OF this, of "''idle''" "Some ''idle''"] show False by simp
 qed
 
 (* A counterexample: numbering both leaves of the coin edge 0 breaks leaves_numbered,
@@ -194,7 +194,7 @@ primrec cu_trans_finite :: "cedge \<Rightarrow> cloc \<Rightarrow> ev event \<Ri
   "cu_trans_finite KCoin = (\<lambda>_ _. [C1])" | "cu_trans_finite KVend = (\<lambda>_ _. [C2])" | "cu_trans_finite KEnd = (\<lambda>_ _. [])"
 | "cu_trans_finite KStart = (\<lambda>_ _. [])"
 
-interpretation customer: model
+interpretation customer: model_both
   cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
   KStart cu_name "\<lambda>e _ b. b = cu_event e" "\<lambda>_. Op (list_all id) []" "\<lambda>_. None" "\<lambda>_. None"
   "[C0]" "\<lambda>e _. [cu_event e]" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
@@ -236,7 +236,7 @@ lemma pn_out: "(pn_state_id s, e, q) \<in> set pn_edges \<longleftrightarrow>
     (\<exists>k. s = Off k \<and> e = PLamp \<and> q = Some ''on'') \<or> (\<exists>d. s = On d \<and> e = PCoin \<and> q = Some ''off'')"
   by (cases s) (auto simp: pn_edges_def)
 
-interpretation panel: model
+interpretation panel: model_both
   pn_state_id pn_edges PStart pn_name pn_is_event pn_tree "\<lambda>_. None" "\<lambda>_. None"
   "[Off 1]" pn_events pn_guard pn_leaves pn_trans
   "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"

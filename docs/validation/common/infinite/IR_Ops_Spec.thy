@@ -349,10 +349,10 @@ fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<times> i
 
 (* Promotion で生成する辺の、持ち上げる前の形。 *)
 record gen_edge =
-  g_local :: event_pattern       (* 局所の図のイベントパターン *)
-  g_key :: string                (* 大局の値を受信する識別子：promote の ID の引数名 *)
-  g_dict :: var_name             (* 書き換える辞書の状態変数 *)
-  g_src :: state_id              (* 親の状態 *)
+  g_local :: event_pattern  (* 局所の図のイベントパターン *)
+  g_key :: string           (* 大局の値を受信する識別子：promote の ID の引数名 *)
+  g_dict :: var_name        (* 書き換える辞書の状態変数 *)
+  g_src :: state_id         (* 親の状態 *)
   g_at :: "ist \<Rightarrow> (string \<times> ist) list \<Rightarrow> ist list \<Rightarrow> edge"
     (* キーの式、局所の受信変数の置き換え、加えるガードから辺を作る関数。
        辺のイベントパターンは局所の図のイベントパターンであり、辺はフレーム（変えない状態変数）を加える前の形である *)

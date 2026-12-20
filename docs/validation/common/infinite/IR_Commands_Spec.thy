@@ -20,7 +20,7 @@ definition csdfirswitch :: "nat \<Rightarrow> ir \<Rightarrow> ir result" where
    どれかの文字列に {"ok": false} を返すとき None を返す。
    render l は、言語 l のグルーの render を、内部表現の各 IST に施した文字列の内部表現を返す。 *)
 locale ir_commands =
-  fixes parse :: "string \<Rightarrow> text_model \<Rightarrow> model option"
+  fixes parse  :: "string \<Rightarrow> text_model \<Rightarrow> model option"
     and render :: "string \<Rightarrow> model \<Rightarrow> text_model"
 begin
 

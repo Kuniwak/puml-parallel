@@ -10,9 +10,9 @@ type_synonym edge_name = string
 (* イベント（FDR の Event）。'a は可視イベントの型であり、図のイベントとチャネルごとに1つの構成子をもち、
    チャネルの構成子の引数は、図が宣言したそのチャネルのフィールドの型の値である。 *)
 datatype 'a event =
-    Visible 'a        (* 可視イベント *)
-  | Tau "'a option"   (* 内部イベント：Some に元のイベント（隠す前の可視イベント）をもつ *)
-  | Tick              (* ✓ *)
+    Visible 'a       (* 可視イベント *)
+  | Tau "'a option"  (* 内部イベント：Some に元のイベント（隠す前の可視イベント）をもつ *)
+  | Tick             (* ✓ *)
 
 (* 葉の型を 'l とする構文木。節 Op f ts は、オペランドの構文木のリスト ts をもつ論理結合子の適用であり、
    f はオペランドの真偽値のリストから論理結合子の値を返す。 *)
@@ -34,16 +34,17 @@ fun evaluate :: "('l \<Rightarrow> bool) \<Rightarrow> 'l tree \<Rightarrow> boo
 (* モードによらない構成要素：図の構造。's は図の状態の型（glue が与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
    開始の辺 start_edge は辺列挙子の辺でない。この理論は、命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
-   (state_id s, e, q) \<in> set edges は、e が状態 s から出る辺であることを表す。 *)
-locale model_struct =
-  fixes state_id   :: "'s \<Rightarrow> state_id"                                    (* 状態 ID 子 *)
-    and edges      :: "(state_id \<times> 'edge_id \<times> state_id option) list"           (* 辺列挙子 *)
-    and start_edge :: "'edge_id"                                                  (* 開始の辺 *)
-    and name       :: "'edge_id \<Rightarrow> edge_name"                                   (* 命名子 *)
-    and is_event   :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"                    (* イベント判定子 *)
-    and guard_tree :: "'edge_id \<Rightarrow> gtree"                                       (* ガード構造子 *)
-    and reads      :: "'edge_id \<Rightarrow> var_name list option"                        (* 辺のヒント *)
-    and writes     :: "'edge_id \<Rightarrow> var_name list option"                        (* 辺のヒント *)
+   (state_id s, e, q) \<in> set edges は、e が状態 s から出る辺であることを表す。
+   辺と状態を受ける構成要素が、s から出ない辺 e と s について返す値は定めない。 *)
+locale model_base =
+  fixes state_id   :: "'s \<Rightarrow> state_id"                                 (* 状態 ID 子 *)
+    and edges      :: "(state_id \<times> 'edge_id \<times> state_id option) list"  (* 辺列挙子 *)
+    and start_edge :: "'edge_id"                                      (* 開始の辺 *)
+    and name       :: "'edge_id \<Rightarrow> edge_name"                          (* 命名子 *)
+    and is_event   :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"               (* イベント判定子 *)
+    and guard_tree :: "'edge_id \<Rightarrow> gtree"                              (* ガード構造子 *)
+    and reads      :: "'edge_id \<Rightarrow> var_name list option"               (* 辺のヒント *)
+    and writes     :: "'edge_id \<Rightarrow> var_name list option"               (* 辺のヒント *)
   assumes edges_distinct: "distinct (map (\<lambda>(_, e, _). e) edges)"
     and start_not_edge:   "(p, start_edge, q) \<notin> set edges"
     and names_distinct:   "distinct (name start_edge # map (\<lambda>(_, e, _). name e) edges)"
@@ -51,14 +52,14 @@ locale model_struct =
     and edge_event:       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> \<not> is_event e s Tick"
 
 (* 有限モードの構成要素。 *)
-locale model_finite = model_struct state_id edges start_edge name is_event guard_tree reads writes
+locale model_finite = model_base state_id edges start_edge name is_event guard_tree reads writes
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
-    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
-  fixes init_finite       :: "'s list"                                (* 初期化子 *)
-    and events_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"             (* イベント列挙子 *)
-    and guard_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"          (* ガード評価子 *)
-    and leaves_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list"     (* ガード解析子 *)
-    and trans_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"       (* 遷移子 *)
+    and is_event      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
+  fixes init_finite   :: "'s list"                               (* 初期化子 *)
+    and events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"         (* イベント列挙子 *)
+    and guard_finite  :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"       (* ガード評価子 *)
+    and leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list"  (* ガード解析子 *)
+    and trans_finite  :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"    (* 遷移子 *)
   assumes events_sound:   "(state_id s, e, q) \<in> set edges \<Longrightarrow> b \<in> set (events_finite e s) \<Longrightarrow> is_event e s b"
     and leaves_numbered:  "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> leaves_of (guard_tree e) = [0..<length (leaves_finite e s b)]"
     and leaves_sound:     "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b = evaluate ((!) (leaves_finite e s b)) (guard_tree e)"
@@ -66,17 +67,17 @@ locale model_finite = model_struct state_id edges start_edge name is_event guard
       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 
 (* 無限モードの構成要素。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
-locale model_infinite = model_struct state_id edges start_edge name is_event guard_tree reads writes
+locale model_infinite = model_base state_id edges start_edge name is_event guard_tree reads writes
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
-    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
-  fixes init_infinite       :: "'s \<Rightarrow> bool"                           (* 初期化子 *)
-    and guard_infinite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"        (* ガード評価子 *)
-    and trans_infinite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
+    and is_event       :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
+  fixes init_infinite  :: "'s \<Rightarrow> bool"                             (* 初期化子 *)
+    and guard_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"       (* ガード評価子 *)
+    and trans_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
   assumes trans_infinite_lands:
       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_infinite e s b \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = t"
 
 (* 両モードを与えるモデル：有限モードは無限モードの標本である。 *)
-locale model =
+locale model_both =
   model_finite state_id edges start_edge name is_event guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
   model_infinite state_id edges start_edge name is_event guard_tree reads writes
@@ -129,7 +130,7 @@ locale model_symmetry = model_finite state_id edges start_edge name is_event gua
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
-  fixes syms :: "(('s \<Rightarrow> 's) \<times> ('a \<Rightarrow> 'a)) set"
+  fixes syms         :: "(('s \<Rightarrow> 's) \<times> ('a \<Rightarrow> 'a)) set"
     and perms_finite :: "'s \<Rightarrow> (('s \<Rightarrow> 's) \<times> ('a \<Rightarrow> 'a)) list"         (* 置換子 *)
   assumes syms_id:     "(id, id) \<in> syms"
     and syms_comp:     "(f, g) \<in> syms \<Longrightarrow> (f', g') \<in> syms \<Longrightarrow> (f \<circ> f', g \<circ> g') \<in> syms"

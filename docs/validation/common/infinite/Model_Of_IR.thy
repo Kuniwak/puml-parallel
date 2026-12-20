@@ -42,19 +42,19 @@ next
   thus ?case by (simp add: U)
 qed
 
-context model_struct_of_ir begin
+context model_base_of_ir begin
 
 lemma edge_in:
   assumes "(p, e, q) \<in> set edges"
-  shows "EdgeOf e \<in> Edges" "src_of (EdgeOf e) = Some p" "dst_of (EdgeOf e) = q"
+  shows "edge_of e \<in> Edges" "src_of (edge_of e) = Some p" "dst_of (edge_of e) = q"
 proof -
-  have "(Some p, EdgeOf e, q) \<in> (\<lambda>(p, e, q). (Some p, EdgeOf e, q)) ` set edges" using assms by (rule rev_image_eqI) simp
+  have "(Some p, edge_of e, q) \<in> (\<lambda>(p, e, q). (Some p, edge_of e, q)) ` set edges" using assms by (rule rev_image_eqI) simp
   also have "\<dots> = (\<lambda>i. (src_of i, i, dst_of i)) ` Edges" by (rule conjunct2[OF edges_ok[unfolded post_edges_def]])
-  finally obtain i where i: "(Some p, EdgeOf e, q) = (src_of i, i, dst_of i)" "i \<in> Edges" by (rule imageE)
-  thus "EdgeOf e \<in> Edges" "src_of (EdgeOf e) = Some p" "dst_of (EdgeOf e) = q" by simp_all
+  finally obtain i where i: "(Some p, edge_of e, q) = (src_of i, i, dst_of i)" "i \<in> Edges" by (rule imageE)
+  thus "edge_of e \<in> Edges" "src_of (edge_of e) = Some p" "dst_of (edge_of e) = q" by simp_all
 qed
 
-lemma state_id_view: "state_id s = fst (StateView s)"
+lemma state_id_view: "state_id s = fst (state_view s)"
   using state_id_ok by (simp add: pre_state_id_def post_state_id_def)
 
 lemma out: "(state_id s, e, q) \<in> set edges \<Longrightarrow> outgoing e s"
@@ -74,49 +74,49 @@ proof -
   thus ?thesis by (simp only: map_map)
 qed
 
-sublocale struct: model_struct state_id edges start_edge name is_event guard_tree reads writes
+sublocale struct: model_base state_id edges start_edge name is_event guard_tree reads writes
 proof unfold_locales
-  have d: "distinct (map (\<lambda>(_, e, _). EdgeOf e) edges)" using edges_ok by (simp add: post_edges_def)
-  hence "distinct (map EdgeOf (map (\<lambda>(_, e, _). e) edges))" by (simp add: comp_def case_prod_unfold)
+  have d: "distinct (map (\<lambda>(_, e, _). edge_of e) edges)" using edges_ok by (simp add: post_edges_def)
+  hence "distinct (map edge_of (map (\<lambda>(_, e, _). e) edges))" by (simp add: comp_def case_prod_unfold)
   thus "distinct (map (\<lambda>(_, e, _). e) edges)" using distinct_map by blast
   show "(p, start_edge, q) \<notin> set edges" for p q
     using edge_in(1) start_ok by (fastforce simp: post_start_edge_def Edges_def)
   have i: "inj_on (name_text \<circ> ir_name_of) (insert (StartE (m_start M)) Edges)"
     using names unfolding distinct_map Edges_def by (simp only: list.set set_append set_map)
-  have n: "name e = (name_text \<circ> ir_name_of) (EdgeOf e)" if "EdgeOf e \<in> insert (StartE (m_start M)) Edges" for e
+  have n: "name e = (name_text \<circ> ir_name_of) (edge_of e)" if "edge_of e \<in> insert (StartE (m_start M)) Edges" for e
     using name_ok that by (simp add: pre_name_def post_name_def)
-  have E: "EdgeOf ` set (map (\<lambda>(_, e, _). e) edges) \<subseteq> Edges"
+  have E: "edge_of ` set (map (\<lambda>(_, e, _). e) edges) \<subseteq> Edges"
   proof (intro subsetI, elim imageE)
-    fix i e assume i: "i = EdgeOf e" and "e \<in> set (map (\<lambda>(_, e, _). e) edges)"
+    fix i e assume i: "i = edge_of e" and "e \<in> set (map (\<lambda>(_, e, _). e) edges)"
     then obtain p q where "(p, e, q) \<in> set edges" by auto
     thus "i \<in> Edges" unfolding i by (rule edge_in(1))
   qed
-  have s: "EdgeOf start_edge = StartE (m_start M)" using start_ok by (simp add: post_start_edge_def)
-  have "distinct (map EdgeOf (start_edge # map (\<lambda>(_, e, _). e) edges))"
+  have s: "edge_of start_edge = StartE (m_start M)" using start_ok by (simp add: post_start_edge_def)
+  have "distinct (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges))"
     using d E s by (auto simp: comp_def case_prod_unfold Edges_def)
-  moreover have "set (map EdgeOf (start_edge # map (\<lambda>(_, e, _). e) edges)) = insert (StartE (m_start M)) (EdgeOf ` set (map (\<lambda>(_, e, _). e) edges))"
+  moreover have "set (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) = insert (StartE (m_start M)) (edge_of ` set (map (\<lambda>(_, e, _). e) edges))"
     by (simp only: set_map list.set image_insert s)
-  hence "set (map EdgeOf (start_edge # map (\<lambda>(_, e, _). e) edges)) \<subseteq> insert (StartE (m_start M)) Edges" using E by blast
-  ultimately have "distinct (map (name_text \<circ> ir_name_of) (map EdgeOf (start_edge # map (\<lambda>(_, e, _). e) edges)))"
+  hence "set (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) \<subseteq> insert (StartE (m_start M)) Edges" using E by blast
+  ultimately have "distinct (map (name_text \<circ> ir_name_of) (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)))"
     unfolding distinct_map[of "name_text \<circ> ir_name_of"] using inj_on_subset[OF i] by blast
-  also have "map (name_text \<circ> ir_name_of) (map EdgeOf (start_edge # map (\<lambda>(_, e, _). e) edges)) = map name (start_edge # map (\<lambda>(_, e, _). e) edges)"
+  also have "map (name_text \<circ> ir_name_of) (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) = map name (start_edge # map (\<lambda>(_, e, _). e) edges)"
     unfolding map_map
   proof (rule map_cong[OF refl])
     fix e assume "e \<in> set (start_edge # map (\<lambda>(_, e, _). e) edges)"
-    hence "EdgeOf e \<in> insert (StartE (m_start M)) Edges" using E s by (auto simp del: set_map)
-    thus "((name_text \<circ> ir_name_of) \<circ> EdgeOf) e = name e" using n by simp
+    hence "edge_of e \<in> insert (StartE (m_start M)) Edges" using E s by (auto simp del: set_map)
+    thus "((name_text \<circ> ir_name_of) \<circ> edge_of) e = name e" using n by simp
   qed
   finally show "distinct (name start_edge # map (\<lambda>(_, e, _). name e) edges)" by (simp add: comp_def case_prod_unfold)
   show "is_event e s b = (b = event.Tick)" if a: "(state_id s, e, None) \<in> set edges" for s e b
-    using edge_in[OF a] event[OF a] by (cases "EdgeOf e") (auto simp: occurs_def)
+    using edge_in[OF a] event[OF a] by (cases "edge_of e") (auto simp: occurs_def)
   show "\<not> is_event e s event.Tick" if a: "(state_id s, e, Some t) \<in> set edges" for s e t
-    using edge_in[OF a] event[OF a] ir_no_tick not_tick by (cases "EdgeOf e") (auto simp: occurs_def Edges_def)
+    using edge_in[OF a] event[OF a] ir_no_tick not_tick by (cases "edge_of e") (auto simp: occurs_def Edges_def)
 qed
 
 lemma edge_lands:
   assumes "(state_id s, e, Some t) \<in> set edges"
-  obtains i where "EdgeOf e = EdgeE i" "e_dst i = t"
-  using edge_in[OF assms] that by (cases "EdgeOf e") (auto simp: Edges_def)
+  obtains i where "edge_of e = EdgeE i" "e_dst i = t"
+  using edge_in[OF assms] that by (cases "edge_of e") (auto simp: Edges_def)
 end
 
 context model_infinite_of_ir begin
@@ -128,7 +128,7 @@ proof unfold_locales
   have "holds e s m" using guard_ok[of e s b] g m out[OF a] by (auto simp: pre_guard_def post_guard_def)
   hence "pre_trans e s b" using m out[OF a] edge_in(3)[OF a] by (auto simp: pre_trans_def)
   hence p: "post_trans_infinite e s b s' True" using trans_ok[of e s b s'] t by simp
-  obtain i where i: "EdgeOf e = EdgeE i" "e_dst i = t" by (rule edge_lands[OF a])
+  obtain i where i: "edge_of e = EdgeE i" "e_dst i = t" by (rule edge_lands[OF a])
   show "state_id s' = t" using p i m unfolding post_trans_infinite_def state_id_view by blast
 qed
 end
@@ -141,7 +141,7 @@ proof unfold_locales
   { assume b: "b \<in> set (events_finite e s)"
     have "post_events_finite e s (events_finite e s)" using events_ok out[OF a] by (simp add: pre_events_finite_def)
     hence "\<exists>m. occurs e s b m"
-    proof (cases "recv_of (pattern_of (EdgeOf e))")
+    proof (cases "recv_of (pattern_of (edge_of e))")
       case None
       with \<open>post_events_finite e s (events_finite e s)\<close> obtain b' where "events_finite e s = [b']" "occurs e s b' Map.empty"
         unfolding post_events_finite_def by auto
@@ -179,11 +179,11 @@ next
   have "holds e s m" using guard_ok[of e s b] g m out[OF a] by (auto simp: pre_guard_def post_guard_def)
   hence "pre_trans e s b" using m out[OF a] edge_in(3)[OF a] by (auto simp: pre_trans_def)
   hence p: "post_trans_finite e s b (trans_finite e s b)" by (rule trans_ok)
-  obtain i where i: "EdgeOf e = EdgeE i" "e_dst i = t" by (rule edge_lands[OF a])
-  have q: "map StateView (trans_finite e s b) = map (Pair t) (posts (e_post i) m (vars s))"
+  obtain i where i: "edge_of e = EdgeE i" "e_dst i = t" by (rule edge_lands[OF a])
+  have q: "map state_view (trans_finite e s b) = map (Pair t) (posts (e_post i) m (vars s))"
     using p i m unfolding post_trans_finite_def by blast
-  have "StateView s' \<in> set (map StateView (trans_finite e s b))" using t by simp
-  hence "StateView s' \<in> set (map (Pair t) (posts (e_post i) m (vars s)))" unfolding q .
+  have "state_view s' \<in> set (map state_view (trans_finite e s b))" using t by simp
+  hence "state_view s' \<in> set (map (Pair t) (posts (e_post i) m (vars s)))" unfolding q .
   thus "state_id s' = t" by (auto simp: state_id_view)
 qed
 end
