@@ -97,9 +97,8 @@ def replay(m, steps):
 
 
 def model_text(b):
-    """The order of the visible events where no serialize is linked: the UTF-16 code units of the JSON of the model's
-    own event."""
-    return json.dumps(b, default=repr).encode("utf-16-be")
+    """The order of the visible events where no serialize is linked: the JSON of the model's own event."""
+    return json.dumps(b, default=repr)
 
 
 def candidates(m, r, key=model_text):

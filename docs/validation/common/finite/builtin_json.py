@@ -6,7 +6,7 @@ import json
 
 
 def utf16(s):
-    """The string s as its UTF-16 code units, which compare as the code units do."""
+    """The string s as its UTF-16 code units, in whose order RFC 8785 puts the members of an object."""
     return s.encode("utf-16-be")
 
 
@@ -23,8 +23,8 @@ def canonical(j):
 
 def ordered(pairs):
     """The pairs of the JSON of the keys and the values of a dict, in the ascending order of the canonical JSON of the
-    keys compared as UTF-16 code units."""
-    return sorted(pairs, key=lambda p: utf16(canonical(p[0])))
+    keys compared as code points."""
+    return sorted(pairs, key=lambda p: canonical(p[0]))
 
 
 def repeated(pairs):

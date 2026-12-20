@@ -12,7 +12,6 @@ import unittest
 import load  # noqa: F401  (the import path)
 import drivers
 import testgen
-from builtin_json import utf16
 from typed import Defs, event_json
 from typed_examples import COIN_BOX, LINKED
 
@@ -31,7 +30,7 @@ class CanonicalOrderTest(unittest.TestCase):
         self.assertLess(samples.index([COIN2]), samples.index([COIN1]))
 
     def test_counterexample_the_text_as_written_puts_coin_1_first(self):
-        written = sorted([[COIN1], [COIN2]], key=lambda tr: utf16(json.dumps(tr)))
+        written = sorted([[COIN1], [COIN2]], key=json.dumps)
         self.assertEqual(written, [[COIN1], [COIN2]])
 
     def test_the_earliest_candidate_by_its_canonical_text_breaks_a_tie(self):
@@ -39,7 +38,7 @@ class CanonicalOrderTest(unittest.TestCase):
         self.assertEqual(json.loads(steps[0])["steps"], [drivers.perform(COIN2)])
 
     def test_counterexample_a_generator_that_orders_by_the_text_as_written_takes_coin_1(self):
-        written = lambda b: utf16(json.dumps(event_json(COIN_BOX, Defs(SWAPPED), b)))
+        written = lambda b: json.dumps(event_json(COIN_BOX, Defs(SWAPPED), b))
         steps = testgen.generate(COIN_BOX.model, lambda m, r: 0, 1, key=written)
         self.assertEqual(event_json(COIN_BOX, Defs(SWAPPED), steps[0].event), COIN1)
 

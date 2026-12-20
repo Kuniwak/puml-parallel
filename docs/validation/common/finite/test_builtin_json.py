@@ -1,6 +1,6 @@
 """The JSON of the values of the builtin types (BUILTIN_ja.md#組み込み型の-json): deserializing the JSON of a value gives
 the value back; a tuple is an array of its two values; a dict is an array of the pairs of its keys and values in the
-ascending order of the RFC 8785 canonical JSON of the keys compared as UTF-16 code units, so that equal dicts have equal
+ascending order of the RFC 8785 canonical JSON of the keys compared as code points, so that equal dicts have equal
 JSON whatever the order their keys were put in; and a post has no JSON."""
 import json
 import os
@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 import builtin_json
-from builtin_json import canonical, to_json, from_json
+from builtin_json import canonical, to_json, from_json, utf16
 
 INT, STR = "int", "str"
 PAIR = ("tuple", INT, STR)
@@ -38,8 +38,8 @@ class BuiltinJsonTest(unittest.TestCase):
         self.assertEqual(to_json({9: {}, 10: {"q": ("pending", 3)}}, NESTED), [[10, [["q", ["pending", 3]]]], [9, []]])
         self.assertEqual(to_json({(1, 2): "x", (1, 10): "y", (0, 9): "z"}, GRID), [[[0, 9], "z"], [[1, 10], "y"], [[1, 2], "x"]])
 
-    def test_the_keys_are_compared_as_utf16_code_units(self):
-        self.assertEqual(to_json({"｡": 1, "\U0001f600": 2}, STOCK), [["\U0001f600", 2], ["｡", 1]])
+    def test_the_keys_are_compared_as_code_points(self):
+        self.assertEqual(to_json({"\U0001f600": 2, "｡": 1}, STOCK), [["｡", 1], ["\U0001f600", 2]])
 
     def test_equal_dicts_have_equal_json_whatever_the_order_their_keys_were_put_in(self):
         self.assertEqual(text({"a": 1, "b": 2}, STOCK), text({"b": 2, "a": 1}, STOCK))
@@ -65,10 +65,10 @@ class BuiltinJsonTest(unittest.TestCase):
         with mock.patch.object(builtin_json, "ordered", lambda pairs: pairs):
             self.assertNotEqual(text({"a": 1, "b": 2}, STOCK), text({"b": 2, "a": 1}, STOCK))
 
-    def test_counterexample_keys_compared_as_code_points_or_as_values_give_another_order(self):
-        by_code_points = lambda pairs: sorted(pairs, key=lambda p: canonical(p[0]))
+    def test_counterexample_keys_compared_as_utf16_code_units_or_as_values_give_another_order(self):
+        by_utf16 = lambda pairs: sorted(pairs, key=lambda p: utf16(canonical(p[0])))
         by_values = lambda pairs: sorted(pairs, key=lambda p: p[0])
-        for name, order, v, t in (("code points", by_code_points, {"｡": 1, "\U0001f600": 2}, STOCK),
+        for name, order, v, t in (("UTF-16", by_utf16, {"｡": 1, "\U0001f600": 2}, STOCK),
                                   ("values", by_values, {9: {}, 10: {}}, NESTED)):
             with self.subTest(order=name), mock.patch.object(builtin_json, "ordered", order):
                 wrong = to_json(v, t)

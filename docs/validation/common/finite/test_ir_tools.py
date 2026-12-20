@@ -8,6 +8,7 @@ import ir_tools
 from csdf_text import write
 import glue
 import nl_glue
+from builtin_json import utf16
 from ir_tools import decorate, events, sort, transtable
 from test_csdf_text import example
 
@@ -72,13 +73,13 @@ class EventsTest(unittest.TestCase):
         with mock.patch.object(ir_tools, "pattern_name", deep):
             self.assertIn("vend", events([example("hide", "output")]))
 
-    def test_names_are_in_the_order_of_utf16_code_units(self):
+    def test_names_are_in_the_order_of_code_points(self):
         m = coin_box()
         m["edges"][0]["pattern"]["name"], m["edges"][1]["pattern"]["name"] = "\U0001F600", "｡"
-        self.assertEqual(events([m]), ["\U0001F600", "｡"])
+        self.assertEqual(events([m]), ["｡", "\U0001F600"])
 
-    def test_counterexample_the_order_of_code_points_puts_them_the_other_way(self):
-        self.assertEqual(sorted(["\U0001F600", "｡"]), ["｡", "\U0001F600"])
+    def test_counterexample_the_order_of_utf16_code_units_puts_them_the_other_way(self):
+        self.assertEqual(sorted(["\U0001F600", "｡"], key=utf16), ["\U0001F600", "｡"])
 
 
 def with_unreachable(m):

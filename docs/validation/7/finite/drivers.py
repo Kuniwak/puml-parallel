@@ -6,7 +6,7 @@ import random
 
 import load  # noqa: F401  (the import path)
 import testgen
-from builtin_json import canonical, utf16
+from builtin_json import canonical
 from failures import initials, stable
 from guard import evaluate
 from model import TICK, internal, out_edges
@@ -16,11 +16,6 @@ from typed import any_event_json, any_event_of, event_json, event_of, serializer
 
 # The exit statuses (COMMAND_LINE_ja.md). NOT_OFFERED and STUCK are those of the implementation driver.
 YES, FAILED, UNBOUND, NO, NOT_OFFERED, STUCK = 0, 4, 5, 6, 7, 8
-
-
-def canonical_text(j):
-    """The RFC 8785 canonical text of the JSON j as UTF-16 code units: the strings the drivers order by."""
-    return utf16(canonical(j))
 
 
 def after(m, trace):
@@ -145,7 +140,7 @@ def guard_coverage_lines(t, defs, lines, match="all"):
         edges = [{"edge": t.model.name(e),
                   "evaluations": [{"leaves": list(v), "guard": evaluate(tree, list(v))} for v in vs]}
                  for e, (tree, vs) in got.items()]
-        edges.sort(key=lambda ej: utf16(ej["edge"]))
+        edges.sort(key=lambda ej: ej["edge"])
         out.append(json.dumps({"version": 1, "edges": edges}))
     return status, out
 
@@ -229,7 +224,7 @@ def tracesamp(t, defs, depth):
     level = {(): tau_closure(m, m.init())}
     for n in range(depth + 1):
         nxt = {}
-        for trace in sorted(level, key=lambda tr: canonical_text([event_json(t, defs, b) for b in tr])):
+        for trace in sorted(level, key=lambda tr: canonical([event_json(t, defs, b) for b in tr])):
             out.append([event_json(t, defs, b) for b in trace])
             if n < depth and any(terminates(m, s) for s in level[trace]):
                 out.append([event_json(t, defs, b) for b in trace + (TICK,)])
@@ -295,7 +290,7 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
 
 def testgen_driver(t, defs, budget):
     f = defs("csdf_objective")
-    steps = testgen.generate(t.model, f, budget, key=lambda b: canonical_text(event_json(t, defs, b)))
+    steps = testgen.generate(t.model, f, budget, key=lambda b: canonical(event_json(t, defs, b)))
     return [json.dumps({"version": 1, "steps": [OBSERVED if st == testgen.OBSERVE else perform(event_json(t, defs, st.event))
                                                 for st in steps]})]
 

@@ -1,14 +1,14 @@
 """csdfirsort, csdfirevents, csdfirtranstable and csdfirdecorate (IR_COMMANDS_ja.md) over the IR JSON."""
 import copy
 
-from builtin_json import canonical, utf16
+from builtin_json import canonical
 from csdf_text import Writer, event_text, refusal, start_line
 from invariants import models, edges
 
 
 def name(e):
-    """The edge name of the edge e as the label function gives it: its RFC 8785 JSON text, compared by UTF-16 units."""
-    return utf16(canonical(e["name"]))
+    """The edge name of the edge e as the label function gives it: its RFC 8785 JSON text."""
+    return canonical(e["name"])
 
 
 def sort(m):
@@ -16,12 +16,12 @@ def sort(m):
     m = copy.deepcopy(m)
     for b in models(m):
         for k in ("states", "promotes", "channels"):
-            b[k] = dict(sorted(b[k].items(), key=lambda x: utf16(x[0])))
-        b["edges"].sort(key=lambda e: (utf16(e["src"]), utf16(e["dst"]), name(e)))
-        b["end_edges"].sort(key=lambda e: (utf16(e["src"]), name(e)))
+            b[k] = dict(sorted(b[k].items(), key=lambda x: x[0]))
+        b["edges"].sort(key=lambda e: (e["src"], e["dst"], name(e)))
+        b["end_edges"].sort(key=lambda e: (e["src"], name(e)))
         if "start_edges" in b:
-            b["start_edges"].sort(key=lambda e: (utf16(e["dst"]), name(e)))
-        b["syncs"].sort(key=lambda y: utf16(y["channel"]))
+            b["start_edges"].sort(key=lambda e: (e["dst"], name(e)))
+        b["syncs"].sort(key=lambda y: y["channel"])
     return m
 
 
@@ -39,7 +39,7 @@ def events(ms, only_common=False):
     """csdfirevents: the lines it writes for the IRs ms."""
     sets = [names(m) for m in ms]
     chosen = set.intersection(*sets) if only_common else set.union(*sets)
-    return sorted(chosen, key=utf16)
+    return sorted(chosen)
 
 
 def transtable(m, k=0):
@@ -49,7 +49,7 @@ def transtable(m, k=0):
     ValueError for an IR whose promotes are not empty."""
     if m["promotes"]:
         raise ValueError("Promotion before the transition table")
-    cols = sorted({event_text(e["pattern"], k) for e in m["edges"]}, key=utf16)
+    cols = sorted({event_text(e["pattern"], k) for e in m["edges"]})
     tick = ["✓"] if m["end_edges"] else []
     rows = [["state", "name"] + cols + tick]
     for i, st in m["states"].items():
