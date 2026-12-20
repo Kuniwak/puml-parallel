@@ -118,7 +118,7 @@ class DecoratingWriter(Writer):
 
 def decorate(m, k=0, lang="en", parse=None, render=None):
     """csdfirdecorate -lang-index k -lang lang with the glue parse and render of the k-th representation: the diagram
-    csdfir -format csdf writes of the k-th representation of m, each label made the decorated lines.
+    csdfir -out-format csdf writes of the k-th representation of m, each label made the decorated lines.
     ValueError for an IR whose promotes are not empty, an unknown lang, an index out of the representations, or an
     IR the diagram syntax cannot write but for its semicolons."""
     if m["promotes"]:

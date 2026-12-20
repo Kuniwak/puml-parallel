@@ -1,4 +1,4 @@
-"""The writer of csdfir -format csdf (IR_COMMANDS_ja.md) against the reader that builds an IR from the diagram it
+"""The writer of csdfir -out-format csdf (IR_COMMANDS_ja.md) against the reader that builds an IR from the diagram it
 writes (csdfir): what the reader gives back is the IR written, but for the edge names, the edge IDs and the raw text, also for
 an IR with promotes, whose local diagrams the writer writes inline, and with syncs and constrains; the writer refuses
 an IR the diagram syntax cannot express; and a diagram declares its representations by CSDF-LANG, the reader taking the

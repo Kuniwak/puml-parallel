@@ -1,4 +1,4 @@
-"""The writer of csdfir -format csdf (IR_COMMANDS_ja.md), from the IR JSON to a diagram, the part of csdfir that builds
+"""The writer of csdfir -out-format csdf (IR_COMMANDS_ja.md), from the IR JSON to a diagram, the part of csdfir that builds
 the IR JSON from what the writer writes, and the kind csdfir reads its input as. A type is written and read by SYNTAX_ja.md's type; the guards, the posts and the other texts of each representation are written and
 read as they are. A diagram declares its representations by CSDF-LANG and prefixes each label by the name of its
 representation (SYNTAX_ja.md); csdfir takes the languages from CSDF-LANG alone. A promote

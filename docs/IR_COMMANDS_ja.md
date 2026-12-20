@@ -21,9 +21,9 @@
 csdfir A.puml | csdfirpromote > a.json
 csdfir B.puml | csdfirpromote > b.json
 csdfirparallel -sync coin,vend a.json b.json | csdfirhide -events vend | csdfiremit -lang-index 0 -out-dir model
-csdfirparallel -sync coin,vend a.json b.json | csdfir -format csdf > ab.puml
+csdfirparallel -sync coin,vend a.json b.json | csdfir -out-format csdf > ab.puml
 csdfir A.puml | csdfirpromote | csdfirhide -events log | csdfirrename -map log=a_log > a2.json
-csdfir A.puml | csdfirsort | csdfir -format csdf
+csdfir A.puml | csdfirsort | csdfir -out-format csdf
 csdfir A.puml | csdfirdecorate -lang ja | plantuml -pipe -tsvg > A.svg
 csdfirevents -only-common a.json b.json | csdfirparallel -sync-tsv - a.json b.json
 ```
@@ -73,8 +73,8 @@ csdfir は、入力の最初の空白でない文字が `{` のとき入力を J
 csdfir は、JSON がトップレベルに `op` をもつオブジェクトのとき合成木として読み、それ以外のとき内部表現として読む。
 合成木の式はどれも `op` をもち、内部表現の型 `Model` は `op` をもたないからである。
 
-引数 `-format` は出力の形式であり、`json` か `csdf` である。
-`-format` を与えないとき、出力の形式は `json` である。
+引数 `-out-format` は出力の形式であり、`json` か `csdf` である。
+`-out-format` を与えないとき、出力の形式は `json` である。
 
 csdfir が読む図とは、入力の図、合成木が参照する図、およびそれらが `!include` で取り込む局所の図である。
 csdfir は、図の表現の言語名を、図の `CSDF-LANG` だけから読み、言語名を与える引数をもたない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
@@ -83,8 +83,8 @@ csdfir は、図の表現の言語名を、図の `CSDF-LANG` だけから読み
 
 ### 出力
 
-csdfir は、`-format` が `json` と `csdf` のどちらでもないとき、エラーを返す。
-それ以外のとき、csdfir は、入力の値の内部表現を `-format` の形式で書く。
+csdfir は、`-out-format` が `json` と `csdf` のどちらでもないとき、エラーを返す。
+それ以外のとき、csdfir は、入力の値の内部表現を `-out-format` の形式で書く。
 入力の値は、入力が図・合成木・内部表現のどれであるかによって、次の節で定める。
 
 
@@ -133,19 +133,19 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 #### 内部表現の値
 
 内部表現の値は、入力の内部表現である。
-したがって、`csdfir -format csdf` は内部表現を図に書き、`csdfir` は図・合成木・内部表現を内部表現の JSON に書く。
+したがって、`csdfir -out-format csdf` は内部表現を図に書き、`csdfir` は図・合成木・内部表現を内部表現の JSON に書く。
 
 
-#### -format json
+#### -out-format json
 
-`-format json` の出力は、値の内部表現の JSON である。
+`-out-format json` の出力は、値の内部表現の JSON である。
 
 
-#### -format csdf
+#### -out-format csdf
 
-`-format csdf` の出力は、値の内部表現を書いた図である。
+`-out-format csdf` の出力は、値の内部表現を書いた図である。
 
-csdfir は、`-format` が `csdf` のとき、値の内部表現が、`promotes` の局所モデル（`LocalModel`）の中を含めて、次のどれかをもつならば、エラーを返す。
+csdfir は、`-out-format` が `csdf` のとき、値の内部表現が、`promotes` の局所モデル（`LocalModel`）の中を含めて、次のどれかをもつならば、エラーを返す。
 
 1. 型（`Ty`）の `NAME` のうち、`name` のどれかの文字列を型（`type`）として読んだ値が、その文字列を `name` とする `NAME` でないもの。
 2. `start_edges` が空の局所モデル、または、ほかのモデルの状態と同じ状態 ID の状態。
@@ -175,7 +175,7 @@ csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTA
 書いた形が同じ辺は同じ遷移をもつので、1本だけ書いても図の意味は変わらない。
 1本だけ書くのは、2本とも書くと、csdfir が読んで作る2本の辺の名前が同じになるからである（例：`c?x ; x > 0` と `c?y ; y > 0` の2本の辺をもつ図と `c!1` の辺をもつ図を `c` で同期した合成は、どちらの辺からも `c!1 ; 1 > 0` の辺を作る）。
 
-`-format csdf` で書いた図を csdfir が読んで作る内部表現は、元の内部表現から書いた形が同じ辺の2本目以降を除いたものと、辺の名前・辺の一時的な ID・`raw` を除いて等しい。
+`-out-format csdf` で書いた図を csdfir が読んで作る内部表現は、元の内部表現から書いた形が同じ辺の2本目以降を除いたものと、辺の名前・辺の一時的な ID・`raw` を除いて等しい。
 辺の名前は、書き出した図に書いた辺の名前（`WRITTEN`）になる。
 ガードと事後条件の文字列は元の文字列のままなので、合成の演算が生成した節は、演算のコマンドの出力と同じく、次の parse の結果の `opaque` の中身になる。
 
@@ -311,7 +311,7 @@ csdfirswitch は、理論の関数 `csdfirswitch` が `Err` を返すとき、�
 ## csdfirsort
 
 csdfirsort は、内部表現の宣言を決まった順に並べた内部表現を書く。
-図の差分を、並べ方と書き方の違いによらずに見るために用いる（例：`csdfir A.puml | csdfirsort | csdfir -format csdf` を git の `textconv` にする）。
+図の差分を、並べ方と書き方の違いによらずに見るために用いる（例：`csdfir A.puml | csdfirsort | csdfir -out-format csdf` を git の `textconv` にする）。
 
 
 ### 入力
@@ -375,7 +375,7 @@ csdfirtranstable は、`promotes` が空でない内部表現にエラーを返�
 csdfirtranstable は、[RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) の CSV の区切りをタブにした TSV を書く（改行・タブ・二重引用符を含むセルは二重引用符で囲み、中の二重引用符を2つ重ねる）。
 1行目は見出しであり、列は、`state`（状態 ID）、`name`（状態の `name`）、イベントパターンの列、`✓` の列の順である。
 イベントパターンの列は、`edges` の辺のイベントパターンを `-lang-index` 番目の表現で書いた文字列ごとに1つあり、その文字列を見出しとし、見出しの[文字列の順](GLOSSARY_ja.md#文字列の順)に並ぶ。
-イベントパターンを書いた文字列は、`csdfir -format csdf` がラベルに書くイベントパターンの文字列である。
+イベントパターンを書いた文字列は、`csdfir -out-format csdf` がラベルに書くイベントパターンの文字列である。
 `✓` の列は、`end_edges` が空でないときだけある。
 2行目以降は、`states` の状態ごとに `states` の順に1行である。
 状態 `s` の行のイベントパターン `p` の列のセルは、遷移元の状態 ID が `s` でイベントパターンが `p` の辺ごとに、`[ガード] → 遷移先の状態 ID` の行を `edges` の順に改行で区切って並べたものである。
@@ -407,14 +407,14 @@ csdfirdecorate は、次のときエラーを返す。
 1. `-lang` が `en` と `ja` のどちらでもない。
 2. 言語グルーが、parse または render をサポートしないか、エラーを返す。
 3. parse が、どれかの文字列に `{"ok": false}` を返す。
-4. 内部表現が、`-format csdf` のエラーの条件1から条件3のどれかに当たる。
+4. 内部表現が、`-out-format csdf` のエラーの条件1から条件3のどれかに当たる。
 
-条件4が `-format csdf` の条件4（`;` を含む文字列）を含まないのは、飾ったラベルが `;` でイベントパターン・ガード・事後条件を区切らないからである。
-それ以外のとき、csdfirdecorate の出力は、`-lang-index` の番号の表現だけにした内部表現（csdfirswitch の出力）を `csdfir -format csdf` で書いた図の、各ラベルを飾ったラベルに替えたものである。
+条件4が `-out-format csdf` の条件4（`;` を含む文字列）を含まないのは、飾ったラベルが `;` でイベントパターン・ガード・事後条件を区切らないからである。
+それ以外のとき、csdfirdecorate の出力は、`-lang-index` の番号の表現だけにした内部表現（csdfirswitch の出力）を `csdfir -out-format csdf` で書いた図の、各ラベルを飾ったラベルに替えたものである。
 ここでラベルとは、辺・開始の辺・終端の辺の宣言の行の ` : ` の後の文字列であり、表現の名前を含む。
 飾ったラベルは、次の行を、この順に PlantUML の改行 `\n` でつないだものである。
 
-1. イベントの行：辺がイベントパターンをもつとき、イベントパターンを `csdfir -format csdf` がラベルに書く文字列。
+1. イベントの行：辺がイベントパターンをもつとき、イベントパターンを `csdfir -out-format csdf` がラベルに書く文字列。
 2. 条件の行：ガードの IST の項ごとに1行であり、項を言語グルーの render で書いた文字列。
 3. 変化の行：事後条件の IST の項のうち `keepvars` でない項ごとに1行であり、項を言語グルーの render で書いた文字列。
 4. 保つ変数の行：事後条件の IST の項に `keepvars` があるとき1行であり、それらの `var_name` を項の順に `, ` で区切って並べた文字列。

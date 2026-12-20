@@ -40,8 +40,16 @@ class NamesTest(unittest.TestCase):
         self.assertEqual(names(None, None), [])
         self.assertEqual(names("", None), [])
 
+    def test_a_list_by_hand_is_a_line_of_csv(self):
+        self.assertEqual(names('"coin",vend', None), ["coin", "vend"])
+
+    def test_counterexamples_a_list_by_hand_that_is_not_a_line_of_csv_is_an_error(self):
+        for text in ('"coin', '"coin" ,vend', 'co"in', "coin\nvend"):
+            with self.subTest(text=text), self.assertRaises(ArgumentError):
+                names(text, None)
+
     def test_counterexamples_a_list_by_hand_holds_names_only(self):
-        for text in ("coin,", "coin, vend", "coin;vend", "coin?x"):
+        for text in ("coin,", "coin, vend", "coin;vend", "coin?x", '"coin,vend"'):
             with self.subTest(text=text), self.assertRaises(ArgumentError):
                 names(text, None)
 
