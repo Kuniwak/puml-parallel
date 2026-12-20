@@ -1,0 +1,156 @@
+"""DRIVER_ja.md shows in each driver's section the table of the definitions of DEFS and of the model extension file the
+driver needs, or says that it needs none. For each driver with a prototype here, the test reads the table, runs the
+prototype on the components of the coin box with the listed names of each file only, and checks that every listed name
+is needed (without it the prototype cannot give its output, as the build that links it fails) and that the table is
+complete (the prototype asks for no other name)."""
+import json
+import os
+import re
+import unittest
+
+import load  # noqa: F401  (the import path)
+import drivers
+from anim import Animation
+from dataclasses import replace
+from model import components
+from typed import Defs, Missing
+from typed_examples import LAX_COIN_BOX, DEFS, MODEL_DEFS, LINKED, ALPHABET
+from typed_examples import COIN_BOX as PATTERNED
+
+DRIVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "DRIVER_ja.md")
+# The coin box as a driver gets it: its components alone.
+COIN_BOX = replace(PATTERNED, model=components(PATTERNED.model))
+COIN2 = {"channel": "coin", "value": 2}
+
+
+COIN_EDGE = "Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x"
+IDLE0 = {"state_id": "Idle", "vars": {"n": 0}}
+
+
+NONE = "このドライバーは、DEFS とモデル拡張ファイルの定義を要しない。"
+HEAD = ["定義", "ファイル", "必須"]  # of the table of the definitions a driver needs
+FILES = {"DEFS": DEFS, "モデル拡張ファイル": MODEL_DEFS}
+
+
+def tables():
+    """{section title: [(definition, file, whether the driver needs it)]}, [] for the section that says it needs none."""
+    out, title, inside = {}, None, False
+    with open(DRIVER, encoding="utf-8") as f:
+        for line in f:
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if line.startswith("## "):
+                title = line[3:].strip()
+            elif line.startswith(NONE):
+                out[title] = []
+            elif cells == HEAD:
+                out[title], inside = [], True
+            elif inside and not line.startswith("|"):
+                inside = False
+            elif inside and not cells[0].startswith(":"):
+                out[title].append((cells[0], cells[1], {"はい": True, "いいえ": False}[cells[2]]))
+    return out
+
+
+def listed(rows, t):
+    """(required names, optional names) the rows list, for the typed model t. A name its row's file does not define is
+    lost, so that the prototype misses it."""
+    return tuple(set().union(*(names_of(d, t) & set(FILES[f]) for d, f, needed in rows if needed == want))
+                 for want in (True, False))
+
+
+def names_of(definition, t):
+    """The names of the definition a row lists."""
+    for phrase, name in (("モニターが読む状態変数の宣言", "csdf_monitor_reads"), ("モニターの初期化子", "csdf_monitor_init"),
+                         ("モニターの更新子", "csdf_monitor"), ("目的関数", "csdf_objective")):
+        if phrase in definition:
+            return {name}
+    of = {"状態変数の型の": {ty for vs in t.var_types.values() for ty in vs.values()},
+          "フィールドの型の": set(t.channel_types.values())}
+    prefix = {"serialize": "to_json_", "deserialize": "from_json_", "対称判定子": "is_symmetric_"}
+    [(types, kind)] = [(of[o], definition[len(o):]) for o in of if definition.startswith(o)]
+    return {prefix[re.sub(r"\[(.*?)\]\(.*?\)", r"\1", kind).strip()] + ty for ty in types}
+
+
+def animation(defs):
+    a = Animation(COIN_BOX, defs)
+    return [a.handle({"version": 1, **r}) for r in
+            [{"op": "new"}, {"op": "choose", "choice": 0}, {"op": "choose", "event": COIN2, "choice": 0}]]
+
+
+def testgen_steps():
+    return drivers.testgen_driver(COIN_BOX, Defs(LINKED), 6)
+
+
+# The scenario of each section: a run of its prototype that takes every path that asks DEFS for a name.
+SCENARIOS = {
+    "アニメーションドライバー": animation,
+    "WASM アニメーションドライバー": animation,
+    "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs),
+    "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage_lines(COIN_BOX, defs, [json.dumps({"version": 1, "events": [COIN2]})]),
+    "差分テストドライバー": lambda defs: [drivers.difftest(COIN_BOX, defs, r) for r in
+                                  [{"version": 1, "op": "init"},
+                                   {"version": 1, "op": "events", "edge": COIN_EDGE, "state": IDLE0},
+                                   {"version": 1, "op": "trans", "edge": COIN_EDGE, "state": IDLE0, "event": COIN2}]],
+    "トレースバリデーションドライバー": lambda defs: [drivers.trace_validation(COIN_BOX, defs, q) for q in
+                                          [{"version": 1, "events": [COIN2]},
+                                           {"version": 1, "events": [COIN2],
+                                            "refusals": [{"channel": "coin", "value": 2}]}]],
+    "トレース標本ドライバー": lambda defs: drivers.tracesamp(COIN_BOX, defs, 2),
+    "拒否集合ドライバー": lambda defs: drivers.refusals(COIN_BOX, defs, [[], [COIN2]], ALPHABET),
+    "実装ドライバー": lambda defs: drivers.impl(COIN_BOX, defs, ['{"channel": "coin", "value": 2}', '{"event": "vend"}']),
+    "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, 6),
+    "テストドライバー": lambda defs: drivers.test_driver(COIN_BOX, defs, drivers.ModelAdapter(LAX_COIN_BOX, ALPHABET),
+                                                testgen_steps(), ALPHABET),
+}
+
+
+def only(names):
+    return Defs({n: LINKED[n] for n in names})
+
+
+class DriverDefinitionsTest(unittest.TestCase):
+    def test_every_section_with_a_prototype_has_a_table(self):
+        self.assertLessEqual(set(SCENARIOS), set(tables()))
+
+    def test_the_prototype_asks_for_no_name_its_table_does_not_list(self):
+        for title, run in SCENARIOS.items():
+            with self.subTest(title):
+                required, optional = listed(tables()[title], COIN_BOX)
+                d = only(required | optional)
+                run(d)
+                self.assertLessEqual(d.used, required | optional)
+
+    def test_without_any_one_required_name_the_prototype_cannot_give_its_output(self):
+        for title, run in SCENARIOS.items():
+            required, optional = listed(tables()[title], COIN_BOX)
+            for name in sorted(required):
+                with self.subTest(title, missing=name):
+                    with self.assertRaises(Missing):
+                        run(only((required | optional) - {name}))
+
+    def test_without_the_optional_names_the_prototype_gives_the_same_output(self):
+        for title, run in SCENARIOS.items():
+            required, optional = listed(tables()[title], COIN_BOX)
+            with self.subTest(title):
+                self.assertEqual(run(only(required)), run(only(required | optional)))
+
+    def test_counterexample_a_table_without_a_name_the_prototype_needs_fails_the_check(self):
+        required, optional = listed([("フィールドの型の serialize", "DEFS", True)], COIN_BOX)
+        d = only(required)
+        with self.assertRaises(Missing):
+            drivers.refusals(COIN_BOX, d, [[COIN2]], ALPHABET)
+
+    def test_counterexample_a_monitor_in_defs_fails_the_check(self):
+        required, _ = listed([(d, "DEFS", n) for d, _, n in tables()["有界モデル検査ドライバー"]], COIN_BOX)
+        with self.assertRaises(Missing):
+            drivers.bmc(COIN_BOX, only(required))
+
+    def test_counterexample_a_table_with_a_name_the_prototype_does_not_need_fails_the_check(self):
+        required, _ = listed([("フィールドの型の serialize", "DEFS", True), ("フィールドの型の deserialize", "DEFS", True)], COIN_BOX)
+        d = only(required)
+        drivers.tracesamp(COIN_BOX, d, 2)
+        self.assertNotEqual(d.used, required)
+
+
+if __name__ == "__main__":
+    unittest.main()

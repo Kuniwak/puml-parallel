@@ -2,7 +2,7 @@
 for the fixed names csdf_monitor_init, csdf_monitor, csdf_monitor_reads and csdf_objective, and run with the DEFS of the
 coin box (defs/coin_types.py) and each of the files of model_defs/, which differ in their monitor and objective.
 
-The bounded model checking driver finds the shortest counterexample of each monitor (MODEL_DEFS_ja.md#モニター), one of them
+The bounded model checking driver finds the shortest counterexample of each monitor (DRIVER_ja.md#モニター), one of them
 with an auxiliary state; the test generation driver makes the steps each objective leads to.
 
 Counterexamples: a bounded model checker that records the states it visits without the monitor's auxiliary state misses
@@ -39,8 +39,8 @@ def load_defs(name):
 
 
 def fixed_names():
-    """The Python names of MODEL_DEFS_ja.md's name table."""
-    with open(os.path.join(HERE, "..", "..", "..", "MODEL_DEFS_ja.md"), encoding="utf-8") as f:
+    """The Python names DRIVER_ja.md gives the definitions of the model extension file."""
+    with open(os.path.join(HERE, "..", "..", "..", "DRIVER_ja.md"), encoding="utf-8") as f:
         text = f.read()
     return set(re.findall(r"^\|[^|\n]*\|\s*`(\w+)`\s*\|\s*`\w+`\s*\|$", text, re.M))
 

@@ -1,8 +1,8 @@
 """A finite-mode model with the types its diagram declares, the DEFS definitions a driver links, and the JSON of
-events and states (GUARD_JUDGE_JSON_ja.md's VisibleEvent, DRIVER_ja.md's state object).
+events and states (GUARD_JUDGE_JSON_ja.md's VisibleEvent, ANIMATION_JSON_ja.md's State).
 
 A driver reaches DEFS through a Defs only, by the names of DEFS_ja.md's name table (to_json_<T>, from_json_<T>,
-is_symmetric_<T>) and of MODEL_DEFS_ja.md's (csdf_monitor_init, csdf_monitor, csdf_monitor_reads, csdf_objective), so
+is_symmetric_<T>) and of DRIVER_ja.md's for the model extension file (csdf_monitor_init, csdf_monitor, csdf_monitor_reads, csdf_objective), so
 that a test sees which names it needs.
 
 A type is a type name or a builtin type with type arguments, ("tuple", a, b) or ("dict", k, v). A value is serialized
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import load  # noqa: F401  (the import path)
 from builtin_json import ordered, repeated
-from model import TICK, Model
+from model import TAU, TICK, Hidden, Model
 
 
 class Missing(Exception):
@@ -95,6 +95,19 @@ def event_of(t, defs, j):
     if "event" in j:
         return (j["event"],)
     return (j["channel"], deserializer(defs, t.channel_types[j["channel"]])(j["value"]))
+
+
+def any_event_json(t, defs, b):
+    """The JSON of the event b, internal or not (DIFFTEST_JSON_ja.md's Event)."""
+    if b == TAU:
+        return {"tau": None}
+    return {"tau": event_json(t, defs, b.event)} if isinstance(b, Hidden) else event_json(t, defs, b)
+
+
+def any_event_of(t, defs, j):
+    if "tau" not in j:
+        return event_of(t, defs, j)
+    return TAU if j["tau"] is None else Hidden(event_of(t, defs, j["tau"]))
 
 
 def state_json(t, defs, s):

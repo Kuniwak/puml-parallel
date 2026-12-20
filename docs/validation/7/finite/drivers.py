@@ -12,7 +12,7 @@ from guard import evaluate
 from model import TICK, internal, out_edges
 from step import step, terminates
 from traces import tau_closure
-from typed import event_json, event_of, serializer, state_json, state_of, type_names, unbound
+from typed import any_event_json, any_event_of, event_json, event_of, serializer, state_json, state_of, type_names, unbound
 
 # The exit statuses (COMMAND_LINE_ja.md). NOT_OFFERED and STUCK are those of the implementation driver.
 YES, FAILED, NO, UNBOUND, NOT_OFFERED, STUCK = 0, 1, 3, 4, 5, 6
@@ -29,31 +29,6 @@ def after(m, trace):
     for b in trace:
         ss = tau_closure(m, {s2 for s in ss for _, b2, s2 in step(m, s) if b2 == b})
     return ss
-
-
-# アニメーションドライバー
-
-def animation(t, defs, session):
-    """Answers each request: ("INIT",) the initial states, ("MOVES",) the transitions from the current state,
-    ("FIRE", VisibleEvent) the post-states of an event given by hand, moving to the first, and ("SET", state) a
-    state given by hand."""
-    m, out, s = t.model, [], None
-    for req in session:
-        if req[0] == "INIT":
-            s = m.init()[0]
-            out.append([state_json(t, defs, q) for q in m.init()])
-        elif req[0] == "MOVES":
-            out.append([[event_json(t, defs, b), state_json(t, defs, q)] for _, b, q in step(m, s)])
-        elif req[0] == "FIRE":
-            b = event_of(t, defs, req[1])
-            posts = [q for e in out_edges(m, s) if m.is_event(e, s, b) and m.guard(e, s, b)
-                     for q in m.trans(e, s, b)]
-            s = posts[0] if posts else s
-            out.append([state_json(t, defs, q) for q in posts])
-        else:
-            s = state_of(t, defs, req[1])
-            out.append(state_json(t, defs, s))
-    return out
 
 
 # 有界モデル検査ドライバー
@@ -173,18 +148,21 @@ def guard_coverage_lines(t, defs, lines, match="all"):
 # 差分テストドライバー
 
 def difftest(t, defs, req):
-    """Answers ("INIT",), ("EVENTS", edge name, state), ("IS_EVENT", edge name, state, VisibleEvent) and ("TRANS", edge
-    name, state, VisibleEvent) in JSON."""
-    m = t.model
-    if req[0] == "INIT":
-        return [state_json(t, defs, s) for s in m.init()]
-    e, s = next(e for _, e, _ in m.edges if m.name(e) == req[1]), state_of(t, defs, req[2])
-    if req[0] == "EVENTS":
-        return [event_json(t, defs, b) for b in m.events(e, s)]
-    b = event_of(t, defs, req[3])
-    if req[0] == "IS_EVENT":
-        return m.is_event(e, s, b)
-    return [state_json(t, defs, q) for q in m.trans(e, s, b)]
+    """The reply to the request req of the finite mode (DIFFTEST_JSON_ja.md), but to the request of the model."""
+    m, op = t.model, req["op"]
+    if op == "init":
+        return {"version": 1, "states": [state_json(t, defs, s) for s in m.init()]}
+    if op == "edges":
+        return {"version": 1, "edges": [{"src": src, "edge": m.name(e), "dst": dst} for src, e, dst in m.edges]}
+    e, s = next(e for _, e, _ in m.edges if m.name(e) == req["edge"]), state_of(t, defs, req["state"])
+    if op == "events":
+        return {"version": 1, "events": [any_event_json(t, defs, b) for b in m.events(e, s)]}
+    b = any_event_of(t, defs, req["event"])
+    if op in ("is_event", "guard"):
+        return {"version": 1, "holds": getattr(m, op)(e, s, b)}
+    if op == "leaves":
+        return {"version": 1, "leaves": m.leaves(e, s, b)}
+    return {"version": 1, "states": [state_json(t, defs, q) for q in m.trans(e, s, b)]}
 
 
 # トレースバリデーションドライバー

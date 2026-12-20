@@ -1,14 +1,14 @@
-"""The default socket and the rules of a command that listens (COMMAND_LINE_ja.md), on real Unix domain sockets.
+"""The default sockets and the rules of a command that listens (COMMAND_LINE_ja.md), on real Unix domain sockets.
 
 Counterexample: a command that replaces whatever is at the path takes the socket of a driver that is listening, whose
-client then talks to another model without a notice."""
+client then talks to another model without a notice. A default that several kinds of drivers share does the same."""
 import os
 import shutil
 import socket
 import tempfile
 import unittest
 
-from sockets import default_socket, listen
+from sockets import anim_socket, difftest_socket, listen
 
 
 class SocketsTest(unittest.TestCase):
@@ -20,9 +20,13 @@ class SocketsTest(unittest.TestCase):
         shutil.rmtree(self.dir)
 
     def test_the_default_is_under_the_runtime_directory_or_else_the_temporary_one(self):
-        self.assertEqual(default_socket({"XDG_RUNTIME_DIR": "/run/user/7", "TMPDIR": "/t"}, 7), "/run/user/7/csdf-7/anim.sock")
-        self.assertEqual(default_socket({"TMPDIR": "/t"}, 7), "/t/csdf-7/anim.sock")
-        self.assertEqual(default_socket({"XDG_RUNTIME_DIR": ""}, 7), "/tmp/csdf-7/anim.sock")
+        self.assertEqual(anim_socket({"XDG_RUNTIME_DIR": "/run/user/7", "TMPDIR": "/t"}, 7), "/run/user/7/csdf-7/anim.sock")
+        self.assertEqual(anim_socket({"TMPDIR": "/t"}, 7), "/t/csdf-7/anim.sock")
+        self.assertEqual(anim_socket({"XDG_RUNTIME_DIR": ""}, 7), "/tmp/csdf-7/anim.sock")
+
+    def test_the_drivers_of_each_kind_and_each_representation_have_their_own_default(self):
+        env = {"TMPDIR": "/t"}
+        self.assertEqual(len({anim_socket(env, 7), difftest_socket(env, 7, 0), difftest_socket(env, 7, 1)}), 3)
 
     def test_the_directory_made_is_the_owners_alone(self):
         with listen(self.path):

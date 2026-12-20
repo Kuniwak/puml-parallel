@@ -1,5 +1,5 @@
 """6. The test generation driver (DRIVER_ja.md#テスト生成ドライバー) and the objective functions CSDF gives
-(MODEL_DEFS_ja.md#目的関数), finite mode.
+(DRIVER_ja.md#目的関数), finite mode.
 
 A step is FIRE(b) for a visible event b or ✓, or OBSERVE. Replaying steps from the τ closure of the initial
 states keeps the set of states the model may be in, and records the evaluations it makes: (edge, leaves) for every
