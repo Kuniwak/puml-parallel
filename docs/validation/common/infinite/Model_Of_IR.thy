@@ -42,6 +42,8 @@ next
   thus ?case by (simp add: U)
 qed
 
+lemma map_tick: "map_event f b = event.Tick \<longleftrightarrow> b = event.Tick" by (cases b) auto
+
 context model_base_of_ir begin
 
 lemma edge_in:
@@ -63,8 +65,8 @@ lemma out: "(state_id s, e, q) \<in> set edges \<Longrightarrow> outgoing e s"
 lemma event: "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<longleftrightarrow> (\<exists>m. occurs e s b m)"
   using out is_event_ok by (simp add: pre_is_event_def post_is_event_def)
 
-lemma not_tick: "p \<noteq> event_pattern_t.Tick \<Longrightarrow> \<not> denotes p r event.Tick m"
-  by (cases "(p, r, event.Tick :: 'a event, m)" rule: denotes.cases) auto
+lemma not_tick: "p \<noteq> event_pattern_t.Tick \<Longrightarrow> (event.Tick, m) \<notin> denotes_event_pattern p r"
+  by (cases "(p, r)" rule: denotes_event_pattern.cases) auto
 
 lemma names: "distinct (map (name_text \<circ> ir_name_of) (StartE (m_start M) # map EdgeE (m_edges M) @ map EndE (m_ends M)))"
 proof -
@@ -108,7 +110,7 @@ proof unfold_locales
   qed
   finally show "distinct (name start_edge # map (\<lambda>(_, e, _). name e) edges)" by (simp add: comp_def case_prod_unfold)
   show "is_event e s b = (b = event.Tick)" if a: "(state_id s, e, None) \<in> set edges" for s e b
-    using edge_in[OF a] event[OF a] by (cases "edge_of e") (auto simp: occurs_def)
+    using edge_in[OF a] event[OF a] by (cases "edge_of e") (auto simp: occurs_def map_tick)
   show "\<not> is_event e s event.Tick" if a: "(state_id s, e, Some t) \<in> set edges" for s e t
     using edge_in[OF a] event[OF a] ir_no_tick not_tick by (cases "edge_of e") (auto simp: occurs_def Edges_def)
 qed
@@ -158,17 +160,17 @@ proof unfold_locales
   assume "is_event e s b"
   then obtain m where m: "occurs e s b m" using event[OF a] by blast
   hence pg: "pre_guard e s b" using out[OF a] by (auto simp: pre_guard_def)
-  have l: "leaves_finite e s b = map (\<lambda>l. cond l m (vars s)) (leaves_of (guard_of e))"
+  have l: "leaves_finite e s b = map (\<lambda>l. denotes_leaf l m (vars s)) (leaves_of (guard_of e))"
     using leaves_ok[OF pg] m by (simp add: post_leaves_finite_def)
   have n: "leaves_of (guard_tree e) = [0..<length (leaves_of (guard_of e))]" using numbers_ok[OF p] by (simp add: post_guard_tree_finite_def)
   show "leaves_of (guard_tree e) = [0..<length (leaves_finite e s b)]" using l n by simp
-  have "guard_finite e s b = evaluate (\<lambda>l. cond l m (vars s)) (guard_of e)" using guard_ok[OF pg] m by (simp add: post_guard_def holds_def)
+  have "guard_finite e s b = evaluate (\<lambda>l. denotes_leaf l m (vars s)) (guard_of e)" using guard_ok[OF pg] m by (simp add: post_guard_def holds_def)
   also have "\<dots> = evaluate ((!) (leaves_finite e s b)) (guard_tree e)"
   proof (rule shape_induct[symmetric])
     show "same_shape (guard_tree e) (guard_of e)" using tree_ok[OF p] unfolding post_guard_tree_def .
     have "map ((!) (leaves_finite e s b)) [0..<length (leaves_finite e s b)] = leaves_finite e s b" by (rule map_nth)
     moreover have "length (leaves_finite e s b) = length (leaves_of (guard_of e))" unfolding l by (rule length_map)
-    ultimately show "map ((!) (leaves_finite e s b)) (leaves_of (guard_tree e)) = map (\<lambda>l. cond l m (vars s)) (leaves_of (guard_of e))"
+    ultimately show "map ((!) (leaves_finite e s b)) (leaves_of (guard_tree e)) = map (\<lambda>l. denotes_leaf l m (vars s)) (leaves_of (guard_of e))"
       unfolding n using l by simp
   qed
   finally show "guard_finite e s b = evaluate ((!) (leaves_finite e s b)) (guard_tree e)" .
@@ -180,10 +182,10 @@ next
   hence "pre_trans e s b" using m out[OF a] edge_in(3)[OF a] by (auto simp: pre_trans_def)
   hence p: "post_trans_finite e s b (trans_finite e s b)" by (rule trans_ok)
   obtain i where i: "edge_of e = EdgeE i" "e_dst i = t" by (rule edge_lands[OF a])
-  have q: "map state_view (trans_finite e s b) = map (Pair t) (posts (e_post i) m (vars s))"
+  have q: "map state_view (trans_finite e s b) = map (Pair t) (denotes_post_finite (e_post i) m (vars s))"
     using p i m unfolding post_trans_finite_def by blast
   have "state_view s' \<in> set (map state_view (trans_finite e s b))" using t by simp
-  hence "state_view s' \<in> set (map (Pair t) (posts (e_post i) m (vars s)))" unfolding q .
+  hence "state_view s' \<in> set (map (Pair t) (denotes_post_finite (e_post i) m (vars s)))" unfolding q .
   thus "state_id s' = t" by (auto simp: state_id_view)
 qed
 end
