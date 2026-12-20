@@ -1,0 +1,328 @@
+(* The coin box of Examples_Spec, a diagram with an end edge, and its panel, a diagram whose state variables and fields
+   have two types, given as internal representations and proved to be generated from them, and counterexamples. *)
+theory Model_Of_IR_Examples imports Model_Of_IR Examples_Spec begin
+
+(* The values of the types of the two diagrams, and the texts of the language they are written in: a text is the function
+   of the values of the receive variable and of the pre-state that it denotes. *)
+datatype val = N nat | B bool
+datatype code = Guard "(val env \<Rightarrow> val env \<Rightarrow> bool) list" | Posts "val env \<Rightarrow> val env \<Rightarrow> val env list"
+
+fun vals :: "ty \<Rightarrow> val set" where
+  "vals (TyName n) = (if n = ''nat'' then range N else if n = ''bool'' then range B else {})"
+| "vals _ = {}"
+definition no_expr :: "code \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> val" where "no_expr c m r = N 0"
+fun cond :: "code \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> bool" where "cond (Guard [f]) m r = f m r" | "cond _ m r = False"
+fun parts :: "code \<Rightarrow> code tree" where
+  "parts (Guard [f]) = Leaf (Guard [f])" | "parts (Guard fs) = Op (list_all id) (map (\<lambda>f. Leaf (Guard [f])) fs)" | "parts c = Leaf c"
+fun posts :: "code \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> val env list" where "posts (Posts f) m r = f m r" | "posts _ m r = []"
+definition post :: "code \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> bool" where "post c m r r' \<longleftrightarrow> r' \<in> set (posts c m r)"
+fun label_text :: "IR_Spec.edge_name \<Rightarrow> string" where "label_text (Written _ _ ls _) = concat ls" | "label_text _ = []"
+
+primrec num :: "val \<Rightarrow> nat" where "num (N n) = n" | "num (B b) = 0"
+primrec truth :: "val \<Rightarrow> bool" where "truth (N n) = False" | "truth (B b) = b"
+abbreviation n_of where "n_of r x \<equiv> num (the (r x))"
+abbreviation b_of where "b_of r x \<equiv> truth (the (r x))"
+
+primrec EventView :: "ev \<Rightarrow> chan_name \<times> val option" where
+  "EventView (coin x) = (''coin'', Some (N x))" | "EventView vend = (''vend'', None)" | "EventView (lamp b) = (''lamp'', Some (B b))"
+
+lemma event_view: "inj EventView"
+proof (rule injI)
+  fix a b assume "EventView a = EventView b" thus "a = b" by (cases a; cases b) simp_all
+qed
+lemma coin_event: "EventView a = (''coin'', Some v) \<longleftrightarrow> (\<exists>x. a = coin x \<and> v = N x)" by (cases a) auto
+lemma lamp_event: "EventView a = (''lamp'', Some v) \<longleftrightarrow> (\<exists>b. a = lamp b \<and> v = B b)" by (cases a) auto
+lemma vend_event: "EventView a = (''vend'', None) \<longleftrightarrow> a = vend" by (cases a) auto
+lemmas view = coin_event lamp_event vend_event
+
+lemma single: assumes "dom r = {x}" "r x = Some w" shows "r = [x \<mapsto> w]"
+proof (rule ext)
+  fix y show "r y = [x \<mapsto> w] y"
+  proof (cases "y = x")
+    case False hence "y \<notin> dom r" using assms(1) by simp
+    thus ?thesis using False by (simp add: domIff)
+  qed (simp add: assms(2))
+qed
+
+lemma one [simp]: "[x \<mapsto> v] = [x \<mapsto> w] \<longleftrightarrow> v = w"
+proof
+  assume "[x \<mapsto> v] = [x \<mapsto> w]"
+  hence "[x \<mapsto> v] x = [x \<mapsto> w] x" by (rule fun_cong)
+  thus "v = w" by simp
+qed simp
+
+(* The coin box. *)
+abbreviation nat_state where "nat_state n \<equiv> \<lparr>st_name = n, st_parent = None, st_vars = [(''n'', TyName ''nat'')]\<rparr>"
+definition cb_start where "cb_start = \<lparr>s_name = Written [] ''[*]'' [cb_name EStart] ''idle'', s_dst = ''idle'', s_post = Posts (\<lambda>m r. [[''n'' \<mapsto> N 0]])\<rparr>"
+definition cb_coin where "cb_coin = \<lparr>e_name = Written [] ''idle'' [cb_name ECoin] ''idle'', e_src = ''idle'', e_dst = ''idle'', e_pattern = Recv ''coin'' ''x'',
+  e_guard = Guard [\<lambda>m r. 0 < n_of m ''x'', \<lambda>m r. n_of r ''n'' + n_of m ''x'' \<le> 3],
+  e_post = Posts (\<lambda>m r. [[''n'' \<mapsto> N (n_of r ''n'' + n_of m ''x'')]]), e_reads = Some [''n''], e_writes = Some [''n'']\<rparr>"
+definition cb_vend where "cb_vend = \<lparr>e_name = Written [] ''idle'' [cb_name EVend] ''done'', e_src = ''idle'', e_dst = ''done'', e_pattern = EvName ''vend'',
+  e_guard = Guard [\<lambda>m r. 2 \<le> n_of r ''n''],
+  e_post = Posts (\<lambda>m r. [[''n'' \<mapsto> N (n_of r ''n'' - 2)]]), e_reads = Some [''n''], e_writes = Some [''n'']\<rparr>"
+definition cb_refund where "cb_refund = \<lparr>e_name = Written [] ''idle'' [cb_name ERefund] ''idle'', e_src = ''idle'', e_dst = ''idle'', e_pattern = event_pattern_t.Tau None,
+  e_guard = Guard [\<lambda>m r. n_of r ''n'' = 3],
+  e_post = Posts (\<lambda>m r. [[''n'' \<mapsto> N 0]]), e_reads = Some [''n''], e_writes = Some [''n'']\<rparr>"
+definition cb_end where "cb_end = \<lparr>t_name = Written [] ''done'' [cb_name EEnd] ''[*]'', t_src = ''done''\<rparr>"
+definition CB :: "code model_t" where
+  "CB = \<lparr>m_states = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')], m_channels = [(''coin'', TyName ''nat'')],
+         m_start = cb_start, m_edges = [cb_coin, cb_vend, cb_refund], m_ends = [cb_end], m_promotes = [], m_syncs = []\<rparr>"
+lemma CB: "m_states CB = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')]" "m_channels CB = [(''coin'', TyName ''nat'')]"
+  "m_start CB = cb_start" "m_edges CB = [cb_coin, cb_vend, cb_refund]" "m_ends CB = [cb_end]" by (simp_all add: CB_def)
+lemmas cb_edge = cb_start_def cb_coin_def cb_vend_def cb_refund_def cb_end_def
+
+definition CState :: "state \<Rightarrow> state_id \<times> val env" where "CState s = (cb_state_id s, [''n'' \<mapsto> N (snd s)])"
+primrec CEdge :: "edge \<Rightarrow> code ir_edge" where
+  "CEdge EStart = StartE cb_start" | "CEdge ECoin = EdgeE cb_coin" | "CEdge EVend = EdgeE cb_vend" | "CEdge ERefund = EdgeE cb_refund" | "CEdge EEnd = EndE cb_end"
+definition cb_ir_reads where "cb_ir_reads e = (if e = EEnd then None else Some [''n''])"
+
+interpretation cb: ir_model_finite CB vals no_expr cond parts label_text CState EventView CEdge posts "\<lambda>c. [N 1, N 2]" .
+
+lemma cb_views: "cb.StateViews = range CState"
+proof (intro set_eqI iffI)
+  fix p assume h: "p \<in> cb.StateViews"
+  obtain q r where p: "p = (q, r)" by (cases p)
+  from h have q: "q = ''idle'' \<or> q = ''done''" and r: "dom r = {''n''}" "\<exists>k. r ''n'' = Some (N k)" unfolding p cb.StateViews_def CB by auto
+  then obtain k where k: "r ''n'' = Some (N k)" by blast
+  from q show "p \<in> range CState"
+  proof
+    assume "q = ''idle''" thus ?thesis unfolding p single[OF r(1) k] by (intro range_eqI[of _ _ "(Idle, k)"]) (simp add: CState_def cb_state_id_def)
+  next
+    assume "q = ''done''" thus ?thesis unfolding p single[OF r(1) k] by (intro range_eqI[of _ _ "(Done, k)"]) (simp add: CState_def cb_state_id_def)
+  qed
+next
+  fix p assume "p \<in> range CState"
+  then obtain s where p: "p = CState s" by (rule rangeE)
+  show "p \<in> cb.StateViews" unfolding p CState_def cb_state_id_def cb.StateViews_def CB by (cases "fst s") simp_all
+qed
+
+lemma cb_inj: "inj CState"
+proof (rule injI)
+  fix a b assume h: "CState a = CState b"
+  have "snd (CState a) ''n'' = snd (CState b) ''n''" "fst (CState a) = fst (CState b)" using h by simp_all
+  thus "a = b" by (cases a; cases b) (simp add: CState_def cb_state_id_def split: loc.splits)
+qed
+
+lemma cb_Edges: "cb.Edges = {EdgeE cb_coin, EdgeE cb_vend, EdgeE cb_refund, EndE cb_end}" unfolding cb.Edges_def CB by auto
+lemma cb_neq: "cb_coin \<noteq> cb_vend" "cb_coin \<noteq> cb_refund" "cb_vend \<noteq> cb_refund" by (simp_all add: cb_edge)
+lemma cb_events_view: "cb.EventViews \<subseteq> range EventView"
+proof
+  fix p assume "p \<in> cb.EventViews"
+  hence "p = (''vend'', None) \<or> (\<exists>x. p = (''coin'', Some (N x)))" unfolding cb.EventViews_def CB by (auto simp: cb_edge)
+  thus "p \<in> range EventView" by (metis EventView.simps(1,2) rangeI)
+qed
+
+lemma cb_occurs: "cb.occurs ECoin s b m \<longleftrightarrow> (\<exists>x. b = Visible (coin x) \<and> m = [''x'' \<mapsto> N x])" "cb.occurs EVend s b m \<longleftrightarrow> b = Visible vend \<and> m = Map.empty"
+  "cb.occurs ERefund s b m \<longleftrightarrow> b = event.Tau None \<and> m = Map.empty" "cb.occurs EEnd s b m \<longleftrightarrow> b = event.Tick \<and> m = Map.empty"
+  unfolding cb.occurs_def by (auto simp: CB cb_edge view)
+lemma cb_happens: "(\<exists>m. cb.occurs ECoin s b m) \<longleftrightarrow> (\<exists>x. b = Visible (coin x))" "(\<exists>m. cb.occurs EVend s b m) \<longleftrightarrow> b = Visible vend"
+  "(\<exists>m. cb.occurs ERefund s b m) \<longleftrightarrow> b = event.Tau None" "(\<exists>m. cb.occurs EEnd s b m) \<longleftrightarrow> b = event.Tick"
+  unfolding cb_occurs by blast+
+lemma cb_outgoing: "cb.outgoing e s \<longleftrightarrow> e \<noteq> EStart \<and> (if e = EEnd then fst s = Done else fst s = Idle)"
+  unfolding cb.outgoing_def cb_Edges by (cases e; cases "fst s") (simp_all add: cb_edge CState_def cb_state_id_def)
+lemma cb_guard_of: "cb.guard_of ECoin = parts (e_guard cb_coin)" "cb.guard_of EVend = parts (e_guard cb_vend)" "cb.guard_of ERefund = parts (e_guard cb_refund)"
+  "cb.guard_of EEnd = Op (list_all id) []" unfolding cb.guard_of_def by simp_all
+lemma cb_holds: "cb.holds ECoin s [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> snd s + x \<le> 3" "cb.holds EVend s m \<longleftrightarrow> 2 \<le> snd s" "cb.holds ERefund s m \<longleftrightarrow> snd s = 3" "cb.holds EEnd s m"
+  unfolding cb.holds_def cb_guard_of by (simp_all add: cb_edge CState_def)
+
+interpretation cb_struct: model_struct_of_ir CB vals no_expr cond parts label_text CState EventView CEdge
+  cb_state_id cb_edges EStart cb_name cb_is_event cb_tree cb_ir_reads cb_ir_reads
+proof unfold_locales
+  show "distinct (map label_text (s_name (m_start CB) # map e_name (m_edges CB) @ map t_name (m_ends CB)))" unfolding CB by (simp add: cb_edge)
+  show "e_pattern i \<noteq> event_pattern_t.Tick" if "i \<in> set (m_edges CB)" for i using that unfolding CB by (auto simp: cb_edge)
+  show "inj CState" by (rule cb_inj)
+  show "cb.StateViews \<subseteq> range CState" unfolding cb_views ..
+  show "inj EventView" by (rule event_view)
+  show "cb.EventViews \<subseteq> range EventView" by (rule cb_events_view)
+  show "cb.post_state_id s (cb_state_id s)" for s unfolding cb.post_state_id_def CState_def by simp
+  show "cb.post_edges cb_edges" unfolding cb.post_edges_def cb_Edges cb_edges_def using cb_neq by (simp add: cb_edge)
+  show "cb.post_start_edge EStart" unfolding cb.post_start_edge_def CB by simp
+  show "cb.post_name e (cb_name e)" for e unfolding cb.post_name_def by (cases e) (simp_all add: cb_edge)
+  show "cb.post_is_event e s b (cb_is_event e s b)" if "cb.pre_is_event e s b" for e s b
+    using that unfolding cb.post_is_event_def cb.pre_is_event_def cb_outgoing by (cases e) (simp_all add: cb_happens)
+  show "cb.post_guard_tree e (cb_tree e)" if "cb.pre_guard_tree e" for e
+    using that unfolding cb.post_guard_tree_def cb.pre_guard_tree_def cb_Edges by (cases e) (simp_all add: cb_guard_of same_shape_def cb_edge)
+  show "cb.post_reads e (cb_ir_reads e)" "cb.post_writes e (cb_ir_reads e)" if "cb.pre_hints e" for e
+    using that unfolding cb.post_reads_def cb.post_writes_def cb.pre_hints_def cb_Edges by (cases e; simp add: cb_ir_reads_def cb_edge)+
+qed
+
+interpretation cb_finite: model_finite_of_ir CB vals no_expr cond parts label_text CState EventView CEdge
+  cb_state_id cb_edges EStart cb_name cb_is_event cb_tree cb_ir_reads cb_ir_reads posts "\<lambda>c. [N 1, N 2]"
+  cb_init_finite cb_events cb_guard cb_leaves cb_trans_finite
+proof unfold_locales
+  show "cb.post_guard_tree_finite e (cb_tree e)" if "cb.pre_guard_tree e" for e
+    using that unfolding cb.post_guard_tree_finite_def cb.pre_guard_tree_def cb_Edges by (cases e) (simp_all add: cb_guard_of cb_edge upt_rec)
+  show "cb.post_init_finite cb_init_finite" unfolding cb.post_init_finite_def CB by (simp add: cb_init_finite_def CState_def cb_state_id_def cb_edge)
+  show "cb.post_events_finite e s (cb_events e s)" if "cb.pre_events_finite e s" for e s
+    using that unfolding cb.post_events_finite_def cb.pre_events_finite_def cb_outgoing
+    by (cases e) (simp_all add: cb_edge cb_occurs)
+  show "cb.post_guard e s b (cb_guard e s b)" if "cb.pre_guard e s b" for e s b
+    using that unfolding cb.post_guard_def cb.pre_guard_def cb_outgoing by (cases e) (auto simp: cb_occurs cb_holds)
+  show "cb.post_leaves_finite e s b (cb_leaves e s b)" if "cb.pre_guard e s b" for e s b
+    using that unfolding cb.post_leaves_finite_def cb.pre_guard_def cb_outgoing by (cases e) (auto simp: cb_occurs cb_guard_of cb_edge CState_def)
+  show "cb.post_trans_finite e s b (cb_trans_finite e s b)" if "cb.pre_trans e s b" for e s b
+    using that unfolding cb.post_trans_finite_def cb.pre_trans_def cb_outgoing
+    by (cases e) (auto simp: cb_occurs cb_edge CState_def cb_state_id_def)
+qed
+
+(* Counterexamples: event predicates that the soundness conditions of the drivers admit and the diagram does not.
+   receives_nothing holds of no event of the coin edge, and receives_inputs of the values of the input function alone. *)
+definition receives_nothing where "receives_nothing e s b \<longleftrightarrow> e = EEnd \<and> b = event.Tick"
+definition receives_inputs where "receives_inputs e s b \<longleftrightarrow> b \<in> set (cb_events e s)"
+
+lemma "model cb_state_id cb_edges EStart cb_name receives_nothing cb_tree
+  cb_init_finite (\<lambda>e s. if e = EEnd then [event.Tick] else []) cb_guard cb_leaves cb_trans_finite cb_init_infinite cb_guard cb_trans_infinite"
+  by unfold_locales
+     (unfold cb_out receives_nothing_def, auto simp: cb_edges_def cb_state_id_def cb_init_finite_def cb_init_infinite_def split: if_splits)
+lemma "model cb_state_id cb_edges EStart cb_name receives_inputs cb_tree
+  cb_init_finite cb_events cb_guard cb_leaves cb_trans_finite cb_init_infinite cb_guard cb_trans_infinite"
+  by unfold_locales
+     (unfold cb_out receives_inputs_def, auto simp: cb_edges_def cb_state_id_def cb_init_finite_def cb_init_infinite_def)
+
+lemma "cb.pre_is_event ECoin (Idle, 0) (Visible (coin 3))"
+  "\<not> cb.post_is_event ECoin (Idle, 0) (Visible (coin 3)) (receives_nothing ECoin (Idle, 0) (Visible (coin 3)))"
+  "\<not> cb.post_is_event ECoin (Idle, 0) (Visible (coin 3)) (receives_inputs ECoin (Idle, 0) (Visible (coin 3)))"
+  unfolding cb.pre_is_event_def cb_outgoing cb.post_is_event_def cb_happens by (simp_all add: receives_nothing_def receives_inputs_def)
+(* An event enumerator that leaves out a value of the input function. *)
+lemma "\<not> cb.post_events_finite ECoin (Idle, 0) [Visible (coin 1)]" unfolding cb.post_events_finite_def by (simp add: cb_edge)
+(* A guard evaluator, a guard analyser and a transition function of another guard and another post. *)
+lemma "cb.pre_guard ECoin (Idle, 0) (Visible (coin 3))" "\<not> cb.post_guard ECoin (Idle, 0) (Visible (coin 3)) False"
+  "\<not> cb.post_leaves_finite ECoin (Idle, 0) (Visible (coin 3)) [True]"
+  "cb.pre_trans ECoin (Idle, 0) (Visible (coin 3))" "\<not> cb.post_trans_finite ECoin (Idle, 0) (Visible (coin 3)) [(Idle, 2)]"
+  "\<not> cb.post_trans_finite ECoin (Idle, 0) (Visible (coin 3)) []"
+  unfolding cb.pre_guard_def cb.post_guard_def cb.post_leaves_finite_def cb.pre_trans_def cb.post_trans_finite_def cb_outgoing
+  by (auto simp: cb_occurs cb_holds cb_guard_of cb_edge CState_def cb_state_id_def)
+(* The precondition leaves the value of an edge that does not leave the state free. *)
+lemma "\<not> cb.pre_is_event ECoin (Done, 0) b" "\<not> cb.pre_trans EEnd (Done, 0) b"
+  unfolding cb.pre_is_event_def cb.pre_trans_def cb_outgoing by simp_all
+
+
+(* The panel. *)
+definition pn_start where "pn_start = \<lparr>s_name = Written [] ''[*]'' [pn_name PStart] ''off'', s_dst = ''off'', s_post = Posts (\<lambda>m r. [[''k'' \<mapsto> N 1]])\<rparr>"
+definition pn_lamp where "pn_lamp = \<lparr>e_name = Written [] ''off'' [pn_name PLamp] ''on'', e_src = ''off'', e_dst = ''on'', e_pattern = Recv ''lamp'' ''b'',
+  e_guard = Guard [\<lambda>m r. b_of m ''b'', \<lambda>m r. 0 < n_of r ''k''], e_post = Posts (\<lambda>m r. [[''d'' \<mapsto> B (b_of m ''b'')]]), e_reads = None, e_writes = None\<rparr>"
+definition pn_coin where "pn_coin = \<lparr>e_name = Written [] ''on'' [pn_name PCoin] ''off'', e_src = ''on'', e_dst = ''off'', e_pattern = event_pattern_t.Tau (Some (Recv ''coin'' ''x'')),
+  e_guard = Guard [\<lambda>m r. 0 < n_of m ''x'', \<lambda>m r. b_of r ''d''], e_post = Posts (\<lambda>m r. [[''k'' \<mapsto> N (n_of m ''x'')]]), e_reads = None, e_writes = None\<rparr>"
+definition PN :: "code model_t" where
+  "PN = \<lparr>m_states = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
+                      (''on'', \<lparr>st_name = ''On'', st_parent = None, st_vars = [(''d'', TyName ''bool'')]\<rparr>)],
+         m_channels = [(''coin'', TyName ''nat''), (''lamp'', TyName ''bool'')],
+         m_start = pn_start, m_edges = [pn_lamp, pn_coin], m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
+lemma PN: "m_states PN = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
+                      (''on'', \<lparr>st_name = ''On'', st_parent = None, st_vars = [(''d'', TyName ''bool'')]\<rparr>)]"
+  "m_channels PN = [(''coin'', TyName ''nat''), (''lamp'', TyName ''bool'')]"
+  "m_start PN = pn_start" "m_edges PN = [pn_lamp, pn_coin]" "m_ends PN = []" by (simp_all add: PN_def)
+lemmas pn_edge = pn_start_def pn_lamp_def pn_coin_def
+
+primrec PState :: "pstate \<Rightarrow> state_id \<times> val env" where "PState (Off k) = (''off'', [''k'' \<mapsto> N k])" | "PState (On d) = (''on'', [''d'' \<mapsto> B d])"
+primrec PEdge :: "pedge \<Rightarrow> code ir_edge" where "PEdge PStart = StartE pn_start" | "PEdge PLamp = EdgeE pn_lamp" | "PEdge PCoin = EdgeE pn_coin"
+abbreviation pn_input where "pn_input c \<equiv> if c = ''lamp'' then [B True, B False] else [N 1]"
+
+interpretation pn: ir_model_finite PN vals no_expr cond parts label_text PState EventView PEdge posts pn_input .
+interpretation pni: ir_model_infinite PN vals no_expr cond parts label_text PState EventView PEdge post .
+
+lemma pn_views: "pn.StateViews = range PState"
+proof (intro set_eqI iffI)
+  fix p assume h: "p \<in> pn.StateViews"
+  obtain q r where p: "p = (q, r)" by (cases p)
+  from h have "(q = ''off'' \<and> dom r = {''k''} \<and> (\<exists>k. r ''k'' = Some (N k))) \<or> (q = ''on'' \<and> dom r = {''d''} \<and> (\<exists>d. r ''d'' = Some (B d)))"
+    unfolding p pn.StateViews_def PN by (simp add: conj_disj_distribR ex_disj_distrib image_iff Bex_def) metis
+  thus "p \<in> range PState"
+  proof (elim disjE conjE exE)
+    fix k assume a: "q = ''off''" "dom r = {''k''}" "r ''k'' = Some (N k)"
+    show ?thesis unfolding p a(1) single[OF a(2,3)] by (rule range_eqI[of _ _ "Off k"]) simp
+  next
+    fix d assume a: "q = ''on''" "dom r = {''d''}" "r ''d'' = Some (B d)"
+    show ?thesis unfolding p a(1) single[OF a(2,3)] by (rule range_eqI[of _ _ "On d"]) simp
+  qed
+next
+  fix p assume "p \<in> range PState"
+  then obtain s where p: "p = PState s" by (rule rangeE)
+  show "p \<in> pn.StateViews" unfolding p pn.StateViews_def PN by (cases s) simp_all
+qed
+
+lemma pn_inj: "inj PState"
+proof (rule injI)
+  fix a b assume h: "PState a = PState b"
+  have "snd (PState a) ''k'' = snd (PState b) ''k''" "snd (PState a) ''d'' = snd (PState b) ''d''" "fst (PState a) = fst (PState b)" using h by simp_all
+  thus "a = b" by (cases a; cases b) simp_all
+qed
+
+lemma pn_Edges: "pn.Edges = {EdgeE pn_lamp, EdgeE pn_coin}" unfolding pn.Edges_def PN by auto
+lemma pn_events_view: "pn.EventViews \<subseteq> range EventView"
+proof
+  fix p assume "p \<in> pn.EventViews"
+  hence "(\<exists>x. p = (''coin'', Some (N x))) \<or> (\<exists>b. p = (''lamp'', Some (B b)))" unfolding pn.EventViews_def PN by (auto simp: pn_edge)
+  thus "p \<in> range EventView" by (metis EventView.simps(1,3) rangeI)
+qed
+
+lemma pn_occurs: "pn.occurs PLamp s b m \<longleftrightarrow> (\<exists>v. b = Visible (lamp v) \<and> m = [''b'' \<mapsto> B v])"
+  "pn.occurs PCoin s b m \<longleftrightarrow> (\<exists>x. b = event.Tau (Some (coin x)) \<and> m = [''x'' \<mapsto> N x])"
+  unfolding pn.occurs_def by (auto simp: PN pn_edge view)
+lemma pn_happens: "(\<exists>m. pn.occurs PLamp s b m) \<longleftrightarrow> (\<exists>v. b = Visible (lamp v))" "(\<exists>m. pn.occurs PCoin s b m) \<longleftrightarrow> (\<exists>x. b = event.Tau (Some (coin x)))"
+  unfolding pn_occurs by blast+
+lemma pn_outgoing: "pn.outgoing e s \<longleftrightarrow> (e = PLamp \<and> (\<exists>k. s = Off k)) \<or> (e = PCoin \<and> (\<exists>d. s = On d))"
+  unfolding pn.outgoing_def pn_Edges by (cases e; cases s) (simp_all add: pn_edge)
+lemma pn_guard_of: "pn.guard_of PLamp = parts (e_guard pn_lamp)" "pn.guard_of PCoin = parts (e_guard pn_coin)" unfolding pn.guard_of_def by simp_all
+lemma pn_holds: "pn.holds PLamp (Off k) [''b'' \<mapsto> B v] \<longleftrightarrow> v \<and> 0 < k" "pn.holds PCoin (On d) [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> d"
+  unfolding pn.holds_def pn_guard_of by (simp_all add: pn_edge)
+
+interpretation pn_struct: model_struct_of_ir PN vals no_expr cond parts label_text PState EventView PEdge
+  pn_state_id pn_edges PStart pn_name pn_is_event pn_tree "\<lambda>_. None" "\<lambda>_. None"
+proof unfold_locales
+  show "distinct (map label_text (s_name (m_start PN) # map e_name (m_edges PN) @ map t_name (m_ends PN)))" unfolding PN by (simp add: pn_edge)
+  show "e_pattern i \<noteq> event_pattern_t.Tick" if "i \<in> set (m_edges PN)" for i using that unfolding PN by (auto simp: pn_edge)
+  show "inj PState" by (rule pn_inj)
+  show "pn.StateViews \<subseteq> range PState" unfolding pn_views ..
+  show "inj EventView" by (rule event_view)
+  show "pn.EventViews \<subseteq> range EventView" by (rule pn_events_view)
+  show "pn.post_state_id s (pn_state_id s)" for s unfolding pn.post_state_id_def by (cases s) simp_all
+  show "pn.post_edges pn_edges" unfolding pn.post_edges_def pn_Edges pn_edges_def by (simp add: pn_edge)
+  show "pn.post_start_edge PStart" unfolding pn.post_start_edge_def PN by simp
+  show "pn.post_name e (pn_name e)" for e unfolding pn.post_name_def by (cases e) (simp_all add: pn_edge)
+  show "pn.post_is_event e s b (pn_is_event e s b)" if "pn.pre_is_event e s b" for e s b
+    using that unfolding pn.post_is_event_def pn.pre_is_event_def pn_outgoing by (elim disjE conjE exE) (simp_all add: pn_happens pn_is_event_def)
+  show "pn.post_guard_tree e (pn_tree e)" if "pn.pre_guard_tree e" for e
+    using that unfolding pn.post_guard_tree_def pn.pre_guard_tree_def pn_Edges by (cases e) (simp_all add: pn_guard_of same_shape_def pn_edge pn_tree_def)
+  show "pn.post_reads e None" "pn.post_writes e None" if "pn.pre_hints e" for e
+    using that unfolding pn.post_reads_def pn.post_writes_def pn.pre_hints_def pn_Edges by (cases e; simp add: pn_edge)+
+qed
+
+interpretation pn_finite: model_finite_of_ir PN vals no_expr cond parts label_text PState EventView PEdge
+  pn_state_id pn_edges PStart pn_name pn_is_event pn_tree "\<lambda>_. None" "\<lambda>_. None" posts pn_input
+  "[Off 1]" pn_events pn_guard pn_leaves pn_trans
+proof unfold_locales
+  show "pn.post_guard_tree_finite e (pn_tree e)" if "pn.pre_guard_tree e" for e
+    using that unfolding pn.post_guard_tree_finite_def pn.pre_guard_tree_def pn_Edges by (cases e) (simp_all add: pn_guard_of pn_edge pn_tree_def upt_rec)
+  show "pn.post_init_finite [Off 1]" unfolding pn.post_init_finite_def PN by (simp add: pn_edge)
+  show "pn.post_events_finite e s (pn_events e s)" if "pn.pre_events_finite e s" for e s
+    using that unfolding pn.post_events_finite_def pn.pre_events_finite_def pn_outgoing by (elim disjE conjE exE) (auto simp: pn_edge pn_occurs pn_events_def)
+  show "pn.post_guard e s b (pn_guard e s b)" if "pn.pre_guard e s b" for e s b
+    using that unfolding pn.post_guard_def pn.pre_guard_def pn_outgoing by (auto simp: pn_occurs pn_holds pn_guard_def)
+  show "pn.post_leaves_finite e s b (pn_leaves e s b)" if "pn.pre_guard e s b" for e s b
+    using that unfolding pn.post_leaves_finite_def pn.pre_guard_def pn_outgoing by (auto simp: pn_occurs pn_guard_of pn_edge pn_leaves_def)
+  show "pn.post_trans_finite e s b (pn_trans e s b)" if "pn.pre_trans e s b" for e s b
+    using that unfolding pn.post_trans_finite_def pn.pre_trans_def pn_outgoing by (auto simp: pn_occurs pn_edge pn_trans_def)
+qed
+
+interpretation pn_infinite: model_infinite_of_ir PN vals no_expr cond parts label_text PState EventView PEdge
+  pn_state_id pn_edges PStart pn_name pn_is_event pn_tree "\<lambda>_. None" "\<lambda>_. None" post
+  "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"
+proof unfold_locales
+  show "range PState = pn.StateViews" by (rule pn_views[symmetric])
+  have v: "(PState s = (q, r)) \<longleftrightarrow> (fst (PState s) = q \<and> snd (PState s) = r)" for s q r by (cases "PState s") simp
+  have i: "PState s = PState t \<longleftrightarrow> s = t" for s t using pn_inj by (auto dest: injD)
+  show "pni.post_init_infinite s (s = Off 1)" for s unfolding pni.post_init_infinite_def PN
+    using i[of s "Off 1"] v[of s "''off''" "[''k'' \<mapsto> N 1]"] by (simp add: pn_edge post_def)
+  show "pn.post_guard e s b (pn_guard e s b)" if "pn.pre_guard e s b" for e s b
+    using that unfolding pn.post_guard_def pn.pre_guard_def pn_outgoing by (auto simp: pn_occurs pn_holds pn_guard_def)
+  show "pni.post_trans_infinite e s b s' (s' \<in> set (pn_trans e s b))" if "pn.pre_trans e s b" for e s b s'
+    using that unfolding pni.post_trans_infinite_def pn.pre_trans_def pn_outgoing
+    using i[of s' "On _"] i[of s' "Off _"] v[of s' "''off''"] v[of s' "''on''"] by (auto simp: pn_occurs pn_edge pn_trans_def post_def)
+qed
+
+(* A counterexample: the event of another channel, with a value of the channel's own type, is no event of the edge. *)
+lemma "\<not> pn.post_is_event PLamp (Off 1) (Visible (coin 1)) True" unfolding pn.post_is_event_def pn_happens by simp
+(* A counterexample: the hidden event is not the visible one. *)
+lemma "\<not> pn.post_is_event PCoin (On True) (Visible (coin 1)) True" unfolding pn.post_is_event_def pn_happens by simp
+end

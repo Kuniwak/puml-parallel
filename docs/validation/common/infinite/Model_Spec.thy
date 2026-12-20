@@ -14,33 +14,36 @@ datatype 'a event =
   | Tau "'a option"   (* 内部イベント：Some に元のイベント（隠す前の可視イベント）をもつ *)
   | Tick              (* ✓ *)
 
-(* ガードの構文木。節 Op f ts は、オペランドの構文木のリスト ts をもつ論理結合子の適用であり、f はオペランドの真偽値のリストから論理結合子の値を返す。
-   葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
-datatype gtree = Leaf nat | Op "bool list \<Rightarrow> bool" "gtree list"
+(* 葉の型を 'l とする構文木。節 Op f ts は、オペランドの構文木のリスト ts をもつ論理結合子の適用であり、
+   f はオペランドの真偽値のリストから論理結合子の値を返す。 *)
+datatype 'l tree = Leaf 'l | Op "bool list \<Rightarrow> bool" "'l tree list"
 
-(* 構文木の葉の番号を、左から順に並べたリスト。 *)
-fun leaf_ids :: "gtree \<Rightarrow> nat list" where
-  "leaf_ids (Leaf i) = [i]"
-| "leaf_ids (Op f ts) = concat (map leaf_ids ts)"
+(* ガードの構文木。葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
+type_synonym gtree = "nat tree"
 
-(* 葉の真偽値のリストを、構文木に従って結合した真偽値。 *)
-fun evaluate :: "gtree \<Rightarrow> bool list \<Rightarrow> bool" where
-  "evaluate (Leaf i) ls = ls ! i"
-| "evaluate (Op f ts) ls = f (map (\<lambda>t. evaluate t ls) ts)"
+(* 構文木の葉を、左から順に並べたリスト。 *)
+fun leaves_of :: "'l tree \<Rightarrow> 'l list" where
+  "leaves_of (Leaf l) = [l]"
+| "leaves_of (Op f ts) = concat (map leaves_of ts)"
+
+(* 葉 l の真偽値を v l とするときの、構文木の真偽値。 *)
+fun evaluate :: "('l \<Rightarrow> bool) \<Rightarrow> 'l tree \<Rightarrow> bool" where
+  "evaluate v (Leaf l) = v l"
+| "evaluate v (Op f ts) = f (map (evaluate v) ts)"
 
 (* モードによらない構成要素：図の構造。's は図の状態の型（glue が与える）、
-   'e は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
+   'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
    開始の辺 start_edge は辺列挙子の辺でない。この理論は、命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
    (state_id s, e, q) \<in> set edges は、e が状態 s から出る辺であることを表す。 *)
 locale model_struct =
   fixes state_id   :: "'s \<Rightarrow> state_id"                                    (* 状態 ID 子 *)
-    and edges      :: "(state_id \<times> 'e \<times> state_id option) list"           (* 辺列挙子 *)
-    and start_edge :: "'e"                                                  (* 開始の辺 *)
-    and name       :: "'e \<Rightarrow> edge_name"                                   (* 命名子 *)
-    and is_event   :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"                    (* イベント判定子 *)
-    and guard_tree :: "'e \<Rightarrow> gtree"                                       (* ガード構造子 *)
-    and reads      :: "'e \<Rightarrow> var_name list option"                        (* 辺のヒント *)
-    and writes     :: "'e \<Rightarrow> var_name list option"                        (* 辺のヒント *)
+    and edges      :: "(state_id \<times> 'edge_id \<times> state_id option) list"           (* 辺列挙子 *)
+    and start_edge :: "'edge_id"                                                  (* 開始の辺 *)
+    and name       :: "'edge_id \<Rightarrow> edge_name"                                   (* 命名子 *)
+    and is_event   :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"                    (* イベント判定子 *)
+    and guard_tree :: "'edge_id \<Rightarrow> gtree"                                       (* ガード構造子 *)
+    and reads      :: "'edge_id \<Rightarrow> var_name list option"                        (* 辺のヒント *)
+    and writes     :: "'edge_id \<Rightarrow> var_name list option"                        (* 辺のヒント *)
   assumes edges_distinct: "distinct (map (\<lambda>(_, e, _). e) edges)"
     and start_not_edge:   "(p, start_edge, q) \<notin> set edges"
     and names_distinct:   "distinct (name start_edge # map (\<lambda>(_, e, _). name e) edges)"
@@ -49,26 +52,26 @@ locale model_struct =
 
 (* 有限モードの構成要素。 *)
 locale model_finite = model_struct state_id edges start_edge name is_event guard_tree reads writes
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'e \<times> state_id option) list" and start_edge name
-    and is_event :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
   fixes init_finite       :: "'s list"                                (* 初期化子 *)
-    and events_finite     :: "'e \<Rightarrow> 's \<Rightarrow> 'a event list"             (* イベント列挙子 *)
-    and guard_finite      :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"          (* ガード評価子 *)
-    and leaves_finite     :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list"     (* ガード解析子 *)
-    and trans_finite      :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"       (* 遷移子 *)
+    and events_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"             (* イベント列挙子 *)
+    and guard_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"          (* ガード評価子 *)
+    and leaves_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list"     (* ガード解析子 *)
+    and trans_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"       (* 遷移子 *)
   assumes events_sound:   "(state_id s, e, q) \<in> set edges \<Longrightarrow> b \<in> set (events_finite e s) \<Longrightarrow> is_event e s b"
-    and leaves_numbered:  "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> leaf_ids (guard_tree e) = [0..<length (leaves_finite e s b)]"
-    and leaves_sound:     "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b = evaluate (guard_tree e) (leaves_finite e s b)"
+    and leaves_numbered:  "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> leaves_of (guard_tree e) = [0..<length (leaves_finite e s b)]"
+    and leaves_sound:     "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b = evaluate ((!) (leaves_finite e s b)) (guard_tree e)"
     and trans_finite_lands:
       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 
 (* 無限モードの構成要素。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
 locale model_infinite = model_struct state_id edges start_edge name is_event guard_tree reads writes
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'e \<times> state_id option) list" and start_edge name
-    and is_event :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes +
   fixes init_infinite       :: "'s \<Rightarrow> bool"                           (* 初期化子 *)
-    and guard_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"        (* ガード評価子 *)
-    and trans_infinite      :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
+    and guard_infinite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"        (* ガード評価子 *)
+    and trans_infinite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool"  (* 遷移子 *)
   assumes trans_infinite_lands:
       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_infinite e s b \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = t"
 
@@ -78,8 +81,8 @@ locale model =
     init_finite events_finite guard_finite leaves_finite trans_finite +
   model_infinite state_id edges start_edge name is_event guard_tree reads writes
     init_infinite guard_infinite trans_infinite
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'e \<times> state_id option) list" and start_edge name
-    and is_event :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite
     init_infinite guard_infinite trans_infinite +
   assumes init_sound:  "s \<in> set init_finite \<Longrightarrow> init_infinite s"
@@ -96,8 +99,8 @@ locale model =
    一方の事後状態ごとに、書き換える状態変数（writes の宣言がなければすべての状態変数）の値が等しい事後状態が他方にある。 *)
 locale model_hints = model_finite state_id edges start_edge name is_event guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'e \<times> state_id option) list" and start_edge name
-    and is_event :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
   fixes same :: "var_name \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> bool"
   assumes same_equiv: "equivp (same x)"
@@ -123,8 +126,8 @@ locale model_hints = model_finite state_id edges start_edge name is_event guard_
    置換子 perms_finite は、状態を移すのに使ってよい対称変換のリストを返す。 *)
 locale model_symmetry = model_finite state_id edges start_edge name is_event guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'e \<times> state_id option) list" and start_edge name
-    and is_event :: "'e \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge name
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree reads writes
     init_finite events_finite guard_finite leaves_finite trans_finite +
   fixes syms :: "(('s \<Rightarrow> 's) \<times> ('a \<Rightarrow> 'a)) set"
     and perms_finite :: "'s \<Rightarrow> (('s \<Rightarrow> 's) \<times> ('a \<Rightarrow> 'a)) list"         (* 置換子 *)

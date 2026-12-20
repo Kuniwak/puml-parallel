@@ -1,4 +1,5 @@
-"""The Isabelle theory in MODEL_ja.md is the file common/infinite/Model_Spec.thy, which the Isabelle build checks."""
+"""The Isabelle theories in MODEL_ja.md are the files common/infinite/Model_Spec.thy and Model_Of_IR_Spec.thy, which the
+Isabelle build checks, and the table of the parts names the conditions the second defines."""
 import os
 import re
 import unittest
@@ -7,11 +8,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 class TestModelSpec(unittest.TestCase):
-    def test_model_spec_block_is_the_built_theory(self):
-        doc = open(os.path.join(HERE, "..", "MODEL_ja.md"), encoding="utf-8").read()
-        blocks = re.findall(r"```isabelle\n(.*?)```", doc, re.S)
-        thy = open(os.path.join(HERE, "common", "infinite", "Model_Spec.thy"), encoding="utf-8").read()
-        self.assertIn(thy, blocks)
+    def setUp(self):
+        with open(os.path.join(HERE, "..", "MODEL_ja.md"), encoding="utf-8") as f:
+            self.doc = f.read()
+
+    def theory(self, name):
+        with open(os.path.join(HERE, "common", "infinite", name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_the_blocks_are_the_built_theories(self):
+        blocks = re.findall(r"```isabelle\n(.*?)```", self.doc, re.S)
+        self.assertEqual(blocks, [self.theory("Model_Spec.thy"), self.theory("Model_Of_IR_Spec.thy")])
+
+    def test_the_table_names_every_condition_the_theory_defines_and_no_other(self):
+        table = "\n".join(l for l in self.doc.split("\n") if l.startswith("| ") and "`p" in l and l.count("|") == 8)
+        self.assertEqual(set(re.findall(r"`((?:pre|post)_\w+)`", table)),
+                         set(re.findall(r"^definition ((?:pre|post)_\w+)", self.theory("Model_Of_IR_Spec.thy"), re.M)))
 
 
 if __name__ == "__main__":

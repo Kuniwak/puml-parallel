@@ -163,11 +163,11 @@ qed
 
 (* A counterexample: numbering both leaves of the coin edge 0 breaks leaves_numbered,
    so a model with that tree is not an interpretation. *)
-lemma "leaf_ids (Op (list_all id) [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_leaves ECoin s (Visible (coin x)))]"
+lemma "leaves_of (Op (list_all id) [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_leaves ECoin s (Visible (coin x)))]"
   by (simp add: upt_rec)
 
 (* 論理積のほかの論理結合子の節：a ≠ b の値は、葉 a と b の真偽値から節の関数で決まる。 *)
-lemma "evaluate (Op (\<lambda>bs. bs ! 0 \<noteq> bs ! 1) [Leaf 0, Op (\<lambda>bs. \<not> bs ! 0) [Leaf 1]]) [a, b] = (a \<noteq> (\<not> b))"
+lemma "evaluate ((!) [a, b]) (Op (\<lambda>bs. bs ! 0 \<noteq> bs ! 1) [Leaf 0, Op (\<lambda>bs. \<not> bs ! 0) [Leaf 1]]) = (a \<noteq> (\<not> b))"
   by simp
 
 (* A counterexample: a finite post-state the infinite predicate does not allow breaks trans_sound. *)

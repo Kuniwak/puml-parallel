@@ -42,7 +42,7 @@ emit が生成したファイルが DEFS を参照するので、DEFS もそれ�
 Promotion が生成したチャネルの入力子は、大局の値（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）を並べる。
 すなわち、局所の図のチャネルがフィールドをもつとき、入力子はキーと局所の値の組（組み込み型 `tuple`）を並べ、フィールドをもたないとき、入力子はキーを並べる。
 Promotion が局所の図の `tau` から生成した辺は辞書 `d` の名前のチャネルでキーを受信するので、入力子 `input_<d>` は辞書 `d` のキーを並べる。
-受信するチャネルの入力子が DEFS にないとき、emit した有限モードのモデルのビルドが失敗する（[`GLUE_ja.md`](GLUE_ja.md#emit) のモデルの条件8）。
+受信するチャネルの入力子が DEFS にないとき、emit した有限モードのモデルのビルドが失敗する（[`GLUE_ja.md`](GLUE_ja.md#emit) のモデルの条件2）。
 
 
 ## serialize と deserialize
