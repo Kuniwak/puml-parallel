@@ -194,7 +194,7 @@ def trace_validation(t, defs, query):
     trace = [event_of(t, defs, j) for j in query["events"]]
     ended = trace[-1:] == [TICK]
     ss = after(m, trace[:-1] if ended else trace)
-    if query["type"] == "TRACE":
+    if "refusals" not in query:
         member = bool(ss) and (not ended or any(terminates(m, s) for s in ss))
     else:
         refused = {event_of(t, defs, j) for j in query["refusals"]}
@@ -202,7 +202,7 @@ def trace_validation(t, defs, query):
     return {"version": 1, "member": member}
 
 
-QUERY_KEYS = {"TRACE": {"version", "type", "events"}, "FAILURE": {"version", "type", "events", "refusals"}}
+QUERY_KEYS = ({"version", "events"}, {"version", "events", "refusals"})  # of a Trace, of a Failure
 
 
 def trace_validation_lines(t, defs, lines):
@@ -211,7 +211,7 @@ def trace_validation_lines(t, defs, lines):
     out, status = [], YES
     for line in lines:
         q = json.loads(line)
-        if q.get("version") != 1 or set(q) != QUERY_KEYS.get(q.get("type"), set()):
+        if q.get("version") != 1 or set(q) not in QUERY_KEYS:
             out.append(json.dumps({"version": 1, "unreadable": "an unknown version or field"}))
             status = FAILED
             continue
@@ -295,8 +295,9 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
 
 def testgen_driver(t, defs, budget):
     f = defs("csdf_objective")
-    return [json.dumps({"observe": True} if st == testgen.OBSERVE else event_json(t, defs, st.event))
-            for st in testgen.generate(t.model, f, budget, key=lambda b: canonical_text(event_json(t, defs, b)))]
+    steps = testgen.generate(t.model, f, budget, key=lambda b: canonical_text(event_json(t, defs, b)))
+    return [json.dumps({"version": 1, "events": [OBSERVED if st == testgen.OBSERVE else event_json(t, defs, st.event)
+                                                 for st in steps]})]
 
 
 # テストドライバー
@@ -306,8 +307,8 @@ class Unbound(Exception):
         self.edge, self.names = edge, names
 
 
-def test_driver(t, defs, adapter, steps, alphabet, check_unbound=True):
-    """Drives the adapter by steps (the test generation driver's lines) instead of a seed. Returns (exit status,
+def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
+    """Drives the adapter by the StepSequences of the lines, each from the reset, instead of a seed. Returns (exit status,
     records): a record is ("safety", π^<e>), ("liveness", π, R) or, on an unbound post-state, the JSON line
     {"trace": π, "edges": [the edge name], "unbound": the state variables} with exit status UNBOUND."""
     m, records, pi = t.model, [], []
@@ -334,29 +335,29 @@ def test_driver(t, defs, adapter, steps, alphabet, check_unbound=True):
         return [event_json(t, defs, b) for b in evs]
 
     try:
-        adapter.reset()
-        spec = closure(m.init())
-        for line in steps:
-            answer = adapter.query()
-            refused = {event_of(t, defs, j) for j in answer["refusals"]}
-            enabled = {b for s in spec for b in initials(m, s)}
-            for b in alphabet:
-                if b not in refused and b not in enabled:
-                    records.append(("safety", trace_json(pi + [b])))
-            if answer["stable"] and not any(stable(m, s) and not refused & initials(m, s) for s in spec):
-                records.append(("liveness", trace_json(pi), sorted(answer["refusals"], key=json.dumps)))
-            step_json = json.loads(line)
-            if step_json.get("observe"):
-                continue
-            b = event_of(t, defs, step_json)
-            if b in enabled and adapter.fire(step_json):
-                if b == TICK:
-                    break
-                spec = closure(moves(spec, b))
-                pi.append(b)
+        for line in lines:
+            adapter.reset()
+            pi, spec = [], closure(m.init())
+            for step_json in json.loads(line)["events"]:
+                answer = adapter.query()
+                refused = {event_of(t, defs, j) for j in answer["refusals"]}
+                enabled = {b for s in spec for b in initials(m, s)}
+                for b in alphabet:
+                    if b not in refused and b not in enabled:
+                        records.append(("safety", trace_json(pi + [b])))
+                if answer["stable"] and not any(stable(m, s) and not refused & initials(m, s) for s in spec):
+                    records.append(("liveness", trace_json(pi), sorted(answer["refusals"], key=json.dumps)))
+                if step_json == OBSERVED:
+                    continue
+                b = event_of(t, defs, step_json)
+                if b in enabled and adapter.fire(step_json):
+                    if b == TICK:
+                        break
+                    spec = closure(moves(spec, b))
+                    pi.append(b)
     except Unbound as u:
         return UNBOUND, records + [json.dumps({"trace": trace_json(pi), "edges": [u.edge], "unbound": u.names})]
-    return YES, records
+    return NO if records else YES, records
 
 
 class ModelAdapter:

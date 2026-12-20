@@ -1,0 +1,47 @@
+"""A line one driver writes is a line another reads as it is (DRIVER_ja.md): the counterexample of bounded model
+checking, and the sequence of the test generation driver, on the coin box. The test driver drives each sequence from
+the reset implementation."""
+import json
+import unittest
+
+import load  # noqa: F401  (the import path)
+import drivers
+from test_swap_model_defs import load_defs
+from typed import Defs
+from typed_examples import ALPHABET, COIN_BOX, LAX_COIN_BOX, LINKED
+
+DEFS = Defs(LINKED)
+C2 = {"channel": "coin", "value": 2}
+
+
+def drive(impl, lines):
+    return drivers.test_driver(COIN_BOX, DEFS, drivers.ModelAdapter(impl, ALPHABET), lines, ALPHABET)
+
+
+class PipeTest(unittest.TestCase):
+    def test_the_counterexample_of_bounded_model_checking_goes_to_every_driver_that_reads_traces(self):
+        status, out = drivers.bmc(COIN_BOX, Defs(load_defs("never_vends")))
+        self.assertEqual((status, len(out)), (3, 1))
+        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, DEFS, out)[0], 0)
+        self.assertEqual(drivers.guard_coverage_lines(COIN_BOX, DEFS, out)[0], 0)
+        self.assertEqual(drive(COIN_BOX, out), (0, []))
+
+    def test_the_sequence_of_the_test_generation_driver_goes_to_the_guard_judge_and_the_test_driver(self):
+        out = drivers.testgen_driver(COIN_BOX, DEFS, 6)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(drivers.guard_coverage_lines(COIN_BOX, DEFS, out)[0], 0)
+        self.assertEqual(drive(COIN_BOX, out), (0, []))
+
+    def test_the_test_driver_that_records_a_violation_ends_with_3(self):
+        status, records = drive(LAX_COIN_BOX, drivers.testgen_driver(COIN_BOX, DEFS, 6))
+        self.assertEqual(status, 3)
+        self.assertTrue(records)
+
+    def test_each_sequence_starts_from_the_reset_implementation(self):
+        line = json.dumps({"version": 1, "events": [C2, {"observe": True}]})
+        status, once = drive(LAX_COIN_BOX, [line])
+        self.assertEqual(drive(LAX_COIN_BOX, [line, line]), (status, once * 2))
+
+
+if __name__ == "__main__":
+    unittest.main()

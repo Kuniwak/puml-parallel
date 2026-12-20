@@ -36,7 +36,7 @@ class CanonicalOrderTest(unittest.TestCase):
 
     def test_the_earliest_candidate_by_its_canonical_text_breaks_a_tie(self):
         steps = drivers.testgen_driver(COIN_BOX, Defs(FLAT), 1)
-        self.assertEqual([json.loads(x) for x in steps], [COIN2])
+        self.assertEqual(json.loads(steps[0])["events"], [COIN2])
 
     def test_counterexample_a_generator_that_orders_by_the_text_as_written_takes_coin_1(self):
         written = lambda b: utf16(json.dumps(event_json(COIN_BOX, Defs(SWAPPED), b)))

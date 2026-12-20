@@ -95,8 +95,8 @@ SCENARIOS = {
                                   [("INIT",), ("EVENTS", COIN_EDGE, IDLE0), ("IS_EVENT", COIN_EDGE, IDLE0, COIN2),
                                    ("TRANS", COIN_EDGE, IDLE0, COIN2)]],
     "トレースバリデーションドライバー": lambda defs: [drivers.trace_validation(COIN_BOX, defs, q) for q in
-                                          [{"version": 1, "type": "TRACE", "events": [COIN2]},
-                                           {"version": 1, "type": "FAILURE", "events": [COIN2],
+                                          [{"version": 1, "events": [COIN2]},
+                                           {"version": 1, "events": [COIN2],
                                             "refusals": [{"channel": "coin", "value": 2}]}]],
     "トレース標本ドライバー": lambda defs: drivers.tracesamp(COIN_BOX, defs, 2),
     "拒否集合ドライバー": lambda defs: drivers.refusals(COIN_BOX, defs, [[], [COIN2]], ALPHABET),

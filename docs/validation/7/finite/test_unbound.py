@@ -20,7 +20,7 @@ VEND = "Idle --> Done : vend ; n >= 2 ; n' = n - 2"
 REFUND = "Idle --> Idle : tau ; n == 3 ; n' = 0"
 C1 = {"channel": "coin", "value": 1}
 C2 = {"channel": "coin", "value": 2}
-STEPS = [json.dumps(C2), json.dumps({"event": "vend"})]
+STEPS = [json.dumps({"version": 1, "events": [C2, {"event": "vend"}]})]
 
 
 class UnboundTest(unittest.TestCase):
@@ -52,7 +52,7 @@ class TestDriverTest(unittest.TestCase):
         self.assertEqual(self.run_driver(), (4, [json.dumps({"trace": [C2], "edges": [VEND], "unbound": ["n"]})]))
 
     def test_pi_leaves_out_the_event_of_the_fire_step_whose_transitions_gave_the_unbound_post_state(self):
-        steps = [json.dumps(C1), json.dumps(C2)]
+        steps = [json.dumps({"version": 1, "events": [C1, C2]})]
         got = drivers.test_driver(UNBOUND_REFUND_COIN_BOX, Defs(LINKED), drivers.ModelAdapter(COIN_BOX, ALPHABET), steps,
                                   ALPHABET)
         self.assertEqual(got, (4, [json.dumps({"trace": [C1], "edges": [REFUND], "unbound": ["n"]})]))

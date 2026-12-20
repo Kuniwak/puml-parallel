@@ -84,11 +84,11 @@ class ObjectiveSwapTest(unittest.TestCase):
         return drivers.testgen_driver(COIN_BOX, Defs(defs), self.BUDGET)
 
     def value(self, defs, lines):
-        """The value of the objective of defs on the replay of the lines."""
-        steps = [testgen.OBSERVE if json.loads(x).get("observe") else
+        """The value of the objective of defs on the replay of the line."""
+        steps = [testgen.OBSERVE if x.get("observe") else
                  testgen.Fire(next(b for b in [("coin", 1), ("coin", 2), ("vend",), "tick"]
-                                   if event_json(COIN_BOX, Defs(defs), b) == json.loads(x)))
-                 for x in lines]
+                                   if event_json(COIN_BOX, Defs(defs), b) == x))
+                 for x in json.loads(lines[0])["events"]]
         return defs["csdf_objective"](COIN_BOX.model.guard_tree, testgen.replay(COIN_BOX.model, steps))
 
     def test_each_objective_leads_to_its_own_steps(self):

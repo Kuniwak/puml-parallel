@@ -111,7 +111,7 @@ class RefusalsTest(unittest.TestCase):
         diverging = replace(COIN_BOX, model=replace(
             COIN_BOX.model, guard=lambda e, s, b: True if e == "e_refund" else COIN_BOX.model.guard(e, s, b)))
         alphabet, spec = [("coin", 1)], replace(COIN_BOX, model=diverging.model)
-        query = lambda t, r: json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r})
+        query = lambda t, r: json.dumps({"version": 1, "events": t, "refusals": r})
         found = [query(t, r) for t, r in drivers.refusals(COIN_BOX, Defs(LINKED), [[]], alphabet)]
         self.assertEqual(drivers.trace_validation_lines(spec, Defs(LINKED), found)[0], 3)
         self.assertEqual(drivers.trace_validation_lines(spec, Defs(LINKED), [q for q in found if json.loads(q)["refusals"]])[0], 0)
@@ -133,21 +133,25 @@ class PipelineTest(unittest.TestCase):
     def queries(self):
         samples = drivers.tracesamp(COIN_BOX, Defs(LINKED), DEPTH)
         written = drivers.refusals(COIN_BOX, Defs(LINKED), samples, ALPHABET)
-        return ([json.dumps({"version": 1, "type": "TRACE", "events": s}) for s in samples] +
-                [json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r}) for t, r in written])
+        return ([json.dumps({"version": 1, "events": s}) for s in samples] +
+                [json.dumps({"version": 1, "events": t, "refusals": r}) for t, r in written])
 
     def test_the_samples_and_their_refusals_are_all_members(self):
         status, out = drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), self.queries())
         self.assertEqual(status, 0)
         self.assertEqual(len(out), len(self.queries()))
 
+    def test_a_misspelt_refusals_is_unreadable_not_a_trace(self):
+        bad = json.dumps({"version": 1, "events": [], "refusal": []})
+        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), [bad])[0], 1)
+
     def test_a_query_of_no_trace_ends_with_3(self):
-        bad = json.dumps({"version": 1, "type": "TRACE", "events": [{"event": "vend"}]})
+        bad = json.dumps({"version": 1, "events": [{"event": "vend"}]})
         self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), self.queries() + [bad])[0], 3)
 
     def test_an_unknown_field_ends_with_1_even_with_a_query_of_no_trace(self):
-        bad = json.dumps({"version": 1, "type": "TRACE", "events": [], "guard": True})
-        no = json.dumps({"version": 1, "type": "TRACE", "events": [{"event": "vend"}]})
+        bad = json.dumps({"version": 1, "events": [], "guard": True})
+        no = json.dumps({"version": 1, "events": [{"event": "vend"}]})
         for lines in ([bad], [bad, no], [no, bad]):
             with self.subTest(lines=lines):
                 self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), lines)[0], 1)
@@ -172,7 +176,7 @@ class SampledAlphabetTest(unittest.TestCase):
         samples = drivers.tracesamp(impl, Defs(LINKED), depth)
         written = drivers.refusals(impl, Defs(LINKED), samples, alphabet)
         return drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), [
-            json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r}) for t, r in written])[0]
+            json.dumps({"version": 1, "events": t, "refusals": r}) for t, r in written])[0]
 
     def test_the_deeper_samples_of_the_specification_find_what_every_event_finds(self):
         for name, impl, want in (("box", COIN_BOX, 0), ("stuck", self.STUCK, 3), ("lax", LAX_COIN_BOX, None)):
