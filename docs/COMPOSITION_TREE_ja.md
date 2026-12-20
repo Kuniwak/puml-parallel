@@ -39,7 +39,7 @@ type Hide = {
 
 type Rename = {
   "op": "RENAME";
-  "map": {"from": EventID | ChannelID, "to": EventID | ChannelID}[]; // 古い名前と新しい名前の組。
+  "map": {"from": EventID | ChannelID; "to": EventID | ChannelID}[]; // 古い名前と新しい名前の組。
   "proc": Proc;
 };
 

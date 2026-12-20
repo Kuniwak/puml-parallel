@@ -4,8 +4,8 @@ an edge and an event, and a post-state."""
 from model import TICK, internal, out_edges
 from typed import event_json, event_of, state_json
 
-FIELDS = {"new": set(), "list": set(), "show": {"session", "event"}, "choose": {"session", "event", "choice"},
-          "back": {"session"}, "close": {"session"}}  # of each operation, beside version and op
+FIELDS = {"NEW": set(), "LIST": set(), "SHOW": {"session", "event"}, "CHOOSE": {"session", "event", "choice"},
+          "BACK": {"session"}, "CLOSE": {"session"}}  # of each method, beside version and method
 
 
 class AnimError(Exception):
@@ -17,32 +17,32 @@ class Animation:
         self.t, self.defs, self.sessions, self.made = t, defs, {}, 0
 
     def handle(self, request):
-        op = request.get("op")
+        op = request.get("method")
         try:
-            if request.get("version") != 1 or op not in FIELDS or not set(request) - {"version", "op"} <= FIELDS[op]:
+            if request.get("version") != 1 or op not in FIELDS or not set(request) - {"version", "method"} <= FIELDS[op]:
                 raise AnimError("an unknown version, operation or field")
-            return {"version": 1, **getattr(self, op)(**{k: v for k, v in request.items() if k in FIELDS[op]})}
+            return {"version": 1, **getattr(self, op.lower())(**{k: v for k, v in request.items() if k in FIELDS[op]})}
         except AnimError as e:
             return {"version": 1, "error": str(e)}
 
     def _phase(self, path):
         if not path:
-            return "selecting_initial_state"
+            return "SELECTING_INITIAL_STATE"
         if len(path) % 2:
-            return "selecting_event"
-        return "ended" if path[-1][1] == TICK else "selecting_post_state"
+            return "SELECTING_EVENT"
+        return "ENDED" if path[-1][1] == TICK else "SELECTING_POST_STATE"
 
     def _choices(self, path, event=None):
         """What may be chosen after path: states, or pairs of an edge and an event."""
         m, phase = self.t.model, self._phase(path)
-        if event is not None and phase != "selecting_event":
+        if event is not None and phase != "SELECTING_EVENT":
             raise AnimError("an event where none is chosen")
-        if phase == "selecting_initial_state":
+        if phase == "SELECTING_INITIAL_STATE":
             return m.init()
-        if phase == "selecting_post_state":
+        if phase == "SELECTING_POST_STATE":
             e, b = path[-1]
             return m.trans(e, path[-2], b)
-        if phase == "ended":
+        if phase == "ENDED":
             return []
         s = path[-1]
         given = None if event is None else event_of(self.t, self.defs, event)
@@ -77,12 +77,12 @@ class Animation:
     def show(self, session=None, event=None):
         session, path = self._path(session)
         phase, choices = self._phase(path), self._choices(path, event)
-        pairs = path[1::2] if phase != "selecting_post_state" else path[1:-1:2]
+        pairs = path[1::2] if phase != "SELECTING_POST_STATE" else path[1:-1:2]
         return {"session": session, "phase": phase,
                 "events": [self._event(b) for _, b in pairs if not internal(b)],
                 **({"state": self._state(path[(len(path) - 1) // 2 * 2])} if path else {}),
-                **({"chosen": self._pair(path[-1])} if phase == "selecting_post_state" else {}),
-                "choices": [(self._pair if phase == "selecting_event" else self._state)(c) for c in choices]}
+                **({"chosen": self._pair(path[-1])} if phase == "SELECTING_POST_STATE" else {}),
+                "choices": [(self._pair if phase == "SELECTING_EVENT" else self._state)(c) for c in choices]}
 
     def choose(self, choice=None, session=None, event=None):
         session, path = self._path(session)

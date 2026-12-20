@@ -26,24 +26,24 @@ def replies(ls):
 class DifftestTest(unittest.TestCase):
     def test_a_reply_per_request_in_their_order(self):
         at = {"edge": COIN, "state": IDLE0}
-        self.assertEqual(replies(lines({"op": "init"}, {"op": "is_event", **at, "event": C2}, {"op": "guard", **at, "event": C2},
-                                       {"op": "trans", **at, "event": C2})),
+        self.assertEqual(replies(lines({"method": "INIT"}, {"method": "IS_EVENT", **at, "event": C2}, {"method": "GUARD", **at, "event": C2},
+                                       {"method": "TRANS", **at, "event": C2})),
                          [{"version": 1, "states": [IDLE0]}, {"version": 1, "holds": True}, {"version": 1, "holds": True},
                           {"version": 1, "states": [{"state_id": "Idle", "vars": {"n": 2}}]}])
 
     def test_an_internal_event_goes_to_the_driver_as_the_driver_wrote_it(self):
         for name in (M.name(e) for src, e, _ in M.edges if src == "Idle"):
             at = {"edge": name, "state": IDLE0}
-            [events] = replies(lines({"op": "events", **at}))
+            [events] = replies(lines({"method": "EVENTS", **at}))
             for ev in events["events"]:
-                self.assertEqual(replies(lines({"op": "is_event", **at, "event": ev})), [{"version": 1, "holds": True}])
+                self.assertEqual(replies(lines({"method": "IS_EVENT", **at, "event": ev})), [{"version": 1, "holds": True}])
 
     def test_a_request_the_driver_does_not_take_is_an_error_and_the_next_is_answered(self):
-        bad = [{"op": "fly"}, {"op": "init", "color": 1}, {"op": "init", "version": 2}, {"op": "init", "post_state": IDLE0},
-               {"op": "events", "edge": "none", "state": IDLE0}, {"op": "events", "edge": COIN}]
+        bad = [{"method": "FLY"}, {"method": "INIT", "color": 1}, {"method": "INIT", "version": 2}, {"method": "INIT", "post_state": IDLE0},
+               {"method": "EVENTS", "edge": "none", "state": IDLE0}, {"method": "EVENTS", "edge": COIN}]
         for r in bad:
             with self.subTest(r):
-                error, after = replies(lines(r, {"op": "init"}))
+                error, after = replies(lines(r, {"method": "INIT"}))
                 self.assertEqual(set(error), {"version", "error"})
                 self.assertIn("states", after)
 
@@ -51,7 +51,7 @@ class DifftestTest(unittest.TestCase):
         read = []
 
         def requests():
-            for x in lines({"op": "init"}, {"op": "edges"}):
+            for x in lines({"method": "INIT"}, {"method": "EDGES"}):
                 read.append(x)
                 yield x
 

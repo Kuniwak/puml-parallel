@@ -74,7 +74,7 @@ def names_of(definition, t):
 def animation(defs):
     a = Animation(COIN_BOX, defs)
     return [a.handle({"version": 1, **r}) for r in
-            [{"op": "new"}, {"op": "choose", "choice": 0}, {"op": "choose", "event": COIN2, "choice": 0}]]
+            [{"method": "NEW"}, {"method": "CHOOSE", "choice": 0}, {"method": "CHOOSE", "event": COIN2, "choice": 0}]]
 
 
 def testgen_steps():
@@ -88,9 +88,9 @@ SCENARIOS = {
     "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs),
     "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage_lines(COIN_BOX, defs, [json.dumps({"version": 1, "events": [COIN2]})]),
     "差分テストドライバー": lambda defs: [drivers.difftest(COIN_BOX, defs, r) for r in
-                                  [{"version": 1, "op": "init"},
-                                   {"version": 1, "op": "events", "edge": COIN_EDGE, "state": IDLE0},
-                                   {"version": 1, "op": "trans", "edge": COIN_EDGE, "state": IDLE0, "event": COIN2}]],
+                                  [{"version": 1, "method": "INIT"},
+                                   {"version": 1, "method": "EVENTS", "edge": COIN_EDGE, "state": IDLE0},
+                                   {"version": 1, "method": "TRANS", "edge": COIN_EDGE, "state": IDLE0, "event": COIN2}]],
     "トレースバリデーションドライバー": lambda defs: [drivers.trace_validation(COIN_BOX, defs, q) for q in
                                           [{"version": 1, "events": [COIN2]},
                                            {"version": 1, "events": [COIN2],

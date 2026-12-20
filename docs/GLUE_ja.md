@@ -391,7 +391,7 @@ lint が報告する内容は言語処理系によって違うので、この文
 type Severity = "ERROR" // 確実に誤りである。
               | "WARN" // 書き手の意図とおそらく違う。
               | "HINT" // 疑わしいが、意図どおりでありうる。
-              | "STYLE_PROBLEM" // 意味ではなく書き方だけの問題。
+              | "STYLE_PROBLEM"; // 意味ではなく書き方だけの問題。
 
 type LintResponse = {
   "protocol": 4;
@@ -407,7 +407,7 @@ type LocationTarget = {"type": "LOC_EDGE"; "scope": StateID[]; "src": StateID; "
                     | {"type": "LOC_START_EDGE"; "scope": StateID[]; "dst": StateID; "lang": Lang | undefined; "post": string}
                     | {"type": "LOC_END_EDGE"; "scope": StateID[]; "src": StateID}
                     | {"type": "LOC_STATE_VAR"; "scope": StateID[]; "state": StateID; "var_name": StateVarName}
-                    | {"type": "LOC_DEFS"; "path": string} 
+                    | {"type": "LOC_DEFS"; "path": string};
 
 type Diagnostic = {
   "message": string;

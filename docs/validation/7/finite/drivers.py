@@ -37,7 +37,7 @@ def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
     """(exit status, lines written). Breadth first from the initial states, the monitor of MODEL_DEFS (csdf_monitor_init, csdf_monitor)
     reading each trace with its auxiliary state; a state with the auxiliary state the monitor reached it with is
     visited once. A counterexample is written as a trace (GUARD_JUDGE_JSON_ja.md's Trace), an unbound post-state as
-    {"edges": the edge names from an initial state to it, "unbound": its unbound state variables}. visited, for the
+    {"version": 1, "edges": the edge names from an initial state to it, "unbound": its unbound state variables}. visited, for the
     counterexample, is what the search records as visited."""
     m = t.model
     monitor_init, monitor = defs("csdf_monitor_init"), defs("csdf_monitor")
@@ -63,7 +63,7 @@ def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
             for e, b, s2 in step(m, s):
                 path = names + (m.name(e),)
                 if check_unbound and unbound(t, s2):
-                    return UNBOUND, [json.dumps({"edges": list(path), "unbound": unbound(t, s2)})]
+                    return UNBOUND, [json.dumps({"version": 1, "edges": list(path), "unbound": unbound(t, s2)})]
                 holds, g2 = monitor(g, b, s2)
                 events2 = events if internal(b) else events + (b,)
                 if not holds:
@@ -147,16 +147,16 @@ def guard_coverage_lines(t, defs, lines, match="all"):
 
 # 差分テストドライバー
 
-DIFFTEST_FIELDS = {"init": set(), "edges": set(), "events": {"edge", "state"},
-                   **{op: {"edge", "state", "event"} for op in ("is_event", "guard", "leaves", "trans")}}
+DIFFTEST_FIELDS = {"INIT": set(), "EDGES": set(), "EVENTS": {"edge", "state"},
+                   **{op: {"edge", "state", "event"} for op in ("IS_EVENT", "GUARD", "LEAVES", "TRANS")}}
 
 
 def difftest_lines(t, defs, lines):
     """The reply line of each request line, written before the next is read."""
     for line in lines:
         req = json.loads(line)
-        op = req.get("op")
-        if req.get("version") != 1 or op not in DIFFTEST_FIELDS or set(req) - {"version", "op"} != DIFFTEST_FIELDS[op]:
+        op = req.get("method")
+        if req.get("version") != 1 or op not in DIFFTEST_FIELDS or set(req) - {"version", "method"} != DIFFTEST_FIELDS[op]:
             yield json.dumps({"version": 1, "error": "an unknown version, operation or field"})
         elif "edge" in req and req["edge"] not in [t.model.name(e) for _, e, _ in t.model.edges]:
             yield json.dumps({"version": 1, "error": "no such edge"})
@@ -166,18 +166,18 @@ def difftest_lines(t, defs, lines):
 
 def difftest(t, defs, req):
     """The reply to the request req of the finite mode (DIFFTEST_JSON_ja.md), but to the request of the model."""
-    m, op = t.model, req["op"]
-    if op == "init":
+    m, op = t.model, req["method"]
+    if op == "INIT":
         return {"version": 1, "states": [state_json(t, defs, s) for s in m.init()]}
-    if op == "edges":
+    if op == "EDGES":
         return {"version": 1, "edges": [{"src": src, "edge": m.name(e), "dst": dst} for src, e, dst in m.edges]}
     e, s = next(e for _, e, _ in m.edges if m.name(e) == req["edge"]), state_of(t, defs, req["state"])
-    if op == "events":
+    if op == "EVENTS":
         return {"version": 1, "events": [any_event_json(t, defs, b) for b in m.events(e, s)]}
     b = any_event_of(t, defs, req["event"])
-    if op in ("is_event", "guard"):
-        return {"version": 1, "holds": getattr(m, op)(e, s, b)}
-    if op == "leaves":
+    if op in ("IS_EVENT", "GUARD"):
+        return {"version": 1, "holds": getattr(m, op.lower())(e, s, b)}
+    if op == "LEAVES":
         return {"version": 1, "leaves": m.leaves(e, s, b)}
     return {"version": 1, "states": [state_json(t, defs, q) for q in m.trans(e, s, b)]}
 
@@ -305,7 +305,7 @@ class Unbound(Exception):
 def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
     """Drives the adapter by the StepSequences of the lines, each from the reset, instead of a seed. Returns (exit status,
     records): a record is ("safety", π^<e>), ("liveness", π, R) or, on an unbound post-state, the JSON line
-    {"trace": π, "edges": [the edge name], "unbound": the state variables} with exit status UNBOUND."""
+    {"version": 1, "events": π, "edges": [the edge name], "unbound": the state variables} with exit status UNBOUND."""
     m, records, pi = t.model, [], []
 
     def moves(ss, b):
@@ -351,7 +351,7 @@ def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
                     spec = closure(moves(spec, b))
                     pi.append(b)
     except Unbound as u:
-        return UNBOUND, records + [json.dumps({"trace": trace_json(pi), "edges": [u.edge], "unbound": u.names})]
+        return UNBOUND, records + [json.dumps({"version": 1, "events": trace_json(pi), "edges": [u.edge], "unbound": u.names})]
     return NO if records else YES, records
 
 
