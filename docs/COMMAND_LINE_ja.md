@@ -67,6 +67,7 @@ variableName = (ALPHA / "_") *(ALPHA / DIGIT / "_")
 `word` の値は、`plainChar` の文字、`single` と `double` の囲んだ文字、および `variable` の名前の環境変数の値を、順につないだ文字列である（例：`csdfglue-lean -defs "$HOME/My Defs.lean"` の語は3つである）。
 
 この形でない値と、ない環境変数の `variable` をもつ値は、引数の値では引数の誤りであり、見出し付きの TSV の値では読めない入力である。
+値が空文字列である環境変数は、ある環境変数である（例：`"csdfglue-python$suffix"` の語は、`suffix` が空文字列のとき `csdfglue-python`、`-pypy3` のとき `csdfglue-python-pypy3` である）。
 ほかの値を、POSIX シェルは、コマンドの引数として書かれたとき同じ語に分ける。
 CSDF のコマンドは値をシェルに渡さない。
 したがって、`"` の外の `$HOME` と、`|` のようなシェルの記号は、誤りである。

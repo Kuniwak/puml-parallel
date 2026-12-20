@@ -106,8 +106,8 @@ class PairsTest(unittest.TestCase):
 class WordsTest(unittest.TestCase):
     GOOD = ["csdfglue-go", "  a   b ", "glue -defs 'My Defs.lean'", 'glue "it\'s"', "a'b c'\"d e\"f", "a '' \"\"", "--x=y {z} 50% a]b",
             "ssh host './driver -listen /tmp/a.sock | cat'", "グルー '定 義'",
-            'glue -defs "$V/My Defs.lean"', 'a "${V}b" "$V" x"$V"y', "a '$V' '\\'", 'a "$V}" "$V-b" "| *"']
-    ENVIRONMENT = {"V": "/a  b/*", "PATH": os.environ["PATH"]}
+            'glue -defs "$V/My Defs.lean"', 'a "${V}b" "$V" x"$V"y', "a '$V' '\\'", 'a "$V}" "$V-b" "| *"', '"glue$EMPTY" "$EMPTY" b']
+    ENVIRONMENT = {"V": "/a  b/*", "EMPTY": "", "PATH": os.environ["PATH"]}
 
     def test_a_command_is_split_as_a_posix_shell_splits_it(self):
         for text in self.GOOD:
