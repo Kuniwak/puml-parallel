@@ -1,22 +1,12 @@
-"""The default sockets of the drivers and of the commands that connect to them, and how a command listens at a path (COMMAND_LINE_ja.md)."""
+"""The default socket of the animation driver and animcmd, and how a command listens at a path (COMMAND_LINE_ja.md)."""
 import errno
 import os
 import socket
 import stat
 
 
-def anim_socket(env, uid):
-    """The default socket of the animation driver and animcmd."""
-    return _default(env, uid, "anim.sock")
-
-
-def difftest_socket(env, uid, lang_index):
-    """The default socket of the differential test driver of the representation lang_index."""
-    return _default(env, uid, "difftest-%d.sock" % lang_index)
-
-
-def _default(env, uid, name):
-    return os.path.join(env.get("XDG_RUNTIME_DIR") or env.get("TMPDIR") or "/tmp", "csdf-%d" % uid, name)
+def default_socket(env, uid):
+    return os.path.join(env.get("XDG_RUNTIME_DIR") or env.get("TMPDIR") or "/tmp", "csdf-%d" % uid, "anim.sock")
 
 
 def listen(path):

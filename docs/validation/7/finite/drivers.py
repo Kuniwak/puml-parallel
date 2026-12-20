@@ -147,6 +147,23 @@ def guard_coverage_lines(t, defs, lines, match="all"):
 
 # 差分テストドライバー
 
+DIFFTEST_FIELDS = {"init": set(), "edges": set(), "events": {"edge", "state"},
+                   **{op: {"edge", "state", "event"} for op in ("is_event", "guard", "leaves", "trans")}}
+
+
+def difftest_lines(t, defs, lines):
+    """The reply line of each request line, written before the next is read."""
+    for line in lines:
+        req = json.loads(line)
+        op = req.get("op")
+        if req.get("version") != 1 or op not in DIFFTEST_FIELDS or set(req) - {"version", "op"} != DIFFTEST_FIELDS[op]:
+            yield json.dumps({"version": 1, "error": "an unknown version, operation or field"})
+        elif "edge" in req and req["edge"] not in [t.model.name(e) for _, e, _ in t.model.edges]:
+            yield json.dumps({"version": 1, "error": "no such edge"})
+        else:
+            yield json.dumps(difftest(t, defs, req))
+
+
 def difftest(t, defs, req):
     """The reply to the request req of the finite mode (DIFFTEST_JSON_ja.md), but to the request of the model."""
     m, op = t.model, req["op"]
