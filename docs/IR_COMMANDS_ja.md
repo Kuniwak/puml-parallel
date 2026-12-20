@@ -25,8 +25,7 @@ csdfirparallel -sync coin,vend a.json b.json | csdfir -format csdf > ab.puml
 csdfir A.puml | csdfirpromote | csdfirhide -events log | csdfirrename -map log=a_log > a2.json
 csdfir A.puml | csdfirsort | csdfir -format csdf
 csdfir A.puml | csdfirdecorate -lang ja | plantuml -pipe -tsvg > A.svg
-csdfirevents -only-common a.json b.json
-csdfirparallel -sync "$(csdfirevents -only-common a.json b.json | paste -sd, -)" a.json b.json
+csdfirevents -only-common a.json b.json | csdfirparallel -sync-tsv - a.json b.json
 ```
 
 
@@ -35,9 +34,9 @@ csdfirparallel -sync "$(csdfirevents -only-common a.json b.json | paste -sd, -)"
 コマンドは、[`GLUE_ja.md`](GLUE_ja.md#メソッドの記述形式) のグルーメソッドと同じく、[事前条件と事後条件（DbC）](GLOSSARY_ja.md#事前条件と事後条件dbc)で仕様を記述する。
 どのコマンドも事前条件は真であり、どの入力についても停止し、出力を書くかエラーを返す。
 そこで事後条件（DbC）だけを「出力」に記述する。
-エラーを返すとき、コマンドは標準エラー出力に理由を書き、0 以外の終了ステータスで終わる。
+引数の読み方と終了ステータスは、[`COMMAND_LINE_ja.md`](COMMAND_LINE_ja.md) が定める。
 
-コマンドは入力を、引数のファイルから読み、ファイルの引数がなければ標準入力から読む。
+コマンドが読む入力は、ファイルの引数の内容である。
 内部表現は、`INTERNAL_REPRESENTATION_ja.md` の型 `Model` の JSON である。
 どのコマンドも、次のときエラーを返す。
 
@@ -47,6 +46,20 @@ csdfirparallel -sync "$(csdfirevents -only-common a.json b.json | paste -sd, -)"
 4. 出力の書き出しが失敗する。
 
 コマンドは、出力の内部表現の `version` に、コマンドが書く内部表現の版を書く。
+
+
+### 表現の番号
+
+表現の番号とは、内部表現の `langs` の添字（0 始まり）である。
+引数 `-lang-index` をもつコマンドは、読んだどの内部表現についても、`-lang-index` の番号の表現を使う。
+コマンドは、読んだどの内部表現も表現を1つだけもつとき、省略した `-lang-index` を 0 とする。
+コマンドは、次のときエラーを返す。
+
+1. `-lang-index` を省略し、読んだ内部表現のどれかが2つ以上の表現をもつ。
+2. `-lang-index` の番号が、読んだ内部表現のどれかの `langs` の添字の範囲外である。
+
+条件1は、`CSDF-LANG` の言語名の並びを変えたとき、コマンドが気づかれずに別の言語の表現を使うのを防ぐためである。
+言語名の番号は `jq` で求まる（例：`jq '.langs | index("python")' a.json`）。
 
 
 ## csdfir
@@ -241,15 +254,14 @@ end
 
 ### 入力
 
-| コマンド         | 引数                                      | 適用する関数                                      |
-|:----------------:|:-----------------------------------------:|:-------------------------------------------------:|
-| `csdfirpromote`  | 内部表現                                  | `promote`                                         |
-| `csdfirparallel` | `-sync` の名前のリスト、1つ以上の内部表現 | `parallels`（`-sync` の名前、内部表現を並べた順） |
-| `csdfirhide`     | `-events` の名前のリスト、内部表現        | `hide`（`-events` の名前）                        |
-| `csdfirrename`   | `-map` の組のリスト、内部表現             | `rename_events`（`-map` の組を並べた順）          |
+| コマンド         | 入力              | 名前の列の引数                                          | 適用する関数                              |
+|:----------------:|:-----------------:|:-------------------------------------------------------:|:-----------------------------------------:|
+| `csdfirpromote`  | 内部表現          | なし                                                    | `promote`                                 |
+| `csdfirparallel` | 1つ以上の内部表現 | `-sync`・`-sync-tsv`：同期するイベントの名前            | `parallels`（名前、内部表現を並べた順）   |
+| `csdfirhide`     | 内部表現          | `-events`・`-events-tsv`：隠すイベントの名前            | `hide`（名前）                            |
+| `csdfirrename`   | 内部表現          | `-map`・`-map-tsv`：古い名前（列 `from`）と新しい名前（列 `to`）の組 | `rename_events`（組を並べた順） |
 
-名前のリストは、名前をコンマで区切って並べる。
-組のリストは、`<古い名前>=<新しい名前>` をコンマで区切って並べる（例：`-map coin=coin_a,vend=vend_a`）。
+[名前の列の引数](COMMAND_LINE_ja.md#名前の列の引数)の規約により、`-sync` と `-sync-tsv` を省略した csdfirparallel は何も同期せず、`-events` と `-events-tsv` を省略した csdfirhide は何も隠さない。
 
 
 ### 出力
@@ -280,13 +292,12 @@ end
 
 ## csdfirswitch
 
-csdfirswitch は、引数 `-lang-index` の番号の表現だけをもつ内部表現を書く。
+csdfirswitch は、引数 `-lang-index` の[番号](#表現の番号)の表現だけをもつ内部表現を書く。
 
 
 ### 入力
 
 csdfirswitch は、内部表現を読む。
-引数 `-lang-index` は表現の番号であり、番号は `langs` の添字（0 始まり）である。
 
 
 ### 出力
@@ -328,20 +339,21 @@ csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` �
 
 ## csdfirevents
 
-csdfirevents は、内部表現の辺のイベントパターンのうちフィールドをもたないイベントの名前とチャネルの名前を、1行に1つ書く。
-書く名前は、csdfirparallel の `-sync`、csdfirhide の `-events`、csdfirrename の `-map` の古い名前、および[実装ドライバー](DRIVER_ja.md#実装ドライバー)の `-output` が受け取る名前である。
+csdfirevents は、内部表現の辺のイベントパターンのうちフィールドをもたないイベントの名前とチャネルの名前を、見出し付きの TSV で書く。
+書く TSV は、[名前の列の引数](COMMAND_LINE_ja.md#名前の列の引数)の `-sync-tsv`・`-events-tsv`・`-output-events-tsv` が受け取る TSV である。
 
 
 ### 入力
 
-csdfirevents は、引数の1つ以上のファイルの内部表現を読む。
+csdfirevents は、1つ以上の内部表現を読む。
 引数 `-only-common` を与えたとき、csdfirevents はすべての内部表現がもつ名前だけを書く。
 
 
 ### 出力
 
 内部表現の名前とは、内部表現のどれかのモデルの辺のイベントパターンに、関数 `pattern_name`（[合成](INTERNAL_REPRESENTATION_ja.md#合成)）が返す名前である。
-csdfirevents は、`-only-common` を与えないときどれかの内部表現の名前を、与えたときすべての内部表現の名前を、[文字列の順](GLOSSARY_ja.md#文字列の順)に、重複なく、1行に1つ書く。
+csdfirevents は、列 `event` だけをもつ[見出し付きの TSV](COMMAND_LINE_ja.md#見出し付きの-tsv) を標準出力に書く。
+行は、`-only-common` を与えないときどれかの内部表現の名前を、与えたときすべての内部表現の名前を、[文字列の順](GLOSSARY_ja.md#文字列の順)に、重複なく、1行に1つ並べたものである。
 
 
 ## csdfirtranstable
@@ -354,7 +366,7 @@ csdfirtranstable はガードを評価せず、到達する状態に絞らない
 ### 入力
 
 csdfirtranstable は、内部表現を読む。
-引数 `-lang-index` は表現の番号であり、与えないとき 0 である。
+引数 `-lang-index` は[表現の番号](#表現の番号)である。
 csdfirtranstable は、`promotes` が空でない内部表現にエラーを返す（Promotion を行ってから与える）。
 
 
@@ -381,7 +393,7 @@ csdfirdecorate は、内部表現の図の各辺のラベルを、イベント�
 ### 入力
 
 csdfirdecorate は、内部表現を読む。
-引数 `-lang-index` は表現の番号であり、与えないとき 0 である。
+引数 `-lang-index` は[表現の番号](#表現の番号)である。
 引数 `-lang` は見出しの自然言語の名前（[言語名](GLOSSARY_ja.md#言語名)）であり、与えないとき `en` である。
 csdfirdecorate は、`promotes` が空でない内部表現にエラーを返す（Promotion を行ってから与える）。
 
@@ -393,12 +405,11 @@ csdfirdecorate は、parse のリクエストの各文字列の `recv_vars`・`p
 csdfirdecorate は、次のときエラーを返す。
 
 1. `-lang` が `en` と `ja` のどちらでもない。
-2. `-lang-index` の番号が `langs` の添字の範囲外である。
-3. 言語グルーが、parse または render をサポートしないか、エラーを返す。
-4. parse が、どれかの文字列に `{"ok": false}` を返す。
-5. 内部表現が、`-format csdf` のエラーの条件1から条件3のどれかに当たる。
+2. 言語グルーが、parse または render をサポートしないか、エラーを返す。
+3. parse が、どれかの文字列に `{"ok": false}` を返す。
+4. 内部表現が、`-format csdf` のエラーの条件1から条件3のどれかに当たる。
 
-条件5が `-format csdf` の条件4（`;` を含む文字列）を含まないのは、飾ったラベルが `;` でイベントパターン・ガード・事後条件を区切らないからである。
+条件4が `-format csdf` の条件4（`;` を含む文字列）を含まないのは、飾ったラベルが `;` でイベントパターン・ガード・事後条件を区切らないからである。
 それ以外のとき、csdfirdecorate の出力は、`-lang-index` の番号の表現だけにした内部表現（csdfirswitch の出力）を `csdfir -format csdf` で書いた図の、各ラベルを飾ったラベルに替えたものである。
 ここでラベルとは、辺・開始の辺・終端の辺の宣言の行の ` : ` の後の文字列であり、表現の名前を含む。
 飾ったラベルは、次の行を、この順に PlantUML の改行 `\n` でつないだものである。
@@ -430,9 +441,9 @@ csdfiremit は、引数 `-lang-index` の番号の表現の言語グルーを起
 ### 入力
 
 csdfiremit は、1つ以上の内部表現を読む。
-引数 `-lang-index` は、表現の番号をコンマで区切って並べたものであり、番号は `langs` の添字（0 始まり）である。
-`-lang-index` の番号が1つのとき、その番号はすべての内部表現の番号であり、2つ以上のとき、k 番目の番号は k 番目の内部表現の番号である。
-csdfiremit は、内部表現を並べた順に、内部表現を `model`、その番号を `lang_index` とする emit のリクエストの `models` の要素を作る。
+引数 `-lang-index` は[表現の番号](#表現の番号)であり、読むすべての内部表現に共通である。
+内部表現ごとに違う番号の表現を使うとき、ユーザーは、先に csdfirswitch で内部表現ごとに表現を1つ選ぶ。
+csdfiremit は、内部表現を並べた順に、内部表現を `model`、`-lang-index` の番号を `lang_index` とする emit のリクエストの `models` の要素を作る。
 引数 `-defs` を与えたとき、csdfiremit はそのパスを emit のリクエストの `defs` にする。
 csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_dir` にする。
 
@@ -443,11 +454,7 @@ csdfiremit は、次のときエラーを返す。
 
 1. 言語グルーが起動できないか、emit をサポートしない。
 2. emit がエラーを返す。
-3. `-out-dir` が与えられない。
-4. `-lang-index` の番号のどれかが、その内部表現の `langs` の添字の範囲外である。
-5. `-lang-index` の番号が2つ以上あり、その数が内部表現の数に等しくない。
-6. `-lang-index` の番号の表現の言語名が、すべての内部表現で等しくない。
+3. `-lang-index` の番号の表現の言語名が、すべての内部表現で等しくない。
 
-条件3は、利用者が与えないディレクトリに emit がファイルを書かないためである。
-条件4と条件6は、csdfiremit が、起動する1つの言語グルーを `-lang-index` の番号の表現の言語で決めるからである。
+条件3は、csdfiremit が、起動する1つの言語グルーを `-lang-index` の番号の表現の言語で決めるからである。
 それ以外のとき、csdfiremit は、emit のレスポンスの `files` を1行に1つ標準出力に書く。
