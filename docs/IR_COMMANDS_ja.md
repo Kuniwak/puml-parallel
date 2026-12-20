@@ -94,6 +94,8 @@ csdfir は、図の各宣言を、内部表現の対応する値にする。
 csdfir は、各宣言の k 番目の表現の定義を、内部表現の表現ごとの値（`Repr`）の k 番目にする。
 展開して書いた局所の図の宣言でも、k 番目の表現は囲む図の `CSDF-LANG` の k 番目の表現である。
 したがって、演算のコマンドは、局所の図の文字列を、囲む図の表現の言語のグルーで parse する（[演算のコマンド](#演算のコマンド)）。
+`name` は、図の題名（`diagramName`）であり、題名のない図では `undefined` である。
+csdfir は、局所の図の題名を内部表現に書かない。
 `raw` は、csdfir が読んだ図の文字列である。
 
 
@@ -140,6 +142,7 @@ csdfir は、`-format` が `csdf` のとき、値の内部表現が、`promotes`
 条件3と条件4は図の記法だけの制約なので、内部表現の不変条件でない。
 
 それ以外のとき、csdfir は、値の内部表現の各値を図の対応する宣言にする。
+csdfir は、`name` があるとき、`name` を `@startuml` の行に題名として書き、`name` がないとき、題名を書かない。
 csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
 `parent` をもつ状態は、`parent` の状態の宣言の本体に書く。
 状態の `vars` は、並べた順に状態変数の宣言に書く。
@@ -177,7 +180,7 @@ type_synonym text_model = "string model_t"
 
 (* 内部表現の JSON（型 Model）：言語名のリスト langs と、表現ごとの文字列の内部表現のリスト。
    表現 i の文字列の内部表現は、JSON の各 Repr の i 番目の要素からなる。
-   JSON の version・辺の一時的な ID・raw は、ここに現れない。 *)
+   JSON の version・name・辺の一時的な ID・raw は、ここに現れない。 *)
 record ir =
   ir_langs :: "string list"
   ir_reprs :: "text_model list"
@@ -257,6 +260,12 @@ end
 出力の `raw` は空の文字列である。
 演算の出力に対応する図の文字列はないからである。
 
+出力の `name` は、入力の内部表現の `name` から次のように決まる。
+
+1. 入力の内部表現が1つのとき、出力の `name` は、入力の `name` である。
+2. 入力の内部表現が2つ以上あり、どの入力も `name` をもつとき、出力の `name` は、`parallel_` の後に、入力の `name` を並べた順に `_with_` で区切って並べた文字列である（例：`SPEC` と `ENV` の並行合成では `parallel_SPEC_with_ENV`）。
+3. それ以外のとき、出力の `name` は `undefined` である。
+
 演算のコマンドの出力のガードと事後条件は、関数が生成した IST の節を render が書いた文字列を含みうる。
 次のコマンドはその文字列を parse するので、生成した節は parse の結果の `opaque` の中身になる（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）。
 
@@ -275,7 +284,7 @@ csdfirswitch は、内部表現を読む。
 ### 出力
 
 csdfirswitch は、理論の関数 `csdfirswitch` が `Err` を返すとき、エラーを返す。
-それ以外のとき、出力の内部表現は、`csdfirswitch` が返す `Ok` の値であり、出力の `raw` は空の文字列である。
+それ以外のとき、出力の内部表現は、`csdfirswitch` が返す `Ok` の値であり、出力の `name` は入力の `name` であり、出力の `raw` は空の文字列である。
 したがって、出力の辺の名前は入力の辺の名前のままである。
 辺の名前を変えないのは、表現どうしの差分テスト（[`DRIVER_ja.md`](DRIVER_ja.md)）が、異なる表現から作ったモデルの辺を辺の名前で対応づけるからである。
 
@@ -306,7 +315,7 @@ csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` �
 すべてのモデルの辺の名前は互いに異なるので（[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)の条件5）、辺の順は1つに決まる。
 状態の `vars`、promote の `constrains`、および sync の `dicts` は並べ替えない。
 `vars` の順は積の状態の状態変数の順を決め（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#型)）、`dicts` の順は sync の意味を決めるからである。
-出力の `raw` は入力の `raw` である。
+出力の `name` と `raw` は、入力の `name` と `raw` である。
 
 
 ## csdfirevents
@@ -406,14 +415,16 @@ IST の項とは、IST が `conjunction` か `conjoin` のときその被演算�
 
 ## csdfiremit
 
-csdfiremit は、引数 `-lang-index` の番号の表現の言語グルーを起動し（[`GLUE_ja.md`](GLUE_ja.md#名前)）、内部表現を emit に渡す。
+csdfiremit は、引数 `-lang-index` の番号の表現の言語グルーを起動し（[`GLUE_ja.md`](GLUE_ja.md#名前)）、1つ以上の内部表現を emit に渡す。
+2つのモデルを比べるドライバー（例：[トレース詳細化証明課題ドライバー](DRIVER_ja.md#トレース詳細化証明課題ドライバー)）に渡すモデルは、1回の csdfiremit で生成する。
 
 
 ### 入力
 
-csdfiremit は、内部表現を読む。
-引数 `-lang-index` は表現の番号であり、番号は `langs` の添字（0 始まり）である。
-csdfiremit は、`-lang-index` の番号を emit のリクエストの `lang_index` にし、内部表現を `model` にする。
+csdfiremit は、1つ以上の内部表現を読む。
+引数 `-lang-index` は、表現の番号をコンマで区切って並べたものであり、番号は `langs` の添字（0 始まり）である。
+`-lang-index` の番号が1つのとき、その番号はすべての内部表現の番号であり、2つ以上のとき、k 番目の番号は k 番目の内部表現の番号である。
+csdfiremit は、内部表現を並べた順に、内部表現を `model`、その番号を `lang_index` とする emit のリクエストの `models` の要素を作る。
 引数 `-defs` を与えたとき、csdfiremit はそのパスを emit のリクエストの `defs` にする。
 csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_dir` にする。
 
@@ -425,8 +436,10 @@ csdfiremit は、次のときエラーを返す。
 1. 言語グルーが起動できないか、emit をサポートしない。
 2. emit がエラーを返す。
 3. `-out-dir` が与えられない。
-4. `-lang-index` の番号が `langs` の添字の範囲外である。
+4. `-lang-index` の番号のどれかが、その内部表現の `langs` の添字の範囲外である。
+5. `-lang-index` の番号が2つ以上あり、その数が内部表現の数に等しくない。
+6. `-lang-index` の番号の表現の言語名が、すべての内部表現で等しくない。
 
 条件3は、利用者が与えないディレクトリに emit がファイルを書かないためである。
-条件4は、csdfiremit が、起動する言語グルーを `-lang-index` の番号の表現の言語で決めるからである。
+条件4と条件6は、csdfiremit が、起動する1つの言語グルーを `-lang-index` の番号の表現の言語で決めるからである。
 それ以外のとき、csdfiremit は、emit のレスポンスの `files` を1行に1つ標準出力に書く。

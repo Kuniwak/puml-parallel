@@ -1,7 +1,7 @@
 import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import replace
-from model import TAU, TICK, Hidden, internal, out_edges, pattern_events_finite
+from model import TAU, TICK, Hidden, components, internal, out_edges
 from examples import coin_box as m, shop, receipts
 from step import step, terminates
 from model import Model, And
@@ -65,9 +65,14 @@ class TestStep(unittest.TestCase):
             self.assertEqual(step(lax, s), step(m, s))
         # A counterexample: a step that uses the transitions whatever the guard gives post-states the guard forbids.
         s0 = ("Idle", 0)
-        unguarded = [(e, b, t) for e in out_edges(lax, s0) if lax.pattern(e) != TICK
-                     for b in pattern_events_finite(lax, lax.pattern(e), lambda: None) for t in lax.trans(e, s0, b)]
+        unguarded = [(e, b, t) for e in out_edges(lax, s0)
+                     for b in lax.events(e, s0) if b != TICK for t in lax.trans(e, s0, b)]
         self.assertNotEqual(unguarded, step(m, s0))
+
+    def test_the_step_uses_the_components_alone(self):
+        for s in (("Idle", 0), ("Idle", 3), ("Done", 1)):
+            self.assertEqual(step(components(m), s), step(m, s))
+            self.assertEqual(terminates(components(m), s), terminates(m, s))
 
 
 if __name__ == '__main__':

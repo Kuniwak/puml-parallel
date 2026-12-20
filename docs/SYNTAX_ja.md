@@ -9,7 +9,7 @@ CSDF は PlantUML の状態図の文法の厳密な部分集合である。
 
 ```abnf
 diagram       = "@startuml" [SP diagramName] LF representationsLine diagramBody "@enduml" LF
-diagramName   = 1*unicode_char
+diagramName   = name ; 図の題名
 diagramBody   = *(stateDecl / promoteDecl / channelsDecl / annotationLine / ignoreRegion) 1*(startEdgeDecl / localStartEdgeDecl) *(edgeDecl / endEdgeDecl / localEndEdgeDecl / syncNote / constrainNote / annotationLine / ignoreRegion)
 
 stateDecl     = "state" SP stateName SP "as" SP stateID [SP "{" LF *(stateDecl / promoteDecl / edgeDecl / endEdgeDecl / localEndEdgeDecl / annotationLine / ignoreRegion) "}"] LF *stateVarDecl

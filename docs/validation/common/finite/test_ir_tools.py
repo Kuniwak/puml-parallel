@@ -161,6 +161,10 @@ class DecorateTest(unittest.TestCase):
         out = decorate(example("parallel", "output"), **ISABELLE)
         self.assertIn(r"\nthen: (n_1' = n_1 + 3)\nthen: True", out)
 
+    def test_the_title_is_kept(self):
+        self.assertTrue(decorate({**coin_box(), "name": "BOX"}, **ISABELLE)
+                        .startswith("@startuml BOX\n"))
+
     def test_the_headings_are_in_the_language_lang_names(self):
         out = decorate(coin_box(), lang="ja", **ISABELLE)
         self.assertEqual(edge_line(out, "idle --> done"), r"idle --> done : イベント：vend\n条件：2 <= n\n変化：n' = n - 2")

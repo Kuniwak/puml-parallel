@@ -7,7 +7,7 @@ followed by its parameters; the syncs and the constrains are written as their no
 import json
 import re
 
-from invariants import EVENT_TEXTS, distinct, edges, ended, events, fielded, label_reprs, other_reprs, plain
+from invariants import EVENT_TEXTS, distinct, edges, ended, events, fielded, identifier, label_reprs, other_reprs, plain
 
 VERSION = "1.0.0"
 FORMS = {"?": "RECV", "!": "SEND", ".": "CHAN"}  # the form of a constrain by the mark of its event
@@ -394,13 +394,18 @@ class Writer:
         return out
 
 
+def start_line(m):
+    """The first line of the diagram of the IR m, with its name as the title."""
+    return "@startuml" + (" " + m["name"] if "name" in m else "")
+
+
 def write(m):
     """The diagram of m; WriteError when the diagram syntax cannot express m."""
     why = refusal(m)
     if why is not None:
         raise WriteError(why)
     w = Writer(m["langs"])
-    return "\n".join(["@startuml", "' CSDF-LANG " + " ".join(m["langs"])] + w.body(m, [], 0) + ["@enduml"]) + "\n"
+    return "\n".join([start_line(m), "' CSDF-LANG " + " ".join(m["langs"])] + w.body(m, [], 0) + ["@enduml"]) + "\n"
 
 
 def event_of(texts):
@@ -425,12 +430,15 @@ def read(text):
     lines = text.splitlines()
     if len(lines) < 2 or not lines[1].startswith("' CSDF-LANG "):
         raise ReadError("a diagram that declares no CSDF-LANG: it declares its representations on the line after @startuml")
+    title = lines[0][len("@startuml"):].strip()
+    if title and not identifier(title):
+        raise ReadError("a title that is no name of SYNTAX_ja.md")
     langs = lines[1].split()[2:]
     r = Reader(unignored([x.strip() for x in lines[2:-1]]), langs, PREFIX)
     b = r.body([])
     if not b["start_edge"]["post"]:
         b["start_edge"]["post"] = [""] * len(langs)  # the post a start edge without a label omits
-    return {"version": VERSION, "langs": langs, **b, "raw": text}
+    return {"version": VERSION, **({"name": title} if title else {}), "langs": langs, **b, "raw": text}
 
 
 def typed(b):

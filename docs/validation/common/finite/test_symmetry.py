@@ -4,7 +4,7 @@ import unittest
 
 import load  # noqa: F401  (the import path)
 from model import Model, And
-from symmetry import classes, judge, reachable
+from symmetry import classes, judge, permuter, reachable
 
 
 def lock(bad_holder=None):
@@ -21,7 +21,7 @@ def lock(bad_holder=None):
 
 
 def permute(r, s):
-    """The glue's permuter for the lock's one state variable, the holder."""
+    """The renaming r applied to the lock's one state variable, the holder."""
     return (s[0], r.get(s[1], s[1]))
 
 
@@ -29,7 +29,7 @@ def bad(states):
     return any(s[0] == "Error" for s in states)
 
 
-SAME = classes(["a", "b"], lambda v, w: True)
+SAME = permuter(["a", "b"], lambda v, w: True, permute)
 
 
 class SymmetryTest(unittest.TestCase):
@@ -38,14 +38,19 @@ class SymmetryTest(unittest.TestCase):
 
     def test_a_model_that_does_not_tell_the_values_apart_is_reduced_without_changing_the_verdict(self):
         m = lock()
-        full, reduced = reachable(m), reachable(m, permute, SAME)
+        full, reduced = reachable(m), reachable(m, SAME)
         self.assertLess(len(reduced), len(full))
         self.assertEqual(bad(reduced), bad(full))
+
+    def test_a_permuter_that_gives_fewer_maps_reduces_less_and_keeps_the_verdict(self):
+        m = lock()
+        self.assertEqual(reachable(m, lambda s: []), reachable(m))
+        self.assertEqual(bad(reachable(m, lambda s: [])), bad(reachable(m, SAME)))
 
     def test_counterexample_a_model_that_tells_the_grouped_values_apart_loses_a_bad_state(self):
         m = lock(bad_holder="b")
         self.assertTrue(bad(reachable(m)))
-        self.assertFalse(bad(reachable(m, permute, SAME)))
+        self.assertFalse(bad(reachable(m, SAME)))
 
 
 # The judges DEFS names: the keys K are all interchangeable, the values V are told apart.

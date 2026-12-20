@@ -1,5 +1,5 @@
 """6. The test generation driver (DRIVER_ja.md#テスト生成ドライバー) and the objective functions CSDF gives
-(DEFS_ja.md#目的関数), finite mode.
+(MODEL_DEFS_ja.md#目的関数), finite mode.
 
 A step is FIRE(b) for a visible event b or ✓, or OBSERVE. Replaying steps from the τ closure of the initial
 states keeps the set of states the model may be in, and records the evaluations it makes: (edge, leaves) for every
@@ -8,7 +8,7 @@ guard it evaluates, and the edges whose transitions it follows.
 import json
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import dataclass
-from model import TICK, pattern_events_finite, internal, out_edges
+from model import TICK, internal, out_edges
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "3", "finite"))
 from guard import evaluate  # noqa: E402
 
@@ -29,9 +29,8 @@ class Replay:
 
 
 def bound_out(m, s):
-    """(edge, event) of each out-edge of s and each event its pattern stands for."""
-    return [(e, b) for e in out_edges(m, s) for u in [m.pattern(e)]
-            for b in ([TICK] if u == TICK else pattern_events_finite(m, u, lambda e=e: m.send(e, s)))]
+    """(edge, event) of each out-edge of s and each event the event enumerator gives for it."""
+    return [(e, b) for e in out_edges(m, s) for b in m.events(e, s)]
 
 
 def evaluate_at(m, r, s, e, b):

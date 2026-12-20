@@ -1,8 +1,12 @@
-(* The coin box and the customer of ../finite/examples.py, given as every part of
-   MODEL_ja.md (Model_Spec), and proved to meet its soundness conditions by interpretation. *)
+(* The coin box and the customer of ../finite/examples.py and a panel, given as every part of
+   MODEL_ja.md (Model_Spec), and proved to meet its soundness conditions by interpretation.
+   The three share one type of visible events, and each has its own type of states. *)
 theory Examples_Spec imports Model_Spec begin
 
-datatype chan = Coin | Vend
+(* What emit writes once for the models it is given: one constructor per event and channel, whose argument has the type
+   the diagram declares for the channel's field. The fields of coin and lamp have different types. *)
+datatype ev = coin nat | vend | lamp bool
+
 
 (* The coin box. *)
 datatype loc = Idle | Done
@@ -12,406 +16,314 @@ type_synonym state = "loc \<times> nat"
 definition cb_init_finite :: "state list" where "cb_init_finite = [(Idle, 0)]"
 definition cb_init_infinite :: "state \<Rightarrow> bool" where "cb_init_infinite s \<longleftrightarrow> s = (Idle, 0)"
 
-fun cb_state_id :: "state \<Rightarrow> state_id" where
-  "cb_state_id (Idle, _) = ''idle''" | "cb_state_id (Done, _) = ''done''"
+definition cb_state_id :: "state \<Rightarrow> state_id" where
+  "cb_state_id s = (case fst s of Idle \<Rightarrow> ''idle'' | Done \<Rightarrow> ''done'')"
 
 definition cb_edges :: "(state_id \<times> edge \<times> state_id option) list" where
   "cb_edges = [(''idle'', ECoin, Some ''idle''), (''idle'', EVend, Some ''done''),
                (''idle'', ERefund, Some ''idle''), (''done'', EEnd, None)]"
 
-fun cb_name :: "edge \<Rightarrow> edge_name" where
+primrec cb_name :: "edge \<Rightarrow> edge_name" where
   "cb_name EStart = ''[*] --> idle : n' = 0''"
 | "cb_name ECoin = ''idle --> idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x''"
 | "cb_name EVend = ''idle --> done : vend ; n >= 2 ; n' = n - 2''"
 | "cb_name ERefund = ''idle --> idle : tau ; n == 3 ; n' = 0''"
 | "cb_name EEnd = ''done --> [*]''"
 
-fun cb_pattern :: "edge \<Rightarrow> (chan, nat) event_pattern" where
-  "cb_pattern ECoin = PRecv Coin" | "cb_pattern EVend = PSig Vend"
-| "cb_pattern ERefund = PTau None" | "cb_pattern EEnd = PTick"
-| "cb_pattern EStart = PTau None"  (* 開始の辺はパターン子の事前条件を満たさないので、値は任意である。 *)
+primrec cb_is_event :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> bool" where
+  "cb_is_event ECoin = (\<lambda>s b. \<exists>x. b = Visible (coin x))"
+| "cb_is_event EVend = (\<lambda>s b. b = Visible vend)"
+| "cb_is_event ERefund = (\<lambda>s b. b = Tau None)"
+| "cb_is_event EEnd = (\<lambda>s b. b = Tick)"
+| "cb_is_event EStart = (\<lambda>s b. True)"  (* 開始の辺はイベント判定子の事前条件を満たさないので、値は任意である。 *)
 
-fun cb_input :: "chan \<Rightarrow> nat list" where "cb_input Coin = [1, 2]" | "cb_input Vend = []"
+(* The input function of coin lists 1 and 2. *)
+primrec cb_events :: "edge \<Rightarrow> state \<Rightarrow> ev event list" where
+  "cb_events ECoin = (\<lambda>s. map (\<lambda>x. Visible (coin x)) [1, 2])"
+| "cb_events EVend = (\<lambda>s. [Visible vend])"
+| "cb_events ERefund = (\<lambda>s. [Tau None])"
+| "cb_events EEnd = (\<lambda>s. [Tick])"
+| "cb_events EStart = (\<lambda>s. [])"
 
-(* The guard analyser: one value per leaf, the same number for every state and event. *)
-fun cb_leaves :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> bool list" where
-  "cb_leaves ECoin (_, n) (EVal Coin x) = [0 < x, n + x \<le> 3]"
-| "cb_leaves ECoin _ _ = [False, False]"
-| "cb_leaves EVend (_, n) _ = [2 \<le> n]"
-| "cb_leaves ERefund (_, n) _ = [n = 3]"
-| "cb_leaves EEnd _ _ = []"
-| "cb_leaves EStart _ _ = []"
+(* The guard analyser: one value per leaf, the same number for every state and event of the edge. *)
+primrec cb_leaves :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> bool list" where
+  "cb_leaves ECoin = (\<lambda>s b. case b of Visible (coin x) \<Rightarrow> [0 < x, snd s + x \<le> 3] | _ \<Rightarrow> [])"
+| "cb_leaves EVend = (\<lambda>s b. [2 \<le> snd s])"
+| "cb_leaves ERefund = (\<lambda>s b. [snd s = 3])"
+| "cb_leaves EEnd = (\<lambda>s b. [])"
+| "cb_leaves EStart = (\<lambda>s b. [])"
 
-fun cb_tree :: "edge \<Rightarrow> gtree" where
+primrec cb_tree :: "edge \<Rightarrow> gtree" where
   "cb_tree ECoin = Op (list_all id) [Leaf 0, Leaf 1]" | "cb_tree EVend = Leaf 0"
 | "cb_tree ERefund = Leaf 0" | "cb_tree EEnd = Op (list_all id) []"
 | "cb_tree EStart = Leaf 7"  (* 開始の辺はガード構造子の事前条件を満たさないので、葉の番号が leaves_numbered を満たさなくてもモデルである。 *)
 
-fun cb_guard :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> bool" where
-  "cb_guard ECoin (_, n) (EVal Coin x) \<longleftrightarrow> 0 < x \<and> n + x \<le> 3"
-| "cb_guard ECoin _ _ \<longleftrightarrow> False"
-| "cb_guard EVend (_, n) _ \<longleftrightarrow> 2 \<le> n"
-| "cb_guard ERefund (_, n) _ \<longleftrightarrow> n = 3"
-| "cb_guard EEnd _ _ \<longleftrightarrow> True"
-| "cb_guard EStart _ _ \<longleftrightarrow> True"
+primrec cb_guard :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> bool" where
+  "cb_guard ECoin = (\<lambda>s b. case b of Visible (coin x) \<Rightarrow> 0 < x \<and> snd s + x \<le> 3 | _ \<Rightarrow> False)"
+| "cb_guard EVend = (\<lambda>s b. 2 \<le> snd s)"
+| "cb_guard ERefund = (\<lambda>s b. snd s = 3)"
+| "cb_guard EEnd = (\<lambda>s b. True)"
+| "cb_guard EStart = (\<lambda>s b. True)"
 
-fun cb_trans_finite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> state list" where
-  "cb_trans_finite ECoin (_, n) (EVal Coin x) = [(Idle, n + x)]"
-| "cb_trans_finite EVend (_, n) _ = [(Done, n - 2)]"
-| "cb_trans_finite ERefund _ _ = [(Idle, 0)]"
-| "cb_trans_finite _ _ _ = []"
+primrec cb_trans_finite :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> state list" where
+  "cb_trans_finite ECoin = (\<lambda>s b. case b of Visible (coin x) \<Rightarrow> [(Idle, snd s + x)] | _ \<Rightarrow> [])"
+| "cb_trans_finite EVend = (\<lambda>s b. [(Done, snd s - 2)])"
+| "cb_trans_finite ERefund = (\<lambda>s b. [(Idle, 0)])"
+| "cb_trans_finite EEnd = (\<lambda>s b. [])"
+| "cb_trans_finite EStart = (\<lambda>s b. [])"
 
-fun cb_trans_infinite :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> state \<Rightarrow> bool" where
-  "cb_trans_infinite ECoin (_, n) (EVal Coin x) s' \<longleftrightarrow> s' = (Idle, n + x)"
-| "cb_trans_infinite EVend (_, n) _ s' \<longleftrightarrow> s' = (Done, n - 2)"
-| "cb_trans_infinite ERefund _ _ s' \<longleftrightarrow> s' = (Idle, 0)"
-| "cb_trans_infinite _ _ _ _ \<longleftrightarrow> False"
+primrec cb_trans_infinite :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> state \<Rightarrow> bool" where
+  "cb_trans_infinite ECoin = (\<lambda>s b s'. case b of Visible (coin x) \<Rightarrow> s' = (Idle, snd s + x) | _ \<Rightarrow> False)"
+| "cb_trans_infinite EVend = (\<lambda>s b s'. s' = (Done, snd s - 2))"
+| "cb_trans_infinite ERefund = (\<lambda>s b s'. s' = (Idle, 0))"
+| "cb_trans_infinite EEnd = (\<lambda>s b s'. False)"
+| "cb_trans_infinite EStart = (\<lambda>s b s'. False)"
 
-lemma cb_trans_sound: "s' \<in> set (cb_trans_finite e s b) \<Longrightarrow> cb_trans_infinite e s b s'"
-  by (induct e s b rule: cb_trans_finite.induct) auto
+(* 辺のヒント：どの辺も n だけを読み、n だけを書き換える。終端の辺は何も読まず、何も書き換えない。 *)
+definition cb_reads :: "edge \<Rightarrow> var_name list option" where "cb_reads e = Some (if e = EEnd then [] else [''n''])"
+definition cb_writes :: "edge \<Rightarrow> var_name list option" where "cb_writes e = Some (if e = EEnd then [] else [''n''])"
 
-lemma cb_leaves_length:
-  "length (cb_leaves e s b) = (case e of ECoin \<Rightarrow> 2 | EVend \<Rightarrow> 1 | ERefund \<Rightarrow> 1 | EEnd \<Rightarrow> 0 | EStart \<Rightarrow> 0)"
-  by (induct e s b rule: cb_leaves.induct) auto
-
-(* 辺のヒント：どの辺も n だけを読み、n だけを書き換える。終端の辺は何も書き換えない。 *)
-fun cb_reads :: "edge \<Rightarrow> var_name list option" where "cb_reads _ = Some [''n'']"
-fun cb_writes :: "edge \<Rightarrow> var_name list option" where
-  "cb_writes EEnd = Some []" | "cb_writes _ = Some [''n'']"
-
-lemma cb_lands_finite:
-  "(p, e, Some q) \<in> set cb_edges \<Longrightarrow> cb_state_id s = p \<Longrightarrow> s' \<in> set (cb_trans_finite e s b) \<Longrightarrow> cb_state_id s' = q"
-  by (induct e s b rule: cb_trans_finite.induct) (auto simp: cb_edges_def)
-
-lemma cb_lands_infinite:
-  "(p, e, Some q) \<in> set cb_edges \<Longrightarrow> cb_state_id s = p \<Longrightarrow> cb_trans_infinite e s b s' \<Longrightarrow> cb_state_id s' = q"
-  by (induct e s b s' rule: cb_trans_infinite.induct) (auto simp: cb_edges_def)
+(* The edges that leave each state. *)
+lemma cb_out: "(cb_state_id s, e, q) \<in> set cb_edges \<longleftrightarrow>
+    (fst s = Idle \<and> (e = ECoin \<and> q = Some ''idle'' \<or> e = EVend \<and> q = Some ''done'' \<or> e = ERefund \<and> q = Some ''idle'')) \<or>
+    (fst s = Done \<and> e = EEnd \<and> q = None)"
+  by (cases "fst s") (auto simp: cb_state_id_def cb_edges_def)
 
 interpretation coin_box: model
-  cb_state_id cb_edges EStart cb_name cb_pattern cb_tree cb_reads cb_writes
-  cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_leaves cb_trans_finite
-  cb_init_infinite "\<lambda>_ _. 0" cb_guard cb_trans_infinite
-proof unfold_locales
-  fix p e q s b assume "(p, e, q) \<in> set cb_edges"
-  then have "e = ECoin \<or> e = EVend \<or> e = ERefund \<or> e = EEnd" by (auto simp: cb_edges_def)
-  then show "leaf_ids (cb_tree e) = [0..<length (cb_leaves e s b)]"
-    by (elim disjE) (simp_all add: cb_leaves_length upt_rec)
-next
-  fix p e q s b assume "(p, e, q) \<in> set cb_edges"
-  then show "cb_guard e s b = evaluate (cb_tree e) (cb_leaves e s b)"
-    by (induct e s b rule: cb_leaves.induct) (auto simp: cb_edges_def)
-qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def
-         intro: cb_lands_finite cb_lands_infinite cb_trans_sound)
+  cb_state_id cb_edges EStart cb_name cb_is_event cb_tree cb_reads cb_writes
+  cb_init_finite cb_events cb_guard cb_leaves cb_trans_finite
+  cb_init_infinite cb_guard cb_trans_infinite
+  by unfold_locales
+     (unfold cb_out, auto simp: cb_edges_def cb_state_id_def cb_init_finite_def cb_init_infinite_def)
 
-(* 遷移子の事前条件：ガードが偽のイベントと終端の辺の ✓ について有限モードの遷移子が何を返しても、モデルである。
-   この遷移子は、そのとき、遷移先でない状態を返し、無限モードの遷移子が許さない事後状態を返す。 *)
-definition lx_trans :: "edge \<Rightarrow> state \<Rightarrow> (chan, nat) event \<Rightarrow> state list" where
-  "lx_trans e s b = (if cb_guard e s b \<and> e \<noteq> EEnd then cb_trans_finite e s b else [(Done, snd s + 1)])"
-
-lemma lx_trans_applied: "(p, e, Some t) \<in> set cb_edges \<Longrightarrow> cb_guard e s b \<Longrightarrow> lx_trans e s b = cb_trans_finite e s b"
-  by (auto simp: cb_edges_def lx_trans_def)
+(* ガードと遷移子の事前条件：辺のイベントでないイベントについてガード評価子・ガード解析子・遷移子が何を返しても、
+   また、ガードが偽のイベントと終端の辺の ✓ について有限モードの遷移子が何を返しても、モデルである。 *)
+definition lx_guard :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> bool" where
+  "lx_guard e s b = (if cb_is_event e s b then cb_guard e s b else True)"
+definition lx_leaves :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> bool list" where
+  "lx_leaves e s b = (if cb_is_event e s b then cb_leaves e s b else [True, False, True])"
+definition lx_trans :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> state list" where
+  "lx_trans e s b = (if cb_is_event e s b \<and> cb_guard e s b \<and> e \<noteq> EEnd then cb_trans_finite e s b else [(Done, snd s + 1)])"
 
 interpretation coin_box_lax: model
-  cb_state_id cb_edges EStart cb_name cb_pattern cb_tree cb_reads cb_writes
-  cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_leaves lx_trans
-  cb_init_infinite "\<lambda>_ _. 0" cb_guard cb_trans_infinite
-proof unfold_locales
-  fix p e q s b assume "(p, e, q) \<in> set cb_edges"
-  then have "e = ECoin \<or> e = EVend \<or> e = ERefund \<or> e = EEnd" by (auto simp: cb_edges_def)
-  then show "leaf_ids (cb_tree e) = [0..<length (cb_leaves e s b)]"
-    by (elim disjE) (simp_all add: cb_leaves_length upt_rec)
-next
-  fix p e q s b assume "(p, e, q) \<in> set cb_edges"
-  then show "cb_guard e s b = evaluate (cb_tree e) (cb_leaves e s b)"
-    by (induct e s b rule: cb_leaves.induct) (auto simp: cb_edges_def)
-next
-  fix p e t s b s' assume "(p, e, Some t) \<in> set cb_edges" "cb_state_id s = p" "cb_guard e s b" "s' \<in> set (lx_trans e s b)"
-  then show "cb_state_id s' = t" by (simp add: lx_trans_applied) (rule cb_lands_finite)
-next
-  fix p e t s b s' assume "(p, e, Some t) \<in> set cb_edges" "cb_guard e s b" "s' \<in> set (lx_trans e s b)"
-  then show "cb_trans_infinite e s b s'" by (simp add: lx_trans_applied cb_trans_sound)
-qed (auto simp: cb_edges_def cb_init_finite_def cb_init_infinite_def intro: cb_lands_infinite)
+  cb_state_id cb_edges EStart cb_name cb_is_event cb_tree cb_reads cb_writes
+  cb_init_finite cb_events lx_guard lx_leaves lx_trans
+  cb_init_infinite cb_guard cb_trans_infinite
+  by unfold_locales
+     (unfold cb_out lx_guard_def lx_leaves_def lx_trans_def,
+      auto simp: cb_state_id_def cb_init_finite_def cb_init_infinite_def)
 
 (* 反例：ガードが真で終端の辺でないときも遷移先でない状態を返す遷移子は、trans_finite_lands を破る。 *)
-lemma "\<not> (\<forall>p e t s b s'. (p, e, Some t) \<in> set cb_edges \<longrightarrow> cb_state_id s = p \<longrightarrow> cb_guard e s b \<longrightarrow>
-         s' \<in> set ((\<lambda>_ _ _. [(Done, 0)]) e s b) \<longrightarrow> cb_state_id s' = t)"
-proof -
-  have "(''idle'', ECoin, Some ''idle'') \<in> set cb_edges" by (simp add: cb_edges_def)
-  moreover have "cb_state_id (Idle, 0) = ''idle''" "cb_guard ECoin (Idle, 0) (EVal Coin 1)" "cb_state_id (Done, 0) \<noteq> ''idle''"
-    by simp_all
-  ultimately show ?thesis by (metis list.set_intros(1))
+lemma "\<not> model_finite cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+         cb_events cb_guard cb_leaves (\<lambda>_ _ _. [(Done, 0)])"
+proof
+  assume "model_finite cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+         cb_events cb_guard cb_leaves (\<lambda>_ _ _. [(Done, 0)])"
+  from model_finite.trans_finite_lands[OF this, of "(Idle, 0)" ECoin "''idle''" "Visible (coin 1)" "(Done, 0)"]
+  show False by (simp add: cb_out) (simp add: cb_state_id_def)
 qed
 
-(* A counterexample: an end edge labelled with a visible event breaks end_is_tick. *)
-lemma "\<not> model_struct cb_edges EStart cb_name (\<lambda>e. if e = EEnd then PSig Vend :: (chan, nat) event_pattern else cb_pattern e)"
-  by (auto simp: model_struct_def cb_edges_def)
+(* 反例：vend の辺で coin.1 を試すイベント列挙子は events_sound を破る。 *)
+lemma "\<not> model_finite cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+         (\<lambda>_ _. [Visible (coin 1)]) cb_guard cb_leaves cb_trans_finite"
+proof
+  assume "model_finite cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+         (\<lambda>_ _. [Visible (coin 1)]) cb_guard cb_leaves cb_trans_finite"
+  from model_finite.events_sound[OF this, of "(Idle, 0)" EVend "Some ''done''" "Visible (coin 1)"]
+  show False by (simp add: cb_out)
+qed
+
+(* A counterexample: an end edge labelled with a visible event breaks end_event. *)
+lemma "\<not> model_struct cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b)"
+proof
+  assume "model_struct cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b)"
+  from model_struct.end_event[OF this, of "(Done, 0)" EEnd Tick] show False by (simp add: cb_out)
+qed
+
+(* 反例：終端の辺でない辺のイベントに ✓ を含めると edge_event を破る。 *)
+lemma "\<not> model_struct cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b)"
+proof
+  assume "model_struct cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b)"
+  from model_struct.edge_event[OF this, of "(Idle, 0)" EVend "''done''"] show False by (simp add: cb_out)
+qed
 
 (* 反例：開始の辺の名前が辺列挙子の辺の名前と等しければ names_distinct を破る。 *)
-lemma "\<not> model_struct cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_pattern"
+lemma "\<not> model_struct cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event"
 proof
-  assume "model_struct cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_pattern"
+  assume "model_struct cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event"
   from model_struct.names_distinct[OF this] show False by (simp add: cb_edges_def)
 qed
 
 (* 反例：開始の辺が辺列挙子の辺であれば start_not_edge を破る。 *)
-lemma "\<not> model_struct ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_pattern"
+lemma "\<not> model_struct cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event"
 proof
-  assume "model_struct ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_pattern"
+  assume "model_struct cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event"
   from model_struct.start_not_edge[OF this, of "''idle''" "Some ''idle''"] show False by simp
 qed
 
 (* A counterexample: numbering both leaves of the coin edge 0 breaks leaves_numbered,
    so a model with that tree is not an interpretation. *)
-lemma "leaf_ids (Op (list_all id) [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_leaves ECoin s b)]"
-  by (simp add: cb_leaves_length upt_rec)
+lemma "leaf_ids (Op (list_all id) [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_leaves ECoin s (Visible (coin x)))]"
+  by (simp add: upt_rec)
 
 (* 論理積のほかの論理結合子の節：a ≠ b の値は、葉 a と b の真偽値から節の関数で決まる。 *)
 lemma "evaluate (Op (\<lambda>bs. bs ! 0 \<noteq> bs ! 1) [Leaf 0, Op (\<lambda>bs. \<not> bs ! 0) [Leaf 1]]) [a, b] = (a \<noteq> (\<not> b))"
   by simp
 
 (* A counterexample: a finite post-state the infinite predicate does not allow breaks trans_sound. *)
-lemma "\<not> cb_trans_infinite ECoin (Idle, 0) (EVal Coin 1) (Idle, 2)"
+lemma "\<not> cb_trans_infinite ECoin (Idle, 0) (Visible (coin 1)) (Idle, 2)"
   by simp
 
 
 (* The customer: C0 --coin!three--> C1 --vend--> C2 --> [*], with the DEFS constant three = 3.
-   It sends, so it uses the send expression evaluator. *)
+   The event of its send is the one whose field is the value of the expression in the pre-state. *)
 datatype cloc = C0 | C1 | C2
 datatype cedge = KStart | KCoin | KVend | KEnd
 
-fun cu_state_id :: "cloc \<Rightarrow> state_id" where
+primrec cu_state_id :: "cloc \<Rightarrow> state_id" where
   "cu_state_id C0 = ''c0''" | "cu_state_id C1 = ''c1''" | "cu_state_id C2 = ''c2''"
 
-fun cu_name :: "cedge \<Rightarrow> edge_name" where
+primrec cu_name :: "cedge \<Rightarrow> edge_name" where
   "cu_name KStart = ''[*] --> c0''" | "cu_name KCoin = ''c0 --> c1 : coin!three''" | "cu_name KVend = ''c1 --> c2 : vend''"
 | "cu_name KEnd = ''c2 --> [*]''"
 
-fun cu_pattern :: "cedge \<Rightarrow> (chan, nat) event_pattern" where
-  "cu_pattern KStart = PTau None" | "cu_pattern KCoin = PSend Coin" | "cu_pattern KVend = PSig Vend" | "cu_pattern KEnd = PTick"
+primrec cu_event :: "cedge \<Rightarrow> ev event" where
+  "cu_event KStart = Tau None" | "cu_event KCoin = Visible (coin 3)" | "cu_event KVend = Visible vend" | "cu_event KEnd = Tick"
 
-fun cu_send :: "cedge \<Rightarrow> cloc \<Rightarrow> nat" where "cu_send KCoin _ = 3" | "cu_send _ _ = 0"
-
-fun cu_trans_finite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) event \<Rightarrow> cloc list" where
-  "cu_trans_finite KCoin _ _ = [C1]" | "cu_trans_finite KVend _ _ = [C2]" | "cu_trans_finite KEnd _ _ = []"
-| "cu_trans_finite KStart _ _ = []"
-
-fun cu_trans_infinite :: "cedge \<Rightarrow> cloc \<Rightarrow> (chan, nat) event \<Rightarrow> cloc \<Rightarrow> bool" where
-  "cu_trans_infinite KCoin _ _ s' \<longleftrightarrow> s' = C1"
-| "cu_trans_infinite KVend _ _ s' \<longleftrightarrow> s' = C2"
-| "cu_trans_infinite KEnd _ _ _ \<longleftrightarrow> False"
-| "cu_trans_infinite KStart _ _ _ \<longleftrightarrow> False"
+primrec cu_trans_finite :: "cedge \<Rightarrow> cloc \<Rightarrow> ev event \<Rightarrow> cloc list" where
+  "cu_trans_finite KCoin = (\<lambda>_ _. [C1])" | "cu_trans_finite KVend = (\<lambda>_ _. [C2])" | "cu_trans_finite KEnd = (\<lambda>_ _. [])"
+| "cu_trans_finite KStart = (\<lambda>_ _. [])"
 
 interpretation customer: model
   cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  KStart cu_name cu_pattern "\<lambda>_. Op (list_all id) []" "\<lambda>_. None" "\<lambda>_. None"
-  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
-  "\<lambda>s. s = C0" cu_send "\<lambda>_ _ _. True" cu_trans_infinite
-proof unfold_locales
-  fix e s b s' assume "s' \<in> set (cu_trans_finite e s b)" then show "cu_trans_infinite e s b s'"
-    by (cases e) auto
-qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
+  KStart cu_name "\<lambda>e _ b. b = cu_event e" "\<lambda>_. Op (list_all id) []" "\<lambda>_. None" "\<lambda>_. None"
+  "[C0]" "\<lambda>e _. [cu_event e]" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
+  "\<lambda>s. s = C0" "\<lambda>_ _ _. True" "\<lambda>e s b s'. s' \<in> set (cu_trans_finite e s b)"
+  by unfold_locales auto
 
-(* send_sound は c!式 をもつ辺だけに課す：c!式 をもたない vend の辺で両モードの送信式評価子が異なっても、モデルである。
-   送信式評価子の値は c!式 の束縛にだけ使うので、ほかの辺の値は意味をもたない。 *)
-fun cu_send_other :: "cedge \<Rightarrow> cloc \<Rightarrow> nat" where "cu_send_other KCoin _ = 3" | "cu_send_other _ _ = 7"
 
-interpretation customer_other: model
-  cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  KStart cu_name cu_pattern "\<lambda>_. Op (list_all id) []" "\<lambda>_. None" "\<lambda>_. None"
-  "[C0]" cu_send "\<lambda>_. []" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
-  "\<lambda>s. s = C0" cu_send_other "\<lambda>_ _ _. True" cu_trans_infinite
-proof unfold_locales
-  fix e s b s' assume "s' \<in> set (cu_trans_finite e s b)" then show "cu_trans_infinite e s b s'"
-    by (cases e) auto
-qed (auto split: cedge.splits elim: cu_trans_infinite.elims)
+(* 型の異なる状態変数とチャネル：パネルの状態 Off は自然数 k を、状態 On は真偽値 d をもつ。
+   Off --lamp?b ; b and k > 0 ; d' = b--> On --tau(coin?x) ; x > 0 and d ; k' = x--> Off。
+   ガードと事後条件は、自然数と真偽値の演算をそのまま使い、値を共通の型に包まない。
+   lamp の値に自然数を与える図（例：lamp.3）は、この理論では型が合わず、モデルとして書けない。 *)
+datatype pstate = Off nat | On bool
+datatype pedge = PStart | PLamp | PCoin
 
-(* 反例：c!式 をもつ coin の辺で送信式評価子が異なれば send_sound を破る。 *)
-lemma "\<not> (\<forall>p e q s. (p, e, q) \<in> set [(''c0'', KCoin, Some ''c1'')] \<longrightarrow> has_send (cu_pattern e) \<longrightarrow>
-         cu_send e s = (\<lambda>_ _. 4::nat) e s)"
-  by auto
+primrec pn_state_id :: "pstate \<Rightarrow> state_id" where "pn_state_id (Off _) = ''off''" | "pn_state_id (On _) = ''on''"
+
+definition pn_edges :: "(state_id \<times> pedge \<times> state_id option) list" where
+  "pn_edges = [(''off'', PLamp, Some ''on''), (''on'', PCoin, Some ''off'')]"
+
+primrec pn_name :: "pedge \<Rightarrow> edge_name" where
+  "pn_name PStart = ''[*] --> off : k' = 1''"
+| "pn_name PLamp = ''off --> on : lamp?b ; b and k > 0 ; d' = b''"
+| "pn_name PCoin = ''on --> off : tau(coin?x) ; x > 0 and d ; k' = x''"
+
+definition pn_is_event :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Rightarrow> bool" where
+  "pn_is_event e s b = (case e of PStart \<Rightarrow> False | PLamp \<Rightarrow> \<exists>v. b = Visible (lamp v) | PCoin \<Rightarrow> \<exists>x. b = Tau (Some (coin x)))"
+definition pn_events :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event list" where
+  "pn_events e s = (case e of PStart \<Rightarrow> [] | PLamp \<Rightarrow> [Visible (lamp True), Visible (lamp False)] | PCoin \<Rightarrow> [Tau (Some (coin 1))])"
+definition pn_tree :: "pedge \<Rightarrow> gtree" where "pn_tree e = Op (list_all id) [Leaf 0, Leaf 1]"
+
+definition pn_leaves :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Rightarrow> bool list" where
+  "pn_leaves e s b = (case (e, s, b) of (PLamp, Off k, Visible (lamp v)) \<Rightarrow> [v, 0 < k] | (PCoin, On d, Tau (Some (coin x))) \<Rightarrow> [0 < x, d] | _ \<Rightarrow> [])"
+definition pn_guard :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Rightarrow> bool" where
+  "pn_guard e s b = (case (e, s, b) of (PLamp, Off k, Visible (lamp v)) \<Rightarrow> v \<and> 0 < k | (PCoin, On d, Tau (Some (coin x))) \<Rightarrow> 0 < x \<and> d | _ \<Rightarrow> False)"
+definition pn_trans :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Rightarrow> pstate list" where
+  "pn_trans e s b = (case (e, b) of (PLamp, Visible (lamp v)) \<Rightarrow> [On v] | (PCoin, Tau (Some (coin x))) \<Rightarrow> [Off x] | _ \<Rightarrow> [])"
+
+lemma pn_out: "(pn_state_id s, e, q) \<in> set pn_edges \<longleftrightarrow>
+    (\<exists>k. s = Off k \<and> e = PLamp \<and> q = Some ''on'') \<or> (\<exists>d. s = On d \<and> e = PCoin \<and> q = Some ''off'')"
+  by (cases s) (auto simp: pn_edges_def)
+
+interpretation panel: model
+  pn_state_id pn_edges PStart pn_name pn_is_event pn_tree "\<lambda>_. None" "\<lambda>_. None"
+  "[Off 1]" pn_events pn_guard pn_leaves pn_trans
+  "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"
+  by unfold_locales
+     (unfold pn_out, auto simp: pn_edges_def pn_is_event_def pn_events_def pn_tree_def pn_leaves_def pn_guard_def pn_trans_def)
+
+(* Promotion が局所の tau から生成する辺と隠した辺：元のイベントをもつ内部イベントは、可視イベントでない。 *)
+lemma "pn_is_event PCoin (On True) b \<Longrightarrow> \<exists>x. b = Tau (Some x)" "Tau (Some x) \<noteq> Visible x"
+  by (auto simp: pn_is_event_def)
 
 
 (* 辺のヒント：コインボックスのヒントは model_hints を満たす。状態変数は n だけである。 *)
-fun cb_var :: "state \<Rightarrow> var_name \<Rightarrow> nat option" where
-  "cb_var (_, n) x = (if x = ''n'' then Some n else None)"
+definition cb_same :: "var_name \<Rightarrow> state \<Rightarrow> state \<Rightarrow> bool" where
+  "cb_same x s1 s2 \<longleftrightarrow> (x = ''n'' \<longrightarrow> snd s1 = snd s2)"
 
-lemma cb_var_determines: "cb_state_id s1 = cb_state_id s2 \<Longrightarrow> cb_var s1 = cb_var s2 \<Longrightarrow> s1 = s2"
-  by (cases s1; cases s2; rename_tac l1 n1 l2 n2; case_tac l1; case_tac l2) (auto dest: fun_cong[where x = "''n''"])
+lemma cb_same_state: "cb_state_id s1 = cb_state_id s2 \<Longrightarrow> cb_same ''n'' s1 s2 \<Longrightarrow> s1 = s2"
+  by (cases s1; cases s2) (auto simp: cb_state_id_def cb_same_def split: loc.splits)
 
 lemma cb_reads_same:
-  "cb_reads e = Some rs \<Longrightarrow> cb_state_id s1 = cb_state_id s2 \<Longrightarrow> (\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x) \<Longrightarrow> s1 = s2"
-  by (cases s1; cases s2; rename_tac l1 n1 l2 n2; case_tac l1; case_tac l2) auto
+  assumes "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
+  shows "e = EEnd \<or> s1 = s2"
+proof (cases "e = EEnd")
+  case False then have "rs = [''n'']" using assms(2) by (simp add: cb_reads_def)
+  then have "cb_same ''n'' s1 s2" using assms(3)[of "''n''"] by simp
+  then show ?thesis using cb_same_state[OF assms(1)] by blast
+qed simp
 
 interpretation coin_box_hints: model_hints
-  cb_state_id cb_edges EStart cb_name cb_pattern cb_tree cb_reads cb_writes
-  cb_init_finite "\<lambda>_ _. 0" cb_input cb_guard cb_leaves cb_trans_finite cb_var
+  cb_state_id cb_edges EStart cb_name cb_is_event cb_tree cb_reads cb_writes
+  cb_init_finite cb_events lx_guard lx_leaves lx_trans cb_same
 proof unfold_locales
-  fix s1 s2 assume "cb_state_id s1 = cb_state_id s2" "cb_var s1 = cb_var s2"
-  then show "s1 = s2" by (rule cb_var_determines)
+  fix x show "equivp (cb_same x)" by (rule equivpI) (auto simp: reflp_def symp_def transp_def cb_same_def)
 next
-  fix e ws s' s b x assume "cb_writes e = Some ws" "s' \<in> set (cb_trans_finite e s b)" "x \<notin> set ws"
-  then show "cb_var s' x = cb_var s x"
-    by (induct e s b rule: cb_trans_finite.induct) auto
+  fix s1 s2 assume "cb_state_id s1 = cb_state_id s2" "\<And>x. cb_same x s1 s2" then show "s1 = s2" by (rule cb_same_state)
 next
-  fix p e q rs s1 s2 b assume "cb_reads e = Some rs" "cb_state_id s1 = cb_state_id s2"
-    "\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x"
-  then have "s1 = s2" by (rule cb_reads_same)
-  then show "cb_guard e s1 b = cb_guard e s2 b \<and>
-       (has_send (cb_pattern e) \<longrightarrow> (\<lambda>_ _. 0) e s1 = (\<lambda>_ _. 0::nat) e s2) \<and>
-       (q \<noteq> None \<and> cb_guard e s1 b \<longrightarrow>
-         (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
-           ` set (cb_trans_finite e s1 b) =
-         (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
-           ` set (cb_trans_finite e s2 b))" by simp
+  fix s e t b ws s' x
+  assume "(cb_state_id s, e, Some t) \<in> set cb_edges" "cb_writes e = Some ws" "x \<notin> set ws"
+  then show "cb_same x s s'" by (auto simp: cb_out cb_writes_def cb_same_def)
+next
+  fix s1 s2 e q rs
+  assume a: "(cb_state_id s1, e, q) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
+  have "e = EEnd \<or> s1 = s2" using a(2-4) by (rule cb_reads_same)
+  then show "cb_is_event e s1 = cb_is_event e s2 \<and> set (cb_events e s1) = set (cb_events e s2)" by auto
+next
+  fix s1 s2 e q rs b
+  assume a: "(cb_state_id s1, e, q) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
+  have "e = EEnd \<or> s1 = s2" using a(2-4) by (rule cb_reads_same)
+  then show "lx_guard e s1 b = lx_guard e s2 b" by (auto simp: lx_guard_def)
+next
+  fix s1 s2 e t rs b s1'
+  assume a: "(cb_state_id s1, e, Some t) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
+    and "s1' \<in> set (lx_trans e s1 b)"
+  moreover have "s1 = s2" using cb_reads_same[OF a(2-4)] a(1) by (auto simp: cb_out)
+  ultimately show "\<exists>s2'\<in>set (lx_trans e s2 b). \<forall>x. (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) \<longrightarrow> cb_same x s1' s2'"
+    by (auto simp: cb_same_def)
 qed
 
-(* 送信式評価子と遷移子の事前条件：c!式 をもたない辺の送る値と、ガードが偽のイベントと終端の辺の事後状態は、ヒントの条件を受けない。
-   ✓ の辺は何も読まないと宣言してもよい。送る値は n を返し、遷移子は coin_box_lax の遷移子である。 *)
-fun lx_reads :: "edge \<Rightarrow> var_name list option" where
-  "lx_reads EEnd = Some []" | "lx_reads _ = Some [''n'']"
-
-interpretation coin_box_lax_hints: model_hints
-  cb_state_id cb_edges EStart cb_name cb_pattern cb_tree lx_reads cb_writes
-  cb_init_finite "\<lambda>_ s. snd s" cb_input cb_guard cb_leaves lx_trans cb_var
-proof unfold_locales
-  fix s1 s2 assume "cb_state_id s1 = cb_state_id s2" "cb_var s1 = cb_var s2"
-  then show "s1 = s2" by (rule cb_var_determines)
-next
-  fix p e t ws s' s b x assume "(p, e, Some t) \<in> set cb_edges" "cb_guard e s b" "cb_writes e = Some ws"
-    "s' \<in> set (lx_trans e s b)" "x \<notin> set ws"
-  then show "cb_var s' x = cb_var s x"
-    by (simp add: lx_trans_applied) (induct e s b rule: cb_trans_finite.induct, auto)
-next
-  fix p e q rs s1 s2 b assume e: "(p, e, q) \<in> set cb_edges" and rs: "lx_reads e = Some rs"
-    and same: "cb_state_id s1 = cb_state_id s2" "\<forall>x \<in> set rs. cb_var s1 x = cb_var s2 x"
-  show "cb_guard e s1 b = cb_guard e s2 b \<and>
-       (has_send (cb_pattern e) \<longrightarrow> (\<lambda>_ s. snd s) e s1 = (\<lambda>_ s. snd s) e s2) \<and>
-       (q \<noteq> None \<and> cb_guard e s1 b \<longrightarrow>
-         (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
-           ` set (lx_trans e s1 b) =
-         (\<lambda>s' x. if (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) then cb_var s' x else None)
-           ` set (lx_trans e s2 b))"
-  proof (cases "e = EEnd")
-    case True
-    then show ?thesis using e by (auto simp: cb_edges_def)
-  next
-    case False
-    then have "cb_reads e = Some rs" using rs by (cases e) auto
-    then have "s1 = s2" using same by (rule cb_reads_same)
-    then show ?thesis by simp
-  qed
-qed
-
-(* 反例：状態変数を1つも返さない var は var_determines を破る（n だけが違う2つの状態が同じ var をもつ）。
-   この条件がなければ、var をそう選ぶだけで writes_sound と reads_sound は何も課さない。 *)
-lemma "\<not> (\<forall>s1 s2. cb_state_id s1 = cb_state_id s2 \<longrightarrow> (\<lambda>_ _. None :: nat option) s1 = (\<lambda>_ _. None) s2 \<longrightarrow> s1 = s2)"
+(* 反例：どの2つの状態の値も等しいとする same は same_determines を破る（n だけが違う2つの状態がある）。
+   この条件がなければ、same をそう選ぶだけで writes_sound は何も課さない。 *)
+lemma "\<not> (\<forall>s1 s2. cb_state_id s1 = cb_state_id s2 \<longrightarrow> (\<forall>x. (\<lambda>_ _ _. True) x s1 s2) \<longrightarrow> s1 = s2)"
 proof -
-  have "cb_state_id (Idle, 0) = cb_state_id (Idle, 1)" "(Idle, 0) \<noteq> (Idle, (1::nat))" by simp_all
+  have "cb_state_id (Idle, 0) = cb_state_id (Idle, 1)" "(Idle, 0) \<noteq> (Idle, (1::nat))" by (simp_all add: cb_state_id_def)
   then show ?thesis by blast
 qed
 
 (* 反例：書き換える状態変数を writes から漏らすと writes_sound を破る（vend は n を書き換える）。 *)
-lemma "\<not> (\<forall>s s' b x. s' \<in> set (cb_trans_finite EVend s b) \<longrightarrow> x \<notin> set [] \<longrightarrow> cb_var s' x = cb_var s x)"
-proof -
-  have "(Done, 0) \<in> set (cb_trans_finite EVend (Idle, 2) (ESig Vend))" by simp
-  moreover have "cb_var (Done, 0) ''n'' \<noteq> cb_var (Idle, 2) ''n''" by simp
-  ultimately show ?thesis by (metis empty_iff list.set(1))
-qed
+lemma "(Done, 0) \<in> set (cb_trans_finite EVend (Idle, 2) (Visible vend)) \<and> ''n'' \<notin> set [] \<and> \<not> cb_same ''n'' (Idle, 2) (Done, 0)"
+  by (simp add: cb_same_def)
 
-(* 反例：読む状態変数を reads から漏らすと reads_sound を破る（vend のガードは n を読む）。 *)
-lemma "\<not> (\<forall>s1 s2 b. cb_state_id s1 = cb_state_id s2 \<longrightarrow> (\<forall>x \<in> set []. cb_var s1 x = cb_var s2 x) \<longrightarrow>
-         cb_guard EVend s1 b = cb_guard EVend s2 b)"
-proof -
-  have "cb_state_id (Idle, 2) = cb_state_id (Idle, 0)" "cb_guard EVend (Idle, 2) (ESig Vend) \<noteq> cb_guard EVend (Idle, 0) (ESig Vend)"
-    by simp_all
-  then show ?thesis by (metis empty_iff list.set(1))
-qed
+(* 反例：読む状態変数を reads から漏らすと reads_guard を破る（vend のガードは n を読む）。 *)
+lemma "cb_state_id (Idle, 2) = cb_state_id (Idle, 0) \<and> cb_guard EVend (Idle, 2) (Visible vend) \<noteq> cb_guard EVend (Idle, 0) (Visible vend)"
+  by (simp add: cb_state_id_def)
+
+(* 反例：送る値の式が読む状態変数を reads から漏らすと reads_events を破る（coin!n のイベントは n で決まる）。 *)
+definition cb_sends_n :: "state \<Rightarrow> ev event \<Rightarrow> bool" where "cb_sends_n s b \<longleftrightarrow> b = Visible (coin (snd s))"
+lemma "cb_sends_n (Idle, 1) (Visible (coin 1)) \<and> \<not> cb_sends_n (Idle, 2) (Visible (coin 1))"
+  by (simp add: cb_sends_n_def)
 
 
-(* Promotion が局所の tau から生成する辺の束縛：元のイベントパターンの受信を入力子の値ごとに束縛し、どのイベントも内部イベントである。 *)
-lemma "pattern_events_finite 0 (\<lambda>c. if c = ''rs'' then [1, 2 :: nat] else []) (PTau (Some (PRecv ''rs''))) =
-         [ETau (Some (EVal ''rs'' 1)), ETau (Some (EVal ''rs'' 2))]"
-      "map internal (pattern_events_finite 0 (\<lambda>c. if c = ''rs'' then [1, 2 :: nat] else []) (PTau (Some (PRecv ''rs'')))) = [True, True]"
-  by simp_all
+(* 対称変換：対称判定子 is_sym が許す置換は、値の全単射であって、各値を is_sym が真を返す値に移すものである（DEFS_ja.md）。 *)
+definition admissible :: "('v \<Rightarrow> 'v \<Rightarrow> bool) \<Rightarrow> ('v \<Rightarrow> 'v) \<Rightarrow> bool" where
+  "admissible is_sym \<pi> \<longleftrightarrow> bij \<pi> \<and> (\<forall>v. is_sym v (\<pi> v))"
 
-(* 反例：ETau で包まない受信のイベントは内部イベントでない。 *)
-lemma "\<not> internal (EVal ''rs'' (1 :: nat))"
-  by simp
+(* 対称判定子が同値関係であるとき、許される置換は、恒等・合成・逆について閉じている。 *)
+lemma admissible_id: "equivp is_sym \<Longrightarrow> admissible is_sym id"
+  by (simp add: admissible_def equivp_reflp)
 
-(* 対称判定子：ロックは保持者 0 と 1 を区別しないので、0 と 1 を同じ類にする対称判定子について model_symmetry を満たす。
-   Free --take?x--> Held x --rel--> Free。入力子は 0 と 1 を並べる。 *)
-datatype lchan = Take | Rel
-datatype lloc = Free | Held nat
-datatype ledge = LStart | LTake | LRel
-
-fun lk_state_id :: "lloc \<Rightarrow> state_id" where "lk_state_id Free = ''free''" | "lk_state_id (Held _) = ''held''"
-
-fun lk_name :: "ledge \<Rightarrow> edge_name" where
-  "lk_name LStart = ''[*] --> free''" | "lk_name LTake = ''free --> held : take?x ; ; h' = x''" | "lk_name LRel = ''held --> free : rel''"
-
-fun lk_pattern :: "ledge \<Rightarrow> (lchan, nat) event_pattern" where
-  "lk_pattern LStart = PTau None" | "lk_pattern LTake = PRecv Take" | "lk_pattern LRel = PSig Rel"
-
-fun lk_input :: "lchan \<Rightarrow> nat list" where "lk_input Take = [0, 1]" | "lk_input Rel = []"
-
-fun lk_trans :: "ledge \<Rightarrow> lloc \<Rightarrow> (lchan, nat) event \<Rightarrow> lloc list" where
-  "lk_trans LTake Free (EVal Take v) = [Held v]"
-| "lk_trans LRel (Held _) _ = [Free]"
-| "lk_trans _ _ _ = []"
-
-fun lk_perm :: "(nat \<Rightarrow> nat) \<Rightarrow> lloc \<Rightarrow> lloc" where
-  "lk_perm \<pi> Free = Free" | "lk_perm \<pi> (Held v) = Held (\<pi> v)"
-
-definition lk_sym :: "nat \<Rightarrow> nat \<Rightarrow> bool" where "lk_sym v w \<longleftrightarrow> v = w \<or> (v < 2 \<and> w < 2)"
-
-lemma lk_admissible_input: "admissible lk_sym \<pi> \<Longrightarrow> v < 2 \<longleftrightarrow> \<pi> v < 2"
-  unfolding admissible_def lk_sym_def by (metis not_less)
-
-lemma lk_trans_iff: "s' \<in> set (lk_trans e s b) \<longleftrightarrow>
-    (e = LTake \<and> s = Free \<and> (\<exists>v. b = EVal Take v \<and> s' = Held v)) \<or> (e = LRel \<and> (\<exists>w. s = Held w) \<and> s' = Free)"
-  by (cases "(e, s, b)" rule: lk_trans.cases) auto
-
-lemma perm_event_val: "perm_event \<pi> b = EVal c w \<longleftrightarrow> (\<exists>v. b = EVal c v \<and> w = \<pi> v)"
-  by (cases "(\<pi>, b)" rule: perm_event.cases) auto
-
-lemma lk_perm_free: "lk_perm \<pi> s = Free \<longleftrightarrow> s = Free" by (cases s) auto
-lemma lk_perm_held: "lk_perm \<pi> s = Held w \<longleftrightarrow> (\<exists>v. s = Held v \<and> w = \<pi> v)" by (cases s) auto
-
-interpretation lock: model_symmetry
-  lk_state_id "[(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]" LStart lk_name lk_pattern "\<lambda>_. Op (list_all id) []"
-  "\<lambda>_. None" "\<lambda>_. None"
-  "[Free]" "\<lambda>_ _. 0" lk_input "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" lk_trans lk_sym lk_perm
-proof unfold_locales
-  show "equivp lk_sym" by (rule equivpI) (auto simp: reflp_def symp_def transp_def lk_sym_def)
-next
-  fix s show "lk_perm id s = s" by (cases s) auto
-next
-  fix \<pi> \<sigma> s show "lk_perm (\<pi> \<circ> \<sigma>) s = lk_perm \<pi> (lk_perm \<sigma> s)" by (cases s) auto
-next
-  fix \<pi> s show "lk_state_id (lk_perm \<pi> s) = lk_state_id s" by (cases s) auto
-next
-  fix \<pi> s show "s \<in> set [Free] \<longleftrightarrow> lk_perm \<pi> s \<in> set [Free]" by (cases s) auto
-next
-  fix \<pi> v c assume "admissible lk_sym \<pi>"
-  then show "v \<in> set (lk_input c) \<longleftrightarrow> \<pi> v \<in> set (lk_input c)"
-    using lk_admissible_input[of \<pi>] by (cases c) (auto simp: less_2_cases_iff)
-next
-  fix \<pi> s' e s b assume "admissible lk_sym \<pi>"
-  then have "inj \<pi>" by (simp add: admissible_def bij_is_inj)
-  then show "s' \<in> set (lk_trans e s b) \<longleftrightarrow> lk_perm \<pi> s' \<in> set (lk_trans e (lk_perm \<pi> s) (perm_event \<pi> b))"
-    by (auto simp: lk_trans_iff perm_event_val lk_perm_free lk_perm_held inj_eq)
-next
-  fix p e q s' s b assume "(p, e, Some q) \<in> set [(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]"
-    "lk_state_id s = p" "s' \<in> set (lk_trans e s b)"
-  then show "lk_state_id s' = q" by (auto simp: lk_trans_iff)
-qed auto
-
-(* 反例：0 と 1 を同じ類にしない対称判定子（すべての値を1つの類にする）では、0 を 5 に移す置換が入力子を閉じない。 *)
-lemma "admissible (\<lambda>_ _. True) (\<lambda>n::nat. if n = 0 then 5 else if n = 5 then 0 else n) \<and>
-       0 \<in> set (lk_input Take) \<and> (\<lambda>n::nat. if n = 0 then 5 else if n = 5 then 0 else n) 0 \<notin> set (lk_input Take)"
-  unfolding admissible_def by (auto intro!: o_bij[where g = "\<lambda>n::nat. if n = 0 then 5 else if n = 5 then 0 else n"] simp: fun_eq_iff)
-
-(* 対称判定子が同値関係であるとき、許される置換の合成は許される置換である（perm_comp が述べる合成）。 *)
 lemma admissible_comp:
   assumes "equivp is_sym" "admissible is_sym \<pi>" "admissible is_sym \<sigma>"
   shows "admissible is_sym (\<pi> \<circ> \<sigma>)"
@@ -423,53 +335,169 @@ proof -
   ultimately show ?thesis by (simp add: admissible_def)
 qed
 
-(* 反例：隣り合う値を真とする述語は推移的でなく同値関係でない。
-   0 と 1 を入れ替える置換と 1 と 2 を入れ替える置換はそれぞれ許されるが、合成は 2 を 0 に移すので許されない。 *)
-definition near :: "nat \<Rightarrow> nat \<Rightarrow> bool" where "near v w \<longleftrightarrow> v \<le> w + 1 \<and> w \<le> v + 1"
+lemma admissible_inv:
+  assumes "equivp is_sym" "admissible is_sym \<pi>"
+  shows "admissible is_sym (inv \<pi>)"
+proof -
+  have b: "bij \<pi>" using assms(2) by (simp add: admissible_def)
+  have "is_sym v (inv \<pi> v)" for v
+  proof -
+    have "is_sym (inv \<pi> v) (\<pi> (inv \<pi> v))" using assms(2) by (simp add: admissible_def)
+    then have "is_sym (inv \<pi> v) v" using b by (simp add: bij_is_surj surj_f_inv_f)
+    then show ?thesis using equivp_symp[OF assms(1)] by blast
+  qed
+  then show ?thesis using b by (simp add: admissible_def bij_imp_bij_inv)
+qed
+
+(* ロックは保持者 0 と 1 を区別しないので、0 と 1 を同じ類にする対称判定子から作る対称変換について model_symmetry を満たす。
+   Free --take?x--> Held x --rel--> Free。入力子は 0 と 1 を並べる。チャネル count のフィールドは対称な型でない。 *)
+datatype lev = take nat | rel | count bool
+datatype lloc = Free | Held nat
+datatype ledge = LStart | LTake | LRel
+
+primrec lk_state_id :: "lloc \<Rightarrow> state_id" where "lk_state_id Free = ''free''" | "lk_state_id (Held _) = ''held''"
+
+primrec lk_name :: "ledge \<Rightarrow> edge_name" where
+  "lk_name LStart = ''[*] --> free''" | "lk_name LTake = ''free --> held : take?x ; ; h' = x''" | "lk_name LRel = ''held --> free : rel''"
+
+definition lk_edges :: "(state_id \<times> ledge \<times> state_id option) list" where
+  "lk_edges = [(''free'', LTake, Some ''held''), (''held'', LRel, Some ''free'')]"
+definition lk_is_event :: "ledge \<Rightarrow> lloc \<Rightarrow> lev event \<Rightarrow> bool" where
+  "lk_is_event e s b = (case e of LStart \<Rightarrow> False | LTake \<Rightarrow> \<exists>v. b = Visible (take v) | LRel \<Rightarrow> b = Visible rel)"
+definition lk_events :: "ledge \<Rightarrow> lloc \<Rightarrow> lev event list" where
+  "lk_events e s = (case e of LStart \<Rightarrow> [] | LTake \<Rightarrow> [Visible (take 0), Visible (take 1)] | LRel \<Rightarrow> [Visible rel])"
+definition lk_trans :: "ledge \<Rightarrow> lloc \<Rightarrow> lev event \<Rightarrow> lloc list" where
+  "lk_trans e s b = (case e of LStart \<Rightarrow> [] | LTake \<Rightarrow> (case b of Visible (take v) \<Rightarrow> [Held v] | _ \<Rightarrow> []) | LRel \<Rightarrow> [Free])"
+
+definition lk_sym :: "nat \<Rightarrow> nat \<Rightarrow> bool" where "lk_sym v w \<longleftrightarrow> v = w \<or> (v < 2 \<and> w < 2)"
+lemma lk_sym_equivp: "equivp lk_sym"
+  by (rule equivpI) (auto simp: reflp_def symp_def transp_def lk_sym_def)
+
+(* What emit makes of a permutation of the symmetric type: the maps on states and on visible events. *)
+primrec lk_perm_state :: "(nat \<Rightarrow> nat) \<Rightarrow> lloc \<Rightarrow> lloc" where
+  "lk_perm_state \<pi> Free = Free" | "lk_perm_state \<pi> (Held v) = Held (\<pi> v)"
+primrec lk_perm_ev :: "(nat \<Rightarrow> nat) \<Rightarrow> lev \<Rightarrow> lev" where
+  "lk_perm_ev \<pi> (take v) = take (\<pi> v)" | "lk_perm_ev \<pi> rel = rel" | "lk_perm_ev \<pi> (count n) = count n"
+
+definition lk_syms :: "((lloc \<Rightarrow> lloc) \<times> (lev \<Rightarrow> lev)) set" where
+  "lk_syms = {(lk_perm_state \<pi>, lk_perm_ev \<pi>) | \<pi>. admissible lk_sym \<pi>}"
+
+lemma lk_perm_comp: "lk_perm_state (\<pi> \<circ> \<sigma>) = lk_perm_state \<pi> \<circ> lk_perm_state \<sigma>" "lk_perm_ev (\<pi> \<circ> \<sigma>) = lk_perm_ev \<pi> \<circ> lk_perm_ev \<sigma>"
+proof -
+  have "lk_perm_state (\<pi> \<circ> \<sigma>) s = lk_perm_state \<pi> (lk_perm_state \<sigma> s)" for s by (cases s) auto
+  then show "lk_perm_state (\<pi> \<circ> \<sigma>) = lk_perm_state \<pi> \<circ> lk_perm_state \<sigma>" by auto
+  have "lk_perm_ev (\<pi> \<circ> \<sigma>) x = lk_perm_ev \<pi> (lk_perm_ev \<sigma> x)" for x by (cases x) auto
+  then show "lk_perm_ev (\<pi> \<circ> \<sigma>) = lk_perm_ev \<pi> \<circ> lk_perm_ev \<sigma>" by auto
+qed
+lemma lk_perm_id: "lk_perm_state id = id" "lk_perm_ev id = id"
+proof -
+  have "lk_perm_state id s = id s" for s by (cases s) auto then show "lk_perm_state id = id" by auto
+  have "lk_perm_ev id x = id x" for x by (cases x) auto then show "lk_perm_ev id = id" by auto
+qed
+
+lemma lk_symsI: "admissible lk_sym \<pi> \<Longrightarrow> (lk_perm_state \<pi>, lk_perm_ev \<pi>) \<in> lk_syms"
+  unfolding lk_syms_def by blast
 
 definition swap01 :: "nat \<Rightarrow> nat" where "swap01 n = (if n = 0 then 1 else if n = 1 then 0 else n)"
 definition swap12 :: "nat \<Rightarrow> nat" where "swap12 n = (if n = 1 then 2 else if n = 2 then 1 else n)"
-
-lemma near_not_equivp: "\<not> equivp near"
-proof
-  assume "equivp near"
-  moreover have "near 0 1" "near 1 2" "\<not> near 0 2" by (simp_all add: near_def)
-  ultimately show False by (meson equivp_transp)
-qed
-
-lemma swap01_admissible: "admissible near swap01"
+lemma swap_bij: "bij swap01" "bij swap12"
 proof -
-  have "swap01 \<circ> swap01 = id" by (simp add: fun_eq_iff swap01_def)
-  then have "bij swap01" by (metis o_bij)
-  moreover have "near v (swap01 v)" for v by (simp add: near_def swap01_def)
-  ultimately show ?thesis by (simp add: admissible_def)
+  have "swap01 \<circ> swap01 = id" "swap12 \<circ> swap12 = id" by (simp_all add: fun_eq_iff swap01_def swap12_def)
+  then show "bij swap01" "bij swap12" by (metis o_bij)+
+qed
+lemma lk_swap01: "admissible lk_sym swap01" using swap_bij by (simp add: admissible_def lk_sym_def swap01_def)
+
+lemma lk_image: "admissible lk_sym \<pi> \<Longrightarrow> \<pi> ` {0, 1} = {0, 1}"
+proof -
+  assume a: "admissible lk_sym \<pi>"
+  then have "\<pi> 0 < 2" "\<pi> 1 < 2" unfolding admissible_def lk_sym_def by (metis one_less_numeral_iff semiring_norm(76) zero_less_numeral)+
+  moreover have "\<pi> 0 \<noteq> \<pi> 1" using a by (auto simp: admissible_def dest: bij_is_inj injD)
+  ultimately show ?thesis by (auto simp: less_2_cases_iff)
 qed
 
-lemma swap12_admissible: "admissible near swap12"
+lemma lk_out: "(lk_state_id s, e, q) \<in> set lk_edges \<longleftrightarrow>
+    (s = Free \<and> e = LTake \<and> q = Some ''held'') \<or> (\<exists>v. s = Held v \<and> e = LRel \<and> q = Some ''free'')"
+  by (cases s) (auto simp: lk_edges_def)
+
+interpretation lock: model_symmetry
+  lk_state_id lk_edges LStart lk_name lk_is_event "\<lambda>_. Op (list_all id) []" "\<lambda>_. None" "\<lambda>_. None"
+  "[Free]" lk_events "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" lk_trans
+  lk_syms "\<lambda>_. [(lk_perm_state id, lk_perm_ev id), (lk_perm_state swap01, lk_perm_ev swap01)]"
+proof unfold_locales
+  show "(id, id) \<in> lk_syms" using lk_symsI[OF admissible_id[OF lk_sym_equivp]] unfolding lk_perm_id .
+next
+  fix f g f' g' assume "(f, g) \<in> lk_syms" "(f', g') \<in> lk_syms"
+  then obtain \<pi> \<sigma> where p: "f = lk_perm_state \<pi>" "g = lk_perm_ev \<pi>" "f' = lk_perm_state \<sigma>" "g' = lk_perm_ev \<sigma>"
+    "admissible lk_sym \<pi>" "admissible lk_sym \<sigma>" unfolding lk_syms_def by blast
+  show "(f \<circ> f', g \<circ> g') \<in> lk_syms"
+    unfolding p(1-4) lk_perm_comp[symmetric] by (rule lk_symsI[OF admissible_comp[OF lk_sym_equivp p(5,6)]])
+next
+  fix f g assume "(f, g) \<in> lk_syms"
+  then obtain \<pi> where p: "f = lk_perm_state \<pi>" "g = lk_perm_ev \<pi>" "admissible lk_sym \<pi>" by (auto simp: lk_syms_def)
+  have i: "inv \<pi> \<circ> \<pi> = id" "\<pi> \<circ> inv \<pi> = id" using p(3) by (simp_all add: admissible_def bij_is_inj bij_is_surj[THEN surj_iff[THEN iffD1]])
+  have "(lk_perm_state (inv \<pi>), lk_perm_ev (inv \<pi>)) \<in> lk_syms" using admissible_inv[OF lk_sym_equivp p(3)] by (auto simp: lk_syms_def)
+  moreover have "lk_perm_state (inv \<pi>) \<circ> f = id" "f \<circ> lk_perm_state (inv \<pi>) = id" "lk_perm_ev (inv \<pi>) \<circ> g = id" "g \<circ> lk_perm_ev (inv \<pi>) = id"
+    unfolding p(1,2) lk_perm_comp[symmetric] i by (rule lk_perm_id)+
+  ultimately show "\<exists>(f', g')\<in>lk_syms. f' \<circ> f = id \<and> f \<circ> f' = id \<and> g' \<circ> g = id \<and> g \<circ> g' = id" by blast
+next
+  show "set [(lk_perm_state id, lk_perm_ev id), (lk_perm_state swap01, lk_perm_ev swap01)] \<subseteq> lk_syms"
+    by (simp add: lk_symsI lk_swap01 admissible_id[OF lk_sym_equivp])
+next
+  fix f g s assume "(f, g) \<in> lk_syms" then show "lk_state_id (f s) = lk_state_id s" by (cases s) (auto simp: lk_syms_def)
+next
+  fix f g assume "(f, g) \<in> lk_syms" then show "f ` set [Free] = set [Free]" by (auto simp: lk_syms_def)
+next
+  fix f g s e q assume "(f, g) \<in> lk_syms" "(lk_state_id s, e, q) \<in> set lk_edges"
+  then obtain \<pi> where p: "f = lk_perm_state \<pi>" "g = lk_perm_ev \<pi>" "admissible lk_sym \<pi>" by (auto simp: lk_syms_def)
+  have "(\<lambda>v. Visible (take v)) ` {0, 1} = (\<lambda>v. Visible (take v)) ` (\<pi> ` {0, 1})" using lk_image[OF p(3)] by simp
+  moreover have "map_event g ` set (lk_events e s) = (case e of LTake \<Rightarrow> (\<lambda>v. Visible (take v)) ` (\<pi> ` {0, 1}) | _ \<Rightarrow> set (lk_events e s))"
+    using p(2) by (cases e) (simp_all add: lk_events_def)
+  moreover have "set (lk_events e (f s)) = (case e of LTake \<Rightarrow> (\<lambda>v. Visible (take v)) ` {0, 1} | _ \<Rightarrow> set (lk_events e s))"
+    by (cases e) (simp_all add: lk_events_def)
+  ultimately show "set (lk_events e (f s)) = map_event g ` set (lk_events e s)" by (cases e) (simp_all only: ledge.case)
+next
+  fix f g s e t b assume "(f, g) \<in> lk_syms" "(lk_state_id s, e, Some t) \<in> set lk_edges" "b \<in> set (lk_events e s)"
+  then show "set (lk_trans e (f s) (map_event g b)) = f ` set (lk_trans e s b)"
+    by (auto simp: lk_syms_def lk_out lk_events_def lk_trans_def)
+qed (auto simp: lk_edges_def lk_is_event_def lk_events_def lk_trans_def lk_out lk_state_id_def split: ledge.splits)
+
+(* 反例：すべての値を1つの類にする対称判定子では、0 を 5 に移す置換が許され、入力子が並べる値を保たないので、events_perm を破る。 *)
+definition swap05 :: "nat \<Rightarrow> nat" where "swap05 n = (if n = 0 then 5 else if n = 5 then 0 else n)"
+lemma "admissible (\<lambda>_ _. True) swap05 \<and> Visible (take (swap05 0)) \<notin> set (lk_events LTake Free)"
 proof -
-  have "swap12 \<circ> swap12 = id" by (simp add: fun_eq_iff swap12_def)
-  then have "bij swap12" by (metis o_bij)
-  moreover have "near v (swap12 v)" for v by (simp add: near_def swap12_def)
-  ultimately show ?thesis by (simp add: admissible_def)
+  have "swap05 \<circ> swap05 = id" by (simp add: fun_eq_iff swap05_def)
+  then have "bij swap05" by (metis o_bij)
+  then show ?thesis by (simp add: admissible_def lk_events_def swap05_def)
 qed
+
+(* 反例：隣り合う値を真とする述語は推移的でなく同値関係でない。
+   0 と 1 を入れ替える置換と 1 と 2 を入れ替える置換はそれぞれ許されるが、合成は 2 を 0 に移すので許されず、syms_comp を破る。 *)
+definition near :: "nat \<Rightarrow> nat \<Rightarrow> bool" where "near v w \<longleftrightarrow> v \<le> w + 1 \<and> w \<le> v + 1"
 
 lemma "\<not> equivp near \<and> admissible near swap01 \<and> admissible near swap12 \<and> \<not> admissible near (swap01 \<circ> swap12)"
 proof -
   have "\<not> near 2 ((swap01 \<circ> swap12) 2)" by (simp add: near_def swap01_def swap12_def)
-  then show ?thesis using near_not_equivp swap01_admissible swap12_admissible by (auto simp: admissible_def)
+  moreover have "\<not> equivp near"
+  proof
+    assume "equivp near"
+    moreover have "near 0 1" "near 1 2" "\<not> near 0 2" by (simp_all add: near_def)
+    ultimately show False by (meson equivp_transp)
+  qed
+  moreover have "near v (swap01 v)" "near v (swap12 v)" for v by (simp_all add: near_def swap01_def swap12_def)
+  ultimately show ?thesis using swap_bij by (auto simp: admissible_def)
 qed
 
-(* 反例：値をその類の外に移す置換（錠の 1 と 2 を入れ替える置換）は許されず、入力子を閉じない。 *)
-lemma "\<not> admissible lk_sym swap12 \<and> 1 \<in> set (lk_input Take) \<and> swap12 1 \<notin> set (lk_input Take)"
+(* 反例：値をその類の外に移す置換（錠の 1 と 2 を入れ替える置換）は許されず、入力子が並べる値を保たない。 *)
+lemma "\<not> admissible lk_sym swap12 \<and> Visible (take (swap12 1)) \<notin> set (lk_events LTake Free)"
 proof -
   have "\<not> lk_sym 1 (swap12 1)" by (simp add: lk_sym_def swap12_def)
-  then have "\<not> admissible lk_sym swap12" by (auto simp: admissible_def)
-  then show ?thesis by (simp add: swap12_def)
+  then have "\<not> admissible lk_sym swap12" unfolding admissible_def by blast
+  then show ?thesis by (simp add: lk_events_def swap12_def)
 qed
 
 (* 反例：コインボックスは n を区別するので、0 と 1 を入れ替える置換について trans_perm を破る。 *)
-lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (EVal Coin 1)) \<and>
-       (Idle, 0) \<notin> set (cb_trans_finite ECoin (Idle, 1) (perm_event (\<lambda>n::nat. if n = 0 then 1 else if n = 1 then 0 else n) (EVal Coin 1)))"
-  by simp
+lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (Visible (coin 1))) \<and>
+       (Idle, swap01 1) \<notin> set (cb_trans_finite ECoin (Idle, swap01 0) (Visible (coin (swap01 1))))"
+  by (simp add: swap01_def)
 
 end

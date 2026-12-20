@@ -13,7 +13,7 @@ import unittest
 import load  # noqa: F401  (the import path)
 import drivers
 from typed import Defs
-from typed_examples import COIN_BOX, DEFS
+from typed_examples import COIN_BOX, LINKED
 
 LINES = ['{"channel": "coin", "value": 1}', '{"channel": "coin", "value": 2}', '{"event": "vend"}']
 VENDED = (0, [*LINES, json.dumps({"end": True})])
@@ -21,7 +21,7 @@ VENDED = (0, [*LINES, json.dumps({"end": True})])
 
 class ImplTest(unittest.TestCase):
     def runs(self, **kw):
-        return {repr(drivers.impl(COIN_BOX, Defs(DEFS), LINES, seed=seed, **kw)) for seed in range(40)}
+        return {repr(drivers.impl(COIN_BOX, Defs(LINKED), LINES, seed=seed, **kw)) for seed in range(40)}
 
     def test_over_the_seeds_the_driver_both_vends_and_refunds_at_3(self):
         runs = self.runs()
@@ -29,19 +29,19 @@ class ImplTest(unittest.TestCase):
         self.assertTrue(any(r.startswith("(1,") for r in runs))
 
     def test_one_seed_picks_the_same_transitions(self):
-        self.assertEqual(drivers.impl(COIN_BOX, Defs(DEFS), LINES, seed=7), drivers.impl(COIN_BOX, Defs(DEFS), LINES, seed=7))
+        self.assertEqual(drivers.impl(COIN_BOX, Defs(LINKED), LINES, seed=7), drivers.impl(COIN_BOX, Defs(LINKED), LINES, seed=7))
 
     def test_counterexample_a_driver_that_picks_internal_transitions_first_never_vends_at_3(self):
         self.assertNotIn(repr(VENDED), self.runs(internal_first=True))
 
     def test_the_output_name_of_a_channel_lets_the_driver_send_its_events_unoffered(self):
-        status, out = drivers.impl(COIN_BOX, Defs(DEFS), [], outputs={"coin", "vend"}, seed=0)
+        status, out = drivers.impl(COIN_BOX, Defs(LINKED), [], outputs={"coin", "vend"}, seed=0)
         self.assertEqual(status, 0)
         self.assertTrue(any(json.loads(x).get("channel") == "coin" for x in out))
 
     def test_counterexample_names_read_as_whole_events_send_no_coin(self):
         whole = lambda b: b[0] if len(b) == 1 else b[0] + "." + json.dumps(b[1])
-        status, out = drivers.impl(COIN_BOX, Defs(DEFS), [], outputs={"coin", "vend"}, seed=0, name_of=whole)
+        status, out = drivers.impl(COIN_BOX, Defs(LINKED), [], outputs={"coin", "vend"}, seed=0, name_of=whole)
         self.assertEqual((status, out), (2, []))
 
 

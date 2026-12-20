@@ -124,6 +124,12 @@ class InvariantTest(unittest.TestCase):
                 m = broken("promotion-single", lambda m: event_edge(m).update(pattern={"type": "EVENT", "name": name}))
                 self.assertEqual(violations(m), [6])
 
+    def test_counterexample_a_model_name_that_is_no_identifier(self):
+        for name in ("a-b", "a b"):
+            with self.subTest(name=name):
+                self.assertEqual(violations(broken("promotion-single", lambda m: m.update(name=name))), [6])
+        self.assertEqual(violations(broken("promotion-single", lambda m: m.update(name="tau"))), [])
+
     def test_counterexample_a_channel_undeclared_or_shared_with_an_event(self):
         patterns = ({"type": "RECV", "name": "undeclared", "free_ident": ["x"]},
                     {"type": "TAU", "original": {"type": "RECV", "name": "undeclared", "free_ident": ["x"]}})

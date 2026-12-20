@@ -2,7 +2,8 @@
 events and states (GUARD_JUDGE_JSON_ja.md's VisibleEvent, DRIVER_ja.md's state object).
 
 A driver reaches DEFS through a Defs only, by the names of DEFS_ja.md's name table (to_json_<T>, from_json_<T>,
-monitor_init, monitor, monitor_reads, is_symmetric_<T>, objective), so that a test sees which names it needs.
+is_symmetric_<T>) and of MODEL_DEFS_ja.md's (csdf_monitor_init, csdf_monitor, csdf_monitor_reads, csdf_objective), so
+that a test sees which names it needs.
 
 A type is a type name or a builtin type with type arguments, ("tuple", a, b) or ("dict", k, v). A value is serialized
 and deserialized by the definitions of its declared type: those DEFS names for a type name, and for a builtin type
@@ -16,11 +17,11 @@ from model import TICK, Model
 
 
 class Missing(Exception):
-    """A definition the driver needs is not in DEFS: the build that links them fails."""
+    """A definition the driver needs is neither in DEFS nor in the model extension file: the build that links them fails."""
 
 
 class Defs:
-    """The DEFS definitions linked with a driver; it records the names the driver asks for."""
+    """The definitions of DEFS and of the model extension file linked with a driver; it records the names the driver asks for."""
 
     def __init__(self, table):
         self.table, self.used = dict(table), set()

@@ -23,7 +23,7 @@ import testgen
 from model import And, Or, Op, Leaf, Model, TAU, internal
 from step import step
 from typed import Defs, Typed, event_json, event_of
-from typed_examples import COIN_BOX, DEFS
+from typed_examples import COIN_BOX, LINKED
 from traces import traces
 
 OBSERVED = {"observe": True}
@@ -39,7 +39,7 @@ def coverage(result):
 def taken_only(t, trace):
     """The counterexample: the values of the leaves of the edges the sequences take, and of no other edge."""
     m, out = t.model, {}
-    tr = [event_of(t, Defs(DEFS), j) for j in trace["events"]]
+    tr = [event_of(t, Defs(LINKED), j) for j in trace["events"]]
 
     def go(s, i, taus):
         for e, b, s2 in step(m, s):
@@ -71,7 +71,7 @@ def trace(*events):
 
 class GuardCoverageTest(unittest.TestCase):
     def run_driver(self, tr, mode="all"):
-        return drivers.guard_coverage(COIN_BOX, Defs(DEFS), tr, mode)
+        return drivers.guard_coverage(COIN_BOX, Defs(LINKED), tr, mode)
 
     def test_the_driver_returns_each_edge_s_guard_tree_with_its_leaves_values(self):
         got = self.run_driver(trace(C2, C1, C2))
@@ -87,18 +87,18 @@ class GuardCoverageTest(unittest.TestCase):
 
     def test_a_sequence_that_goes_on_with_internal_events_after_the_last_event_matches_the_trace(self):
         a = trace({"event": "a"})
-        self.assertEqual(drivers.guard_coverage(AFTER_LAST, Defs(DEFS), a, "some")["t_2"], (Leaf(0), [(False,)]))
-        self.assertNotIn("t_2", drivers.guard_coverage(AFTER_LAST, Defs(DEFS), a, "all"))
+        self.assertEqual(drivers.guard_coverage(AFTER_LAST, Defs(LINKED), a, "some")["t_2"], (Leaf(0), [(False,)]))
+        self.assertNotIn("t_2", drivers.guard_coverage(AFTER_LAST, Defs(LINKED), a, "all"))
 
     def test_counterexample_a_driver_that_ends_every_sequence_at_the_last_event_misses_a_value(self):
         a = trace({"event": "a"})
-        self.assertNotIn("t_2", drivers.guard_coverage(AFTER_LAST, Defs(DEFS), a, "some", after_last=False))
+        self.assertNotIn("t_2", drivers.guard_coverage(AFTER_LAST, Defs(LINKED), a, "some", after_last=False))
 
     def test_counterexample_keeping_only_the_edges_taken_covers_no_leaf_on_any_trace(self):
         for tr in traces(COIN_BOX.model, 4):
             if "tick" in tr:
                 continue
-            j = trace(*(event_json(COIN_BOX, Defs(DEFS), b) for b in tr))
+            j = trace(*(event_json(COIN_BOX, Defs(LINKED), b) for b in tr))
             with self.subTest(json.dumps(j["events"])):
                 self.assertEqual(coverage(taken_only(COIN_BOX, j)), 0)
         self.assertGreater(coverage(self.run_driver(trace(C2, C1, C2))), 0)
@@ -133,7 +133,7 @@ def mcdc_of_lines(out):
 
 class GuardCoverageLinesTest(unittest.TestCase):
     def run_lines(self, *traces_, match="all"):
-        return drivers.guard_coverage_lines(COIN_BOX, Defs(DEFS), lines(*traces_), match)
+        return drivers.guard_coverage_lines(COIN_BOX, Defs(LINKED), lines(*traces_), match)
 
     def test_a_judgement_names_each_edge_with_the_values_of_its_leaves_and_of_its_guard(self):
         status, out = self.run_lines(trace(C2, C1, C2))
@@ -148,7 +148,7 @@ class GuardCoverageLinesTest(unittest.TestCase):
         xor = Op(lambda bs: bs[0] != bs[1], (Leaf(0), Leaf(0)))
         box = replace(COIN_BOX, model=replace(COIN_BOX.model, guard_tree=lambda e: xor if e == "e_refund"
                                               else COIN_BOX.model.guard_tree(e)))
-        _, out = drivers.guard_coverage_lines(box, Defs(DEFS), lines(trace(C2, C1, C2)))
+        _, out = drivers.guard_coverage_lines(box, Defs(LINKED), lines(trace(C2, C1, C2)))
         got = {ej["edge"]: ej["evaluations"] for ej in json.loads(out[0])["edges"]}
         self.assertEqual({v["guard"] for v in got[COIN_BOX.model.name("e_refund")]}, {False})
 
@@ -160,7 +160,7 @@ class GuardCoverageLinesTest(unittest.TestCase):
     def run_driver_union(self, *traces_):
         union = {}
         for tr in traces_:
-            for e, (tree, vs) in drivers.guard_coverage(COIN_BOX, Defs(DEFS), tr).items():
+            for e, (tree, vs) in drivers.guard_coverage(COIN_BOX, Defs(LINKED), tr).items():
                 union.setdefault(e, (tree, set()))[1].update(vs)
         return {e: (tree, sorted(vs)) for e, (tree, vs) in union.items()}
 
@@ -168,7 +168,7 @@ class GuardCoverageLinesTest(unittest.TestCase):
         """The steps the test generation driver writes for the guard MC/DC, and the value of their replay."""
         m = COIN_BOX.model
         steps = testgen.generate(m, testgen.mcdc, budget)
-        js = [OBSERVED if st == testgen.OBSERVE else event_json(COIN_BOX, Defs(DEFS), st.event) for st in steps]
+        js = [OBSERVED if st == testgen.OBSERVE else event_json(COIN_BOX, Defs(LINKED), st.event) for st in steps]
         return js, testgen.mcdc(m.guard_tree, testgen.replay(m, steps))
 
     def test_the_generated_steps_judged_with_their_observations_reach_the_value_of_their_replay(self):

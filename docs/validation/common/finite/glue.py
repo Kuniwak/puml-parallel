@@ -588,7 +588,6 @@ def interpret(m, inputs):
 
 def lts(m):
     """The initial states and the transitions (s, event, s' or None for tick) reachable in m."""
-    from model import pattern_events_finite
     init = set(m.init())
     seen, todo, steps = set(init), list(init), set()
     while todo:
@@ -596,7 +595,7 @@ def lts(m):
         for src, e, dst in m.edges:
             if src != m.state_id(s):
                 continue
-            for b in pattern_events_finite(m, m.pattern(e), lambda e=e, s=s: m.send(e, s)):
+            for b in m.events(e, s):
                 if not m.guard(e, s, b):
                     continue
                 if dst is None:

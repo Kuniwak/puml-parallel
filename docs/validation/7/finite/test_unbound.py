@@ -13,7 +13,7 @@ import drivers
 from types import SimpleNamespace
 
 from typed import Defs, Typed, unbound
-from typed_examples import COIN_BOX, UNBOUND_COIN_BOX, UNBOUND_REFUND_COIN_BOX, DEFS, NEVER_DEFS, ALPHABET
+from typed_examples import COIN_BOX, UNBOUND_COIN_BOX, UNBOUND_REFUND_COIN_BOX, LINKED, NEVER_LINKED, ALPHABET
 
 COIN = "Idle --> Idle : coin?x ; x > 0 and n + x <= 3 ; n' = n + x"
 VEND = "Idle --> Done : vend ; n >= 2 ; n' = n - 2"
@@ -33,19 +33,19 @@ class UnboundTest(unittest.TestCase):
 
 class BmcTest(unittest.TestCase):
     def test_given_the_option_the_bmc_writes_the_edge_names_and_the_unbound_variables_and_exits_with_2(self):
-        self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(NEVER_DEFS), check_unbound=True),
+        self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(NEVER_LINKED), check_unbound=True),
                          (2, [json.dumps({"edges": [COIN, VEND], "unbound": ["n"]})]))
 
     def test_given_the_option_the_bmc_finds_nothing_on_a_model_without_an_unbound_post_state(self):
-        self.assertEqual(drivers.bmc(COIN_BOX, Defs(NEVER_DEFS), check_unbound=True), (0, []))
+        self.assertEqual(drivers.bmc(COIN_BOX, Defs(NEVER_LINKED), check_unbound=True), (0, []))
 
     def test_counterexample_a_bmc_that_does_not_check_ends_with_another_status(self):
-        self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(NEVER_DEFS), check_unbound=False), (0, []))
+        self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(NEVER_LINKED), check_unbound=False), (0, []))
 
 
 class TestDriverTest(unittest.TestCase):
     def run_driver(self, check_unbound=True):
-        return drivers.test_driver(UNBOUND_COIN_BOX, Defs(DEFS), drivers.ModelAdapter(COIN_BOX, ALPHABET), STEPS,
+        return drivers.test_driver(UNBOUND_COIN_BOX, Defs(LINKED), drivers.ModelAdapter(COIN_BOX, ALPHABET), STEPS,
                                    ALPHABET, check_unbound)
 
     def test_the_test_driver_records_pi_the_edge_name_and_the_unbound_variables_and_exits_with_2(self):
@@ -53,12 +53,12 @@ class TestDriverTest(unittest.TestCase):
 
     def test_pi_leaves_out_the_event_of_the_fire_step_whose_transitions_gave_the_unbound_post_state(self):
         steps = [json.dumps(C1), json.dumps(C2)]
-        got = drivers.test_driver(UNBOUND_REFUND_COIN_BOX, Defs(DEFS), drivers.ModelAdapter(COIN_BOX, ALPHABET), steps,
+        got = drivers.test_driver(UNBOUND_REFUND_COIN_BOX, Defs(LINKED), drivers.ModelAdapter(COIN_BOX, ALPHABET), steps,
                                   ALPHABET)
         self.assertEqual(got, (2, [json.dumps({"trace": [C1], "edges": [REFUND], "unbound": ["n"]})]))
 
     def test_the_test_driver_records_nothing_on_a_spec_without_an_unbound_post_state(self):
-        self.assertEqual(drivers.test_driver(COIN_BOX, Defs(DEFS), drivers.ModelAdapter(COIN_BOX, ALPHABET), STEPS,
+        self.assertEqual(drivers.test_driver(COIN_BOX, Defs(LINKED), drivers.ModelAdapter(COIN_BOX, ALPHABET), STEPS,
                                              ALPHABET), (0, []))
 
     def test_counterexample_a_test_driver_that_does_not_check_ends_with_another_status_and_record(self):

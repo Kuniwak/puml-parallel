@@ -1,8 +1,8 @@
 """Symmetry reduction as DRIVER_ja.md lets a bounded model checker do it (DEFS_ja.md#対称判定子).
 
-The driver splits the values of a symmetric type it knows (from the inputs and the initial states) into classes by the
-symmetry predicate, and records one state of those a renaming within the classes maps onto each other. The renaming
-is applied to the language's values (the glue's permuter), never to JSON.
+The driver records one state of those the maps of the model's permuter map onto each other. The permuter, which the glue
+writes from the symmetry judges of DEFS, permutes the values of a symmetric type within the classes the judge splits
+them into; it works on the language's values, never on JSON.
 """
 from itertools import permutations, product
 
@@ -46,14 +46,23 @@ def renamings(cs):
         yield {v: w for c, p in zip(cs, perms) for v, w in zip(c, p)}
 
 
-def canonical(s, cs, permute):
-    """The least of the states a renaming within the classes maps s onto (by repr, a total order on the examples)."""
-    return min((permute(r, s) for r in renamings(cs)), key=repr)
+def permuter(values, is_symmetric, permute):
+    """The permuter (perms_finite of Model_Spec) a glue gives a model whose symmetric type has the values: every
+    permutation within the classes, the identity among them, as a map of states. permute applies a renaming of the
+    values to a state."""
+    maps = [lambda s, r=r: permute(r, s) for r in renamings(classes(values, is_symmetric))]
+    return lambda s: maps
 
 
-def reachable(m, permute=None, cs=()):
-    """The states BMC visits from the initial states, recording one state per renaming class when permute is given."""
-    norm = (lambda s: canonical(s, cs, permute)) if permute else (lambda s: s)
+def canonical(s, perms):
+    """The least of s and the states the maps of perms(s) map it onto (by repr, a total order on the examples)."""
+    return min([s] + [f(s) for f in perms(s)], key=repr)
+
+
+def reachable(m, perms=lambda s: []):
+    """The states BMC visits from the initial states, recording one state of those the permuter perms maps onto each
+    other; a permuter that gives no maps leaves the search a full one."""
+    norm = lambda s: canonical(s, perms)
     seen = {norm(s) for s in m.init()}
     todo = list(seen)
     while todo:

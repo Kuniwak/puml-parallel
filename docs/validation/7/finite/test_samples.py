@@ -11,16 +11,16 @@ from dataclasses import replace
 import load  # noqa: F401  (the import path)
 import drivers
 from failures import failures, initials, stable
-from model import TICK, pattern_events_finite, internal, out_edges
+from model import TICK, internal, out_edges
 from traces import traces
 from typed import Defs, event_json, event_of
-from typed_examples import COIN_BOX, DEFS, ALPHABET, LAX_COIN_BOX
+from typed_examples import COIN_BOX, LINKED, ALPHABET, LAX_COIN_BOX
 
 DEPTH = 3
 
 
 def bound(samples):
-    return {tuple(event_of(COIN_BOX, Defs(DEFS), j) for j in s) for s in samples}
+    return {tuple(event_of(COIN_BOX, Defs(LINKED), j) for j in s) for s in samples}
 
 
 def samples_are_the_traces(samples, depth=DEPTH):
@@ -40,7 +40,7 @@ def refusals_are_the_maximal_failures(written, depth=DEPTH):
 
 
 def all_traces(depth=DEPTH):
-    return [[event_json(COIN_BOX, Defs(DEFS), b) for b in t] for t in sorted(traces(COIN_BOX.model, depth), key=repr)
+    return [[event_json(COIN_BOX, Defs(LINKED), b) for b in t] for t in sorted(traces(COIN_BOX.model, depth), key=repr)
             if TICK not in t]
 
 
@@ -66,7 +66,7 @@ def refusals_without_guards(t, defs, traces_json, alphabet):
     for tj in traces_json:
         for q in drivers.after(m, [event_of(t, defs, j) for j in tj]):
             if stable(m, q):
-                labelled = {b for e in out_edges(m, q) for b in pattern_events_finite(m, m.pattern(e), lambda: None)
+                labelled = {b for e in out_edges(m, q) for b in m.events(e, q)
                              if not internal(b)}
                 r = [b for b in alphabet if b not in labelled]
                 if r:
@@ -76,35 +76,35 @@ def refusals_without_guards(t, defs, traces_json, alphabet):
 
 class TraceSamplingTest(unittest.TestCase):
     def test_the_samples_are_the_traces_of_the_model_up_to_the_depth(self):
-        self.assertTrue(samples_are_the_traces(drivers.tracesamp(COIN_BOX, Defs(DEFS), DEPTH)))
+        self.assertTrue(samples_are_the_traces(drivers.tracesamp(COIN_BOX, Defs(LINKED), DEPTH)))
 
     def test_the_empty_trace_is_a_sample(self):
-        self.assertIn([], drivers.tracesamp(COIN_BOX, Defs(DEFS), DEPTH))
+        self.assertIn([], drivers.tracesamp(COIN_BOX, Defs(LINKED), DEPTH))
 
     def test_counterexample_a_sampler_that_takes_every_guard_as_true_writes_a_sample_the_model_does_not_have(self):
-        samples = drivers.tracesamp(unguarded(COIN_BOX), Defs(DEFS), DEPTH)
+        samples = drivers.tracesamp(unguarded(COIN_BOX), Defs(LINKED), DEPTH)
         self.assertIn([{"channel": "coin", "value": 2}] * 2, samples)
         self.assertFalse(samples_are_the_traces(samples))
 
     def test_counterexample_a_sampler_that_lets_tick_end_every_trace_writes_a_sample_the_model_does_not_have(self):
-        samples = drivers.tracesamp(COIN_BOX, Defs(DEFS), DEPTH)
+        samples = drivers.tracesamp(COIN_BOX, Defs(LINKED), DEPTH)
         samples += [s + [{"end": True}] for s in samples if len(s) < DEPTH and {"end": True} not in s]
         self.assertFalse(samples_are_the_traces(samples))
 
 
 class RefusalsTest(unittest.TestCase):
     def test_the_refusals_are_the_maximal_failures_of_the_model(self):
-        written = drivers.refusals(COIN_BOX, Defs(DEFS), all_traces(), ALPHABET)
+        written = drivers.refusals(COIN_BOX, Defs(LINKED), all_traces(), ALPHABET)
         self.assertTrue(written)
         self.assertTrue(refusals_are_the_maximal_failures(written))
 
     def test_after_a_refund_the_box_refuses_vend_and_tick_only(self):
         c1, c2 = {"channel": "coin", "value": 1}, {"channel": "coin", "value": 2}
-        self.assertEqual(drivers.refusals(COIN_BOX, Defs(DEFS), [[c1, c2]], ALPHABET),
+        self.assertEqual(drivers.refusals(COIN_BOX, Defs(LINKED), [[c1, c2]], ALPHABET),
                          [([c1, c2], [{"event": "vend"}, {"end": True}])])
 
     def test_a_stable_state_that_refuses_nothing_gives_the_empty_refusal(self):
-        self.assertEqual(drivers.refusals(COIN_BOX, Defs(DEFS), [[]], [("coin", 1)]), [([], [])])
+        self.assertEqual(drivers.refusals(COIN_BOX, Defs(LINKED), [[]], [("coin", 1)]), [([], [])])
 
     def test_counterexample_the_empty_refusal_left_out_misses_a_specification_that_diverges(self):
         # Idle of the specification refunds for ever: after the empty trace it has no stable state, so no failure.
@@ -112,16 +112,16 @@ class RefusalsTest(unittest.TestCase):
             COIN_BOX.model, guard=lambda e, s, b: True if e == "e_refund" else COIN_BOX.model.guard(e, s, b)))
         alphabet, spec = [("coin", 1)], replace(COIN_BOX, model=diverging.model)
         query = lambda t, r: json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r})
-        found = [query(t, r) for t, r in drivers.refusals(COIN_BOX, Defs(DEFS), [[]], alphabet)]
-        self.assertEqual(drivers.trace_validation_lines(spec, Defs(DEFS), found)[0], 1)
-        self.assertEqual(drivers.trace_validation_lines(spec, Defs(DEFS), [q for q in found if json.loads(q)["refusals"]])[0], 0)
+        found = [query(t, r) for t, r in drivers.refusals(COIN_BOX, Defs(LINKED), [[]], alphabet)]
+        self.assertEqual(drivers.trace_validation_lines(spec, Defs(LINKED), found)[0], 1)
+        self.assertEqual(drivers.trace_validation_lines(spec, Defs(LINKED), [q for q in found if json.loads(q)["refusals"]])[0], 0)
 
     def test_counterexample_refusals_of_unstable_states_hold_an_event_a_stable_state_accepts(self):
-        written = refusals_of_every_state(COIN_BOX, Defs(DEFS), all_traces(), ALPHABET)
+        written = refusals_of_every_state(COIN_BOX, Defs(LINKED), all_traces(), ALPHABET)
         self.assertFalse(refusals_are_the_maximal_failures(written))
 
     def test_counterexample_refusals_that_ignore_the_guards_are_too_small(self):
-        written = refusals_without_guards(COIN_BOX, Defs(DEFS), all_traces(), ALPHABET)
+        written = refusals_without_guards(COIN_BOX, Defs(LINKED), all_traces(), ALPHABET)
         self.assertFalse(refusals_are_the_maximal_failures(written))
 
 
@@ -131,23 +131,23 @@ class PipelineTest(unittest.TestCase):
     an unknown field with 2."""
 
     def queries(self):
-        samples = drivers.tracesamp(COIN_BOX, Defs(DEFS), DEPTH)
-        written = drivers.refusals(COIN_BOX, Defs(DEFS), samples, ALPHABET)
+        samples = drivers.tracesamp(COIN_BOX, Defs(LINKED), DEPTH)
+        written = drivers.refusals(COIN_BOX, Defs(LINKED), samples, ALPHABET)
         return ([json.dumps({"version": 1, "type": "TRACE", "events": s}) for s in samples] +
                 [json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r}) for t, r in written])
 
     def test_the_samples_and_their_refusals_are_all_members(self):
-        status, out = drivers.trace_validation_lines(COIN_BOX, Defs(DEFS), self.queries())
+        status, out = drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), self.queries())
         self.assertEqual(status, 0)
         self.assertEqual(len(out), len(self.queries()))
 
     def test_a_query_of_no_trace_ends_with_1(self):
         bad = json.dumps({"version": 1, "type": "TRACE", "events": [{"event": "vend"}]})
-        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(DEFS), self.queries() + [bad])[0], 1)
+        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), self.queries() + [bad])[0], 1)
 
     def test_an_unknown_field_ends_with_2(self):
         bad = json.dumps({"version": 1, "type": "TRACE", "events": [], "guard": True})
-        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(DEFS), [bad])[0], 2)
+        self.assertEqual(drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), [bad])[0], 2)
 
 
 class SampledAlphabetTest(unittest.TestCase):
@@ -161,14 +161,14 @@ class SampledAlphabetTest(unittest.TestCase):
         e != "e_vend" and COIN_BOX.model.guard(e, s, b))))
 
     def alphabet(self, t, depth):
-        events = {event_of(t, Defs(DEFS), j) for s in drivers.tracesamp(t, Defs(DEFS), depth) for j in s}
+        events = {event_of(t, Defs(LINKED), j) for s in drivers.tracesamp(t, Defs(LINKED), depth) for j in s}
         return sorted(events, key=repr)
 
     def status(self, impl, depth, alphabet):
         """The status of the trace validation executable of the box on the refusals of impl."""
-        samples = drivers.tracesamp(impl, Defs(DEFS), depth)
-        written = drivers.refusals(impl, Defs(DEFS), samples, alphabet)
-        return drivers.trace_validation_lines(COIN_BOX, Defs(DEFS), [
+        samples = drivers.tracesamp(impl, Defs(LINKED), depth)
+        written = drivers.refusals(impl, Defs(LINKED), samples, alphabet)
+        return drivers.trace_validation_lines(COIN_BOX, Defs(LINKED), [
             json.dumps({"version": 1, "type": "FAILURE", "events": t, "refusals": r}) for t, r in written])[0]
 
     def test_the_deeper_samples_of_the_specification_find_what_every_event_finds(self):

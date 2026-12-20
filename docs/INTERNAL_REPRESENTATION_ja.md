@@ -11,6 +11,8 @@ type ModelVersion = string; // セマンティックバージョニング（例�
 type Lang = string;
 type Repr<T> = T[]; // Model の langs と同じ順に、表現ごとの値を並べる
 
+type ModelName = string; // モデルの題名
+
 type StateID = string;
 
 type StateVarName = string;
@@ -127,6 +129,7 @@ type Sync = {"channel": ChannelID; "dicts": DictName[]}; // dicts は書かれ�
 
 type Model = {
   "version": ModelVersion;
+  "name": ModelName | undefined; // 題名がなければ undefined
   "langs": Lang[];
   "states": {
     [id in StateID]: State;
@@ -174,7 +177,7 @@ type LocalModel = { // 局所モデル：Promotion の局所の図（promote の
 3. `promotes` の状態 ID は、同じモデルの `states` の状態 ID である。辺の `src` と `dst`、および promote の `parent` は、同じモデルの `states` の状態 ID のうち、`promotes` の状態 ID でないものである。
 4. `promotes` の状態 ID の状態は、`name` が promote の `dict` に等しく、`parent` が promote の `parent` に等しく、`vars` が空である。
 5. すべてのモデルの辺の名前は互いに異なり、辺の一時的な ID も互いに異なる。
-6. `StateID`・`StateVarName`・`EventID`・`ChannelID`・`DictName` の文字列は、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出でき、`EventID`・`ChannelID`・`DictName` の文字列は `tau` でない。
+6. `ModelName`・`StateID`・`StateVarName`・`EventID`・`ChannelID`・`DictName` の文字列は、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出でき、`EventID`・`ChannelID`・`DictName` の文字列は `tau` でない。
 7. `channels` の各値の `name` は、そのキーに等しい。辺のイベントパターンとその `original` のうち、`type` が `CHAN`・`RECV`・`SEND` のものの `name` は、同じモデルの `channels` のキーであり、辺のイベントパターンのうち、`type` が `EVENT` のものの `name` は、同じモデルの `channels` のキーでない。
 8. 1つの状態の `vars` の `name` は互いに異なる。
 9. promote の `parent` の状態は、promote の `dict` に等しい `name` の状態変数をもち、`parent` が同じ promote の `dict` は互いに異なる。
@@ -282,7 +285,7 @@ emit は、合成し終わった内部表現から1つのモデルを生成す�
 複数の図を合成する演算（並行合成・Promotion）では、すべての図のチャネルの名前と、フィールドをもたないイベントの名前は1つの名前空間にある。
 すなわち、異なる図の同じ名前は同じチャネル（イベント）を指す。
 同じく、すべての図の型の名前は1つの型空間にあり、異なる図の同じ名前の型は同じ値の集合をもつ。
-すべての図の DEFS の定数の名前は1つの名前空間にあり、異なる図の同じ名前の定数は等しい値をもつ（DEFS はモデルにつき1つある。[`DEFS_ja.md`](DEFS_ja.md)）。
+すべての図の DEFS の定数の名前は1つの名前空間にあり、異なる図の同じ名前の定数は等しい値をもつ（合成した図は1つの DEFS を共有する。[`DEFS_ja.md`](DEFS_ja.md)）。
 
 演算の関数は、内部表現の次の型の上で定める。
 型 `ist` は IST（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）であり、`ty` はフィールドと状態変数の型である。

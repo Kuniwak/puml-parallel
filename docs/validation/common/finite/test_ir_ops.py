@@ -15,7 +15,7 @@ from compose import compose
 from glue import interpret, lts, evaluate, binding, fdict, load_model, model_json
 from ir_examples import (VALIDATION, TRUE, cases, edge, enclosed, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py, shelves_py,
                           tally_py, meter_py, synced)
-from model import Model, Hidden, pattern_events_finite
+from model import Model, Hidden
 
 INPUTS = {"coin": [1, 2, 3], **examples.receipts.inputs}
 
@@ -90,7 +90,7 @@ def d4_mismatches(fin, prd, universe):
         bad.append(("start", None, None))
     for i, (fe, pe) in enumerate(zip(fin.m_edges, prd.m_edges)):
         for s in candidates(fe.e_src):
-            for b in pattern_events_finite(fm, fm.pattern(i), lambda i=i, s=s: fm.send(i, s)):
+            for b in fm.events(i, s):
                 if fm.guard(i, s, b):
                     env = {**dict(zip(names[s[0]], s[1:])), **binding(pe.e_pattern, b)}
                     if listed(lambda: fm.trans(i, s, b)) != admitted(pe.e_post, env, pe.e_dst):
@@ -117,14 +117,13 @@ def hint_violations(m, universe):
             return tuple(value(t, x) for x in (names[t[0]] if e.e_writes is None else e.e_writes))
 
         for s in states(e.e_src):
-            for b in pattern_events_finite(fm, fm.pattern(i), lambda s=s: fm.send(i, s)):
+            for b in fm.events(i, s):
                 if e.e_writes is not None and any(value(t, x) != value(s, x) for t in fm.trans(i, s, b)
                                                   for x in names[t[0]] if x not in e.e_writes):
                     bad.add((i, "writes"))
                 for s2 in states(e.e_src) if e.e_reads is not None else []:
                     if all(value(s, x) == value(s2, x) for x in e.e_reads) and (
-                            fm.guard(i, s, b) != fm.guard(i, s2, b)
-                            or (e.e_pattern.tag == "Send" and fm.send(i, s) != fm.send(i, s2))
+                            not fm.is_event(i, s2, b) or fm.guard(i, s, b) != fm.guard(i, s2, b)
                             or {compared(t) for t in fm.trans(i, s, b)} != {compared(t) for t in fm.trans(i, s2, b)}):
                         bad.add((i, "reads"))
     return sorted(bad)
@@ -500,7 +499,7 @@ class D4Test(unittest.TestCase):
 def fired(fm, s):
     """The events the finite-mode model fm binds at the state s whose guards hold, each with a post-state."""
     return [(b, t) for src, i, dst in fm.edges if src == s[0] and not isinstance(i, tuple)
-            for b in pattern_events_finite(fm, fm.pattern(i), lambda i=i: fm.send(i, s)) if fm.guard(i, s, b)
+            for b in fm.events(i, s) if fm.guard(i, s, b)
             for t in fm.trans(i, s, b)]
 
 

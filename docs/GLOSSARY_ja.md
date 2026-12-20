@@ -66,6 +66,12 @@ ASCII の英小文字と数字だけで表記する。
 詳細は [`DEFS_ja.md`](DEFS_ja.md) を参照。
 
 
+## モデル拡張ファイル（MODEL_DEFS）
+
+emit が生成した1つのモデルの型を使うユーザーの定義（モニターと目的関数）を提供するファイル。
+詳細は [`MODEL_DEFS_ja.md`](MODEL_DEFS_ja.md) を参照。
+
+
 ## 事前条件と事後条件（DbC）
 
 契約による設計（Design by Contract; DbC）で振る舞い（ドライバー・コマンド・グルーメソッド・関数）を定める条件。

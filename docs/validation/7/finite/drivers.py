@@ -9,7 +9,7 @@ import testgen
 from builtin_json import canonical, utf16
 from failures import initials, stable
 from guard import evaluate
-from model import TICK, pattern_events_finite, internal, out_edges
+from model import TICK, internal, out_edges
 from step import step, terminates
 from traces import tau_closure
 from typed import event_json, event_of, serializer, state_json, state_of, type_names, unbound
@@ -28,16 +28,6 @@ def after(m, trace):
     return ss
 
 
-def stands_for(m, e, s, b):
-    """Whether the event pattern of e stands for the event b, a value given by hand included."""
-    u = m.pattern(e)
-    if u == TICK or len(u) == 1:
-        return b == u
-    if b == TICK or len(b) != 2 or b[0] != u[0]:
-        return False
-    return u[1] == "?" or b[1] == (m.send(e, s) if len(u) == 2 else u[2])
-
-
 # アニメーションドライバー
 
 def animation(t, defs, session):
@@ -53,7 +43,7 @@ def animation(t, defs, session):
             out.append([[event_json(t, defs, b), state_json(t, defs, q)] for _, b, q in step(m, s)])
         elif req[0] == "FIRE":
             b = event_of(t, defs, req[1])
-            posts = [q for e in out_edges(m, s) if stands_for(m, e, s, b) and m.guard(e, s, b)
+            posts = [q for e in out_edges(m, s) if m.is_event(e, s, b) and m.guard(e, s, b)
                      for q in m.trans(e, s, b)]
             s = posts[0] if posts else s
             out.append([state_json(t, defs, q) for q in posts])
@@ -66,14 +56,14 @@ def animation(t, defs, session):
 # 有界モデル検査ドライバー
 
 def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
-    """(exit status, lines written). Breadth first from the initial states, the monitor of DEFS (monitor_init, monitor)
+    """(exit status, lines written). Breadth first from the initial states, the monitor of MODEL_DEFS (csdf_monitor_init, csdf_monitor)
     reading each trace with its auxiliary state; a state with the auxiliary state the monitor reached it with is
     visited once. A counterexample is written as a trace (GUARD_JUDGE_JSON_ja.md's Trace), an unbound post-state as
     {"edges": the edge names from an initial state to it, "unbound": its unbound state variables}. visited, for the
     counterexample, is what the search records as visited."""
     m = t.model
-    monitor_init, monitor = defs("monitor_init"), defs("monitor")
-    defs.has("monitor_reads")  # the reductions may use these; this search is a full one
+    monitor_init, monitor = defs("csdf_monitor_init"), defs("csdf_monitor")
+    defs.has("csdf_monitor_reads")  # the reductions may use these; this search is a full one
     types = set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}
     for name in sorted(set().union(*map(type_names, types))):
         defs("is_symmetric_" + name)
@@ -124,8 +114,7 @@ def guard_coverage(t, defs, trace, mode="all", tau_bound=4, after_last=True):
     def evaluations(s, i, observed=False):
         out, ahead = set(), next((b for b in events[i:] if b != testgen.OBSERVE), None)
         for e in out_edges(m, s):
-            u = m.pattern(e)
-            for b in [TICK] if u == TICK else pattern_events_finite(m, u, lambda: m.send(e, s)):
+            for b in m.events(e, s):
                 if observed or internal(b) or b == ahead:
                     out.add((e, tuple(m.leaves(e, s, b))))
         return out
@@ -181,14 +170,18 @@ def guard_coverage_lines(t, defs, lines, match="all"):
 # 差分テストドライバー
 
 def difftest(t, defs, req):
-    """Answers ("INIT",), ("INPUT", channel) and ("TRANS", edge name, state, VisibleEvent) in JSON."""
+    """Answers ("INIT",), ("EVENTS", edge name, state), ("IS_EVENT", edge name, state, VisibleEvent) and ("TRANS", edge
+    name, state, VisibleEvent) in JSON."""
     m = t.model
     if req[0] == "INIT":
         return [state_json(t, defs, s) for s in m.init()]
-    if req[0] == "INPUT":
-        return [serializer(defs, t.channel_types[req[1]])(v) for v in m.inputs[req[1]]]
-    e = next(e for _, e, _ in m.edges if m.name(e) == req[1])
-    return [state_json(t, defs, q) for q in m.trans(e, state_of(t, defs, req[2]), event_of(t, defs, req[3]))]
+    e, s = next(e for _, e, _ in m.edges if m.name(e) == req[1]), state_of(t, defs, req[2])
+    if req[0] == "EVENTS":
+        return [event_json(t, defs, b) for b in m.events(e, s)]
+    b = event_of(t, defs, req[3])
+    if req[0] == "IS_EVENT":
+        return m.is_event(e, s, b)
+    return [state_json(t, defs, q) for q in m.trans(e, s, b)]
 
 
 # トレースバリデーションドライバー
@@ -298,7 +291,7 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
 # テスト生成ドライバー
 
 def testgen_driver(t, defs, budget):
-    f = defs("objective")
+    f = defs("csdf_objective")
     return [json.dumps({"observe": True} if st == testgen.OBSERVE else event_json(t, defs, st.event))
             for st in testgen.generate(t.model, f, budget, key=lambda b: canonical_text(event_json(t, defs, b)))]
 

@@ -245,6 +245,24 @@ def unprefixed_lines(m):
             for i, x in enumerate(lines) if "isabelle: " in x]
 
 
+class TitleTest(unittest.TestCase):
+    """The title of a diagram is the name of its IR (IR_COMMANDS_ja.md#csdfir)."""
+
+    def test_the_title_is_written_and_read_back(self):
+        m = {**example("parallel", "output"), "name": "SHOP"}
+        self.assertTrue(write(m).startswith("@startuml SHOP\n"))
+        self.assertEqual(read(write(m))["name"], "SHOP")
+
+    def test_a_diagram_without_a_title_gives_an_ir_without_a_name(self):
+        self.assertNotIn("name", read(write(example("parallel", "output"))))
+
+    def test_counterexample_a_title_that_is_no_name_is_refused(self):
+        body = write(example("parallel", "output"))[len("@startuml"):]
+        for title in ("auto-generated-by: csdfparallel a.puml b.puml", "my shop", "1st", "../x"):
+            with self.subTest(title=title), self.assertRaises(ReadError):
+                read("@startuml " + title + body)
+
+
 class LanguageTest(unittest.TestCase):
     def test_a_diagram_of_one_representation_declares_it_and_prefixes_each_label(self):
         text = write(example("parallel", "output"))

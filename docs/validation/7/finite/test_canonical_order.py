@@ -14,15 +14,15 @@ import drivers
 import testgen
 from builtin_json import utf16
 from typed import Defs, event_json
-from typed_examples import COIN_BOX, DEFS
+from typed_examples import COIN_BOX, LINKED
 
-SWAPPED = {**DEFS, "to_json_Coin": lambda v: {"z": v, "a": 3 - v}, "from_json_Coin": lambda j: j["z"]}
+SWAPPED = {**LINKED, "to_json_Coin": lambda v: {"z": v, "a": 3 - v}, "from_json_Coin": lambda j: j["z"]}
 COIN1 = {"channel": "coin", "value": {"z": 1, "a": 2}}
 COIN2 = {"channel": "coin", "value": {"z": 2, "a": 1}}
 
 
 # An objective whose every increase is 0, so that the earliest candidate wins every position.
-FLAT = {**SWAPPED, "objective": lambda m, r: 0}
+FLAT = {**SWAPPED, "csdf_objective": lambda m, r: 0}
 
 
 class CanonicalOrderTest(unittest.TestCase):

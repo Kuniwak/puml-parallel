@@ -2,7 +2,7 @@
 import copy
 
 from builtin_json import canonical, utf16
-from csdf_text import Writer, event_text, refusal
+from csdf_text import Writer, event_text, refusal, start_line
 from invariants import models, edges
 
 
@@ -131,4 +131,4 @@ def decorate(m, k=0, lang="en", parse=None, render=None):
     if why is not None:
         raise ValueError(why)
     w = DecoratingWriter(m, m["langs"], k, parse, render, HEADINGS[lang])
-    return "\n".join(["@startuml", "' CSDF-LANG " + m["langs"][k]] + w.body(m, [], 0) + ["@enduml"]) + "\n"
+    return "\n".join([start_line(m), "' CSDF-LANG " + m["langs"][k]] + w.body(m, [], 0) + ["@enduml"]) + "\n"
