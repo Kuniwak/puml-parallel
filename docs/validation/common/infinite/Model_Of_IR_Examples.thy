@@ -1,6 +1,6 @@
-(* The coin box of Examples_Spec, a diagram with an end edge, and its panel, a diagram whose state variables and fields
+(* The coin box of Model_Examples, a diagram with an end edge, and its panel, a diagram whose state variables and fields
    have two types, given as internal representations and proved to be generated from them, and counterexamples. *)
-theory Model_Of_IR_Examples imports Model_Of_IR Examples_Spec begin
+theory Model_Of_IR_Examples imports Model_Of_IR Model_Examples begin
 
 (* The values of the types of the two diagrams. *)
 datatype val = N nat | B bool

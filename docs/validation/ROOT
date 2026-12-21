@@ -3,7 +3,7 @@ session CSDF_Validation = HOL +
   directories "common/infinite" "1/infinite" "2/infinite" "3/infinite" "4/infinite" "5/infinite"
   theories
     "common/infinite/Model_Spec"
-    "common/infinite/Examples_Spec"
+    "common/infinite/Model_Examples"
     "common/infinite/IR_Spec"
     "common/infinite/IR_Ops_Spec"
     "common/infinite/Model_Of_IR_Spec"

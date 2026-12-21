@@ -1,7 +1,7 @@
 (* The coin box and the customer of ../finite/examples.py and a panel, given as every part of
    MODEL_ja.md (Model_Spec), and proved to meet its soundness conditions by interpretation.
    The three share one type of visible events, and each has its own type of states. *)
-theory Examples_Spec imports Model_Spec begin
+theory Model_Examples imports Model_Spec begin
 
 (* What emit writes once for the models it is given: one constructor per event and channel, whose argument has the type
    the diagram declares for the channel's field. The fields of coin and lamp have different types. *)
