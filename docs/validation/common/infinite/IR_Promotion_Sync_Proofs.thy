@@ -2,9 +2,10 @@
    sync が選んだ辺を組み合わせた1本の辺は、選んだどの辺も同じ局所の値で遷移できるときに限り遷移し、
    その遷移は、選んだどの辺の事後条件も満たす（combine_correct）。
 
-   証明は2つに分かれる。
+   証明は3つに分かれる。
    - 局所の図のイベントパターンを単一化した結果と加えるガードは、どのイベントパターンも同じ値を許すことを表す（unify_all_admits）。
-   - 組み合わせた辺が受信する大局の値は、キーと局所の値を入れ子の組にしたものであり、辺ごとのキーの式は、その辺のキーを読む（combine_correct の key）。
+   - 組み合わせた辺が受信する大局の値は、キーと局所の値を入れ子の組にしたものであり、辺ごとのキーの式は、その辺のキーを読む（key_at_value）。
+   - 持ち上げる前の辺の1本は、キーのインスタンスが起こす局所の図の遷移の1つである（gen_sound、gen_complete）。
 
    promote の結果の全体が Promotion_Sync_Proofs の演算子に一致することは、まだ証明していない。 *)
 theory IR_Promotion_Sync_Proofs imports IR_Promotion_Proofs begin
@@ -313,8 +314,102 @@ proof
   thus False by simp
 qed
 
+(* sync が選んだ辺 gs の i 番目について、大局の値からキーを読む式、受信変数に付ける接尾辞、受信変数の置き換え、作る辺、インスタンスの式にしたイベントパターン。 *)
+definition key_at :: "gen_edge list \<Rightarrow> nat \<Rightarrow> ist" where
+  "key_at gs i = (let w = snds i (RecvVar (g_key (hd gs))) in if Suc i < length gs then Fst w else lift_key w (g_local (gs ! i)))"
+definition suffix_at :: "gen_edge list \<Rightarrow> nat \<Rightarrow> string" where
+  "suffix_at gs i = ''_'' @ g_key (hd gs) @ ''_'' @ digits (Suc i)"
+definition recv_at :: "gen_edge list \<Rightarrow> nat \<Rightarrow> (string \<times> ist) list" where
+  "recv_at gs i = [(y, RecvVar (y @ suffix_at gs i)). y \<leftarrow> recv_vars_of (g_local (gs ! i))]"
+definition edge_at :: "gen_edge list \<Rightarrow> nat \<Rightarrow> edge" where
+  "edge_at gs i = g_at (gs ! i) (key_at gs i) (recv_at gs i) []"
+definition pattern_at :: "gen_edge list \<Rightarrow> nat \<Rightarrow> event_pattern" where
+  "pattern_at gs i = localize_pattern (g_dict (gs ! i)) (key_at gs i) (rename_recv_vars_pattern (suffix_at gs i) (g_local (gs ! i)))"
+
+(* 組み合わせた辺の構成。 *)
+lemma combine_eq:
+  "combine (c, ds) gs = (case unify_all (map (pattern_at gs) [0..<length gs]) of None \<Rightarrow> None
+     | Some (u, extra, \<sigma>s) \<Rightarrow> (case lift_value id (snds (length gs - 1) (RecvVar (g_key (hd gs)))) u of
+       (\<tau>, lgs) \<Rightarrow> let es = map (edge_at gs) [0..<length gs] in
+         Some (map g_dict gs, \<lparr>e_name = PromotionSync (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es), e_pattern = Recv c (g_key (hd gs)),
+           e_guard = Conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es] @ extra @ lgs),
+           e_post = Conjoin [substs (then_substs \<sigma> \<tau>) (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es],
+           e_reads = foldr hints_join (map e_reads es) (Some []), e_writes = foldr hints_join (map e_writes es) (Some [])\<rparr>)))"
+proof -
+  define n where "n = length gs"
+  define q where "q = g_key (hd gs)"
+  define \<kappa> where "\<kappa> = key_at gs"
+  define x where "x = suffix_at gs"
+  let ?I = "[0..<n]"
+  have z: "zip gs (zip (map \<kappa> ?I) (map x ?I)) = map (\<lambda>i. (gs ! i, \<kappa> i, x i)) ?I" by (rule nth_equalityI) (simp_all add: n_def)
+  have kx: "[(if Suc i < n then Fst (snds i (RecvVar q)) else lift_key (snds i (RecvVar q)) (g_local g)). (i, g) \<leftarrow> zip ?I gs] = map \<kappa> ?I"
+    "map (\<lambda>i. ''_'' @ q @ ''_'' @ digits i) [1..<Suc n] = map x ?I"
+    by (rule nth_equalityI; simp add: n_def \<kappa>_def x_def q_def key_at_def suffix_at_def Let_def del: digits.simps upt_Suc)+
+  have es: "map (\<lambda>(g, \<kappa>, x). g_at g \<kappa> (map (\<lambda>y. (y, RecvVar (y @ x))) (recv_vars_of (g_local g))) []) (map (\<lambda>i. (gs ! i, \<kappa> i, x i)) ?I) = map (edge_at gs) ?I"
+    by (simp add: edge_at_def recv_at_def \<kappa>_def x_def)
+  have pl: "map (\<lambda>(g, \<kappa>, x). localize_pattern (g_dict g) \<kappa> (rename_recv_vars_pattern x (g_local g))) (map (\<lambda>i. (gs ! i, \<kappa> i, x i)) ?I) = map (pattern_at gs) ?I"
+    by (simp add: pattern_at_def \<kappa>_def x_def)
+  show ?thesis unfolding combine_def Let_def prod.case q_def[symmetric] n_def[symmetric] kx z es pl conj_def ..
+qed
+
+lemma combine_shape:
+  assumes c: "combine (c, ds) gs = Some (ds', e)"
+  obtains u extra \<sigma>s \<tau> lgs where "unify_all (map (pattern_at gs) [0..<length gs]) = Some (u, extra, \<sigma>s)"
+    "lift_value id (snds (length gs - 1) (RecvVar (g_key (hd gs)))) u = (\<tau>, lgs)"
+    "e_guard e = Conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s (map (edge_at gs) [0..<length gs])] @ extra @ lgs)"
+    "e_post e = Conjoin [substs (then_substs \<sigma> \<tau>) (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s (map (edge_at gs) [0..<length gs])]"
+    "ds' = map g_dict gs" "e_pattern e = Recv c (g_key (hd gs))"
+    "gs \<noteq> [] \<Longrightarrow> e_src e = e_src (edge_at gs 0) \<and> e_dst e = e_dst (edge_at gs 0)"
+proof -
+  let ?I = "[0..<length gs]"
+  note c' = c[unfolded combine_eq Let_def]
+  from c' obtain u extra \<sigma>s where U: "unify_all (map (pattern_at gs) ?I) = Some (u, extra, \<sigma>s)" by (cases "unify_all (map (pattern_at gs) ?I)") auto
+  obtain \<tau> lgs where L: "lift_value id (snds (length gs - 1) (RecvVar (g_key (hd gs)))) u = (\<tau>, lgs)" by (rule prod.exhaust)
+  note r = c'[unfolded U option.case prod.case L option.inject prod.inject, THEN conjunct1] c'[unfolded U option.case prod.case L option.inject prod.inject, THEN conjunct2]
+  have h: "hd (map (edge_at gs) ?I) = edge_at gs 0" if "gs \<noteq> []" using that by (simp add: hd_map)
+  show thesis by (rule that[OF U L]) (simp_all add: r(1)[symmetric] r(2)[symmetric] h)
+qed
+
+(* i 番目の辺のキーの式は、i 番目のキーを読む。 *)
+lemma key_at_value:
+  assumes len: "length ks = length gs" and i: "i < length gs" and name: "pattern_name (g_local (gs ! i)) \<noteq> None" and fit: "fits cs (g_local (gs ! i)) vo"
+    and M: "M (g_key (hd gs)) = Some (sync_value ks vo)"
+  shows "denotes (key_at gs i) M a b = ks ! i"
+proof -
+  define n where "n = length gs"
+  define q where "q = g_key (hd gs)"
+  define ev where "ev = g_local (gs ! i)"
+  have at: "denotes (RecvVar q) M a b = sync_value ks vo" using M by (simp add: recv_var q_def)
+  have i: "i < n" using i by (simp add: n_def)
+  have ks0: "ks \<noteq> []" "length ks = n" using i len by (auto simp: n_def)
+  have sn: "denotes (snds i (RecvVar q)) M a b = sync_value (drop i ks) vo" by (rule snds_value[OF at]) (simp add: ks0(2) i)
+  have F: "pattern_value ev = None \<longleftrightarrow> vo = None" and nt: "inner_pattern ev = ev"
+    using fit name unfolding ev_def by (cases "g_local (gs ! i)"; auto simp: fits_def)+
+  show ?thesis
+  proof (cases "Suc i < n")
+    case True
+    then obtain k' ks' where d: "drop i ks = ks ! i # k' # ks'" using ks0(2) by (metis Cons_nth_drop_Suc Suc_lessD)
+    have "denotes (snds i (RecvVar q)) M a b = pair (ks ! i) (sync_value (k' # ks') vo)" unfolding sn d by simp
+    from fst[OF this] show ?thesis using True by (simp add: key_at_def Let_def q_def n_def)
+  next
+    case False
+    hence i': "i = length ks - 1" using i ks0(2) by simp
+    have g: "denotes (snds i (RecvVar q)) M a b = global_value (ks ! i) vo" unfolding sn unfolding i' by (rule last_value[OF ks0(1)])
+    note kd = key_at_def[of gs i, unfolded Let_def if_not_P[OF False[unfolded n_def]] lift_key_def ev_def[symmetric] nt q_def[symmetric]]
+    show ?thesis
+    proof (cases vo)
+      case None thus ?thesis using g F by (simp add: kd global_value_def)
+    next
+      case (Some a')
+      have p: "denotes (snds i (RecvVar q)) M a b = pair (ks ! i) a'" using g by (simp add: Some global_value_def)
+      have pv: "pattern_value ev \<noteq> None" using F Some by simp
+      show ?thesis unfolding kd if_not_P[OF pv] by (rule fst[OF p])
+    qed
+  qed
+qed
+
 (* sync が選んだ辺 gs を組み合わせた辺は、キー ks と局所の値 vo のイベントで、gs のどの辺も同じ局所の値で遷移できるときに限り、遷移する。
-   \<kappa> i と \<sigma> i は、i 番目の辺のキーの式と受信変数の置き換えであり、m' i は、その辺の式を読むときの受信変数の値である。 *)
+   m' i は、i 番目の辺の式を読むときの受信変数の値である。 *)
 theorem combine_correct:
   assumes c: "combine (c, ds) gs = Some (ds', e)" and ne: "gs \<noteq> []" and len: "length ks = length gs"
     and name: "\<And>i. i < length gs \<Longrightarrow> pattern_name (g_local (gs ! i)) = Some c"
@@ -322,9 +417,9 @@ theorem combine_correct:
     and ps: "\<And>i. i < length gs \<Longrightarrow> pattern_scoped (vs i) (g_local (gs ! i))"
     and pre: "\<And>i. i < length gs \<Longrightarrow> holds_inst (the (r (g_dict (gs ! i)))) (ks ! i) (\<rho> i) (set (vs i))"
   defines "m \<equiv> [g_key (hd gs) \<mapsto> sync_value ks vo]" and "agreed \<equiv> \<forall>i < length gs. sent (g_local (gs ! i)) (\<rho> i) vo"
-  shows "\<exists>\<kappa> \<sigma> m'. (agreed \<longrightarrow> (\<forall>i < length gs. reads (g_dict (gs ! i)) (\<kappa> i) (\<sigma> i) (g_local (gs ! i)) (m' i) (ks ! i) vo)) \<and>
-    (guard_holds (e_guard e) m r \<longleftrightarrow> agreed \<and> (\<forall>i < length gs. guard_holds (e_guard (g_at (gs ! i) (\<kappa> i) (\<sigma> i) [])) (m' i) r)) \<and>
-    (agreed \<longrightarrow> (\<forall>r'. denotes_post (e_post e) m r r' \<longleftrightarrow> (\<forall>i < length gs. denotes_post (e_post (g_at (gs ! i) (\<kappa> i) (\<sigma> i) [])) (m' i) r r')))"
+  shows "\<exists>m'. (agreed \<longrightarrow> (\<forall>i < length gs. reads (g_dict (gs ! i)) (key_at gs i) (recv_at gs i) (g_local (gs ! i)) (m' i) (ks ! i) vo)) \<and>
+    (guard_holds (e_guard e) m r \<longleftrightarrow> agreed \<and> (\<forall>i < length gs. guard_holds (e_guard (edge_at gs i)) (m' i) r)) \<and>
+    (agreed \<longrightarrow> (\<forall>r'. denotes_post (e_post e) m r r' \<longleftrightarrow> (\<forall>i < length gs. denotes_post (e_post (edge_at gs i)) (m' i) r r')))"
 proof -
   define n where "n = length gs"
   define q where "q = g_key (hd gs)"
@@ -332,60 +427,25 @@ proof -
   define v where "v = the vo"
   define ev where "ev i = g_local (gs ! i)" for i
   define dn where "dn i = g_dict (gs ! i)" for i
-  define x where "x i = ''_'' @ q @ ''_'' @ digits (Suc i)" for i
-  define \<kappa> where "\<kappa> i = (if Suc i < n then Fst (snds i (RecvVar q)) else lift_key (snds i (RecvVar q)) (ev i))" for i
-  define \<sigma> where "\<sigma> i = [(y, RecvVar (y @ x i)). y \<leftarrow> recv_vars_of (ev i)]" for i
-  define E where "E i = g_at (gs ! i) (\<kappa> i) (\<sigma> i) []" for i
-  define P where "P i = localize_pattern (dn i) (\<kappa> i) (rename_recv_vars_pattern (x i) (ev i))" for i
+  define x where "x i = suffix_at gs i" for i
+  define \<kappa> where "\<kappa> i = key_at gs i" for i
+  define \<sigma> where "\<sigma> i = recv_at gs i" for i
+  define E where "E i = edge_at gs i" for i
+  define P where "P i = pattern_at gs i" for i
   let ?I = "[0..<n]"
   have n0: "0 < n" using ne by (simp add: n_def)
-  have z: "zip gs (zip (map \<kappa> ?I) (map x ?I)) = map (\<lambda>i. (gs ! i, \<kappa> i, x i)) ?I" by (rule nth_equalityI) (simp_all add: n_def)
-  have kx: "[(if Suc i < n then Fst (snds i (RecvVar q)) else lift_key (snds i (RecvVar q)) (g_local g)). (i, g) \<leftarrow> zip ?I gs] = map \<kappa> ?I"
-    "map (\<lambda>i. ''_'' @ q @ ''_'' @ digits i) [1..<Suc n] = map x ?I"
-    by (rule nth_equalityI; simp add: n_def \<kappa>_def x_def ev_def del: digits.simps upt_Suc)+
   obtain u extra \<sigma>s \<tau> lgs where U: "unify_all (map P ?I) = Some (u, extra, \<sigma>s)" and L: "lift_value id (snds (n - 1) (RecvVar q)) u = (\<tau>, lgs)"
     and eg: "e_guard e = Conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s (map E ?I)] @ extra @ lgs)"
     and ep: "e_post e = Conjoin [substs (then_substs \<sigma> \<tau>) (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s (map E ?I)]"
-  proof -
-    have es: "map (\<lambda>(g, \<kappa>, x). g_at g \<kappa> (map (\<lambda>y. (y, RecvVar (y @ x))) (recv_vars_of (g_local g))) []) (map (\<lambda>i. (gs ! i, \<kappa> i, x i)) ?I) = map E ?I"
-      by (simp add: E_def \<sigma>_def ev_def)
-    have pl: "map (\<lambda>(g, \<kappa>, x). localize_pattern (g_dict g) \<kappa> (rename_recv_vars_pattern x (g_local g))) (map (\<lambda>i. (gs ! i, \<kappa> i, x i)) ?I) = map P ?I"
-      by (simp add: P_def dn_def ev_def)
-    note c' = c[unfolded combine_def Let_def prod.case q_def[symmetric] kx z es pl n_def[symmetric]]
-    from c' obtain u extra \<sigma>s where U: "unify_all (map P ?I) = Some (u, extra, \<sigma>s)" by (cases "unify_all (map P ?I)") auto
-    obtain \<tau> lgs where L: "lift_value id (snds (n - 1) (RecvVar q)) u = (\<tau>, lgs)" by (rule prod.exhaust)
-    from c' have e: "e_guard e = Conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s (map E ?I)] @ extra @ lgs)"
-      "e_post e = Conjoin [substs (then_substs \<sigma> \<tau>) (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s (map E ?I)]"
-      unfolding U option.case prod.case L conj_def by (auto simp del: upt_Suc)
-    from that[OF U L e] show thesis .
-  qed
-  have at: "denotes (RecvVar q) M a b = sync_value ks vo" if "M q = Some w" for M a b using that by (simp add: recv_var w_def)
-  have sn: "denotes (snds i (RecvVar q)) M a b = sync_value (drop i ks) vo" if "M q = Some w" "i < n" for M a b i
-    by (rule snds_value[OF at[where M = M, OF that(1)]]) (simp add: len that(2)[unfolded n_def])
+    by (rule combine_shape[OF c]) (simp add: P_def[abs_def] E_def[abs_def] n_def q_def)
+  have key: "denotes (\<kappa> i) M a b = ks ! i" if "M q = Some w" "i < n" for M a b i
+    unfolding \<kappa>_def by (rule key_at_value[OF len _ _ fit]) (use that name in \<open>simp_all add: n_def q_def w_def\<close>)
   have ks0: "ks \<noteq> []" "length ks = n" using ne len by (auto simp: n_def)
   have F: "pattern_value (ev i) = None \<longleftrightarrow> vo = None" and nt: "inner_pattern (ev i) = ev i" "\<And>o'. ev i \<noteq> event_pattern_t.Tau o'" if "i < n" for i
     using fit[OF that[unfolded n_def]] name[OF that[unfolded n_def]] unfolding ev_def by (cases "g_local (gs ! i)"; auto simp: fits_def)+
-  have key: "denotes (\<kappa> i) M a b = ks ! i" if M: "M q = Some w" and i: "i < n" for M a b i
-  proof (cases "Suc i < n")
-    case True
-    then obtain k' ks' where d: "drop i ks = ks ! i # k' # ks'" using ks0(2) by (metis Cons_nth_drop_Suc Suc_lessD)
-    have "denotes (snds i (RecvVar q)) M a b = pair (ks ! i) (sync_value (k' # ks') vo)" unfolding sn[where M = M, OF M i] d by simp
-    from fst[OF this] show ?thesis using True by (simp add: \<kappa>_def)
-  next
-    case False
-    hence i': "i = length ks - 1" using i ks0(2) by simp
-    have g: "denotes (snds i (RecvVar q)) M a b = global_value (ks ! i) vo" unfolding sn[where M = M, OF M i] unfolding i' by (rule last_value[OF ks0(1)])
-    show ?thesis
-    proof (cases vo)
-      case None thus ?thesis using False g F[OF i] by (simp add: \<kappa>_def lift_key_def nt[OF i] global_value_def)
-    next
-      case (Some a')
-      have "denotes (snds i (RecvVar q)) M a b = pair (ks ! i) a'" using g by (simp add: Some global_value_def)
-      note p = this
-      have pv: "pattern_value (ev i) \<noteq> None" using F[OF i] Some by simp
-      show ?thesis unfolding \<kappa>_def lift_key_def nt(1)[OF i] if_not_P[OF False] if_not_P[OF pv] by (rule fst[OF p])
-    qed
-  qed
+  have at: "denotes (RecvVar q) M a b = sync_value ks vo" if "M q = Some w" for M a b using that by (simp add: recv_var w_def)
+  have sn: "denotes (snds i (RecvVar q)) M a b = sync_value (drop i ks) vo" if "M q = Some w" "i < n" for M a b i
+    by (rule snds_value[OF at[where M = M, OF that(1)]]) (simp add: len that(2)[unfolded n_def])
   have val: "denotes (Snd (snds (n - 1) (RecvVar q))) M a b = v" if "M q = Some w" "vo \<noteq> None" for M a b
   proof (rule snd)
     show "denotes (snds (n - 1) (RecvVar q)) M a b = pair (ks ! (n - 1)) v"
@@ -393,7 +453,7 @@ proof -
   qed
   have sd: "sends (P i) = map_option (\<lambda>e. localize (dn i) (\<kappa> i) (rename_recv_vars (x i) e)) (sends (ev i))"
     "recv_vars_of (P i) = map (\<lambda>y. y @ x i) (recv_vars_of (ev i))" "pattern_value (P i) = None \<longleftrightarrow> pattern_value (ev i) = None" if "i < n" for i
-    using nt(2)[OF that] unfolding P_def localize_pattern_def rename_recv_vars_pattern_def by (cases "ev i"; simp)+
+    using nt(2)[OF that] unfolding P_def pattern_at_def dn_def[symmetric] \<kappa>_def[symmetric] x_def[symmetric] ev_def[symmetric] localize_pattern_def rename_recv_vars_pattern_def by (cases "ev i"; simp)+
   have se: "scoped [] (vs i) [] a" if "i < n" "sends (ev i) = Some a" for i a
     using ps[OF that(1)[unfolded n_def]] that(2) nt(1)[OF that(1)] unfolding ev_def[symmetric] pattern_scoped_def by (cases "ev i") (auto simp: scoped_def)
   have fx: "fixed q w r (localize (dn i) (\<kappa> i) (rename_recv_vars (x i) a)) (denotes a Map.empty (\<rho> i) Map.empty)" if "i < n" "sends (ev i) = Some a" for i a
@@ -424,7 +484,7 @@ proof -
   proof -
     from that obtain i where i: "i < n" "p = P i" by auto
     have "settled q w r p" unfolding settled_def i(2) sd(1)[OF i(1)] using fx[OF i(1)] by blast
-    moreover have "q \<notin> set (recv_vars_of p)" unfolding i(2) sd(2)[OF i(1)] x_def using longer by (metis (no_types, lifting) ex_map_conv)
+    moreover have "q \<notin> set (recv_vars_of p)" unfolding i(2) sd(2)[OF i(1)] x_def suffix_at_def q_def[symmetric] using longer by (metis (no_types, lifting) ex_map_conv)
     ultimately show ?thesis ..
   qed
   have A: "(\<forall>M. M q = Some w \<longrightarrow> ((\<forall>p \<in> set (map P ?I). admits q w r v p) \<longleftrightarrow> admits q w r v u \<and> (\<forall>g \<in> set extra. guard_holds g M r))) \<and>
@@ -440,7 +500,7 @@ proof -
   qed
   have u: "settled q w r u" "q \<notin> set (recv_vars_of u)" using A by blast+
   have "pattern_name u = Some c" using unify_all_name[OF U] name[of 0] n0 F[OF n0] nt(1)[OF n0]
-    by (simp add: hd_map P_def localize_pattern_def rename_recv_vars_pattern_def n_def ev_def) (cases "g_local (gs ! 0)"; simp)
+    by (simp add: hd_map P_def pattern_at_def localize_pattern_def rename_recv_vars_pattern_def n_def ev_def) (cases "g_local (gs ! 0)"; simp)
   note un = this
   have "gives q w r v (EvName []) \<tau> u \<and> ((\<forall>g \<in> set lgs. guard_holds g m r) \<longleftrightarrow> admits q w r v u)"
   proof (cases "sends u")
@@ -483,7 +543,7 @@ proof -
     have "\<exists>t. map_of (\<sigma> i) y = Some t \<and> (\<forall>r s. denotes (localize (dn i) (\<kappa> i) t) (m' i) r s = the vo)" if y: "y \<in> set (recv_vars_of (ev i))" for y
     proof -
       have "m' i (y @ x i) = Some v" unfolding m'_def using gives_put[where m = m, OF gi mq] y unfolding sd(2)[OF i] by simp
-      thus ?thesis unfolding \<sigma>_def map_of_same[OF y] by (simp add: localize_def recv_var v_def)
+      thus ?thesis unfolding \<sigma>_def recv_at_def ev_def[symmetric] x_def[symmetric] map_of_same[OF y] by (simp add: localize_def recv_var v_def)
     qed
     thus ?thesis unfolding reads_def using key[where M = "m' i", OF mq' i] by blast
   qed
@@ -513,9 +573,345 @@ proof -
     qed
     finally show ?thesis .
   qed
-  show ?thesis using re G O unfolding n_def[symmetric] ev_def[symmetric] dn_def[symmetric] E_def[symmetric]
-    by (intro exI[of _ \<kappa>] exI[of _ \<sigma>] exI[of _ m']) (simp add: E_def)
+  show ?thesis using re G O unfolding n_def dn_def \<kappa>_def \<sigma>_def ev_def E_def by blast
 qed
 
+(* 名前が等しく、フィールドの有無もそろったイベントパターンは、単一化できる。 *)
+lemma unify_all_some:
+  assumes "ps \<noteq> []" and "\<And>p. p \<in> set ps \<Longrightarrow> pattern_name p = Some c \<and> (pattern_value p = None \<longleftrightarrow> b)"
+  shows "\<exists>u gs \<sigma>s. unify_all ps = Some (u, gs, \<sigma>s) \<and> pattern_name u = Some c \<and> (pattern_value u = None \<longleftrightarrow> b)"
+  using assms
+proof (induction ps rule: unify_all.induct)
+  case (3 e e' es)
+  have "\<exists>u gs \<sigma>s. unify_all (e' # es) = Some (u, gs, \<sigma>s) \<and> pattern_name u = Some c \<and> (pattern_value u = None \<longleftrightarrow> b)"
+    by (rule 3(1)) (simp_all add: 3(3))
+  then obtain u gs \<sigma>s where u: "unify_all (e' # es) = Some (u, gs, \<sigma>s)" "pattern_name u = Some c" "pattern_value u = None \<longleftrightarrow> b" by blast
+  have e: "pattern_name e = Some c" "pattern_value e = None \<longleftrightarrow> b" using 3(3)[of e] by simp_all
+  have "\<exists>u' gs' \<sigma>a \<sigma>b. unify e u = Some (u', gs', \<sigma>a, \<sigma>b) \<and> pattern_name u' = Some c \<and> (pattern_value u' = None \<longleftrightarrow> b)"
+    using u(2,3) e by (cases e; cases u) auto
+  thus ?case using u(1) by auto
+qed simp_all
+
+lemma combine_some:
+  assumes ne: "gs \<noteq> []" and name: "\<And>i. i < length gs \<Longrightarrow> pattern_name (g_local (gs ! i)) = Some c"
+    and fit: "\<And>i. i < length gs \<Longrightarrow> fits (cs i) (g_local (gs ! i)) vo"
+  shows "\<exists>ds' e. combine (c, ds) gs = Some (ds', e)"
+proof -
+  let ?P = "map (pattern_at gs) [0..<length gs]"
+  have "\<exists>u gs' \<sigma>s. unify_all ?P = Some (u, gs', \<sigma>s) \<and> pattern_name u = Some c \<and> (pattern_value u = None \<longleftrightarrow> vo = None)"
+  proof (rule unify_all_some)
+    fix p assume "p \<in> set ?P"
+    then obtain i where i: "i < length gs" "p = pattern_at gs i" by auto
+    show "pattern_name p = Some c \<and> (pattern_value p = None \<longleftrightarrow> vo = None)"
+      using name[OF i(1)] fit[OF i(1)] unfolding i(2) pattern_at_def localize_pattern_def rename_recv_vars_pattern_def
+      by (cases "g_local (gs ! i)") (auto simp: fits_def)
+  qed (use ne in simp)
+  thus ?thesis unfolding combine_eq Let_def by (auto split: prod.split)
+qed
+
+lemma unify_dom: "unify p p' = Some (u, gs, \<sigma>, \<tau>) \<Longrightarrow> fst ` set \<sigma> \<subseteq> set (recv_vars_of p) \<and> fst ` set \<tau> \<subseteq> set (recv_vars_of p') \<and>
+    set (recv_vars_of u) \<subseteq> set (recv_vars_of p) \<union> set (recv_vars_of p')"
+  by (cases p; cases p') (auto split: if_splits)
+
+lemma unify_all_dom: "unify_all ps = Some (u, gs, \<sigma>s) \<Longrightarrow> length \<sigma>s = length ps \<and> (\<forall>\<sigma> \<in> set \<sigma>s. fst ` set \<sigma> \<subseteq> (\<Union>p \<in> set ps. set (recv_vars_of p))) \<and>
+    set (recv_vars_of u) \<subseteq> (\<Union>p \<in> set ps. set (recv_vars_of p))"
+proof (induction ps arbitrary: u gs \<sigma>s rule: unify_all.induct)
+  case (3 e e' es)
+  let ?ps = "e' # es"
+  let ?R = "\<Union>p \<in> set ?ps. set (recv_vars_of p)"
+  from 3(2) obtain u0 gs0 \<sigma>0 gs' \<sigma>a \<sigma>b where a: "unify_all ?ps = Some (u0, gs0, \<sigma>0)" and b: "unify e u0 = Some (u, gs', \<sigma>a, \<sigma>b)"
+    and s: "\<sigma>s = \<sigma>a # map (\<lambda>\<sigma>. then_substs \<sigma> \<sigma>b) \<sigma>0" by (auto split: option.splits)
+  note i = 3(1)[OF a] and d = unify_dom[OF b]
+  have R: "(\<Union>p \<in> set (e # ?ps). set (recv_vars_of p)) = set (recv_vars_of e) \<union> ?R" by (simp only: list.set(2) UN_insert)
+  have t: "fst ` set (then_substs \<sigma> \<sigma>b) = fst ` set \<sigma> \<union> fst ` set \<sigma>b" for \<sigma> unfolding then_substs_def by force
+  have "\<forall>\<sigma> \<in> set \<sigma>s. fst ` set \<sigma> \<subseteq> set (recv_vars_of e) \<union> ?R"
+  proof
+    fix \<sigma> assume "\<sigma> \<in> set \<sigma>s"
+    then consider "\<sigma> = \<sigma>a" | \<sigma>' where "\<sigma>' \<in> set \<sigma>0" "\<sigma> = then_substs \<sigma>' \<sigma>b" unfolding s by auto
+    thus "fst ` set \<sigma> \<subseteq> set (recv_vars_of e) \<union> ?R"
+    proof cases
+      case 1 thus ?thesis using d by blast
+    next
+      case 2
+      have "fst ` set \<sigma>' \<subseteq> ?R" using i 2(1) by blast
+      moreover have "fst ` set \<sigma>b \<subseteq> ?R" using d i by blast
+      ultimately show ?thesis unfolding 2(2) t by blast
+    qed
+  qed
+  moreover have "length \<sigma>s = length (e # ?ps)" using i unfolding s by simp
+  moreover have "set (recv_vars_of u) \<subseteq> set (recv_vars_of e) \<union> ?R" using d i by blast
+  ultimately show ?case unfolding R by blast
+qed auto
+
+(* 組み合わせた辺のガードが成り立つとき、選んだどの辺のガードも、その辺のキーを読む受信変数の値のもとで成り立つ。
+   インスタンスが存在することは、辺のガードから従うので、仮定しない。 *)
+theorem combine_guards:
+  assumes c: "combine (c, ds) gs = Some (ds', e)" and len: "length ks = length gs"
+    and name: "\<And>i. i < length gs \<Longrightarrow> pattern_name (g_local (gs ! i)) = Some c"
+    and fit: "\<And>i. i < length gs \<Longrightarrow> fits (cs i) (g_local (gs ! i)) vo"
+    and g: "guard_holds (e_guard e) [g_key (hd gs) \<mapsto> sync_value ks vo] r" and i: "i < length gs"
+  shows "\<exists>M. (\<forall>a b. denotes (key_at gs i) M a b = ks ! i) \<and> guard_holds (e_guard (edge_at gs i)) M r"
+proof -
+  let ?I = "[0..<length gs]" and ?q = "g_key (hd gs)" and ?m = "[g_key (hd gs) \<mapsto> sync_value ks vo]"
+  obtain u extra \<sigma>s \<tau> lgs where U: "unify_all (map (pattern_at gs) ?I) = Some (u, extra, \<sigma>s)" and L: "lift_value id (snds (length gs - 1) (RecvVar ?q)) u = (\<tau>, lgs)"
+    and eg: "e_guard e = Conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s (map (edge_at gs) ?I)] @ extra @ lgs)"
+    by (rule combine_shape[OF c])
+  let ?R = "\<Union>p \<in> set (map (pattern_at gs) ?I). set (recv_vars_of p)"
+  let ?\<sigma> = "then_substs (\<sigma>s ! i) \<tau>"
+  note d = unify_all_dom[OF U]
+  have l: "i < length \<sigma>s" using d i by simp
+  have nq: "?q \<notin> ?R"
+  proof
+    assume "?q \<in> ?R"
+    then obtain j where j: "j < length gs" "?q \<in> set (recv_vars_of (pattern_at gs j))" by auto
+    have "recv_vars_of (pattern_at gs j) = map (\<lambda>y. y @ suffix_at gs j) (recv_vars_of (g_local (gs ! j)))"
+      using name[OF j(1)] unfolding pattern_at_def localize_pattern_def rename_recv_vars_pattern_def by (cases "g_local (gs ! j)") simp_all
+    with j(2) obtain y where "?q = y @ suffix_at gs j" by auto
+    thus False unfolding suffix_at_def using longer by metis
+  qed
+  have "fst ` set \<tau> \<subseteq> set (recv_vars_of u)" using L by (induction u rule: recv_vars_of.induct) auto
+  hence t: "fst ` set \<tau> \<subseteq> ?R" by (rule subset_trans) (rule conjunct2[OF conjunct2[OF d]])
+  have s: "fst ` set (\<sigma>s ! i) \<subseteq> ?R" by (rule bspec[OF conjunct1[OF conjunct2[OF d]] nth_mem[OF l]])
+  have "fst ` set ?\<sigma> = fst ` set (\<sigma>s ! i) \<union> fst ` set \<tau>" unfolding then_substs_def by force
+  hence "fst ` set ?\<sigma> \<subseteq> ?R" using Un_least[OF s t] by (simp only:)
+  hence "?q \<notin> fst ` set ?\<sigma>" by (rule contra_subsetD) (rule nq)
+  hence M: "put r ?\<sigma> ?m ?q = Some (sync_value ks vo)" by (simp add: put_other)
+  have "(\<sigma>s ! i, edge_at gs i) \<in> set (zip \<sigma>s (map (edge_at gs) ?I))" 
+  proof -
+    have z: "zip \<sigma>s (map (edge_at gs) ?I) ! i = (\<sigma>s ! i, edge_at gs i)" "i < length (zip \<sigma>s (map (edge_at gs) ?I))" using l i by simp_all
+    from nth_mem[OF z(2)] show ?thesis unfolding z(1) .
+  qed
+  hence "substs ?\<sigma> (e_guard (edge_at gs i)) \<in> set [substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s (map (edge_at gs) ?I)]"
+    unfolding set_map by (rule rev_image_eqI) simp
+  hence "guard_holds (substs ?\<sigma> (e_guard (edge_at gs i))) ?m r" using g unfolding eg guard_conj set_append ball_Un by blast
+  hence "guard_holds (e_guard (edge_at gs i)) (put r ?\<sigma> ?m) r" unfolding put_guard .
+  moreover have "denotes (key_at gs i) (put r ?\<sigma> ?m) a b = ks ! i" for a b
+    by (rule key_at_value[where gs = gs and i = i and ks = ks and M = "put r ?\<sigma> ?m", OF len i _ fit[OF i] M]) (simp add: name[OF i])
+  ultimately show ?thesis by blast
+qed
+
+end
+
+section \<open>持ち上げる前の辺\<close>
+
+context ist_local begin
+
+context
+  fixes r r' :: "'v env" and D D' :: 'v
+  assumes D: "r d = Some D" "D \<in> denotes_type (TyDict (p_id_type p) (TyTuple Q I))"
+    and D': "r' d = Some D'" "D' \<in> denotes_type (TyDict (p_id_type p) (TyTuple Q I))"
+begin
+
+(* 固定した D と D' についての、インスタンスの遷移の補題。 *)
+lemmas inst_here =
+  absent_key[where r = r and r' = r' and D = D and D' = D', OF D D']
+  local_key[where r = r and r' = r' and D = D and D' = D', OF D D']
+  now_absent[where r = r and r' = r' and D = D and D' = D', OF D D']
+  now_state[where r = r and r' = r' and D = D and D' = D', OF D D']
+  now_holds[where r = r and r' = r' and D = D and D' = D', OF D D']
+  moves_def[where r = r and r' = r' and D = D and D' = D', OF D D']
+  local_moves[where r = r and r' = r' and D = D and D' = D', OF D D']
+
+(* キー k の局所の遷移：局所のイベント a で、キー k のインスタンスだけが動く。 *)
+definition inst_step :: "'v \<Rightarrow> (chan_name \<times> 'v option) event \<Rightarrow> bool" where
+  "inst_step k a \<longleftrightarrow> local_step L (permits r k) (inst L D k) a (inst L D' k) \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i)"
+
+(* 持ち上げる前の辺 g は、局所の遷移元の条件 PRE、局所のガード gd、局所の事後条件 POST で書ける。 *)
+definition means :: "gen_edge \<Rightarrow> var_name list \<Rightarrow> ('v \<Rightarrow> bool) \<Rightarrow> ist \<Rightarrow> ('v \<Rightarrow> 'v env \<Rightarrow> bool) \<Rightarrow> bool" where
+  "means g vs PRE gd POST \<longleftrightarrow> g_dict g = d \<and> g_local g \<in> set (local_patterns L) \<and> pattern_scoped vs (g_local g) \<and>
+     (\<forall>k. PRE k \<longrightarrow> holds_inst (the (r d)) k (now D k) (set vs)) \<and>
+     (\<forall>\<kappa> \<sigma> m k. (\<forall>a b. denotes \<kappa> m a b = k) \<longrightarrow> guard_holds (e_guard (g_at g \<kappa> \<sigma> [])) m r \<longrightarrow> PRE k) \<and>
+     (\<forall>\<kappa> \<sigma> m k vo. reads d \<kappa> \<sigma> (g_local g) m k vo \<longrightarrow> fits cs (g_local g) vo \<longrightarrow> sent (g_local g) (now D k) vo \<longrightarrow> PRE k \<longrightarrow>
+        (guard_holds (e_guard (g_at g \<kappa> \<sigma> [])) m r \<longleftrightarrow> permits r k (g_local g) vo \<and> guard_holds gd (received (g_local g) vo) (now D k)) \<and>
+        (denotes_post (e_post (g_at g \<kappa> \<sigma> [])) m r r' \<longleftrightarrow> POST k (received (g_local g) vo)))"
+
+lemma one_means:
+  assumes ev: "ev \<in> set (local_patterns L)" and ps: "pattern_scoped vs ev" and g: "scoped (recv_vars_of ev) vs [] gd"
+    and h: "\<And>k. PRE k \<Longrightarrow> holds_inst (the (r d)) k (now D k) (set vs)"
+    and pre: "\<And>\<kappa> m k. denotes_value \<kappa> m r = k \<Longrightarrow> guard_holds (pre \<kappa>) m r \<longleftrightarrow> PRE k"
+    and post: "\<And>\<kappa> \<sigma> m k vo. reads d \<kappa> \<sigma> ev m k vo \<Longrightarrow> PRE k \<Longrightarrow> denotes_post (post \<kappa> \<sigma>) m r r' \<longleftrightarrow> POST k (received ev vo)"
+  shows "means (lift_one j p cons nm ev gd pre post keeps) vs PRE gd POST"
+proof -
+  let ?g = "lift_one j p cons nm ev gd pre post keeps"
+  have l: "g_local ?g = ev" "g_dict ?g = d" unfolding lift_one_def Let_def by simp_all
+  let ?loc = "\<lambda>\<kappa> \<sigma> t. localize d \<kappa> (substs \<sigma> t)"
+  let ?cs = "\<lambda>\<kappa> \<sigma>. concat [(case constrain_guard (?loc \<kappa> \<sigma>) [(a, \<kappa>)] f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (a, f, c) \<leftarrow> cons]"
+  have e: "e_guard (g_at ?g \<kappa> \<sigma> []) = Conj ([pre \<kappa>, ?loc \<kappa> \<sigma> gd] @ [] @ ?cs \<kappa> \<sigma>)" "e_post (g_at ?g \<kappa> \<sigma> []) = post \<kappa> \<sigma>" for \<kappa> \<sigma>
+    unfolding lift_one_def Let_def conj_def by simp_all
+  have c: "(\<forall>g \<in> set (?cs \<kappa> \<sigma>). guard_holds g m r) \<longleftrightarrow>
+      (\<forall>(a, f, g) \<in> set cons. case constrain_guard (?loc \<kappa> \<sigma>) [(a, \<kappa>)] f g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r)" for m \<kappa> \<sigma>
+    by (simp add: case_prod_beta split: option.split) (metis option.exhaust)
+  have G: "guard_holds (e_guard (g_at ?g \<kappa> \<sigma> [])) m r \<longleftrightarrow> guard_holds (pre \<kappa>) m r \<and> guard_holds (?loc \<kappa> \<sigma> gd) m r \<and>
+      (\<forall>(a, f, g) \<in> set cons. case constrain_guard (?loc \<kappa> \<sigma>) [(a, \<kappa>)] f g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r)" for \<kappa> \<sigma> m
+    unfolding e guard_conj set_append ball_Un c by simp
+  show ?thesis unfolding means_def l
+  proof (intro conjI allI impI)
+    fix \<kappa> \<sigma> m k assume "\<forall>a b. denotes \<kappa> m a b = k" "guard_holds (e_guard (g_at ?g \<kappa> \<sigma> [])) m r"
+    thus "PRE k" unfolding G using pre[of \<kappa> m k] by blast
+  next
+    fix \<kappa> \<sigma> m k vo assume a: "reads d \<kappa> \<sigma> ev m k vo" "fits cs ev vo" "sent ev (now D k) vo" "PRE k"
+    show "guard_holds (e_guard (g_at ?g \<kappa> \<sigma> [])) m r \<longleftrightarrow> permits r k ev vo \<and> guard_holds gd (received ev vo) (now D k)"
+      unfolding G local_guards[where r = r, OF a(1-3) h[OF a(4)] ps g] using pre[OF reads_key[OF a(1)]] a(4) by blast
+    show "denotes_post (e_post (g_at ?g \<kappa> \<sigma> [])) m r r' \<longleftrightarrow> POST k (received ev vo)" unfolding e by (rule post[OF a(1,4)])
+  qed (use ev ps h in blast)+
+qed
+
+abbreviation "start_gen j i \<equiv> lift_one j p cons (ls_name i) (ls_pattern i) (ls_guard i)
+      (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False"
+abbreviation "edge_gen j i \<equiv> lift_one j p cons (e_name i) (e_pattern i) (e_guard i)
+      (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = Some [])"
+abbreviation "end_gen j i \<equiv> lift_one j p cons (le_name i) (le_pattern i) (le_guard i)
+      (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False"
+
+lemma start_means:
+  assumes i: "i \<in> set (l_starts L)"
+  shows "means (start_gen j i) [] (\<lambda>k. lookup D k = None) (ls_guard i) (\<lambda>k. moves D D' k (ls_dst i) (ls_post i))"
+proof (rule one_means)
+  note w = starts[OF i]
+  show "ls_pattern i \<in> set (local_patterns L)" using i by (simp add: local_patterns_def)
+  show "pattern_scoped [] (ls_pattern i)" "scoped (recv_vars_of (ls_pattern i)) [] [] (ls_guard i)" using w by blast+
+  have s: "scoped (recv_vars_of (ls_pattern i)) [] (state_vars (l_states L) (ls_dst i)) (ls_post i)" using w by blast
+  show h: "holds_inst (the (r d)) k (now D k) (set [])" for k by (simp add: holds_inst_def)
+  show "guard_holds (Absent (PreVar d) \<kappa>) m r \<longleftrightarrow> lookup D k = None" if "denotes_value \<kappa> m r = k" for \<kappa> m k by (rule inst_here(1)[OF that])
+  show "denotes_post (put_inst d \<kappa> (ls_dst i) (substs \<sigma> (ls_post i))) m r r' \<longleftrightarrow> moves D D' k (ls_dst i) (ls_post i) (received (ls_pattern i) vo)"
+    if "reads d \<kappa> \<sigma> (ls_pattern i) m k vo" for \<kappa> \<sigma> m k vo
+    unfolding put_post[where r = r and r' = r', OF that h s] inst_here(6) D(1) D'(1) option.sel ..
+qed
+
+lemma edge_means:
+  assumes i: "i \<in> set (l_edges L)"
+  shows "means (edge_gen j i) (state_vars (l_states L) (e_src i)) (\<lambda>k. \<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)) (e_guard i)
+    (\<lambda>k. moves D D' k (e_dst i) (e_post i))"
+proof (rule one_means)
+  note w = edges[OF i]
+  show "e_pattern i \<in> set (local_patterns L)" using i by (simp add: local_patterns_def)
+  show "pattern_scoped (state_vars (l_states L) (e_src i)) (e_pattern i)"
+    "scoped (recv_vars_of (e_pattern i)) (state_vars (l_states L) (e_src i)) [] (e_guard i)" using w by blast+
+  have s: "scoped (recv_vars_of (e_pattern i)) (state_vars (l_states L) (e_src i)) (state_vars (l_states L) (e_dst i)) (e_post i)" using w by blast
+  show h: "holds_inst (the (r d)) k (now D k) (set (state_vars (l_states L) (e_src i)))" if "\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)" for k
+    by (rule inst_here(5)[OF that])
+  show "guard_holds (AtLocal (PreVar d) \<kappa> (e_src i)) m r \<longleftrightarrow> (\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u))"
+    if "denotes_value \<kappa> m r = k" for \<kappa> m k by (rule inst_here(2)[OF that])
+  show "denotes_post (put_inst d \<kappa> (e_dst i) (substs \<sigma> (e_post i))) m r r' \<longleftrightarrow> moves D D' k (e_dst i) (e_post i) (received (e_pattern i) vo)"
+    if "reads d \<kappa> \<sigma> (e_pattern i) m k vo" "\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)" for \<kappa> \<sigma> m k vo
+    unfolding put_post[where r = r and r' = r', OF that(1) h[OF that(2)] s] inst_here(6) D(1) D'(1) option.sel ..
+qed
+
+lemma end_means:
+  assumes i: "i \<in> set (l_ends L)"
+  shows "means (end_gen j i) (state_vars (l_states L) (le_src i)) (\<lambda>k. \<exists>u. lookup D k = Some (pair (state_value (le_src i)) u)) (le_guard i)
+    (\<lambda>k m. lookup D' k = None \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i))"
+proof (rule one_means)
+  note w = ends[OF i]
+  show "le_pattern i \<in> set (local_patterns L)" using i by (simp add: local_patterns_def)
+  show "pattern_scoped (state_vars (l_states L) (le_src i)) (le_pattern i)"
+    "scoped (recv_vars_of (le_pattern i)) (state_vars (l_states L) (le_src i)) [] (le_guard i)" using w by blast+
+  show "holds_inst (the (r d)) k (now D k) (set (state_vars (l_states L) (le_src i)))" if "\<exists>u. lookup D k = Some (pair (state_value (le_src i)) u)" for k
+    by (rule inst_here(5)[OF that])
+  show "guard_holds (AtLocal (PreVar d) \<kappa> (le_src i)) m r \<longleftrightarrow> (\<exists>u. lookup D k = Some (pair (state_value (le_src i)) u))"
+    if "denotes_value \<kappa> m r = k" for \<kappa> m k by (rule inst_here(2)[OF that])
+  show "denotes_post (remove_inst d \<kappa>) m r r' \<longleftrightarrow> lookup D' k = None \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i)"
+    if "reads d \<kappa> \<sigma> (le_pattern i) m k vo" for \<kappa> \<sigma> m k vo unfolding remove_post[OF that] D(1) D'(1) option.sel ..
+qed
+
+(* 辺 g が、キー k とフィールドの値 vo で遷移する条件。 *)
+definition moves_by :: "gen_edge \<Rightarrow> ('v \<Rightarrow> bool) \<Rightarrow> ist \<Rightarrow> ('v \<Rightarrow> 'v env \<Rightarrow> bool) \<Rightarrow> 'v \<Rightarrow> 'v option \<Rightarrow> bool" where
+  "moves_by g PRE gd POST k vo \<longleftrightarrow> PRE k \<and> fits cs (g_local g) vo \<and> sent (g_local g) (now D k) vo \<and> permits r k (g_local g) vo \<and>
+     guard_holds gd (received (g_local g) vo) (now D k) \<and> POST k (received (g_local g) vo)"
+
+lemma gens_split: "g \<in> set (lift_local j p cons L) \<longleftrightarrow>
+    (\<exists>i \<in> set (l_starts L). g = start_gen j i) \<or> (\<exists>i \<in> set (l_edges L). g = edge_gen j i) \<or> (\<exists>i \<in> set (l_ends L). g = end_gen j i)"
+  unfolding lift_local_def Let_def set_append set_map by blast
+
+lemma gen_local: "g_local (start_gen j i) = ls_pattern i" "g_local (edge_gen j i') = e_pattern i'" "g_local (end_gen j i'') = le_pattern i''"
+  unfolding lift_one_def Let_def by simp_all
+
+(* キー k の局所の遷移 a は、持ち上げる前の辺のどれかが、a のフィールドの値で起こす遷移である。 *)
+lemma inst_step_gens:
+  assumes a: "a \<noteq> event.Tick"
+  shows "inst_step k a \<longleftrightarrow> k \<in> K \<and>
+    ((\<exists>i \<in> set (l_starts L). \<exists>vo. a = shape (ls_pattern i) vo \<and> moves_by (start_gen j i) (\<lambda>k. lookup D k = None) (ls_guard i) (\<lambda>k. moves D D' k (ls_dst i) (ls_post i)) k vo) \<or>
+     (\<exists>i \<in> set (l_edges L). \<exists>vo. a = shape (e_pattern i) vo \<and> moves_by (edge_gen j i) (\<lambda>k. \<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)) (e_guard i)
+        (\<lambda>k. moves D D' k (e_dst i) (e_post i)) k vo) \<or>
+     (\<exists>i \<in> set (l_ends L). \<exists>vo. a = shape (le_pattern i) vo \<and> moves_by (end_gen j i) (\<lambda>k. \<exists>u. lookup D k = Some (pair (state_value (le_src i)) u)) (le_guard i)
+        (\<lambda>k m. lookup D' k = None \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i)) k vo))"
+proof -
+  have s: "acts r k (ls_pattern i) (now D k) (ls_guard i) ((=) a) B \<longleftrightarrow> (\<exists>vo. fits cs (ls_pattern i) vo \<and> sent (ls_pattern i) (now D k) vo \<and> a = shape (ls_pattern i) vo \<and>
+      permits r k (ls_pattern i) vo \<and> guard_holds (ls_guard i) (received (ls_pattern i) vo) (now D k) \<and> B (received (ls_pattern i) vo))"
+    if i: "i \<in> set (l_starts L)" and n: "lookup D k = None" for i B
+  proof (rule acts_fits)
+    show "ls_pattern i \<in> set (local_patterns L)" using i by (simp add: local_patterns_def)
+    show "fits cs (ls_pattern i) vo" if "sent (ls_pattern i) (now D k) vo" "pattern_value (inner_pattern (ls_pattern i)) \<noteq> None" "recv_vars_of (ls_pattern i) = []" for vo
+      using starts[OF i] that unfolding inst_here(3)[OF n] by blast
+  qed
+  have e: "acts r k (e_pattern i) (now D k) (e_guard i) ((=) a) B \<longleftrightarrow> (\<exists>vo. fits cs (e_pattern i) vo \<and> sent (e_pattern i) (now D k) vo \<and> a = shape (e_pattern i) vo \<and>
+      permits r k (e_pattern i) vo \<and> guard_holds (e_guard i) (received (e_pattern i) vo) (now D k) \<and> B (received (e_pattern i) vo))"
+    if i: "i \<in> set (l_edges L)" and n: "\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)" for i B
+  proof (rule acts_fits)
+    show "e_pattern i \<in> set (local_patterns L)" using i by (simp add: local_patterns_def)
+    show "fits cs (e_pattern i) vo" if "sent (e_pattern i) (now D k) vo" "pattern_value (inner_pattern (e_pattern i)) \<noteq> None" "recv_vars_of (e_pattern i) = []" for vo
+      using edges[OF i] that inst_here(4)[OF n] by blast
+  qed
+  have t: "acts r k (le_pattern i) (now D k) (le_guard i) ((=) a) B \<longleftrightarrow> (\<exists>vo. fits cs (le_pattern i) vo \<and> sent (le_pattern i) (now D k) vo \<and> a = shape (le_pattern i) vo \<and>
+      permits r k (le_pattern i) vo \<and> guard_holds (le_guard i) (received (le_pattern i) vo) (now D k) \<and> B (received (le_pattern i) vo))"
+    if i: "i \<in> set (l_ends L)" and n: "\<exists>u. lookup D k = Some (pair (state_value (le_src i)) u)" for i B
+  proof (rule acts_fits)
+    show "le_pattern i \<in> set (local_patterns L)" using i by (simp add: local_patterns_def)
+    show "fits cs (le_pattern i) vo" if "sent (le_pattern i) (now D k) vo" "pattern_value (inner_pattern (le_pattern i)) \<noteq> None" "recv_vars_of (le_pattern i) = []" for vo
+      using ends[OF i] that inst_here(4)[OF n] by blast
+  qed
+  have "inst_step k a \<longleftrightarrow> (\<exists>b. b \<noteq> event.Tick \<and> a = b \<and> local_step L (permits r k) (inst L D k) b (inst L D' k) \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i))"
+    unfolding inst_step_def using a by blast
+  thus ?thesis unfolding inst_here(7)[where A = "(=) a"] moves_by_def gen_local using s e t by (simp cong: bex_cong conj_cong) blast
+qed
+
+(* 持ち上げる前の辺の意味と、その遷移が局所の遷移であること。 *)
+theorem gen_sound:
+  assumes g: "g \<in> set (lift_local j p cons L)"
+  shows "\<exists>vs PRE gd POST. means g vs PRE gd POST \<and> (\<forall>k \<in> K. \<forall>vo. moves_by g PRE gd POST k vo \<longrightarrow> inst_step k (shape (g_local g) vo))"
+proof -
+  have nt: "shape (g_local g) vo \<noteq> event.Tick" if "g_local g \<in> set (local_patterns L)" for vo by (rule shape_not_tick[OF patterns[OF that]])
+  from g[unfolded gens_split] show ?thesis
+  proof (elim disjE bexE)
+    fix i assume i: "i \<in> set (l_starts L)" and e: "g = start_gen j i"
+    have "g_local g \<in> set (local_patterns L)" using i unfolding e gen_local by (simp add: local_patterns_def)
+    note n = nt[OF this]
+    show ?thesis unfolding e using start_means[OF i, of j] i inst_step_gens[OF n[unfolded e gen_local], where j = j] unfolding gen_local by blast
+  next
+    fix i assume i: "i \<in> set (l_edges L)" and e: "g = edge_gen j i"
+    have "g_local g \<in> set (local_patterns L)" using i unfolding e gen_local by (simp add: local_patterns_def)
+    note n = nt[OF this]
+    show ?thesis unfolding e using edge_means[OF i, of j] i inst_step_gens[OF n[unfolded e gen_local], where j = j] unfolding gen_local by blast
+  next
+    fix i assume i: "i \<in> set (l_ends L)" and e: "g = end_gen j i"
+    have "g_local g \<in> set (local_patterns L)" using i unfolding e gen_local by (simp add: local_patterns_def)
+    note n = nt[OF this]
+    show ?thesis unfolding e using end_means[OF i, of j] i inst_step_gens[OF n[unfolded e gen_local], where j = j] unfolding gen_local by blast
+  qed
+qed
+
+theorem gen_complete:
+  assumes s: "inst_step k a" and a: "a \<noteq> event.Tick"
+  shows "k \<in> K \<and> (\<exists>g \<in> set (lift_local j p cons L). \<exists>vs PRE gd POST vo. means g vs PRE gd POST \<and> moves_by g PRE gd POST k vo \<and> a = shape (g_local g) vo)"
+proof -
+  note h = s[unfolded inst_step_gens[OF a, where j = j]]
+  from conjunct2[OF h] have "\<exists>g \<in> set (lift_local j p cons L). \<exists>vs PRE gd POST vo. means g vs PRE gd POST \<and> moves_by g PRE gd POST k vo \<and> a = shape (g_local g) vo"
+  proof (elim disjE bexE exE conjE)
+    fix i vo assume i: "i \<in> set (l_starts L)" "a = shape (ls_pattern i) vo"
+      "moves_by (start_gen j i) (\<lambda>k. lookup D k = None) (ls_guard i) (\<lambda>k. moves D D' k (ls_dst i) (ls_post i)) k vo"
+    show ?thesis by (rule bexI[of _ "start_gen j i"], intro exI conjI, rule start_means[OF i(1)], rule i(3), unfold gen_local, rule i(2)) (use i(1) gens_split in blast)
+  next
+    fix i vo assume i: "i \<in> set (l_edges L)" "a = shape (e_pattern i) vo"
+      "moves_by (edge_gen j i) (\<lambda>k. \<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)) (e_guard i) (\<lambda>k. moves D D' k (e_dst i) (e_post i)) k vo"
+    show ?thesis by (rule bexI[of _ "edge_gen j i"], intro exI conjI, rule edge_means[OF i(1)], rule i(3), unfold gen_local, rule i(2)) (use i(1) gens_split in blast)
+  next
+    fix i vo assume i: "i \<in> set (l_ends L)" "a = shape (le_pattern i) vo"
+      "moves_by (end_gen j i) (\<lambda>k. \<exists>u. lookup D k = Some (pair (state_value (le_src i)) u)) (le_guard i) (\<lambda>k m. lookup D' k = None \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i)) k vo"
+    show ?thesis by (rule bexI[of _ "end_gen j i"], intro exI conjI, rule end_means[OF i(1)], rule i(3), unfold gen_local, rule i(2)) (use i(1) gens_split in blast)
+  qed
+  thus ?thesis using h by blast
+qed
+
+end
 end
 end
