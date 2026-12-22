@@ -1,125 +1,109 @@
 (* The conditions of Glue_Spec can be met: a meaning of the ISTs that meets them, and a rendering that keeps it.
-   The values are natural numbers; a truth value is 0 or 1, and an opaque adds up what its parts denote. *)
+   An opaque denotes the list of what its parts denote. *)
 theory Glue_Examples imports Glue_Spec begin
 
-definition the0 :: "nat option \<Rightarrow> nat" where "the0 u = (case u of Some v \<Rightarrow> v | None \<Rightarrow> 0)"
-definition truth :: "bool \<Rightarrow> nat" where "truth b = (if b then 1 else 0)"
+datatype val = Nat nat | Truth bool | State string | Pair val val | Record "string \<Rightarrow> val" | Dict "(val \<times> val) list" | Parts "val list"
 
-fun ev :: "nat env \<Rightarrow> nat env \<Rightarrow> nat env \<Rightarrow> ist \<Rightarrow> nat" and ev_part :: "nat env \<Rightarrow> nat env \<Rightarrow> nat env \<Rightarrow> part \<Rightarrow> nat" where
-  "ev m r s (Opaque ps) = sum_list (map (ev_part m r s) ps)"
-| "ev m r s (Conj gs) = truth (\<forall>x \<in> set (map (ev m r s) gs). x \<noteq> 0)"
-| "ev m r s (RecvVar n) = the0 (m n)"
-| "ev m r s (PreVar n) = the0 (r n)"
-| "ev m r s (PostVar n) = the0 (s n)"
-| "ev m r s (Member e f) = ev m r s e"
-| "ev m r s (Subscript e i) = ev m r s e + ev m r s i"
-| "ev m r s (Fst e) = ev m r s e"
-| "ev m r s (Snd e) = ev m r s e"
-| "ev m r s (Tuple a b) = ev m r s a + ev m r s b"
-| "ev m r s (AtLocal d k i) = ev m r s d + ev m r s k"
-| "ev m r s (Equal a b) = truth (ev m r s a = ev m r s b)"
-| "ev m r s (Implies a b) = truth (ev m r s a = 0 \<or> ev m r s b \<noteq> 0)"
-| "ev m r s (Absent d k) = ev m r s d + ev m r s k"
-| "ev m r s (Conjoin ps) = truth (\<forall>x \<in> set (map (ev m r s) ps). x \<noteq> 0)"
+abbreviation true :: "val \<Rightarrow> bool" where "true u \<equiv> u = Truth True"
+
+fun left :: "val \<Rightarrow> val" where "left (Pair a b) = a" | "left u = u"
+fun right :: "val \<Rightarrow> val" where "right (Pair a b) = b" | "right u = u"
+fun record_field :: "val \<Rightarrow> string \<Rightarrow> val" where "record_field (Record f) n = f n" | "record_field u n = u"
+fun dict_lookup :: "val \<Rightarrow> val \<Rightarrow> val option" where "dict_lookup (Dict xs) k = map_of xs k" | "dict_lookup u k = None"
+
+fun type_values :: "ty \<Rightarrow> val set" where
+  "type_values (TyName n) = range Nat"
+| "type_values (TyTuple a b) = {Pair u v |u v. u \<in> type_values a \<and> v \<in> type_values b}"
+| "type_values (TyDict a b) = {Dict xs |xs. dom (map_of xs) \<subseteq> type_values a \<and> ran (map_of xs) \<subseteq> type_values b}"
+
+fun ev :: "val env \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> ist \<Rightarrow> val" and ev_part :: "val env \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> part \<Rightarrow> val" where
+  "ev m r s (Opaque ps) = Parts (map (ev_part m r s) ps)"
+| "ev m r s (Conj gs) = Truth (\<forall>x \<in> set (map (ev m r s) gs). true x)"
+| "ev m r s (RecvVar n) = the (m n)"
+| "ev m r s (PreVar n) = the (r n)"
+| "ev m r s (PostVar n) = the (s n)"
+| "ev m r s (Member e n) = record_field (ev m r s e) n"
+| "ev m r s (Subscript d k) = the (dict_lookup (ev m r s d) (ev m r s k))"
+| "ev m r s (Fst e) = left (ev m r s e)"
+| "ev m r s (Snd e) = right (ev m r s e)"
+| "ev m r s (Tuple a b) = Pair (ev m r s a) (ev m r s b)"
+| "ev m r s (AtLocal d k i) = Truth (\<exists>v. dict_lookup (ev m r s d) (ev m r s k) = Some (Pair (State i) v))"
+| "ev m r s (Equal a b) = Truth (ev m r s a = ev m r s b)"
+| "ev m r s (Implies a b) = Truth (true (ev m r s a) \<longrightarrow> true (ev m r s b))"
+| "ev m r s (Absent d k) = Truth (dict_lookup (ev m r s d) (ev m r s k) = None)"
+| "ev m r s (Conjoin ps) = Truth (\<forall>x \<in> set (map (ev m r s) ps). true x)"
 | "ev m r s (RenameVars p vs) = ev m r s p"
-| "ev m r s (KeepVars v a b) = truth (ev m r s a = ev m r s b)"
-| "ev m r s (PutVars d a b k i p) = ev m r s a + ev m r s b + ev m r s k + ev m r s p"
-| "ev m r s (RemoveVars d a b k) = ev m r s a + ev m r s b + ev m r s k"
-| "ev_part m r s (Text t) = 1"
-| "ev_part m r s (ConstText t n) = 1"
-| "ev_part m r s (BoundText t n) = 1"
+| "ev m r s (KeepVars v a b) = Truth (ev m r s a = ev m r s b)"
+| "ev m r s (PutVars v a b k i p) = Truth ((\<exists>u. dict_lookup (ev m r s a) (ev m r s k) = Some (Pair (State i) u)) \<and>
+     (\<forall>j. j \<noteq> ev m r s k \<longrightarrow> dict_lookup (ev m r s a) j = dict_lookup (ev m r s b) j) \<and> true (ev m r s p))"
+| "ev m r s (RemoveVars v a b k) = Truth (dict_lookup (ev m r s a) (ev m r s k) = None \<and>
+     (\<forall>j. j \<noteq> ev m r s k \<longrightarrow> dict_lookup (ev m r s a) j = dict_lookup (ev m r s b) j))"
+| "ev_part m r s (Text t) = Nat 1"
+| "ev_part m r s (ConstText t n) = Nat 1"
+| "ev_part m r s (BoundText t n) = Nat 1"
 | "ev_part m r s (Sub e) = ev m r s e"
 
-lemma truth_nz [simp]: "truth b \<noteq> 0 \<longleftrightarrow> b" "0 < truth b \<longleftrightarrow> b" "truth b = truth c \<longleftrightarrow> b = c" by (auto simp: truth_def)
-
-lemma ev_rename:
-  assumes "\<And>n. m' (n @ x) = m n" "\<And>n. r' (n @ x) = r n" "\<And>n. s' (n @ x) = s n"
-  shows "ev m' r' s' (rename x e) = ev m r s e"
-    "ev_part m' r' s' (map_ident_part (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x)
-           | PreVar n \<Rightarrow> PreVar (n @ x) | PostVar n \<Rightarrow> PostVar (n @ x)) p) = ev_part m r s p"
-  unfolding rename_def
-  by (induction e and p) (simp_all add: assms comp_def cong: map_cong)
-
-(* What an IST denotes depends on no receive variable and no post-state variable that it does not name. *)
-definition agree :: "(name_kind \<times> string \<times> bool) set \<Rightarrow> nat env \<Rightarrow> nat env \<Rightarrow> nat env \<Rightarrow> nat env \<Rightarrow> bool" where
-  "agree A m m' s s' \<longleftrightarrow> (\<forall>n c. (NRecv, n, c) \<in> A \<longrightarrow> m n = m' n) \<and> (\<forall>n c. (NPost, n, c) \<in> A \<longrightarrow> s n = s' n)"
+(* P, Q and R hold of the receive variables, the pre-state variables and the post-state variables a list of names has. *)
+definition agree :: "(string \<Rightarrow> bool) \<Rightarrow> (string \<Rightarrow> bool) \<Rightarrow> (string \<Rightarrow> bool) \<Rightarrow> (name_kind \<times> string \<times> bool) set \<Rightarrow> bool" where
+  "agree P Q R A \<longleftrightarrow> (\<forall>(k, n, c) \<in> A. case k of NRecv \<Rightarrow> P n | NPre \<Rightarrow> Q n | NPost \<Rightarrow> R n | _ \<Rightarrow> True)"
 
 lemma agree_simps:
-  "agree (A \<union> B) m m' s s' \<longleftrightarrow> agree A m m' s s' \<and> agree B m m' s s'"
-  "agree (\<Union>x \<in> S. F x) m m' s s' \<longleftrightarrow> (\<forall>x \<in> S. agree (F x) m m' s s')"
-  unfolding agree_def by blast+
+  "agree P Q R (A \<union> B) \<longleftrightarrow> agree P Q R A \<and> agree P Q R B"
+  "agree P Q R (\<Union>x \<in> S. F x) \<longleftrightarrow> (\<forall>x \<in> S. agree P Q R (F x))"
+  unfolding agree_def by (simp_all only: ball_Un ball_UN)
 
-lemma agree_sub: "agree ((\<lambda>(k, n, c). (k, n, c \<or> n \<in> B)) ` A) m m' s s' \<longleftrightarrow> agree A m m' s s'"
-proof -
-  let ?f = "\<lambda>(k, n, c). (k, n, c \<or> n \<in> B)"
-  have "(\<exists>c. (k, n, c) \<in> ?f ` A) \<longleftrightarrow> (\<exists>c. (k, n, c) \<in> A)" for k n
-  proof
-    assume "\<exists>c. (k, n, c) \<in> A" then obtain c where "(k, n, c) \<in> A" ..
-    from imageI[OF this, of ?f] have "(k, n, c \<or> n \<in> B) \<in> ?f ` A" unfolding prod.case .
-    thus "\<exists>c. (k, n, c) \<in> ?f ` A" by (rule exI)
-  qed auto
-  moreover have "agree X m m' s s' \<longleftrightarrow> (\<forall>n. (\<exists>c. (NRecv, n, c) \<in> X) \<longrightarrow> m n = m' n) \<and> (\<forall>n. (\<exists>c. (NPost, n, c) \<in> X) \<longrightarrow> s n = s' n)" for X
-    unfolding agree_def by blast
-  ultimately show ?thesis by (simp only:)
-qed
+lemma agree_sub: "agree P Q R ((\<lambda>(k, n, c). (k, n, c \<or> n \<in> B)) ` A) \<longleftrightarrow> agree P Q R A"
+  unfolding agree_def by (simp add: case_prod_beta cong: name_kind.case_cong)
 
 lemma agree_one:
-  "agree {} m m' s s'"
-  "agree {(NRecv, n, c)} m m' s s' \<longleftrightarrow> m n = m' n"
-  "agree {(NPost, n, c)} m m' s s' \<longleftrightarrow> s n = s' n"
-  "agree {(NPre, n, c)} m m' s s'" "agree {(NConst, n, c)} m m' s s'" "agree {(NBound, n, c)} m m' s s'"
-  unfolding agree_def by blast+
+  "agree P Q R {}" "agree P Q R {(NRecv, n, c)} \<longleftrightarrow> P n" "agree P Q R {(NPre, n, c)} \<longleftrightarrow> Q n" "agree P Q R {(NPost, n, c)} \<longleftrightarrow> R n"
+  "agree P Q R {(NConst, n, c)}" "agree P Q R {(NBound, n, c)}"
+  unfolding agree_def by simp_all
 
-lemma ev_frame:
-  "agree (set (names e)) m m' s s' \<Longrightarrow> ev m r s e = ev m' r s' e"
-  "agree (set (part_names B p)) m m' s s' \<Longrightarrow> ev_part m r s p = ev_part m' r s' p"
+lemma ev_replace:
+  fixes f :: "ist \<Rightarrow> ist" and m r s m' r' s' :: "val env"
+  defines "ok \<equiv> agree (\<lambda>n. ev m r s (f (RecvVar n)) = the (m' n)) (\<lambda>n. ev m r s (f (PreVar n)) = the (r' n)) (\<lambda>n. ev m r s (f (PostVar n)) = the (s' n))"
+  shows "ok (set (names e)) \<Longrightarrow> ev m r s (map_ident f e) = ev m' r' s' e"
+    "ok (set (part_names B p)) \<Longrightarrow> ev_part m r s (map_ident_part f p) = ev_part m' r' s' p"
 proof (induction e and p arbitrary: and B)
   case (Opaque ps)
-  have "ev_part m r s p = ev_part m' r s' p" if p: "p \<in> set ps" for p
+  have "ev_part m r s (map_ident_part f p) = ev_part m' r' s' p" if p: "p \<in> set ps" for p
   proof -
-    from Opaque.prems p have "agree (set (part_names (concat (map (\<lambda>p. case p of BoundText t n \<Rightarrow> [n] | _ \<Rightarrow> []) ps)) p)) m m' s s'"
-      by (simp add: agree_simps)
+    from Opaque.prems p have "ok (set (part_names (concat (map (\<lambda>p. case p of BoundText t n \<Rightarrow> [n] | _ \<Rightarrow> []) ps)) p))"
+      by (simp add: ok_def agree_simps)
     thus ?thesis by (rule Opaque.IH[OF p])
   qed
   thus ?case by (simp cong: map_cong)
-qed (simp_all add: agree_simps agree_sub agree_one)
+qed (simp_all add: ok_def agree_simps agree_sub agree_one)
 
-lemma ev_substs:
-  assumes "\<And>x t. (x, t) \<in> set \<sigma> \<Longrightarrow> ev m r s t = ev m r Map.empty t"
-  shows "ev m r s (substs \<sigma> e) = ev (\<lambda>n. case map_of \<sigma> n of Some t \<Rightarrow> Some (ev m r Map.empty t) | None \<Rightarrow> m n) r s e"
-    "ev_part m r s (map_ident_part (\<lambda>i. case i of RecvVar n \<Rightarrow> (case map_of \<sigma> n of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i) p)
-      = ev_part (\<lambda>n. case map_of \<sigma> n of Some t \<Rightarrow> Some (ev m r Map.empty t) | None \<Rightarrow> m n) r s p"
-  unfolding substs_def
-  by (induction e and p) (simp_all add: comp_def the0_def assms[OF map_of_SomeD] split: option.split cong: map_cong)
+lemma dict_values: "dict_lookup ` type_values (TyDict a b) = {g. finite (dom g) \<and> dom g \<subseteq> type_values a \<and> ran g \<subseteq> type_values b}" (is "?L = ?R")
+proof (intro equalityI subsetI)
+  fix g assume "g \<in> ?L"
+  then obtain xs where x: "g = dict_lookup (Dict xs)" "dom (map_of xs) \<subseteq> type_values a" "ran (map_of xs) \<subseteq> type_values b" by auto
+  have "g = map_of xs" unfolding x(1) by (rule ext) simp
+  thus "g \<in> ?R" using x(2,3) finite_dom_map_of[of xs] by simp
+next
+  fix g assume g: "g \<in> ?R"
+  hence "finite (dom g)" by simp
+  from finite_list[OF this] obtain ks where ks: "set ks = dom g" by (rule exE)
+  let ?xs = "map (\<lambda>k. (k, the (g k))) ks"
+  have m: "map_of ?xs = g" by (rule map_of_map_keys[OF ks])
+  have "g = dict_lookup (Dict ?xs)" by (rule ext) (simp add: m)
+  moreover have "Dict ?xs \<in> type_values (TyDict a b)" using g unfolding type_values.simps by (intro CollectI exI[of _ ?xs] conjI refl) (simp_all only: m mem_Collect_eq)
+  ultimately show "g \<in> ?L" by (rule image_eqI)
+qed
 
-interpretation example: ist_denotation "\<lambda>e m r. ev m r Map.empty e" "\<lambda>g m r. ev m r Map.empty g \<noteq> 0" "\<lambda>p m r r'. ev m r r' p \<noteq> 0"
+interpretation example: ist_denotation "\<lambda>e m r s. ev m r s e" true type_values Pair State record_field dict_lookup
 proof (unfold_locales, goal_cases)
-  case 1 thus ?case by (simp add: the0_def)
+  case (4 e f m r r' s q q')
+  show ?case by (rule ev_replace(1)) (use 4 in \<open>auto simp: agree_def split: name_kind.split\<close>)
 next
-  case (6 v r r' m) thus ?case by (auto simp: keep_var_def the0_def)
-next
-  case (7 m' x m r' r e) thus ?case by (simp add: ev_rename)
-next
-  case (8 m' x m r' r e) thus ?case by (simp add: ev_rename)
-next
-  case (9 m' x m r' r s' s e) thus ?case by (simp add: ev_rename)
-next
-  case (10 \<sigma> g m r) show ?case by (subst ev_substs(1)) (rule refl)+
-next
-  case (11 \<sigma> p m r r')
-  have "ev m r r' t = ev m r Map.empty t" if "(y, t) \<in> set \<sigma>" for y t by (rule ev_frame(1)) (use 11 that in \<open>auto simp: agree_def\<close>)
-  from ev_substs(1)[OF this] show ?case by simp
-next
-  case (12 g m m' r) hence "ev m r Map.empty g = ev m' r Map.empty g" by (intro ev_frame(1)) (auto simp: agree_def)
-  thus ?case by simp
-next
-  case (13 p m m' r r') hence "ev m r r' p = ev m' r r' p" by (intro ev_frame(1)) (auto simp: agree_def)
-  thus ?case by simp
-qed (simp_all)
+  case (6 a b) show ?case by (rule dict_values)
+qed (auto simp: inj_def)
 
 (* A glue whose language writes an IST as itself keeps the meaning. *)
-interpretation example: glue_meaning "\<lambda>e m r. ev m r Map.empty e" "\<lambda>g m r. ev m r Map.empty g \<noteq> 0" "\<lambda>p m r r'. ev m r r' p \<noteq> 0"
-  id "\<lambda>e m r. ev m r Map.empty e" "\<lambda>g m r. ev m r Map.empty g \<noteq> 0" "\<lambda>p m r r'. ev m r r' p \<noteq> 0"
+interpretation example: glue_meaning "\<lambda>e m r s. ev m r s e" true type_values Pair State record_field dict_lookup
+  id "\<lambda>e m r. ev m r Map.empty e" "\<lambda>g m r. true (ev m r Map.empty g)" "\<lambda>p m r r'. true (ev m r r' p)"
   by unfold_locales simp_all
 
 end

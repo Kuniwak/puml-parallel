@@ -66,7 +66,7 @@ parse は綴りのとおりに書かれた識別子だけを `Ident` に読み�
 
 emit をもつ言語グルーは、render が書く式に、IST の意味を与える。
 すなわち、emit が無限モードのモデルに書く式の意味関数（[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `denotes_` で始まる引数）に対して、次の理論の `glue_meaning` を満たす IST の意味関数がある。
-図の合成は、IST の識別子の名前を改め、受信変数を式に置き換える。
+図の合成は、IST の識別子を別の識別子か式に置き換え、組み込み関数の適用を加える。
 この条件により、合成した図の式の意味は、元の図の式の意味から定まる。
 有限モードの式の意味と無限モードの式の意味との関係は、[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) が定める。
 自然言語の式は意味が1つに定まらないので、この条件は自然言語のグルーに課さない。
@@ -77,35 +77,52 @@ emit をもつ言語グルーは、render が書く式に、IST の意味を与�
 ```isabelle
 theory Glue_Spec imports IR_Ops_Spec Model_Of_IR_Spec begin
 
-(* IST の意味関数と、その条件。
-   denotes_value は値の式の、denotes_guard はガードの意味関数であり、受信変数の値 m と事前の状態変数の値 r を受ける。
-   denotes_post は事後条件の意味関数であり、さらに事後の状態変数の値 r' を受ける。 *)
+(* IST の意味関数 denotes と、その条件。
+   denotes は、受信変数の値 m、事前の状態変数の値 r、事後の状態変数の値 r' を受けて、式の値を返す。
+   ガードと事後条件は、is_true が真とする値をもつとき、またそのときに限り成り立つ。
+   denotes_type は型の値の集合を与える。
+   pair a b は a と b の組、state_value i は状態 ID i の値、field u n はレコード u のメンバー n の値、
+   lookup d k は辞書 d がキー k にもつ値である（d が k をもたないとき None）。 *)
 locale ist_denotation =
-  fixes denotes_value :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v"
-    and denotes_guard :: "ist ⇒ 'v env ⇒ 'v env ⇒ bool"
-    and denotes_post  :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ bool"
-  (* 受信変数の値は、m が与える値である。 *)
-  assumes recv_value: "m x = Some u ⟹ denotes_value (RecvVar x) m r = u"
-    (* 連言と組み込み関数の値は、BUILTIN_ja.md が定める値である。 *)
-    and guard_conj:   "denotes_guard (Conj gs) m r ⟷ (∀g ∈ set gs. denotes_guard g m r)"
-    and guard_equal:  "denotes_guard (Equal e f) m r ⟷ denotes_value e m r = denotes_value f m r"
-    and post_conjoin: "denotes_post (Conjoin ps) m r r' ⟷ (∀p ∈ set ps. denotes_post p m r r')"
-    and post_renamevars: "denotes_post (RenameVars p vs) m r r' ⟷ denotes_post p m r r'"
-    and post_keep:    "v ∈ dom r ⟹ v ∈ dom r' ⟹ denotes_post (keep_var v) m r r' ⟷ r' v = r v"
-    (* 識別子の名前に接尾辞 x を付けた式の値は、もとの名前にもとの値を与えたときの、もとの式の値である。 *)
-    and value_rename: "(⋀n. m' (n @ x) = m n) ⟹ (⋀n. r' (n @ x) = r n) ⟹ denotes_value (rename x e) m' r' = denotes_value e m r"
-    and guard_rename: "(⋀n. m' (n @ x) = m n) ⟹ (⋀n. r' (n @ x) = r n) ⟹ denotes_guard (rename x g) m' r' = denotes_guard g m r"
-    and post_rename:  "(⋀n. m' (n @ x) = m n) ⟹ (⋀n. r' (n @ x) = r n) ⟹ (⋀n. s' (n @ x) = s n) ⟹
-                       denotes_post (rename x p) m' r' s' = denotes_post p m r s"
-    (* 受信変数を式に置き換えた式の値は、受信変数の値を、置き換える式の値にしたときの、もとの式の値である。
-       事後条件の受信変数を置き換える式は、事後の状態変数を読まない。 *)
-    and guard_substs: "denotes_guard (substs σ g) m r =
-      denotes_guard g (λn. case map_of σ n of Some t ⇒ Some (denotes_value t m r) | None ⇒ m n) r"
-    and post_substs:  "(⋀y t n c. (y, t) ∈ set σ ⟹ (NPost, n, c) ∉ set (names t)) ⟹ denotes_post (substs σ p) m r r' =
-      denotes_post p (λn. case map_of σ n of Some t ⇒ Some (denotes_value t m r) | None ⇒ m n) r r'"
-    (* 式の値は、式に現れない受信変数の値によらない。 *)
-    and guard_frame: "(⋀n c. (NRecv, n, c) ∈ set (names g) ⟹ m n = m' n) ⟹ denotes_guard g m r = denotes_guard g m' r"
-    and post_frame:  "(⋀n c. (NRecv, n, c) ∈ set (names p) ⟹ m n = m' n) ⟹ denotes_post p m r r' = denotes_post p m' r r'"
+  fixes denotes      :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ 'v"
+    and is_true      :: "'v ⇒ bool"
+    and denotes_type :: "ty ⇒ 'v set"
+    and pair         :: "'v ⇒ 'v ⇒ 'v"
+    and state_value  :: "state_id ⇒ 'v"
+    and field        :: "'v ⇒ string ⇒ 'v"
+    and lookup       :: "'v ⇒ 'v ⇒ 'v option"
+  (* 識別子の値は、m・r・r' がその名前に与える値である。 *)
+  assumes recv_var: "denotes (RecvVar n) m r r' = the (m n)"
+    and pre_var:  "denotes (PreVar n) m r r' = the (r n)"
+    and post_var: "denotes (PostVar n) m r r' = the (r' n)"
+    (* 式の識別子を置き換えた式の値は、識別子の値を、置き換える式の値にしたときの、もとの式の値である。
+       式に現れない識別子の値は、式の値に影響しない。 *)
+    and replace:  "(⋀n c. (NRecv, n, c) ∈ set (names e) ⟹ denotes (f (RecvVar n)) m r r' = the (s n)) ⟹
+                   (⋀n c. (NPre, n, c) ∈ set (names e) ⟹ denotes (f (PreVar n)) m r r' = the (q n)) ⟹
+                   (⋀n c. (NPost, n, c) ∈ set (names e) ⟹ denotes (f (PostVar n)) m r r' = the (q' n)) ⟹
+                   denotes (map_ident f e) m r r' = denotes e s q q'"
+    (* 組み込み型と組み込み関数の意味は、BUILTIN_ja.md が定めるものである。 *)
+    and tuple_type: "denotes_type (TyTuple t1 t2) = {pair u v |u v. u ∈ denotes_type t1 ∧ v ∈ denotes_type t2}"
+    and dict_type:  "lookup ` denotes_type (TyDict t1 t2) = {D. finite (dom D) ∧ dom D ⊆ denotes_type t1 ∧ ran D ⊆ denotes_type t2}"
+    and state_value: "inj state_value"
+    and member:     "denotes (Member e n) m r r' = field (denotes e m r r') n"
+    and subscript:  "lookup (denotes d m r r') (denotes k m r r') = Some v ⟹ denotes (Subscript d k) m r r' = v"
+    and fst:        "denotes e m r r' = pair u v ⟹ denotes (Fst e) m r r' = u"
+    and snd:        "denotes e m r r' = pair u v ⟹ denotes (Snd e) m r r' = v"
+    and tuple:      "denotes (Tuple a b) m r r' = pair (denotes a m r r') (denotes b m r r')"
+    and conj:       "is_true (denotes (Conj gs) m r r') ⟷ (∀g ∈ set gs. is_true (denotes g m r r'))"
+    and equal:      "is_true (denotes (Equal a b) m r r') ⟷ denotes a m r r' = denotes b m r r'"
+    and implies:    "is_true (denotes (Implies a b) m r r') ⟷ (is_true (denotes a m r r') ⟶ is_true (denotes b m r r'))"
+    and at_local:   "is_true (denotes (AtLocal d k i) m r r') ⟷ (∃v. lookup (denotes d m r r') (denotes k m r r') = Some (pair (state_value i) v))"
+    and absent:     "is_true (denotes (Absent d k) m r r') ⟷ lookup (denotes d m r r') (denotes k m r r') = None"
+    and conjoin:    "is_true (denotes (Conjoin ps) m r r') ⟷ (∀p ∈ set ps. is_true (denotes p m r r'))"
+    and renamevars: "is_true (denotes (RenameVars p vs) m r r') ⟷ is_true (denotes p m r r')"
+    and keepvars:   "is_true (denotes (KeepVars x a b) m r r') ⟷ denotes a m r r' = denotes b m r r'"
+    and putvars:    "is_true (denotes (PutVars x a b k i p) m r r') ⟷
+                       (∃u. lookup (denotes a m r r') (denotes k m r r') = Some (pair (state_value i) u)) ∧
+                       (∀j. j ≠ denotes k m r r' ⟶ lookup (denotes a m r r') j = lookup (denotes b m r r') j) ∧ is_true (denotes p m r r')"
+    and removevars: "is_true (denotes (RemoveVars x a b k) m r r') ⟷ lookup (denotes a m r r') (denotes k m r r') = None ∧
+                       (∀j. j ≠ denotes k m r r' ⟶ lookup (denotes a m r r') j = lookup (denotes b m r r') j)"
 
 (* 受信変数 xs と状態変数 vs を読める場所の式 e に、名前の捕獲がないとき真。
    どの名前も束縛変数に捕獲されず、どの変数も定数と組み込み関数を捕獲せず、どの受信変数も事前の状態変数を捕獲しない。 *)
@@ -114,17 +131,17 @@ definition capture_free :: "string list ⇒ var_name list ⇒ ist ⇒ bool" wher
      (∀(k, n, c) ∈ set (names e). ¬ c ∧ (k = NConst ⟶ n ∉ set (xs @ vs)) ∧ (k = NPre ⟶ n ∉ set xs))"
 
 (* 言語グルーの条件：emit がモデルに書く式の意味関数（text_ で始まる引数）は、捕獲のない IST を render した式に、IST の意味を与える。
-   'exp は言語の式の型である。 *)
-locale glue_meaning = ist_denotation denotes_value denotes_guard denotes_post
-  for denotes_value :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v" and denotes_guard denotes_post +
+   'exp は言語の式の型である。値の式とガードは、事後の状態変数を読まない。 *)
+locale glue_meaning = ist_denotation denotes is_true denotes_type pair state_value field lookup
+  for denotes :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ 'v" and is_true denotes_type pair state_value field lookup +
   fixes render     :: "ist ⇒ 'exp"
     and text_value :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v"
     and text_guard :: "'exp ⇒ 'v env ⇒ 'v env ⇒ bool"
     and text_post  :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ bool"
-  assumes render_value: "capture_free xs vs e ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ text_value (render e) m r = denotes_value e m r"
-    and render_guard: "capture_free xs vs g ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ text_guard (render g) m r = denotes_guard g m r"
+  assumes render_value: "capture_free xs vs e ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ text_value (render e) m r = denotes e m r Map.empty"
+    and render_guard: "capture_free xs vs g ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ text_guard (render g) m r = is_true (denotes g m r Map.empty)"
     and render_post:  "capture_free xs vs p ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ dom r' ⊆ set vs ⟹
-                       text_post (render p) m r r' = denotes_post p m r r'"
+                       text_post (render p) m r r' = is_true (denotes p m r r')"
 
 end
 ```

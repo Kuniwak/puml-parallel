@@ -249,13 +249,73 @@ lemma pair_of_inj: "pair_of s = pair_of t \<longleftrightarrow> s = t"
 
 section \<open>並行合成\<close>
 
-(* IST の意味関数の条件は Glue_Spec の ist_denotation である。リテラルと送る式の値は、値の式の値である。 *)
+(* map_ident は、識別子を変えない置き換えのとき、式を変えない。 *)
+lemma map_ident_id: "map_ident (\<lambda>i. i) e = e" "map_ident_part (\<lambda>i. i) p = p"
+  by (induction e and p) (simp_all add: map_idI)
+
+(* IST の意味関数の条件は Glue_Spec の ist_denotation である。内部表現の式の意味は、どれも denotes が与える。 *)
 locale ist_builtin = ist_meaning denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post +
-  ist_denotation denotes_value "ir_meaning.guard_holds denotes_leaf tree_of" denotes_post
-  for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes_value +
-  assumes literal_value: "denotes_literal l = denotes_value l Map.empty Map.empty"
-    and send_value: "denotes_send e r = denotes_value e Map.empty r"
+  ist_denotation denotes is_true denotes_type pair state_value field lookup
+  for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
+    and denotes is_true pair state_value field lookup +
+  assumes literal_value: "denotes_literal l = denotes l Map.empty Map.empty Map.empty"
+    and send_value: "denotes_send e r = denotes e Map.empty r Map.empty"
+    and guard_value: "ir_meaning.guard_holds denotes_leaf tree_of g m r = is_true (denotes g m r Map.empty)"
+    and post_value: "denotes_post p m r r' = is_true (denotes p m r r')"
 begin
+
+abbreviation denotes_value :: "ist \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v" where "denotes_value e m r \<equiv> denotes e m r Map.empty"
+
+lemma recv_value: "m x = Some u \<Longrightarrow> denotes_value (RecvVar x) m r = u" by (simp add: recv_var)
+lemma guard_conj: "guard_holds (Conj gs) m r \<longleftrightarrow> (\<forall>g \<in> set gs. guard_holds g m r)" by (simp add: guard_value conj)
+lemma guard_equal: "guard_holds (Equal e f) m r \<longleftrightarrow> denotes_value e m r = denotes_value f m r" by (simp add: guard_value equal)
+lemma post_conjoin: "denotes_post (Conjoin ps) m r r' \<longleftrightarrow> (\<forall>p \<in> set ps. denotes_post p m r r')" by (simp add: post_value conjoin)
+lemma post_renamevars: "denotes_post (RenameVars p vs) m r r' \<longleftrightarrow> denotes_post p m r r'" by (simp add: post_value renamevars)
+lemma post_keep: "v \<in> dom r \<Longrightarrow> v \<in> dom r' \<Longrightarrow> denotes_post (keep_var v) m r r' \<longleftrightarrow> r' v = r v"
+  by (auto simp: post_value keep_var_def keepvars pre_var post_var)
+
+(* 識別子の名前に接尾辞 x を付けた式の値は、もとの名前にもとの値を与えたときの、もとの式の値である。 *)
+lemma value_suffix: "(\<And>n. m' (n @ x) = m n) \<Longrightarrow> (\<And>n. r' (n @ x) = r n) \<Longrightarrow> (\<And>n. s' (n @ x) = s n) \<Longrightarrow>
+    denotes (rename x e) m' r' s' = denotes e m r s"
+  unfolding rename_def by (rule replace) (simp_all add: recv_var pre_var post_var)
+lemma value_rename: "(\<And>n. m' (n @ x) = m n) \<Longrightarrow> (\<And>n. r' (n @ x) = r n) \<Longrightarrow> denotes_value (rename x e) m' r' = denotes_value e m r"
+  by (rule value_suffix) simp_all
+lemma guard_rename: "(\<And>n. m' (n @ x) = m n) \<Longrightarrow> (\<And>n. r' (n @ x) = r n) \<Longrightarrow> guard_holds (rename x g) m' r' = guard_holds g m r"
+  unfolding guard_value by (subst value_rename[of m' x m r' r]) simp_all
+lemma post_rename: "(\<And>n. m' (n @ x) = m n) \<Longrightarrow> (\<And>n. r' (n @ x) = r n) \<Longrightarrow> (\<And>n. s' (n @ x) = s n) \<Longrightarrow>
+    denotes_post (rename x p) m' r' s' = denotes_post p m r s"
+  unfolding post_value by (subst value_suffix[of m' x m r' r s' s]) simp_all
+
+(* 式の値は、式に現れない識別子の値によらない。 *)
+lemma value_frame:
+  assumes "\<And>n c. (NRecv, n, c) \<in> set (names e) \<Longrightarrow> m n = m' n" "\<And>n c. (NPre, n, c) \<in> set (names e) \<Longrightarrow> r n = r' n"
+    "\<And>n c. (NPost, n, c) \<in> set (names e) \<Longrightarrow> s n = s' n"
+  shows "denotes e m r s = denotes e m' r' s'"
+proof -
+  have "denotes (map_ident (\<lambda>i. i) e) m r s = denotes e m' r' s'"
+    by (rule replace) (simp_all add: recv_var pre_var post_var assms)
+  thus ?thesis unfolding map_ident_id .
+qed
+lemma guard_frame: "(\<And>n c. (NRecv, n, c) \<in> set (names g) \<Longrightarrow> m n = m' n) \<Longrightarrow> guard_holds g m r = guard_holds g m' r"
+  unfolding guard_value by (subst value_frame[of g m m' r r Map.empty Map.empty]) simp_all
+lemma post_frame: "(\<And>n c. (NRecv, n, c) \<in> set (names p) \<Longrightarrow> m n = m' n) \<Longrightarrow> denotes_post p m r r' = denotes_post p m' r r'"
+  unfolding post_value by (subst value_frame[of p m m' r r r' r']) simp_all
+
+(* 受信変数を式に置き換えた式の値は、受信変数の値を、置き換える式の値にしたときの、もとの式の値である。
+   置き換える式は、事後の状態変数を読まない。 *)
+lemma value_substs:
+  assumes "\<And>y t. (y, t) \<in> set \<sigma> \<Longrightarrow> denotes t m r s = denotes_value t m r"
+  shows "denotes (substs \<sigma> e) m r s = denotes e (\<lambda>n. case map_of \<sigma> n of Some t \<Rightarrow> Some (denotes_value t m r) | None \<Rightarrow> m n) r s"
+  unfolding substs_def by (rule replace) (auto simp: recv_var pre_var post_var assms[OF map_of_SomeD] split: option.split)
+lemma guard_substs: "guard_holds (substs \<sigma> g) m r = guard_holds g (\<lambda>n. case map_of \<sigma> n of Some t \<Rightarrow> Some (denotes_value t m r) | None \<Rightarrow> m n) r"
+  unfolding guard_value by (subst value_substs) simp_all
+lemma post_substs:
+  assumes "\<And>y t n c. (y, t) \<in> set \<sigma> \<Longrightarrow> (NPost, n, c) \<notin> set (names t)"
+  shows "denotes_post (substs \<sigma> p) m r r' = denotes_post p (\<lambda>n. case map_of \<sigma> n of Some t \<Rightarrow> Some (denotes_value t m r) | None \<Rightarrow> m n) r r'"
+proof -
+  have "denotes t m r r' = denotes_value t m r" if "(y, t) \<in> set \<sigma>" for y t by (rule value_frame) (use assms[OF that] in auto)
+  thus ?thesis unfolding post_value by (subst value_substs) simp_all
+qed
 
 (* チャネルのリテラルの値は、状態変数の値によらない。 *)
 definition literals_constant :: "model \<Rightarrow> bool" where
@@ -800,8 +860,10 @@ end
 (* 並行合成の2つの対象と結果。対象は、内部表現の不変条件のうち、状態 ID が互いに異なることと、受信するチャネルが宣言されていることを満たす。
    リテラルと送る式の値はチャネルの型の値であり、リテラルの値は状態変数の値によらない。
    リテラルと送る式は、事後の状態変数を読まない（INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。 *)
-locale ist_parallel = ist_builtin denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes_value
-  for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes_value +
+locale ist_parallel = ist_builtin denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
+    denotes is_true pair state_value field lookup
+  for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
+    and denotes is_true pair state_value field lookup +
   fixes S :: "chan_name list" and L R P Q :: model
   assumes product: "P = product S L R"
     and ok: "parallel S L R = Ok Q"
