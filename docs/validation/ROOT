@@ -2,10 +2,13 @@ session CSDF_Validation = HOL +
   options [document = false, timeout = 300]
   directories "common/infinite" "old"
   theories
+    "common/infinite/LTS_Spec"
+    "common/infinite/LTS_Proofs"
+    "common/infinite/LTS_Examples"
+    "common/infinite/CSP_Proofs"
     "common/infinite/Model_Spec"
     "common/infinite/Model_Proofs"
     "common/infinite/Model_Examples"
-    "common/infinite/CSP_Proofs"
     "common/infinite/IR_Spec"
     "common/infinite/IR_Ops_Spec"
     "common/infinite/IR_Ops_Examples"

@@ -8,7 +8,7 @@
 
 `c.リテラル`・`c!式`・`c?識別子` の `c` をチャネル、`.リテラル`・`!式`・`?識別子` をフィールドと呼び、`?識別子` を受信フィールド、`!式` を送信フィールドと呼ぶ。
 可視イベントとは、フィールドをもたない `c` と `c.値` のことである。
-イベントは、可視イベント、`tau`、可視イベントを元のイベントとしてもつ `tau`、✓ のどれかであり、下の理論の型 `event` の値である。
+イベントは、可視イベント、`tau`、可視イベントを元のイベントとしてもつ `tau`、✓ のどれかであり、[意味論](#意味論)の理論の型 `event` の値である。
 イベント `c.v` の `v` を、そのフィールドの値と呼ぶ。
 
 イベントパターンが表すイベントは、[内部表現のモデル](#内部表現のモデル)の理論の `denotes_event_pattern` が定める。
@@ -55,10 +55,11 @@
 `model_base` はモードによらない構成要素、`model_finite` は有限モード、`model_infinite` は無限モード、`model_both` は両モードを与えるモデルである。
 モデルは、有限モードだけ、無限モードだけ、または両モードを与える。
 有限モードを与えるモデルは `model_finite` を、無限モードを与えるモデルは `model_infinite` を、両モードを与えるモデルは `model_both` を満たさなければならない。
+イベントの型 `event`、遷移の型 `step`、および到達可能な状態 `lts_reach` は、[意味論](#意味論)の理論 `LTS_Spec` が定める。
 この理論は [`validation/common/infinite/Model_Spec.thy`](validation/common/infinite/Model_Spec.thy) の[表記](GLOSSARY_ja.md#理論の表記)であり、Isabelle でビルドできる。
 
 ```isabelle
-theory Model_Spec imports Main begin
+theory Model_Spec imports LTS_Spec begin
 
 (* 状態 ID：図で状態に付けた別名（state "Running" as running の running）。表示の名前ではない。 *)
 type_synonym state_id = string
@@ -66,13 +67,6 @@ type_synonym state_id = string
 type_synonym var_name = string
 (* 辺の名前（INTERNAL_REPRESENTATION_ja.md#辺の名前）。ビルドをまたいで1本の辺を指す。 *)
 type_synonym edge_name = string
-
-(* イベント（FDR の Event）。'a は可視イベントの型であり、図のイベントとチャネルごとに1つの構成子をもち、
-   チャネルの構成子の引数は、図が宣言したそのチャネルのフィールドの型の値である。 *)
-datatype 'a event =
-    Visible 'a       (* 可視イベント *)
-  | Tau "'a option"  (* 内部イベント：Some に元のイベント（隠す前の可視イベント）をもつ *)
-  | Tick             (* ✓ *)
 
 (* 葉の型を 'l とする構文木。節 Op f ts は、オペランドの構文木のリスト ts をもつ論理結合子の適用であり、
    f はオペランドの真偽値のリストから論理結合子の値を返す。 *)
@@ -126,19 +120,11 @@ locale model_finite = model_base state_id edges start_edge edge_name is_event
     and trans_finite_lands:
       "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹ s' ∈ set (trans_finite e s b) ⟹ state_id s' = t"
 
-(* 遷移の型：step s b s' は、状態 s からイベント b により状態 s' に遷移することを表す。 *)
-type_synonym ('s, 'a) step = "'s ⇒ 'a event ⇒ 's ⇒ bool"
-
 (* 無限モードの構成要素が定める遷移：状態 s から、s から出て遷移先をもつ辺のイベント b により、状態 s' に遷移する。 *)
 definition step_of :: "('s ⇒ state_id) ⇒ (state_id × 'edge_id × state_id option) list ⇒ ('edge_id ⇒ 's ⇒ 'a event ⇒ bool) ⇒
     ('edge_id ⇒ 's ⇒ 'a event ⇒ bool) ⇒ ('edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool) ⇒ ('s, 'a) step" where
   "step_of state_id edges is_event guard tr s b s' ⟷
      (∃e t. (state_id s, e, Some t) ∈ set edges ∧ is_event e s b ∧ guard e s b ∧ tr e s b s')"
-
-(* 到達可能な状態：init を満たす状態から、0回以上の遷移 step によって到達する状態。 *)
-inductive lts_reach :: "('s ⇒ bool) ⇒ ('s, 'a) step ⇒ 's ⇒ bool" for init step where
-  start: "init s ⟹ lts_reach init step s"
-| succ:  "lts_reach init step s ⟹ step s b s' ⟹ lts_reach init step s'"
 
 (* 無限モードの構成要素。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
 locale model_infinite = model_base state_id edges start_edge edge_name is_event
@@ -634,7 +620,7 @@ end
 
 ## 意味論
 
-モデルの意味は、次の遷移をもつラベル付き遷移システムの CSP 安定失敗意味論によって定める。
+モデルの意味は、次の遷移をもつラベル付き遷移システム（LTS）の CSP 安定失敗意味論によって定める。
 モデルは、次の条件をすべて満たす辺 `e` があるとき、またそのときに限り、遷移 `s −b→ s'` をもつ。
 
 * `e` は `s` から出る、終端の辺でない辺である。
@@ -643,6 +629,65 @@ end
 * 有限モードでは `s'` は遷移子が `e`・`s`・`b` について返すリストの要素であり、無限モードでは遷移子は `e`・`s`・`b`・`s'` について真を返す。
 
 モデルは、`s` から出る終端の辺 `e` があり、ガード評価子が `e`・`s`・✓ について真を返すとき、またそのときに限り、状態 `s` で ✓ を起こす。
+
+LTS の到達可能な状態・トレース・安定失敗を、Isabelle の理論として次に定める。
+モデルの到達可能な状態・トレース・安定失敗は、この理論の `init` をモデルの初期状態の条件、`step` をモデルの遷移、`term` をモデルが ✓ を起こす状態の条件としたものである。
+この理論は [`validation/common/infinite/LTS_Spec.thy`](validation/common/infinite/LTS_Spec.thy) の[表記](GLOSSARY_ja.md#理論の表記)であり、Isabelle でビルドできる。
+
+```isabelle
+(* ラベル付き遷移システム（LTS）：状態の型 's と、初期状態の条件 init、遷移 step、✓ を起こす状態の条件 term からなる。
+   この理論は、LTS の到達可能な状態・トレース・安定失敗を定める。 *)
+theory LTS_Spec imports Main begin
+
+(* イベント（FDR の Event）。'a は可視イベントの型であり、図のイベントとチャネルごとに1つの構成子をもち、
+   チャネルの構成子の引数は、図が宣言したそのチャネルのフィールドの型の値である。 *)
+datatype 'a event =
+    Visible 'a       (* 可視イベント *)
+  | Tau "'a option"  (* 内部イベント：Some に元のイベント（隠す前の可視イベント）をもつ *)
+  | Tick             (* ✓ *)
+
+(* 遷移の型：step s b s' は、状態 s からイベント b により状態 s' に遷移することを表す。 *)
+type_synonym ('s, 'a) step = "'s ⇒ 'a event ⇒ 's ⇒ bool"
+
+(* 到達可能な状態：init を満たす状態から、step による0回以上の遷移で到達できる状態。 *)
+inductive lts_reach :: "('s ⇒ bool) ⇒ ('s, 'a) step ⇒ 's ⇒ bool" for init step where
+  start: "init s ⟹ lts_reach init step s"
+| succ:  "lts_reach init step s ⟹ step s b s' ⟹ lts_reach init step s'"
+
+(* 可視イベントの列による遷移：lts_after step s t s' は、状態 s から、可視イベントの列 t を起こして状態 s' に至ることを表す。
+   内部イベントは、列に現れない。 *)
+inductive lts_after :: "('s, 'a) step ⇒ 's ⇒ 'a event list ⇒ 's ⇒ bool" for step where
+  nil: "lts_after step s [] s"
+| tau: "step s (Tau x) s' ⟹ lts_after step s' t s'' ⟹ lts_after step s t s''"
+| vis: "step s (Visible a) s' ⟹ lts_after step s' t s'' ⟹ lts_after step s (Visible a # t) s''"
+
+(* トレース：初期状態から起こせる可視イベントの列。その列を経て至る状態が ✓ を起こす場合は、列の末尾に ✓ を加えた列もトレースである。 *)
+definition lts_traces :: "('s ⇒ bool) ⇒ ('s, 'a) step ⇒ ('s ⇒ bool) ⇒ 'a event list set" where
+  "lts_traces init step term = {t. ∃s0 s. init s0 ∧ lts_after step s0 t s}
+     ∪ {t @ [Tick] | t. ∃s0 s. init s0 ∧ lts_after step s0 t s ∧ term s}"
+
+(* 安定な状態：内部イベントの遷移をもたない状態。 *)
+definition lts_stable :: "('s, 'a) step ⇒ 's ⇒ bool" where
+  "lts_stable step s ⟷ ¬ (∃x s'. step s (Tau x) s')"
+
+(* 状態が拒否する集合：安定な状態 s は、s が起こさないイベントだけからなる集合 X を拒否する。X は内部イベントを含まない。 *)
+definition lts_refuses :: "('s, 'a) step ⇒ ('s ⇒ bool) ⇒ 's ⇒ 'a event set ⇒ bool" where
+  "lts_refuses step term s X ⟷ lts_stable step s ∧ (∀x. Tau x ∉ X)
+     ∧ (Tick ∈ X ⟶ ¬ term s)
+     ∧ (∀a. Visible a ∈ X ⟶ ¬ (∃s'. step s (Visible a) s'))"
+
+(* 安定失敗：トレースと、内部イベントを含まない集合 X の組。次の3種類がある。
+   1. トレースと、そのトレースを経て至る安定な状態が拒否する X の組。
+   2. トレースと、✓ を含まない X の組。ただし、そのトレースを経て至る状態が ✓ を起こす場合に限る。
+   3. ✓ で終わるトレースと、任意の X の組。 *)
+definition lts_failures :: "('s ⇒ bool) ⇒ ('s, 'a) step ⇒ ('s ⇒ bool) ⇒ ('a event list × 'a event set) set" where
+  "lts_failures init step term =
+     {(t, X). ∃s0 s. init s0 ∧ lts_after step s0 t s ∧ lts_refuses step term s X}
+   ∪ {(t, X). ∃s0 s. init s0 ∧ lts_after step s0 t s ∧ term s ∧ Tick ∉ X ∧ (∀x. Tau x ∉ X)}
+   ∪ {(t @ [Tick], X) | t X. ∃s0 s. init s0 ∧ lts_after step s0 t s ∧ term s ∧ (∀x. Tau x ∉ X)}"
+
+end
+```
 
 有限モードの事後条件は、事前状態と受信変数の値を受け、事後状態のリストを返すその言語の式である。
 有限モードの事後条件が返すリストの状態のうち、遷移先の状態の状態変数のどれかの値をもたない状態を、未束縛の事後状態という。
