@@ -6,6 +6,7 @@ session CSDF_Validation = HOL +
     "common/infinite/Model_Examples"
     "common/infinite/Model_Semantics"
     "common/infinite/Model_Semantics_Examples"
+    "common/infinite/Model_Operators"
     "common/infinite/IR_Spec"
     "common/infinite/IR_Ops_Spec"
     "common/infinite/Model_Of_IR_Spec"
