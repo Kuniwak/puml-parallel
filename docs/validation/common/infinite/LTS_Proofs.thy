@@ -124,6 +124,9 @@ lemma bisim_conv: "lts_bisim R step1 term1 step2 term2 \<Longrightarrow> lts_bis
 lemma bisimilar_sym: "lts_bisimilar init1 step1 term1 init2 step2 term2 \<Longrightarrow> lts_bisimilar init2 step2 term2 init1 step1 term1"
   unfolding lts_bisimilar_def by (blast dest: bisim_conv)
 
+lemma bisimilar_refl: "lts_bisimilar init step term init step term"
+  unfolding lts_bisimilar_def lts_bisim_def by (intro exI[of _ "(=)"]) simp
+
 lemma bisim_after:
   assumes B: "lts_bisim R step1 term1 step2 term2" and a: "lts_after step1 s1 t s1'" and r: "R s1 s2"
   shows "\<exists>s2'. lts_after step2 s2 t s2' \<and> R s1' s2'"
@@ -144,6 +147,74 @@ qed
 
 lemma bisim_term: "lts_bisim R step1 term1 step2 term2 \<Longrightarrow> R s1 s2 \<Longrightarrow> term1 s1 \<longleftrightarrow> term2 s2"
   unfolding lts_bisim_def by blast
+
+lemma bisimD1: "lts_bisim R step1 term1 step2 term2 \<Longrightarrow> R s1 s2 \<Longrightarrow> step1 s1 b s1' \<Longrightarrow> \<exists>s2'. step2 s2 b s2' \<and> R s1' s2'"
+  unfolding lts_bisim_def by blast
+
+lemma bisimD2: "lts_bisim R step1 term1 step2 term2 \<Longrightarrow> R s1 s2 \<Longrightarrow> step2 s2 b s2' \<Longrightarrow> \<exists>s1'. step1 s1 b s1' \<and> R s1' s2'"
+  unfolding lts_bisim_def by blast
+
+lemma bisimI:
+  assumes "\<And>s1 s2 b s1'. R s1 s2 \<Longrightarrow> step1 s1 b s1' \<Longrightarrow> \<exists>s2'. step2 s2 b s2' \<and> R s1' s2'"
+    and "\<And>s1 s2 b s2'. R s1 s2 \<Longrightarrow> step2 s2 b s2' \<Longrightarrow> \<exists>s1'. step1 s1 b s1' \<and> R s1' s2'"
+    and "\<And>s1 s2. R s1 s2 \<Longrightarrow> term1 s1 = term2 s2"
+  shows "lts_bisim R step1 term1 step2 term2"
+  using assms unfolding lts_bisim_def by blast
+
+lemma bisim_trans:
+  assumes "lts_bisim R step1 term1 step2 term2" "lts_bisim R' step2 term2 step3 term3"
+  shows "lts_bisim (R OO R') step1 term1 step3 term3"
+proof (rule bisimI)
+  fix s u b s' assume "(R OO R') s u" and st: "step1 s b s'"
+  then obtain t where r: "R s t" "R' t u" by blast
+  from bisimD1[OF assms(1) r(1) st] obtain t' where t: "step2 t b t'" "R s' t'" by blast
+  from bisimD1[OF assms(2) r(2) t(1)] t(2) show "\<exists>u'. step3 u b u' \<and> (R OO R') s' u'" by blast
+next
+  fix s u b u' assume "(R OO R') s u" and st: "step3 u b u'"
+  then obtain t where r: "R s t" "R' t u" by blast
+  from bisimD2[OF assms(2) r(2) st] obtain t' where t: "step2 t b t'" "R' t' u'" by blast
+  from bisimD2[OF assms(1) r(1) t(1)] t(2) show "\<exists>s'. step1 s b s' \<and> (R OO R') s' u'" by blast
+next
+  fix s u assume "(R OO R') s u"
+  then obtain t where "R s t" "R' t u" by blast
+  thus "term1 s = term3 u" using bisim_term[OF assms(1)] bisim_term[OF assms(2)] by simp
+qed
+
+theorem bisimilar_trans:
+  assumes "lts_bisimilar init1 step1 term1 init2 step2 term2" "lts_bisimilar init2 step2 term2 init3 step3 term3"
+  shows "lts_bisimilar init1 step1 term1 init3 step3 term3"
+proof -
+  from assms(1) obtain R where R: "lts_bisim R step1 term1 step2 term2" "\<And>s. init1 s \<Longrightarrow> \<exists>t. init2 t \<and> R s t" "\<And>t. init2 t \<Longrightarrow> \<exists>s. init1 s \<and> R s t"
+    unfolding lts_bisimilar_def by blast
+  from assms(2) obtain R' where R': "lts_bisim R' step2 term2 step3 term3" "\<And>s. init2 s \<Longrightarrow> \<exists>t. init3 t \<and> R' s t" "\<And>t. init3 t \<Longrightarrow> \<exists>s. init2 s \<and> R' s t"
+    unfolding lts_bisimilar_def by blast
+  have "\<exists>u. init3 u \<and> (R OO R') s u" if "init1 s" for s
+  proof -
+    from R(2)[OF that] obtain t where t: "init2 t" "R s t" by blast
+    from R'(2)[OF t(1)] t(2) show ?thesis by blast
+  qed
+  moreover have "\<exists>s. init1 s \<and> (R OO R') s u" if "init3 u" for u
+  proof -
+    from R'(3)[OF that] obtain t where t: "init2 t" "R' t u" by blast
+    from R(3)[OF t(1)] t(2) show ?thesis by blast
+  qed
+  ultimately show ?thesis unfolding lts_bisimilar_def using bisim_trans[OF R(1) R'(1)] by (intro exI[of _ "R OO R'"]) simp
+qed
+
+(* 状態の全射 g が、初期状態・遷移・終了しうる状態を両方向に保つとき、2つの遷移系は強双模倣である。 *)
+lemma bisimilar_map:
+  assumes "\<And>t. \<exists>s. t = g s" "\<And>s. init1 s \<longleftrightarrow> init2 (g s)" "\<And>s b s'. step1 s b s' \<longleftrightarrow> step2 (g s) b (g s')" "\<And>s. term1 s \<longleftrightarrow> term2 (g s)"
+  shows "lts_bisimilar init1 step1 term1 init2 step2 term2"
+proof -
+  have "lts_bisim (\<lambda>s t. t = g s) step1 term1 step2 term2"
+  proof (rule bisimI)
+    fix s t b t' assume "t = g s" "step2 t b t'"
+    moreover obtain s' where "t' = g s'" using assms(1) by blast
+    ultimately show "\<exists>s'. step1 s b s' \<and> t' = g s'" using assms(3) by blast
+  qed (simp_all add: assms(3,4))
+  moreover have "\<forall>t. init2 t \<longrightarrow> (\<exists>s. init1 s \<and> t = g s)" using assms(1,2) by metis
+  ultimately show ?thesis unfolding lts_bisimilar_def using assms(2) by (intro exI[of _ "\<lambda>s t. t = g s"]) simp
+qed
 
 lemma bisim_refuses:
   assumes B: "lts_bisim R step1 term1 step2 term2" and r: "R s1 s2" and x: "lts_refuses step1 term1 s1 X"

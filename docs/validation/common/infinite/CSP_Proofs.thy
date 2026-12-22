@@ -51,6 +51,290 @@ lemma par_ends_alone:
   "ends_alone step1 term1 \<Longrightarrow> ends_alone step2 term2 \<Longrightarrow> ends_alone (lts_par S step1 step2) (lts_both term1 term2)"
   unfolding ends_alone_def lts_par_def lts_both_def by blast
 
+lemma par_step_cases:
+  assumes "lts_par S step1 step2 (p, q) b (p', q')"
+  obtains (sync) a where "b = Visible a" "a \<in> S" "step1 p b p'" "step2 q b q'"
+    | (left) "\<And>a. b = Visible a \<Longrightarrow> a \<notin> S" "step1 p b p'" "q' = q"
+    | (right) "\<And>a. b = Visible a \<Longrightarrow> a \<notin> S" "step2 q b q'" "p' = p"
+  using assms unfolding lts_par_def by auto
+
+(* 結合則：同期するイベントの集合が等しいとき、(P [|S|] Q) [|S|] R と P [|S|] (Q [|S|] R) は、組を組み直す関係で強双模倣である。 *)
+definition reassoc :: "('s1 \<times> 's2) \<times> 's3 \<Rightarrow> 's1 \<times> 's2 \<times> 's3" where
+  "reassoc s = (fst (fst s), snd (fst s), snd s)"
+
+lemma par_reassoc:
+  "lts_par S (lts_par S step1 step2) step3 s b t \<longleftrightarrow> lts_par S step1 (lts_par S step2 step3) (reassoc s) b (reassoc t)"
+proof (cases "\<exists>a. b = Visible a \<and> a \<in> S")
+  case True then show ?thesis by (auto simp: lts_par_def reassoc_def)
+next
+  case False then show ?thesis by (cases s; cases t) (auto simp: lts_par_def reassoc_def)
+qed
+
+lemma reassoc_onto: "\<exists>s. t = reassoc s"
+  by (cases t) (simp add: reassoc_def exI[of _ "((fst t, fst (snd t)), snd (snd t))"])
+
+theorem par_assoc:
+  "lts_bisimilar (lts_both (lts_both init1 init2) init3) (lts_par S (lts_par S step1 step2) step3) (lts_both (lts_both term1 term2) term3)
+                 (lts_both init1 (lts_both init2 init3)) (lts_par S step1 (lts_par S step2 step3)) (lts_both term1 (lts_both term2 term3))"
+proof -
+  have b: "lts_both (lts_both p1 p2) p3 s \<longleftrightarrow> lts_both p1 (lts_both p2 p3) (reassoc s)" for p1 p2 p3 s
+    by (simp add: lts_both_def reassoc_def)
+  show ?thesis by (rule bisimilar_map[of reassoc], rule reassoc_onto) (simp_all add: b par_reassoc)
+qed
+
+(* 単位元：何も起こさずに終了しうる SKIP は、同期しない並行合成の単位元である。 *)
+definition no_step :: "('s, 'a) step" where "no_step s b s' \<longleftrightarrow> False"
+
+theorem par_skip_unit:
+  "lts_bisimilar (lts_both init (\<lambda>_::unit. True)) (lts_par {} step no_step) (lts_both term (\<lambda>_. True)) init step term"
+  by (rule bisimilar_map[of fst]) (auto simp: lts_both_def lts_par_def no_step_def)
+
+(* 何も起こさず終了もしない STOP は、終了しうる状態のない P に対してだけ、単位元である。 *)
+theorem par_stop_unit:
+  "lts_bisimilar (lts_both init (\<lambda>_::unit. True)) (lts_par {} step no_step) (lts_both (\<lambda>_. False) (\<lambda>_. False)) init step (\<lambda>_. False)"
+  by (rule bisimilar_map[of fst]) (auto simp: lts_both_def lts_par_def no_step_def)
+
+(* 零元：P が内部イベントの遷移をもたず、初期状態をもつとき、すべてのイベントで同期する P と STOP の並行合成は、STOP である。 *)
+theorem par_stop_zero:
+  assumes "\<And>s x s'. \<not> step s (Tau x) s'" "\<And>s s'. \<not> step s Tick s'" "init s0"
+  shows "lts_bisimilar (lts_both init (\<lambda>_::unit. True)) (lts_par UNIV step no_step) (lts_both term (\<lambda>_. False)) (\<lambda>_::unit. True) no_step (\<lambda>_. False)"
+proof -
+  have n: "\<not> lts_par UNIV step no_step s b s'" for s b and s' :: "'a \<times> unit"
+    using assms(1,2) by (cases b) (auto simp: lts_par_def no_step_def)
+  show ?thesis unfolding lts_bisimilar_def lts_bisim_def
+    using n assms(3) by (intro exI[of _ "\<lambda>_ _. True"]) (auto simp: no_step_def lts_both_def)
+qed
+
+(* 合同：強双模倣な成分の並行合成は、強双模倣である。 *)
+lemma par_bisim:
+  assumes "lts_bisim R step1 term1 step1' term1'" "lts_bisim Q step2 term2 step2' term2'"
+  shows "lts_bisim (\<lambda>s t. R (fst s) (fst t) \<and> Q (snd s) (snd t))
+           (lts_par S step1 step2) (lts_both term1 term2) (lts_par S step1' step2') (lts_both term1' term2')"
+proof (rule bisimI)
+  fix s t b s'
+  assume r: "R (fst s) (fst t) \<and> Q (snd s) (snd t)" and st: "lts_par S step1 step2 s b s'"
+  obtain p q p' q' where s: "s = (p, q)" "s' = (p', q')" by (cases s; cases s')
+  from st[unfolded s] show "\<exists>t'. lts_par S step1' step2' t b t' \<and> R (fst s') (fst t') \<and> Q (snd s') (snd t')"
+  proof (cases rule: par_step_cases)
+    case (sync a)
+    from bisimD1[OF assms(1) _ sync(3), of "fst t"] r obtain u where u: "step1' (fst t) b u" "R p' u" unfolding s by auto
+    from bisimD1[OF assms(2) _ sync(4), of "snd t"] r obtain v where v: "step2' (snd t) b v" "Q q' v" unfolding s by auto
+    show ?thesis unfolding s using u v sync(1,2) by (intro exI[of _ "(u, v)"]) (simp add: lts_par_def)
+  next
+    case left
+    from bisimD1[OF assms(1) _ left(2), of "fst t"] r obtain u where u: "step1' (fst t) b u" "R p' u" unfolding s by auto
+    show ?thesis unfolding s using u r left s by (intro exI[of _ "(u, snd t)"]) (simp add: lts_par_def)
+  next
+    case right
+    from bisimD1[OF assms(2) _ right(2), of "snd t"] r obtain v where v: "step2' (snd t) b v" "Q q' v" unfolding s by auto
+    show ?thesis unfolding s using v r right s by (intro exI[of _ "(fst t, v)"]) (simp add: lts_par_def)
+  qed
+next
+  fix s t b t'
+  assume r: "R (fst s) (fst t) \<and> Q (snd s) (snd t)" and st: "lts_par S step1' step2' t b t'"
+  obtain p q p' q' where s: "t = (p, q)" "t' = (p', q')" by (cases t; cases t')
+  from st[unfolded s] show "\<exists>s'. lts_par S step1 step2 s b s' \<and> R (fst s') (fst t') \<and> Q (snd s') (snd t')"
+  proof (cases rule: par_step_cases)
+    case (sync a)
+    from bisimD2[OF assms(1) _ sync(3), of "fst s"] r obtain u where u: "step1 (fst s) b u" "R u p'" unfolding s by auto
+    from bisimD2[OF assms(2) _ sync(4), of "snd s"] r obtain v where v: "step2 (snd s) b v" "Q v q'" unfolding s by auto
+    show ?thesis unfolding s using u v sync(1,2) by (intro exI[of _ "(u, v)"]) (simp add: lts_par_def)
+  next
+    case left
+    from bisimD2[OF assms(1) _ left(2), of "fst s"] r obtain u where u: "step1 (fst s) b u" "R u p'" unfolding s by auto
+    show ?thesis unfolding s using u r left s by (intro exI[of _ "(u, snd s)"]) (simp add: lts_par_def)
+  next
+    case right
+    from bisimD2[OF assms(2) _ right(2), of "snd s"] r obtain v where v: "step2 (snd s) b v" "Q v q'" unfolding s by auto
+    show ?thesis unfolding s using v r right s by (intro exI[of _ "(fst s, v)"]) (simp add: lts_par_def)
+  qed
+next
+  fix s t assume "R (fst s) (fst t) \<and> Q (snd s) (snd t)"
+  thus "lts_both term1 term2 s = lts_both term1' term2' t"
+    using bisim_term[OF assms(1)] bisim_term[OF assms(2)] unfolding lts_both_def by blast
+qed
+
+theorem par_cong:
+  assumes "lts_bisimilar init1 step1 term1 init1' step1' term1'" "lts_bisimilar init2 step2 term2 init2' step2' term2'"
+  shows "lts_bisimilar (lts_both init1 init2) (lts_par S step1 step2) (lts_both term1 term2)
+                       (lts_both init1' init2') (lts_par S step1' step2') (lts_both term1' term2')"
+proof -
+  from assms(1) obtain R where R: "lts_bisim R step1 term1 step1' term1'" "\<And>s. init1 s \<Longrightarrow> \<exists>t. init1' t \<and> R s t" "\<And>t. init1' t \<Longrightarrow> \<exists>s. init1 s \<and> R s t"
+    unfolding lts_bisimilar_def by blast
+  from assms(2) obtain Q where Q: "lts_bisim Q step2 term2 step2' term2'" "\<And>s. init2 s \<Longrightarrow> \<exists>t. init2' t \<and> Q s t" "\<And>t. init2' t \<Longrightarrow> \<exists>s. init2 s \<and> Q s t"
+    unfolding lts_bisimilar_def by blast
+  let ?R = "\<lambda>s t. R (fst s) (fst t) \<and> Q (snd s) (snd t)"
+  have "\<exists>t. lts_both init1' init2' t \<and> ?R s t" if "lts_both init1 init2 s" for s
+  proof -
+    from that have i: "init1 (fst s)" "init2 (snd s)" by (simp_all add: lts_both_def)
+    from R(2)[OF i(1)] Q(2)[OF i(2)] obtain u v where "init1' u" "R (fst s) u" "init2' v" "Q (snd s) v" by blast
+    thus ?thesis by (intro exI[of _ "(u, v)"]) (simp add: lts_both_def)
+  qed
+  moreover have "\<exists>s. lts_both init1 init2 s \<and> ?R s t" if "lts_both init1' init2' t" for t
+  proof -
+    from that have i: "init1' (fst t)" "init2' (snd t)" by (simp_all add: lts_both_def)
+    from R(3)[OF i(1)] Q(3)[OF i(2)] obtain u v where "init1 u" "R u (fst t)" "init2 v" "Q v (snd t)" by blast
+    thus ?thesis by (intro exI[of _ "(u, v)"]) (simp add: lts_both_def)
+  qed
+  ultimately show ?thesis unfolding lts_bisimilar_def using par_bisim[OF R(1) Q(1)] by (intro exI[of _ ?R]) simp
+qed
+
+section \<open>隠蔽と改名\<close>
+
+(* イベントの写像 f による書き換え：遷移のイベント b を f b にする。隠蔽と改名は、この形の演算子である。 *)
+definition lts_relabel :: "('a event \<Rightarrow> 'b event) \<Rightarrow> ('s, 'a) step \<Rightarrow> ('s, 'b) step" where
+  "lts_relabel f step s c s' \<longleftrightarrow> (\<exists>b. c = f b \<and> step s b s')"
+
+(* 隠蔽：集合 H の可視イベントを、それを元のイベントとしてもつ内部イベントにする。 *)
+fun hide_event :: "'a set \<Rightarrow> 'a event \<Rightarrow> 'a event" where
+  "hide_event H (Visible a) = (if a \<in> H then Tau (Some a) else Visible a)"
+| "hide_event H (Tau x) = Tau x"
+| "hide_event H Tick = Tick"
+
+abbreviation lts_hide :: "'a set \<Rightarrow> ('s, 'a) step \<Rightarrow> ('s, 'a) step" where "lts_hide H \<equiv> lts_relabel (hide_event H)"
+
+(* 改名：可視イベントと、内部イベントがもつ元のイベントを、f で写す。 *)
+abbreviation lts_rename :: "('a \<Rightarrow> 'b) \<Rightarrow> ('s, 'a) step \<Rightarrow> ('s, 'b) step" where "lts_rename f \<equiv> lts_relabel (map_event f)"
+
+(* 隠蔽と改名は、初期状態と終了しうる状態を変えない。次の法則は、遷移が等しいことを述べるので、強双模倣より強い。 *)
+lemma relabel_id: "(\<And>b. f b = b) \<Longrightarrow> lts_relabel f step = step"
+  by (intro ext) (simp add: lts_relabel_def)
+
+lemma relabel_comp: "lts_relabel f (lts_relabel g step) = lts_relabel (f \<circ> g) step"
+  by (intro ext) (auto simp: lts_relabel_def)
+
+lemma hide_event_none: "hide_event {} b = b" by (cases b) simp_all
+
+theorem hide_none: "lts_hide {} step = step"
+  by (rule relabel_id) (rule hide_event_none)
+
+theorem hide_hide: "lts_hide H (lts_hide H' step) = lts_hide (H \<union> H') step"
+proof -
+  have "hide_event H \<circ> hide_event H' = hide_event (H \<union> H')"
+  proof fix b show "(hide_event H \<circ> hide_event H') b = hide_event (H \<union> H') b" by (cases b) auto qed
+  thus ?thesis by (simp add: relabel_comp)
+qed
+
+(* 起こさないイベントの隠蔽は、何も変えない。 *)
+theorem hide_absent:
+  assumes "\<And>s a s'. a \<in> H \<Longrightarrow> \<not> step s (Visible a) s'"
+  shows "lts_hide H step = step"
+proof (intro ext iffI)
+  fix s c s' assume "lts_hide H step s c s'"
+  then obtain b where "c = hide_event H b" "step s b s'" unfolding lts_relabel_def by blast
+  thus "step s c s'" using assms by (cases b) (auto split: if_splits)
+next
+  fix s c s' assume a: "step s c s'"
+  hence "hide_event H c = c" using assms by (cases c) auto
+  thus "lts_hide H step s c s'" using a unfolding lts_relabel_def by metis
+qed
+
+theorem rename_id: "lts_rename (\<lambda>a. a) step = step"
+  by (rule relabel_id) (simp add: event.map_ident)
+
+theorem rename_comp: "lts_rename f (lts_rename g step) = lts_rename (f \<circ> g) step"
+  by (simp add: relabel_comp event.map_comp[symmetric] comp_def event.map_comp)
+
+(* 書き換えの並行合成への分配：書き換えが、同期するイベントかどうかを変えず、同期するイベントについて単射であるとき成り立つ。 *)
+lemma relabel_par:
+  assumes k: "\<And>b. (\<exists>a. f b = Visible a \<and> a \<in> S') \<longleftrightarrow> (\<exists>a. b = Visible a \<and> a \<in> S)"
+    and i: "\<And>a b. a \<in> S \<Longrightarrow> f (Visible a) = f b \<Longrightarrow> b = Visible a"
+  shows "lts_relabel f (lts_par S step1 step2) = lts_par S' (lts_relabel f step1) (lts_relabel f step2)"
+proof (intro ext iffI)
+  fix s c s' assume "lts_relabel f (lts_par S step1 step2) s c s'"
+  then obtain b where c: "c = f b" and st: "lts_par S step1 step2 s b s'" unfolding lts_relabel_def by blast
+  show "lts_par S' (lts_relabel f step1) (lts_relabel f step2) s c s'"
+  proof (cases "\<exists>a. b = Visible a \<and> a \<in> S")
+    case True
+    hence "\<exists>a. c = Visible a \<and> a \<in> S'" unfolding c using k by blast
+    moreover have "step1 (fst s) b (fst s')" "step2 (snd s) b (snd s')" using True st unfolding lts_par_def by auto
+    ultimately show ?thesis unfolding lts_par_def lts_relabel_def using c by blast
+  next
+    case False
+    hence n: "\<forall>a. c = Visible a \<longrightarrow> a \<notin> S'" unfolding c using k by blast
+    have "step1 (fst s) b (fst s') \<and> snd s' = snd s \<or> step2 (snd s) b (snd s') \<and> fst s' = fst s"
+      using False st unfolding lts_par_def by blast
+    thus ?thesis unfolding lts_par_def lts_relabel_def using c n by blast
+  qed
+next
+  fix s c s' assume st: "lts_par S' (lts_relabel f step1) (lts_relabel f step2) s c s'"
+  show "lts_relabel f (lts_par S step1 step2) s c s'"
+  proof (cases "\<exists>a. c = Visible a \<and> a \<in> S'")
+    case True
+    from True st obtain b1 b2 where b: "c = f b1" "step1 (fst s) b1 (fst s')" "c = f b2" "step2 (snd s) b2 (snd s')"
+      unfolding lts_par_def lts_relabel_def by auto
+    from k[of b1] True b(1) obtain a where a: "b1 = Visible a" "a \<in> S" by auto
+    from i[OF a(2), of b2] a(1) b(1,3) have "b2 = b1" by simp
+    hence "lts_par S step1 step2 s b1 s'" using a b unfolding lts_par_def by blast
+    thus ?thesis unfolding lts_relabel_def using b(1) by blast
+  next
+    case False
+    with st obtain b where b: "c = f b" "step1 (fst s) b (fst s') \<and> snd s' = snd s \<or> step2 (snd s) b (snd s') \<and> fst s' = fst s"
+      unfolding lts_par_def lts_relabel_def by blast
+    have "\<forall>a. b = Visible a \<longrightarrow> a \<notin> S" using False k[of b] b(1) by blast
+    hence "lts_par S step1 step2 s b s'" using b(2) unfolding lts_par_def by blast
+    thus ?thesis unfolding lts_relabel_def using b(1) by blast
+  qed
+qed
+
+(* 同期しないイベントの隠蔽は、並行合成に分配する。 *)
+theorem hide_par:
+  assumes "H \<inter> S = {}"
+  shows "lts_hide H (lts_par S step1 step2) = lts_par S (lts_hide H step1) (lts_hide H step2)"
+proof (rule relabel_par)
+  fix b show "(\<exists>a. hide_event H b = Visible a \<and> a \<in> S) \<longleftrightarrow> (\<exists>a. b = Visible a \<and> a \<in> S)"
+    using assms by (cases b) auto
+next
+  fix a b assume "a \<in> S" "hide_event H (Visible a) = hide_event H b"
+  thus "b = Visible a" using assms by (cases b) (auto split: if_splits)
+qed
+
+(* 単射な改名は、並行合成に分配する。 *)
+theorem rename_par:
+  assumes "inj f"
+  shows "lts_rename f (lts_par S step1 step2) = lts_par (f ` S) (lts_rename f step1) (lts_rename f step2)"
+proof (rule relabel_par)
+  fix b show "(\<exists>a. map_event f b = Visible a \<and> a \<in> f ` S) \<longleftrightarrow> (\<exists>a. b = Visible a \<and> a \<in> S)"
+    using assms by (cases b) (auto simp: inj_image_mem_iff)
+next
+  fix a b assume "a \<in> S" "map_event f (Visible a) = map_event f b"
+  thus "b = Visible a" using assms by (cases b) (auto simp: inj_def)
+qed
+
+(* 単射な改名は、隠蔽と交換する。 *)
+theorem rename_hide:
+  assumes "inj f"
+  shows "lts_rename f (lts_hide H step) = lts_hide (f ` H) (lts_rename f step)"
+proof -
+  have "map_event f \<circ> hide_event H = hide_event (f ` H) \<circ> map_event f"
+  proof fix b show "(map_event f \<circ> hide_event H) b = (hide_event (f ` H) \<circ> map_event f) b"
+      using assms by (cases b) (auto simp: inj_image_mem_iff) qed
+  thus ?thesis by (simp add: relabel_comp)
+qed
+
+(* 合同と、終了しうる状態の条件の保存。 *)
+theorem relabel_cong:
+  assumes "lts_bisimilar init1 step1 term1 init2 step2 term2"
+  shows "lts_bisimilar init1 (lts_relabel f step1) term1 init2 (lts_relabel f step2) term2"
+proof -
+  from assms obtain R where R: "lts_bisim R step1 term1 step2 term2" and I: "\<forall>s1. init1 s1 \<longrightarrow> (\<exists>s2. init2 s2 \<and> R s1 s2)" "\<forall>s2. init2 s2 \<longrightarrow> (\<exists>s1. init1 s1 \<and> R s1 s2)"
+    unfolding lts_bisimilar_def by blast
+  have "lts_bisim R (lts_relabel f step1) term1 (lts_relabel f step2) term2"
+  proof (rule bisimI)
+    fix s t c s' assume r: "R s t" and "lts_relabel f step1 s c s'"
+    then obtain b where b: "c = f b" "step1 s b s'" unfolding lts_relabel_def by blast
+    from bisimD1[OF R r b(2)] show "\<exists>t'. lts_relabel f step2 t c t' \<and> R s' t'" using b(1) unfolding lts_relabel_def by blast
+  next
+    fix s t c t' assume r: "R s t" and "lts_relabel f step2 t c t'"
+    then obtain b where b: "c = f b" "step2 t b t'" unfolding lts_relabel_def by blast
+    from bisimD2[OF R r b(2)] show "\<exists>s'. lts_relabel f step1 s c s' \<and> R s' t'" using b(1) unfolding lts_relabel_def by blast
+  qed (rule bisim_term[OF R])
+  with I show ?thesis unfolding lts_bisimilar_def by blast
+qed
+
+lemma relabel_ends_alone: "ends_alone step term \<Longrightarrow> ends_alone (lts_relabel f step) term"
+  unfolding ends_alone_def lts_relabel_def by blast
+
 section \<open>FDR の並行合成との一致\<close>
 
 (* FDR の並行合成。状態は、各側の状態か、その側が終了した後の Ω（None）の組である。
@@ -73,13 +357,6 @@ definition fdr_init :: "('s1 \<Rightarrow> bool) \<Rightarrow> ('s2 \<Rightarrow
 (* 一方の側の状態 p と、FDR の並行合成でのその側の状態 x の対応：x は p であるか、p が終了した後の Ω である。 *)
 definition side_of :: "('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow> 's option \<Rightarrow> bool" where
   "side_of term p x \<longleftrightarrow> x = Some p \<or> x = None \<and> term p"
-
-lemma par_step_cases:
-  assumes "lts_par S step1 step2 (p, q) b (p', q')"
-  obtains (sync) a where "b = Visible a" "a \<in> S" "step1 p b p'" "step2 q b q'"
-    | (left) "\<And>a. b = Visible a \<Longrightarrow> a \<notin> S" "step1 p b p'" "q' = q"
-    | (right) "\<And>a. b = Visible a \<Longrightarrow> a \<notin> S" "step2 q b q'" "p' = p"
-  using assms unfolding lts_par_def by auto
 
 (* この理論の並行合成の遷移は、どれも FDR の並行合成の遷移である。 *)
 lemma par_step_fdr: "lts_par S step1 step2 (p, q) b (p', q') \<Longrightarrow> fdr_par S step1 term1 step2 term2 (Some p, Some q) b (Some p', Some q')"

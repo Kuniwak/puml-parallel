@@ -34,4 +34,54 @@ proof -
   with n show ?thesis unfolding lts_failures_def by (auto simp: lts_both_def)
 qed
 
+(* 反例：SKIP ||| STOP は終了しないので、STOP は、終了しうる P に対しては単位元でない。 *)
+lemma "[Tick] \<in> lts_traces (\<lambda>_::unit. True) no_step (\<lambda>_. True)
+     \<and> [Tick] \<notin> lts_traces (lts_both (\<lambda>_::unit. True) (\<lambda>_::unit. True)) (lts_par {} no_step no_step) (lts_both (\<lambda>_. True) (\<lambda>_. False))"
+proof
+  show "[Tick] \<in> lts_traces (\<lambda>_::unit. True) no_step (\<lambda>_. True)"
+    unfolding lts_traces_def using lts_after.nil[of no_step "()"] by auto
+  have "\<not> lts_after st s [Tick] s'" for st :: "('x, 'y) step" and s s'
+  proof
+    assume "lts_after st s [Tick] s'"
+    then show False by (induction s "[Tick] :: 'y event list" s' rule: lts_after.induct) simp_all
+  qed
+  then show "[Tick] \<notin> lts_traces (lts_both (\<lambda>_::unit. True) (\<lambda>_::unit. True)) (lts_par {} no_step no_step) (lts_both (\<lambda>_. True) (\<lambda>_. False))"
+    unfolding lts_traces_def by (simp add: lts_both_def)
+qed
+
+(* 1つのイベント e を起こして止まる遷移系と、2つの状態のどちらでも何も起こさない遷移系。状態は True から始まる。 *)
+definition once :: "'a \<Rightarrow> (bool, 'a) step" where "once e s b s' \<longleftrightarrow> s \<and> b = Visible e \<and> \<not> s'"
+
+(* 反例：内部イベントは同期しないので、内部イベントをもつ P と STOP の並行合成は、すべてのイベントで同期しても遷移をもつ。 *)
+lemma "lts_par UNIV (lts_hide {''a''} (once ''a'')) no_step (True, ()) (Tau (Some ''a'')) (False, ())"
+  by (auto simp: lts_par_def lts_relabel_def once_def intro: exI[of _ "Visible ''a''"])
+
+(* 反例：同期するイベント a を隠蔽すると、並行合成に分配しない。
+   先に合成すると、a を起こさない相手がいるので何も起こらない。先に隠蔽すると、内部イベントが一方だけで起こる。 *)
+lemma "\<not> lts_hide {''a''} (lts_par {''a''} (once ''a'') no_step) (True, ()) (Tau (Some ''a'')) (False, ())
+     \<and> lts_par {''a''} (lts_hide {''a''} (once ''a'')) (lts_hide {''a''} no_step) (True, ()) (Tau (Some ''a'')) (False, ())"
+proof
+  have "\<not> lts_par {''a''} (once ''a'') (no_step :: (unit, string) step) s b s'" for s b s'
+    by (auto simp: lts_par_def once_def no_step_def)
+  thus "\<not> lts_hide {''a''} (lts_par {''a''} (once ''a'') no_step) (True, ()) (Tau (Some ''a'')) (False, ())"
+    by (simp add: lts_relabel_def)
+  show "lts_par {''a''} (lts_hide {''a''} (once ''a'')) (lts_hide {''a''} no_step) (True, ()) (Tau (Some ''a'')) (False, ())"
+    by (auto simp: lts_par_def lts_relabel_def once_def intro: exI[of _ "Visible ''a''"])
+qed
+
+(* 反例：2つのイベント a と b を同じ名前 c にする改名は、並行合成に分配しない。
+   a と b は同期しないが、改名した後の c は同期する。 *)
+lemma "\<not> lts_rename (\<lambda>_. ''c'') (lts_par {''a'', ''b''} (once ''a'') (once ''b'')) (True, True) (Visible ''c'') (False, False)
+     \<and> lts_par {''c''} (lts_rename (\<lambda>_. ''c'') (once ''a'')) (lts_rename (\<lambda>_. ''c'') (once ''b'')) (True, True) (Visible ''c'') (False, False)"
+proof
+  have "\<not> lts_par {''a'', ''b''} (once ''a'') (once ''b'') s b s'" for s b s'
+    by (auto simp: lts_par_def once_def)
+  thus "\<not> lts_rename (\<lambda>_. ''c'') (lts_par {''a'', ''b''} (once ''a'') (once ''b'')) (True, True) (Visible ''c'') (False, False)"
+    by (simp add: lts_relabel_def)
+  have r: "lts_rename (\<lambda>_. ''c'') (once e) True (Visible ''c'') False" for e :: string
+    unfolding lts_relabel_def once_def by (rule exI[of _ "Visible e"]) simp
+  show "lts_par {''c''} (lts_rename (\<lambda>_. ''c'') (once ''a'')) (lts_rename (\<lambda>_. ''c'') (once ''b'')) (True, True) (Visible ''c'') (False, False)"
+    by (simp add: lts_par_def r)
+qed
+
 end
