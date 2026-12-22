@@ -13,9 +13,12 @@
    層1と層2から、IR の上の代数的性質が得られる。例：parallel S M1 M2 と parallel S M2 M1 は、トレースと安定失敗が等しい。
 
    ✓ について。モデルの ✓ は、終端の辺をもつ状態の性質であり、事後状態をもたない（Model_Semantics）。
-   そのため、並行合成は、両側がともに終了しうる状態の組を、終了しうる状態とする（IR_Ops_Spec の parallel の終端の辺に同じ）。
-   FDR の CSP は、一方の ✓ を内部イベントにして Ω に移る。この違いのため、P = SKIP □ b → STOP と Q = a → SKIP の
-   P ||| Q は、FDR では (⟨⟩, {b, ✓}) を安定失敗にもつが、par はもたない。この点は、層2の前に仕様として決める。 *)
+   並行合成は、両側がともに終了しうる状態の組を、終了しうる状態とする（IR_Ops_Spec の parallel の終端の辺に同じ）。
+   FDR の CSP は、一方の ✓ を内部イベントにして、その側を Ω に遷移させる。この2つは、終了しうる状態が ✓ のほかの遷移も
+   もつとき、異なる安定失敗を与えうる。例：P = SKIP □ b → STOP と Q = a → SKIP の P ||| Q。
+   図と内部表現は、この状態をもたない：終端の辺が出る状態からは、ほかの辺が出ない
+   （SYNTAX_ja.md の意味解析の条件1、INTERNAL_REPRESENTATION_ja.md の不変条件10）。
+   この理論は、この条件を遷移系の条件 ends_alone とする。層2は、不変条件10から ends_alone を導く。 *)
 theory Model_Operators imports Model_Semantics begin
 
 section \<open>強双模倣\<close>
@@ -160,5 +163,25 @@ theorem par_comm:
   "lts_bisimilar (lts_both init1 init2) (lts_par S step1 step2) (lts_both term1 term2)
                  (lts_both init2 init1) (lts_par S step2 step1) (lts_both term2 term1)"
   unfolding lts_bisimilar_def by (intro exI[of _ "\<lambda>s t. t = prod.swap s"] conjI par_swap) (auto simp: lts_both_def)
+
+section \<open>終了しうる状態\<close>
+
+(* 終了しうる状態は、遷移をもたない。 *)
+definition ends_alone :: "('s, 'a) step \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> bool" where
+  "ends_alone step term \<longleftrightarrow> (\<forall>s b s'. term s \<longrightarrow> \<not> step s b s')"
+
+(* 終了しうる状態は安定であり、✓ のほかのイベントをすべて拒否する。 *)
+lemma ends_alone_refuses:
+  "ends_alone step term \<Longrightarrow> term s \<Longrightarrow> lts_refuses step term s X \<longleftrightarrow> Tick \<notin> X \<and> (\<forall>x. Tau x \<notin> X)"
+  unfolding ends_alone_def lts_refuses_def lts_stable_def by blast
+
+(* 並行合成は、この条件を保つ。 *)
+lemma par_ends_alone:
+  "ends_alone step1 term1 \<Longrightarrow> ends_alone step2 term2 \<Longrightarrow> ends_alone (lts_par S step1 step2) (lts_both term1 term2)"
+  unfolding ends_alone_def lts_par_def lts_both_def by blast
+
+(* 反例：SKIP □ b → STOP（状態 True が、終了しうるとともに b の遷移をもつ）は、この条件を満たさない。 *)
+lemma "\<not> ends_alone (\<lambda>s e s'. s \<and> e = Visible ''b'' \<and> \<not> s') (\<lambda>s. s)"
+  unfolding ends_alone_def by blast
 
 end
