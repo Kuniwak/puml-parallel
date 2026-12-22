@@ -2,7 +2,7 @@
 
 check_invariant explores every state reachable in at most k steps
 and returns a shortest path to a state breaking inv, or None.
-A None here proves nothing beyond k steps and the sampled inputs; the proof is in ../infinite.
+A None here proves nothing beyond k steps and the sampled inputs; the proof is in ../../common/infinite/Model_Semantics.thy.
 """
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from step import step

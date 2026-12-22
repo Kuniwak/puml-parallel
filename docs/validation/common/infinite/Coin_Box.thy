@@ -1,5 +1,5 @@
 (* The examples of ../finite/examples.py, with every coin allowed (no sampling). *)
-(* Interpret them as models where a driver is in scope: see ../../2 and ../../4. *)
+(* ../../1/infinite/Shop composes them. *)
 theory Coin_Box imports Model begin
 
 datatype chan = Coin | Vend

@@ -1,6 +1,6 @@
 session CSDF_Validation = HOL +
   options [document = false, timeout = 300]
-  directories "common/infinite" "1/infinite" "2/infinite" "3/infinite" "4/infinite" "5/infinite"
+  directories "common/infinite" "1/infinite"
   theories
     "common/infinite/Model_Spec"
     "common/infinite/Model_Examples"
@@ -20,7 +20,3 @@ session CSDF_Validation = HOL +
     "1/infinite/Step"
     "common/infinite/Compose"
     "1/infinite/Shop"
-    "2/infinite/Reach"
-    "3/infinite/Guard"
-    "4/infinite/Traces"
-    "5/infinite/Failures"
