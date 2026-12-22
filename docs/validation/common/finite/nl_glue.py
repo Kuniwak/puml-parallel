@@ -30,7 +30,7 @@ def plain(e):
     if t in ("RecvVar", "PreVar", "PostVar"):
         return "$" + e[1] + ("'" if t == "PostVar" else "")
     if t == "Opaque":
-        return "".join(p[1] if p.tag == "Text" else plain(p[1]) for p in e[1])
+        return "".join(plain(p[1]) if p.tag == "Sub" else p[1] for p in e[1])
     if t == "Conj":
         return CONJUNCTION.join(plain(g) for g in e[1])
     return phrase(e)
@@ -118,7 +118,7 @@ def closing(text, i):
 
 def opaque(text, pre, post, prm):
     """The opaque of text, whose identifiers $x (a pre-state variable or a receive variable) and $x' (a post-state
-    variable) in pre, post or prm are Idents."""
+    variable) in pre, post or prm are Idents, and whose other such spellings are ConstTexts."""
     parts, last = [], 0
 
     def text_part(s):
@@ -137,7 +137,7 @@ def opaque(text, pre, post, prm):
         elif not prime and x in pre:
             parts.append(C("Sub", C("PreVar", x)))
         else:
-            text_part(m.group(0))
+            parts.append(C("ConstText", m.group(0), x))
         last = m.end()
     text_part(text[last:])
     return C("Opaque", parts)

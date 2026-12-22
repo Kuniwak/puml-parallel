@@ -9,7 +9,10 @@ type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd |
            Conjoin | RenameVars | KeepVars | PutVars | RemoveVars;
 
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
-type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} | IST;
+type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} |
+                  {"type": "OPAQUE_CONST"; "text": string; "name": string} | // 定数の出現。text は表現の文字列、name は text を綴りとする変数の名前
+                  {"type": "OPAQUE_BOUND"; "text": string; "name": string} | // 束縛変数の出現。text と name は OPAQUE_CONST と同じ
+                  IST;
 type Conjunction = {"type": "CONJUNCTION"; "operands": IST[]};
 type Ident = {"type": "RECV_VAR"; "name": string} |
              {"type": "PRE_STATE_VAR"; "name": string} |
@@ -57,6 +60,8 @@ parse が返す IST は、最上位の連言だけを解析する。
 空の文字列の IST は [`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前) が定める。
 被演算子の中の連言は解析せず `opaque` のままにする。
 `opaque` の中では、parse のリクエストが与える名前を指す識別子だけを切り出し、`Ident` の部品にする（[`GLUE_ja.md`](GLUE_ja.md#parse)。例：事前と事後の状態変数の名前に `n` が与えられたとき、`n' = n + 1` は `n'`・` = `・`n`・` + 1` の4つの部品になる）。
+parse は、名前を指さない出現のうち、いずれかの変数の[綴り](GLUE_ja.md#識別子の綴り)と同じ文字列であるものを、`OPAQUE_CONST` か `OPAQUE_BOUND` の部品にする。
+この2つの部品は、図の合成が[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)を検査するためにあり、render は `text` をそのまま書く。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
 IST は値の型をもたない構文木であり、有限モードの言語グルーの render と無限モードの言語グルーの render は、同じ IST をそれぞれのモードの式に書く。
 組み込み関数のモードごとの型と、有限モードの render が書かない引数は、[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み関数) が定める。

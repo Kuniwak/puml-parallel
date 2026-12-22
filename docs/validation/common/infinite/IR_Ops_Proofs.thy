@@ -4,8 +4,8 @@
    内部表現から生成したモデルの遷移系は、これと強双模倣なので（ir_bisimilar）、生成したモデルについても同じことが成り立つ。
 
    演算は、IST を式の位置にもつ内部表現の上で定めてある。したがって、この理論の意味関数は、IST の意味を決める：
-   IST を言語グルーの unparse が文字列にし、その文字列を言語が読んだ式の意味である。 *)
-theory IR_Ops_Proofs imports IR_Ops_Spec Model_Of_IR_Proofs begin
+   IST に名前の捕獲がないとき、それは、言語グルーの render が書いた式の意味に等しい（Glue_Spec の glue_meaning）。 *)
+theory IR_Ops_Proofs imports Glue_Spec IR_Ops_Spec Model_Of_IR_Proofs begin
 
 (* 名前 n をもつ可視イベント（名前とフィールドの値の組）の集合。 *)
 definition named :: "chan_name list \<Rightarrow> (chan_name \<times> 'v option) set" where "named H = {a. fst a \<in> set H}"
@@ -249,32 +249,12 @@ lemma pair_of_inj: "pair_of s = pair_of t \<longleftrightarrow> s = t"
 
 section \<open>並行合成\<close>
 
-(* 並行合成の正しさのために、言語グルーに求める、IST の意味の条件。組み込み関数の条件は BUILTIN_ja.md の定義による。
-   改名と置換の条件（_rename・_substs）は、名前の捕獲があると成り立たない：
-   OPAQUE の部品の文字列が、新しい名前と同じ名前の定数か束縛変数をもつとき、書き換えた式の意味は変わる。
-   例：n を n_1 に改名すると、DEFS の定数 n_1 と比べる n < n_1 は n_1 < n_1 になる。
-   したがって、この理論の結果は、名前の捕獲がない内部表現についてのものである。捕獲を誰が防ぐかは、仕様で未定である。
-   denotes_value は、値の式の意味関数であり、受信変数と事前の状態変数の値を受ける。 *)
-locale ist_builtin = ist_meaning denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
-  for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post +
-  fixes denotes_value :: "ist \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v"
+(* IST の意味関数の条件は Glue_Spec の ist_denotation である。リテラルと送る式の値は、値の式の値である。 *)
+locale ist_builtin = ist_meaning denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post +
+  ist_denotation denotes_value "ir_meaning.guard_holds denotes_leaf tree_of" denotes_post
+  for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes_value +
   assumes literal_value: "denotes_literal l = denotes_value l Map.empty Map.empty"
     and send_value: "denotes_send e r = denotes_value e Map.empty r"
-    and recv_value: "m x = Some u \<Longrightarrow> denotes_value (RecvVar x) m r = u"
-    (* 組み込み関数。 *)
-    and guard_conj:   "guard_holds (Conj gs) m r \<longleftrightarrow> (\<forall>g \<in> set gs. guard_holds g m r)"
-    and guard_equal:  "guard_holds (Equal e f) m r \<longleftrightarrow> denotes_value e m r = denotes_value f m r"
-    and post_conjoin: "denotes_post (Conjoin ps) m r r' \<longleftrightarrow> (\<forall>p \<in> set ps. denotes_post p m r r')"
-    and post_renamevars: "denotes_post (RenameVars p vs) m r r' \<longleftrightarrow> denotes_post p m r r'"
-    and post_keep:    "denotes_post (keep_var v) m r r' \<longleftrightarrow> r' v = r v"
-    (* 識別子に接尾辞を付けた式の値は、付ける前の名前で引いた値による、もとの式の値である。 *)
-    and value_rename: "(\<And>n. m' (n @ x) = m n) \<Longrightarrow> (\<And>n. r' (n @ x) = r n) \<Longrightarrow> denotes_value (rename x e) m' r' = denotes_value e m r"
-    and guard_rename: "(\<And>n. m' (n @ x) = m n) \<Longrightarrow> (\<And>n. r' (n @ x) = r n) \<Longrightarrow> guard_holds (rename x g) m' r' = guard_holds g m r"
-    and post_rename:  "(\<And>n. m' (n @ x) = m n) \<Longrightarrow> (\<And>n. r' (n @ x) = r n) \<Longrightarrow> (\<And>n. s' (n @ x) = s n) \<Longrightarrow>
-                       denotes_post (rename x p) m' r' s' = denotes_post p m r s"
-    (* 受信変数を置き換えた式の値は、受信変数の値を、置き換える式の値にしたときの、もとの式の値である。 *)
-    and guard_substs: "guard_holds (substs \<sigma> g) m r = guard_holds g (\<lambda>n. case map_of \<sigma> n of Some t \<Rightarrow> Some (denotes_value t m r) | None \<Rightarrow> m n) r"
-    and post_substs:  "denotes_post (substs \<sigma> p) m r r' = denotes_post p (\<lambda>n. case map_of \<sigma> n of Some t \<Rightarrow> Some (denotes_value t m r) | None \<Rightarrow> m n) r r'"
 begin
 
 (* チャネルのリテラルの値は、状態変数の値によらない。 *)
@@ -514,23 +494,322 @@ lemma suffix_guard:
   "guard_holds (rename ''_2'' g) m (join r1 r2) = guard_holds g (\<lambda>n. m (n @ ''_2'')) r2"
   by (rule guard_rename; simp add: join_1 join_2)+
 
+(* 事後の状態変数が、どの式にも現れない。 *)
+definition no_post :: "ist list \<Rightarrow> bool" where
+  "no_post ts \<longleftrightarrow> (\<forall>t \<in> set ts. \<forall>n c. (NPost, n, c) \<notin> set (names t))"
+
+lemma sub_kinds: "fst ` set (part_names B (Sub e)) = fst ` set (names e)"
+  by (simp add: image_image case_prod_beta)
+
+lemma names_rename:
+  "NPost \<in> fst ` set (names (rename x e)) \<longleftrightarrow> NPost \<in> fst ` set (names e)"
+  "NPost \<in> fst ` set (part_names B (map_ident_part (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x)
+      | PreVar n \<Rightarrow> PreVar (n @ x) | PostVar n \<Rightarrow> PostVar (n @ x)) p)) \<longleftrightarrow> NPost \<in> fst ` set (part_names B' p)"
+  unfolding rename_def
+proof (induction e and p arbitrary: and B B')
+  case (Sub e) thus ?case unfolding map_ident_part.simps sub_kinds .
+next
+  case (Opaque ps)
+  have "NPost \<in> fst ` set (part_names B (map_ident_part (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x)
+      | PreVar n \<Rightarrow> PreVar (n @ x) | PostVar n \<Rightarrow> PostVar (n @ x)) p)) \<longleftrightarrow> NPost \<in> fst ` set (part_names B' p)" if "p \<in> set ps" for p B B'
+    by (rule Opaque.IH[OF that])
+  thus ?case by (simp only: map_ident.simps names.simps set_concat set_map image_UN image_image UN_iff bex_simps) blast
+qed (simp_all only: map_ident.simps map_ident_part.simps names.simps part_names.simps set_concat set_map set_append image_Un image_UN image_image Un_iff UN_iff, simp_all)
+
+lemma no_post_rename: "no_post [e] \<Longrightarrow> no_post [rename x e]"
+  unfolding no_post_def using names_rename(1)[of x e] by force
+
+(* 単一化の置き換えの式は、他方のイベントパターンの式であり、事後の状態変数を読まない。 *)
+lemma unify_no_post:
+  assumes "unify (rename_pattern x p) (rename_pattern y q) = Some (ev, extra, \<sigma>, \<tau>)"
+    and "\<And>v. pattern_value p = Some v \<Longrightarrow> no_post [v]" "\<And>v. pattern_value q = Some v \<Longrightarrow> no_post [v]"
+  shows "no_post (map snd \<sigma>) \<and> no_post (map snd \<tau>)"
+proof -
+  have n: "no_post []" "no_post [RecvVar z]" for z by (simp_all add: no_post_def)
+  show ?thesis using assms by (cases p; cases q) (auto simp: rename_pattern_def map_pattern_tau n no_post_rename split: if_splits)
+qed
+
 lemma substs_sub:
   "guard_holds (substs \<sigma> g) m r = guard_holds g (sub \<sigma> m r) r"
-  "denotes_post (substs \<sigma> q) m r r' = denotes_post q (sub \<sigma> m r) r r'"
-  unfolding guard_substs post_substs sub_def by simp_all
+  "no_post (map snd \<sigma>) \<Longrightarrow> denotes_post (substs \<sigma> q) m r r' = denotes_post q (sub \<sigma> m r) r r'"
+proof -
+  show "guard_holds (substs \<sigma> g) m r = guard_holds g (sub \<sigma> m r) r" unfolding guard_substs sub_def ..
+  assume "no_post (map snd \<sigma>)"
+  hence "(NPost, n, c) \<notin> set (names t)" if "(y, t) \<in> set \<sigma>" for y t n c using that unfolding no_post_def by force
+  thus "denotes_post (substs \<sigma> q) m r r' = denotes_post q (sub \<sigma> m r) r r'" unfolding sub_def by (rule post_substs)
+qed
+
+section \<open>名前の捕獲を避ける改名\<close>
+
+(* digits の等式は、引数の大小を決められない項では、書き換えが止まらない。 *)
+declare digits.simps [simp del]
+
+lemma digits_value: "foldl (\<lambda>a c. a * 10 + (of_char c - 48)) 0 (digits n) = (n :: nat)"
+proof (induction n rule: digits.induct)
+  case (1 n) show ?case
+  proof (cases "n < 10")
+    case True thus ?thesis by (subst digits.simps) simp
+  next
+    case False with 1 show ?thesis by (subst digits.simps) simp
+  qed
+qed
+
+lemma digits_inj: "digits m = digits n \<Longrightarrow> m = n" using digits_value by metis
+
+lemma fresh_new: "fresh used x \<notin> set used"
+proof -
+  let ?f = "\<lambda>i. x @ ''_'' @ digits i" and ?I = "[1..<length used + 2]"
+  have inj: "inj_on ?f (set ?I)" by (rule inj_onI) (simp add: digits_inj)
+  have "card (?f ` set ?I) = card (set ?I)" by (rule card_image[OF inj])
+  also have "\<dots> = length used + 1" by (simp only: set_upt card_atLeastLessThan)
+  finally have "card (?f ` set ?I) = length used + 1" .
+  moreover have "card (set used) \<le> length used" by (rule card_length)
+  ultimately have "\<not> ?f ` set ?I \<subseteq> set used" using card_mono[OF finite_set, of "?f ` set ?I" used] by linarith
+  hence "filter (\<lambda>y. y \<notin> set used) (map ?f ?I) \<noteq> []" by (auto simp: filter_empty_conv)
+  from hd_in_set[OF this] have "fresh used x \<in> set (filter (\<lambda>y. y \<notin> set used) (map ?f ?I))" unfolding fresh_def .
+  thus ?thesis unfolding set_filter by blast
+qed
+
+(* 受信変数 x を y に改めた式の名前 u は、もとの式の名前の集合 A の、x でない名前か、y である。y が捕獲されるのは、もとの式が y を束縛するときに限る。 *)
+definition renamed_name :: "string \<Rightarrow> string \<Rightarrow> (name_kind \<times> string \<times> bool) set \<Rightarrow> name_kind \<times> string \<times> bool \<Rightarrow> bool" where
+  "renamed_name x y A u \<longleftrightarrow> u \<in> A \<and> \<not> (fst u = NRecv \<and> fst (snd u) = x) \<or>
+     fst u = NRecv \<and> fst (snd u) = y \<and> (snd (snd u) \<longrightarrow> (\<exists>c. (NBound, y, c) \<in> A))"
+
+lemma renamed_name_Un: "renamed_name x y (A \<union> B) u \<longleftrightarrow> renamed_name x y A u \<or> renamed_name x y B u"
+  unfolding renamed_name_def by blast
+
+lemma renamed_name_mono: "renamed_name x y A u \<Longrightarrow> A \<subseteq> B \<Longrightarrow> renamed_name x y B u"
+  unfolding renamed_name_def by blast
+
+abbreviation renamer :: "string \<Rightarrow> string \<Rightarrow> ist \<Rightarrow> ist" where
+  "renamer x y \<equiv> \<lambda>i. case i of RecvVar m \<Rightarrow> (case map_of [(x, RecvVar y)] m of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i"
+
+lemma names_renamed:
+  "\<forall>u \<in> set (names (map_ident (renamer x y) e)). renamed_name x y (set (names e)) u"
+  "\<forall>u \<in> set (part_names B (map_ident_part (renamer x y) p)). renamed_name x y (set (part_names B p) \<union> {(NBound, n, False) |n. n \<in> set B}) u"
+proof (induction e and p arbitrary: and B)
+  case (Opaque ps)
+  let ?B = "\<lambda>ps. concat (map (\<lambda>p. case p of BoundText t n \<Rightarrow> [n] | _ \<Rightarrow> []) ps)"
+  have B: "?B (map (map_ident_part (renamer x y)) ps) = ?B ps" by (induction ps) (auto split: part.split)
+  have bound: "{(NBound, n, False) |n. n \<in> set (?B ps)} \<subseteq> set (names (Opaque ps))"
+  proof clarify
+    fix n assume "n \<in> set (?B ps)"
+    then obtain t where "BoundText t n \<in> set ps" by (auto split: part.splits)
+    thus "(NBound, n, False) \<in> set (names (Opaque ps))" by force
+  qed
+  show ?case
+  proof
+    fix u assume "u \<in> set (names (map_ident (renamer x y) (Opaque ps)))"
+    then obtain p where p: "p \<in> set ps" "u \<in> set (part_names (?B ps) (map_ident_part (renamer x y) p))"
+      unfolding map_ident.simps names.simps B by auto
+    have "set (part_names (?B ps) p) \<subseteq> set (names (Opaque ps))" using p(1) by auto
+    with bound have "set (part_names (?B ps) p) \<union> {(NBound, n, False) |n. n \<in> set (?B ps)} \<subseteq> set (names (Opaque ps))" by (rule Un_least[rotated])
+    thus "renamed_name x y (set (names (Opaque ps))) u" by (rule renamed_name_mono[OF bspec[OF Opaque.IH[OF p(1), of "?B ps"] p(2)]])
+  qed
+next
+  case (Conj gs)
+  show ?case
+  proof
+    fix u assume "u \<in> set (names (map_ident (renamer x y) (Conj gs)))"
+    then obtain g where g: "g \<in> set gs" "u \<in> set (names (map_ident (renamer x y) g))" by auto
+    show "renamed_name x y (set (names (Conj gs))) u" by (rule renamed_name_mono[OF bspec[OF Conj.IH[OF g(1)] g(2)]]) (use g(1) in auto)
+  qed
+next
+  case (Conjoin gs)
+  show ?case
+  proof
+    fix u assume "u \<in> set (names (map_ident (renamer x y) (Conjoin gs)))"
+    then obtain g where g: "g \<in> set gs" "u \<in> set (names (map_ident (renamer x y) g))" by auto
+    show "renamed_name x y (set (names (Conjoin gs))) u" by (rule renamed_name_mono[OF bspec[OF Conjoin.IH[OF g(1)] g(2)]]) (use g(1) in auto)
+  qed
+next
+  case (Sub e)
+  show ?case
+  proof
+    fix u assume "u \<in> set (part_names B (map_ident_part (renamer x y) (Sub e)))"
+    then obtain k n c where u: "u = (k, n, c \<or> n \<in> set B)" and i: "(k, n, c) \<in> set (names (map_ident (renamer x y) e))" by auto
+    have "(k, n, c) \<in> set (names e) \<Longrightarrow> u \<in> set (part_names B (Sub e))" unfolding u by force
+    moreover have "(NBound, y, d) \<in> set (names e) \<Longrightarrow> (NBound, y, d \<or> y \<in> set B) \<in> set (part_names B (Sub e))" for d by force
+    ultimately have up: "(k, n, c) \<in> set (names e) \<Longrightarrow> u \<in> set (part_names B (Sub e))"
+      "\<And>d. (NBound, y, d) \<in> set (names e) \<Longrightarrow> (NBound, y, d \<or> y \<in> set B) \<in> set (part_names B (Sub e))" by blast+
+    from bspec[OF Sub.IH i] consider "(k, n, c) \<in> set (names e)" "\<not> (k = NRecv \<and> n = x)"
+      | "k = NRecv" "n = y" "c \<longrightarrow> (\<exists>d. (NBound, y, d) \<in> set (names e))" unfolding renamed_name_def fst_conv snd_conv by blast
+    thus "renamed_name x y (set (part_names B (Sub e)) \<union> {(NBound, n, False) |n. n \<in> set B}) u"
+    proof cases
+      case 1 thus ?thesis unfolding renamed_name_def u fst_conv snd_conv using up(1)[unfolded u] by blast
+    next
+      case 2
+      have "\<exists>d. (NBound, y, d) \<in> set (part_names B (Sub e)) \<union> {(NBound, n, False) |n. n \<in> set B}" if "c \<or> y \<in> set B"
+        using that 2(3) up(2) by blast
+      thus ?thesis unfolding renamed_name_def u fst_conv snd_conv using 2(1,2) by blast
+    qed
+  qed
+next
+  case (RecvVar m) show ?case by (simp add: renamed_name_def)
+qed (simp_all add: renamed_name_Un ball_Un, simp_all add: renamed_name_def)
+
+lemma recv_single: "recv_vars_of p = x # xs \<Longrightarrow> xs = []" by (induction p rule: recv_vars_of.induct) auto
+
+(* 検査に通り、捕獲を避けた辺の式には、名前の捕獲がない。辺の式が読む受信変数は、その辺のイベントパターンの受信変数だけである。 *)
+theorem avoid_capture_free:
+  assumes c: "\<not> captured (edge_vars sts e) (edge_names e)"
+    and scoped: "\<And>n c. (NRecv, n, c) \<in> set (edge_names e) \<Longrightarrow> n \<in> set (recv_vars_of (e_pattern e))"
+    and g: "g = e_guard (avoid_capture sts e) \<or> g = e_post (avoid_capture sts e)"
+  shows "capture_free (recv_vars_of (e_pattern (avoid_capture sts e))) (edge_vars sts e) g"
+proof -
+  have vs: "set (edge_vars sts e) \<inter> set builtin_names = {}"
+    and nc: "(k, n, c) \<in> set (edge_names e) \<Longrightarrow> (c \<longrightarrow> k = NRecv) \<and> (k = NConst \<longrightarrow> n \<notin> set (edge_vars sts e))" for k n c
+    using c unfolding captured_def list_ex_iff by blast+
+  have sub: "set (names (e_guard e)) \<subseteq> set (edge_names e)" "set (names (e_post e)) \<subseteq> set (edge_names e)" unfolding edge_names_def by auto
+  show ?thesis
+  proof (cases "recv_vars_of (e_pattern e)")
+    case Nil
+    have a: "avoid_capture sts e = e" unfolding avoid_capture_def Nil by simp
+    have "u \<in> set (names g) \<Longrightarrow> u \<in> set (edge_names e)" for u using g sub unfolding a by blast
+    thus ?thesis unfolding capture_free_def a Nil using vs nc scoped[unfolded Nil] by fastforce
+  next
+    case (Cons x xs)
+    have xs: "xs = []" using recv_single[OF Cons] .
+    let ?hit = "x \<in> set builtin_names \<or> list_ex (\<lambda>(k, n, c). n = x \<and> (k = NConst \<or> k = NPre \<or> c)) (edge_names e)"
+    show ?thesis
+    proof (cases ?hit)
+      case False
+      hence a: "avoid_capture sts e = e" unfolding avoid_capture_def Cons by (simp add: Let_def)
+      have s: "u \<in> set (names g) \<Longrightarrow> u \<in> set (edge_names e)" for u using g sub unfolding a by blast
+      have x: "x \<notin> set builtin_names" "(k, x, c) \<in> set (edge_names e) \<Longrightarrow> k \<noteq> NConst \<and> k \<noteq> NPre \<and> \<not> c" for k c
+        using False unfolding list_ex_iff by blast+
+      have n: "(NRecv, n, c) \<in> set (edge_names e) \<Longrightarrow> n = x" for n c using scoped[of n c] unfolding Cons xs by simp
+      show ?thesis unfolding capture_free_def a Cons xs
+      proof (intro conjI ballI)
+        show "set ([x] @ edge_vars sts e) \<inter> set builtin_names = {}" using vs x(1) by auto
+        fix u assume u: "u \<in> set (names g)" obtain k n c where k: "u = (k, n, c)" by (cases u) auto
+        have m: "(k, n, c) \<in> set (edge_names e)" using s u k by blast
+        show "case u of (k, n, c) \<Rightarrow> \<not> c \<and> (k = NConst \<longrightarrow> n \<notin> set ([x] @ edge_vars sts e)) \<and> (k = NPre \<longrightarrow> n \<notin> set [x])"
+          unfolding k prod.case using m nc[OF m] x(2) n by auto
+      qed
+    next
+      case True
+      define used where "used = builtin_names @ map (\<lambda>(k, n, c). n) (edge_names e) @ edge_vars sts e"
+      define y where "y = fresh used x"
+      have y: "y \<notin> set used" unfolding y_def by (rule fresh_new)
+      hence y': "y \<notin> set builtin_names" "y \<notin> set (edge_vars sts e)" "(k, y, c) \<notin> set (edge_names e)" for k c unfolding used_def by force+
+      let ?s = "substs [(x, RecvVar y)]"
+      have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
+        using True unfolding avoid_capture_def y_def used_def Cons by (simp add: Let_def, blast)
+      have p: "recv_vars_of (map_pattern ?s (\<lambda>_. y) q) = map (\<lambda>_. y) (recv_vars_of q)" for q :: event_pattern
+        by (induction q rule: recv_vars_of.induct) simp_all
+      have rv: "recv_vars_of (e_pattern (avoid_capture sts e)) = [y]" unfolding a by (simp add: p Cons xs)
+      obtain h where h: "g = ?s h" "set (names h) \<subseteq> set (edge_names e)" using g sub unfolding a by auto
+      show ?thesis unfolding capture_free_def rv
+      proof (intro conjI ballI)
+        show "set ([y] @ edge_vars sts e) \<inter> set builtin_names = {}" using vs y' by auto
+        fix u assume u: "u \<in> set (names g)" obtain k n c where k: "u = (k, n, c)" by (cases u) auto
+        from bspec[OF names_renamed(1)[of x y h], of "(k, n, c)"] u consider
+            "(k, n, c) \<in> set (names h)" "\<not> (k = NRecv \<and> n = x)" | "k = NRecv" "n = y" "c \<longrightarrow> (\<exists>c'. (NBound, y, c') \<in> set (names h))"
+          unfolding h(1) k substs_def renamed_name_def by auto
+        thus "case u of (k, n, c) \<Rightarrow> \<not> c \<and> (k = NConst \<longrightarrow> n \<notin> set ([y] @ edge_vars sts e)) \<and> (k = NPre \<longrightarrow> n \<notin> set [y])"
+        proof cases
+          case 1
+          have m: "(k, n, c) \<in> set (edge_names e)" using 1(1) h(2) by blast
+          have "k \<noteq> NRecv" using scoped[of n c] m 1(2) unfolding Cons xs by auto
+          moreover have "n \<noteq> y" using y'(3)[of k c] m by blast
+          ultimately show ?thesis unfolding k prod.case using nc[OF m] by auto
+        next
+          case 2 thus ?thesis unfolding k prod.case using y'(3) h(2) by auto
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma recv_env: "recv_vars_of p = x # xs \<Longrightarrow> (c, m) \<in> events_of M p r \<Longrightarrow> \<exists>v. m = [x \<mapsto> v]"
+proof (induction p arbitrary: c)
+  case (Tau o') thus ?case by (cases o') (auto simp: tau_events)
+qed (auto simp: recv_events)
+
+lemma recv_renamed: "recv_vars_of p = x # xs \<Longrightarrow>
+  (c, m) \<in> events_of M (map_pattern f (\<lambda>_. y) p) r \<longleftrightarrow> (\<exists>v. m = [y \<mapsto> v] \<and> (c, [x \<mapsto> v]) \<in> events_of M p r)"
+proof (induction p arbitrary: c)
+  case (Tau o')
+  then obtain q where q: "o' = Some q" "recv_vars_of q = x # xs" by (cases o') auto
+  with Tau.IH[of q] show ?case by (simp add: tau_events) blast
+next
+  case (Recv d z)
+  have e: "[x \<mapsto> v] = [x \<mapsto> w] \<longleftrightarrow> v = w" for v w :: 'v by (metis fun_upd_same option.inject)
+  from Recv have z: "z = x" by simp
+  show ?case unfolding z map_pattern.simps recv_events e by blast
+qed simp_all
+
+(* 受信変数 x を、式に現れない名前 y に改めても、式の値は変わらない。 *)
+lemma renamed_env:
+  assumes "\<And>c. (NRecv, y, c) \<notin> set us" "(NRecv, n, c) \<in> set us"
+  shows "(case map_of [(x, RecvVar y)] n of Some t \<Rightarrow> Some (denotes_value t [y \<mapsto> v] r) | None \<Rightarrow> [y \<mapsto> v] n) = [x \<mapsto> v] n"
+  using assms by (auto simp: recv_value)
+
+lemma avoid_ends: "e_src (avoid_capture sts e) = e_src e" "e_dst (avoid_capture sts e) = e_dst e"
+  unfolding avoid_capture_def by (simp_all add: Let_def split: list.splits)
+
+(* 名前の捕獲を避ける改名は、辺の遷移を変えない。 *)
+lemma avoid_events:
+  "(\<exists>m. (b, m) \<in> events_of M (e_pattern (avoid_capture sts e)) r \<and> guard_holds (e_guard (avoid_capture sts e)) m r \<and> denotes_post (e_post (avoid_capture sts e)) m r r')
+   \<longleftrightarrow> (\<exists>m. (b, m) \<in> events_of M (e_pattern e) r \<and> guard_holds (e_guard e) m r \<and> denotes_post (e_post e) m r r')"
+proof (cases "avoid_capture sts e = e")
+  case False
+  then obtain x xs where x: "recv_vars_of (e_pattern e) = x # xs" unfolding avoid_capture_def by (cases "recv_vars_of (e_pattern e)") auto
+  define y where "y = fresh (builtin_names @ map (\<lambda>(k, n, c). n) (edge_names e) @ edge_vars sts e) x"
+  let ?s = "substs [(x, RecvVar y)]"
+  have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
+    using False x unfolding avoid_capture_def y_def by (simp add: Let_def split: if_splits)
+  have f: "e_pattern (avoid_capture sts e) = map_pattern ?s (\<lambda>_. y) (e_pattern e)" "e_guard (avoid_capture sts e) = ?s (e_guard e)"
+    "e_post (avoid_capture sts e) = ?s (e_post e)" unfolding a by simp_all
+  have "y \<notin> (\<lambda>(k, n, c). n) ` set (edge_names e)" using fresh_new[of "builtin_names @ map (\<lambda>(k, n, c). n) (edge_names e) @ edge_vars sts e" x] unfolding y_def by simp
+  hence "(NRecv, y, c) \<notin> set (edge_names e)" for c by force
+  hence g: "\<And>c. (NRecv, y, c) \<notin> set (names (e_guard e))" and p: "\<And>c. (NRecv, y, c) \<notin> set (names (e_post e))" unfolding edge_names_def by auto
+  have G: "guard_holds (?s (e_guard e)) [y \<mapsto> v] r = guard_holds (e_guard e) [x \<mapsto> v] r" for v
+    unfolding guard_substs by (rule guard_frame) (rule renamed_env[OF g])
+  have P: "denotes_post (?s (e_post e)) [y \<mapsto> v] r r' = denotes_post (e_post e) [x \<mapsto> v] r r'" for v
+  proof -
+    have "denotes_post (?s (e_post e)) [y \<mapsto> v] r r' = denotes_post (e_post e)
+        (\<lambda>n. case map_of [(x, RecvVar y)] n of Some t \<Rightarrow> Some (denotes_value t [y \<mapsto> v] r) | None \<Rightarrow> [y \<mapsto> v] n) r r'"
+      by (rule post_substs) auto
+    also have "\<dots> = denotes_post (e_post e) [x \<mapsto> v] r r'" by (rule post_frame) (rule renamed_env[OF p])
+    finally show ?thesis .
+  qed
+  let ?ok = "\<lambda>v. (b, [x \<mapsto> v]) \<in> events_of M (e_pattern e) r \<and> guard_holds (e_guard e) [x \<mapsto> v] r \<and> denotes_post (e_post e) [x \<mapsto> v] r r'"
+  have "(\<exists>m. (b, m) \<in> events_of M (e_pattern (avoid_capture sts e)) r \<and> guard_holds (e_guard (avoid_capture sts e)) m r \<and> denotes_post (e_post (avoid_capture sts e)) m r r')
+        \<longleftrightarrow> (\<exists>v. ?ok v)" unfolding f recv_renamed[OF x] by (metis G P)
+  also have "(\<exists>v. ?ok v) \<longleftrightarrow> (\<exists>m. (b, m) \<in> events_of M (e_pattern e) r \<and> guard_holds (e_guard e) m r \<and> denotes_post (e_post e) m r r')"
+    using recv_env[OF x] by metis
+  finally show ?thesis .
+qed simp
+
+(* 名前の捕獲を避けた内部表現の遷移系は、避ける前の内部表現の遷移系と等しい。 *)
+lemma avoid_capture_correct:
+  assumes N: "N = M\<lparr>m_edges := map (avoid_capture sts) (m_edges M)\<rparr>"
+  shows "ir_init N = ir_init M" "ir_step N = ir_step M" "ir_term N = ir_term M"
+proof -
+  have s: "states_of N = states_of M" unfolding ir_model_base.StateSpace_def N by simp
+  have e: "events_of N = events_of M" by (intro ext events_cong) (simp add: N)
+  show "ir_init N = ir_init M" "ir_term N = ir_term M" unfolding fun_eq_iff ir_init_def ir_term_def s by (simp_all add: N)
+  show "ir_step N = ir_step M"
+    unfolding fun_eq_iff ir_step_def s e by (simp add: N avoid_ends avoid_events)
+qed
 
 end
 
 (* 並行合成の2つの対象と結果。対象は、内部表現の不変条件のうち、状態 ID が互いに異なることと、受信するチャネルが宣言されていることを満たす。
-   リテラルと送る式の値はチャネルの型の値であり、リテラルの値は状態変数の値によらない。 *)
+   リテラルと送る式の値はチャネルの型の値であり、リテラルの値は状態変数の値によらない。
+   リテラルと送る式は、事後の状態変数を読まない（INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。 *)
 locale ist_parallel = ist_builtin denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes_value
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes_value +
-  fixes S :: "chan_name list" and L R P :: model
-  assumes ok: "parallel S L R = Ok P"
+  fixes S :: "chan_name list" and L R P Q :: model
+  assumes product: "P = product S L R"
+    and ok: "parallel S L R = Ok Q"
     and ids: "distinct (map fst (m_states L))" "distinct (map fst (m_states R))"
     and declared: "receives_declared L" "receives_declared R"
     and typed: "ir_typed L" "ir_typed R"
     and literals: "literals_constant L" "literals_constant R"
+    and values_pre: "\<And>i v. i \<in> set (m_edges L) \<union> set (m_edges R) \<Longrightarrow> pattern_value (e_pattern i) = Some v \<Longrightarrow> no_post [v]"
 begin
 
 lemma P_def:
@@ -543,10 +822,20 @@ lemma P_def:
          @ [left_edge (m_states L) a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
          @ [right_edge (m_states R) l b. l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b]"
   "m_ends P = [\<lparr>t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> m_ends L, b \<leftarrow> m_ends R]"
-  and agree: "channels_agree (m_channels L) (m_channels R)"
-  and unifiable: "\<And>a b. a \<in> set (m_edges L) \<Longrightarrow> b \<in> set (m_edges R) \<Longrightarrow> synced S a \<Longrightarrow> synced S b \<Longrightarrow>
-        pattern_name (e_pattern a) = pattern_name (e_pattern b) \<Longrightarrow> unify (e_pattern a) (e_pattern b) \<noteq> None"
-  using ok unfolding parallel_def Let_def by (auto split: if_splits)
+  unfolding product product_def by simp_all
+
+lemma accepted:
+  "channels_agree (m_channels L) (m_channels R)"
+  "\<not> (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and>
+        pattern_name (e_pattern a) = pattern_name (e_pattern b) \<and> unify (e_pattern a) (e_pattern b) = None)"
+  "Ok Q = Ok (P\<lparr>m_edges := map (avoid_capture (m_states P)) (m_edges P)\<rparr>)"
+  using ok[symmetric] unfolding parallel_def Let_def product[symmetric] by (simp_all only: split: if_split_asm) simp_all
+
+lemmas agree = accepted(1)
+lemma unifiable: "a \<in> set (m_edges L) \<Longrightarrow> b \<in> set (m_edges R) \<Longrightarrow> synced S a \<Longrightarrow> synced S b \<Longrightarrow>
+    pattern_name (e_pattern a) = pattern_name (e_pattern b) \<Longrightarrow> unify (e_pattern a) (e_pattern b) \<noteq> None"
+  using accepted(2) by metis
+lemma Q_def: "Q = P\<lparr>m_edges := map (avoid_capture (m_states P)) (m_edges P)\<rparr>" using accepted(3) by (simp only: result.inject)
 
 (* v は、合成したモデルのチャネル d の型の値である。 *)
 definition T :: "chan_name \<Rightarrow> 'v \<Rightarrow> bool" where
@@ -601,7 +890,7 @@ proof
     have "snd t n \<noteq> None \<longleftrightarrow> n \<in> fst ` set (st_vars (pair_state (snd a) (snd b)))" unfolding d[symmetric] by blast
     thus ?thesis unfolding pair_state_def by force
   qed
-  have j: "snd t = join ?r1 ?r2" by (rule join_split) (use dom in blast)
+  have j: "snd t = join ?r1 ?r2" by (rule join_split) (use dom in \<open>metis (no_types, lifting)\<close>)
   have "(fst a, ?r1) \<in> states_of L"
     unfolding ir_model_base.StateSpace_def mem_Collect_eq prod.case
   proof (intro exI[of _ "snd a"] conjI ballI)
@@ -670,25 +959,49 @@ proof
   qed (rule k)
 qed
 
+lemma state_dom:
+  assumes "distinct (map fst (m_states M))" "(q, st) \<in> set (m_states M)" "(q, r) \<in> states_of M"
+  shows "dom r = fst ` set (st_vars st)"
+proof -
+  from assms(3) obtain st' where "(q, st') \<in> set (m_states M)" "dom r = fst ` set (st_vars st')"
+    unfolding ir_model_base.StateSpace_def by auto
+  thus ?thesis using assms(1,2) by (metis eq_key_imp_eq_value)
+qed
+
 lemma left_fires:
   assumes a: "a \<in> set (m_edges L)" and q: "(q, st) \<in> set (m_states R)" and s: "snd s \<in> states_of R" "snd s' \<in> states_of R"
   shows "fires P (left_edge (m_states L) a (q, st)) (pair_of s) c (pair_of s') \<longleftrightarrow> fires L a (fst s) c (fst s') \<and> fst (snd s) = q \<and> snd s' = snd s"
 proof -
   obtain q1 r1 q2 r2 where s1: "s = ((q1, r1), (q2, r2))" by (cases s) auto
   obtain q1' r1' q2' r2' where s2: "s' = ((q1', r1'), (q2', r2'))" by (cases s') auto
-  have keep: "(\<forall>p \<in> set (map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars st)). denotes_post p m (join r1 r2) (join r1' r2')) \<longleftrightarrow> (\<forall>v \<in> fst ` set (st_vars st). r2' v = r2 v)" for m
-    by (auto simp: post_keep join_2)
+  have keep: "(\<forall>p \<in> set (map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars st)). denotes_post p m (join r1 r2) (join r1' r2')) \<longleftrightarrow> (\<forall>v \<in> fst ` set (st_vars st). r2' v = r2 v)"
+    if "q = q2" "q = q2'" for m
+  proof -
+    have "denotes_post (keep_var (v @ ''_2'')) m (join r1 r2) (join r1' r2') \<longleftrightarrow> r2' v = r2 v" if v: "v \<in> fst ` set (st_vars st)" for v
+    proof -
+      have "v \<in> dom r2" "v \<in> dom r2'"
+        using state_dom[OF ids(2) q] s v \<open>q = q2\<close> \<open>q = q2'\<close> unfolding s1 s2 by auto
+      thus ?thesis by (subst post_keep) (auto simp: join_2)
+    qed
+    thus ?thesis by (simp add: case_prod_beta cong: ball_cong)
+  qed
   have rd: "recv_of (e_pattern a) = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (m_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (m_channels L) \<and> v \<in> denotes_type t)" for d y v
     using declared(1) a T_left[of d v] unfolding receives_declared_def T_def by blast
   have ev: "(\<exists>m'. (c, m') \<in> events_of P (rename_pattern ''_1'' (e_pattern a)) (join r1 r2) \<and> Q (\<lambda>n. m' (n @ ''_1''))) \<longleftrightarrow> (\<exists>m. (c, m) \<in> events_of L (e_pattern a) r1 \<and> Q m)" for Q
     by (rule rename_pattern_events) (simp_all add: join_1 rd)
-  have "fires P (left_edge (m_states L) a (q, st)) (pair_of s) c (pair_of s') \<longleftrightarrow>
-      (e_src a = q1 \<and> q = q2) \<and> (e_dst a = q1' \<and> q = q2') \<and>
-      (\<exists>m. (c, m) \<in> events_of L (e_pattern a) r1 \<and> (guard_holds (e_guard a) m r1 \<and> denotes_post (e_post a) m r1 r1')) \<and> (\<forall>v \<in> fst ` set (st_vars st). r2' v = r2 v)"
-    unfolding ev[symmetric] by (auto simp: fires_def left_edge_def pair_of_def s1 s2 pair_id_inj suffix_guard side_post post_conjoin keep[simplified])
-  moreover have "(q = q2 \<and> q = q2' \<and> (\<forall>v \<in> fst ` set (st_vars st). r2' v = r2 v)) \<longleftrightarrow> q2 = q \<and> (q2', r2') = (q2, r2)"
-    using same_state[OF ids(2) q, of r2 r2'] s unfolding s1 s2 by auto
-  ultimately show ?thesis unfolding fires_def s1 s2 by auto
+  show ?thesis
+  proof (cases "q = q2 \<and> q = q2'")
+    case False thus ?thesis unfolding fires_def s1 s2 pair_of_def left_edge_def by (auto simp: pair_id_inj)
+  next
+    case same: True
+    have "fires P (left_edge (m_states L) a (q, st)) (pair_of s) c (pair_of s') \<longleftrightarrow>
+        (e_src a = q1 \<and> q = q2) \<and> (e_dst a = q1' \<and> q = q2') \<and>
+        (\<exists>m. (c, m) \<in> events_of L (e_pattern a) r1 \<and> (guard_holds (e_guard a) m r1 \<and> denotes_post (e_post a) m r1 r1')) \<and> (\<forall>v \<in> fst ` set (st_vars st). r2' v = r2 v)"
+      unfolding ev[symmetric] by (auto simp: fires_def left_edge_def pair_of_def s1 s2 pair_id_inj suffix_guard side_post post_conjoin keep[OF conjunct1[OF same] conjunct2[OF same], simplified])
+    moreover have "(q = q2 \<and> q = q2' \<and> (\<forall>v \<in> fst ` set (st_vars st). r2' v = r2 v)) \<longleftrightarrow> q2 = q \<and> (q2', r2') = (q2, r2)"
+      using same_state[OF ids(2) q, of r2 r2'] s unfolding s1 s2 by auto
+    ultimately show ?thesis unfolding fires_def s1 s2 by auto
+  qed
 qed
 
 lemma right_fires:
@@ -697,19 +1010,34 @@ lemma right_fires:
 proof -
   obtain q1 r1 q2 r2 where s1: "s = ((q1, r1), (q2, r2))" by (cases s) auto
   obtain q1' r1' q2' r2' where s2: "s' = ((q1', r1'), (q2', r2'))" by (cases s') auto
-  have keep: "(\<forall>p \<in> set (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars st)). denotes_post p m (join r1 r2) (join r1' r2')) \<longleftrightarrow> (\<forall>v \<in> fst ` set (st_vars st). r1' v = r1 v)" for m
-    by (auto simp: post_keep join_1)
+  have keep: "(\<forall>p \<in> set (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars st)). denotes_post p m (join r1 r2) (join r1' r2')) \<longleftrightarrow> (\<forall>v \<in> fst ` set (st_vars st). r1' v = r1 v)"
+    if "q = q1" "q = q1'" for m
+  proof -
+    have "denotes_post (keep_var (v @ ''_1'')) m (join r1 r2) (join r1' r2') \<longleftrightarrow> r1' v = r1 v" if v: "v \<in> fst ` set (st_vars st)" for v
+    proof -
+      have "v \<in> dom r1" "v \<in> dom r1'"
+        using state_dom[OF ids(1) q] s v \<open>q = q1\<close> \<open>q = q1'\<close> unfolding s1 s2 by auto
+      thus ?thesis by (subst post_keep) (auto simp: join_1)
+    qed
+    thus ?thesis by (simp add: case_prod_beta cong: ball_cong)
+  qed
   have rd: "recv_of (e_pattern b) = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (m_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (m_channels R) \<and> v \<in> denotes_type t)" for d y v
     using declared(2) b T_right[of d v] unfolding receives_declared_def T_def by blast
   have ev: "(\<exists>m'. (c, m') \<in> events_of P (rename_pattern ''_2'' (e_pattern b)) (join r1 r2) \<and> Q (\<lambda>n. m' (n @ ''_2''))) \<longleftrightarrow> (\<exists>m. (c, m) \<in> events_of R (e_pattern b) r2 \<and> Q m)" for Q
     by (rule rename_pattern_events) (simp_all add: join_2 rd)
-  have "fires P (right_edge (m_states R) (q, st) b) (pair_of s) c (pair_of s') \<longleftrightarrow>
-      (e_src b = q2 \<and> q = q1) \<and> (e_dst b = q2' \<and> q = q1') \<and>
-      (\<exists>m. (c, m) \<in> events_of R (e_pattern b) r2 \<and> (guard_holds (e_guard b) m r2 \<and> denotes_post (e_post b) m r2 r2')) \<and> (\<forall>v \<in> fst ` set (st_vars st). r1' v = r1 v)"
-    unfolding ev[symmetric] by (auto simp: fires_def right_edge_def pair_of_def s1 s2 pair_id_inj suffix_guard side_post post_conjoin keep[simplified])
-  moreover have "(q = q1 \<and> q = q1' \<and> (\<forall>v \<in> fst ` set (st_vars st). r1' v = r1 v)) \<longleftrightarrow> q1 = q \<and> (q1', r1') = (q1, r1)"
-    using same_state[OF ids(1) q, of r1 r1'] s unfolding s1 s2 by auto
-  ultimately show ?thesis unfolding fires_def s1 s2 by auto
+  show ?thesis
+  proof (cases "q = q1 \<and> q = q1'")
+    case False thus ?thesis unfolding fires_def s1 s2 pair_of_def right_edge_def by (auto simp: pair_id_inj)
+  next
+    case same: True
+    have "fires P (right_edge (m_states R) (q, st) b) (pair_of s) c (pair_of s') \<longleftrightarrow>
+        (e_src b = q2 \<and> q = q1) \<and> (e_dst b = q2' \<and> q = q1') \<and>
+        (\<exists>m. (c, m) \<in> events_of R (e_pattern b) r2 \<and> (guard_holds (e_guard b) m r2 \<and> denotes_post (e_post b) m r2 r2')) \<and> (\<forall>v \<in> fst ` set (st_vars st). r1' v = r1 v)"
+      unfolding ev[symmetric] by (auto simp: fires_def right_edge_def pair_of_def s1 s2 pair_id_inj suffix_guard side_post post_conjoin keep[OF conjunct1[OF same] conjunct2[OF same], simplified])
+    moreover have "(q = q1 \<and> q = q1' \<and> (\<forall>v \<in> fst ` set (st_vars st). r1' v = r1 v)) \<longleftrightarrow> q1 = q \<and> (q1', r1') = (q1, r1)"
+      using same_state[OF ids(1) q, of r1 r1'] s unfolding s1 s2 by auto
+    ultimately show ?thesis unfolding fires_def s1 s2 by auto
+  qed
 qed
 
 lemma sync_fires:
@@ -727,6 +1055,7 @@ proof -
     "e_post i = Conjoin [substs \<sigma>a (side ''_1'' (state_vars (m_states L) (e_dst a)) (e_post a)),
                          substs \<sigma>b (side ''_2'' (state_vars (m_states R) (e_dst b)) (e_post b))]"
     using i unfolding sync_edge_def u conj_def by auto
+  have np: "no_post (map snd \<sigma>a)" "no_post (map snd \<sigma>b)" using unify_no_post[OF u] values_pre a b by auto
   show ?thesis
   proof (cases "e_src a = q1 \<and> e_src b = q2")
     case False thus ?thesis unfolding fires_def I s1 s2 pair_of_def by (auto simp: pair_id_inj)
@@ -756,7 +1085,7 @@ proof -
         (\<exists>m. (c, m) \<in> events_of P ev ?r \<and> (\<forall>g \<in> set extra. guard_holds g m ?r) \<and>
               ?A (\<lambda>n. sub \<sigma>a m ?r (n @ ''_1'')) \<and> ?B (\<lambda>n. sub \<sigma>b m ?r (n @ ''_2'')))"
       unfolding fires_def I s1 s2 pair_of_def using src
-      by (auto simp: pair_id_inj guard_conj post_conjoin substs_sub suffix_guard side_post)
+      by (auto simp: pair_id_inj guard_conj post_conjoin substs_sub(1) substs_sub(2)[OF np(1)] substs_sub(2)[OF np(2)] suffix_guard side_post)
     also have "\<dots> \<longleftrightarrow> fires L a (fst s) c (fst s') \<and> fires R b (snd s) c (snd s')"
       unfolding main using src by (auto simp: fires_def s1 s2)
     finally show ?thesis .
@@ -870,8 +1199,7 @@ qed
 lemma par_term: "ir_term P (pair_of s) \<longleftrightarrow> lts_both (ir_term L) (ir_term R) s"
   unfolding ir_term_def lts_both_def P_def(6) pair_of_def by (auto simp: pair_id_inj)
 
-(* 並行合成した内部表現の遷移系は、2つの遷移系の並行合成と、強双模倣である。 *)
-theorem parallel_correct:
+lemma product_correct:
   "lts_bisimilar (ir_init P) (ir_step P) (ir_term P)
      (lts_both (ir_init L) (ir_init R)) (lts_par (named S) (ir_step L) (ir_step R)) (lts_both (ir_term L) (ir_term R))"
 proof -
@@ -899,6 +1227,12 @@ proof -
   moreover have "\<exists>t. ir_init P t \<and> ?R t s" if "lts_both (ir_init L) (ir_init R) s" for s using par_init[of s] that by blast
   ultimately show ?thesis unfolding lts_bisimilar_def by (intro exI[of _ ?R] conjI allI impI) blast+
 qed
+
+(* 並行合成した内部表現の遷移系は、2つの遷移系の並行合成と、強双模倣である。 *)
+theorem parallel_correct:
+  "lts_bisimilar (ir_init Q) (ir_step Q) (ir_term Q)
+     (lts_both (ir_init L) (ir_init R)) (lts_par (named S) (ir_step L) (ir_step R)) (lts_both (ir_term L) (ir_term R))"
+  unfolding avoid_capture_correct[OF Q_def] by (rule product_correct)
 
 end
 

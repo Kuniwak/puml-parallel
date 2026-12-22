@@ -34,7 +34,11 @@ datatype ist =
   | KeepVars var_name ist ist                    (* 組み込み関数 keepvars の適用：状態変数の名前、事後の値、事前の値 *)
   | PutVars var_name ist ist ist state_id ist    (* 組み込み関数 putvars の適用：辞書の名前、事後の辞書、事前の辞書、キー、局所の状態、局所の事後条件 *)
   | RemoveVars var_name ist ist ist              (* 組み込み関数 removevars の適用：辞書の名前、事後の辞書、事前の辞書、キー *)
-and part = Text string | Sub ist
+and part =
+    Text string
+  | ConstText string string                      (* 定数の出現：表現の文字列、同じ綴りの変数の名前 *)
+  | BoundText string string                      (* 束縛変数の出現：表現の文字列、同じ綴りの変数の名前 *)
+  | Sub ist
 
 datatype 't event_pattern_t =
     EvName chan_name                 (* EVENT *)

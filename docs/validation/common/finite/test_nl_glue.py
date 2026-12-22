@@ -73,7 +73,7 @@ class ScopeTest(unittest.TestCase):
     position; a name written otherwise refers to no name."""
 
     def test_parse_leaves_an_identifier_out_of_the_scope_as_text(self):
-        self.assertEqual(parse("$m は 1 より大きい", pre=["n"], post=["n"]), text("$m は 1 より大きい"))
+        self.assertEqual(parse("$m は 1 より大きい", pre=["n"], post=["n"]), C("Opaque", [C("ConstText", "$m", "m"), C("Text", " は 1 より大きい")]))
 
     def test_parse_gives_a_name_in_a_pre_and_in_a_post_position_the_kind_of_its_position(self):
         self.assertEqual(parse("$n' は $n より 1 大きい", pre=["n"], post=["n"]),
@@ -82,10 +82,10 @@ class ScopeTest(unittest.TestCase):
 
     def test_a_name_ends_before_the_first_character_no_name_has(self):
         self.assertEqual(parse("$nは0より大きい", pre=["n"]), C("Opaque", [C("Sub", pre("n")), C("Text", "は0より大きい")]))
-        self.assertEqual(parse("$n_1は0", pre=["n"]), text("$n_1は0"))
+        self.assertEqual(parse("$n_1は0", pre=["n"]), C("Opaque", [C("ConstText", "$n_1", "n_1"), C("Text", "は0")]))
 
     def test_counterexample_a_name_in_a_post_position_not_in_the_post_state_variables_stays_text(self):
-        self.assertEqual(parse("$n' は $n", pre=["n"]), C("Opaque", [C("Text", "$n' は "), C("Sub", pre("n"))]))
+        self.assertEqual(parse("$n' は $n", pre=["n"]), C("Opaque", [C("ConstText", "$n'", "n"), C("Text", " は "), C("Sub", pre("n"))]))
 
     def test_parse_reads_a_name_both_a_receive_variable_and_a_pre_state_variable_as_the_receive_variable(self):
         self.assertEqual(parse("$n は 3 より小さい", pre=["n"], prm=["n"]),

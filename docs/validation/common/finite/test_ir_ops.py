@@ -55,7 +55,7 @@ def map_nodes(f, e):
     if not isinstance(e, C):
         return e
     if e.tag in ("Opaque",):
-        return f(C("Opaque", [p if p.tag == "Text" else C("Sub", map_nodes(f, p[1])) for p in e[1]]))
+        return f(C("Opaque", [C("Sub", map_nodes(f, p[1])) if p.tag == "Sub" else p for p in e[1]]))
     if e.tag in ("Conj", "Conjoin"):
         return f(C(e.tag, [map_nodes(f, g) for g in e[1]]))
     return f(C(e.tag, *[map_nodes(f, a) for a in e.args]))
@@ -162,6 +162,82 @@ class HintsTest(unittest.TestCase):
         m = self.composition()
         copied = replace(m, m_edges=[replace(e, e_writes=None) for e in m.m_edges])
         self.assertEqual(hint_violations(copied, self.UNIVERSE), [(0, "reads"), (1, "reads")])
+
+class CaptureTest(unittest.TestCase):
+    """A name that render would write where the same name means another thing: a composition renames the receive
+    variable, and refuses to compose when only a state variable or a constant could be renamed."""
+
+    def one(self, name, pattern, guard, vars=(), prm=(), e_vars=()):
+        """The diagram of one state and one edge, whose guard is the text guard."""
+        g = glue.parse(guard, pre=vars, prm=prm)
+        st = ir.State(name, None, [(v, C("TyName", "nat")) for v in vars])
+        return ir.Model([(name, st)], [("c", C("TyName", "nat"))] if pattern.tag != "EvName" else [],
+                     ir.StartEdge(C("Written", [], "[*]", [], name), name, glue.parse("")),
+                     [ir.Edge(C("Written", [], name, ["l"], name), name, name, pattern, g, glue.parse(""))], [], [], [])
+
+    def lifted_guard(self, key, guard):
+        """The python text of the guard of the only edge of a local diagram with the state variable q, promoted with the
+        key named key, and the variable the edge receives."""
+        local = ir.Local([("s", ir.State("s", None, [("q", C("TyName", "row"))]))], [],
+                         [ir.LocalStartEdge(C("Written", ["p"], "[*]", ["new"], "s"), "s", C("EvName", "new"), glue.parse("True"), glue.parse("True"))],
+                         [ir.Edge(C("Written", ["p"], "s", ["go"], "s"), "s", "s", C("EvName", "go"), glue.parse(guard, pre=["q"]), glue.parse("True"))],
+                         [], [], [])
+        m = ir.Model([("m", ir.State("m", None, [("d", C("TyName", "rows"))])), ("p", ir.State("d", "m", []))], [],
+                  ir.StartEdge(C("Written", [], "[*]", [], "m"), "m", glue.parse("True")), [], [],
+                  [("p", ir.Promote("m", "d", key, C("TyName", "K"), C("TyName", "row"), local, []))], [])
+        r = ir.promote(m)
+        if r.tag == "Err":
+            return r[1]
+        e = r[1].m_edges[1]
+        return e.e_pattern[2], e.e_guard[1][1]
+
+    def held(self, key, guard, q):
+        x, g = self.lifted_guard(key, guard)
+        return glue.evaluate(g, {"d": glue.fdict({7: ("s", glue.fdict(q=q))}), x: 7})
+
+    GUARD = "all(q[i] > 0 for i in range(3))"
+
+    def test_a_key_named_as_a_bound_variable_of_the_local_diagram_is_renamed(self):
+        self.assertEqual(self.lifted_guard("i", self.GUARD)[0], "i_1")
+        self.assertEqual([self.held("i", self.GUARD, q) for q in ((5, 5, 5), (5, 0, 5))], [True, False])
+
+    def test_a_key_that_clashes_with_nothing_keeps_its_name(self):
+        self.assertEqual(self.lifted_guard("k", self.GUARD)[0], "k")
+
+    def test_the_new_name_is_none_the_edge_uses(self):
+        self.assertEqual(self.lifted_guard("i", "all(q[i] > i_1 for i in range(3))")[0], "i_2")
+
+    def test_counterexample_the_key_kept_is_read_as_the_bound_variable(self):
+        with mock.patch.object(ir, "avoid_capture", lambda sts, e: e):
+            self.assertRaises(KeyError, self.held, "i", self.GUARD, (5, 5, 5))
+
+    def test_a_dictionary_named_as_a_bound_variable_is_an_error(self):
+        self.assertEqual(self.lifted_guard("k", "all(q[d] > 0 for d in range(3))"), "a name is captured")
+
+    def test_a_key_named_as_a_builtin_function_is_renamed(self):
+        self.assertEqual(self.lifted_guard("atlocal", "True")[0], "atlocal_1")
+
+    def test_a_state_variable_renamed_to_a_constant_is_an_error(self):
+        l = self.one("a", C("EvName", "e"), "n < n_1", vars=["n"])
+        r = self.one("b", C("EvName", "f"), "True")
+        self.assertEqual(ir.parallel([], l, r), ir.err("a name is captured"))
+        self.assertEqual(ir.parallel([], r, l).tag, "Ok")  # n becomes n_2, which is not the constant
+
+    def test_a_receive_variable_renamed_to_a_constant_is_renamed_again(self):
+        l = self.one("a", C("Recv", "c", "x"), "x < x_1", prm=["x"])
+        m = ok(ir.parallel([], l, self.one("b", C("EvName", "f"), "True")))
+        self.assertEqual(m.m_edges[0].e_pattern, C("Recv", "c", "x_1_1"))
+
+    def test_a_sent_constant_named_as_a_bound_variable_of_the_receiver_is_an_error(self):
+        l = self.one("a", C("Send", "c", glue.parse("K")), "True")
+        for bound, tag in (("K", "Err"), ("j", "Ok")):
+            r = self.one("b", C("Recv", "c", "x"), "any(%s > x for %s in range(3))" % (bound, bound), prm=["x"])
+            self.assertEqual(ir.parallel(["c"], l, r).tag, tag)
+
+    def test_a_constant_the_two_diagrams_share_is_no_capture(self):
+        l = self.one("a", C("Send", "c", glue.parse("LIMIT")), "0 < LIMIT")
+        self.assertEqual(ir.parallel(["c"], l, self.one("b", C("Recv", "c", "x"), "x < LIMIT", prm=["x"])).tag, "Ok")
+
 
 class GeneratedFilesTest(unittest.TestCase):
     def test_the_json_and_the_isabelle_check_are_what_ir_examples_writes(self):
@@ -441,7 +517,7 @@ class ConstrainTest(unittest.TestCase):
         m = replace(m, m_states=[("running", running)] + m.m_states[1:],
                     m_promotes=[(i, replace(p, p_constrains=constrains)), block])
         guard = load_model(model_json(m)).m_promotes[0][1].p_constrains[0][1]
-        self.assertEqual(guard, C("Opaque", [C("Text", "total < "), C("Sub", C("PreVar", "receipts"))]))
+        self.assertEqual(guard, C("Opaque", [C("ConstText", "total", "total"), C("Text", " < "), C("Sub", C("PreVar", "receipts"))]))
 
     def keyed(self):
         """receipts_in_two_states whose block in paused names its key j, with a constrain on accept that reads the key."""

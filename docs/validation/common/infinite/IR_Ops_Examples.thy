@@ -673,14 +673,20 @@ proof -
   then show ?thesis by (auto dest: esc_inj)
 qed
 
+lemma parallel_ok: "parallel S L R = Ok M \<Longrightarrow> M = product S L R\<lparr>m_edges := map (avoid_capture (m_states (product S L R))) (m_edges (product S L R))\<rparr>"
+  unfolding parallel_def Let_def by (simp only: result.inject result.distinct split: if_split_asm)
+
+lemma avoid_name: "e_name (avoid_capture sts e) = e_name e"
+  unfolding avoid_capture_def by (simp add: Let_def split: list.splits)
+
 (* parallel gives its states distinct IDs if each operand does. *)
 theorem parallel_states_distinct:
   assumes ok: "parallel S L R = Ok M"
     and sl: "distinct (map fst (m_states L))" and sr: "distinct (map fst (m_states R))"
   shows "distinct (map fst (m_states M))"
 proof -
-  from ok have "m_states M = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R]"
-    by (auto simp: parallel_def Let_def split: if_splits)
+  have "m_states M = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R]"
+    unfolding parallel_ok[OF ok] by (simp add: product_def)
   then have "map fst (m_states M) = [pair_id (fst a) (fst b). a \<leftarrow> m_states L, b \<leftarrow> m_states R, True]"
     by (simp add: map_concat comp_def)
   moreover have "distinct [pair_id (fst a) (fst b). a \<leftarrow> m_states L, b \<leftarrow> m_states R, True]"
@@ -699,8 +705,11 @@ proof -
   let ?A = "[GeneralisedParallelSync (e_name a) (e_name b). a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a \<and> synced S b \<and> sync_edge (m_states L) (m_states R) a b \<noteq> None]"
   let ?B = "[GeneralisedParallelLeft (e_name a) (fst r). a \<leftarrow> m_edges L, r \<leftarrow> m_states R, \<not> synced S a]"
   let ?C = "[GeneralisedParallelRight (fst l) (e_name b). l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b]"
-  from ok have "map e_name (m_edges M) = ?A @ ?B @ ?C"
-    by (auto simp: parallel_def synced_names left_names right_names Let_def split: if_splits)
+  have "map e_name (m_edges M) = map e_name (m_edges (product S L R))"
+    unfolding parallel_ok[OF ok] by (simp add: avoid_name)
+  also have "\<dots> = ?A @ ?B @ ?C"
+    unfolding product_def by (simp only: model_t.simps map_append synced_names left_names right_names)
+  finally have "map e_name (m_edges M) = ?A @ ?B @ ?C" .
   moreover have "distinct ?A"
     using distinct_names[OF dl] distinct_names[OF dr] by (intro distinct_comp2) (auto simp: inj_on_def)
   moreover have "distinct ?B"
@@ -758,5 +767,34 @@ lemma "(case promote rc3 of Ok m \<Rightarrow> map e_name (m_edges m) | Err e \<
      n \<leftarrow> [ln ''[*]'' ''arrive?v'' ''pending'', ln ''pending'' ''accept'' ''accepted'', ln ''pending'' ''tau'' ''pending'',
           ln ''accepted'' ''remove'' ''[*]'']]"
   by eval
+
+section \<open>Names captured\<close>
+
+(* A diagram of one state with the state variable n, and one edge of the pattern p and the guard g. *)
+definition one :: "event_pattern \<Rightarrow> ist \<Rightarrow> model" where
+  "one p g = \<lparr>m_states = [(''s'', \<lparr>st_name = ''S'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>)], m_channels = [(''c'', nat_ty)],
+     m_start = \<lparr>s_name = Written [] ''[*]'' [] ''s'', s_dst = ''s'', s_post = Conj []\<rparr>,
+     m_edges = [\<lparr>e_name = dn ''s'' ''l'' ''s'', e_src = ''s'', e_dst = ''s'', e_pattern = p, e_guard = g, e_post = Conj [], e_reads = None, e_writes = None\<rparr>],
+     m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
+
+definition composed :: "model \<Rightarrow> model \<Rightarrow> (event_pattern \<times> ist) option" where
+  "composed l r = (case parallel [''c''] l r of Ok m \<Rightarrow> Some (e_pattern (hd (m_edges m)), e_guard (hd (m_edges m))) | Err e \<Rightarrow> None)"
+
+(* n < n_1 names the constant n_1, which the state variable n_1 of the composition would capture. *)
+lemma "composed (one (EvName ''e'') (Opaque [pre ''n'', T '' < '', ConstText ''n_1'' ''n_1''])) (one (EvName ''f'') (Conj [])) = None" by eval
+
+(* The constant K that is sent would be captured by the bound variable K of the receiver; the constant L would not. *)
+lemma "composed (one (Send ''c'' (Opaque [ConstText ''K'' ''K''])) (Conj []))
+                (one (Recv ''c'' ''x'') (Opaque [T ''some '', BoundText ''K'' ''K'', T '': '', prm ''x'', T '' < '', BoundText ''K'' ''K''])) = None"
+  and "composed (one (Send ''c'' (Opaque [ConstText ''L'' ''L''])) (Conj []))
+                (one (Recv ''c'' ''x'') (Opaque [T ''some '', BoundText ''K'' ''K'', T '': '', prm ''x'', T '' < '', BoundText ''K'' ''K''])) \<noteq> None"
+  by eval+
+
+(* The receive variable x_1 would capture the constant x_1, so it becomes x_1_1; when the guard names x_1_1 too, it becomes x_1_2. *)
+lemma "map_option fst (composed (one (Recv ''c'' ''x'') (Opaque [prm ''x'', T '' < '', ConstText ''x_1'' ''x_1''])) (one (Recv ''c'' ''y'') (Conj []))) =
+    Some (Recv ''c'' ''x_1_1'')"
+  "map_option fst (composed (one (Recv ''c'' ''x'') (Opaque [prm ''x'', T '' < '', ConstText ''x_1'' ''x_1'', T '' + '', ConstText ''x_1_1'' ''x_1_1'']))
+      (one (Recv ''c'' ''y'') (Conj []))) = Some (Recv ''c'' ''x_1_2'')"
+  by eval+
 
 end

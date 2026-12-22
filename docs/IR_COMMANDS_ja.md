@@ -274,7 +274,7 @@ end
 
 1. `langs` のどれかの言語のグルーが、parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。
 2. 言語グルーがエラーを返す。
-3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`・`csdfirrename`）が `Err` を返す。例えば、`-sync` の名前がどの入力の内部表現にもないとき、`-events` の名前が入力の内部表現にないとき、`-map` の古い名前が入力の内部表現にないときである。
+3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`・`csdfirrename`）が `Err` を返す。例えば、`-sync` の名前がどの入力の内部表現にもないとき、`-events` の名前が入力の内部表現にないとき、`-map` の古い名前が入力の内部表現にないとき、改名できない[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)があるときである。
 
 それ以外のとき、出力の内部表現は、理論のコマンドの関数が返す `Ok` の値である。
 出力の `raw` は空の文字列である。

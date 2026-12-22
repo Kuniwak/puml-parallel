@@ -62,6 +62,74 @@ parse は綴りのとおりに書かれた識別子だけを `Ident` に読み�
 したがって、parse した文字列を render すると、元の文字列になる。
 
 
+## 式の意味
+
+emit をもつ言語グルーは、render が書く式に、IST の意味を与える。
+すなわち、emit が無限モードのモデルに書く式の意味関数（[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `denotes_` で始まる引数）に対して、次の理論の `glue_meaning` を満たす IST の意味関数がある。
+図の合成は、IST の識別子の名前を改め、受信変数を式に置き換える。
+この条件により、合成した図の式の意味は、元の図の式の意味から定まる。
+有限モードの式の意味と無限モードの式の意味との関係は、[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) が定める。
+自然言語の式は意味が1つに定まらないので、この条件は自然言語のグルーに課さない。
+
+`capture_free` は、式に[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)がないことを表す。
+図の合成は、合成した図のガードと事後条件に名前の捕獲がないことを保証する。
+
+```isabelle
+theory Glue_Spec imports IR_Ops_Spec Model_Of_IR_Spec begin
+
+(* IST の意味関数と、その条件。
+   denotes_value は値の式の、denotes_guard はガードの意味関数であり、受信変数の値 m と事前の状態変数の値 r を受ける。
+   denotes_post は事後条件の意味関数であり、さらに事後の状態変数の値 r' を受ける。 *)
+locale ist_denotation =
+  fixes denotes_value :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v"
+    and denotes_guard :: "ist ⇒ 'v env ⇒ 'v env ⇒ bool"
+    and denotes_post  :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ bool"
+  (* 受信変数の値は、m が与える値である。 *)
+  assumes recv_value: "m x = Some u ⟹ denotes_value (RecvVar x) m r = u"
+    (* 連言と組み込み関数の値は、BUILTIN_ja.md が定める値である。 *)
+    and guard_conj:   "denotes_guard (Conj gs) m r ⟷ (∀g ∈ set gs. denotes_guard g m r)"
+    and guard_equal:  "denotes_guard (Equal e f) m r ⟷ denotes_value e m r = denotes_value f m r"
+    and post_conjoin: "denotes_post (Conjoin ps) m r r' ⟷ (∀p ∈ set ps. denotes_post p m r r')"
+    and post_renamevars: "denotes_post (RenameVars p vs) m r r' ⟷ denotes_post p m r r'"
+    and post_keep:    "v ∈ dom r ⟹ v ∈ dom r' ⟹ denotes_post (keep_var v) m r r' ⟷ r' v = r v"
+    (* 識別子の名前に接尾辞 x を付けた式の値は、もとの名前にもとの値を与えたときの、もとの式の値である。 *)
+    and value_rename: "(⋀n. m' (n @ x) = m n) ⟹ (⋀n. r' (n @ x) = r n) ⟹ denotes_value (rename x e) m' r' = denotes_value e m r"
+    and guard_rename: "(⋀n. m' (n @ x) = m n) ⟹ (⋀n. r' (n @ x) = r n) ⟹ denotes_guard (rename x g) m' r' = denotes_guard g m r"
+    and post_rename:  "(⋀n. m' (n @ x) = m n) ⟹ (⋀n. r' (n @ x) = r n) ⟹ (⋀n. s' (n @ x) = s n) ⟹
+                       denotes_post (rename x p) m' r' s' = denotes_post p m r s"
+    (* 受信変数を式に置き換えた式の値は、受信変数の値を、置き換える式の値にしたときの、もとの式の値である。
+       事後条件の受信変数を置き換える式は、事後の状態変数を読まない。 *)
+    and guard_substs: "denotes_guard (substs σ g) m r =
+      denotes_guard g (λn. case map_of σ n of Some t ⇒ Some (denotes_value t m r) | None ⇒ m n) r"
+    and post_substs:  "(⋀y t n c. (y, t) ∈ set σ ⟹ (NPost, n, c) ∉ set (names t)) ⟹ denotes_post (substs σ p) m r r' =
+      denotes_post p (λn. case map_of σ n of Some t ⇒ Some (denotes_value t m r) | None ⇒ m n) r r'"
+    (* 式の値は、式に現れない受信変数の値によらない。 *)
+    and guard_frame: "(⋀n c. (NRecv, n, c) ∈ set (names g) ⟹ m n = m' n) ⟹ denotes_guard g m r = denotes_guard g m' r"
+    and post_frame:  "(⋀n c. (NRecv, n, c) ∈ set (names p) ⟹ m n = m' n) ⟹ denotes_post p m r r' = denotes_post p m' r r'"
+
+(* 受信変数 xs と状態変数 vs を読める場所の式 e に、名前の捕獲がないとき真。
+   どの名前も束縛変数に捕獲されず、どの変数も定数と組み込み関数を捕獲せず、どの受信変数も事前の状態変数を捕獲しない。 *)
+definition capture_free :: "string list ⇒ var_name list ⇒ ist ⇒ bool" where
+  "capture_free xs vs e ⟷ set (xs @ vs) ∩ set builtin_names = {} ∧
+     (∀(k, n, c) ∈ set (names e). ¬ c ∧ (k = NConst ⟶ n ∉ set (xs @ vs)) ∧ (k = NPre ⟶ n ∉ set xs))"
+
+(* 言語グルーの条件：emit がモデルに書く式の意味関数（text_ で始まる引数）は、捕獲のない IST を render した式に、IST の意味を与える。
+   'exp は言語の式の型である。 *)
+locale glue_meaning = ist_denotation denotes_value denotes_guard denotes_post
+  for denotes_value :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v" and denotes_guard denotes_post +
+  fixes render     :: "ist ⇒ 'exp"
+    and text_value :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v"
+    and text_guard :: "'exp ⇒ 'v env ⇒ 'v env ⇒ bool"
+    and text_post  :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ bool"
+  assumes render_value: "capture_free xs vs e ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ text_value (render e) m r = denotes_value e m r"
+    and render_guard: "capture_free xs vs g ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ text_guard (render g) m r = denotes_guard g m r"
+    and render_post:  "capture_free xs vs p ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ dom r' ⊆ set vs ⟹
+                       text_post (render p) m r r' = denotes_post p m r r'"
+
+end
+```
+
+
 ## グルーメソッド
 
 言語グルーの機能はグルーメソッドによって提供される。
@@ -248,6 +316,7 @@ type EmitResponse = {
 5. 置換子は、[`DEFS_ja.md`](DEFS_ja.md#対称判定子) の対称変換の集合の要素からなるリストを返す。
 6. 書き出したファイルは、可視イベントとその `VisibleEvent`（[`DRIVER_JSON_ja.md`](DRIVER_JSON_ja.md)）の JSON を互いに写す関数と、モデルの状態と、状態 ID と状態変数の名前ごとの値の JSON の組を互いに写す関数をもつ。
    これらの関数は、フィールドの値と状態変数の値を、それぞれに宣言した型の serialize と deserialize（[`DEFS_ja.md`](DEFS_ja.md#serialize-と-deserialize)）で写す。
+7. ガード・事後条件・送る式の中の受信変数と状態変数の名前は、DEFS に同じ名前の定義があるときも、その変数を指す（例：DEFS が定数 `i_1` を定義するとき、Isabelle の `definition` の左辺の `i_1` と `case` のパターンの `i_1` は定数を指し、`λi_1. …` の `i_1` は変数を指す）。
 
 モデルの名前・状態 ID・イベントの名前・チャネルの名前が、言語の識別子として使えないか、DEFS か言語が定義する名前に等しいとき、書き出したファイルのビルドは失敗してよい。
 すなわち、ビルドが成功したとき、モデルはモデルの条件を満たす。
@@ -293,7 +362,11 @@ parse は、`texts` の各要素の `text` の文字列 `s` について、`vali
 `recv_vars` の名前を指す出現は `RECV_VAR` の、`pre_state_vars` の名前を指す出現は `PRE_STATE_VAR` の、`post_state_vars` の名前を指す出現は `POST_STATE_VAR` の `Ident` になる（例：`pre_state_vars` と `post_state_vars` が `n` をもつとき、Isabelle の `n' = n + 1` では、`n'` が事後の状態変数 `n` を指し、`n` が事前の状態変数 `n` を指す）。
 同じ名前が `recv_vars` と `pre_state_vars` の両方にあるとき、その名前を指す出現は `RECV_VAR` になる。
 出現が名前を指すか否かは各言語の構文で決まるので、この文書はそれを `valid lang s` と同じく述語として扱い、中身を定めない（例：文字列リテラルの中の名前はどの名前も指さない）。
-名前を指さない出現は、`Ident` にならず、`OPAQUE_TEXT` の部品の文字列の一部になる。
+名前を指さない出現は、`Ident` にならない。
+名前を指さない出現のうち、いずれかの変数の[綴り](#識別子の綴り)と同じ文字列であるものは、定数を指すとき `OPAQUE_CONST` の、束縛変数の束縛か参照であるとき `OPAQUE_BOUND` の部品になり、その `name` は、その文字列を綴りとする変数の名前である（例：`recv_vars` が `x` をもつとき、Python の `any(k > x for k in range(LIMIT))` では、`k` の2つの出現が `OPAQUE_BOUND` に、`any`・`range`・`LIMIT` が `OPAQUE_CONST` になる）。
+変数の綴りと同じ文字列であっても、定数も束縛変数も指さない出現（例：メンバーの名前、文字列リテラルの中の名前、予約語）は、`OPAQUE_TEXT` の部品の文字列の一部になる。
+構文だけでは定数を指すか否かが決まらない出現は、`OPAQUE_CONST` の部品にする（例：Go の `T{n: 3}` の `n` は、`T` が構造体の型ならフィールドの名前であり、マップの型なら定数である）。
+残りの文字列は、`OPAQUE_TEXT` の部品になる。
 空の文字列は、どの言語でも構文として正しい。
 parse は、空の文字列を、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の節が定める IST にする。
 

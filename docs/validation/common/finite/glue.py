@@ -116,7 +116,7 @@ def _atomic(e):
         return _atomic(e[1][0])
     if e.tag == "Opaque" and len(e[1]) == 1:
         p = e[1][0]
-        return (p.tag == "Text" and " " not in p[1].strip()) or (p.tag == "Sub" and _atomic(p[1]))
+        return (p.tag != "Sub" and " " not in p[1].strip()) or (p.tag == "Sub" and _atomic(p[1]))
     return False
 
 
@@ -130,7 +130,7 @@ def render_isabelle(e):
         return r(x) if x.tag == "Opaque" and _conjunct(r(x), last) else a(x)
 
     if t == "Opaque":
-        return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
+        return "".join(a(p[1]) if p.tag == "Sub" else p[1] for p in e[1])
     if t in ("Conj", "Conjoin"):
         return " \\<and> ".join(c(g, i == len(e[1]) - 1) for i, g in enumerate(e[1])) if e[1] else "True"
     if t in ("RecvVar", "PreVar", "PostVar"):
@@ -172,7 +172,7 @@ def render_python(e, predicate=False):
 
     t = e.tag
     if t == "Opaque":
-        return "".join(p[1] if p.tag == "Text" else a(p[1]) for p in e[1])
+        return "".join(a(p[1]) if p.tag == "Sub" else p[1] for p in e[1])
     if t == "Conj" or (predicate and t == "Conjoin"):
         return " and ".join(a(g) for g in e[1]) if e[1] else "True"
     if t in ("RecvVar", "PreVar"):
@@ -217,13 +217,14 @@ def render_python(e, predicate=False):
 
 
 def evaluate(e, env, predicate=False):
-    return eval(render_python(e, predicate), dict(BUILTINS), dict(env))
+    return eval(render_python(e, predicate), {**BUILTINS, **env})  # one scope: a comprehension reads env too
 
 
 def parse(text, pre=(), post=(), prm=()):
     """The IST of text, as the isabelle glue parses it: the conjunction of the conjuncts at the top level of text, or
     one opaque when there is no conjunction there. The python examples use it too (they write no isabelle conjunction).
-    An identifier in pre, post (written with a prime) or prm is an Ident; a string literal stays text."""
+    An identifier in pre, post (written with a prime) or prm is an Ident; a string literal, a member and a python
+    keyword stay text; any other identifier is a ConstText, or a BoundText when the text binds it."""
     if text == "":
         return empty_text(pre, post)
     spans, looser, _ = _top_level(text)
@@ -231,6 +232,10 @@ def parse(text, pre=(), post=(), prm=()):
         bounds = [0] + [x for s in spans for x in s] + [len(text)]
         return C("Conj", [_opaque(text[bounds[i]:bounds[i + 1]].strip(), pre, post, prm) for i in range(0, len(bounds), 2)])
     return _opaque(text, pre, post, prm)
+
+
+_BINDER = re.compile(r"(?:\\<(?:forall|exists|lambda)>|%|\blambda\b|\bfor\b)\s*([A-Za-z_][A-Za-z0-9_]*)")
+_KEYWORDS = ("for", "in", "lambda", "if", "else", "and", "or", "not", "is")
 
 
 def _opaque(text, pre, post, prm):
@@ -243,16 +248,20 @@ def _opaque(text, pre, post, prm):
         elif s:
             parts.append(C("Text", s))
 
-    last = 0
-    for m in re.finditer(_STRING + r"|([A-Za-z_][A-Za-z0-9_]*)('?)", text, re.S):
+    last, bound = 0, _BINDER.findall(text)
+    for m in re.finditer(_STRING + r"|(?<![A-Za-z0-9_])'[^']*'|\\<[A-Za-z]+>|([A-Za-z_][A-Za-z0-9_]*)('?)", text, re.S):
         text_part(text[last:m.start()])
         name, prime = m.group(1), m.group(2)
-        if name is not None and prime and name in post:
+        if name is not None and not prime and name in bound:
+            parts.append(C("BoundText", name, name))
+        elif name is not None and prime and name in post:
             parts.append(C("Sub", C("PostVar", name)))
         elif name is not None and not prime and name in prm:
             parts.append(C("Sub", C("RecvVar", name)))
         elif name is not None and not prime and name in pre:
             parts.append(C("Sub", C("PreVar", name)))
+        elif name is not None and name not in _KEYWORDS and text[m.start() - 1:m.start()] != ".":
+            parts.append(C("ConstText", m.group(0), name))
         else:
             text_part(m.group(0))
         last = m.end()

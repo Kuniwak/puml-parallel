@@ -29,6 +29,8 @@ fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" a
 | "map_ident f (PutVars d a b k s p) = PutVars d (map_ident f a) (map_ident f b) (map_ident f k) s (map_ident f p)"
 | "map_ident f (RemoveVars d a b k) = RemoveVars d (map_ident f a) (map_ident f b) (map_ident f k)"
 | "map_ident_part f (Text s) = Text s"
+| "map_ident_part f (ConstText t n) = ConstText t n"
+| "map_ident_part f (BoundText t n) = BoundText t n"
 | "map_ident_part f (Sub e) = Sub (map_ident f e)"
 
 (* イベントパターンの中の式を ex で、受信する識別子を bd で置き換える。 *)
@@ -215,27 +217,99 @@ definition names_clash :: "model \<Rightarrow> model \<Rightarrow> bool" where
   "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (event_names L). n \<in> fst ` set (m_channels R)) \<or>
                          (\<exists>n \<in> set (event_names R). n \<in> fst ` set (m_channels L))"
 
+section \<open>名前の捕獲\<close>
+
+(* IST に現れる名前の種類：受信変数、事前の状態変数、事後の状態変数、定数、束縛変数。 *)
+datatype name_kind = NRecv | NPre | NPost | NConst | NBound
+
+(* IST に現れる名前の、種類と、名前と、それを囲む式が同じ名前の束縛変数をもつか否か。
+   3つ目が真の名前を render が書くと、書いた名前は、囲む式の束縛変数を指しうる。 *)
+fun names :: "ist \<Rightarrow> (name_kind \<times> string \<times> bool) list"
+  and part_names :: "string list \<Rightarrow> part \<Rightarrow> (name_kind \<times> string \<times> bool) list" where
+  "names (Opaque ps) = concat (map (part_names (concat (map (\<lambda>p. case p of BoundText t n \<Rightarrow> [n] | _ \<Rightarrow> []) ps))) ps)"
+| "names (Conj gs) = concat (map names gs)"
+| "names (RecvVar n) = [(NRecv, n, False)]"
+| "names (PreVar n) = [(NPre, n, False)]"
+| "names (PostVar n) = [(NPost, n, False)]"
+| "names (Member e m) = names e"
+| "names (Subscript e i) = names e @ names i"
+| "names (Fst e) = names e"
+| "names (Snd e) = names e"
+| "names (Tuple a b) = names a @ names b"
+| "names (AtLocal d k s) = names d @ names k"
+| "names (Equal a b) = names a @ names b"
+| "names (Implies a b) = names a @ names b"
+| "names (Absent d k) = names d @ names k"
+| "names (Conjoin ps) = concat (map names ps)"
+| "names (RenameVars p m) = names p"
+| "names (KeepVars v a b) = names a @ names b"
+| "names (PutVars d a b k s p) = names a @ names b @ names k @ names p"
+| "names (RemoveVars d a b k) = names a @ names b @ names k"
+| "part_names B (Text s) = []"
+| "part_names B (ConstText t n) = [(NConst, n, False)]"
+| "part_names B (BoundText t n) = [(NBound, n, False)]"
+| "part_names B (Sub e) = map (\<lambda>(k, n, c). (k, n, c \<or> n \<in> set B)) (names e)"
+
+(* 組み込み関数の名前。 *)
+definition builtin_names :: "string list" where
+  "builtin_names = [''fst'', ''snd'', ''tuple'', ''atlocal'', ''eq'', ''implies'', ''absent'',
+                    ''conjoin'', ''renamevars'', ''keepvars'', ''putvars'', ''removevars'']"
+
+(* 状態変数 vs を読める場所の式に現れる名前 us に、改名できない名前どうしの捕獲があるとき真：
+   状態変数か定数が束縛変数に捕獲されるか、定数か組み込み関数が状態変数に捕獲される。 *)
+definition captured :: "var_name list \<Rightarrow> (name_kind \<times> string \<times> bool) list \<Rightarrow> bool" where
+  "captured vs us \<longleftrightarrow> list_ex (\<lambda>(k, n, c). k \<noteq> NRecv \<and> c \<or> k = NConst \<and> n \<in> set vs) us \<or> list_ex (\<lambda>v. v \<in> set builtin_names) vs"
+
+(* 辺の式に現れる名前と、辺の式が読める状態変数。 *)
+definition edge_names :: "edge \<Rightarrow> (name_kind \<times> string \<times> bool) list" where
+  "edge_names e = names (e_guard e) @ names (e_post e) @ (case pattern_value (inner_pattern (e_pattern e)) of Some v \<Rightarrow> names v | None \<Rightarrow> [])"
+
+definition edge_vars :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> var_name list" where
+  "edge_vars sts e = state_vars sts (e_src e) @ state_vars sts (e_dst e)"
+
+(* used にない名前：x_1, x_2, … のうち最初のもの。候補は used の長さより1つ多いので、必ず見つかる。 *)
+definition fresh :: "string list \<Rightarrow> string \<Rightarrow> string" where
+  "fresh used x = hd (filter (\<lambda>y. y \<notin> set used) (map (\<lambda>i. x @ ''_'' @ digits i) [1..<length used + 2]))"
+
+(* 辺の受信変数が、定数か組み込み関数か事前の状態変数を捕獲するか、束縛変数に捕獲されるとき、受信変数を、辺で使われていない名前に改める。 *)
+definition avoid_capture :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> edge" where
+  "avoid_capture sts e = (case recv_vars_of (e_pattern e) of [] \<Rightarrow> e | x # _ \<Rightarrow>
+     let us = edge_names e in
+     if x \<notin> set builtin_names \<and> \<not> list_ex (\<lambda>(k, n, c). n = x \<and> (k = NConst \<or> k = NPre \<or> c)) us then e
+     else let y = fresh (builtin_names @ map (\<lambda>(k, n, c). n) us @ edge_vars sts e) x;
+              s = substs [(x, RecvVar y)] in
+       e\<lparr>e_pattern := map_pattern s (\<lambda>_. y) (e_pattern e), e_guard := s (e_guard e), e_post := s (e_post e)\<rparr>)"
+
+section \<open>並行合成した図\<close>
+
+(* 2つの図の並行合成の、名前の捕獲を避ける前の図。 *)
+definition product :: "chan_name list \<Rightarrow> model \<Rightarrow> model \<Rightarrow> model" where
+  "product S L R = \<lparr>m_states = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R],
+    m_channels = merge_channels (m_channels L) (m_channels R),
+    m_start = \<lparr>s_name = GeneralisedParallelSync (s_name (m_start L)) (s_name (m_start R)),
+      s_dst = pair_id (s_dst (m_start L)) (s_dst (m_start R)),
+      s_post = Conjoin [side ''_1'' (state_vars (m_states L) (s_dst (m_start L))) (s_post (m_start L)),
+                        side ''_2'' (state_vars (m_states R) (s_dst (m_start R))) (s_post (m_start R))]\<rparr>,
+    m_edges = [e. a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (m_states L) (m_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+      @ [left_edge (m_states L) a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
+      @ [right_edge (m_states R) l b. l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b],
+    m_ends = [\<lparr>t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> m_ends L, b \<leftarrow> m_ends R],
+    m_promotes = [],
+    m_syncs = m_syncs L @ m_syncs R\<rparr>"
+
 definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \<Rightarrow> model result" where
   "parallel S L R = (
-     let sts = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R] in
+     let P = product S L R in
      if m_promotes L \<noteq> [] \<or> m_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
      else if \<not> channels_agree (m_channels L) (m_channels R) then Err ''channel type mismatch''
      else if names_clash L R then Err ''an event and a channel share a name''
      else if (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and>
                 pattern_name (e_pattern a) = pattern_name (e_pattern b) \<and> unify (e_pattern a) (e_pattern b) = None)
        then Err ''an event and a channel share a name''
-     else Ok \<lparr>m_states = sts,
-       m_channels = merge_channels (m_channels L) (m_channels R),
-       m_start = \<lparr>s_name = GeneralisedParallelSync (s_name (m_start L)) (s_name (m_start R)),
-         s_dst = pair_id (s_dst (m_start L)) (s_dst (m_start R)),
-         s_post = Conjoin [side ''_1'' (state_vars (m_states L) (s_dst (m_start L))) (s_post (m_start L)),
-                           side ''_2'' (state_vars (m_states R) (s_dst (m_start R))) (s_post (m_start R))]\<rparr>,
-       m_edges = [e. a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (m_states L) (m_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-         @ [left_edge (m_states L) a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
-         @ [right_edge (m_states R) l b. l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b],
-       m_ends = [\<lparr>t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> m_ends L, b \<leftarrow> m_ends R],
-       m_promotes = [],
-       m_syncs = m_syncs L @ m_syncs R\<rparr>)"
+     else if captured (state_vars (m_states P) (s_dst (m_start P))) (names (s_post (m_start P))) \<or>
+             list_ex (\<lambda>e. captured (edge_vars (m_states P) e) (edge_names e)) (m_edges P)
+       then Err ''a name is captured''
+     else Ok (P\<lparr>m_edges := map (avoid_capture (m_states P)) (m_edges P)\<rparr>))"
 
 (* 1つ以上の図の並行合成：同じ同期集合で左から順に畳み込む。
    parallels は、同期集合のどれかの名前が、どの図の known_names にもないとき、Err を返す。畳み込む途中の2つの図が名前をもたなくてもよい。 *)
@@ -536,9 +610,11 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
                                          L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts;
          plain = [([g_dict g], lift_plain g). (d, gs) \<leftarrow> gens, g \<leftarrow> gs,
                     case pattern_name (g_local g) of Some c \<Rightarrow> \<not> synced_by d c | None \<Rightarrow> True];
-         combined = concat (map (apply_sync gens) syncs) in
-       Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
-         map (finish sts) (plain @ combined))))"
+         combined = concat (map (apply_sync gens) syncs);
+         es = map (finish sts) (plain @ combined) in
+       if list_ex (\<lambda>e. captured (edge_vars sts e) (edge_names e)) es then Err ''a name is captured''
+       else Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
+         map (avoid_capture sts) es)))"
 
 definition with_model :: "promote \<Rightarrow> local_model option \<Rightarrow> promote" where
   "with_model p L = Promote (p_parent p) (p_dict p) (p_id_param p) (p_id_type p) (p_item_type p) L (p_constrains p)"

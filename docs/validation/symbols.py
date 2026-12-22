@@ -2,7 +2,7 @@
 the documents write the theories."""
 import re
 
-CHARACTERS = {
+CHARACTERS = {"inter": "∩", 
     "And": "⋀", "Longrightarrow": "⟹", "Rightarrow": "⇒", "and": "∧", "circ": "∘", "close": "›", "dots": "…", "equiv": "≡",
     "exists": "∃", "forall": "∀", "in": "∈", "kappa": "κ", "lambda": "λ", "le": "≤", "leftarrow": "←",
     "longleftrightarrow": "⟷", "longrightarrow": "⟶", "lparr": "⦇", "mapsto": "↦", "not": "¬", "noteq": "≠", "notin": "∉",

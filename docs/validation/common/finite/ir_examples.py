@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VALIDATION = os.path.join(HERE, "..", "..")
 THEORY = os.path.join(HERE, "..", "infinite", "IR_Ops_Generated_Examples.thy")
 
-TRUE = C("Opaque", [C("Text", "True")])
+TRUE = ex("True")
 TAU = C("Tau", C("None"))
 
 

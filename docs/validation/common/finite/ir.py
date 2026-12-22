@@ -170,7 +170,7 @@ def map_ident(f, e):
 
 
 def map_ident_part(f, p):
-    return p if p.tag == "Text" else C("Sub", map_ident(f, p[1]))
+    return C("Sub", map_ident(f, p[1])) if p.tag == "Sub" else p
 
 
 def map_pattern(ex, bd, e):
@@ -385,19 +385,72 @@ def names_clash(L, R):
             or any(n in [c for c, _ in L.m_channels] for n in event_names(R)))
 
 
-def parallel(S, L, R):
+# 名前の捕獲
+
+def names(e):
+    """The kind, the name and whether an enclosing expression binds the name, of each name in the IST e."""
+    t = e.tag
+    if t == "Opaque":
+        return [x for p in e[1] for x in part_names([q[2] for q in e[1] if q.tag == "BoundText"], p)]
+    if t in ("Conj", "Conjoin"):
+        return [x for g in e[1] for x in names(g)]
+    if t in ("RecvVar", "PreVar", "PostVar"):
+        return [({"RecvVar": "NRecv", "PreVar": "NPre", "PostVar": "NPost"}[t], e[1], False)]
+    # Of the other constructors, the arguments that are ISTs, in order (a name, a state ID or a renaming is no IST).
+    return [x for a in e.args if isinstance(a, C) for x in names(a)]
+
+
+def part_names(B, p):
+    if p.tag == "Text":
+        return []
+    if p.tag == "ConstText":
+        return [("NConst", p[2], False)]
+    if p.tag == "BoundText":
+        return [("NBound", p[2], False)]
+    return [(k, n, c or n in B) for k, n, c in names(p[1])]
+
+
+BUILTIN_NAMES = ["fst", "snd", "tuple", "atlocal", "eq", "implies", "absent",
+                 "conjoin", "renamevars", "keepvars", "putvars", "removevars"]
+
+
+def captured(vs, us):
+    return any(k != "NRecv" and c or k == "NConst" and n in vs for k, n, c in us) or any(v in BUILTIN_NAMES for v in vs)
+
+
+def edge_names(e):
+    v = pattern_value(inner_pattern(e.e_pattern))
+    return names(e.e_guard) + names(e.e_post) + ([] if v is None else names(v))
+
+
+def edge_vars(sts, e):
+    return state_vars(sts, e.e_src) + state_vars(sts, e.e_dst)
+
+
+def fresh(used, x):
+    return next(y for i in range(1, len(used) + 2) for y in [x + "_" + digits(i)] if y not in used)
+
+
+def avoid_capture(sts, e):
+    xs = recv_vars_of(e.e_pattern)
+    if not xs:
+        return e
+    x, us = xs[0], edge_names(e)
+    if x not in BUILTIN_NAMES and not any(n == x and (k in ("NConst", "NPre") or c) for k, n, c in us):
+        return e
+    y = fresh(BUILTIN_NAMES + [n for k, n, c in us] + edge_vars(sts, e), x)
+
+    def s(v):
+        return substs([(x, C("RecvVar", y))], v)
+    return replace(e, e_pattern=map_pattern(s, lambda n: y, e.e_pattern), e_guard=s(e.e_guard), e_post=s(e.e_post))
+
+
+# 並行合成した図
+
+def product(S, L, R):
     sts = [(pair_id(a[0], b[0]), pair_state(a[1], b[1])) for a in L.m_states for b in R.m_states]
-    if L.m_promotes or R.m_promotes:
-        return err("Promotion before parallel composition")
-    if not channels_agree(L.m_channels, R.m_channels):
-        return err("channel type mismatch")
-    if names_clash(L, R):
-        return err("an event and a channel share a name")
-    if any(synced(S, a) and synced(S, b) and pattern_name(a.e_pattern) == pattern_name(b.e_pattern) and unify(a.e_pattern, b.e_pattern) is None
-           for a in L.m_edges for b in R.m_edges):
-        return err("an event and a channel share a name")
     ls, rs = L.m_start, R.m_start
-    return ok(Model(
+    return Model(
         sts, merge_channels(L.m_channels, R.m_channels),
         StartEdge(C("GeneralisedParallelSync", ls.s_name, rs.s_name), pair_id(ls.s_dst, rs.s_dst),
                   C("Conjoin", [side("_1", state_vars(L.m_states, ls.s_dst), ls.s_post),
@@ -407,7 +460,24 @@ def parallel(S, L, R):
         + [left_edge(L.m_states, a, r) for a in L.m_edges if not synced(S, a) for r in R.m_states]
         + [right_edge(R.m_states, l, b) for l in L.m_states for b in R.m_edges if not synced(S, b)],
         [EndEdge(C("GeneralisedParallelSync", a.t_name, b.t_name), pair_id(a.t_src, b.t_src)) for a in L.m_ends for b in R.m_ends],
-        [], L.m_syncs + R.m_syncs))
+        [], L.m_syncs + R.m_syncs)
+
+
+def parallel(S, L, R):
+    P = product(S, L, R)
+    if L.m_promotes or R.m_promotes:
+        return err("Promotion before parallel composition")
+    if not channels_agree(L.m_channels, R.m_channels):
+        return err("channel type mismatch")
+    if names_clash(L, R):
+        return err("an event and a channel share a name")
+    if any(synced(S, a) and synced(S, b) and pattern_name(a.e_pattern) == pattern_name(b.e_pattern) and unify(a.e_pattern, b.e_pattern) is None
+           for a in L.m_edges for b in R.m_edges):
+        return err("an event and a channel share a name")
+    if captured(state_vars(P.m_states, P.m_start.s_dst), names(P.m_start.s_post)) or any(
+            captured(edge_vars(P.m_states, e), edge_names(e)) for e in P.m_edges):
+        return err("a name is captured")
+    return ok(replace(P, m_edges=[avoid_capture(P.m_states, e) for e in P.m_edges]))
 
 
 def parallel_fold(S, m, rs):
@@ -760,9 +830,12 @@ def promote_core(sts, chs, pl, ps, syncs):
     plain = [([g.g_dict], lift_plain(g)) for d, gs in gens for g in gs
              if pattern_name(g.g_local) is None or not synced_by(d, pattern_name(g.g_local))]
     combined = [r for s in syncs for r in apply_sync(gens, s)]
+    es = [finish(sts, r) for r in plain + combined]
+    if any(captured(edge_vars(sts, e), edge_names(e)) for e in es):
+        return err("a name is captured")
     ids = [i for i, p in ps]
     return ok(([(i, s) for i, s in sts if i not in ids], merge_channels(chs, remdups(chans)),
-               [finish(sts, r) for r in plain + combined]))
+               [avoid_capture(sts, e) for e in es]))
 
 
 def with_model(p, L):

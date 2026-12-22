@@ -14,7 +14,12 @@ from glue import parse, render_isabelle, render_python
 
 
 def text(s):
-    return C("Opaque", [C("Text", s)])
+    """The opaque of s, in which no name is in scope."""
+    return glue._opaque(s, (), (), ())
+
+
+def const(x):
+    return C("ConstText", x, x)
 
 
 def read(tag, name):
@@ -89,14 +94,14 @@ class ScopeTest(unittest.TestCase):
     no post-state variable (INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)."""
 
     def test_parse_leaves_an_identifier_out_of_the_scope_as_text(self):
-        self.assertEqual(parse("n' = m + 1", pre=["n"], post=["n"]), C("Opaque", [post("n"), C("Text", " = m + 1")]))
+        self.assertEqual(parse("n' = m + 1", pre=["n"], post=["n"]), C("Opaque", [post("n"), C("Text", " = "), const("m"), C("Text", " + 1")]))
 
     def test_parse_gives_a_name_in_a_pre_and_in_a_post_position_the_kind_of_its_position(self):
         self.assertEqual(parse("n' = n + 1", pre=["n"], post=["n"]),
                          C("Opaque", [post("n"), C("Text", " = "), pre("n"), C("Text", " + 1")]))
 
     def test_counterexample_a_name_in_a_post_position_not_in_the_post_state_variables_stays_text(self):
-        self.assertEqual(parse("n' = n", pre=["n"]), C("Opaque", [C("Text", "n' = "), pre("n")]))
+        self.assertEqual(parse("n' = n", pre=["n"]), C("Opaque", [C("ConstText", "n'", "n"), C("Text", " = "), pre("n")]))
 
     def test_parse_reads_a_name_both_a_receive_variable_and_a_pre_state_variable_as_the_receive_variable(self):
         self.assertEqual(parse("n < 3", pre=["n"], prm=["n"]), C("Opaque", [cp("n"), C("Text", " < 3")]))
@@ -167,7 +172,7 @@ class LocalStateTest(unittest.TestCase):
         self.assertFalse(glue.evaluate(self.GUARD, {"receipts": glue.fdict({1: ("accepted", record)})}))
 
     def test_counterexample_parse_gives_no_at_node(self):
-        self.assertEqual(self.GUARD, C("Opaque", [C("Text", "atlocal("), pre("receipts"), C("Text", ", 1, 'pending')")]))
+        self.assertEqual(self.GUARD, C("Opaque", [const("atlocal"), C("Text", "("), pre("receipts"), C("Text", ", 1, 'pending')")]))
 
 class SpellingTest(unittest.TestCase):
     """An identifier is its kind and its name alone, whether parse read it or a tool renamed or generated it, and
