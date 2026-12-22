@@ -124,23 +124,19 @@ proof -
 qed
 
 interpretation shop: ist_promote type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
-  shop promoted "''lifted''" receipts receipt "TyName ''StateID''" "TyName ''Record''" running
+  receipts receipt "TyName ''StateID''" "TyName ''Record''" running shop promoted "''lifted''"
 proof (unfold_locales, goal_cases)
-  case 1 show ?case by (rule promote_shop)
-next
-  case (15 q) hence "q \<in> {''pending'', ''accepted''}" unfolding receipt_ids .
+  case (3 q) hence "q \<in> {''pending'', ''accepted''}" unfolding receipt_ids .
   thus ?case by (rule receipt_records)
 next
-  case 16 show ?case by (simp add: shop.receives_declared_def shop_def)
+  case (5 ev c) thus ?case unfolding receipt_patterns by (auto simp: receipt_parts)
 next
-  case (19 ev c) thus ?case unfolding receipt_patterns by (auto simp: receipt_parts)
+  case (6 ev) thus ?case unfolding receipt_patterns by (auto simp: proper_def)
 next
-  case (20 ev) thus ?case unfolding receipt_patterns by (auto simp: proper_def)
+  case (7 i) show ?case unfolding receipt_start[OF 7] receipt_ids by (simp add: shop.pattern_scoped_def scoped_def amount)
 next
-  case (21 i) show ?case unfolding receipt_start[OF 21] receipt_ids by (simp add: shop.pattern_scoped_def scoped_def amount)
-next
-  case (22 i)
-  note e = receipt_edge[OF 22]
+  case (8 i)
+  note e = receipt_edge[OF 8]
   have "scoped xs [''amount''] [''amount''] (e_post i)" for xs using e(4) by (auto simp: scoped_def keep_var_def)
   moreover have "shop.pattern_scoped [''amount''] (e_pattern i)" using e(5) by (auto simp: shop.pattern_scoped_def scoped_def)
   moreover have "\<forall>\<rho> vo. (e_src i, \<rho>) \<in> shop.states_of (diagram receipt) \<longrightarrow> shop.sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow>
@@ -148,9 +144,13 @@ next
     using e(5) sent_amount[of "e_src i"] by (elim insertE emptyE) simp_all
   ultimately show ?case unfolding receipt_ids amount[OF e(1)] amount[OF e(2)] e(3) using e(1,2) by (simp add: scoped_def)
 next
-  case (23 i) show ?case unfolding receipt_end[OF 23] receipt_ids by (simp add: shop.pattern_scoped_def scoped_def)
+  case (9 i) show ?case unfolding receipt_end[OF 9] receipt_ids by (simp add: shop.pattern_scoped_def scoped_def)
 next
-  case (24 h) thus ?case by (simp add: receipts_def shop.constrain_scoped_def scoped_def)
+  case (10 h) thus ?case by (simp add: receipts_def shop.constrain_scoped_def scoped_def)
+next
+  case 11 show ?case by (rule promote_shop)
+next
+  case 23 show ?case by (simp add: shop.receives_declared_def shop_def)
 qed (simp_all add: shop_def receipts_def running_def receipt_def subset_iff)
 
 end
