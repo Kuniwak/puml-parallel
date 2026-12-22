@@ -356,7 +356,7 @@ interpretation pn_both: model_both_of_ir PN denotes_type denotes_literal denotes
   pn_state_id pn_edges PStart pn_name pn_is_event denotes_post_finite pn_input
   pn_tree "\<lambda>_. None" "\<lambda>_. None" "[Off 1]" pn_events pn_guard pn_leaves pn_trans
   denotes_post_infinite "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"
-  by unfold_locales (simp add: denotes_post_infinite_def)
+  by unfold_locales (simp_all add: denotes_post_infinite_def)
 
 (* A counterexample: the event of another channel, with a value of the channel's own type, is no event of the edge. *)
 lemma "\<not> pn.post_is_event PLamp (Off 1) (Visible (coin 1)) True" unfolding pn.post_is_event_def pn_happens by simp

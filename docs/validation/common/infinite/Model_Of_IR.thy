@@ -169,7 +169,7 @@ proof unfold_locales
   ultimately obtain r' where v: "state_view s = (s_dst (m_start M), r')"
     and r': "r' \<in> set (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)" by auto
   have "inf.post_init_infinite s (init_infinite s)" using inf.init_ok by (simp add: inf.pre_init_infinite_def)
-  thus "init_infinite s" using v post_sound[OF r'] by (simp add: inf.post_init_infinite_def)
+  thus "init_infinite s" using v init_post_sound[OF r'] by (simp add: inf.post_init_infinite_def)
 next
   fix s e q b assume a: "(state_id s, e, q) \<in> set edges" and b: "is_event e s b"
   from fin.event[OF a] b obtain m where m: "fin.occurs e s b m" by blast
@@ -179,17 +179,18 @@ next
   ultimately show "guard_finite e s b = guard_infinite e s b" by simp
 next
   fix s e t b s'
+  assume rs: "lts_reach init_infinite (step_of state_id edges is_event guard_infinite trans_infinite) s"
   assume a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_finite e s b" and t: "s' \<in> set (trans_finite e s b)"
   from fin.event[OF a] b obtain m where m: "fin.occurs e s b m" by blast
-  have "fin.holds e s m" using fin.guard_ok[of e s b] g m fin.out[OF a] by (auto simp: fin.pre_guard_def fin.post_guard_def)
-  hence p: "fin.pre_trans e s b" using m fin.out[OF a] fin.edge_in(3)[OF a] by (auto simp: fin.pre_trans_def)
+  have h: "fin.holds e s m" using fin.guard_ok[of e s b] g m fin.out[OF a] by (auto simp: fin.pre_guard_def fin.post_guard_def)
+  have p: "fin.pre_trans e s b" using h m fin.out[OF a] fin.edge_in(3)[OF a] by (auto simp: fin.pre_trans_def)
   obtain i where i: "edge_of e = EdgeE i" "e_dst i = t" by (rule fin.edge_lands[OF a])
   have "map state_view (trans_finite e s b) = map (Pair t) (denotes_post_finite (e_post i) m (fin.vars s))"
     using fin.trans_ok[OF p] i m unfolding fin.post_trans_finite_def by blast
   moreover have "state_view s' \<in> set (map state_view (trans_finite e s b))" using t by simp
   ultimately obtain r' where v: "state_view s' = (t, r')" and r': "r' \<in> set (denotes_post_finite (e_post i) m (fin.vars s))" by auto
   have "inf.post_trans_infinite e s b s' (trans_infinite e s b s')" by (rule inf.trans_ok[OF p])
-  thus "trans_infinite e s b s'" using i m v post_sound[OF r'] unfolding inf.post_trans_infinite_def by simp
+  thus "trans_infinite e s b s'" using i m v trans_post_sound[OF rs fin.out[OF a] m h i(1) r'] unfolding inf.post_trans_infinite_def by simp
 qed
 end
 end

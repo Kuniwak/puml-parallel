@@ -239,7 +239,9 @@ locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal de
     and trans_ok:   "pre_trans e s b \<Longrightarrow> post_trans_infinite e s b s' (trans_infinite e s b s')"
 
 (* 内部表現 M から生成し、両モードを与えるモデル。両モードは、モードによらない構成要素を共有する。
-   有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' で真を返す。 *)
+   有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' に対して真を返す。
+   この理論は、この条件を次の2つに対してのみ課す：開始の辺の事後条件（init_post_sound）と、
+   無限モードで到達可能な状態から出る辺の、ガードを真とするイベントに対する事後条件（trans_post_sound）。 *)
 locale model_both_of_ir =
   fin: model_finite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event denotes_post_finite input
@@ -251,6 +253,10 @@ locale model_both_of_ir =
     and state_id edges start_edge edge_name is_event denotes_post_finite input
     guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite
     denotes_post_infinite init_infinite guard_infinite trans_infinite +
-  assumes post_sound: "r' \<in> set (denotes_post_finite p m r) \<Longrightarrow> denotes_post_infinite p m r r'"
+  assumes init_post_sound: "r' \<in> set (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty) \<Longrightarrow>
+       denotes_post_infinite (s_post (m_start M)) Map.empty Map.empty r'"
+    and trans_post_sound: "lts_reach init_infinite (step_of state_id edges is_event guard_infinite trans_infinite) s \<Longrightarrow>
+       fin.outgoing e s \<Longrightarrow> fin.occurs e s b m \<Longrightarrow> fin.holds e s m \<Longrightarrow> edge_of e = EdgeE i \<Longrightarrow>
+       r' \<in> set (denotes_post_finite (e_post i) m (fin.vars s)) \<Longrightarrow> denotes_post_infinite (e_post i) m (fin.vars s) r'"
 
 end

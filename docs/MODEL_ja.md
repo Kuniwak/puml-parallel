@@ -126,6 +126,20 @@ locale model_finite = model_base state_id edges start_edge edge_name is_event
     and trans_finite_lands:
       "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹ s' ∈ set (trans_finite e s b) ⟹ state_id s' = t"
 
+(* 遷移の型：step s b s' は、状態 s からイベント b により状態 s' に遷移することを表す。 *)
+type_synonym ('s, 'a) step = "'s ⇒ 'a event ⇒ 's ⇒ bool"
+
+(* 無限モードの構成要素が定める遷移：状態 s から、s から出て遷移先をもつ辺のイベント b により、状態 s' に遷移する。 *)
+definition step_of :: "('s ⇒ state_id) ⇒ (state_id × 'edge_id × state_id option) list ⇒ ('edge_id ⇒ 's ⇒ 'a event ⇒ bool) ⇒
+    ('edge_id ⇒ 's ⇒ 'a event ⇒ bool) ⇒ ('edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool) ⇒ ('s, 'a) step" where
+  "step_of state_id edges is_event guard tr s b s' ⟷
+     (∃e t. (state_id s, e, Some t) ∈ set edges ∧ is_event e s b ∧ guard e s b ∧ tr e s b s')"
+
+(* 到達可能な状態：init を満たす状態から、0回以上の遷移 step によって到達する状態。 *)
+inductive lts_reach :: "('s ⇒ bool) ⇒ ('s, 'a) step ⇒ 's ⇒ bool" for init step where
+  start: "init s ⟹ lts_reach init step s"
+| succ:  "lts_reach init step s ⟹ step s b s' ⟹ lts_reach init step s'"
+
 (* 無限モードの構成要素。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
 locale model_infinite = model_base state_id edges start_edge edge_name is_event
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
@@ -136,7 +150,15 @@ locale model_infinite = model_base state_id edges start_edge edge_name is_event
   assumes trans_infinite_lands:
       "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_infinite e s b ⟹ trans_infinite e s b s' ⟹ state_id s' = t"
 
-(* 両モードを与えるモデル：有限モードは無限モードの標本である。 *)
+context model_infinite begin
+
+abbreviation step :: "('s, 'a) step" where "step ≡ step_of state_id edges is_event guard_infinite trans_infinite"
+abbreviation reach :: "'s ⇒ bool" where "reach ≡ lts_reach init_infinite step"
+
+end
+
+(* 両モードを与えるモデル：有限モードは無限モードの標本である。
+   この理論は、ガードと遷移の条件を、無限モードで到達可能な状態に対してのみ課す。 *)
 locale model_both =
   model_finite state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
     init_finite events_finite guard_finite leaves_finite trans_finite +
@@ -147,8 +169,8 @@ locale model_both =
     init_finite events_finite guard_finite leaves_finite trans_finite
     init_infinite guard_infinite trans_infinite +
   assumes init_sound:  "s ∈ set init_finite ⟹ init_infinite s"
-    and guard_sound:   "(state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b = guard_infinite e s b"
-    and trans_sound:   "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹
+    and guard_sound:   "reach s ⟹ (state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b = guard_infinite e s b"
+    and trans_sound:   "reach s ⟹ (state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹
        s' ∈ set (trans_finite e s b) ⟹ trans_infinite e s b s'"
 
 (* 辺のヒントの意味：有限モードのモデルが辺のヒントについて満たす条件。宣言のない辺には何も課さない。
@@ -506,7 +528,9 @@ locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal de
     and trans_ok:   "pre_trans e s b ⟹ post_trans_infinite e s b s' (trans_infinite e s b s')"
 
 (* 内部表現 M から生成し、両モードを与えるモデル。両モードは、モードによらない構成要素を共有する。
-   有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' で真を返す。 *)
+   有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' に対して真を返す。
+   この理論は、この条件を次の2つに対してのみ課す：開始の辺の事後条件（init_post_sound）と、
+   無限モードで到達可能な状態から出る辺の、ガードを真とするイベントに対する事後条件（trans_post_sound）。 *)
 locale model_both_of_ir =
   fin: model_finite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event denotes_post_finite input
@@ -518,7 +542,11 @@ locale model_both_of_ir =
     and state_id edges start_edge edge_name is_event denotes_post_finite input
     guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite
     denotes_post_infinite init_infinite guard_infinite trans_infinite +
-  assumes post_sound: "r' ∈ set (denotes_post_finite p m r) ⟹ denotes_post_infinite p m r r'"
+  assumes init_post_sound: "r' ∈ set (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty) ⟹
+       denotes_post_infinite (s_post (m_start M)) Map.empty Map.empty r'"
+    and trans_post_sound: "lts_reach init_infinite (step_of state_id edges is_event guard_infinite trans_infinite) s ⟹
+       fin.outgoing e s ⟹ fin.occurs e s b m ⟹ fin.holds e s m ⟹ edge_of e = EdgeE i ⟹
+       r' ∈ set (denotes_post_finite (e_post i) m (fin.vars s)) ⟹ denotes_post_infinite (e_post i) m (fin.vars s) r'"
 
 end
 ```

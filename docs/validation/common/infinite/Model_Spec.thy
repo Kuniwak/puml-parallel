@@ -66,6 +66,20 @@ locale model_finite = model_base state_id edges start_edge edge_name is_event
     and trans_finite_lands:
       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 
+(* 遷移の型：step s b s' は、状態 s からイベント b により状態 s' に遷移することを表す。 *)
+type_synonym ('s, 'a) step = "'s \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool"
+
+(* 無限モードの構成要素が定める遷移：状態 s から、s から出て遷移先をもつ辺のイベント b により、状態 s' に遷移する。 *)
+definition step_of :: "('s \<Rightarrow> state_id) \<Rightarrow> (state_id \<times> 'edge_id \<times> state_id option) list \<Rightarrow> ('edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool) \<Rightarrow>
+    ('edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool) \<Rightarrow> ('edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool) \<Rightarrow> ('s, 'a) step" where
+  "step_of state_id edges is_event guard tr s b s' \<longleftrightarrow>
+     (\<exists>e t. (state_id s, e, Some t) \<in> set edges \<and> is_event e s b \<and> guard e s b \<and> tr e s b s')"
+
+(* 到達可能な状態：init を満たす状態から、0回以上の遷移 step によって到達する状態。 *)
+inductive lts_reach :: "('s \<Rightarrow> bool) \<Rightarrow> ('s, 'a) step \<Rightarrow> 's \<Rightarrow> bool" for init step where
+  start: "init s \<Longrightarrow> lts_reach init step s"
+| succ:  "lts_reach init step s \<Longrightarrow> step s b s' \<Longrightarrow> lts_reach init step s'"
+
 (* 無限モードの構成要素。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
 locale model_infinite = model_base state_id edges start_edge edge_name is_event
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
@@ -76,7 +90,15 @@ locale model_infinite = model_base state_id edges start_edge edge_name is_event
   assumes trans_infinite_lands:
       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_infinite e s b \<Longrightarrow> trans_infinite e s b s' \<Longrightarrow> state_id s' = t"
 
-(* 両モードを与えるモデル：有限モードは無限モードの標本である。 *)
+context model_infinite begin
+
+abbreviation step :: "('s, 'a) step" where "step \<equiv> step_of state_id edges is_event guard_infinite trans_infinite"
+abbreviation reach :: "'s \<Rightarrow> bool" where "reach \<equiv> lts_reach init_infinite step"
+
+end
+
+(* 両モードを与えるモデル：有限モードは無限モードの標本である。
+   この理論は、ガードと遷移の条件を、無限モードで到達可能な状態に対してのみ課す。 *)
 locale model_both =
   model_finite state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
     init_finite events_finite guard_finite leaves_finite trans_finite +
@@ -87,8 +109,8 @@ locale model_both =
     init_finite events_finite guard_finite leaves_finite trans_finite
     init_infinite guard_infinite trans_infinite +
   assumes init_sound:  "s \<in> set init_finite \<Longrightarrow> init_infinite s"
-    and guard_sound:   "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b = guard_infinite e s b"
-    and trans_sound:   "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
+    and guard_sound:   "reach s \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b = guard_infinite e s b"
+    and trans_sound:   "reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
        s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
 
 (* 辺のヒントの意味：有限モードのモデルが辺のヒントについて満たす条件。宣言のない辺には何も課さない。

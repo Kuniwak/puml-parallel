@@ -10,13 +10,6 @@
    it in the infinite mode too. *)
 theory Model_Semantics imports Model_Spec begin
 
-(* LTS の遷移の型：step s b s' は、状態 s からイベント b で状態 s' に移ることを表す。 *)
-type_synonym ('s, 'a) step = "'s \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool"
-
-inductive lts_reach :: "('s \<Rightarrow> bool) \<Rightarrow> ('s, 'a) step \<Rightarrow> 's \<Rightarrow> bool" for init step where
-  start: "init s \<Longrightarrow> lts_reach init step s"
-| succ:  "lts_reach init step s \<Longrightarrow> step s b s' \<Longrightarrow> lts_reach init step s'"
-
 (* 安全性の証明に使う不変条件の規則。 *)
 theorem lts_invariant:
   assumes base: "\<And>s. init s \<Longrightarrow> I s"
@@ -58,33 +51,43 @@ theorem lts_failures_traces: "(t, X) \<in> lts_failures init step term \<Longrig
 lemma lts_empty_trace: "init s \<Longrightarrow> [] \<in> lts_traces init step term"
   by (auto simp: lts_traces_def intro: lts_after.nil)
 
-(* 部分系：初期状態・遷移・終了しうる状態がどれも他方のものであるとき、到達状態とトレースは他方のものである。 *)
+(* 部分系：初期状態が他方のものであり、他方で到達可能な状態での遷移と終了が他方のものであるとき、
+   到達状態とトレースは他方のものである。 *)
 lemma lts_after_mono:
-  assumes "\<And>s b s'. step1 s b s' \<Longrightarrow> step2 s b s'" and "lts_after step1 s t s'"
-  shows "lts_after step2 s t s'"
-  using assms(2)
+  assumes st: "\<And>s b s'. lts_reach init2 step2 s \<Longrightarrow> step1 s b s' \<Longrightarrow> step2 s b s'"
+    and a: "lts_after step1 s t s'" and r: "lts_reach init2 step2 s"
+  shows "lts_after step2 s t s' \<and> lts_reach init2 step2 s'"
+  using a r
 proof induction
-  case (nil s) show ?case by (rule lts_after.nil)
+  case (nil s) thus ?case by (simp add: lts_after.nil)
 next
-  case (tau s x s' t s'') show ?case by (rule lts_after.tau[OF assms(1)[OF tau.hyps(1)] tau.IH])
+  case (tau s x s' t s'')
+  have h: "step2 s (Tau x) s'" by (rule st[OF tau.prems tau.hyps(1)])
+  from tau.IH[OF lts_reach.succ[OF tau.prems h]] show ?case using lts_after.tau[of step2, OF h] by simp
 next
-  case (vis s a s' t s'') show ?case by (rule lts_after.vis[OF assms(1)[OF vis.hyps(1)] vis.IH])
+  case (vis s a s' t s'')
+  have h: "step2 s (Visible a) s'" by (rule st[OF vis.prems vis.hyps(1)])
+  from vis.IH[OF lts_reach.succ[OF vis.prems h]] show ?case using lts_after.vis[of step2, OF h] by simp
 qed
 
 lemma lts_reach_mono:
-  assumes "\<And>s. init1 s \<Longrightarrow> init2 s" "\<And>s b s'. step1 s b s' \<Longrightarrow> step2 s b s'" and "lts_reach init1 step1 s"
+  assumes i: "\<And>s. init1 s \<Longrightarrow> init2 s" and st: "\<And>s b s'. lts_reach init2 step2 s \<Longrightarrow> step1 s b s' \<Longrightarrow> step2 s b s'"
+    and r: "lts_reach init1 step1 s"
   shows "lts_reach init2 step2 s"
-  using assms(3)
+  using r
 proof induction
-  case (start s) show ?case using assms(1)[OF start] by (rule lts_reach.start)
+  case (start s) show ?case using i[OF start] by (rule lts_reach.start)
 next
-  case (succ s b s') show ?case by (rule lts_reach.succ[OF succ.IH assms(2)[OF succ.hyps(2)]])
+  case (succ s b s') show ?case by (rule lts_reach.succ[OF succ.IH st[OF succ.IH succ.hyps(2)]])
 qed
 
 lemma lts_traces_mono:
-  assumes "\<And>s. init1 s \<Longrightarrow> init2 s" "\<And>s b s'. step1 s b s' \<Longrightarrow> step2 s b s'" "\<And>s. term1 s \<Longrightarrow> term2 s"
+  assumes i: "\<And>s. init1 s \<Longrightarrow> init2 s" and st: "\<And>s b s'. lts_reach init2 step2 s \<Longrightarrow> step1 s b s' \<Longrightarrow> step2 s b s'"
+    and te: "\<And>s. lts_reach init2 step2 s \<Longrightarrow> term1 s \<Longrightarrow> term2 s"
   shows "lts_traces init1 step1 term1 \<subseteq> lts_traces init2 step2 term2"
 proof
+  have that_run: "init2 s0 \<and> lts_after step2 s0 t s \<and> lts_reach init2 step2 s" if "init1 s0" "lts_after step1 s0 t s" for s0 t s
+    using i[OF that(1)] lts_after_mono[of init2 step2 step1, OF st that(2) lts_reach.start[of init2, OF i[OF that(1)]]] by simp
   fix u assume "u \<in> lts_traces init1 step1 term1"
   then consider (run) s0 s where "init1 s0" "lts_after step1 s0 u s"
     | (tick) t s0 s where "u = t @ [Tick]" "init1 s0" "lts_after step1 s0 t s" "term1 s"
@@ -92,29 +95,21 @@ proof
   then show "u \<in> lts_traces init2 step2 term2"
   proof cases
     case run
-    have "init2 s0" using assms(1) run(1) .
-    moreover have "lts_after step2 s0 u s" by (rule lts_after_mono[OF assms(2) run(2)])
-    ultimately show ?thesis unfolding lts_traces_def by blast
+    from \<open>init1 s0\<close> \<open>lts_after step1 s0 u s\<close> have "init2 s0 \<and> lts_after step2 s0 u s" using that_run by blast
+    thus ?thesis unfolding lts_traces_def by blast
   next
     case tick
-    have "init2 s0" using assms(1) tick(2) .
-    moreover have "lts_after step2 s0 t s" by (rule lts_after_mono[OF assms(2) tick(3)])
-    moreover have "term2 s" using assms(3) tick(4) .
-    ultimately show ?thesis unfolding lts_traces_def using tick(1) by blast
+    from that_run[OF tick(2,3)] have a: "init2 s0" "lts_after step2 s0 t s" "lts_reach init2 step2 s" by simp_all
+    with te[OF a(3) tick(4)] show ?thesis unfolding lts_traces_def using tick(1) by blast
   qed
 qed
 
 context model_infinite begin
 
-(* step s b s'：s から、事後状態をもつ辺で、イベント b により s' に移る。終端の辺は事後状態をもたないので、step に入らない。 *)
-definition step :: "('s, 'a) step" where
-  "step s b s' \<longleftrightarrow> (\<exists>e t. (state_id s, e, Some t) \<in> set edges \<and> is_event e s b \<and> guard_infinite e s b \<and> trans_infinite e s b s')"
-
 (* ✓ は事後状態をもたないので、事前状態の性質である。 *)
 definition terminates :: "'s \<Rightarrow> bool" where
   "terminates s \<longleftrightarrow> (\<exists>e. (state_id s, e, None) \<in> set edges \<and> guard_infinite e s Tick)"
 
-abbreviation reach :: "'s \<Rightarrow> bool" where "reach \<equiv> lts_reach init_infinite step"
 abbreviation traces :: "'a event list set" where "traces \<equiv> lts_traces init_infinite step terminates"
 abbreviation failures :: "('a event list \<times> 'a event set) set" where "failures \<equiv> lts_failures init_infinite step terminates"
 
@@ -138,26 +133,26 @@ end
 
 context model_both begin
 
-theorem step_finite_sound: "step_finite s b s' \<Longrightarrow> step s b s'"
+theorem step_finite_sound: "reach s \<Longrightarrow> step_finite s b s' \<Longrightarrow> step s b s'"
 proof -
-  assume "step_finite s b s'"
+  assume r: "reach s" and "step_finite s b s'"
   then obtain e t where o: "(state_id s, e, Some t) \<in> set edges" and b: "b \<in> set (events_finite e s)"
     and g: "guard_finite e s b" and s': "s' \<in> set (trans_finite e s b)"
     unfolding step_finite_def by blast
   from events_sound[OF o b] have i: "is_event e s b" .
-  from guard_sound[OF o i] g have "guard_infinite e s b" by simp
-  moreover from trans_sound[OF o i g s'] have "trans_infinite e s b s'" .
-  ultimately show "step s b s'" unfolding step_def using o i by blast
+  from guard_sound[OF r o i] g have "guard_infinite e s b" by simp
+  moreover from trans_sound[OF r o i g s'] have "trans_infinite e s b s'" .
+  ultimately show "step s b s'" unfolding step_of_def using o i by blast
 qed
 
-theorem terminates_finite_sound: "terminates_finite s \<Longrightarrow> terminates s"
+theorem terminates_finite_sound: "reach s \<Longrightarrow> terminates_finite s \<Longrightarrow> terminates s"
 proof -
-  assume "terminates_finite s"
+  assume r: "reach s" and "terminates_finite s"
   then obtain e where o: "(state_id s, e, None) \<in> set edges" and b: "Tick \<in> set (events_finite e s)"
     and g: "guard_finite e s Tick"
     unfolding terminates_finite_def by blast
   from events_sound[OF o b] have i: "is_event e s Tick" .
-  from guard_sound[OF o i] g have "guard_infinite e s Tick" by simp
+  from guard_sound[OF r o i] g have "guard_infinite e s Tick" by simp
   then show "terminates s" unfolding terminates_def using o by blast
 qed
 
