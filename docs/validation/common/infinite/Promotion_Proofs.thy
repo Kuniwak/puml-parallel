@@ -5,6 +5,7 @@
    大局の図の遷移系の状態は、キーから局所の状態への関数（辞書）である。
 
    この理論が述べるのは、1つの辞書を1つの親の状態で動かし、sync をもたない Promotion である。
+   複数の辞書と sync をもつ Promotion は、Promotion_Sync_Proofs が述べる。
    内部表現の promote がこの演算子に一致すること（層2）は、IR_Promotion_Proofs が証明する。 *)
 theory Promotion_Proofs imports LTS_Proofs begin
 
