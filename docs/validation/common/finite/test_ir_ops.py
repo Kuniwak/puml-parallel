@@ -817,6 +817,27 @@ class KeyTypesTest(unittest.TestCase):
         self.assertEqual(ir.parallel([], a, b), ir.err("channel type mismatch"))
 
 
+class SyncKeyNameTest(unittest.TestCase):
+    """A synced edge receives the global value into the ID argument name of the first dictionary, whatever that name is: the
+    names combine gives to the local receives on the way are apart from it."""
+
+    def guard_of_arrive(self, x):
+        """The guard of the edge that arrive synced of two dictionaries gives, the first with the ID argument name x."""
+        m = ir_examples.receipts()
+        (i, p), = m.m_promotes
+        p = replace(p, p_constrains=[])
+        ps = [(i, replace(p, p_id_param=x)), ("runningCopies", replace(p, p_dict="copies", p_id_param="j"))]
+        m = ok(ir.promote(replace(m, m_promotes=ps, m_syncs=[(c, ["receipts", "copies"]) for c in ("arrive", "accept", "remove")])))
+        e, = [e for e in m.m_edges if ir.pattern_name(e.e_pattern) == "arrive"]
+        self.assertEqual(e.e_pattern, C("Recv", "arrive", x))
+        return e.e_guard
+
+    def test_the_guard_reads_the_keys_whatever_the_id_argument_name(self):
+        for x in ("v", "v_1", "v_2", "v_v_1", "k_1"):
+            with self.subTest(name=x):
+                self.assertEqual(ir.substs([(x, C("RecvVar", "k"))], self.guard_of_arrive(x)), self.guard_of_arrive("k"))
+
+
 class DictionaryKeyTypeTest(unittest.TestCase):
     """The blocks of one dictionary, moved in two states, agree on its key type."""
 

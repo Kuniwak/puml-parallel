@@ -490,13 +490,14 @@ fun snds :: "nat \<Rightarrow> ist \<Rightarrow> ist" where
 (* sync (c, ds) に書いた順に辞書ごとに1本ずつ選んだ辺を、1本の辺にする。
    組み合わせた辺は、最初の辺の識別子 g_key、すなわち sync に書いた最初の辞書の promote の ID の引数名に大局の値を受信する。
    大局の値は、sync に書いた順のキーを外側から並べ、局所の値を最も内側に置いた入れ子の組 (k₁, (k₂, v)) であり、局所の値がなければ (k₁, k₂) である。
-   i 番目の辺の局所の受信変数には接尾辞 _i を付け、辺どうしの識別子を分ける。
+   i 番目の辺の局所の受信変数には、g_key の名前と i からなる接尾辞 _k_i（k は g_key の名前）を付け、辺どうしの識別子を分ける。
+   接尾辞を付けた名前は k より長いので、k に等しくならない。
    局所の図のイベントパターンを単一化した結果の受信変数は、大局の値の最も内側の値に置き換わる。
    結果は、書き換える辞書と辺である。 *)
 definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name list \<times> edge) option" where
   "combine s gs = (case s of (c, ds) \<Rightarrow>
      let n = length gs; q = g_key (hd gs); w = RecvVar q;
-         xs = map (\<lambda>i. ''_'' @ digits i) [1..<Suc n];
+         xs = map (\<lambda>i. ''_'' @ q @ ''_'' @ digits i) [1..<Suc n];
          keys = [(if Suc i < n then Fst (snds i w) else lift_key (snds i w) (g_local g)). (i, g) \<leftarrow> zip [0..<n] gs];
          es = [g_at g \<kappa> [(y, RecvVar (y @ x)). y \<leftarrow> recv_vars_of (g_local g)] []. (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] in
      (case unify_all [localize_pattern (g_dict g) \<kappa> (rename_recv_vars_pattern x (g_local g)). (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] of

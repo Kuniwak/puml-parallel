@@ -670,7 +670,7 @@ def combine(s, gs):
     c, ds = s
     n, q = len(gs), gs[0].g_key
     w = C("RecvVar", q)
-    xs = ["_" + digits(i + 1) for i in range(n)]
+    xs = ["_" + q + "_" + digits(i + 1) for i in range(n)]
     keys = [C("Fst", snds(i, w)) if i + 1 < n else lift_key(snds(i, w), g.g_local) for i, g in enumerate(gs)]
     es = [g.g_at(kappa, [(y, C("RecvVar", y + x)) for y in recv_vars_of(g.g_local)], []) for g, kappa, x in zip(gs, keys, xs)]
     r = unify_all([localize_pattern(g.g_dict, kappa, rename_recv_vars_pattern(x, g.g_local)) for g, kappa, x in zip(gs, keys, xs)])

@@ -939,13 +939,14 @@ fun snds :: "nat ⇒ ist ⇒ ist" where
 (* sync (c, ds) に書いた順に辞書ごとに1本ずつ選んだ辺を、1本の辺にする。
    組み合わせた辺は、最初の辺の識別子 g_key、すなわち sync に書いた最初の辞書の promote の ID の引数名に大局の値を受信する。
    大局の値は、sync に書いた順のキーを外側から並べ、局所の値を最も内側に置いた入れ子の組 (k₁, (k₂, v)) であり、局所の値がなければ (k₁, k₂) である。
-   i 番目の辺の局所の受信変数には接尾辞 _i を付け、辺どうしの識別子を分ける。
+   i 番目の辺の局所の受信変数には、g_key の名前と i からなる接尾辞 _k_i（k は g_key の名前）を付け、辺どうしの識別子を分ける。
+   接尾辞を付けた名前は k より長いので、k に等しくならない。
    局所の図のイベントパターンを単一化した結果の受信変数は、大局の値の最も内側の値に置き換わる。
    結果は、書き換える辞書と辺である。 *)
 definition combine :: "sync ⇒ gen_edge list ⇒ (var_name list × edge) option" where
   "combine s gs = (case s of (c, ds) ⇒
      let n = length gs; q = g_key (hd gs); w = RecvVar q;
-         xs = map (λi. ''_'' @ digits i) [1..<Suc n];
+         xs = map (λi. ''_'' @ q @ ''_'' @ digits i) [1..<Suc n];
          keys = [(if Suc i < n then Fst (snds i w) else lift_key (snds i w) (g_local g)). (i, g) ← zip [0..<n] gs];
          es = [g_at g κ [(y, RecvVar (y @ x)). y ← recv_vars_of (g_local g)] []. (g, κ, x) ← zip gs (zip keys xs)] in
      (case unify_all [localize_pattern (g_dict g) κ (rename_recv_vars_pattern x (g_local g)). (g, κ, x) ← zip gs (zip keys xs)] of
@@ -1109,7 +1110,7 @@ end
 
 並行合成の同期は CSP の一般化並行合成に従い、同期の集合にない名前のイベントパターンの辺は片側だけが動き、終端は両側が終端するときに限る（分散終端）。
 並行合成は、左右の図の受信変数と状態変数に接尾辞 `_1`・`_2` を付けて分ける（`rename`）。
-Promotion の sync は、組み合わせる i 番目の辺の受信変数に接尾辞 `_i` を付けて分ける（`combine`）。
+Promotion の sync は、組み合わせる i 番目の辺の受信変数に、大局の値を受信する識別子 `k` を含む接尾辞 `_k_i` を付けて分ける（`combine`）。
 これにより、各図の式は、その図のキーと受信の識別子だけを読む。
 演算は、生成した辺の事後条件を組み込み関数 `conjoin`・`renamevars`・`keepvars`・`putvars`・`removevars`（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み関数)）で組み立てる。
 `renamevars` は、有限モードの事後条件が返す状態変数の名前を、合成した図の状態変数の名前に改める。

@@ -362,6 +362,15 @@ lemma "(case promote (rc2k ''v'' (both [''arrive'', ''accept'', ''remove'']))
           Conj [Absent (PreVar ''shelves'') (Fst (Snd (cp ''v''))), Opaque [T ''0 < '', Sub (Snd (Snd (cp ''v'')))]]])]"
   by eval
 
+(* Counterexample to capture: the ID argument name v_1, the name of the local receive v with the number of its edge.
+   The names given to the local receives hold the ID argument name, so none of them is that name, and the keys read the global value. *)
+lemma "(case promote (rc2k ''v_1'' (both [''arrive'', ''accept'', ''remove'']))
+        of Ok m \<Rightarrow> [(e_pattern e, e_guard e). e \<leftarrow> m_edges m, pattern_name (e_pattern e) = Some ''arrive''] | Err e \<Rightarrow> []) =
+  [(Recv ''arrive'' ''v_1'',
+    Conj [Conj [Absent (PreVar ''receipts'') (Fst (cp ''v_1'')), Opaque [T ''0 < '', Sub (Snd (Snd (cp ''v_1'')))]],
+          Conj [Absent (PreVar ''shelves'') (Fst (Snd (cp ''v_1''))), Opaque [T ''0 < '', Sub (Snd (Snd (cp ''v_1'')))]]])]"
+  by eval
+
 (* The ID argument name of the first dictionary of a sync, r for the receipts, binds the global value of the combined edge.
    accept has no local value, so the shelves key is Snd r. *)
 lemma "(case promote (rc2k ''r'' (both [''arrive'', ''accept'', ''remove'']))
