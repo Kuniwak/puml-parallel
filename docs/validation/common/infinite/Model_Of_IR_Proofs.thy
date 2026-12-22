@@ -229,6 +229,14 @@ definition ir_typed :: "'exp model_t \<Rightarrow> bool" where
 definition ir_term :: "'exp model_t \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
   "ir_term M t \<longleftrightarrow> (\<exists>i \<in> set (m_ends M). t_src i = fst t)"
 
+(* INTERNAL_REPRESENTATION_ja.md の不変条件10の一部：終端の辺が出る状態から、終端の辺でない辺は出ない。
+   この条件を満たす内部表現の遷移系では、終了しうる状態は遷移をもたない。 *)
+definition ends_apart :: "'exp model_t \<Rightarrow> bool" where
+  "ends_apart M \<longleftrightarrow> t_src ` set (m_ends M) \<inter> e_src ` set (m_edges M) = {}"
+
+lemma ir_ends_alone: "ends_apart M \<Longrightarrow> ends_alone (ir_step M) (ir_term M)"
+  unfolding ends_apart_def ends_alone_def ir_step_def ir_term_def by (metis (no_types) disjoint_iff image_eqI)
+
 end
 
 context model_base_of_ir begin

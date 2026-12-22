@@ -1234,6 +1234,18 @@ theorem parallel_correct:
      (lts_both (ir_init L) (ir_init R)) (lts_par (named S) (ir_step L) (ir_step R)) (lts_both (ir_term L) (ir_term R))"
   unfolding avoid_capture_correct[OF Q_def] by (rule product_correct)
 
+(* 並行合成した内部表現のトレースと安定失敗は、不変条件10を満たす2つの内部表現の、FDR の並行合成のものと等しい。 *)
+theorem parallel_traces_fdr:
+  "lts_traces (ir_init Q) (ir_step Q) (ir_term Q)
+     = lts_traces (fdr_init (ir_init L) (ir_init R)) (fdr_par (named S) (ir_step L) (ir_term L) (ir_step R) (ir_term R)) fdr_term"
+  unfolding bisimilar_traces[OF parallel_correct] by (rule par_traces_fdr)
+
+theorem parallel_failures_fdr:
+  assumes "ends_apart L" "ends_apart R"
+  shows "lts_failures (ir_init Q) (ir_step Q) (ir_term Q)
+     = lts_failures (fdr_init (ir_init L) (ir_init R)) (fdr_par (named S) (ir_step L) (ir_term L) (ir_step R) (ir_term R)) fdr_term"
+  unfolding bisimilar_failures[OF parallel_correct] by (rule par_failures_fdr[OF ir_ends_alone[OF assms(1)] ir_ends_alone[OF assms(2)]])
+
 end
 
 end
