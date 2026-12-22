@@ -8,6 +8,7 @@
      2つの遷移系の等しさは強双模倣で述べる。強双模倣な遷移系は、トレースと安定失敗が等しい（bisimilar_traces・bisimilar_failures）。
      弱双模倣は発散を区別しないので、安定失敗を保たない。
      代数的性質は、この層で一度だけ証明する。例：並行合成の交換則（par_comm）。
+     Promotion の演算子とその性質は、Promotion_Proofs が述べる。
    層2（IR_Ops_Proofs。Model_Of_IR_Proofs の上）：IR の演算 op について、op(M) から生成した無限モードのモデルの遷移系は、
      M から生成したモデルの遷移系に層1の演算子を施したものと強双模倣である。
    層1と層2から、IR の上の代数的性質が得られる。例：parallel S M1 M2 と parallel S M2 M1 は、トレースと安定失敗が等しい。

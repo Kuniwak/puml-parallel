@@ -6,6 +6,7 @@ session CSDF_Validation = HOL +
     "common/infinite/LTS_Proofs"
     "common/infinite/CSP_Proofs"
     "common/infinite/CSP_Examples"
+    "common/infinite/Promotion_Proofs"
     "common/infinite/Model_Spec"
     "common/infinite/Model_Proofs"
     "common/infinite/Model_Examples"
