@@ -1,6 +1,6 @@
-(* The assumptions of ist_promote can be met: a diagram of receipts, whose local diagram creates, reports, changes and removes
+(* The assumptions of ist_promote and ist_syncs can be met: a diagram of receipts, whose local diagram creates, reports, changes and removes
    a receipt, with a constrain on its creation, under the meaning of Glue_Examples. *)
-theory IR_Promotion_Examples imports IR_Promotion_Proofs Glue_Examples begin
+theory IR_Promotion_Examples imports IR_Promotion_Sync_Proofs Glue_Examples begin
 
 abbreviation nat_type :: ty where "nat_type \<equiv> TyName ''nat''"
 abbreviation dict_ty :: ty where "dict_ty \<equiv> TyDict nat_type (TyTuple (TyName ''StateID'') (TyName ''Record''))"
@@ -123,8 +123,11 @@ proof -
   thus ?thesis by (simp add: shop.fits_def shop.carries_def receipt_parts)
 qed
 
-interpretation shop: ist_promote type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
-  receipts receipt "TyName ''StateID''" "TyName ''Record''" running shop promoted "''lifted''"
+(* The local diagram meets the conditions of ist_local under any promote whose constrains read only what they may. *)
+lemma receipt_local:
+  assumes "\<And>h. h \<in> set (p_constrains p) \<Longrightarrow> shop.constrain_scoped (p_id_param p) us h"
+  shows "ist_local type_values val_literal val_send val_leaf Leaf val_post (\<lambda>e m r s. ev m r s e) true Pair State record_field dict_lookup
+    p receipt (TyName ''StateID'') (TyName ''Record'') us"
 proof (unfold_locales, goal_cases)
   case (3 q) hence "q \<in> {''pending'', ''accepted''}" unfolding receipt_ids .
   thus ?case by (rule receipt_records)
@@ -146,11 +149,53 @@ next
 next
   case (9 i) show ?case unfolding receipt_end[OF 9] receipt_ids by (simp add: shop.pattern_scoped_def scoped_def)
 next
-  case (10 h) thus ?case by (simp add: receipts_def shop.constrain_scoped_def scoped_def)
+  case (10 h) thus ?case by (rule assms)
+qed (simp_all add: receipt_def subset_iff)
+
+interpretation shop: ist_promote type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
+  receipts receipt "TyName ''StateID''" "TyName ''Record''" running shop promoted "''lifted''"
+proof (rule ist_promote.intro)
+  show "ist_local type_values val_literal val_send val_leaf Leaf val_post (\<lambda>e m r s. ev m r s e) true Pair State record_field dict_lookup
+    receipts receipt (TyName ''StateID'') (TyName ''Record'') (map fst (st_vars running))"
+    by (rule receipt_local) (simp add: receipts_def shop.constrain_scoped_def scoped_def)
+qed (unfold_locales, rule promote_shop, simp_all add: shop.receives_declared_def shop_def receipts_def running_def receipt_def)
+
+section \<open>sync をもつ図\<close>
+
+(* The assumptions of ist_syncs can be met: two dictionaries of receipts whose arrivals are synced, so that one receipt of each
+   arrives at the same time with the same amount. *)
+definition ledgers :: "dict_name \<Rightarrow> promote" where
+  "ledgers d = Promote ''running'' d ''k'' nat_type (TyName ''Record'') (Some receipt)
+     (if d = ''sold'' then [(CRecv ''arrive'' ''q'', Equal (RecvVar ''q'') (RecvVar ''k''))] else [])"
+
+definition ledger_block :: "dict_name \<Rightarrow> state_id" where "ledger_block d = ''lifted_'' @ d"
+
+definition trading :: state where
+  "trading = \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''sold'', dict_ty), (''bought'', dict_ty)]\<rparr>"
+
+definition market :: model where
+  "market = \<lparr>m_states = (''running'', trading) # map (\<lambda>d. (ledger_block d, \<lparr>st_name = d, st_parent = Some ''running'', st_vars = []\<rparr>)) [''sold'', ''bought''],
+     m_channels = [], m_start = \<lparr>s_name = named_edge ''start'', s_dst = ''running'', s_post = Conjoin []\<rparr>,
+     m_edges = [], m_ends = [], m_promotes = map (\<lambda>d. (ledger_block d, ledgers d)) [''sold'', ''bought''],
+     m_syncs = [(''arrive'', [''sold'', ''bought''])]\<rparr>"
+
+definition traded :: model where "traded = (case promote market of Ok m \<Rightarrow> m | Err e \<Rightarrow> market)"
+
+lemma promote_market: "promote market = Ok traded"
+proof -
+  have "case promote market of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
+  thus ?thesis unfolding traded_def by (simp split: result.splits)
+qed
+
+(* The channel of the synced event holds the key of each dictionary and the amount, nested in the order of the sync. *)
+lemma traded_channel: "(''arrive'', TyTuple nat_type (TyTuple nat_type nat_type)) \<in> set (m_channels traded)" by eval
+
+interpretation market: ist_syncs type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
+  ledgers "\<lambda>_. receipt" "\<lambda>_. TyName ''StateID''" "\<lambda>_. TyName ''Record''" trading ledger_block "''running''" "[''sold'', ''bought'']" market traded
+proof (rule ist_syncs.intro[OF ist_dicts.intro[OF shop.ist_builtin_axioms ist_dicts_axioms.intro] ist_syncs_axioms.intro], goal_cases)
+  case (1 d) show ?case by (rule receipt_local) (auto simp: ledgers_def shop.constrain_scoped_def scoped_def split: if_splits)
 next
-  case 11 show ?case by (rule promote_shop)
-next
-  case 23 show ?case by (simp add: shop.receives_declared_def shop_def)
-qed (simp_all add: shop_def receipts_def running_def receipt_def subset_iff)
+  case 3 show ?case by (rule promote_market)
+qed (auto simp: shop.receives_declared_def market_def ledgers_def ledger_block_def trading_def receipt_def)
 
 end

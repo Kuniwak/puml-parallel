@@ -6,7 +6,7 @@
    sync のない辞書が起こすイベントと、内部イベントは、1つのインスタンスだけが起こす。
 
    この理論が述べるのは、辞書を1つの親の状態で動かす Promotion である。
-   内部表現の promote がこの演算子に一致すること（層2）は、まだ証明していない。 *)
+   内部表現の promote がこの演算子に一致すること（層2）は、IR_Promotion_Sync_Proofs が証明する。 *)
 theory Promotion_Sync_Proofs imports Promotion_Proofs begin
 
 section \<open>演算子\<close>
