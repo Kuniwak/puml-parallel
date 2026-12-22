@@ -4,7 +4,7 @@ theory Model_Semantics_Examples imports Model_Examples begin
 
 (* The coin box never holds more than 3. *)
 lemma coin_box_bounded: "coin_box.reach s \<Longrightarrow> snd s \<le> 3"
-proof (erule coin_box.invariant[where I = "\<lambda>s. snd s \<le> 3", rotated 2])
+proof (erule lts_invariant[where I = "\<lambda>s. snd s \<le> 3", rotated 2])
   fix s assume "cb_init_infinite s" then show "snd s \<le> 3" by (simp add: cb_init_infinite_def)
 next
   fix s b s' assume i: "snd s \<le> (3::nat)" and st: "coin_box.step s b s'"
@@ -21,12 +21,12 @@ lemma coin_vend: "coin_box.step (Idle, 0) (Visible (coin 2)) (Idle, 2)" "coin_bo
 
 lemma "[Visible (coin 2), Visible vend, Tick] \<in> coin_box.traces"
 proof -
-  from coin_vend have a: "coin_box.after (Idle, 0) [Visible (coin 2), Visible vend] (Done, 0)"
-    by (blast intro: coin_box.after.vis coin_box.after.nil)
+  from coin_vend have a: "lts_after coin_box.step (Idle, 0) [Visible (coin 2), Visible vend] (Done, 0)"
+    by (blast intro: lts_after.vis lts_after.nil)
   have "coin_box.terminates (Done, 0)"
     by (simp add: coin_box.terminates_def cb_out)
   with a show ?thesis
-    unfolding coin_box.traces_def by (auto simp: cb_init_infinite_def)
+    unfolding lts_traces_def by (auto simp: cb_init_infinite_def)
 qed
 
 (* The finite mode tries coin.2, so it finds the same trace. *)
@@ -34,12 +34,12 @@ lemma "[Visible (coin 2), Visible vend, Tick] \<in> coin_box.traces_finite"
 proof -
   have "coin_box.step_finite (Idle, 0) (Visible (coin 2)) (Idle, 2)" "coin_box.step_finite (Idle, 2) (Visible vend) (Done, 0)"
     by (auto simp: coin_box.step_finite_def cb_out)
-  then have a: "coin_box.after_finite (Idle, 0) [Visible (coin 2), Visible vend] (Done, 0)"
-    by (blast intro: coin_box.after_finite.vis coin_box.after_finite.nil)
+  then have a: "lts_after coin_box.step_finite (Idle, 0) [Visible (coin 2), Visible vend] (Done, 0)"
+    by (blast intro: lts_after.vis lts_after.nil)
   have "coin_box.terminates_finite (Done, 0)"
     by (simp add: coin_box.terminates_finite_def cb_out)
   with a show ?thesis
-    unfolding coin_box.traces_finite_def by (auto simp: cb_init_finite_def)
+    unfolding lts_traces_def by (auto simp: cb_init_finite_def)
 qed
 
 (* 反例：coin の辺で n' = n + x + 2 の状態を返す有限モードの遷移子は、trans_sound を破る。
@@ -61,8 +61,8 @@ lemma "cb_bad.reach_finite (Idle, 4) \<and> \<not> coin_box.reach (Idle, 4)"
 proof
   have "cb_bad.step_finite (Idle, 0) (Visible (coin 2)) (Idle, 4)"
     by (auto simp: cb_bad.step_finite_def cb_out)
-  moreover have "cb_bad.reach_finite (Idle, 0)" by (rule cb_bad.reach_finite.start) (simp add: cb_init_finite_def)
-  ultimately show "cb_bad.reach_finite (Idle, 4)" by (blast intro: cb_bad.reach_finite.succ)
+  moreover have "cb_bad.reach_finite (Idle, 0)" by (rule lts_reach.start) (simp add: cb_init_finite_def)
+  ultimately show "cb_bad.reach_finite (Idle, 4)" by (blast intro: lts_reach.succ)
   show "\<not> coin_box.reach (Idle, 4)"
     using coin_box_bounded by fastforce
 qed
