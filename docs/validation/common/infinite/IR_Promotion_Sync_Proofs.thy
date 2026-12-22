@@ -1040,6 +1040,22 @@ proof -
     by (intro conjI bexI[of _ g] exI[of _ vs] exI[of _ "L.now D k"]) blast+
 qed
 
+(* 組み合わせた辺は、親の状態の中の辺であり、書き換える辞書は同期する辞書である。 *)
+lemma combined_ends:
+  assumes ds: "ds \<noteq> []" "set ds \<subseteq> set dicts" and len: "length gs = length ds"
+    and g: "\<forall>i < length ds. gs ! i \<in> set (gens_of (ds ! i)) \<and> pattern_name (g_local (gs ! i)) = Some c" and C: "combine (c, ds) gs = Some (ds', e)"
+  shows "e_src e = par \<and> e_dst e = par \<and> ds' = ds \<and> e_pattern e = Recv c (g_key (hd gs))"
+proof -
+  have ne: "gs \<noteq> []" using ds(1) len by auto
+  have gd: "g_dict (gs ! i) = ds ! i \<and> e_src (edge_at gs i) = par \<and> e_dst (edge_at gs i) = par" if i: "i < length ds" for i
+  proof -
+    have "ds ! i \<in> set dicts" using ds(2) i by auto
+    thus ?thesis using g[rule_format, OF i] places unfolding edge_at_def lift_local_def lift_one_def Let_def by auto
+  qed
+  have "map g_dict gs = ds" by (rule nth_equalityI) (use len gd in auto)
+  thus ?thesis using combine_shape[OF C] gd[of 0] ds(1) ne by (metis length_greater_0_conv)
+qed
+
 (* 辞書の列 ds を同期する sync の辺の遷移は、どの辞書でも1つのキーのインスタンスが、同じ局所のイベントで同時に動く遷移である。
    大局のイベントは、キーの列 ks と局所の値 vo の入れ子の組をフィールドの値にもつ。 *)
 theorem sync_fires:
@@ -1055,15 +1071,6 @@ theorem sync_fires:
 proof -
   let ?n = "length ds"
   have di: "ds ! i \<in> set dicts" "ds ! i \<in> set ds" if "i < ?n" for i using ds(2) that by auto
-  have shape_e: "e_src e = par \<and> e_dst e = par \<and> ds' = ds \<and> e_pattern e = Recv c (g_key (hd gs))"
-    if len: "length gs = ?n" and g: "\<forall>i < ?n. gs ! i \<in> set (gens_of (ds ! i)) \<and> pattern_name (g_local (gs ! i)) = Some c" and C: "combine (c, ds) gs = Some (ds', e)" for gs ds' e
-  proof -
-    have ne: "gs \<noteq> []" using ds(1) len by auto
-    have gd: "g_dict (gs ! i) = ds ! i \<and> e_src (edge_at gs i) = par \<and> e_dst (edge_at gs i) = par" if i: "i < ?n" for i
-      using g[rule_format, OF i] places[OF di(1)[OF i]] unfolding edge_at_def lift_local_def lift_one_def Let_def by auto
-    have "map g_dict gs = ds" by (rule nth_equalityI) (use len gd in auto)
-    thus ?thesis using combine_shape[OF C] gd[of 0] ds(1) ne by (metis length_greater_0_conv)
-  qed
   have fin: "fires N (finish sts (ds, e)) (q, r) b (q', r') \<longleftrightarrow> q = par \<and> q' = par \<and> (\<exists>w. carries (m_channels N) c w \<and> b = Visible (c, Some w) \<and>
       guard_holds (e_guard e) [k0 \<mapsto> w] r \<and> denotes_post (e_post e) [k0 \<mapsto> w] r r' \<and> (\<forall>v. v \<notin> set ds \<longrightarrow> r' v = r v))"
     if e: "e_src e = par" "e_dst e = par" "e_pattern e = Recv c k0" for e k0
@@ -1082,7 +1089,7 @@ proof -
     assume ?L
     then obtain gs ds' e where len: "length gs = ?n" and g: "\<forall>i < ?n. gs ! i \<in> set (gens_of (ds ! i)) \<and> pattern_name (g_local (gs ! i)) = Some c"
       and C: "combine (c, ds) gs = Some (ds', e)" and F: "fires N (finish sts (ds', e)) (q, r) b (q', r')" by blast
-    note se = shape_e[OF len g C]
+    note se = combined_ends[OF ds len g C]
     from F se fin[of e "g_key (hd gs)"] obtain w where w: "q = par" "q' = par" "carries (m_channels N) c w" "b = Visible (c, Some w)"
       "guard_holds (e_guard e) [g_key (hd gs) \<mapsto> w] r" "denotes_post (e_post e) [g_key (hd gs) \<mapsto> w] r r'" "\<forall>v. v \<notin> set ds \<longrightarrow> r' v = r v" by auto
     from w(3)[unfolded ch] obtain ks vo where k: "length ks = ?n" "\<And>i. i < ?n \<Longrightarrow> ks ! i \<in> keys (ds ! i) \<and> fits_name (ds ! i) c vo" "w = sync_value ks vo" by blast
@@ -1158,7 +1165,7 @@ proof -
       and hi: "holds_inst (the (r (g_dict (gs ! i)))) (ks ! i) (\<rho> i) (set (vs i))" and st: "sent (g_local (gs ! i)) (\<rho> i) vo" if "i < length gs" for i using B'[OF that] by simp_all
     from combine_some[OF ne name fit, of ds] obtain ds' e where C: "combine (c, ds) gs = Some (ds', e)" by blast
     have g: "\<forall>i < ?n. gs ! i \<in> set (gens_of (ds ! i)) \<and> pattern_name (g_local (gs ! i)) = Some c" using B' len by simp
-    note se = shape_e[OF len g C]
+    note se = combined_ends[OF ds len g C]
     from combine_correct[OF C ne lk name fit ps hi] obtain m' where
       R: "\<forall>i < length gs. reads (g_dict (gs ! i)) (key_at gs i) (recv_at gs i) (g_local (gs ! i)) (m' i) (ks ! i) vo"
       and G: "guard_holds (e_guard e) [g_key (hd gs) \<mapsto> sync_value ks vo] r \<longleftrightarrow> (\<forall>i < length gs. guard_holds (e_guard (edge_at gs i)) (m' i) r)"

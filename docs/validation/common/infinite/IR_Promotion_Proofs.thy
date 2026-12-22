@@ -77,6 +77,26 @@ qed
 
 context ist_builtin begin
 
+(* もとの図のチャネルにほかのチャネルを加えても、もとの図の辺のイベントパターンが表すイベントは変わらない。 *)
+lemma hand_events:
+  assumes d: "receives_declared M" and i: "i \<in> set (m_edges M)" and N: "m_channels N = merge_channels (m_channels M) CH"
+  shows "events_of N (e_pattern i) r = events_of M (e_pattern i) r"
+proof -
+  have t: "(c, t) \<in> set (m_channels N) \<longleftrightarrow> (c, t) \<in> set (m_channels M)" if "c \<in> fst ` set (m_channels M)" for c t
+    using that unfolding N merge_channels_def by auto
+  have "events_of N ev r = events_of M ev r" if "\<And>c x. recv_of ev = Some (c, x) \<Longrightarrow> c \<in> fst ` set (m_channels M)" for ev
+    using that
+  proof (induction ev)
+    case (Tau o') thus ?case by (cases o') (simp_all add: ir_model_base.denotes_event_pattern.simps)
+  next
+    case (Recv c x)
+    have "c \<in> fst ` set (m_channels M)" by (rule Recv) simp
+    thus ?case by (simp add: ir_model_base.denotes_event_pattern.simps t)
+  qed (simp_all add: ir_model_base.denotes_event_pattern.simps)
+  thus ?thesis using d i unfolding receives_declared_def by blast
+qed
+
+
 (* 値 v は、チャネル c の型の値である。cs はチャネルの宣言である。 *)
 definition carries :: "(chan_name \<times> ty) list \<Rightarrow> chan_name \<Rightarrow> 'v \<Rightarrow> bool" where
   "carries cs c v \<longleftrightarrow> (\<exists>t. (c, t) \<in> set cs \<and> v \<in> denotes_type t)"
@@ -1147,25 +1167,6 @@ sublocale ist_dict denotes_type denotes_literal denotes_send denotes_leaf tree_o
 
 section \<open>主定理\<close>
 
-lemma hand_events:
-  assumes "i \<in> set (m_edges M)"
-  shows "events_of N (e_pattern i) r = events_of M (e_pattern i) r"
-proof -
-  from result(5) obtain CH where CH: "m_channels N = merge_channels (m_channels M) CH" by blast
-  have t: "(c, t) \<in> set (m_channels N) \<longleftrightarrow> (c, t) \<in> set (m_channels M)" if "c \<in> fst ` set (m_channels M)" for c t
-    using that unfolding CH merge_channels_def by auto
-  have "events_of N ev r = events_of M ev r" if "\<And>c x. recv_of ev = Some (c, x) \<Longrightarrow> c \<in> fst ` set (m_channels M)" for ev
-    using that
-  proof (induction ev)
-    case (Tau o') thus ?case by (cases o') (simp_all add: ir_model_base.denotes_event_pattern.simps)
-  next
-    case (Recv c x)
-    have "c \<in> fst ` set (m_channels M)" by (rule Recv) simp
-    thus ?case by (simp add: ir_model_base.denotes_event_pattern.simps t)
-  qed (simp_all add: ir_model_base.denotes_event_pattern.simps)
-  thus ?thesis using hand(1) assms unfolding receives_declared_def by blast
-qed
-
 (* promote が作る図の遷移は、もとの図の遷移か、辞書の1つのキーのインスタンスが起こす、局所の図の遷移である。
    後者は、親の状態で起こり、キー k の局所のイベント a を大局のイベントとし、constrain が許すものに限る。 *)
 theorem promote_step:
@@ -1178,7 +1179,8 @@ proof -
   have "states_of N \<subseteq> states_of M" unfolding ir_model_base.StateSpace_def using sub by blast
   hence t': "(q', r') \<in> states_of M" using t(2) by blast
   have av: "fires N (avoid_capture sts e) s c s' = fires N e s c s'" for sts e s s' unfolding fires_def avoid_ends avoid_events ..
-  have h: "fires N i s c s' = fires M i s c s'" if "i \<in> set (m_edges M)" for i s s' unfolding fires_def hand_events[OF that] ..
+  from result(5) obtain CH where ch: "m_channels N = merge_channels (m_channels M) CH" by blast
+  have h: "fires N i s c s' = fires M i s c s'" if "i \<in> set (m_edges M)" for i s s' unfolding fires_def hand_events[OF hand(1) that ch] ..
   have "ir_step N (q, r) c (q', r') \<longleftrightarrow> (\<exists>i \<in> set (m_edges M). fires M i (q, r) c (q', r')) \<or> (\<exists>g \<in> set gens. fires N (lifted (m_states M) g) (q, r) c (q', r'))"
     unfolding step_fires result(2) using t(2) h by (simp add: bex_Un av)
   also have "(\<exists>i \<in> set (m_edges M). fires M i (q, r) c (q', r')) \<longleftrightarrow> ir_step M (q, r) c (q', r')" unfolding step_fires using t' by blast
