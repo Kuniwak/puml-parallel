@@ -1,14 +1,14 @@
 (* The meaning of a model in each mode: its transitions, reachable states, traces and stable failures.
    A model is what emit writes in one language: the parts of MODEL_ja.md (Model_Spec).
    An internal representation, which keeps the text of each declaration of CSDF-LANG opaque, is not a model;
-   Model_Of_IR states which models are generated from one.
+   Model_Of_IR_Spec states which models are generated from one.
    The traces and the stable failures are defined once, on a labelled transition system (LTS): its initial states,
    its transitions and its states that can terminate (✓). Each mode of a model is such a system:
    the finite mode tries the events of the event enumerator, and the infinite mode every event of the event predicate.
    For a model of both modes, the finite mode's system is a part of the infinite mode's, so its reachable states and
    traces are the infinite mode's, and a reachable state breaking a safety property that the finite mode finds breaks
    it in the infinite mode too. *)
-theory Model_Semantics imports Model_Spec begin
+theory Model_Proofs imports Model_Spec begin
 
 (* 安全性の証明に使う不変条件の規則。 *)
 theorem lts_invariant:

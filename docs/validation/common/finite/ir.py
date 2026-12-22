@@ -2,7 +2,7 @@
 
 Each Isabelle function has a Python function of the same name and the same cases, in the same order,
 so a reader can check one against the other. ir_examples.py ties the two: the Isabelle build checks that
-the Isabelle functions give the outputs these functions give on the examples (IR_Ops_Generated.thy).
+the Isabelle functions give the outputs these functions give on the examples (IR_Ops_Generated_Examples.thy).
 
 A value of a datatype of IR_Spec.thy is a C (its constructor's name and arguments); an Isabelle list is a
 Python list, a pair a Python tuple, a string a Python str, and a record a dataclass. An option is None or the

@@ -1,7 +1,7 @@
 (* 1. The transition relation assembled from the parts (infinite mode).
    The driver finds the edges leaving s by state_id and edges, binds the edge's pattern,
    evaluates the guard and calls trans only on the edges whose guard holds. *)
-theory Step imports "../../common/infinite/Model" begin
+theory Step imports Model begin
 
 context model begin
 

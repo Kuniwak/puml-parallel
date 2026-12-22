@@ -1,7 +1,7 @@
 (* Parallel composition as an operation on the internal representation.
    A synchronised pair of edges becomes one edge whose pattern is the two patterns unified;
    unification needs no state, since an event carries no state variable. *)
-theory Compose imports "../../1/infinite/Step" begin
+theory Compose imports Step begin
 
 fun unify :: "('h, 'v) pat \<Rightarrow> ('h, 'v) pat \<Rightarrow> ('h, 'v) pat option" where
   "unify PTick PTick = Some PTick"

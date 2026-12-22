@@ -1,5 +1,5 @@
-(* The examples of ../finite/examples.py, with every coin allowed (no sampling). *)
-(* ../../1/infinite/Shop composes them. *)
+(* The examples of ../common/finite/examples.py, with every coin allowed (no sampling). *)
+(* Shop composes them. *)
 theory Coin_Box imports Model begin
 
 datatype chan = Coin | Vend

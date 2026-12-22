@@ -8,18 +8,18 @@
      2つの遷移系の等しさは強双模倣で述べる。強双模倣な遷移系は、トレースと安定失敗が等しい（bisimilar_traces・bisimilar_failures）。
      弱双模倣は発散を区別しないので、安定失敗を保たない。
      代数的性質は、この層で一度だけ証明する。例：並行合成の交換則（par_comm）。
-   層2（Model_Of_IR の上）：IR の演算 op について、op(M) から生成した無限モードのモデルの遷移系は、
+   層2（IR_Ops_Proofs。Model_Of_IR_Proofs の上）：IR の演算 op について、op(M) から生成した無限モードのモデルの遷移系は、
      M から生成したモデルの遷移系に層1の演算子を施したものと強双模倣である。
    層1と層2から、IR の上の代数的性質が得られる。例：parallel S M1 M2 と parallel S M2 M1 は、トレースと安定失敗が等しい。
 
-   ✓ について。モデルの ✓ は、終端の辺をもつ状態の性質であり、事後状態をもたない（Model_Semantics）。
+   ✓ について。モデルの ✓ は、終端の辺をもつ状態の性質であり、事後状態をもたない（Model_Proofs）。
    並行合成は、両側がともに終了しうる状態の組を、終了しうる状態とする（IR_Ops_Spec の parallel の終端の辺に同じ）。
    FDR の CSP は、一方の ✓ を内部イベントにして、その側を Ω に遷移させる。この2つは、終了しうる状態が ✓ のほかの遷移も
    もつとき、異なる安定失敗を与えうる。例：P = SKIP □ b → STOP と Q = a → SKIP の P ||| Q。
    図と内部表現は、この状態をもたない：終端の辺が出る状態からは、ほかの辺が出ない
    （SYNTAX_ja.md の意味解析の条件1、INTERNAL_REPRESENTATION_ja.md の不変条件10）。
    この理論は、この条件を遷移系の条件 ends_alone とする。層2は、不変条件10から ends_alone を導く。 *)
-theory Model_Operators imports Model_Semantics begin
+theory CSP_Proofs imports Model_Proofs begin
 
 section \<open>強双模倣\<close>
 

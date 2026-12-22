@@ -1,6 +1,6 @@
-(* 1. The composition of the coin box and the customer (../finite/test_step.py):
+(* 1. The composition of the coin box and the customer (../1/finite/test_step.py):
    coin!3 meets coin?x and binds x := 3, with no sampling. *)
-theory Shop imports "../../common/infinite/Compose" "../../common/infinite/Coin_Box" begin
+theory Shop imports Compose Coin_Box begin
 
 interpretation shop: two_models
   cb_init fst cb_edges cb_name cb_pattern cb_guard cb_trans

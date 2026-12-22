@@ -1,6 +1,6 @@
 (* A model emit generates from an internal representation (model_finite_of_ir, model_infinite_of_ir) meets the soundness
    conditions the drivers rely on (model_finite, model_infinite). *)
-theory Model_Of_IR imports Model_Of_IR_Spec begin
+theory Model_Of_IR_Proofs imports Model_Of_IR_Spec begin
 
 lemma evaluate_map: "evaluate f (map_tree g T) = evaluate (f \<circ> g) T"
 proof (induction T)
