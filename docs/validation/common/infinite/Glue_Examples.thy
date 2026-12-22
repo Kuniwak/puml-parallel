@@ -11,8 +11,9 @@ fun right :: "val \<Rightarrow> val" where "right (Pair a b) = b" | "right u = u
 fun record_field :: "val \<Rightarrow> string \<Rightarrow> val" where "record_field (Record f) n = f n" | "record_field u n = u"
 fun dict_lookup :: "val \<Rightarrow> val \<Rightarrow> val option" where "dict_lookup (Dict xs) k = map_of xs k" | "dict_lookup u k = None"
 
+(* StateID and Record name the types of the state IDs and of the records of natural numbers; any other name, the natural numbers. *)
 fun type_values :: "ty \<Rightarrow> val set" where
-  "type_values (TyName n) = range Nat"
+  "type_values (TyName n) = (if n = ''StateID'' then range State else if n = ''Record'' then {Record f |f. range f \<subseteq> range Nat} else range Nat)"
 | "type_values (TyTuple a b) = {Pair u v |u v. u \<in> type_values a \<and> v \<in> type_values b}"
 | "type_values (TyDict a b) = {Dict xs |xs. dom (map_of xs) \<subseteq> type_values a \<and> ran (map_of xs) \<subseteq> type_values b}"
 
