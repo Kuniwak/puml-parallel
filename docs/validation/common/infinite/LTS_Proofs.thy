@@ -71,6 +71,37 @@ proof
   qed
 qed
 
+section \<open>トレースと安定失敗\<close>
+
+lemma after_append: "lts_after step s t s' \<Longrightarrow> lts_after step s' u s'' \<Longrightarrow> lts_after step s (t @ u) s''"
+  by (induction rule: lts_after.induct) (auto intro: lts_after.intros)
+
+lemma after_tau:
+  assumes "step s (Tau x) s'" shows "lts_after step s [] s'"
+  by (rule lts_after.tau[of step, OF assms lts_after.nil])
+
+lemma failuresI:
+  assumes "init s0" "lts_after step s0 t s"
+    "u = t \<and> lts_refuses step term s X \<or> u = t \<and> term s \<and> Tick \<notin> X \<and> (\<forall>x. Tau x \<notin> X)
+     \<or> u = t @ [Tick] \<and> term s \<and> (\<forall>x. Tau x \<notin> X)"
+  shows "(u, X) \<in> lts_failures init step term"
+  using assms(3)
+proof (elim disjE conjE)
+  assume "u = t" "lts_refuses step term s X"
+  hence "(u, X) \<in> {(t, X). \<exists>s0 s. init s0 \<and> lts_after step s0 t s \<and> lts_refuses step term s X}" using assms(1,2) by blast
+  thus ?thesis unfolding lts_failures_def by (intro UnI1)
+next
+  assume "u = t" "term s" "Tick \<notin> X" "\<forall>x. Tau x \<notin> X"
+  hence "(u, X) \<in> {(t, X). \<exists>s0 s. init s0 \<and> lts_after step s0 t s \<and> term s \<and> Tick \<notin> X \<and> (\<forall>x. Tau x \<notin> X)}"
+    using assms(1,2) by blast
+  thus ?thesis unfolding lts_failures_def by (rule UnI1[OF UnI2])
+next
+  assume "u = t @ [Tick]" "term s" "\<forall>x. Tau x \<notin> X"
+  hence "(u, X) \<in> {(t @ [Tick], X) | t X. \<exists>s0 s. init s0 \<and> lts_after step s0 t s \<and> term s \<and> (\<forall>x. Tau x \<notin> X)}"
+    using assms(1,2) by blast
+  thus ?thesis unfolding lts_failures_def by (rule UnI2)
+qed
+
 section \<open>強双模倣\<close>
 
 (* R は強双模倣である：R で関係づく2つの状態は、同じイベントの遷移を互いにまね、終了しうるか否かが等しい。
