@@ -350,6 +350,14 @@ proof unfold_locales
     using i[of s' "On _"] i[of s' "Off _"] v[of s' "''off''"] v[of s' "''on''"] by (auto simp: pn_occurs pn_edge pn_trans_def denotes_post_infinite_def)
 qed
 
+(* The panel gives both modes: an element of the list of the finite mode's semantic function of posts makes the infinite
+   mode's true, so the two models are a model of both modes. *)
+interpretation pn_both: model_both_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
+  pn_state_id pn_edges PStart pn_name pn_is_event denotes_post_finite pn_input
+  pn_tree "\<lambda>_. None" "\<lambda>_. None" "[Off 1]" pn_events pn_guard pn_leaves pn_trans
+  denotes_post_infinite "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"
+  by unfold_locales (simp add: denotes_post_infinite_def)
+
 (* A counterexample: the event of another channel, with a value of the channel's own type, is no event of the edge. *)
 lemma "\<not> pn.post_is_event PLamp (Off 1) (Visible (coin 1)) True" unfolding pn.post_is_event_def pn_happens by simp
 (* A counterexample: the hidden event is not the visible one. *)

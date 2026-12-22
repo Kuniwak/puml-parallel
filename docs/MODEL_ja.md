@@ -217,7 +217,7 @@ emit とユーザーは、健全性条件を満たす構成要素を定義する
 
 事後状態の値の選び方は事後条件の式が定め、[値列挙子](DEFS_ja.md#値列挙子)を使ってもよい。
 
-有限モードで見つけた安全性の違反は無限モードでも違反である。
+`model_both` を満たすモデルでは、有限モードで見つけた安全性の違反は無限モードでも違反である（[`validation/common/infinite/Model_Semantics.thy`](validation/common/infinite/Model_Semantics.thy) が証明する）。
 一方、有限モードで見つけたデッドロックや活性の違反は、サンプリングで間引いた値のために偽陽性でありうる。
 これは許容する（見つけた違反の原因を調べればすぐわかるため）。
 
@@ -226,8 +226,8 @@ emit とユーザーは、健全性条件を満たす構成要素を定義する
 
 内部表現のモデルとは、emit が内部表現の1つの表現 `M` から生成するモデルである。
 内部表現のモデルが満たす条件を、構成要素ごとの事前条件と事後条件（DbC）として、Isabelle の理論で次に定める。
-有限モードを与える内部表現のモデルは `model_finite_of_ir` を、無限モードを与える内部表現のモデルは `model_infinite_of_ir` を満たす。
-`model_finite_of_ir` を満たすモデルは `model_finite` を満たし、`model_infinite_of_ir` を満たすモデルは `model_infinite` を満たす（[`validation/common/infinite/Model_Of_IR.thy`](validation/common/infinite/Model_Of_IR.thy) の証明）。
+有限モード・無限モード・両モードを与える内部表現のモデルは、それぞれ `model_finite_of_ir`・`model_infinite_of_ir`・`model_both_of_ir` を満たす。
+`model_finite_of_ir`・`model_infinite_of_ir`・`model_both_of_ir` を満たすモデルは、それぞれ `model_finite`・`model_infinite`・`model_both` を満たす（[`validation/common/infinite/Model_Of_IR.thy`](validation/common/infinite/Model_Of_IR.thy) が証明する）。
 
 式とは、表現の文字列を、その言語の構文解析で読んだものである。
 空の文字列を読んだ式は、空の文字列の IST（[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)）が表す式である。
@@ -504,6 +504,21 @@ locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal de
     and init_ok:    "pre_init_infinite s ⟹ post_init_infinite s (init_infinite s)"
     and guard_ok:   "pre_guard e s b ⟹ post_guard e s b (guard_infinite e s b)"
     and trans_ok:   "pre_trans e s b ⟹ post_trans_infinite e s b s' (trans_infinite e s b s')"
+
+(* 内部表現 M から生成し、両モードを与えるモデル。両モードは、モードによらない構成要素を共有する。
+   有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' で真を返す。 *)
+locale model_both_of_ir =
+  fin: model_finite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+    state_id edges start_edge edge_name is_event denotes_post_finite input
+    guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite +
+  inf: model_infinite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+    state_id edges start_edge edge_name is_event denotes_post_infinite init_infinite guard_infinite trans_infinite
+  for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+    and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge"
+    and state_id edges start_edge edge_name is_event denotes_post_finite input
+    guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite
+    denotes_post_infinite init_infinite guard_infinite trans_infinite +
+  assumes post_sound: "r' ∈ set (denotes_post_finite p m r) ⟹ denotes_post_infinite p m r r'"
 
 end
 ```

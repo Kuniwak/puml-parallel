@@ -238,4 +238,19 @@ locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal de
     and guard_ok:   "pre_guard e s b \<Longrightarrow> post_guard e s b (guard_infinite e s b)"
     and trans_ok:   "pre_trans e s b \<Longrightarrow> post_trans_infinite e s b s' (trans_infinite e s b s')"
 
+(* 内部表現 M から生成し、両モードを与えるモデル。両モードは、モードによらない構成要素を共有する。
+   有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' で真を返す。 *)
+locale model_both_of_ir =
+  fin: model_finite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+    state_id edges start_edge edge_name is_event denotes_post_finite input
+    guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite +
+  inf: model_infinite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+    state_id edges start_edge edge_name is_event denotes_post_infinite init_infinite guard_infinite trans_infinite
+  for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+    and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
+    and state_id edges start_edge edge_name is_event denotes_post_finite input
+    guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite
+    denotes_post_infinite init_infinite guard_infinite trans_infinite +
+  assumes post_sound: "r' \<in> set (denotes_post_finite p m r) \<Longrightarrow> denotes_post_infinite p m r r'"
+
 end
