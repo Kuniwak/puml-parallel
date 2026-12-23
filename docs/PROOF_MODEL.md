@@ -41,7 +41,7 @@ reads checks data of version 2, whose types and ghosts' initial values
 are functions of the glue's DEFS (docs/GLUE_COMMANDS.md, Checks data and
 checks code; #606).
 
-CONTRIBUTING.md puts Consistency first: a proof glue is a glue as any
+CONTRIBUTING.md puts Level up first: a proof glue is a glue as any
 other, answering the requests every glue answers, and a prover is added
 as a glue, not as a backend of the tools.
 
@@ -66,7 +66,7 @@ refuses one (docs/GLUE_COMMANDS.md, Emitted models). The reference Go
 glue's translation (csdf/glue/noprover, csdfglue-*-noprover) is the
 conformance oracle the other proof glues are tested against.
 
-Rationale. Consistency: one request shape for every glue; a form
+Rationale. Level up: one request shape for every glue; a form
 normalised in Go would keep a second, Go-defined encoding of the
 diagram. Maintainability: a prover's spelling lives in its glue only.
 
@@ -113,7 +113,7 @@ Isabelle, `variable`s in Lean (`csdf_env_k`, the k-th function of the
 checks data's `environment` in the order of their names). A theorem about the model holds for every
 environment, not for one sample of it.
 
-Rationale. Consistency: one state layout, the compiled model's, in
+Rationale. Level up: one state layout, the compiled model's, in
 programs and proofs alike; `reach` is the livelock skeleton's
 `reachable`, derived from that layout instead of obligationir's per-state
 `st`. Maintainability: what every diagram shares is written once in the
@@ -130,7 +130,7 @@ initial values into each language's DEFS). A proof glue's DEFS need give
 no sample; a value the glue needs and DEFS does not give is refused when
 asked.
 
-Rationale. Consistency: every glue reads its types from its own DEFS, as
+Rationale. Level up: every glue reads its types from its own DEFS, as
 the Go glue answers `TypeValues("T")`. Functionality: no sample, a bound
 of exploration, can leak into a theorem's meaning.
 
@@ -166,7 +166,7 @@ A simulation between the two models is not a statement of refinement:
 it is a lemma, a method of proving the inclusion, which a glue's library
 may offer.
 
-Rationale. Consistency: refinement means what docs/CLAUSE_DESIGN.md
+Rationale. Level up: refinement means what docs/CLAUSE_DESIGN.md
 says a diagram means, the stable failures model; FD is reduced as
 csdfrefinement reduces it today, the F inclusion plus livelock freedom of
 each side. A simulation would refuse true refinements. Maintainability:
@@ -181,7 +181,7 @@ plus csdfdeadlockfree and csdfinvariant. Each sends `emit` and
 directory new or empty, as csdfiremit writes an emitted model. Nothing
 is built.
 
-Rationale. Consistency: the tools of one property each, as the existing
+Rationale. Level up: the tools of one property each, as the existing
 two; the output directory as csdfiremit's. Maintainability: a tool knows
 no prover.
 
@@ -193,7 +193,7 @@ obligations and the CSP-Prover process are stated today
 property of the parts giving one of the whole, may be added to the
 glues' libraries later.
 
-Rationale. Consistency: the meaning of a composition is the flattened
+Rationale. Level up: the meaning of a composition is the flattened
 diagram's (docs/CLAUSE_DESIGN.md), so a proof states nothing else.
 Maintainability: no proof structure of its own for composition.
 
@@ -207,7 +207,7 @@ Maintainability: no proof structure of its own for composition.
 The prover-agnostic form is the diagram IR with the checks; another
 prover is added as a glue.
 
-Rationale. Consistency: one prover-agnostic form, the one every glue
+Rationale. Level up: one prover-agnostic form, the one every glue
 reads. Maintainability: the Go spellings of two provers go.
 
 ### The CSP-Prover bridge
@@ -218,7 +218,7 @@ Isabelle and in Lean (lean-csp-prover) alike, so a refinement may be
 proved by CSP-Prover's laws.
 
 Rationale. Maintainability: inclusion needs no process algebra, so the
-bridge is a separate step. Consistency: both provers get it together.
+bridge is a separate step. Level up: both provers get it together.
 
 
 Implementation order
