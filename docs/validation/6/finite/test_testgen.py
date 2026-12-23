@@ -100,16 +100,20 @@ def replays(m, seqs):
 
 
 @lru_cache(None)
-def telling(name, places=1000):
+def walker(name, places=1000):
     m = MODELS[name]
-    return t.Tell(m, t.explore(m, places))
+    return t.Walker(m, t.explore(m, places))
+
+
+def telling(name, places=1000):
+    return walker(name, places).tell
 
 
 def told(m, seqs):
     """(the pairs the sequences tell for certain, those they may tell), the places all explored."""
-    tell = telling(next(n for n, m2 in MODELS.items() if m2 is m))
-    both = [tell(c for c in s if c != t.OBSERVE) for s in seqs]
-    return tuple(t.Record(told=frozenset().union(*(b[i] for b in both))) for i in (0, 1))
+    w = walker(next(n for n, m2 in MODELS.items() if m2 is m))
+    both = [w.records([c for c in s if c != t.OBSERVE]) for s in seqs]
+    return tuple(t.Record(told=frozenset().union(*(b[i].told for b in both))) for i in (0, 1))
 
 
 def one_step_greedy(m, objective, budget):
@@ -220,8 +224,14 @@ class GenerateTest(unittest.TestCase):
         self.assertIn("observed", defects(BRANCH, edges, 9, [], [fire("l", "x")]))
 
     def test_branches_with_no_way_back_are_covered_by_two_sequences(self):
-        new, _ = t.generate(BRANCH, edges, 4, PLACES, ITEMS)
+        new, _ = t.generate(BRANCH, edges, 5, PLACES, ITEMS)
         self.assertEqual(sorted(new, key=str), [seen("l", "x"), seen("r", "y")])
+
+    def test_counterexample_the_sequences_need_not_be_the_best_of_all_that_fit_the_limit(self):
+        # Four events would cover the four edges; the driver looks but a few events ahead, and meets the conditions with less.
+        new, _ = t.generate(BRANCH, edges, 4, PLACES, ITEMS)
+        self.assertLess(t.edge_coverage(BRANCH.guard_tree, replays(BRANCH, new)), 4)
+        self.assertEqual(defects(BRANCH, edges, 4, [], new), [])
 
     def test_counterexample_one_sequence_chosen_a_step_ahead_misses_a_branch_and_a_far_guard(self):
         for m, most in ((BRANCH, 4), (AWAY, 3)):
@@ -253,6 +263,16 @@ class GenerateTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(t.generate(m, t.objective, 6, PLACES, ITEMS), t.generate(m, t.objective, 6, PLACES, ITEMS))
 
+    def test_a_graph_of_hundreds_of_edges_is_covered(self):
+        # A path of 200 states with a branch of no way back at every tenth: 20 branches, each a sequence of its own.
+        n = 200
+        graph = {f"e{i}": (f"S{i}", f"S{i + 1}", (f"e{i % 7}",), TRUE, SAME) for i in range(n)}
+        graph |= {f"b{i}": (f"S{i}", f"B{i}", ("branch",), TRUE, SAME) for i in range(0, n, 10)}
+        m = model(("S0", 0), graph)
+        new, (report, _) = t.generate(m, edges, 10 ** 5, 1000, 10 ** 6)
+        self.assertEqual({s for i, s in report if not isinstance(i, t.Pair)}, {"COVERED"})
+        self.assertEqual((len(new), fires(new)), (21, n + sum(i + 1 for i in range(0, n, 10))))
+
     def test_at_most_max_places_are_explored(self):
         for n in range(5):
             self.assertEqual(len(t.explore(ENDLESS, n).steps), n)
@@ -275,6 +295,27 @@ TWINS = model(("S", 0), {"a": ("S", "A", ("a",), TRUE, SAME), "b": ("S", "B", ("
                          "xa": ("A", "A", ("x",), TRUE, SAME), "xb": ("B", "B", ("x",), TRUE, SAME)})
 MODELS["twins"] = TWINS
 trace = lambda *names: tuple((n,) for n in names)
+
+
+def place_after(w, steps):
+    place = w.x.first
+    for c in steps:
+        place = w.out[place][c][0]
+    return place
+
+
+class WalkerTest(unittest.TestCase):
+    def test_what_the_fires_add_makes_the_records_of_the_whole_sequence(self):
+        for name in FINITE:
+            m, w, seqs = MODELS[name], walker(name), [()]
+            for steps in seqs:
+                place = place_after(w, steps)
+                if len(steps) < 4 and place is not None:
+                    seqs += [steps + (c,) for c, _, _ in w.x.steps[place]]
+                sure, maybe = w.records(steps)
+                with self.subTest(model=name, steps=steps):
+                    self.assertEqual(sure - t.Record(told=sure.told), t.certain(m, t.observed(steps)))
+                    self.assertEqual(maybe - t.Record(told=maybe.told), t.record_of(t.replay(m, t.observed(steps))))
 
 
 class TellTest(unittest.TestCase):
@@ -301,15 +342,16 @@ class TellTest(unittest.TestCase):
 
     def test_what_any_sequence_may_tell_is_what_the_places_explored_can_tell(self):
         for name in ("branch", "far", "away", "choice", "silent", "twins", "coin_box"):
-            m, tell, seqs, found = MODELS[name], telling(name), [()], set()
+            w, seqs, found = walker(name), [()], set()
             for steps in seqs:
-                found |= tell(steps)[1]
-                place = tell.after(steps)[0]
+                sure, maybe = w.records(steps)
+                self.assertLessEqual(sure.told, maybe.told)
+                found |= maybe.told
+                place = place_after(w, steps)
                 if len(steps) < 5 and place is not None:
-                    seqs += [steps + (c,) for c, _, _ in tell.x.steps[place]]
+                    seqs += [steps + (c,) for c, _, _ in w.x.steps[place]]
             with self.subTest(name):
-                self.assertEqual(found, tell.every())
-                self.assertTrue(all(tell(s)[0] <= tell(s)[1] for s in seqs))
+                self.assertEqual(found, w.tell.every())
 
     def test_the_standard_objective_goes_on_until_every_pair_is_told(self):
         new, (report, _) = t.generate(FAR, t.objective, 20, PLACES, ITEMS)

@@ -55,19 +55,27 @@ def drive(n, state, steps):
 class ToldByTestDriverTest(unittest.TestCase):
     def test_a_pair_told_for_certain_is_always_told_and_a_pair_not_told_never_is(self):
         x = testgen.explore(M, 100)
-        tell = testgen.Tell(M, x)
+        walker = testgen.Walker(M, x)
+        tell = walker.tell
+
+        def after(steps):
+            here = x.first
+            for c in steps:
+                here = walker.out[here][c][0]
+            return here
+
         place = {name: p for p, name in tell.names.items()}
         seqs, checked = [()], {"sure": 0, "maybe": 0, "never": 0}
         for steps in seqs:
-            here = tell.after(steps)[0]
+            here = after(steps)
             if len(steps) < 4 and here is not None:
                 seqs += [steps + (c,) for c, _, _ in x.steps[here]]
-            sure, maybe = tell(steps)
+            sure, maybe = (r.told for r in walker.records(steps))
             arrivals = {}  # trace -> the numbers of the events after which the sequence is at its end
             for n in range(len(steps) + 1):
-                at = tell.after(steps[:n])[0]
+                at = after(steps[:n])
                 if at is not None:
-                    trace = tell.names[tell.after(steps[:n - 1])[0]] + (steps[n - 1].event,) if n else ()
+                    trace = tell.names[after(steps[:n - 1])] + (steps[n - 1].event,) if n else ()
                     arrivals.setdefault(trace, []).append((n, at))
             for trace, ns in arrivals.items():
                 for other, states in place.items():

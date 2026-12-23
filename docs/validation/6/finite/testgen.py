@@ -13,7 +13,9 @@ driver does, which counts for nothing. It knows nothing of the score of the obje
 but its order, and nothing of the items it reports but whether a record covers one.
 """
 import json
+from collections import Counter
 from functools import lru_cache, reduce
+from heapq import merge
 from itertools import islice
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import dataclass
@@ -246,6 +248,9 @@ class Record:
     def __and__(self, other):
         return Record(*(a & b for a, b in zip(self._parts(), other._parts())))
 
+    def __sub__(self, other):
+        return Record(*(a - b for a, b in zip(self._parts(), other._parts())))
+
     def __le__(self, other):
         return all(a <= b for a, b in zip(self._parts(), other._parts()))
 
@@ -319,15 +324,6 @@ def explore(m, max_places, given=()):
 
 # The plan
 
-def walk(x, steps):
-    """(the place after the fires steps, or None after a tick; the record, every place observed), on the places explored."""
-    place, rec = x.first, x.base
-    for c in steps:
-        place, new = next((p, new) for c2, p, new in x.steps[place] if c2 == c)
-        rec |= new
-    return place, rec
-
-
 def paths(x, place):
     """The shortest sequence of steps from place to each explored place, places of fewer steps first."""
     out, queue = {place: ()}, [place]
@@ -337,11 +333,6 @@ def paths(x, place):
                 out[q] = out[p] + (c,)
                 queue.append(q)
     return out
-
-
-def ways_on(x, place):
-    """For each explored place and each of its candidates, the shortest path to the place and the candidate."""
-    return [path + (c,) for p, path in paths(x, place).items() for c, _, _ in x.steps.get(p, ())]
 
 
 class Tell:
@@ -357,10 +348,10 @@ class Tell:
         self.accepted = lru_cache(None)(lambda s: frozenset(b for b, _ in self.moves(s) if not internal(b)))
         self.stable = lru_cache(None)(lambda s: not any(internal(b) for b, _ in self.moves(s)))
         self.close = lru_cache(None)(self._close)
-        self.fire = lru_cache(None)(lambda ss, b: self.close(frozenset(
+        self.go = lru_cache(None)(lambda ss, b: self.close(frozenset(
             s2 for s in ss for b2, posts in self.moves(s) if b2 == b for s2 in posts if s2 is not None)))
         self.wrong = lru_cache(None)(self._wrong)
-        self.after = lru_cache(None)(self._after)
+        self.arrive = lru_cache(None)(self._arrive_at)
 
     def _close(self, ss):
         out, queue = set(ss), list(ss)
@@ -394,28 +385,23 @@ class Tell:
                 left.append((pair, ss - wrong, stopped, seen or bool(wrong)))
         return left
 
-    def _after(self, steps):
-        """(the place after the fires steps, the pairs not told, those told whatever the implementation does, those told if
-        it does so)."""
-        if not steps:
-            if self.x.first not in self.x.steps:
-                return self.x.first, [], frozenset(), frozenset()
-            sure, maybe = set(), set()
-            return self.x.first, self._observe(self.x.first, self._arrive((), self.x.first), sure, maybe), frozenset(sure), frozenset(maybe)
-        place, open_, sure, maybe = self.after(steps[:-1])
-        b = steps[-1].event
-        after = next(p for c, p, _ in self.x.steps[place] if c == steps[-1])
-        if after is None:
-            return None, [], sure, maybe
-        gone = [(pair, self.fire(self.close(ss), b), stopped or any(self.stable(s) and b not in self.accepted(s) for s in self.close(ss)), seen)
-                for pair, ss, stopped, seen in open_]
-        sure, maybe = set(sure), set(maybe)
-        left = self._observe(after, gone + self._arrive(self.names[place] + (b,), after), sure, maybe)
-        return after, left, frozenset(sure), frozenset(maybe)
+    def _arrive_at(self, trace, place):
+        """What the observation on the arrival at the place tells: as fire."""
+        sure, maybe = set(), set()
+        left = self._observe(place, self._arrive(trace, place), sure, maybe)
+        return tuple(left), frozenset(sure), frozenset(maybe)
 
-    def __call__(self, steps):
-        """(the pairs every such implementation is told by, those some may be told by)."""
-        return self.after(tuple(steps))[2:]
+    def fire(self, place, open_, c, after):
+        """What the fire c from the place to the place after, and the observation there, tell: (the pairs not told yet, those
+        told whatever the implementation does, those told if it does so)."""
+        if after is None:
+            return (), frozenset(), frozenset()
+        b, sure, maybe = c.event, set(), set()
+        gone = [(pair, self.go(self.close(ss), b), stopped or any(self.stable(s) and b not in self.accepted(s) for s in self.close(ss)), seen)
+                for pair, ss, stopped, seen in open_]
+        left = self._observe(after, gone, sure, maybe)
+        left2, sure2, maybe2 = self.arrive(self.names[place] + (b,), after)
+        return (*left, *left2), sure2 | sure, maybe2 | maybe
 
     def every(self):
         """The pairs some sequence on the places explored may tell."""
@@ -426,7 +412,7 @@ class Tell:
         back, queue = {node: [] for _, node in pairs}, [node for node in dict.fromkeys(node for _, node in pairs)]
         for place, ss in queue:
             for c, q, _ in self.x.steps.get(place, ()):
-                more = (q, self.fire(ss, c.event)) if q is not None else None
+                more = (q, self.go(ss, c.event)) if q is not None else None
                 if more and more[1]:
                     if more not in back:
                         back[more] = []
@@ -441,73 +427,229 @@ class Tell:
         return frozenset(pair for pair, node in pairs if node in told)
 
 
+class Walk(NamedTuple):
+    """Where a sequence is, given by its fires."""
+    place: object  # None after a tick
+    open: tuple    # the pairs not told yet
+    runs: dict     # state -> what every run that came to it by the last fire records, less what all of them do
+
+
+class Walker:
+    """Goes along sequences on the places explored, each place observed, and tells what each fire adds to the records."""
+
+    def __init__(self, m, x):
+        self.x, self.tell, self.certain = x, Tell(m, x), Certain(m)
+        self.init = {s: Record() for s in m.init()}
+        self.out = {p: {c: (q, rec) for c, q, rec in out} for p, out in x.steps.items()}
+
+    def start(self):
+        """(the walk of the sequence of no fire, what it adds to what is certain, to what is possible)."""
+        open_, sure, maybe = self.tell.arrive((), self.x.first)
+        return Walk(self.x.first, open_, self.init), Record(told=sure), self.x.base | Record(told=maybe)
+
+    def fire(self, walk, c):
+        after, rec = self.out[walk.place][c]
+        open_, sure, maybe = self.tell.fire(walk.place, walk.open, c, after)
+        runs = self.certain.cross(walk.runs, 1, c.event)
+        every = reduce(and_, runs.values())
+        return (Walk(after, open_, {s: r - every for s, r in runs.items()}), every | Record(told=sure), rec | Record(told=maybe))
+
+    def ended(self, walk):
+        """What is certain, besides, when the sequence ends here."""
+        return self.certain.end(walk.runs, 0 if walk.place is None else 1)
+
+    def records(self, steps):
+        """(what is certain, what is possible) of a sequence."""
+        walk, sure, maybe = self.start()
+        sures, maybes = [sure], [maybe]
+        for c in steps:
+            walk, sure, maybe = self.fire(walk, c)
+            sures.append(sure)
+            maybes.append(maybe)
+        return union(sures + [self.ended(walk)]), union(maybes)
+
+
+class Totals:
+    """The records of the sequences chosen, which grow and shrink in place."""
+
+    def __init__(self, guard_tree, objective):
+        self.records = Record(*(set() for _ in range(5))), Record(*(set() for _ in range(5)))
+        self.score = lambda: objective(guard_tree, *self.records)
+
+    def add(self, *recs):
+        """Adds the records, and gives what they had not: what take needs to undo it."""
+        new = []
+        for mine, rec in zip(self.records, recs):
+            for a, b in zip(mine._parts(), rec._parts()):
+                more = b - a
+                a |= more
+                new.append(more)
+        return new
+
+    def take(self, new):
+        for a, b in zip((a for r in self.records for a in r._parts()), new):
+            a -= b
+
+    def score_with(self, *recs):
+        """The score with the records, None if they add nothing."""
+        new = self.add(*recs)
+        try:
+            return self.score() if any(new) else None
+        finally:
+            self.take(new)
+
+
+class Node(NamedTuple):
+    """A way to go on from the sequences chosen."""
+    walk: Walk      # of the last sequence, None when there is none
+    moves: tuple    # (whether a new sequence starts, the fires)
+    sure: Record    # what the moves add for certain, less what the last sequence adds by ending here
+    maybe: Record
+
+
 class Planner:
-    """Chooses the new sequences by the order of the scores alone. A new sequence is here its fires."""
+    """Chooses the new sequences by the order of the scores alone. A new sequence is here its fires. It goes on from the
+    best it finds up to HORIZON events ahead; where no such way raises the score, by the shortest that does. So the
+    time grows with the events, not with a power of them."""
+
+    HORIZON = 3
 
     def __init__(self, m, x, objective, given=()):
-        self.tell = Tell(m, x)
-        told = [self.tell(c for c in s if c != OBSERVE) for s in given]
-        self.given = (union([certain(m, s) for s in given] + [Record(told=sure) for sure, _ in told]),
-                      union([record_of(replay(m, s)) for s in given] + [Record(told=maybe) for _, maybe in told]))
-        self.place = lambda s: self.tell.after(s)[0]
-        self.possible = lru_cache(None)(lambda s: walk(x, s)[1] | Record(told=self.tell(s)[1]))
-        self.certain = lru_cache(None)(lambda s, meet=Certain(m): meet(observed(s)) | Record(told=self.tell(s)[0]))
-        self.ways_on = lru_cache(None)(lambda place: ways_on(x, place))
-        self.value = lru_cache(None)(lambda sure, maybe: objective(m.guard_tree, sure, maybe))
-        self.trials = [()] * (x.first in x.steps) + self.ways_on(x.first)
+        self.x, self.walker = x, Walker(m, x)
+        self.near = lru_cache(None)(self._near)
+        self.totals = Totals(m.guard_tree, objective)
+        for s in given:
+            told = self.walker.records([c for c in s if c != OBSERVE])
+            self.totals.add(certain(m, s) | Record(told=told[0].told), record_of(replay(m, s)) | Record(told=told[1].told))
 
-    def records(self, seqs):
-        """(what is certain, what is possible) of the given sequences and seqs."""
-        return (union([self.given[0], *map(self.certain, seqs)]), union([self.given[1], *map(self.possible, seqs)]))
+    def _near(self, place, most):
+        """For each place at most most - 1 fires away, and each of its candidates, the shortest fires to the place and the
+        candidate, the fewest fires first."""
+        out, seen, queue = [], {place}, [(place, ())]
+        for p, path in queue:
+            if len(path) >= most:
+                break
+            for c, q, _ in self.x.steps.get(p, ()):
+                out.append(path + (c,))
+                if q in self.x.steps and q not in seen:
+                    seen.add(q)
+                    queue.append((q, path + (c,)))
+        return out
 
-    def score(self, seqs):
-        return self.value(*self.records(seqs))
+    def ways(self, node, most):
+        """The nodes one way ahead, of at most most fires: on with the last sequence, or by a new one."""
+        starts = []
+        if node.walk is not None and node.walk.place is not None:
+            starts.append((False, node.walk, node.sure, node.maybe))
+        walk, sure, maybe = self.walker.start()
+        ended = self.walker.ended(node.walk) if node.walk is not None else Record()
+        starts.append((True, walk, node.sure | ended | sure, node.maybe | maybe))
+        ways = []
+        for new, walk, sure, maybe in starts:
+            ways.append(self._along(new, walk, sure, maybe, node.moves, most))
+        return merge(*ways, key=lambda n: len(n.moves[-1][1]))
 
-    def extended(self, seqs, recs):
-        """(seqs with one more trial, or with its last sequence going on, their records), recs being those of seqs."""
-        ways = [(seqs, recs, s) for s in self.trials if s]
-        if seqs and self.place(seqs[-1]) is not None:
-            before = self.records(seqs[:-1])
-            ways += [(seqs[:-1], before, seqs[-1] + s) for s in self.ways_on(self.place(seqs[-1]))]
-        for kept, (sure, maybe), s in ways:
-            yield kept + (s,), lambda s=s, sure=sure, maybe=maybe: (sure | self.certain(s), maybe | self.possible(s))
+    def _along(self, new, walk, sure, maybe, moves, most):
+        done = {(): (walk, sure, maybe)}
+        for path in self.near(walk.place, most):
+            before, sure, maybe = done[path[:-1]]
+            after, more, may = self.walker.fire(before, path[-1])
+            done[path] = after, sure | more, maybe | may
+            yield Node(after, moves + ((new, path),), sure | more, maybe | may)
 
-    def search(self, max_events, width=4):
-        """The sequences of the largest score found, the fewest events breaking a tie: for each number of events in all, it
-        goes on from the width best, the larger record breaking a tie."""
-        levels = {0: {None: ((), self.records(()))}}
-        best = ()
-        for n in range(max_events + 1):
-            found = sorted(levels.pop(n, {}).values(), key=lambda f: len(f[1][0]) + len(f[1][1]), reverse=True)
-            found.sort(key=lambda f: self.value(*f[1]), reverse=True)
-            for seqs, recs in found[:width]:
-                if self.value(*recs) > self.score(best):
-                    best = seqs
-                for more, records in self.extended(seqs, recs):
-                    k = sum(map(len, more))
-                    if k > max_events:
-                        continue
-                    after = records()
-                    if after != recs:
-                        levels.setdefault(k, {}).setdefault((self.place(more[-1]), after), (more, after))
+    def score(self, node):
+        ended = self.walker.ended(node.walk) if node.walk is not None else Record()
+        return self.totals.score_with(node.sure | ended, node.maybe)
+
+    def ahead(self, node, most):
+        """The best node up to most events ahead, None if none raises the score, the fewest events breaking a tie: for each
+        number of events, it goes on from the best alone, the larger record breaking a tie."""
+        best, top = None, self.totals.score()
+        levels = {0: (top, 0, node)}  # the number of events -> the best node there, after its score and its size
+        for n in range(most + 1):
+            if n not in levels:
+                continue
+            value, _, at = levels[n]
+            if value > top:
+                best, top = at, value
+            for more in self.ways(at, most - n) if n < most else ():
+                value, k, size = self.score(more), n + len(more.moves[-1][1]), len(more.sure) + len(more.maybe)
+                if value is not None and (k not in levels or value > levels[k][0] or value == levels[k][0] and size > levels[k][1]):
+                    levels[k] = value, size, more
         return best
 
-    def plan(self, max_events):
-        """The sequences of the search, less each one the score does not need, with each trial that raises the score and
-        fits the limit."""
-        new = self.search(max_events)
-        while True:
-            for s in new:
-                rest = list(new)
-                rest.remove(s)
-                if self.score(rest) >= self.score(new):
-                    new = tuple(rest)
-            for s in self.trials:
-                if sum(map(len, new)) + len(s) <= max_events and self.score(new + (s,)) > self.score(new):
-                    new += (s,)
-                    break
+    def nearest(self, node, most):
+        """The first node one way ahead that raises the score, None if there is none."""
+        top = self.totals.score()
+        for more in self.ways(node, most):
+            value = self.score(more)
+            if value is not None and value > top:
+                return more
+        return None
+
+    def extended(self, new, left):
+        """The sequences new, of the totals, with what raises the score and fits left events."""
+        new, none = list(new), Record()
+        walk, sure, maybe = self.walker.start()
+        alone = Node(walk, ((True, ()),), sure, maybe)
+        value = self.score(alone)
+        at = Node(None, (), none, none)
+        if value is not None and value > self.totals.score() and not left:
+            at = alone
+        while at is not None:
+            for starts, path in at.moves:
+                if starts:
+                    new.append(path)
+                else:
+                    new[-1] += path
+                left -= len(path)
+            self.totals.add(at.sure, at.maybe)
+            here = Node(at.walk, (), none, none)
+            at = (self.ahead(here, min(left, self.HORIZON)) or self.nearest(here, left)) if left else None
+            if at is None and here.walk is not None:
+                self.totals.add(self.walker.ended(here.walk), none)
+        value = self.score(alone)
+        if value is not None and value > self.totals.score():
+            new.append(())
+            self.totals.add(sure | self.walker.ended(walk), maybe)
+        return new
+
+    def needed(self, new):
+        """The sequences new less each one the score does not need, which leaves the totals."""
+        recs = [self.walker.records(s) for s in new]
+        count = Counter(e for rec in recs for e in self._elements(rec))
+        kept = []
+        for s, rec in zip(new, recs):
+            alone = [set() for _ in range(10)]
+            for i, e in self._elements(rec):
+                if count[i, e] == 1 and (i, e) not in self.fixed:
+                    alone[i].add(e)
+            value = self.totals.score()
+            self.totals.take(alone)
+            if self.totals.score() < value:
+                self.totals.add(Record(*alone[:5]), Record(*alone[5:]))
+                kept.append(s)
             else:
-                return new
+                count.subtract(self._elements(rec))
+        return kept
+
+    @staticmethod
+    def _elements(recs):
+        return [(i, e) for i, part in enumerate(p for r in recs for p in r._parts()) for e in part]
+
+    def plan(self, max_events):
+        """The sequences chosen, less each one the score does not need, with each trial that raises the score and fits the
+        limit; the totals are then theirs."""
+        if self.x.first not in self.x.steps:
+            return []
+        self.fixed = set(self._elements(self.totals.records))
+        new = []
+        while True:
+            more = self.extended(new, max_events - sum(map(len, new)))
+            kept = self.needed(more)
+            if kept == more:
+                return kept
+            new = kept
 
 
 # The report
@@ -532,7 +674,11 @@ class Certain:
 
     def __call__(self, steps):
         fired, observations = self._split(tuple(steps))
-        known = self._stay(self.after(fired), observations, None)
+        return self.end(self.after(fired), observations)
+
+    def end(self, entries, observations):
+        """The meet of the runs that end after the observations, from the entries."""
+        known = self._stay(entries, observations, None)
         finals = [rec for (n, _), rec in known.items() if n == observations]
         return reduce(and_, finals) if finals else Record()
 
@@ -546,13 +692,17 @@ class Certain:
 
     def _after(self, fired):
         """State -> the meet of the runs that come to it by the last fire of fired; None is the end after a tick."""
-        out = {}
         if not fired:
             return {s: Record() for s in self.m.init()}
         before, observations = self._split(fired[:-1])
-        for (n, s), rec in self._stay(self.after(before), observations, fired[-1].event).items():
+        return self.cross(self.after(before), observations, fired[-1].event)
+
+    def cross(self, entries, observations, event):
+        """State -> the meet of the runs that come to it by the fire of the event after the observations, from the entries."""
+        out = {}
+        for (n, s), rec in self._stay(entries, observations, event).items():
             for e, b, _, posts in self.look(s) if n == observations and s is not None else ():
-                if b == fired[-1].event:
+                if b == event:
                     for s2 in posts:
                         passed = rec | Record(taken=frozenset([(e, s, b)]))
                         out[s2] = out[s2] & passed if s2 in out else passed
@@ -601,4 +751,4 @@ def generate(m, objective, max_events, max_places, max_items, given=(), its=Item
     x = explore(m, max_places, given)
     p = Planner(m, x, objective, given)
     new = p.plan(max_events)
-    return [observed(s) for s in new], report(m, x, its, max_items, *p.records(new), p.tell.every())
+    return [observed(s) for s in new], report(m, x, its, max_items, *p.totals.records, p.walker.tell.every())
