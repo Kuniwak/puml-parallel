@@ -327,10 +327,11 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
 
 # テスト生成ドライバー
 
-def testgen_driver(t, defs, max_steps, max_places, lines=()):
+def testgen_driver(t, defs, max_steps, max_places, max_items, lines=()):
     """(exit status, the lines of the standard output, those of the standard error), lines being those of the file of
     -steps-jsonl."""
-    objective, given, errors = defs("csdf_objective"), [], []
+    objective, its, item_json = defs("csdf_objective"), testgen.Items(defs("csdf_items"), defs("csdf_covers")), defs("csdf_item_json")
+    given, errors = [], []
     for n, line in enumerate(lines, 1):
         try:
             j = json.loads(line)
@@ -341,7 +342,7 @@ def testgen_driver(t, defs, max_steps, max_places, lines=()):
             given.append([])
             errors.append((n, "not a StepSequence"))
     try:
-        new, report = testgen.generate(hint_checked(t).model, objective, max_steps, max_places, given)
+        new, (report, more) = testgen.generate(hint_checked(t).model, objective, max_steps, max_places, max_items, given, its)
     except HintError as e:
         return FAILED, [], ["the hints of %s leave out the writes %s" % (e.args[0], " ".join(e.args[1]))]
     except testgen.NotReplayable as e:
@@ -350,9 +351,8 @@ def testgen_driver(t, defs, max_steps, max_places, lines=()):
         return FAILED, [], [f"line {n}: {why}" for n, why in sorted(errors)]
     written = [json.dumps({"version": 1, "steps": [OBSERVED if st == testgen.OBSERVE else perform(event_json(t, defs, st.event))
                                                    for st in steps]}) for steps in new]
-    return YES, list(lines) + written, [json.dumps({"version": 1, "items": [
-        {**({"type": "EDGE", "edge": t.model.name(e)} if leaf is None else {"type": "LEAF", "edge": t.model.name(e), "leaf": leaf}),
-         "status": status} for (e, leaf), status in report]})]
+    return YES, list(lines) + written, [json.dumps({"version": 1, "truncated": more, "items": [
+        {"item": item_json(t.model.name, item), "status": status} for item, status in report]})]
 
 
 # テストドライバー

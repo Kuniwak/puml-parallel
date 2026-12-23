@@ -1,5 +1,5 @@
 """The monitor and the objective are chosen by choosing the model extension file (MODEL_DEFS_ja.md): the drivers ask it
-for the fixed names csdf_monitor_init, csdf_monitor, csdf_monitor_reads and csdf_objective, and run with the DEFS of the
+for the fixed names csdf_monitor..., csdf_objective, csdf_items, csdf_covers and csdf_item_json, and run with the DEFS of the
 coin box (defs/coin_types.py) and each of the files of model_defs/, which differ in their monitor and objective.
 
 The bounded model checking driver finds the shortest counterexample of each monitor (DRIVER_ja.md#モニター), one of them
@@ -70,7 +70,8 @@ class MonitorSwapTest(unittest.TestCase):
                                  {"csdf_monitor_init", "csdf_monitor", "csdf_monitor_reads"})
 
     def test_the_fixed_names_are_those_of_the_name_table(self):
-        self.assertEqual(fixed_names(), {"csdf_monitor_init", "csdf_monitor", "csdf_monitor_reads", "csdf_objective"})
+        self.assertEqual(fixed_names(), {"csdf_monitor_init", "csdf_monitor", "csdf_monitor_reads", "csdf_objective",
+                                         "csdf_items", "csdf_covers", "csdf_item_json"})
 
     def test_counterexample_a_search_that_records_the_states_alone_misses_the_auxiliary_states_counterexample(self):
         by_state = drivers.bmc(COIN_BOX, Defs(load_defs("pays_at_most_3")), visited=lambda s, g: s)
@@ -78,7 +79,7 @@ class MonitorSwapTest(unittest.TestCase):
 
 
 class ObjectiveSwapTest(unittest.TestCase):
-    LIMITS = 6, 100
+    LIMITS = 6, 100, 100
 
     def steps(self, defs):
         return drivers.testgen_driver(COIN_BOX, Defs(defs), *self.LIMITS)[1]
@@ -89,8 +90,12 @@ class ObjectiveSwapTest(unittest.TestCase):
                  testgen.Fire(next(b for b in [("coin", 1), ("coin", 2), ("vend",), "tick"]
                                    if event_json(COIN_BOX, Defs(defs), b) == x["event"]))
                  for x in json.loads(line)["steps"]] for line in lines]
-        return defs["csdf_objective"](COIN_BOX.model.guard_tree,
+        return defs["csdf_objective"](COIN_BOX.model.guard_tree, testgen.union(testgen.certain(COIN_BOX.model, s) for s in seqs),
                                       testgen.union(testgen.record_of(testgen.replay(COIN_BOX.model, s)) for s in seqs))
+
+    def test_the_items_are_those_of_the_model_extension_file(self):
+        _, _, [report] = drivers.testgen_driver(COIN_BOX, Defs(load_defs("pays_at_most_3")), *self.LIMITS)
+        self.assertEqual(json.loads(report)["items"], [{"item": {"side": "on"}, "status": "COVERED"}, {"item": {"side": "off"}, "status": "COVERED"}])
 
     def test_each_objective_leads_to_its_own_steps(self):
         all_defs = {name: load_defs(name) for name in NAMES}
@@ -101,7 +106,7 @@ class ObjectiveSwapTest(unittest.TestCase):
                 self.assertEqual(self.value(d, lines[name]), max(self.value(d, x) for x in lines.values()))
 
     def test_counterexample_a_driver_that_keeps_one_objective_makes_the_same_steps_for_every_defs(self):
-        kept = {name: drivers.testgen_driver(COIN_BOX, Defs({**load_defs(name), "csdf_objective": testgen.mcdc}), *self.LIMITS)[1]
+        kept = {name: drivers.testgen_driver(COIN_BOX, Defs({**load_defs(name), "csdf_objective": testgen.objective}), *self.LIMITS)[1]
                 for name in NAMES}
         self.assertEqual(len({tuple(x) for x in kept.values()}), 1)
 

@@ -61,7 +61,8 @@ def listed(rows, t):
 def names_of(definition, t):
     """The names of the definition a row lists."""
     for phrase, name in (("モニターが読む状態変数の宣言", "csdf_monitor_reads"), ("モニターの初期化子", "csdf_monitor_init"),
-                         ("モニターの更新子", "csdf_monitor"), ("目的関数", "csdf_objective")):
+                         ("モニターの更新子", "csdf_monitor"), ("目的関数", "csdf_objective"), ("項目列挙子", "csdf_items"),
+                         ("網羅判定子", "csdf_covers"), ("項目の serialize", "csdf_item_json")):
         if phrase in definition:
             return {name}
     of = {"状態変数の型の": {ty for vs in t.var_types.values() for ty in vs.values()},
@@ -97,7 +98,7 @@ SCENARIOS = {
     "トレース標本ドライバー": lambda defs: drivers.tracesamp(COIN_BOX, defs, 2),
     "拒否集合ドライバー": lambda defs: drivers.refusals(COIN_BOX, defs, [[], [COIN2]], ALPHABET),
     "実装ドライバー": lambda defs: drivers.impl(COIN_BOX, defs, ['{"type": "CHANNEL", "name": "coin", "value": 2}', '{"type": "EVENT", "name": "vend"}']),
-    "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, 6, 100, STEPS),
+    "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, 6, 100, 100, STEPS),
     "テストドライバー": lambda defs: drivers.test_driver(COIN_BOX, defs, drivers.ModelAdapter(LAX_COIN_BOX, ALPHABET),
                                                 STEPS, ALPHABET),
 }

@@ -3,9 +3,11 @@ total is no state variable of the box: the monitor keeps it as its auxiliary sta
 finitely many values. The box refunds, by an internal event, when it holds 3, and takes coins again, so that the
 property breaks.
 
-Its objective, written with the two objectives CSDF gives and the language's arithmetic: the guard MC/DC first, the
-edge coverage breaking its ties (the edge coverage is at most the number of edges, 4, less than 10)."""
-from testgen import edge_coverage, mcdc
+Its objective, a tuple compared in lexicographic order: the two sides of the box's limit, n + x <= 3, tried for certain,
+the on point (n + x = 3) and the off point (n + x = 4), then the standard objective CSDF gives. Its items: the sides."""
+from testgen import objective
+
+SIDES = {"on": 3, "off": 4}
 
 
 def csdf_monitor_init(s):
@@ -17,5 +19,17 @@ def csdf_monitor(g, b, s):
     return paid <= 3, paid
 
 
-def csdf_objective(guard_tree, r):
-    return 10 * mcdc(guard_tree, r) + edge_coverage(guard_tree, r)
+def csdf_items(edges, guard_tree):
+    return SIDES
+
+
+def csdf_covers(guard_tree, r, side):
+    return any(e == "e_coin" and s[1] + b[1] == SIDES[side] for e, s, b in r.points)
+
+
+def csdf_item_json(edge_name, side):
+    return {"side": side}
+
+
+def csdf_objective(guard_tree, certain, possible):
+    return (sum(csdf_covers(guard_tree, certain, side) for side in SIDES), *objective(guard_tree, certain, possible))

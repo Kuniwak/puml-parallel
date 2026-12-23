@@ -168,7 +168,7 @@ class GuardCoverageLinesTest(unittest.TestCase):
     def steps_json(self, budget):
         """The steps the test generation driver writes for the guard MC/DC, and the value of their replay."""
         m = COIN_BOX.model
-        [steps], _ = testgen.generate(m, testgen.mcdc, budget, 100)
+        [steps], _ = testgen.generate(m, lambda g, certain, possible: testgen.mcdc(g, possible), budget, 100, 0)
         js = [OBSERVED if st == testgen.OBSERVE else event_json(COIN_BOX, Defs(LINKED), st.event) for st in steps]
         return js, testgen.mcdc(m.guard_tree, testgen.replay(m, steps))
 
@@ -190,8 +190,8 @@ class GuardCoverageLinesTest(unittest.TestCase):
     def test_the_leaves_the_test_generation_driver_reports_covered_are_those_the_judgements_of_all_cover(self):
         for budget in range(1, 7):
             with self.subTest(max_steps=budget):
-                _, out, [report] = drivers.testgen_driver(COIN_BOX, Defs(LINKED), budget, 100)
-                covered = [x for x in json.loads(report)["items"] if x["type"] == "LEAF" and x["status"] == "COVERED"]
+                _, out, [report] = drivers.testgen_driver(COIN_BOX, Defs(LINKED), budget, 100, 100)
+                covered = [x for x in json.loads(report)["items"] if x["item"]["type"] == "LEAF" and x["status"] == "COVERED"]
                 self.assertEqual(len(covered), mcdc_of_lines(self.run_lines(*map(json.loads, out), match="all")[1]))
 
     def test_counterexample_the_fires_alone_judge_lower_than_the_replay(self):

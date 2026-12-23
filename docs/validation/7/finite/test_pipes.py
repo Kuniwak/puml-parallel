@@ -6,6 +6,7 @@ import unittest
 
 import load  # noqa: F401  (the import path)
 import drivers
+import testgen
 from test_swap_model_defs import load_defs
 from typed import Defs
 from typed_examples import ALPHABET, COIN_BOX, LAX_COIN_BOX, LINKED
@@ -32,16 +33,24 @@ class PipeTest(unittest.TestCase):
         self.assertEqual(drive(COIN_BOX, steps(out)), (0, []))
 
     def test_the_sequences_of_the_test_generation_driver_goes_to_the_guard_judge_and_the_test_driver(self):
-        status, out, _ = drivers.testgen_driver(COIN_BOX, DEFS, 6, 100)
+        status, out, _ = drivers.testgen_driver(COIN_BOX, DEFS, 6, 100, 100)
         self.assertEqual(status, 0)
         self.assertTrue(out)
         self.assertEqual(drivers.guard_coverage_lines(COIN_BOX, DEFS, out)[0], 0)
         self.assertEqual(drive(COIN_BOX, out), (0, []))
 
-    def test_the_test_driver_that_records_a_violation_ends_with_6(self):
-        status, records = drive(LAX_COIN_BOX, [json.dumps({"version": 1, "steps": [drivers.perform(C2), drivers.OBSERVED]})])
-        self.assertEqual(status, 6)
-        self.assertTrue(records)
+    def test_the_generated_sequences_find_the_box_that_takes_too_many_coins(self):
+        for max_steps in range(3, 9):
+            with self.subTest(max_steps=max_steps):
+                status, records = drive(LAX_COIN_BOX, drivers.testgen_driver(COIN_BOX, DEFS, max_steps, 100, 100)[1])
+                self.assertEqual(status, 6)
+                self.assertTrue(records)
+
+    def test_counterexample_an_objective_of_what_some_run_records_misses_the_box_that_takes_too_many_coins(self):
+        # After coin.1 and coin.2 the box holds 3, or 0 after a refund: at 0 it takes a coin rightly.
+        some = Defs({**LINKED, "csdf_objective": lambda guard_tree, certain, possible: testgen.mcdc(guard_tree, possible)})
+        out = drivers.testgen_driver(COIN_BOX, some, 6, 100, 100)[1]
+        self.assertEqual(drive(LAX_COIN_BOX, out), (0, []))
 
     def test_the_test_driver_asks_once_more_after_the_last_step(self):
         # The lax coin box takes a coin over 3 in all: only the answer after coin.2 shows it.

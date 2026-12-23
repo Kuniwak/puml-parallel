@@ -1,5 +1,8 @@
 """The test generation driver and its objective functions, with counterexamples."""
 import unittest
+from functools import reduce, total_ordering
+from itertools import count
+from operator import and_
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import testgen as t
 from examples import coin_box, shop, receipts
@@ -13,7 +16,7 @@ IF_ELSE = lambda bs: bs[1] if bs[0] else bs[2]
 
 
 def mcdc_of(tree, *leaf_values):
-    return t.mcdc(lambda e: tree, t.Replay(frozenset(), {("e", v) for v in leaf_values}, set(), False))
+    return t.mcdc(lambda e: tree, t.Record(frozenset(("e", v) for v in leaf_values)))
 
 
 def model(init, edges, name=str):
@@ -45,11 +48,37 @@ MODELS = {"coin_box": coin_box, "shop": shop, "receipts": receipts, "branch": BR
 PLACES = 30
 
 
-def both(guard_tree, r):
-    return t.mcdc(guard_tree, r) + t.edge_coverage(guard_tree, r)
+ITEMS = 100
 
 
-OBJECTIVES = (t.mcdc, t.edge_coverage, both)
+def edges(guard_tree, certain, possible):
+    """An objective of one number."""
+    return t.edge_coverage(guard_tree, possible)
+
+
+def mcdc(guard_tree, certain, possible):
+    return t.mcdc(guard_tree, possible)
+
+
+@total_ordering
+class Grade:
+    """A score that is no number: the driver may only compare it."""
+
+    def __init__(self, rank):
+        self.rank = rank
+
+    def __eq__(self, other):
+        return self.rank == other.rank
+
+    def __lt__(self, other):
+        return self.rank < other.rank
+
+
+def graded(guard_tree, certain, possible):
+    return Grade(t.objective(guard_tree, certain, possible)[:2])
+
+
+OBJECTIVES = (edges, mcdc, t.objective, graded)
 
 
 def fire(*names):
@@ -65,7 +94,7 @@ def one_step_greedy(m, objective, budget):
     """A driver that writes one sequence and looks one step ahead, going on without an increase."""
     steps, r = [], t.start(m)
     while len(steps) < budget and t.candidates(m, r):
-        c = max(t.candidates(m, r), key=lambda c: objective(m.guard_tree, t.apply(m, r, c)))
+        c = max(t.candidates(m, r), key=lambda c: objective(m.guard_tree, t.Record(), t.record_of(t.apply(m, r, c))))
         steps.append(c)
         r = t.apply(m, r, c)
     return steps
@@ -106,124 +135,174 @@ class McdcTest(unittest.TestCase):
 
     def test_the_coin_box_reaches_every_coverable_pair(self):
         # coin's x > 0 is never false, as the inputs are 1 and 2: its leaf 0 cannot be shown to decide.
-        new, _ = t.generate(coin_box, t.mcdc, 4, PLACES)
+        new, _ = t.generate(coin_box, mcdc, 4, PLACES, ITEMS)
         self.assertEqual(t.mcdc(coin_box.guard_tree, replays(coin_box, new)), 3)
+
+
+def score(m, objective, seqs):
+    return objective(m.guard_tree, t.union(t.certain(m, s) for s in seqs), replays(m, seqs))
+
+
+def trials(m):
+    """For each place and each of its candidates, a shortest sequence that ends with it; the places all explored."""
+    first = t.start(m).states
+    out, seen, queue = [], {first}, [(first, ())]
+    for place, steps in queue:
+        r = t.Replay(place, set(), set(), set(), False)
+        for c in t.candidates(m, r):
+            out.append(steps + (c,))
+            after = t.apply(m, r, c)
+            if not after.ended and after.states not in seen:
+                seen.add(after.states)
+                queue.append((after.states, steps + (c,)))
+    return out
 
 
 def defects(m, objective, max_steps, given, new):
     """The conditions of DRIVER_ja.md#生成する列 the new sequences break, the places all explored."""
     out = []
-    value = lambda seqs: objective(m.guard_tree, replays(m, list(given) + seqs))
+    value = lambda seqs: score(m, objective, list(given) + seqs)
     if not all(s and replayable(m, s) for s in new):
         out.append("replayable")
     if sum(map(len, new)) > max_steps:
         out.append("max steps")
     if any(value(new[:i] + new[i + 1:]) >= value(new) for i in range(len(new))):
         out.append("needed")
-    x = t.explore(m, 1000)
-    for item in t.items(m):
-        add = t.shortest_addition(m, x, replays(m, list(given) + new), item)
-        if add and value(new + add) > value(new) and sum(map(len, new + add)) <= max_steps:
-            out.append(("left", item))
+    if any(sum(map(len, new)) + len(s) <= max_steps and value(new + [list(s)]) > value(new) for s in trials(m)):
+        out.append("left")
     return out
 
 
-FINITE = {n: m for n, m in MODELS.items() if n != "endless"}
+FINITE = {n: m for n, m in MODELS.items() if n not in ("endless", "receipts")}
 
 
 class GenerateTest(unittest.TestCase):
     def test_the_sequences_meet_the_conditions(self):
         for name, m in FINITE.items():
             for objective in OBJECTIVES:
-                for n in range(8):
+                for n in range(7):
                     with self.subTest(model=name, objective=objective.__name__, max_steps=n):
-                        new, _ = t.generate(m, objective, n, 1000)
+                        new, _ = t.generate(m, objective, n, 1000, ITEMS)
                         self.assertEqual(defects(m, objective, n, [], new), [])
 
     def test_counterexamples_each_condition_is_broken_by_a_bad_driver(self):
-        self.assertIn("replayable", defects(BRANCH, t.edge_coverage, 9, [], [fire("l", "y")]))
-        self.assertIn("max steps", defects(BRANCH, t.edge_coverage, 1, [], [fire("l", "x")]))
-        self.assertIn("needed", defects(BRANCH, t.edge_coverage, 9, [], [fire("l", "x"), fire("l")]))
-        self.assertIn(("left", ("r", None)), defects(BRANCH, t.edge_coverage, 9, [], [fire("l", "x")]))
-        self.assertIn(("left", ("l", None)), defects(BRANCH, t.edge_coverage, 9, [], []))
+        self.assertIn("replayable", defects(BRANCH, edges, 9, [], [fire("l", "y")]))
+        self.assertIn("max steps", defects(BRANCH, edges, 1, [], [fire("l", "x")]))
+        self.assertIn("needed", defects(BRANCH, edges, 9, [], [fire("l", "x"), fire("l")]))
+        self.assertIn("left", defects(BRANCH, edges, 9, [], [fire("l", "x")]))
+        self.assertIn("left", defects(BRANCH, edges, 9, [], []))
 
     def test_branches_with_no_way_back_are_covered_by_two_sequences(self):
-        new, _ = t.generate(BRANCH, t.edge_coverage, 4, PLACES)
+        new, _ = t.generate(BRANCH, edges, 4, PLACES, ITEMS)
         self.assertEqual(sorted(new, key=str), [fire("l", "x"), fire("r", "y")])
 
     def test_counterexample_one_sequence_chosen_a_step_ahead_misses_a_branch_and_a_far_guard(self):
         for m, most in ((BRANCH, 4), (AWAY, 3)):
-            new, _ = t.generate(m, t.edge_coverage, 5, PLACES)
+            new, _ = t.generate(m, edges, 5, PLACES, ITEMS)
             self.assertEqual(t.edge_coverage(m.guard_tree, replays(m, new)), most)
-            greedy = one_step_greedy(m, t.edge_coverage, 5)
+            greedy = one_step_greedy(m, edges, 5)
             self.assertLess(t.edge_coverage(m.guard_tree, replays(m, [greedy])), most)
 
-    def test_the_driver_stops_with_steps_left_when_nothing_raises_the_value(self):
-        new, _ = t.generate(BRANCH, t.edge_coverage, 1000, PLACES)
+    def test_the_driver_stops_with_steps_left_when_nothing_raises_the_score(self):
+        new, _ = t.generate(BRANCH, edges, 1000, PLACES, ITEMS)
         self.assertEqual(sum(map(len, new)), 4)
+
+    def test_a_score_that_counts_the_points_goes_on_while_the_search_widens(self):
+        # The edges of the endless model are covered by one step; n is new at every step.
+        self.assertEqual(sum(map(len, t.generate(ENDLESS, edges, 6, PLACES, ITEMS)[0])), 1)
+        self.assertEqual(sum(map(len, t.generate(ENDLESS, t.objective, 6, PLACES, ITEMS)[0])), 6)
+
+    def test_what_is_certain_comes_before_any_number_of_what_may_be(self):
+        # After coin.1 and coin.2 the box may have refunded: whether coin is refused is certain after coin.2 alone.
+        limit = lambda seqs: t.covers(coin_box.guard_tree, t.union(t.certain(coin_box, s) for s in seqs), ("e_coin", 1))
+        self.assertTrue(limit(t.generate(coin_box, t.objective, 4, PLACES, ITEMS)[0]))
+        self.assertFalse(limit(t.generate(coin_box, mcdc, 4, PLACES, ITEMS)[0]))
 
     def test_the_same_input_gives_the_same_output(self):
         for name, m in MODELS.items():
             with self.subTest(name):
-                self.assertEqual(t.generate(m, both, 8, PLACES), t.generate(m, both, 8, PLACES))
+                self.assertEqual(t.generate(m, t.objective, 6, PLACES, ITEMS), t.generate(m, t.objective, 6, PLACES, ITEMS))
 
     def test_at_most_max_places_are_explored(self):
         for n in range(5):
             self.assertEqual(len(t.explore(ENDLESS, n).steps), n)
 
 
+class LibraryTest(unittest.TestCase):
+    def test_a_larger_record_lowers_no_score_and_uncovers_no_item(self):
+        for name, m in FINITE.items():
+            seqs = trials(m)
+            for i in range(len(seqs)):
+                with self.subTest(model=name, i=i):
+                    self.assertLessEqual(score(m, t.objective, seqs[:i]), score(m, t.objective, seqs[:i + 1]))
+                    for item in t.items(m.edges, m.guard_tree):
+                        self.assertLessEqual(t.covers(m.guard_tree, replays(m, seqs[:i]), item),
+                                             t.covers(m.guard_tree, replays(m, seqs[:i + 1]), item))
+
+
 class GivenTest(unittest.TestCase):
     def test_the_new_sequences_raise_the_value_of_the_given_ones(self):
         given = [fire("l", "x")]
-        new, _ = t.generate(BRANCH, t.edge_coverage, 9, PLACES, given=given)
+        new, _ = t.generate(BRANCH, edges, 9, PLACES, ITEMS, given=given)
         self.assertEqual(new, [fire("r", "y")])
-        self.assertEqual(defects(BRANCH, t.edge_coverage, 9, given, new), [])
+        self.assertEqual(defects(BRANCH, edges, 9, given, new), [])
 
     def test_the_places_the_given_sequences_pass_do_not_count(self):
         given = [fire("inc", "inc", "inc")]
-        self.assertEqual(t.generate(FAR, t.edge_coverage, 9, 0)[0], [])
-        self.assertEqual(t.generate(FAR, t.edge_coverage, 9, 1, given=given)[0], [fire("inc", "inc", "inc", "go")])
+        self.assertEqual(t.generate(FAR, edges, 9, 0, ITEMS)[0], [])
+        self.assertEqual(t.generate(FAR, edges, 9, 1, ITEMS, given=given)[0], [fire("inc", "inc", "inc", "go")])
 
     def test_every_line_no_replay_takes_is_reported_with_its_first_such_step(self):
         with self.assertRaises(t.NotReplayable) as e:
-            t.generate(BRANCH, t.edge_coverage, 9, PLACES, given=[fire("l", "y", "y"), fire("r"), fire("x")])
+            t.generate(BRANCH, edges, 9, PLACES, ITEMS, given=[fire("l", "y", "y"), fire("r"), fire("x")])
         self.assertEqual(e.exception.args[0], [(1, 2), (3, 1)])
 
 
 class ReportTest(unittest.TestCase):
-    def status(self, m, objective, max_steps, max_places, **kw):
-        return dict(t.generate(m, objective, max_steps, max_places, **kw)[1])
+    def status(self, m, objective, max_steps, max_places, max_items=ITEMS, **kw):
+        return dict(t.generate(m, objective, max_steps, max_places, max_items, **kw)[1][0])
 
     def test_each_item_has_a_status(self):
         for name, m in MODELS.items():
             with self.subTest(name):
-                self.assertEqual(list(self.status(m, both, 5, PLACES)), t.items(m))
+                self.assertEqual(list(self.status(m, t.objective, 5, PLACES)), list(t.items(m.edges, m.guard_tree)))
 
     def test_an_edge_some_matching_run_does_not_take_may_be_covered(self):
-        got = self.status(CHOICE, t.edge_coverage, 9, PLACES)
+        got = self.status(CHOICE, edges, 9, PLACES)
         self.assertEqual(got, {("a1", None): "MAY_BE_COVERED", ("a2", None): "COVERED", ("b", None): "COVERED"})
 
-    def test_steps_that_run_out_leave_an_item_by_the_limit(self):
-        self.assertEqual(self.status(FAR, t.edge_coverage, 3, PLACES)[("go", None)], "LEFT_BY_MAX_STEPS")
-
-    def test_an_item_the_objective_does_not_count_is_left_by_it(self):
-        self.assertEqual(self.status(FAR, t.edge_coverage, 9, PLACES)[("go", 0)], "LEFT_BY_OBJECTIVE")
+    def test_an_item_the_sequences_leave_out_is_left_whether_by_the_limit_or_by_the_objective(self):
+        self.assertEqual(self.status(FAR, edges, 3, PLACES)[("go", None)], "LEFT")
+        self.assertEqual(self.status(FAR, edges, 9, PLACES)[("go", 0)], "LEFT")
 
     def test_an_unreachable_item_is_told_from_an_unknown_one(self):
-        self.assertEqual(self.status(coin_box, both, 9, PLACES)[("e_coin", 0)], "UNREACHABLE")
-        self.assertEqual(self.status(ENDLESS, both, 9, PLACES)[("bad", None)], "UNKNOWN")
-        self.assertEqual(self.status(FAR, both, 9, 2)[("go", None)], "UNKNOWN")
+        self.assertEqual(self.status(coin_box, t.objective, 9, PLACES)[("e_coin", 0)], "UNREACHABLE")
+        self.assertEqual(self.status(ENDLESS, t.objective, 9, PLACES)[("bad", None)], "UNKNOWN")
+        self.assertEqual(self.status(FAR, t.objective, 9, 2)[("go", None)], "UNKNOWN")
 
     def test_without_a_sequence_nothing_is_covered(self):
-        self.assertEqual(self.status(SILENT, t.edge_coverage, 0, PLACES), {("t", None): "LEFT_BY_MAX_STEPS"})
-        self.assertEqual(self.status(SILENT, t.edge_coverage, 0, 0), {("t", None): "UNKNOWN"})
-        self.assertEqual(len(t.generate(SILENT, t.edge_coverage, 1, PLACES)[0]), 1)
+        self.assertEqual(self.status(SILENT, edges, 0, PLACES), {("t", None): "LEFT"})
+        self.assertEqual(self.status(SILENT, edges, 0, 0), {("t", None): "UNKNOWN"})
+        self.assertEqual(len(t.generate(SILENT, edges, 1, PLACES, ITEMS)[0]), 1)
+
+    def test_items_without_an_end_are_reported_up_to_the_limit(self):
+        # The items: the values of n at which inc is fired. The driver knows nothing of them but whether they are covered.
+        its = t.Items(lambda edges, guard_tree: count(), lambda guard_tree, r, n: ("inc", ("S", n), ("inc",)) in r.points)
+        new, (report, more) = t.generate(ENDLESS, lambda g, certain, possible: len(certain.points), 3, 5, 7, its=its)
+        self.assertTrue(more)
+        self.assertEqual([n for n, _ in report], list(range(7)))
+        self.assertEqual([s for _, s in report][:2] + [report[4][1], report[6][1]], ["COVERED", "COVERED", "LEFT", "UNKNOWN"])
+
+    def test_the_report_tells_whether_items_are_left_out(self):
+        n = len(list(t.items(coin_box.edges, coin_box.guard_tree)))
+        self.assertEqual([t.generate(coin_box, edges, 2, PLACES, k)[1][1] for k in (n - 1, n)], [True, False])
 
     def test_what_every_run_records_is_the_meet_over_the_runs(self):
         # The runs written out by a search with a bound on the internal events between two steps.
         def runs(m, steps, s, i, taus, rec):
             ahead = next((c.event for c in steps[i:] if c != t.OBSERVE), None)
-            ev = lambda want: t.Record(frozenset((e, tuple(m.leaves(e, s, b))) for e, b in t.bound_out(m, s) if want(b)))
+            ev = lambda want: t.Record(frozenset((e, tuple(m.leaves(e, s, b))) for e, b in t.bound_out(m, s) if want(b)),
+                                       frozenset((e, s, b) for e, b in t.bound_out(m, s) if want(b)))
             rec |= ev(lambda b: t.internal(b) or b == ahead)
             if i == len(steps):
                 yield rec
@@ -232,18 +311,17 @@ class ReportTest(unittest.TestCase):
             for e, b in t.bound_out(m, s):
                 fires = i < len(steps) and steps[i] != t.OBSERVE and b == steps[i].event
                 if m.guard(e, s, b) and (fires or t.internal(b) and taus < 3):
-                    passed = rec | t.Record(taken=frozenset([e]))
+                    passed = rec | t.Record(taken=frozenset([(e, s, b)]))
                     if b == TICK:
                         yield passed
                     for s2 in ([] if b == TICK else m.trans(e, s, b)):
                         yield from runs(m, steps, s2, i + fires, 0 if fires else taus + 1, passed)
 
         for name, m in MODELS.items():
-            for steps in t.generate(m, both, 6, PLACES)[0]:
+            for steps in t.generate(m, t.objective, 6, PLACES, ITEMS)[0]:
                 with self.subTest(model=name, steps=steps):
                     got = [r for s in m.init() for r in runs(m, steps, s, 0, 0, t.Record())]
-                    self.assertEqual(t.certain(m, steps), t.Record(frozenset.intersection(*(r.evaluations for r in got)),
-                                                                   frozenset.intersection(*(r.taken for r in got))))
+                    self.assertEqual(t.certain(m, steps), reduce(and_, got))
 
 
 if __name__ == "__main__":

@@ -20,11 +20,11 @@ def undeclared():
 class HintCheckTest(unittest.TestCase):
     def test_right_hints_change_nothing(self):
         self.assertEqual(drivers.bmc(coin_box(), Defs(NEVER_LINKED)), (0, []))
-        self.assertEqual(drivers.testgen_driver(coin_box(), Defs(LINKED), 6, 100), drivers.testgen_driver(COIN_BOX, Defs(LINKED), 6, 100))
+        self.assertEqual(drivers.testgen_driver(coin_box(), Defs(LINKED), 6, 100, 100), drivers.testgen_driver(COIN_BOX, Defs(LINKED), 6, 100, 100))
 
     def test_a_write_left_out_is_an_error(self):
         self.assertEqual(drivers.bmc(coin_box(writes=()), Defs(NEVER_LINKED)), (4, []))
-        status, out, [err] = drivers.testgen_driver(coin_box(writes=()), Defs(LINKED), 6, 100)
+        status, out, [err] = drivers.testgen_driver(coin_box(writes=()), Defs(LINKED), 6, 100, 100)
         self.assertEqual((status, out), (4, []))
         self.assertIn("n", err)
 
