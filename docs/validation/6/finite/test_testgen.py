@@ -148,7 +148,7 @@ def trials(m):
     first = t.start(m).states
     out, seen, queue = [], {first}, [(first, ())]
     for place, steps in queue:
-        r = t.Replay(place, set(), set(), set(), False)
+        r = t.Replay(place, set(), set(), set(), set(), False)
         for c in t.candidates(m, r):
             out.append(steps + (c,))
             after = t.apply(m, r, c)
@@ -293,6 +293,14 @@ class ReportTest(unittest.TestCase):
         self.assertEqual([n for n, _ in report], list(range(7)))
         self.assertEqual([s for _, s in report][:2] + [report[4][1], report[6][1]], ["COVERED", "COVERED", "LEFT", "UNKNOWN"])
 
+    def test_an_objective_and_items_of_another_kind_the_states_visited(self):
+        # The state T has no edge out: no guard evaluated tells that a run came to it.
+        state_ids = lambda r: {s[0] for s in r.visited}
+        its = t.Items(lambda edges, guard_tree: "STU", lambda guard_tree, r, i: i in state_ids(r))
+        new, (report, _) = t.generate(FAR, lambda g, certain, possible: len(state_ids(certain)), 9, PLACES, ITEMS, its=its)
+        self.assertEqual(new, [fire("inc", "inc", "inc", "go")])
+        self.assertEqual(report, [("S", "COVERED"), ("T", "COVERED"), ("U", "UNREACHABLE")])
+
     def test_the_report_tells_whether_items_are_left_out(self):
         n = len(list(t.items(coin_box.edges, coin_box.guard_tree)))
         self.assertEqual([t.generate(coin_box, edges, 2, PLACES, k)[1][1] for k in (n - 1, n)], [True, False])
@@ -302,7 +310,7 @@ class ReportTest(unittest.TestCase):
         def runs(m, steps, s, i, taus, rec):
             ahead = next((c.event for c in steps[i:] if c != t.OBSERVE), None)
             ev = lambda want: t.Record(frozenset((e, tuple(m.leaves(e, s, b))) for e, b in t.bound_out(m, s) if want(b)),
-                                       frozenset((e, s, b) for e, b in t.bound_out(m, s) if want(b)))
+                                       frozenset((e, s, b) for e, b in t.bound_out(m, s) if want(b)), visited=frozenset([s]))
             rec |= ev(lambda b: t.internal(b) or b == ahead)
             if i == len(steps):
                 yield rec

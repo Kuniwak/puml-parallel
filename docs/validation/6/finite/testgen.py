@@ -3,7 +3,7 @@
 
 A step is FIRE(b) for a visible event b or ✓, or OBSERVE. Replaying steps from the τ closure of the initial
 states keeps the set of states the model may be in, and records the evaluations it makes: (edge, leaves) and
-(edge, state, event) for every guard it evaluates, and (edge, state, event) for the transitions it follows. What every run matching
+(edge, state, event) for every guard it evaluates, (edge, state, event) for the transitions it follows, and the states. What every run matching
 the steps records is certain, and what the replay records is possible.
 
 The driver explores the places (the sets of states the model may be in) up to a limit, then plans sequences on the part
@@ -34,6 +34,7 @@ class Replay:
     evaluations: set    # (edge, leaves as a tuple)
     points: set         # (edge, state, event) of the same guards
     taken: set          # (edge, state, event) of the transitions followed
+    visited: set        # the states the model may have been in
     ended: bool         # ✓ was fired
 
 
@@ -67,18 +68,19 @@ def close(m, r, ss):
                     if s2 not in out:
                         out.add(s2)
                         frontier.append(s2)
+    r.visited |= out
     return frozenset(out)
 
 
 def start(m):
-    r = Replay(frozenset(), set(), set(), set(), False)
+    r = Replay(frozenset(), set(), set(), set(), set(), False)
     r.states = close(m, r, m.init())
     return r
 
 
 def apply(m, r, step):
     """The replay r after step, a copy."""
-    r = Replay(r.states, set(r.evaluations), set(r.points), set(r.taken), r.ended)
+    r = Replay(r.states, set(r.evaluations), set(r.points), set(r.taken), set(r.visited), r.ended)
     if step == OBSERVE:
         for s in r.states:
             for e, b in bound_out(m, s):
@@ -194,26 +196,30 @@ class Items:
 
 @dataclass(frozen=True)
 class Record:
-    """What a replay records, or a part of it: a Replay's evaluations, points and taken, immutable."""
+    """What a replay records, or a part of it: a Replay's evaluations, points, taken and visited, immutable."""
     evaluations: frozenset = frozenset()
     points: frozenset = frozenset()
     taken: frozenset = frozenset()
+    visited: frozenset = frozenset()
 
     def __or__(self, other):
-        return Record(self.evaluations | other.evaluations, self.points | other.points, self.taken | other.taken)
+        return Record(self.evaluations | other.evaluations, self.points | other.points, self.taken | other.taken,
+                      self.visited | other.visited)
 
     def __and__(self, other):
-        return Record(self.evaluations & other.evaluations, self.points & other.points, self.taken & other.taken)
+        return Record(self.evaluations & other.evaluations, self.points & other.points, self.taken & other.taken,
+                      self.visited & other.visited)
 
     def __le__(self, other):
-        return self.evaluations <= other.evaluations and self.points <= other.points and self.taken <= other.taken
+        return self.evaluations <= other.evaluations and self.points <= other.points and self.taken <= other.taken \
+            and self.visited <= other.visited
 
     def __len__(self):
-        return len(self.evaluations) + len(self.points) + len(self.taken)
+        return len(self.evaluations) + len(self.points) + len(self.taken) + len(self.visited)
 
 
 def record_of(r):
-    return Record(frozenset(r.evaluations), frozenset(r.points), frozenset(r.taken))
+    return Record(frozenset(r.evaluations), frozenset(r.points), frozenset(r.taken), frozenset(r.visited))
 
 
 @dataclass
@@ -230,15 +236,15 @@ class Explored:
 
 def union(records):
     rs = list(records)
-    return Record(*(frozenset().union(*(getattr(r, part) for r in rs)) for part in ("evaluations", "points", "taken")))
+    return Record(*(frozenset().union(*(getattr(r, part) for r in rs)) for part in ("evaluations", "points", "taken", "visited")))
 
 
 def explore_place(m, x, place):
     x.steps[place] = []
     if place in x.pending:
         x.pending.remove(place)
-    for c in candidates(m, Replay(place, set(), set(), set(), False)):
-        r = apply(m, Replay(place, set(), set(), set(), False), c)
+    for c in candidates(m, Replay(place, set(), set(), set(), set(), False)):
+        r = apply(m, Replay(place, set(), set(), set(), set(), False), c)
         after = None if r.ended else r.states
         x.steps[place].append((c, after, record_of(r)))
         if after is not None and after not in x.steps and after not in x.pending:
@@ -418,6 +424,7 @@ class Certain:
             (n, s), rec = queue.pop(0)
             looked = self.look(s) if s is not None else []
             rec |= union(new for _, b, new, _ in looked if internal(b) or b == ahead)
+            rec |= Record(visited=frozenset([s] if s is not None else []))
             if (n, s) in known:
                 met = known[n, s] & rec
                 if met == known[n, s]:
