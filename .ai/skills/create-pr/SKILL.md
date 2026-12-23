@@ -4,7 +4,7 @@ name: create-pr
 
 Create a Pull Request in draft state. Use one of the following templates depending on the nature of the PR. If the commits have not been pushed yet, push them first.
 
-Before marking the PR ready for review, run the design-review agent (.ai/agents/design-review.md) on the PR's whole diff, fix every NG, and repeat until it reports none. Then end the PR body's last section with the line `design-review: PASS (<commit>)`, naming the head commit reviewed. The line must name the PR's current head commit: after every later push, rerun the review and update the line.
+Before marking the PR ready for review, run the design-review agent (.ai/agents/design-review.md) on the PR's whole diff, fix every NG, and repeat until it reports none. Then end the PR body's last section with the line `design-review: PASS (<commit>)`, naming the head commit reviewed. After every later push, rerun the review and update the line, unless every change after the commit reviewed only brings the base branch in (a merge of the base branch, a rebase onto it, and the resolution of their conflicts): then keep the line as it is.
 
 # Feature addition
 
