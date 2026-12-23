@@ -134,18 +134,8 @@ definition pair_state :: "state \<Rightarrow> state \<Rightarrow> state" where
   "pair_state a b = \<lparr>st_name = ''('' @ st_name a @ '', '' @ st_name b @ '')'', st_parent = None,
      st_vars = map (\<lambda>(v, t). (v @ ''_1'', t)) (st_vars a) @ map (\<lambda>(v, t). (v @ ''_2'', t)) (st_vars b)\<rparr>"
 
-(* 2つのヒントの和。どちらかが宣言をもたなければ、和も宣言をもたない。 *)
-definition hints_join :: "'a list option \<Rightarrow> 'a list option \<Rightarrow> 'a list option" where
-  "hints_join a b = (case (a, b) of (Some x, Some y) \<Rightarrow> Some (x @ y) | _ \<Rightarrow> None)"
-
-definition rename_hint :: "string \<Rightarrow> var_name list option \<Rightarrow> var_name list option" where
-  "rename_hint x h = map_option (map (\<lambda>v. v @ x)) h"
-
-(* 辺が書く状態変数：writes の宣言、宣言がなければ遷移先の状態のすべての状態変数（MODEL_ja.md の model_hints）。
-   並行合成は、生成した辺の writes をこれで導く。宣言のない writes をそのまま写すと、reads が比べる状態変数に、
-   keep_var が事前の値に保つ他方の図の状態変数が加わり、宣言が model_hints を満たさなくなるからである。 *)
-definition writes_of :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> var_name list" where
-  "writes_of sts e = (case e_writes e of Some ws \<Rightarrow> ws | None \<Rightarrow> state_vars sts (e_dst e))"
+definition rename_hint :: "string \<Rightarrow> var_name list \<Rightarrow> var_name list" where
+  "rename_hint x h = map (\<lambda>v. v @ x) h"
 
 (* 並行合成の一方の図の事後条件：識別子に接尾辞 x を付け、事後状態の状態変数 vs を積の状態の状態変数に改名する。 *)
 definition side :: "string \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> ist" where
@@ -160,8 +150,8 @@ definition sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id 
        e_guard = conj ([substs \<sigma>a (rename ''_1'' (e_guard a)), substs \<sigma>b (rename ''_2'' (e_guard b))] @ extra),
        e_post = Conjoin [substs \<sigma>a (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
                          substs \<sigma>b (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
-       e_reads = hints_join (rename_hint ''_1'' (e_reads a)) (rename_hint ''_2'' (e_reads b)),
-       e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a) @ map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>)"
+       e_reads = rename_hint ''_1'' (e_reads a) @ rename_hint ''_2'' (e_reads b),
+       e_writes = rename_hint ''_1'' (e_writes a) @ rename_hint ''_2'' (e_writes b)\<rparr>)"
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
 definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
@@ -170,7 +160,7 @@ definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rig
        e_pattern = rename_pattern ''_1'' (e_pattern a),
        e_guard = rename ''_1'' (e_guard a),
        e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars (snd r))),
-       e_reads = rename_hint ''_1'' (e_reads a), e_writes = Some (map (\<lambda>v. v @ ''_1'') (writes_of sl a))\<rparr>"
+       e_reads = rename_hint ''_1'' (e_reads a), e_writes = rename_hint ''_1'' (e_writes a)\<rparr>"
 
 definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
   "right_edge sr l b = \<lparr>e_name = GeneralisedParallelRight (fst l) (e_name b),
@@ -178,7 +168,7 @@ definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id 
        e_pattern = rename_pattern ''_2'' (e_pattern b),
        e_guard = rename ''_2'' (e_guard b),
        e_post = Conjoin (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
-       e_reads = rename_hint ''_2'' (e_reads b), e_writes = Some (map (\<lambda>v. v @ ''_2'') (writes_of sr b))\<rparr>"
+       e_reads = rename_hint ''_2'' (e_reads b), e_writes = rename_hint ''_2'' (e_writes b)\<rparr>"
 
 definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
   "synced S e \<longleftrightarrow> (case pattern_name (e_pattern e) of Some n \<Rightarrow> n \<in> set S | None \<Rightarrow> False)"
@@ -435,8 +425,7 @@ record gen_edge =
    pre はキーの式を受けて局所の状態についての条件を、post はキーの式と局所の受信変数の置き換えを受けて事後条件を返す。
    g_at は、局所の式の受信変数を置き換えてから、局所の式をインスタンスの式にする。
    keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
-   ヒント：持ち上げた辺のガードと事後条件は辞書 d だけを読み、辞書 d は keeps のときに限り変わらない。
-   constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
+   ヒント：持ち上げた辺は、辞書 d と、掛かる constrain のガードに現れる事前の状態変数を読み、keeps でないとき辞書 d を書く。 *)
 definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> constrain_form \<times> ist) list \<Rightarrow> edge_name \<Rightarrow> event_pattern \<Rightarrow> ist
     \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> (string \<times> ist) list \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
   "lift_one j p cons n ev g pre post keeps = (
@@ -447,7 +436,7 @@ definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<t
            \<lparr>e_name = PromotionLifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = ev,
             e_guard = conj ([pre \<kappa>, loc g] @ gs @ cs),
             e_post = post \<kappa> \<sigma>,
-            e_reads = (if cs = [] then Some [d] else None), e_writes = Some (if keeps then [] else [d])\<rparr>) in
+            e_reads = d # [v. c \<leftarrow> cs, (k, v, _) \<leftarrow> names c, k = NPre], e_writes = (if keeps then [] else [d])\<rparr>) in
      \<lparr>g_local = ev, g_key = p_id_param p, g_dict = d, g_src = p_parent p, g_at = at\<rparr>)"
 
 (* sync で組み合わせない辺を持ち上げる。持ち上げた辺は識別子 g_key に大局の値を受信し、キーと局所の値をそこから読む。 *)
@@ -464,7 +453,7 @@ definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (string \
         (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst s) (substs \<sigma> (ls_post s))) False. s \<leftarrow> l_starts L]
    @ [lift_one j p cons (e_name e) (e_pattern e) (e_guard e)
         (\<lambda>k. AtLocal (PreVar d) k (e_src e)) (\<lambda>k \<sigma>. put_inst d k (e_dst e) (substs \<sigma> (e_post e)))
-        (e_src e = e_dst e \<and> e_writes e = Some []). e \<leftarrow> l_edges L]
+        (e_src e = e_dst e \<and> e_writes e = []). e \<leftarrow> l_edges L]
    @ [lift_one j p cons (le_name e) (le_pattern e) (le_guard e)
         (\<lambda>k. AtLocal (PreVar d) k (le_src e)) (\<lambda>k \<sigma>. remove_inst d k) False. e \<leftarrow> l_ends L])"
 
@@ -507,8 +496,7 @@ definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name 
          e_pattern = Recv c q,
          e_guard = conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es] @ extra @ lgs),
          e_post = Conjoin [substs (then_substs \<sigma> \<tau>) (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es],
-         e_reads = foldr hints_join (map e_reads es) (Some []),
-         e_writes = foldr hints_join (map e_writes es) (Some [])\<rparr>))))"
+         e_reads = concat (map e_reads es), e_writes = concat (map e_writes es)\<rparr>))))"
 
 fun choices :: "'a list list \<Rightarrow> 'a list list" where
   "choices [] = [[]]"

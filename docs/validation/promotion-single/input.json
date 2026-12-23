@@ -166,10 +166,20 @@
               "post": [
                 "amount' = amount"
               ],
-              "hints": {
+              "declared_hints": {
                 "reads": null,
                 "writes": null
-              }
+              },
+              "hints": [
+                {
+                  "reads": [
+                    "amount"
+                  ],
+                  "writes": [
+                    "amount"
+                  ]
+                }
+              ]
             },
             {
               "type": "EDGE",
@@ -197,10 +207,20 @@
               "post": [
                 "amount' = 100"
               ],
-              "hints": {
+              "declared_hints": {
                 "reads": null,
                 "writes": null
-              }
+              },
+              "hints": [
+                {
+                  "reads": [
+                    "amount"
+                  ],
+                  "writes": [
+                    "amount"
+                  ]
+                }
+              ]
             }
           ],
           "end_edges": [

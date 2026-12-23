@@ -4,7 +4,7 @@ import unittest
 
 import load  # noqa: F401  (the import path)
 from model import Model, And
-from por import reachable
+from por import reachable, reduced_step, relevant, representatives
 
 # Two counters x and y, each raised once by its own edge, in either order; a state is ("S", x, y).
 LABELS = {"incx": ("S --> S : incx", ("incx",)), "incy": ("S --> S : incy", ("incy",))}
@@ -45,6 +45,52 @@ class PorTest(unittest.TestCase):
         m = counters()
         wrong = {"incx": (["x"], ["x"]), "incy": (["y"], [])}
         self.assertFalse(bad(reachable(m, wrong, ["x", "y"])))
+
+    def test_counterexample_a_monitor_that_counts_the_steps_misses_the_run_the_reduction_leaves_out(self):
+        """The monitor finds x raised by the first step: the values of x decide it, but not once equal neighbours are one."""
+        def found(hints):
+            m = counters()
+            return any(t[1] == 1 for s in m.init() for _, _, t in reduced_step(m, s, hints, ["x"]))
+        self.assertTrue(found({"incx": (["x"], ["x"]), "incy": (["y"], ["x", "y"])}))
+        self.assertFalse(found({"incy": HINTS["incy"], "incx": HINTS["incx"]}))
+
+
+BOUND = 4
+
+
+def noisy(jump=False):
+    """x is raised while y holds; y is set once; z only grows. With jump, z at its bound moves to another state."""
+    edges = {"incx": (lambda x, y, z: y == 1 and x < 2, lambda x, y, z: (x + 1, y, z), (["x", "y"], ["x"])),
+             "sety": (lambda x, y, z: y == 0, lambda x, y, z: (x, 1, z), (["y"], ["y"])),
+             "incz": (lambda x, y, z: z < BOUND, lambda x, y, z: (x, y, z + 1), (["z"], ["z"])),
+             **({"jump": (lambda x, y, z: z == BOUND, lambda x, y, z: (x, y, z), (["z"], []))} if jump else {})}
+    return Model(init=lambda: [("S", 0, 0, 0)], state_id=lambda s: s[0],
+                 edges=[("S", e, "E" if e == "jump" else "S") for e in edges], name=lambda e: e, pattern=lambda e: (e,), inputs={},
+                 guard=lambda e, s, b: edges[e][0](*s[1:]), leaves=lambda e, s, b: [], guard_tree=lambda e: And(()),
+                 trans=lambda e, s, b: [("E" if e == "jump" else "S", *edges[e][1](*s[1:]))], hints=lambda e: edges[e][2])
+
+
+class RelevantTest(unittest.TestCase):
+    def visited(self, m, reads):
+        hints = {e: m.hints(e) for _, e, _ in m.edges}
+        vs = relevant(m, hints, reads)
+        return vs, representatives(m, lambda s: (s[0], *(v for x, v in zip("xyz", s[1:]) if x in vs)))
+
+    def test_the_states_visited_show_the_monitor_every_value_it_may_see(self):
+        for jump, vs in ((False, {"x", "y"}), (True, {"x", "y", "z"})):
+            m = noisy(jump)
+            relevant_ones, visited = self.visited(m, ["x"])
+            self.assertEqual(relevant_ones, vs)
+            self.assertEqual({(s[0], s[1]) for s in visited}, {(s[0], s[1]) for s in reachable(m)})
+
+    def test_a_variable_that_decides_nothing_the_monitor_sees_multiplies_no_state(self):
+        m = noisy()
+        self.assertEqual((len(self.visited(m, ["x"])[1]), len(reachable(m))), (4, 4 * (BOUND + 1)))
+
+    def test_counterexample_the_monitors_variables_alone_miss_a_value_of_them(self):
+        m = noisy()
+        alone = representatives(m, lambda s: s[:2])
+        self.assertLess(max(s[1] for s in alone), max(s[1] for s in reachable(m)))
 
 
 if __name__ == "__main__":

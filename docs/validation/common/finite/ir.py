@@ -10,6 +10,8 @@ value itself, except in the argument of Tau, whose None and Some are C("None") a
 """
 from dataclasses import dataclass, field, replace
 
+from hints import every, override
+
 
 class C(tuple):
     """A constructor of a datatype of IR_Spec.thy applied to its arguments."""
@@ -52,8 +54,9 @@ class Edge:
     e_pattern: C
     e_guard: C
     e_post: C
-    e_reads: list = field(default=None, metadata={"option": True})
-    e_writes: list = field(default=None, metadata={"option": True})
+    e_reads: list = None   # None only until with_hints gives the edge its hints
+    e_writes: list = None
+    e_declared: tuple = field(default=(None, None), metadata={"isabelle": False})  # the reads and the writes the diagram declares
 
 
 @dataclass(frozen=True)
@@ -303,16 +306,26 @@ def pair_state(a, b):
                  [(v + "_1", t) for v, t in a.st_vars] + [(v + "_2", t) for v, t in b.st_vars])
 
 
-def hints_join(a, b):
-    return a + b if a is not None and b is not None else None
-
-
 def rename_hint(x, h):
-    return None if h is None else [v + x for v in h]
+    return [v + x for v in h]
 
 
-def writes_of(sts, e):
-    return state_vars(sts, e.e_dst) if e.e_writes is None else e.e_writes
+def all_hints(sts, e):
+    return every(state_vars(sts, e.e_src), state_vars(sts, e.e_dst))
+
+
+def with_hints(m, hints_of=all_hints):
+    """The model or the local model m, each edge given the hints that its declaration makes of hints_of(states, edge)."""
+    k = "l_" if isinstance(m, Local) else "m_"
+    sts = getattr(m, k + "states")
+
+    def hinted(e):
+        r, w = override(e.e_declared, hints_of(sts, e))
+        return replace(e, e_reads=r, e_writes=w)
+
+    return replace(m, **{k + "edges": [hinted(e) for e in getattr(m, k + "edges")],
+                         k + "promotes": [(i, p if p.p_model is None else replace(p, p_model=with_hints(p.p_model, hints_of)))
+                                          for i, p in getattr(m, k + "promotes")]})
 
 
 def side(x, vs, p):
@@ -328,22 +341,22 @@ def sync_edge(sl, sr, a, b):
                 conj([substs(sa, rename("_1", a.e_guard)), substs(sb, rename("_2", b.e_guard))] + extra),
                 C("Conjoin", [substs(sa, side("_1", state_vars(sl, a.e_dst), a.e_post)),
                               substs(sb, side("_2", state_vars(sr, b.e_dst), b.e_post))]),
-                hints_join(rename_hint("_1", a.e_reads), rename_hint("_2", b.e_reads)),
-                [v + "_1" for v in writes_of(sl, a)] + [v + "_2" for v in writes_of(sr, b)])
+                rename_hint("_1", a.e_reads) + rename_hint("_2", b.e_reads),
+                rename_hint("_1", a.e_writes) + rename_hint("_2", b.e_writes))
 
 
 def left_edge(sl, a, r):
     return Edge(C("GeneralisedParallelLeft", a.e_name, r[0]), pair_id(a.e_src, r[0]), pair_id(a.e_dst, r[0]),
                 rename_pattern("_1", a.e_pattern), rename("_1", a.e_guard),
                 C("Conjoin", [side("_1", state_vars(sl, a.e_dst), a.e_post)] + [keep_var(v + "_2") for v, _ in r[1].st_vars]),
-                rename_hint("_1", a.e_reads), [v + "_1" for v in writes_of(sl, a)])
+                rename_hint("_1", a.e_reads), rename_hint("_1", a.e_writes))
 
 
 def right_edge(sr, l, b):
     return Edge(C("GeneralisedParallelRight", l[0], b.e_name), pair_id(l[0], b.e_src), pair_id(l[0], b.e_dst),
                 rename_pattern("_2", b.e_pattern), rename("_2", b.e_guard),
                 C("Conjoin", [keep_var(v + "_1") for v, _ in l[1].st_vars] + [side("_2", state_vars(sr, b.e_dst), b.e_post)]),
-                rename_hint("_2", b.e_reads), [v + "_2" for v in writes_of(sr, b)])
+                rename_hint("_2", b.e_reads), rename_hint("_2", b.e_writes))
 
 
 def synced(S, e):
@@ -398,6 +411,11 @@ def names(e):
         return [({"RecvVar": "NRecv", "PreVar": "NPre", "PostVar": "NPost"}[t], e[1], False)]
     # Of the other constructors, the arguments that are ISTs, in order (a name, a state ID or a renaming is no IST).
     return [x for a in e.args if isinstance(a, C) for x in names(a)]
+
+
+def pre_names(e):
+    """The state variables of the pre-state that the IST e names."""
+    return [n for k, n, c in names(e) if k == "NPre"]
 
 
 def part_names(B, p):
@@ -615,7 +633,7 @@ def lift_one(j, p, cons, n, ev, g, pre, post, keeps):
         cs = [c for a, f, c0 in cons for c in [constrain_guard(loc, [(a, kappa)], f, c0, ev)] if c is not None]
         return Edge(C("PromotionLifted", j, n), p.p_parent, p.p_parent, ev,
                     conj([pre(kappa), loc(g)] + gs + cs), post(kappa, sigma),
-                    [d] if not cs else None, [] if keeps else [d])
+                    [d] + [x for c in cs for x in pre_names(c)], [] if keeps else [d])
     return GenEdge(ev, p.p_id_param, d, p.p_parent, at)
 
 
@@ -678,9 +696,7 @@ def combine(s, gs):
         return None
     u, extra, sigmas = r
     tau, lgs = lift_value(lambda t: t, snds(n - 1, w), u)
-    reads, writes = [], []
-    for e in reversed(es):
-        reads, writes = hints_join(e.e_reads, reads), hints_join(e.e_writes, writes)
+    reads, writes = [v for e in es for v in e.e_reads], [v for e in es for v in e.e_writes]
     return [g.g_dict for g in gs], Edge(
         C("PromotionSync", [e.e_name for e in es]), es[0].e_src, es[0].e_dst, C("Recv", c, q),
         conj([substs(then_substs(sigma, tau), e.e_guard) for sigma, e in zip(sigmas, es)] + extra + lgs),

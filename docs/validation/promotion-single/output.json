@@ -116,12 +116,20 @@
       "post": [
         "(putvars receipts' receipts (fst k) ''pending'' ((amount (snd (the (receipts' (fst k))))) = (snd k)))"
       ],
-      "hints": {
+      "declared_hints": {
         "reads": null,
-        "writes": [
-          "receipts"
-        ]
-      }
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "receipts"
+          ],
+          "writes": [
+            "receipts"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -156,14 +164,20 @@
       "post": [
         "(putvars receipts' receipts k ''accepted'' ((amount (snd (the (receipts' k)))) = (amount (snd (the (receipts k))))))"
       ],
-      "hints": {
-        "reads": [
-          "receipts"
-        ],
-        "writes": [
-          "receipts"
-        ]
-      }
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "receipts"
+          ],
+          "writes": [
+            "receipts"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -201,14 +215,20 @@
       "post": [
         "(putvars receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = 100))"
       ],
-      "hints": {
-        "reads": [
-          "receipts"
-        ],
-        "writes": [
-          "receipts"
-        ]
-      }
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "receipts"
+          ],
+          "writes": [
+            "receipts"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -243,14 +263,20 @@
       "post": [
         "(removevars receipts' receipts k)"
       ],
-      "hints": {
-        "reads": [
-          "receipts"
-        ],
-        "writes": [
-          "receipts"
-        ]
-      }
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "receipts"
+          ],
+          "writes": [
+            "receipts"
+          ]
+        }
+      ]
     }
   ],
   "end_edges": [],

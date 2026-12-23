@@ -70,8 +70,8 @@ record 't edge_t =
   e_pattern :: "'t event_pattern_t"
   e_guard :: 't
   e_post :: 't
-  e_reads :: "var_name list option"
-  e_writes :: "var_name list option"
+  e_reads :: "var_name list"   (* この表現のヒントの reads *)
+  e_writes :: "var_name list"  (* この表現のヒントの writes *)
 type_synonym edge = "ist edge_t"
 
 record 't start_edge_t =

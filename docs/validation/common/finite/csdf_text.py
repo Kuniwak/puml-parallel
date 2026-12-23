@@ -7,6 +7,7 @@ followed by its parameters; the syncs and the constrains are written as their no
 import json
 import re
 
+from hints import every, override
 from invariants import (EVENT_TEXTS, distinct, edges, ended, event_names, events, fielded, identifier, label_reprs, models, other_names,
                         other_reprs, plain)
 
@@ -269,8 +270,8 @@ def written_once(es, form):
 
 
 def hint_lines(e):
-    return ["' CSDF-HINT-" + k.upper() + "".join(" " + v for v in e["hints"][k])
-            for k in ("reads", "writes") if e["hints"][k] is not None]
+    d = e["declared_hints"]
+    return ["' CSDF-HINT-" + k.upper() + "".join(" " + v for v in d[k]) for k in ("reads", "writes") if d[k] is not None]
 
 
 def note_name(kind, scope):
@@ -592,7 +593,17 @@ class Reader:
         for why in (undeclared(b), unsound(b)):
             if why is not None:
                 raise ReadError(why)
-        return typed(b)
+        return hinted(typed(b), len(self.langs))
+
+
+def hinted(b, n):
+    """The diagram b read, each of the n representations of its edges given the hints its declaration makes of the hints
+    that hold of every edge."""
+    for e in b["edges"]:
+        src, dst = ([v["name"] for v in b["states"].get(e[k], {"vars": []})["vars"]] for k in ("src", "dst"))
+        r, w = override((e["declared_hints"]["reads"], e["declared_hints"]["writes"]), every(src, dst))
+        e["hints"] = [{"reads": r, "writes": w} for _ in range(n)]
+    return b
 
 
 def add_edge(b, scope, src, dst, labels, hints):
@@ -617,4 +628,4 @@ def add_edge(b, scope, src, dst, labels, hints):
                                "pattern": event, "guard": guard})
     else:
         b["edges"].append({"type": "EDGE", "id": at + "e%d" % len(b["edges"]), "name": name, "src": src, "dst": dst,
-                           "pattern": event, "guard": guard, "post": [f[2] for f in fields], "hints": hints})
+                           "pattern": event, "guard": guard, "post": [f[2] for f in fields], "declared_hints": hints})

@@ -1,8 +1,10 @@
 """7. Prototypes of the drivers of DRIVER_ja.md that link DEFS definitions (finite mode), each written from its
 section's text. A driver takes a typed model (typed.py) and the DEFS it links, and returns what it writes.
 """
+import copy
 import json
 import random
+from dataclasses import replace
 
 import load  # noqa: F401  (the import path)
 import testgen
@@ -26,17 +28,54 @@ def after(m, trace):
     return ss
 
 
+# 辺のヒントの検査
+
+class HintError(Exception):
+    """A transition taken changes a state variable that the hints of its edge do not have among the writes."""
+
+
+def changed(t, s, s2):
+    """The state variables whose values differ between the states s and s2, one having a value where the other has none
+    included."""
+    a, b = t.vars_of(s), t.vars_of(s2)
+    return sorted(x for x in a.keys() | b.keys() if x not in a or x not in b or a[x] != b[x])
+
+
+def hint_checked(t):
+    """The typed model t, whose transitions raise HintError when they break the writes of the hints."""
+    m = copy.copy(t.model)
+    if m.hints is not None:
+        def trans(e, s, b):
+            out = t.model.trans(e, s, b)
+            for s2 in out:
+                wrong = [x for x in changed(t, s, s2) if x not in m.hints(e)[1]]
+                if wrong:
+                    raise HintError(m.name(e), wrong)
+            return out
+        m.trans = trans
+    return replace(t, model=m)
+
+
 # 有界モデル検査ドライバー
 
-def bmc(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
+def bmc(t, defs, *args, **options):
+    """search, or the exit status 4 when a transition it takes breaks the hints."""
+    try:
+        return search(t, defs, *args, **options)
+    except HintError:
+        return FAILED, []
+
+
+def search(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
     """(exit status, lines written). Breadth first from the initial states, the monitor of MODEL_DEFS (csdf_monitor_init, csdf_monitor)
     reading each trace with its auxiliary state; a state with the auxiliary state the monitor reached it with is
     visited once. A counterexample is written as a trace (DRIVER_JSON_ja.md's Trace), an unbound post-state as
     {"version": 1, "edges": the edge names from an initial state to it, "unbound": its unbound state variables}. visited, for the
     counterexample, is what the search records as visited."""
+    if defs.has("csdf_monitor_reads"):  # the reductions may use the hints; this search is a full one
+        t = hint_checked(t)
     m = t.model
     monitor_init, monitor = defs("csdf_monitor_init"), defs("csdf_monitor")
-    defs.has("csdf_monitor_reads")  # the reductions may use these; this search is a full one
     types = set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}
     for name in sorted(set().union(*map(type_names, types))):
         defs("is_symmetric_" + name)
@@ -302,7 +341,9 @@ def testgen_driver(t, defs, max_steps, max_places, lines=()):
             given.append([])
             errors.append((n, "not a StepSequence"))
     try:
-        new, report = testgen.generate(t.model, objective, max_steps, max_places, given)
+        new, report = testgen.generate(hint_checked(t).model, objective, max_steps, max_places, given)
+    except HintError as e:
+        return FAILED, [], ["the hints of %s leave out the writes %s" % (e.args[0], " ".join(e.args[1]))]
     except testgen.NotReplayable as e:
         errors += [(n, f"step {k} is not a step the model may take") for n, k in e.args[0]]
     if errors:

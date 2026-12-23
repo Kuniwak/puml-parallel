@@ -80,8 +80,8 @@ primrec cb_trans_infinite :: "edge \<Rightarrow> state \<Rightarrow> ev event \<
 | "cb_trans_infinite EStart = (\<lambda>s b s'. False)"
 
 (* 辺のヒント：どの辺も n だけを読み、n だけを書き換える。終端の辺は何も読まず、何も書き換えない。 *)
-definition cb_reads :: "edge \<Rightarrow> var_name list option" where "cb_reads e = Some (if e = EEnd then [] else [''n''])"
-definition cb_writes :: "edge \<Rightarrow> var_name list option" where "cb_writes e = Some (if e = EEnd then [] else [''n''])"
+definition cb_reads :: "edge \<Rightarrow> var_name list" where "cb_reads e = (if e = EEnd then [] else [''n''])"
+definition cb_writes :: "edge \<Rightarrow> var_name list" where "cb_writes e = (if e = EEnd then [] else [''n''])"
 
 (* The edges that leave each state. *)
 lemma cb_out: "(cb_state_id s, e, q) \<in> set cb_edges \<longleftrightarrow>
@@ -196,7 +196,7 @@ primrec cu_trans_finite :: "cedge \<Rightarrow> cloc \<Rightarrow> ev event \<Ri
 
 interpretation customer: model_both
   cu_state_id "[(''c0'', KCoin, Some ''c1''), (''c1'', KVend, Some ''c2''), (''c2'', KEnd, None)]"
-  KStart cu_name "\<lambda>e _ b. b = cu_event e" "\<lambda>_. Op (list_all id) []" "\<lambda>_. None" "\<lambda>_. None"
+  KStart cu_name "\<lambda>e _ b. b = cu_event e" "\<lambda>_. Op (list_all id) []" "\<lambda>_. []" "\<lambda>_. []"
   "[C0]" "\<lambda>e _. [cu_event e]" "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" cu_trans_finite
   "\<lambda>s. s = C0" "\<lambda>_ _ _. True" "\<lambda>e s b s'. s' \<in> set (cu_trans_finite e s b)"
   by unfold_locales auto
@@ -232,12 +232,15 @@ definition pn_guard :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Righ
 definition pn_trans :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Rightarrow> pstate list" where
   "pn_trans e s b = (case (e, b) of (PLamp, Visible (lamp v)) \<Rightarrow> [On v] | (PCoin, Tau (Some (coin x))) \<Rightarrow> [Off x] | _ \<Rightarrow> [])"
 
+definition pn_reads :: "pedge \<Rightarrow> var_name list" where "pn_reads e = (if e = PLamp then [''k''] else if e = PCoin then [''d''] else [])"
+definition pn_writes :: "pedge \<Rightarrow> var_name list" where "pn_writes e = (if e = PStart then [] else [''d'', ''k''])"
+
 lemma pn_out: "(pn_state_id s, e, q) \<in> set pn_edges \<longleftrightarrow>
     (\<exists>k. s = Off k \<and> e = PLamp \<and> q = Some ''on'') \<or> (\<exists>d. s = On d \<and> e = PCoin \<and> q = Some ''off'')"
   by (cases s) (auto simp: pn_edges_def)
 
 interpretation panel: model_both
-  pn_state_id pn_edges PStart pn_name pn_is_event pn_tree "\<lambda>_. None" "\<lambda>_. None"
+  pn_state_id pn_edges PStart pn_name pn_is_event pn_tree pn_reads pn_writes
   "[Off 1]" pn_events pn_guard pn_leaves pn_trans
   "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"
   by unfold_locales
@@ -256,11 +259,10 @@ lemma cb_same_state: "cb_state_id s1 = cb_state_id s2 \<Longrightarrow> cb_same 
   by (cases s1; cases s2) (auto simp: cb_state_id_def cb_same_def split: loc.splits)
 
 lemma cb_reads_same:
-  assumes "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
+  assumes "cb_state_id s1 = cb_state_id s2" "\<And>x. x \<in> set (cb_reads e) \<Longrightarrow> cb_same x s1 s2"
   shows "e = EEnd \<or> s1 = s2"
 proof (cases "e = EEnd")
-  case False then have "rs = [''n'']" using assms(2) by (simp add: cb_reads_def)
-  then have "cb_same ''n'' s1 s2" using assms(3)[of "''n''"] by simp
+  case False then have "cb_same ''n'' s1 s2" using assms(2)[of "''n''"] by (simp add: cb_reads_def)
   then show ?thesis using cb_same_state[OF assms(1)] by blast
 qed simp
 
@@ -272,30 +274,30 @@ proof unfold_locales
 next
   fix s1 s2 assume "cb_state_id s1 = cb_state_id s2" "\<And>x. cb_same x s1 s2" then show "s1 = s2" by (rule cb_same_state)
 next
-  fix s e t b ws s' x
-  assume "(cb_state_id s, e, Some t) \<in> set cb_edges" "cb_writes e = Some ws" "x \<notin> set ws"
+  fix s e t b s' x
+  assume "(cb_state_id s, e, Some t) \<in> set cb_edges" "x \<notin> set (cb_writes e)"
   then show "cb_same x s s'" by (auto simp: cb_out cb_writes_def cb_same_def)
 next
-  fix s1 s2 e q rs
-  assume a: "(cb_state_id s1, e, q) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
-  have "e = EEnd \<or> s1 = s2" using a(2-4) by (rule cb_reads_same)
+  fix s1 s2 e q
+  assume a: "(cb_state_id s1, e, q) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "\<And>x. x \<in> set (cb_reads e) \<Longrightarrow> cb_same x s1 s2"
+  have "e = EEnd \<or> s1 = s2" using a(2,3) by (rule cb_reads_same)
   then show "cb_is_event e s1 = cb_is_event e s2 \<and> set (cb_events e s1) = set (cb_events e s2)" by auto
 next
-  fix s1 s2 e q rs b
-  assume a: "(cb_state_id s1, e, q) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
-  have "e = EEnd \<or> s1 = s2" using a(2-4) by (rule cb_reads_same)
+  fix s1 s2 e q b
+  assume a: "(cb_state_id s1, e, q) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "\<And>x. x \<in> set (cb_reads e) \<Longrightarrow> cb_same x s1 s2"
+  have "e = EEnd \<or> s1 = s2" using a(2,3) by (rule cb_reads_same)
   then show "lx_guard e s1 b = lx_guard e s2 b" by (auto simp: lx_guard_def)
 next
-  fix s1 s2 e q rs b
-  assume a: "(cb_state_id s1, e, q) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
-  have "e = EEnd \<or> s1 = s2" using a(2-4) by (rule cb_reads_same)
+  fix s1 s2 e q b
+  assume a: "(cb_state_id s1, e, q) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "\<And>x. x \<in> set (cb_reads e) \<Longrightarrow> cb_same x s1 s2"
+  have "e = EEnd \<or> s1 = s2" using a(2,3) by (rule cb_reads_same)
   then show "lx_leaves e s1 b = lx_leaves e s2 b" by (auto simp: lx_leaves_def)
 next
-  fix s1 s2 e t rs b s1'
-  assume a: "(cb_state_id s1, e, Some t) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
+  fix s1 s2 e t b s1'
+  assume a: "(cb_state_id s1, e, Some t) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "\<And>x. x \<in> set (cb_reads e) \<Longrightarrow> cb_same x s1 s2"
     and "s1' \<in> set (lx_trans e s1 b)"
-  moreover have "s1 = s2" using cb_reads_same[OF a(2-4)] a(1) by (auto simp: cb_out)
-  ultimately show "\<exists>s2'\<in>set (lx_trans e s2 b). \<forall>x. (case cb_writes e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) \<longrightarrow> cb_same x s1' s2'"
+  moreover have "s1 = s2" using cb_reads_same[OF a(2,3)] a(1) by (auto simp: cb_out)
+  ultimately show "\<exists>s2'\<in>set (lx_trans e s2 b). \<forall>x \<in> set (cb_writes e). cb_same x s1' s2'"
     by (auto simp: cb_same_def)
 qed
 
@@ -431,7 +433,7 @@ lemma lk_out: "(lk_state_id s, e, q) \<in> set lk_edges \<longleftrightarrow>
   by (cases s) (auto simp: lk_edges_def)
 
 interpretation lock: model_symmetry
-  lk_state_id lk_edges LStart lk_name lk_is_event "\<lambda>_. Op (list_all id) []" "\<lambda>_. None" "\<lambda>_. None"
+  lk_state_id lk_edges LStart lk_name lk_is_event "\<lambda>_. Op (list_all id) []" "\<lambda>e. if e = LRel then [h] else []" "\<lambda>_. [h]"
   "[Free]" lk_events "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" lk_trans
   lk_syms "\<lambda>_. [(lk_perm_state id, lk_perm_ev id), (lk_perm_state swap01, lk_perm_ev swap01)]"
 proof unfold_locales

@@ -15,10 +15,10 @@ primrec ir_name_of :: "'exp ir_edge \<Rightarrow> IR_Spec.edge_name" where
   "ir_name_of (StartE i) = s_name i" | "ir_name_of (EdgeE i) = e_name i" | "ir_name_of (EndE i) = t_name i"
 primrec pattern_of :: "'exp ir_edge \<Rightarrow> 'exp event_pattern_t" where
   "pattern_of (StartE i) = event_pattern_t.Tau None" | "pattern_of (EdgeE i) = e_pattern i" | "pattern_of (EndE i) = event_pattern_t.Tick"
-primrec reads_of :: "'exp ir_edge \<Rightarrow> var_name list option" where
-  "reads_of (StartE i) = None" | "reads_of (EdgeE i) = e_reads i" | "reads_of (EndE i) = None"
-primrec writes_of :: "'exp ir_edge \<Rightarrow> var_name list option" where
-  "writes_of (StartE i) = None" | "writes_of (EdgeE i) = e_writes i" | "writes_of (EndE i) = None"
+primrec reads_of :: "'exp ir_edge \<Rightarrow> var_name list" where
+  "reads_of (StartE i) = []" | "reads_of (EdgeE i) = e_reads i" | "reads_of (EndE i) = []"
+primrec writes_of :: "'exp ir_edge \<Rightarrow> var_name list" where
+  "writes_of (StartE i) = []" | "writes_of (EdgeE i) = e_writes i" | "writes_of (EndE i) = []"
 
 (* イベントパターンとその元のイベントパターンのうち、フィールドをもたないものの名前の集合。 *)
 fun plain_of :: "'exp event_pattern_t \<Rightarrow> chan_name set" where
@@ -135,9 +135,9 @@ definition post_guard_tree_finite :: "'edge_id \<Rightarrow> gtree \<Rightarrow>
                                 map_tree (\<lambda>i. leaves_of (guard_of e) ! i) y = guard_of e"
 
 (* 辺のヒント *)
-definition pre_hints_finite :: "'edge_id \<Rightarrow> bool" where "pre_hints_finite e \<longleftrightarrow> edge_of e \<in> Edges"
-definition post_reads_finite :: "'edge_id \<Rightarrow> var_name list option \<Rightarrow> bool" where "post_reads_finite e y \<longleftrightarrow> y = reads_of (edge_of e)"
-definition post_writes_finite :: "'edge_id \<Rightarrow> var_name list option \<Rightarrow> bool" where "post_writes_finite e y \<longleftrightarrow> y = writes_of (edge_of e)"
+definition pre_hints_finite :: "'edge_id \<Rightarrow> bool" where "pre_hints_finite e \<longleftrightarrow> edge_of e \<in> Edges \<and> (\<forall>i. edge_of e \<noteq> StartE i)"
+definition post_reads_finite :: "'edge_id \<Rightarrow> var_name list \<Rightarrow> bool" where "post_reads_finite e y \<longleftrightarrow> y = reads_of (edge_of e)"
+definition post_writes_finite :: "'edge_id \<Rightarrow> var_name list \<Rightarrow> bool" where "post_writes_finite e y \<longleftrightarrow> y = writes_of (edge_of e)"
 
 (* 初期化子 *)
 definition post_init_finite :: "'s list \<Rightarrow> bool" where
@@ -207,8 +207,8 @@ locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal deno
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
     and state_id edges start_edge edge_name is_event denotes_post_finite input +
   fixes guard_tree_finite :: "'edge_id \<Rightarrow> gtree"
-    and reads_finite      :: "'edge_id \<Rightarrow> var_name list option"
-    and writes_finite     :: "'edge_id \<Rightarrow> var_name list option"
+    and reads_finite      :: "'edge_id \<Rightarrow> var_name list"
+    and writes_finite     :: "'edge_id \<Rightarrow> var_name list"
     and init_finite       :: "'s list"
     and events_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"
     and guard_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"

@@ -339,7 +339,7 @@ lemma combine_eq:
          Some (map g_dict gs, \<lparr>e_name = PromotionSync (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es), e_pattern = Recv c (g_key (hd gs)),
            e_guard = Conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es] @ extra @ lgs),
            e_post = Conjoin [substs (then_substs \<sigma> \<tau>) (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es],
-           e_reads = foldr hints_join (map e_reads es) (Some []), e_writes = foldr hints_join (map e_writes es) (Some [])\<rparr>)))"
+           e_reads = concat (map e_reads es), e_writes = concat (map e_writes es)\<rparr>)))"
 proof -
   define n where "n = length gs"
   define q where "q = g_key (hd gs)"
@@ -764,7 +764,7 @@ qed
 abbreviation "start_gen j i \<equiv> lift_one j p cons (ls_name i) (ls_pattern i) (ls_guard i)
       (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False"
 abbreviation "edge_gen j i \<equiv> lift_one j p cons (e_name i) (e_pattern i) (e_guard i)
-      (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = Some [])"
+      (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = [])"
 abbreviation "end_gen j i \<equiv> lift_one j p cons (le_name i) (le_pattern i) (le_guard i)
       (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False"
 

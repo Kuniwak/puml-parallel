@@ -317,7 +317,7 @@ def _states_json(sts):
 def _edge_json(e, i, scope=""):
     return {"type": "EDGE", "id": scope + "e" + str(i), "name": name_json(e.e_name), "src": e.e_src, "dst": e.e_dst,
             "pattern": event_json(e.e_pattern), "guard": [render_isabelle(e.e_guard)], "post": [render_isabelle(e.e_post)],
-            "hints": {"reads": e.e_reads, "writes": e.e_writes}}
+            "declared_hints": dict(zip(("reads", "writes"), e.e_declared)), "hints": [{"reads": e.e_reads, "writes": e.e_writes}]}
 
 
 def _constrain_json(f, g):
@@ -427,7 +427,8 @@ def _edge(j, states):
     pre, post = _vars(states, j["src"]), _vars(states, j["dst"])
     ev, prm = _scoped_event(j["pattern"], pre)
     return Edge(_name(j["name"]), j["src"], j["dst"], ev, parse(j["guard"][0], pre=pre, prm=prm),
-                parse(j["post"][0], pre=pre, post=post, prm=prm), j["hints"]["reads"], j["hints"]["writes"])
+                parse(j["post"][0], pre=pre, post=post, prm=prm), j["hints"][0]["reads"], j["hints"][0]["writes"],
+                (j["declared_hints"]["reads"], j["declared_hints"]["writes"]))
 
 
 def _promotes(j, states):

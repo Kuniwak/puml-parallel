@@ -5,7 +5,7 @@ type_synonym text_model = "string model_t"
 
 (* 内部表現の JSON（型 Model）：言語名のリスト langs と、表現ごとの文字列の内部表現のリスト。
    表現 i の文字列の内部表現は、JSON の各 Repr の i 番目の要素からなる。
-   JSON の version・name・辺の一時的な ID・raw は、ここに現れない。 *)
+   JSON の version・name・辺の一時的な ID・declared_hints・raw は、ここに現れない。 *)
 record ir =
   ir_langs :: "string list"
   ir_reprs :: "text_model list"

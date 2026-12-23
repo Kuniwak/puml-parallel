@@ -37,11 +37,11 @@ def dn(scope, src, label, dst):
 
 
 def edge(scope, src, dst, label, event, guard, post, writes=None):
-    return Edge(dn(scope, src, label, dst), src, dst, event, guard, post, None, writes)
+    return Edge(dn(scope, src, label, dst), src, dst, event, guard, post, e_declared=(None, writes))
 
 
 def model(states, channels, start, edges, ends, promotes=(), syncs=()):
-    return Model(states, channels, start, edges, ends, list(promotes), list(syncs))
+    return ir.with_hints(Model(states, channels, start, edges, ends, list(promotes), list(syncs)))
 
 
 def start(dst, post):
@@ -265,15 +265,15 @@ def tally_py():
     and t to 0, reading nothing and declaring no writes, so that it writes every variable of its destination."""
     p = lambda s: ex(s, pre=["n", "t"], post=["n", "t"], prm=["x"])
     return model([("T", State("T", None, [("n", nat()), ("t", nat())]))], [("coin", nat())], start("T", p('[{"n": 0, "t": 0}]')),
-                 [Edge(dn([], "T", "coin?x", "T"), "T", "T", C("Recv", "coin", "x"), TRUE, p('[{"n": n + x, "t": t}]'), ["n"], ["n"]),
-                  Edge(dn([], "T", "reset", "T"), "T", "T", C("EvName", "reset"), TRUE, p('[{"n": 0, "t": 0}]'), [], None)], [])
+                 [Edge(dn([], "T", "coin?x", "T"), "T", "T", C("Recv", "coin", "x"), TRUE, p('[{"n": n + x, "t": t}]'), e_declared=(["n"], ["n"])),
+                  Edge(dn([], "T", "reset", "T"), "T", "T", C("EvName", "reset"), TRUE, p('[{"n": 0, "t": 0}]'), e_declared=([], None))], [])
 
 
 def meter_py():
     """A diagram that sends 3 on coin and sets m to 3, reading nothing and declaring no writes."""
     p = lambda s: ex(s, pre=["m"], post=["m"])
     return model([("M", State("M", None, [("m", nat())]))], [("coin", nat())], start("M", p('[{"m": 0}]')),
-                 [Edge(dn([], "M", "coin!3", "M"), "M", "M", C("Chan", "coin", ex("3")), TRUE, p('[{"m": 3}]'), [], None)], [])
+                 [Edge(dn([], "M", "coin!3", "M"), "M", "M", C("Chan", "coin", ex("3")), TRUE, p('[{"m": 3}]'), e_declared=([], None))], [])
 
 
 def two_blocks():
@@ -296,7 +296,7 @@ def constrained():
                                                       C("Send", "report", ex("amount", pre=["amount"])), TRUE, TRUE)])
     cs = [(C("CEvent", "accept"), ex("True")), (C("CTau"), ex("True")), (C("CSend", "report", "q"), ex("q > 0", prm=["q"])),
           (C("CLit", "report", ex("7")), ex("True"))]
-    return replace(m, m_promotes=[(i, replace(p, p_model=local)), (j, replace(q, p_constrains=cs))])
+    return ir.with_hints(replace(m, m_promotes=[(i, replace(p, p_model=local)), (j, replace(q, p_constrains=cs))]))
 
 
 def enclosed(m):

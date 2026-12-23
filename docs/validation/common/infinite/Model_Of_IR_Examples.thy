@@ -76,13 +76,13 @@ abbreviation nat_state where "nat_state n \<equiv> \<lparr>st_name = n, st_paren
 definition cb_start where "cb_start = \<lparr>s_name = Written [] ''[*]'' [cb_name EStart] ''idle'', s_dst = ''idle'', s_post = Assign [(''n'', Num 0)]\<rparr>"
 definition cb_coin where "cb_coin = \<lparr>e_name = Written [] ''idle'' [cb_name ECoin] ''idle'', e_src = ''idle'', e_dst = ''idle'', e_pattern = Recv ''coin'' ''x'',
   e_guard = And [Less (Num 0) (Received ''x''), LessEq (Plus (Before ''n'') (Received ''x'')) (Num 3)],
-  e_post = Assign [(''n'', Plus (Before ''n'') (Received ''x''))], e_reads = Some [''n''], e_writes = Some [''n'']\<rparr>"
+  e_post = Assign [(''n'', Plus (Before ''n'') (Received ''x''))], e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb_vend where "cb_vend = \<lparr>e_name = Written [] ''idle'' [cb_name EVend] ''done'', e_src = ''idle'', e_dst = ''done'', e_pattern = EvName ''vend'',
   e_guard = LessEq (Num 2) (Before ''n''),
-  e_post = Assign [(''n'', Minus (Before ''n'') (Num 2))], e_reads = Some [''n''], e_writes = Some [''n'']\<rparr>"
+  e_post = Assign [(''n'', Minus (Before ''n'') (Num 2))], e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb_refund where "cb_refund = \<lparr>e_name = Written [] ''idle'' [cb_name ERefund] ''idle'', e_src = ''idle'', e_dst = ''idle'', e_pattern = event_pattern_t.Tau None,
   e_guard = Equals (Before ''n'') (Num 3),
-  e_post = Assign [(''n'', Num 0)], e_reads = Some [''n''], e_writes = Some [''n'']\<rparr>"
+  e_post = Assign [(''n'', Num 0)], e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb_end where "cb_end = \<lparr>t_name = Written [] ''done'' [cb_name EEnd] ''[*]'', t_src = ''done''\<rparr>"
 definition CB :: "exp model_t" where
   "CB = \<lparr>m_states = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')], m_channels = [(''coin'', TyName ''nat'')],
@@ -94,7 +94,7 @@ lemmas cb_edge = cb_start_def cb_coin_def cb_vend_def cb_refund_def cb_end_def
 definition CState :: "state \<Rightarrow> state_id \<times> val env" where "CState s = (cb_state_id s, [''n'' \<mapsto> N (snd s)])"
 primrec CEdge :: "edge \<Rightarrow> exp ir_edge" where
   "CEdge EStart = StartE cb_start" | "CEdge ECoin = EdgeE cb_coin" | "CEdge EVend = EdgeE cb_vend" | "CEdge ERefund = EdgeE cb_refund" | "CEdge EEnd = EndE cb_end"
-definition cb_ir_reads where "cb_ir_reads e = (if e = EEnd then None else Some [''n''])"
+definition cb_ir_reads where "cb_ir_reads e = (if e = EEnd then [] else [''n''])"
 
 interpretation cb: ir_model_finite CB denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text CState event_view CEdge denotes_post_finite "\<lambda>c. [N 1, N 2]" .
 
@@ -231,9 +231,9 @@ lemma "cb.denotes_event_pattern (Chan ''coin'' (Num 1)) [''n'' \<mapsto> N 2] = 
 (* The panel. *)
 definition pn_start where "pn_start = \<lparr>s_name = Written [] ''[*]'' [pn_name PStart] ''off'', s_dst = ''off'', s_post = Assign [(''k'', Num 1)]\<rparr>"
 definition pn_lamp where "pn_lamp = \<lparr>e_name = Written [] ''off'' [pn_name PLamp] ''on'', e_src = ''off'', e_dst = ''on'', e_pattern = Recv ''lamp'' ''b'',
-  e_guard = And [Received ''b'', Less (Num 0) (Before ''k'')], e_post = Assign [(''d'', Received ''b'')], e_reads = None, e_writes = None\<rparr>"
+  e_guard = And [Received ''b'', Less (Num 0) (Before ''k'')], e_post = Assign [(''d'', Received ''b'')], e_reads = [''k''], e_writes = [''d'', ''k'']\<rparr>"
 definition pn_coin where "pn_coin = \<lparr>e_name = Written [] ''on'' [pn_name PCoin] ''off'', e_src = ''on'', e_dst = ''off'', e_pattern = event_pattern_t.Tau (Some (Recv ''coin'' ''x'')),
-  e_guard = And [Less (Num 0) (Received ''x''), Before ''d''], e_post = Assign [(''k'', Received ''x'')], e_reads = None, e_writes = None\<rparr>"
+  e_guard = And [Less (Num 0) (Received ''x''), Before ''d''], e_post = Assign [(''k'', Received ''x'')], e_reads = [''d''], e_writes = [''d'', ''k'']\<rparr>"
 definition PN :: "exp model_t" where
   "PN = \<lparr>m_states = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
                       (''on'', \<lparr>st_name = ''On'', st_parent = None, st_vars = [(''d'', TyName ''bool'')]\<rparr>)],
@@ -317,12 +317,12 @@ qed
 
 interpretation pn_finite: model_finite_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event denotes_post_finite pn_input
-  pn_tree "\<lambda>_. None" "\<lambda>_. None" "[Off 1]" pn_events pn_guard pn_leaves pn_trans
+  pn_tree pn_reads pn_writes "[Off 1]" pn_events pn_guard pn_leaves pn_trans
 proof unfold_locales
   show "pn.post_guard_tree_finite e (pn_tree e)" if "pn.pre_guard_tree_finite e" for e
     using that unfolding pn.post_guard_tree_finite_def pn.pre_guard_tree_finite_def pn_Edges by (cases e) (simp_all add: pn_guard_of pn_edge pn_tree_def upt_rec)
-  show "pn.post_reads_finite e None" "pn.post_writes_finite e None" if "pn.pre_hints_finite e" for e
-    using that unfolding pn.post_reads_finite_def pn.post_writes_finite_def pn.pre_hints_finite_def pn_Edges by (cases e; simp add: pn_edge)+
+  show "pn.post_reads_finite e (pn_reads e)" "pn.post_writes_finite e (pn_writes e)" if "pn.pre_hints_finite e" for e
+    using that unfolding pn.post_reads_finite_def pn.post_writes_finite_def pn.pre_hints_finite_def pn_Edges by (cases e; simp add: pn_edge pn_reads_def pn_writes_def pn_lamp_def pn_coin_def)+
   show "pn.post_init_finite [Off 1]" unfolding pn.post_init_finite_def PN by (simp add: pn_edge)
   show "pn.post_events_finite e s (pn_events e s)" if "pn.pre_events_finite e s" for e s
     using that unfolding pn.post_events_finite_def pn.pre_events_finite_def pn_outgoing by (elim disjE conjE exE) (auto simp: pn_edge pn_occurs pn_events_def)
@@ -354,7 +354,7 @@ qed
    mode's true, so the two models are a model of both modes. *)
 interpretation pn_both: model_both_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event denotes_post_finite pn_input
-  pn_tree "\<lambda>_. None" "\<lambda>_. None" "[Off 1]" pn_events pn_guard pn_leaves pn_trans
+  pn_tree pn_reads pn_writes "[Off 1]" pn_events pn_guard pn_leaves pn_trans
   denotes_post_infinite "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"
   by unfold_locales (simp_all add: denotes_post_infinite_def)
 

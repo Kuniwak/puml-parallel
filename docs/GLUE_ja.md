@@ -159,6 +159,7 @@ end
 | parse    | その言語を IST で構文解析する。      |
 | render   | IST をその言語で文字列化する。       |
 | lint     | 図とユーザー拡張ファイルを検査する。 |
+| hints    | 辺のヒントを計算する。               |
 
 グルーメソッドは、起動の引数とファイルシステムを環境として、外形的に純粋でなければならない。
 内部は純粋である必要はない。
@@ -166,16 +167,19 @@ end
 
 それぞれの言語グルーごとのメソッドの対応を次に示す：
 
-| 言語グルー                   | hello | emit                                      | parse | render | lint |
-|:----------------------------:|:-----:|:-----------------------------------------:|:-----:|:------:|:----:|
-| `csdfglue-en`                | v     | （将来的には LLM API を使って対応したい） | v     | v      |      |
-| `csdfglue-ja`                | v     | （将来的には LLM API を使って対応したい） | v     | v      |      |
-| `csdfglue-python`            | v     | v                                         | v     | v      | v    |
-| `csdfglue-go`                | v     | v                                         | v     | v      | v    |
-| `csdfglue-isabelle`          | v     | v                                         | v     | v      | v    |
-| `csdfglue-lean`              | v     | v                                         | v     | v      | v    |
-| `csdfglue-isabelle-noprover` | v     | v                                         |       | v      |      |
-| `csdfglue-lean-noprover`     | v     | v                                         |       | v      |      |
+| 言語グルー                   | hello | emit                                      | parse | render | lint | hints |
+|:----------------------------:|:-----:|:-----------------------------------------:|:-----:|:------:|:----:|:-----:|
+| `csdfglue-en`                | v     | （将来的には LLM API を使って対応したい） | v     | v      |      |       |
+| `csdfglue-ja`                | v     | （将来的には LLM API を使って対応したい） | v     | v      |      |       |
+| `csdfglue-python`            | v     | v                                         | v     | v      | v    | v     |
+| `csdfglue-go`                | v     | v                                         | v     | v      | v    | v     |
+| `csdfglue-isabelle`          | v     | v                                         | v     | v      | v    |       |
+| `csdfglue-lean`              | v     | v                                         | v     | v      | v    |       |
+| `csdfglue-isabelle-noprover` | v     | v                                         |       | v      |      |       |
+| `csdfglue-lean-noprover`     | v     | v                                         |       | v      |      |       |
+
+有限モードのモデルを emit する言語グルーは、hints をサポートする。
+ヒントを使うドライバーが、有限モードのモデルを読み込むからである。
 
 もし言語グルーがグルーメソッドを実行するための処理の過程で、ユーザー定義の任意のコードを実行可能な場合、ユーザーの安全の確保のために言語グルーは明示的に `CSDF_UNSAFE_ALLOW_EVAL=1` を環境変数に指定しない限り実行を拒否する（未指定時を含む `1` 以外の値のときは無効とみなす）。
 言語グルーの設定に、特定の言語グルーにだけ効く環境変数は使わない。
@@ -199,7 +203,7 @@ end
 #### メソッド名
 
 ```typescript
-type Method = "HELLO" | "EMIT" | "PARSE" | "RENDER" | "LINT";
+type Method = "HELLO" | "EMIT" | "PARSE" | "RENDER" | "LINT" | "HINTS";
 ```
 
 
@@ -492,3 +496,50 @@ type Diagnostic = {
   "at": Location;
 };
 ```
+
+
+### hints
+
+hints は、辺のガード・送る式・事後条件から、[辺のヒント](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)を計算する。
+
+#### 入力
+
+```typescript
+type HintsRequest = {
+  "method": "HINTS";
+  "protocol": 4;
+  "edges": HintsEdge[];
+};
+
+type HintsEdge = {
+  "recv_vars": string[]; // 辺のイベントパターンの受信変数の名前
+  "src_vars": StateVarName[]; // 遷移元の状態の状態変数の名前
+  "dst_vars": StateVarName[]; // 遷移先の状態の状態変数の名前
+  "guard": string; // ガード。内部表現に書かれたまま
+  "send": string; // 送る式。内部表現に書かれたまま。送る式のない辺では空の文字列
+  "post": string; // 有限モードの事後条件。内部表現に書かれたまま
+};
+```
+
+
+#### 出力
+
+hints は、リクエストの `protocol` に言語グルーが対応しないときに限り、エラーを返す。
+
+それ以外のとき、次のレスポンスを返す。
+
+```typescript
+type HintsResponse = {
+  "protocol": 4;
+  "results": Hints[]; // edges と同じ順に並べる。Hints は INTERNAL_REPRESENTATION_ja.md の型
+};
+```
+
+`results` の各要素は、次の条件を満たす。
+
+1. `reads` の名前は、どれも `src_vars` にある。
+2. `writes` の名前は、どれも `src_vars` か `dst_vars` にある。
+3. `reads` と `writes` の組は、対応する `edges` の要素のガード・送る式・事後条件をもつ辺について、DEFS の定義によらず、ヒントの条件を満たす。
+
+hints は、文字列が構文として正しくないときや、文字列から、辺が読み書きする状態変数が分からないとき（例：事後条件が DEFS の関数の呼び出しであるとき）、[すべての状態変数のヒント](INTERNAL_REPRESENTATION_ja.md#辺のヒント)を返せばよい。
+この文書は、言語グルーがヒントの状態変数をどこまで絞るかを定めない。

@@ -50,10 +50,16 @@ idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 `reads` は、次を満たす状態変数の集合である：`reads` の状態変数の値が等しい2つの事前状態では、同じイベントについて、ガードの値、ガードの葉（[`MODEL_ja.md`](MODEL_ja.md#ガードの構文木)）の真偽値、送る値、遷移先の状態の `writes` の状態変数の値の組の集合が、それぞれ等しい。
 ここで値・状態・イベントの等しさは [`MODEL_ja.md`](MODEL_ja.md#同値判定) の同値判定である。
 たとえば、事後条件に `x' = x` とだけ書いた状態変数 `x` は、`reads` にも `writes` にも入れなくてよい。
-有界モデル検査ドライバーは、`reads` と `writes` を半順序削減に用い、テスト生成ドライバーは、網羅できない項目を見つけるのに用いる（[`DRIVER_ja.md`](DRIVER_ja.md)）。
-モデルがこの意味（[`MODEL_ja.md`](MODEL_ja.md#状態空間の削減のための情報) の `model_hints`）を満たすことは、2つのドライバーの事前条件である。
-ツールは図に書いた辺のガードや事後条件から `reads` と `writes` を求めず、宣言が正しいかも確かめない。
-合成の演算が生成した辺の `reads` と `writes` は、演算が元の辺の宣言から導く（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+辺に `writes` の宣言がないとき、`reads` の条件の `writes` は、遷移元の状態の状態変数と遷移先の状態の状態変数をすべて合わせたものである。
+
+辺のヒントとは、この2つの条件（ヒントの条件）を満たす `reads` と `writes` の組である。
+有限モードの言語グルーは、辺のヒントを、ガード・送る式・事後条件から計算する（[`GLUE_ja.md`](GLUE_ja.md#hints)）。
+書き手は、言語グルーが計算するヒントより少ない状態変数で足りると分かっている辺に、`CSDF-HINT-READS` か `CSDF-HINT-WRITES` を書く。
+`reads` と `writes` の宣言は、一方だけを書いてもよい。
+ツールは、宣言と言語グルーの計算結果から、内部表現のヒントを決める（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺のヒント)）。
+
+有界モデル検査ドライバーは、ヒントを探索の削減に用い、テスト生成ドライバーは、網羅できない項目を見つけるのに用いる（[`DRIVER_ja.md`](DRIVER_ja.md)）。
+モデルがヒントの条件（[`MODEL_ja.md`](MODEL_ja.md#状態空間の削減のための情報) の `model_hints`）を満たすことは、2つのドライバーの事前条件である。
 
 
 ## CSDF-IGNORE-BEGIN と CSDF-IGNORE-END

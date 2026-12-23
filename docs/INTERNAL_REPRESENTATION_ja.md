@@ -48,10 +48,12 @@ type VisiblePattern = {"type": "EVENT"; "name": EventID}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
            | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>}; // 送る値の式
 
-type Hints = { // ANNOTATION_ja.md の CSDF-HINT-READS・CSDF-HINT-WRITES
+type DeclaredHints = { // 図の CSDF-HINT-READS・CSDF-HINT-WRITES の宣言
   "reads": StateVarName[] | undefined; // 宣言がなければ undefined
   "writes": StateVarName[] | undefined; // 宣言がなければ undefined
 };
+
+type Hints = {"reads": StateVarName[]; "writes": StateVarName[]}; // 辺のヒント
 
 type EdgeEphemeralID = string; // 1回のビルドの中だけで辺を指す一時的な ID
 
@@ -71,7 +73,8 @@ type Edge = {
     "pattern": EventPattern;
     "guard": Repr<string>;
     "post": Repr<string>;
-    "hints": Hints;
+    "declared_hints": DeclaredHints;
+    "hints": Repr<Hints>;
 };
 
 type StartEdge = {
@@ -246,6 +249,30 @@ constrain は辞書を動かすすべての状態で辞書の辺に掛かるか�
 値を与えない事後の状態変数の値は、[`MODEL_ja.md`](MODEL_ja.md#意味論) が定める。
 
 
+## 辺のヒント
+
+`hints` は、表現ごとの辺のヒント（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)）である。
+ヒントを表現ごとにもつのは、ガードと事後条件の書き方が言語によって違い、言語グルーが計算するヒントも違うからである。
+`declared_hints` は、図に書いたヒントの宣言であり、どの表現にも共通である。
+
+宣言によるヒントの上書きとは、`declared_hints` と辺のヒント `h` から、次の `reads` と `writes` の組を作ることである。
+
+1. `reads` は、`declared_hints` が `reads` をもつとき、その `reads` であり、もたないとき `h` の `reads` である。
+2. `writes` は、`declared_hints` が `writes` をもつとき、`h` の `writes` のうちその `writes` にあるものを、`h` の順に並べたものであり、もたないとき `h` の `writes` である。
+
+宣言と `h` がどちらもヒントの条件を満たすとき、上書きした組もヒントの条件を満たす。
+条件2で、宣言の `writes` をそのまま使わず、`h` の `writes` との共通部分を使うのは、`h` の `reads` が、`h` の `writes` にない状態変数の事後の値を決めるとは限らないからである（例：`h` の `reads` が空、`writes` が `n` で、宣言の `writes` が `n m` である辺が `m` を変えないとき、`m` の事後の値は `m` の事前の値で決まるので、空の `reads` では決まらない）。
+
+すべての状態変数のヒントとは、`reads` が遷移元の状態のすべての状態変数であり、`writes` が遷移先の状態のすべての状態変数と、遷移元の状態にだけある状態変数を、この順に並べたものである。
+すべての状態変数のヒントは、どの辺についてもヒントの条件を満たす。
+csdfir が図から作る辺の `hints` は、どの表現でも、すべての状態変数のヒントを宣言で上書きしたものである。
+csdfirhints は、`hints` を、言語グルーが計算したヒントを宣言で上書きしたものに置き換える（[`IR_COMMANDS_ja.md`](IR_COMMANDS_ja.md#csdfirhints)）。
+
+合成の演算が作る辺の `hints` は、[合成](#合成)の関数の値の `e_reads` と `e_writes` である。
+演算は、辺の名前が `WRITTEN` である辺の `declared_hints` を変えず、演算が生成した辺（辺の名前が `WRITTEN` でない辺）の `declared_hints` の `reads` と `writes` を `undefined` にする。
+演算が生成した辺は、図に書いた宣言をもたないからである。
+
+
 ## 辺の名前
 
 辺の名前（`EdgeName`）は、ビルドをまたいで1本の辺を指す値である。
@@ -373,8 +400,8 @@ record 't edge_t =
   e_pattern :: "'t event_pattern_t"
   e_guard :: 't
   e_post :: 't
-  e_reads :: "var_name list option"
-  e_writes :: "var_name list option"
+  e_reads :: "var_name list"   (* この表現のヒントの reads *)
+  e_writes :: "var_name list"  (* この表現のヒントの writes *)
 type_synonym edge = "ist edge_t"
 
 record 't start_edge_t =
@@ -583,18 +610,8 @@ definition pair_state :: "state ⇒ state ⇒ state" where
   "pair_state a b = ⦇st_name = ''('' @ st_name a @ '', '' @ st_name b @ '')'', st_parent = None,
      st_vars = map (λ(v, t). (v @ ''_1'', t)) (st_vars a) @ map (λ(v, t). (v @ ''_2'', t)) (st_vars b)⦈"
 
-(* 2つのヒントの和。どちらかが宣言をもたなければ、和も宣言をもたない。 *)
-definition hints_join :: "'a list option ⇒ 'a list option ⇒ 'a list option" where
-  "hints_join a b = (case (a, b) of (Some x, Some y) ⇒ Some (x @ y) | _ ⇒ None)"
-
-definition rename_hint :: "string ⇒ var_name list option ⇒ var_name list option" where
-  "rename_hint x h = map_option (map (λv. v @ x)) h"
-
-(* 辺が書く状態変数：writes の宣言、宣言がなければ遷移先の状態のすべての状態変数（MODEL_ja.md の model_hints）。
-   並行合成は、生成した辺の writes をこれで導く。宣言のない writes をそのまま写すと、reads が比べる状態変数に、
-   keep_var が事前の値に保つ他方の図の状態変数が加わり、宣言が model_hints を満たさなくなるからである。 *)
-definition writes_of :: "(state_id × state) list ⇒ edge ⇒ var_name list" where
-  "writes_of sts e = (case e_writes e of Some ws ⇒ ws | None ⇒ state_vars sts (e_dst e))"
+definition rename_hint :: "string ⇒ var_name list ⇒ var_name list" where
+  "rename_hint x h = map (λv. v @ x) h"
 
 (* 並行合成の一方の図の事後条件：識別子に接尾辞 x を付け、事後状態の状態変数 vs を積の状態の状態変数に改名する。 *)
 definition side :: "string ⇒ var_name list ⇒ ist ⇒ ist" where
@@ -609,8 +626,8 @@ definition sync_edge :: "(state_id × state) list ⇒ (state_id × state) list �
        e_guard = conj ([substs σa (rename ''_1'' (e_guard a)), substs σb (rename ''_2'' (e_guard b))] @ extra),
        e_post = Conjoin [substs σa (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
                          substs σb (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
-       e_reads = hints_join (rename_hint ''_1'' (e_reads a)) (rename_hint ''_2'' (e_reads b)),
-       e_writes = Some (map (λv. v @ ''_1'') (writes_of sl a) @ map (λv. v @ ''_2'') (writes_of sr b))⦈)"
+       e_reads = rename_hint ''_1'' (e_reads a) @ rename_hint ''_2'' (e_reads b),
+       e_writes = rename_hint ''_1'' (e_writes a) @ rename_hint ''_2'' (e_writes b)⦈)"
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
 definition left_edge :: "(state_id × state) list ⇒ edge ⇒ state_id × state ⇒ edge" where
@@ -619,7 +636,7 @@ definition left_edge :: "(state_id × state) list ⇒ edge ⇒ state_id × state
        e_pattern = rename_pattern ''_1'' (e_pattern a),
        e_guard = rename ''_1'' (e_guard a),
        e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (λ(v, _). keep_var (v @ ''_2'')) (st_vars (snd r))),
-       e_reads = rename_hint ''_1'' (e_reads a), e_writes = Some (map (λv. v @ ''_1'') (writes_of sl a))⦈"
+       e_reads = rename_hint ''_1'' (e_reads a), e_writes = rename_hint ''_1'' (e_writes a)⦈"
 
 definition right_edge :: "(state_id × state) list ⇒ state_id × state ⇒ edge ⇒ edge" where
   "right_edge sr l b = ⦇e_name = GeneralisedParallelRight (fst l) (e_name b),
@@ -627,7 +644,7 @@ definition right_edge :: "(state_id × state) list ⇒ state_id × state ⇒ edg
        e_pattern = rename_pattern ''_2'' (e_pattern b),
        e_guard = rename ''_2'' (e_guard b),
        e_post = Conjoin (map (λ(v, _). keep_var (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
-       e_reads = rename_hint ''_2'' (e_reads b), e_writes = Some (map (λv. v @ ''_2'') (writes_of sr b))⦈"
+       e_reads = rename_hint ''_2'' (e_reads b), e_writes = rename_hint ''_2'' (e_writes b)⦈"
 
 definition synced :: "chan_name list ⇒ edge ⇒ bool" where
   "synced S e ⟷ (case pattern_name (e_pattern e) of Some n ⇒ n ∈ set S | None ⇒ False)"
@@ -884,8 +901,7 @@ record gen_edge =
    pre はキーの式を受けて局所の状態についての条件を、post はキーの式と局所の受信変数の置き換えを受けて事後条件を返す。
    g_at は、局所の式の受信変数を置き換えてから、局所の式をインスタンスの式にする。
    keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
-   ヒント：持ち上げた辺のガードと事後条件は辞書 d だけを読み、辞書 d は keeps のときに限り変わらない。
-   constrain のガードはほかの状態変数も読みうるので、constrain が掛かる辺の reads は宣言をもたない。 *)
+   ヒント：持ち上げた辺は、辞書 d と、掛かる constrain のガードに現れる事前の状態変数を読み、keeps でないとき辞書 d を書く。 *)
 definition lift_one :: "state_id ⇒ promote ⇒ (string × constrain_form × ist) list ⇒ edge_name ⇒ event_pattern ⇒ ist
     ⇒ (ist ⇒ ist) ⇒ (ist ⇒ (string × ist) list ⇒ ist) ⇒ bool ⇒ gen_edge" where
   "lift_one j p cons n ev g pre post keeps = (
@@ -896,7 +912,7 @@ definition lift_one :: "state_id ⇒ promote ⇒ (string × constrain_form × is
            ⦇e_name = PromotionLifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = ev,
             e_guard = conj ([pre κ, loc g] @ gs @ cs),
             e_post = post κ σ,
-            e_reads = (if cs = [] then Some [d] else None), e_writes = Some (if keeps then [] else [d])⦈) in
+            e_reads = d # [v. c ← cs, (k, v, _) ← names c, k = NPre], e_writes = (if keeps then [] else [d])⦈) in
      ⦇g_local = ev, g_key = p_id_param p, g_dict = d, g_src = p_parent p, g_at = at⦈)"
 
 (* sync で組み合わせない辺を持ち上げる。持ち上げた辺は識別子 g_key に大局の値を受信し、キーと局所の値をそこから読む。 *)
@@ -913,7 +929,7 @@ definition lift_local :: "state_id ⇒ promote ⇒ (string × constrain_form × 
         (λk. Absent (PreVar d) k) (λk σ. put_inst d k (ls_dst s) (substs σ (ls_post s))) False. s ← l_starts L]
    @ [lift_one j p cons (e_name e) (e_pattern e) (e_guard e)
         (λk. AtLocal (PreVar d) k (e_src e)) (λk σ. put_inst d k (e_dst e) (substs σ (e_post e)))
-        (e_src e = e_dst e ∧ e_writes e = Some []). e ← l_edges L]
+        (e_src e = e_dst e ∧ e_writes e = []). e ← l_edges L]
    @ [lift_one j p cons (le_name e) (le_pattern e) (le_guard e)
         (λk. AtLocal (PreVar d) k (le_src e)) (λk σ. remove_inst d k) False. e ← l_ends L])"
 
@@ -956,8 +972,7 @@ definition combine :: "sync ⇒ gen_edge list ⇒ (var_name list × edge) option
          e_pattern = Recv c q,
          e_guard = conj ([substs (then_substs σ τ) (e_guard e). (σ, e) ← zip σs es] @ extra @ lgs),
          e_post = Conjoin [substs (then_substs σ τ) (e_post e). (σ, e) ← zip σs es],
-         e_reads = foldr hints_join (map e_reads es) (Some []),
-         e_writes = foldr hints_join (map e_writes es) (Some [])⦈))))"
+         e_reads = concat (map e_reads es), e_writes = concat (map e_writes es)⦈))))"
 
 fun choices :: "'a list list ⇒ 'a list list" where
   "choices [] = [[]]"

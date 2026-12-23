@@ -1,5 +1,5 @@
 session CSDF_Validation = HOL +
-  options [document = false, timeout = 480]
+  options [document = false, timeout = 900]
   directories "common/infinite"
   theories
     "common/infinite/LTS_Spec"

@@ -65,4 +65,47 @@ theorem traces_finite_sound: "traces_finite \<subseteq> traces"
 
 end
 
+(* 辺ごとに、一方の reads と、両方の writes の共通部分からなるヒントは、2組のヒントがどちらも正しければ正しい。
+   人間の宣言（CSDF-HINT-READS・CSDF-HINT-WRITES）による HINTS の答えの上書きが正しいことの根拠である。 *)
+locale hints_override =
+  a: model_hints state_id edges start_edge edge_name is_event guard_tree_finite reads writes
+    init_finite events_finite guard_finite leaves_finite trans_finite same +
+  b: model_hints state_id edges start_edge edge_name is_event guard_tree_finite reads' writes'
+    init_finite events_finite guard_finite leaves_finite trans_finite same
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree_finite reads writes reads' writes'
+    init_finite events_finite guard_finite leaves_finite trans_finite same +
+  fixes R W :: "'edge_id \<Rightarrow> var_name list"
+  assumes r: "R e = reads e \<or> R e = reads' e" and w: "set (W e) = set (writes e) \<inter> set (writes' e)"
+
+sublocale hints_override \<subseteq> model_hints state_id edges start_edge edge_name is_event guard_tree_finite R W
+    init_finite events_finite guard_finite leaves_finite trans_finite same
+proof unfold_locales
+  show "equivp (same x)" for x by (rule a.same_equiv)
+  show "state_id s1 = state_id s2 \<Longrightarrow> (\<And>x. same x s1 s2) \<Longrightarrow> s1 = s2" for s1 s2 by (rule a.same_determines)
+next
+  fix s e t b s' x
+  assume "(state_id s, e, Some t) \<in> set edges" "is_event e s b" "guard_finite e s b" "s' \<in> set (trans_finite e s b)" "x \<notin> set (W e)"
+  then show "same x s s'" using a.writes_sound b.writes_sound w by blast
+next
+  fix s1 s2 e q
+  assume h: "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> same x s1 s2"
+  show "is_event e s1 = is_event e s2 \<and> set (events_finite e s1) = set (events_finite e s2)"
+    using r[of e] a.reads_events[OF h(1,2)] b.reads_events[OF h(1,2)] h(3) by metis
+next
+  fix s1 s2 e q b
+  assume h: "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> same x s1 s2" "is_event e s1 b"
+  show "guard_finite e s1 b = guard_finite e s2 b"
+    using r[of e] a.reads_guard[OF h(1,2) _ h(4)] b.reads_guard[OF h(1,2) _ h(4)] h(3) by metis
+  show "leaves_finite e s1 b = leaves_finite e s2 b"
+    using r[of e] a.reads_leaves[OF h(1,2) _ h(4)] b.reads_leaves[OF h(1,2) _ h(4)] h(3) by metis
+next
+  fix s1 s2 e t b s1'
+  assume h: "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> same x s1 s2" "is_event e s1 b"
+    "guard_finite e s1 b" "s1' \<in> set (trans_finite e s1 b)"
+  have "(\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes e). same x s1' s2') \<or> (\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes' e). same x s1' s2')"
+    using r[of e] a.reads_trans[OF h(1,2) _ h(4,5,6)] b.reads_trans[OF h(1,2) _ h(4,5,6)] h(3) by metis
+  then show "\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (W e). same x s1' s2'" using w[of e] by blast
+qed
+
 end

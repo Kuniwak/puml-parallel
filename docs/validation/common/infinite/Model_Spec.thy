@@ -46,8 +46,8 @@ locale model_finite = model_base state_id edges start_edge edge_name is_event
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" +
   fixes guard_tree_finite :: "'edge_id \<Rightarrow> gtree"                      (* ガード構造子 *)
-    and reads_finite      :: "'edge_id \<Rightarrow> var_name list option"       (* 辺のヒント *)
-    and writes_finite     :: "'edge_id \<Rightarrow> var_name list option"       (* 辺のヒント *)
+    and reads_finite      :: "'edge_id \<Rightarrow> var_name list"              (* 辺のヒント *)
+    and writes_finite     :: "'edge_id \<Rightarrow> var_name list"              (* 辺のヒント *)
     and init_finite       :: "'s list"                               (* 初期化子 *)
     and events_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"         (* イベント列挙子 *)
     and guard_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"       (* ガード評価子 *)
@@ -98,13 +98,13 @@ locale model_both =
     and trans_sound:   "reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
        s' \<in> set (trans_finite e s b) \<Longrightarrow> trans_infinite e s b s'"
 
-(* 辺のヒントの意味：有限モードのモデルが辺のヒントについて満たす条件。宣言のない辺には何も課さない。
+(* 辺のヒントの意味：有限モードのモデルが辺のヒントについて満たす条件。開始の辺には何も課さない。
    same x s1 s2 は、2つの状態の状態変数 x の値が等しい（どちらの状態も x をもたないときを含む）ことを表す。
    状態変数ごとに型が違うので、値を返す関数でなく、値の等しさの述語で述べる。
    2つの状態は、状態 ID とすべての状態変数の値が等しいとき等しい（same_determines）。
    writes_finite：遷移で writes_finite にない状態変数の値は変わらない。
    reads_finite：reads_finite の状態変数の値が等しい、同じ状態の2つの事前状態では、その辺のイベント、ガードの値、ガードの葉の真偽値が等しく、
-   一方の事後状態ごとに、書き換える状態変数（writes_finite の宣言がなければすべての状態変数）の値が等しい事後状態が他方にある。 *)
+   一方の事後状態ごとに、writes_finite の状態変数の値が等しい事後状態が他方にある。 *)
 locale model_hints = model_finite state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
     init_finite events_finite guard_finite leaves_finite trans_finite
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
@@ -114,21 +114,21 @@ locale model_hints = model_finite state_id edges start_edge edge_name is_event g
   assumes same_equiv: "equivp (same x)"
     and same_determines: "state_id s1 = state_id s2 \<Longrightarrow> (\<And>x. same x s1 s2) \<Longrightarrow> s1 = s2"
     and writes_sound:
-      "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> writes_finite e = Some ws \<Longrightarrow>
-       s' \<in> set (trans_finite e s b) \<Longrightarrow> x \<notin> set ws \<Longrightarrow> same x s s'"
+      "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
+       s' \<in> set (trans_finite e s b) \<Longrightarrow> x \<notin> set (writes_finite e) \<Longrightarrow> same x s s'"
     and reads_events:
-      "(state_id s1, e, q) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> reads_finite e = Some rs \<Longrightarrow> (\<And>x. x \<in> set rs \<Longrightarrow> same x s1 s2) \<Longrightarrow>
+      "(state_id s1, e, q) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> (\<And>x. x \<in> set (reads_finite e) \<Longrightarrow> same x s1 s2) \<Longrightarrow>
        is_event e s1 = is_event e s2 \<and> set (events_finite e s1) = set (events_finite e s2)"
     and reads_guard:
-      "(state_id s1, e, q) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> reads_finite e = Some rs \<Longrightarrow> (\<And>x. x \<in> set rs \<Longrightarrow> same x s1 s2) \<Longrightarrow>
+      "(state_id s1, e, q) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> (\<And>x. x \<in> set (reads_finite e) \<Longrightarrow> same x s1 s2) \<Longrightarrow>
        is_event e s1 b \<Longrightarrow> guard_finite e s1 b = guard_finite e s2 b"
     and reads_leaves:
-      "(state_id s1, e, q) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> reads_finite e = Some rs \<Longrightarrow> (\<And>x. x \<in> set rs \<Longrightarrow> same x s1 s2) \<Longrightarrow>
+      "(state_id s1, e, q) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> (\<And>x. x \<in> set (reads_finite e) \<Longrightarrow> same x s1 s2) \<Longrightarrow>
        is_event e s1 b \<Longrightarrow> leaves_finite e s1 b = leaves_finite e s2 b"
     and reads_trans:
-      "(state_id s1, e, Some t) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> reads_finite e = Some rs \<Longrightarrow> (\<And>x. x \<in> set rs \<Longrightarrow> same x s1 s2) \<Longrightarrow>
+      "(state_id s1, e, Some t) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> (\<And>x. x \<in> set (reads_finite e) \<Longrightarrow> same x s1 s2) \<Longrightarrow>
        is_event e s1 b \<Longrightarrow> guard_finite e s1 b \<Longrightarrow> s1' \<in> set (trans_finite e s1 b) \<Longrightarrow>
-       \<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x. (case writes_finite e of Some ws \<Rightarrow> x \<in> set ws | None \<Rightarrow> True) \<longrightarrow> same x s1' s2'"
+       \<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes_finite e). same x s1' s2'"
 
 (* 対称性：有限モードのモデルが、対称変換の集合 syms について満たす条件。
    対称変換は、状態の写像 f と可視イベントの写像 g の組 (f, g) であり、イベントには map_event g を施す。

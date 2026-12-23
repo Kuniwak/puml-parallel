@@ -101,10 +101,20 @@
         "post": [
           "n' = n + x"
         ],
-        "hints": {
+        "declared_hints": {
           "reads": null,
           "writes": null
-        }
+        },
+        "hints": [
+          {
+            "reads": [
+              "n"
+            ],
+            "writes": [
+              "n"
+            ]
+          }
+        ]
       },
       {
         "type": "EDGE",
@@ -133,10 +143,20 @@
         "post": [
           "n' = n - 2"
         ],
-        "hints": {
+        "declared_hints": {
           "reads": null,
           "writes": null
-        }
+        },
+        "hints": [
+          {
+            "reads": [
+              "n"
+            ],
+            "writes": [
+              "n"
+            ]
+          }
+        ]
       },
       {
         "type": "EDGE",
@@ -162,10 +182,20 @@
         "post": [
           "n' = 0"
         ],
-        "hints": {
+        "declared_hints": {
           "reads": null,
           "writes": null
-        }
+        },
+        "hints": [
+          {
+            "reads": [
+              "n"
+            ],
+            "writes": [
+              "n"
+            ]
+          }
+        ]
       }
     ],
     "end_edges": [

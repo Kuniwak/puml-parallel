@@ -1039,7 +1039,7 @@ lemma gens_fire:
 proof -
   let ?F = "\<lambda>g. apart w (g_local g) \<and> fires N (lifted sts g) (q, r) c (q', r')"
   let ?s = "\<lambda>i. lift_one j p cons (ls_name i) (ls_pattern i) (ls_guard i) (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False"
-  let ?e = "\<lambda>i. lift_one j p cons (e_name i) (e_pattern i) (e_guard i) (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = Some [])"
+  let ?e = "\<lambda>i. lift_one j p cons (e_name i) (e_pattern i) (e_guard i) (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = [])"
   let ?n = "\<lambda>i. lift_one j p cons (le_name i) (le_pattern i) (le_guard i) (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False"
   have loc: "g_local (?s i) = ls_pattern i" "g_local (?e i') = e_pattern i'" "g_local (?n i'') = le_pattern i''" for i i' i'' by (simp_all add: lift_one_def Let_def)
   have pr: "i \<in> set (l_starts L) \<Longrightarrow> proper (ls_pattern i)" "i' \<in> set (l_edges L) \<Longrightarrow> proper (e_pattern i')" "i'' \<in> set (l_ends L) \<Longrightarrow> proper (le_pattern i'')" for i i' i''

@@ -134,14 +134,20 @@
       "post": [
         "(putvars shelves' shelves s ''open'' ((boxes (snd (the (shelves' s)))) = Map.empty))"
       ],
-      "hints": {
-        "reads": [
-          "shelves"
-        ],
-        "writes": [
-          "shelves"
-        ]
-      }
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "shelves"
+          ],
+          "writes": [
+            "shelves"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -180,14 +186,20 @@
       "post": [
         "(putvars shelves' shelves (fst s) ''open'' ((putvars (boxes (snd (the (shelves' (fst s))))) (boxes (snd (the (shelves (fst s))))) (fst (snd s)) ''stored'' ((weight (snd (the ((boxes (snd (the (shelves' (fst s))))) (fst (snd s)))))) = (snd (snd s))))))"
       ],
-      "hints": {
-        "reads": [
-          "shelves"
-        ],
-        "writes": [
-          "shelves"
-        ]
-      }
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "shelves"
+          ],
+          "writes": [
+            "shelves"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -226,14 +238,20 @@
       "post": [
         "(putvars shelves' shelves (fst s) ''open'' ((removevars (boxes (snd (the (shelves' (fst s))))) (boxes (snd (the (shelves (fst s))))) (snd s))))"
       ],
-      "hints": {
-        "reads": [
-          "shelves"
-        ],
-        "writes": [
-          "shelves"
-        ]
-      }
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "shelves"
+          ],
+          "writes": [
+            "shelves"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -268,14 +286,20 @@
       "post": [
         "(removevars shelves' shelves s)"
       ],
-      "hints": {
-        "reads": [
-          "shelves"
-        ],
-        "writes": [
-          "shelves"
-        ]
-      }
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "shelves"
+          ],
+          "writes": [
+            "shelves"
+          ]
+        }
+      ]
     }
   ],
   "end_edges": [],

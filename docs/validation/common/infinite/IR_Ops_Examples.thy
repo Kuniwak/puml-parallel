@@ -19,11 +19,11 @@ abbreviation ln :: "string \<Rightarrow> string \<Rightarrow> string \<Rightarro
 definition cb_e0 :: edge where
   "cb_e0 = \<lparr>e_name = dn ''idle'' ''coin?x'' ''idle'', e_src = ''idle'', e_dst = ''idle'', e_pattern = Recv ''coin'' ''x'',
      e_guard = Opaque [T ''0 < '', prm ''x'', T '' & '', pre ''n'', T '' + '', prm ''x'', T '' <= 3''],
-     e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x''], e_reads = None, e_writes = None\<rparr>"
+     e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x''], e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb_e1 :: edge where
   "cb_e1 = \<lparr>e_name = dn ''idle'' ''vend'' ''done'', e_src = ''idle'', e_dst = ''done'', e_pattern = EvName ''vend'',
      e_guard = Opaque [T ''2 <= '', pre ''n''], e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' - 2''],
-     e_reads = None, e_writes = None\<rparr>"
+     e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb :: model where
   "cb = \<lparr>m_states = [(''idle'', \<lparr>st_name = ''Idle'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>),
                     (''done'', \<lparr>st_name = ''Done'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>)],
@@ -42,9 +42,9 @@ definition cu :: model where
      m_channels = [(''coin'', nat_ty)],
      m_start = \<lparr>s_name = Written [] ''[*]'' [] ''c0'', s_dst = ''c0'', s_post = Opaque [T ''True'']\<rparr>,
      m_edges = [\<lparr>e_name = dn ''c0'' ''coin!3'' ''c1'', e_src = ''c0'', e_dst = ''c1'', e_pattern = Send ''coin'' (Opaque [T ''3'']),
-                  e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>,
+                  e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = [], e_writes = []\<rparr>,
                 \<lparr>e_name = dn ''c1'' ''vend'' ''c1'', e_src = ''c1'', e_dst = ''c1'', e_pattern = EvName ''vend'',
-                  e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>],
+                  e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = [], e_writes = []\<rparr>],
      m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
 
 definition par_out :: "model result" where "par_out = parallel [''coin'', ''vend''] cb cu"
@@ -178,10 +178,10 @@ definition rc_local :: local_model where
      [\<lparr>ls_name = ln ''[*]'' ''arrive?v'' ''pending'', ls_dst = ''pending'', ls_pattern = Recv ''arrive'' ''v'',
         ls_guard = Opaque [T ''0 < '', prm ''v''], ls_post = Opaque [post ''amount'', T '' = '', prm ''v'']\<rparr>]
      [\<lparr>e_name = ln ''pending'' ''accept'' ''accepted'', e_src = ''pending'', e_dst = ''accepted'', e_pattern = EvName ''accept'',
-        e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>,
+        e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = [''amount''], e_writes = [''amount'']\<rparr>,
       \<lparr>e_name = ln ''pending'' ''tau'' ''pending'', e_src = ''pending'', e_dst = ''pending'', e_pattern = Tau None,
         e_guard = Opaque [T ''100 < '', pre ''amount''], e_post = Opaque [post ''amount'', T '' = 100''],
-        e_reads = None, e_writes = None\<rparr>]
+        e_reads = [''amount''], e_writes = [''amount'']\<rparr>]
      [\<lparr>le_name = ln ''accepted'' ''remove'' ''[*]'', le_src = ''accepted'', le_pattern = EvName ''remove'', le_guard = Opaque [T ''True'']\<rparr>]
      [] []"
 
@@ -200,7 +200,7 @@ definition rc_out :: "model result" where "rc_out = promote rc"
 definition ping :: edge where
   "ping = \<lparr>e_name = ln ''pending'' ''ping'' ''pending'', e_src = ''pending'', e_dst = ''pending'', e_pattern = EvName ''ping'',
      e_guard = Opaque [T ''True''], e_post = Opaque [post ''amount'', T '' = '', pre ''amount''],
-     e_reads = Some [], e_writes = Some []\<rparr>"
+     e_reads = [], e_writes = []\<rparr>"
 
 definition rc_with :: "edge list \<Rightarrow> (constrain_form \<times> ist) list \<Rightarrow> model" where
   "rc_with es cs = rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''Receipt'')
@@ -239,7 +239,7 @@ lemma "(case rc_out of Ok m \<Rightarrow> e_post (last (m_edges m)) | Err e \<Ri
 definition report :: edge where
   "report = \<lparr>e_name = ln ''accepted'' ''report!amount'' ''accepted'', e_src = ''accepted'', e_dst = ''accepted'',
      e_pattern = Send ''report'' (Opaque [pre ''amount'']), e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''],
-     e_reads = None, e_writes = None\<rparr>"
+     e_reads = [''amount''], e_writes = [''amount'']\<rparr>"
 abbreviation amount_at :: "ist \<Rightarrow> ist" where
   "amount_at k \<equiv> Member (Snd (Subscript (PreVar ''receipts'') k)) ''amount''"
 abbreviation amount_k :: ist where "amount_k \<equiv> amount_at (Fst rk)"
@@ -252,7 +252,7 @@ lemma "(case promote (rc_with [report] []) of Ok m \<Rightarrow> map (\<lambda>e
 (* The lifted tau has no name, so no sync set synchronises it and hiding leaves it as it is. *)
 lemma "pattern_name (lift_pattern ''receipts'' ''k'' (Tau None)) = None"
       "synced [''tau'', ''accept''] \<lparr>e_name = dn ''a'' ''tau'' ''a'', e_src = ''a'', e_dst = ''a'', e_pattern = lift_pattern ''receipts'' ''k'' (Tau None),
-          e_guard = Conj [], e_post = Conj [], e_reads = None, e_writes = None\<rparr> = False"
+          e_guard = Conj [], e_post = Conj [], e_reads = [], e_writes = []\<rparr> = False"
   by eval+
 
 (* A promoted send synced with an outer receive: the two receives unify, and the outer receive reads the global value k_1. *)
@@ -261,7 +261,7 @@ definition outer_rx :: model where
      m_channels := [(''report'', TyTuple (TyName ''ReceiptId'') nat_ty)],
      m_start := \<lparr>s_name = Written [] ''[*]'' [] ''o'', s_dst = ''o'', s_post = Opaque [T ''True'']\<rparr>,
      m_edges := [\<lparr>e_name = dn ''o'' ''report?y'' ''o'', e_src = ''o'', e_dst = ''o'', e_pattern = Recv ''report'' ''y'',
-                   e_guard = Opaque [prm ''y'', T '' ok''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>]\<rparr>"
+                   e_guard = Opaque [prm ''y'', T '' ok''], e_post = Opaque [T ''True''], e_reads = [], e_writes = []\<rparr>]\<rparr>"
 
 lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> [] | Ok m \<Rightarrow>
          (case parallel [''report''] m outer_rx of Err e \<Rightarrow> [] | Ok m' \<Rightarrow>
@@ -300,7 +300,7 @@ definition tk_local :: "string \<Rightarrow> local_model" where
      [\<lparr>ls_name = Written [x] ''[*]'' [''open''] ''on'', ls_dst = ''on'', ls_pattern = EvName (''open_'' @ x),
        ls_guard = Opaque [T ''True''], ls_post = Opaque [T ''True'']\<rparr>]
      [\<lparr>e_name = Written [x] ''on'' [''tau''] ''on'', e_src = ''on'', e_dst = ''on'', e_pattern = Tau None,
-       e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>]
+       e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = [], e_writes = []\<rparr>]
      [] [] []"
 definition tk :: "string \<Rightarrow> ty \<Rightarrow> model" where
   "tk x t = \<lparr>m_states = [(''s'', \<lparr>st_name = ''S'', st_parent = None, st_vars = [(x, TyName ''dict'')]\<rparr>),
@@ -525,66 +525,62 @@ lemma "rename ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm '
 section \<open>Hints\<close>
 
 definition hinted :: "edge \<Rightarrow> edge" where
-  "hinted e = e\<lparr>e_reads := Some [''n''], e_writes := Some [''n'']\<rparr>"
+  "hinted e = e\<lparr>e_reads := [''n''], e_writes := [''n'']\<rparr>"
 
 definition cbh :: model where "cbh = cb\<lparr>m_edges := map hinted (m_edges cb)\<rparr>"
 
-definition hints :: "model result \<Rightarrow> (var_name list option \<times> var_name list option) list" where
+definition hints :: "model result \<Rightarrow> (var_name list \<times> var_name list) list" where
   "hints r = (case r of Ok m \<Rightarrow> map (\<lambda>e. (e_reads e, e_writes e)) (m_edges m) | Err e \<Rightarrow> [])"
 
 (* parallel: an edge moving alone keeps its own hints, renamed; the frame n_2' = n_2 of the other side
    neither reads nor writes n_2, so n_2 is in neither. *)
 lemma "(case parallel [] cbh cbh of Ok m \<Rightarrow> (e_reads (hd (m_edges m)), e_writes (hd (m_edges m)), e_post (hd (m_edges m)))
-        | Err e \<Rightarrow> (None, None, Conj [])) =
-  (Some [''n_1''], Some [''n_1''], Conjoin [RenameVars (rename ''_1'' (e_post cb_e0)) [(''n'', ''n_1'')], keep_var ''n_2''])"
+        | Err e \<Rightarrow> ([], [], Conj [])) =
+  ([''n_1''], [''n_1''], Conjoin [RenameVars (rename ''_1'' (e_post cb_e0)) [(''n'', ''n_1'')], keep_var ''n_2''])"
   by eval
 
 (* parallel: a synced edge has the union of the two edges' hints. *)
 lemma "hints (parallel [''coin'', ''vend''] cbh (cbh\<lparr>m_ends := []\<rparr>)) =
-  [(Some [''n_1'', ''n_2''], Some [''n_1'', ''n_2'']), (Some [''n_1'', ''n_2''], Some [''n_1'', ''n_2''])]"
+  [([''n_1'', ''n_2''], [''n_1'', ''n_2'']), ([''n_1'', ''n_2''], [''n_1'', ''n_2''])]"
   by eval
 
-(* Counterexample: a synced edge one of whose edges declares no reads declares none, not the other edge's.
-   It writes what the other edge declares, and every variable of the destination of the edge without writes,
-   of which the customer's states have none. *)
-lemma "hints (parallel [''coin'', ''vend''] cbh cu) = [(None, Some [''n_1'']), (None, Some [''n_1''])]"
+(* The customer has no state variables, so an edge synced with one of its edges has the hints of the other edge. *)
+lemma "hints (parallel [''coin'', ''vend''] cbh cu) = [([''n_1''], [''n_1'']), ([''n_1''], [''n_1''])]"
   by eval
 
-(* One operand declares writes and the other leaves them out. The tally's coin?x reads and writes n and keeps t;
-   its reset sets n and t, so it reads nothing and declares no writes. The meter's coin!3 sets m, reading nothing
-   and declaring no writes. An edge without writes writes every variable of its destination. *)
+(* The tally's coin?x reads and writes n and keeps t; its reset sets n and t, reading nothing. The meter's coin!3 sets
+   m, reading nothing. *)
 definition tl_reset :: edge where
   "tl_reset = \<lparr>e_name = dn ''t'' ''reset'' ''t'', e_src = ''t'', e_dst = ''t'', e_pattern = EvName ''reset'',
      e_guard = Opaque [T ''True''], e_post = Opaque [post ''n'', T '' = 0 & '', post ''t'', T '' = 0''],
-     e_reads = Some [], e_writes = None\<rparr>"
+     e_reads = [], e_writes = [''n'', ''t'']\<rparr>"
 definition tally :: model where
   "tally = cu\<lparr>m_states := [(''t'', \<lparr>st_name = ''T'', st_parent = None, st_vars = [(''n'', nat_ty), (''t'', nat_ty)]\<rparr>)],
      m_start := \<lparr>s_name = Written [] ''[*]'' [] ''t'', s_dst = ''t'', s_post = Opaque [post ''n'', T '' = 0 & '', post ''t'', T '' = 0'']\<rparr>,
      m_edges := [\<lparr>e_name = dn ''t'' ''coin?x'' ''t'', e_src = ''t'', e_dst = ''t'', e_pattern = Recv ''coin'' ''x'',
                     e_guard = Opaque [T ''True''],
                     e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'', T '' & '', post ''t'', T '' = '', pre ''t''],
-                    e_reads = Some [''n''], e_writes = Some [''n'']\<rparr>, tl_reset]\<rparr>"
+                    e_reads = [''n''], e_writes = [''n'']\<rparr>, tl_reset]\<rparr>"
 definition meter :: model where
   "meter = cu\<lparr>m_states := [(''m'', \<lparr>st_name = ''M'', st_parent = None, st_vars = [(''m'', nat_ty)]\<rparr>)],
      m_start := \<lparr>s_name = Written [] ''[*]'' [] ''m'', s_dst = ''m'', s_post = Opaque [post ''m'', T '' = 0'']\<rparr>,
      m_edges := [\<lparr>e_name = dn ''m'' ''coin!3'' ''m'', e_src = ''m'', e_dst = ''m'', e_pattern = Chan ''coin'' (Opaque [T ''3'']),
-                    e_guard = Opaque [T ''True''], e_post = Opaque [post ''m'', T '' = 3''], e_reads = Some [], e_writes = None\<rparr>]\<rparr>"
+                    e_guard = Opaque [T ''True''], e_post = Opaque [post ''m'', T '' = 3''], e_reads = [], e_writes = [''m'']\<rparr>]\<rparr>"
 
 (* The product state lists the tally's variables, in their order, before the meter's (the vars of INTERNAL_REPRESENTATION_ja.md#型). *)
 lemma "(case parallel [''coin''] tally meter of Ok m \<Rightarrow> [(i, map fst (st_vars s)). (i, s) \<leftarrow> m_states m] | Err e \<Rightarrow> []) =
   [(''t__m'', [''n_1'', ''t_1'', ''m_2''])]"
   by eval
 
-(* The synced coin writes n_1, as the tally declares, and m_2, every variable of the meter's destination;
-   the reset moving alone writes n_1 and t_1, every variable of the tally's destination. *)
-lemma "hints (parallel [''coin''] tally meter) = [(Some [''n_1''], Some [''n_1'', ''m_2'']), (Some [], Some [''n_1'', ''t_1''])]"
+(* The synced coin writes n_1 of the tally and m_2 of the meter; the reset moving alone writes n_1 and t_1. *)
+lemma "hints (parallel [''coin''] tally meter) = [([''n_1''], [''n_1'', ''m_2'']), ([], [''n_1'', ''t_1''])]"
   by eval
 
-(* Counterexample: the reset's writes copied as they are declared, none, would have its reads decide every variable
-   of the product state, m_2 among them, which the frame keeps at its value before. The derived writes leave m_2 out. *)
+(* The frame keeps m_2 at its value before, so the writes of the reset leave m_2 out. Were m_2 among them, the reads,
+   which do not have m_2, would have to decide its value. *)
 lemma "(case parallel [''coin''] tally meter of Ok m \<Rightarrow> (e_post (last (m_edges m)), e_writes (last (m_edges m)))
-        | Err e \<Rightarrow> (Conj [], None)) =
-  (Conjoin [RenameVars (rename ''_1'' (e_post tl_reset)) [(''n'', ''n_1''), (''t'', ''t_1'')], keep_var ''m_2''], Some [''n_1'', ''t_1''])"
+        | Err e \<Rightarrow> (Conj [], [])) =
+  (Conjoin [RenameVars (rename ''_1'' (e_post tl_reset)) [(''n'', ''n_1''), (''t'', ''t_1'')], keep_var ''m_2''], [''n_1'', ''t_1''])"
   by eval
 
 (* hide keeps the hints. *)
@@ -592,24 +588,24 @@ lemma "hints (hide [''vend''] cbh) = hints (Ok cbh)"
   by eval
 
 (* promote: a lifted edge reads the dictionary, and writes it unless the instance stays in its local state with
-   its local state variables declared unchanged; ping writes nothing. Counterexample: the tau self-loop on pending
-   declares no writes, so it may change the instance and writes the dictionary. *)
+   none of its local state variables written; ping writes nothing. The tau self-loop on pending writes amount, so it
+   writes the dictionary. *)
 lemma "hints (promote (rc_with [ping] [])) =
-  [(Some [''receipts''], Some [''receipts'']), (Some [''receipts''], Some [''receipts'']),
-   (Some [''receipts''], Some [''receipts'']), (Some [''receipts''], Some []), (Some [''receipts''], Some [''receipts''])]"
+  [([''receipts''], [''receipts'']), ([''receipts''], [''receipts'']),
+   ([''receipts''], [''receipts'']), ([''receipts''], []), ([''receipts''], [''receipts''])]"
   by eval
 
-(* Counterexample: a constrain's guard may read any state variable, so the edges it applies to declare no reads. *)
-lemma "hints (promote (rc_with [] [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])) =
-  [(None, Some [''receipts'']), (Some [''receipts''], Some [''receipts'']),
-   (Some [''receipts''], Some [''receipts'']), (Some [''receipts''], Some [''receipts''])]"
+(* The guard of a constrain reads the state variables it names, so an edge it applies to reads them too. *)
+lemma "hints (promote (rc_with [] [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' < '', pre ''limit''])])) =
+  [([''receipts'', ''limit''], [''receipts'']), ([''receipts''], [''receipts'']),
+   ([''receipts''], [''receipts'']), ([''receipts''], [''receipts''])]"
   by eval
 
 (* promote: an edge combined by a sync has the union of its edges' hints. *)
 lemma "(case promote (rc2s (both [''arrive'', ''accept'', ''remove''])) of
           Ok m \<Rightarrow> [(e_reads e, e_writes e). e \<leftarrow> m_edges m, pattern_name (e_pattern e) = Some ''accept'']
         | Err e \<Rightarrow> []) =
-  [(Some [''receipts'', ''shelves''], Some [''receipts'', ''shelves''])]"
+  [([''receipts'', ''shelves''], [''receipts'', ''shelves''])]"
   by eval
 
 section \<open>Edge names\<close>
@@ -735,7 +731,7 @@ definition one_loop :: "state_id \<Rightarrow> model" where
   "one_loop s = cu\<lparr>m_states := [(s, \<lparr>st_name = s, st_parent = None, st_vars = []\<rparr>)],
      m_start := \<lparr>s_name = Written [] ''[*]'' [] s, s_dst = s, s_post = Opaque [T ''True'']\<rparr>,
      m_edges := [\<lparr>e_name = dn s ''vend'' s, e_src = s, e_dst = s, e_pattern = EvName ''vend'',
-                   e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = None, e_writes = None\<rparr>]\<rparr>"
+                   e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = [], e_writes = []\<rparr>]\<rparr>"
 
 (* Counterexample: the IDs that joined two IDs by __ collided. With the edge IDs s and u, the left edge moving in
    the right state u and the right edge moving in the left state s both got s__u. Their names differ. *)
@@ -783,7 +779,7 @@ section \<open>Names captured\<close>
 definition one :: "event_pattern \<Rightarrow> ist \<Rightarrow> model" where
   "one p g = \<lparr>m_states = [(''s'', \<lparr>st_name = ''S'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>)], m_channels = [(''c'', nat_ty)],
      m_start = \<lparr>s_name = Written [] ''[*]'' [] ''s'', s_dst = ''s'', s_post = Conj []\<rparr>,
-     m_edges = [\<lparr>e_name = dn ''s'' ''l'' ''s'', e_src = ''s'', e_dst = ''s'', e_pattern = p, e_guard = g, e_post = Conj [], e_reads = None, e_writes = None\<rparr>],
+     m_edges = [\<lparr>e_name = dn ''s'' ''l'' ''s'', e_src = ''s'', e_dst = ''s'', e_pattern = p, e_guard = g, e_post = Conj [], e_reads = [''n''], e_writes = [''n'']\<rparr>],
      m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
 
 definition composed :: "model \<Rightarrow> model \<Rightarrow> (event_pattern \<times> ist) option" where

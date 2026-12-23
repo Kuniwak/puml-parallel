@@ -114,15 +114,15 @@ def hint_violations(m, universe):
     bad = set()
     for i, e in enumerate(m.m_edges):
         def compared(t):
-            """The variables of the post-state t whose values reads decides: writes, or every variable of t."""
-            return tuple(value(t, x) for x in (names[t[0]] if e.e_writes is None else e.e_writes))
+            """The values in the post-state t of the variables whose values reads decides: writes."""
+            return tuple(value(t, x) for x in e.e_writes)
 
         for s in states(e.e_src):
             for b in fm.events(i, s):
-                if e.e_writes is not None and any(value(t, x) != value(s, x) for t in fm.trans(i, s, b)
-                                                  for x in names[t[0]] if x not in e.e_writes):
+                if any(value(t, x) != value(s, x) for t in fm.trans(i, s, b)
+                                                  for x in names[s[0]] + names[t[0]] if x not in e.e_writes):
                     bad.add((i, "writes"))
-                for s2 in states(e.e_src) if e.e_reads is not None else []:
+                for s2 in states(e.e_src):
                     if all(value(s, x) == value(s2, x) for x in e.e_reads) and (
                             not fm.is_event(i, s2, b) or fm.guard(i, s, b) != fm.guard(i, s2, b)
                             or {compared(t) for t in fm.trans(i, s, b)} != {compared(t) for t in fm.trans(i, s2, b)}):
@@ -158,9 +158,16 @@ class HintsTest(unittest.TestCase):
     def test_the_hints_parallel_composition_derives_hold(self):
         self.assertEqual(hint_violations(self.composition(), self.UNIVERSE), [])
 
-    def test_counterexample_an_undeclared_writes_copied_onto_a_composed_edge_breaks_its_reads(self):
+    def test_a_state_variable_the_source_alone_has_is_among_the_writes_of_an_edge_without_a_declaration(self):
+        ex, dn = ir_examples.ex, ir_examples.dn
+        states = [("A", ir.State("A", None, [("n", C("TyName", "nat"))])), ("B", ir.State("B", None, []))]
+        go = ir.Edge(dn([], "A", "go", "B"), "A", "B", C("EvName", "go"), TRUE, ex("[{}]", pre=["n"]), e_declared=([], None))
+        m = ir_examples.model(states, [], ir_examples.start("A", ex('[{"n": 0}]', post=["n"])), [go], [])
+        self.assertEqual(hint_violations(ok(ir.parallel([], m, meter_py())), self.UNIVERSE), [])
+
+    def test_counterexample_every_variable_as_the_writes_of_a_composed_edge_breaks_its_reads(self):
         m = self.composition()
-        copied = replace(m, m_edges=[replace(e, e_writes=None) for e in m.m_edges])
+        copied = replace(m, m_edges=[replace(e, e_writes=ir.all_hints(m.m_states, e)[1]) for e in m.m_edges])
         self.assertEqual(hint_violations(copied, self.UNIVERSE), [(0, "reads"), (1, "reads")])
 
 class CaptureTest(unittest.TestCase):
@@ -171,9 +178,9 @@ class CaptureTest(unittest.TestCase):
         """The diagram of one state and one edge, whose guard is the text guard."""
         g = glue.parse(guard, pre=vars, prm=prm)
         st = ir.State(name, None, [(v, C("TyName", "nat")) for v in vars])
-        return ir.Model([(name, st)], [("c", C("TyName", "nat"))] if pattern.tag != "EvName" else [],
+        return ir.with_hints(ir.Model([(name, st)], [("c", C("TyName", "nat"))] if pattern.tag != "EvName" else [],
                      ir.StartEdge(C("Written", [], "[*]", [], name), name, glue.parse("")),
-                     [ir.Edge(C("Written", [], name, ["l"], name), name, name, pattern, g, glue.parse(""))], [], [], [])
+                     [ir.Edge(C("Written", [], name, ["l"], name), name, name, pattern, g, glue.parse(""))], [], [], []))
 
     def lifted_guard(self, key, guard):
         """The python text of the guard of the only edge of a local diagram with the state variable q, promoted with the
@@ -185,7 +192,7 @@ class CaptureTest(unittest.TestCase):
         m = ir.Model([("m", ir.State("m", None, [("d", C("TyName", "rows"))])), ("p", ir.State("d", "m", []))], [],
                   ir.StartEdge(C("Written", [], "[*]", [], "m"), "m", glue.parse("True")), [], [],
                   [("p", ir.Promote("m", "d", key, C("TyName", "K"), C("TyName", "row"), local, []))], [])
-        r = ir.promote(m)
+        r = ir.promote(ir.with_hints(m))
         if r.tag == "Err":
             return r[1]
         e = r[1].m_edges[1]

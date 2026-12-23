@@ -1,11 +1,12 @@
 # 内部表現のコマンド
 
-内部表現のコマンドとは、内部表現（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）を作り、合成の演算を行い、並べ替え、図に書き出し、名前を挙げ、状態遷移表を書き、人が読むラベルの図を書き、言語グルーの emit に渡す CSDF ツールである。
+内部表現のコマンドとは、内部表現（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）を作り、辺のヒントを計算し、合成の演算を行い、並べ替え、図に書き出し、名前を挙げ、状態遷移表を書き、人が読むラベルの図を書き、言語グルーの emit に渡す CSDF ツールである。
 各コマンドは1つの仕事だけをし、ユーザーはパイプでコマンドを組み合わせる。
 
 | コマンド           | 入力                 | 出力                  | 仕事                             |
 |:------------------:|:--------------------:|:---------------------:|:--------------------------------:|
 | `csdfir`           | 図・合成木・内部表現 | 内部表現または図      | 内部表現を作り、書く             |
+| `csdfirhints`      | 内部表現             | 内部表現              | 言語グルーで辺のヒントを計算する |
 | `csdfirpromote`    | 内部表現             | 内部表現              | Promotion を行う                 |
 | `csdfirparallel`   | 1つ以上の内部表現    | 内部表現              | 並行合成を行う                   |
 | `csdfirhide`       | 内部表現             | 内部表現              | 隠蔽を行う                       |
@@ -18,8 +19,8 @@
 | `csdfiremit`       | 内部表現             | emit が書いたファイル | 言語グルーの emit に渡す         |
 
 ```sh
-csdfir A.puml | csdfirpromote > a.json
-csdfir B.puml | csdfirpromote > b.json
+csdfir A.puml | csdfirhints | csdfirpromote > a.json
+csdfir B.puml | csdfirhints | csdfirpromote > b.json
 csdfirparallel -sync coin,vend a.json b.json | csdfirhide -events vend | csdfiremit -lang-index 0 -out-dir model
 csdfirparallel -sync coin,vend a.json b.json | csdfir -out-format csdf > ab.puml
 csdfir A.puml | csdfirpromote | csdfirhide -events log | csdfirrename -map log,a_log > a2.json
@@ -112,6 +113,7 @@ csdfir は、各宣言の k 番目の表現の定義を、内部表現の表現�
 `name` は、図の題名（`diagramName`）であり、題名のない図では `undefined` である。
 csdfir は、局所の図の題名を内部表現に書かない。
 `raw` は、csdfir が読んだ図の文字列である。
+辺の `declared_hints` は、図の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の宣言であり、辺の `hints` は、[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺のヒント) が定める値である。
 
 
 #### 合成木の値
@@ -120,7 +122,7 @@ csdfir は、合成木の式を内部表現の上で評価し、その値を書�
 
 | 式                     | 値                                                                |
 |:----------------------:|:-----------------------------------------------------------------:|
-| `REFER`                | 参照した図を csdfir で読んだ内部表現を csdfirpromote に与えた出力 |
+| `REFER`                | 参照した図を csdfir で読んだ内部表現を csdfirhints に与え、その出力を csdfirpromote に与えた出力 |
 | `HIDE`                 | `proc` の値と `events` の名前を csdfirhide に与えた出力           |
 | `RENAME`               | `proc` の値と `map` の組を csdfirrename に与えた出力              |
 | `GENERALISED_PARALLEL` | `procs` の値と `sync` の名前を csdfirparallel に与えた出力        |
@@ -166,7 +168,9 @@ csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`AN
 `model` をもつ promote の `<<promote>>` の複合状態は、本体に `model` の局所の図を展開して書き、`model` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
 `syncs` は `sync` の注記（`syncNote`）に書き、promote の `constrains` は、その `<<promote>>` の複合状態に付けた `constrain` の注記（`constrainNote`）に書く。
 局所モデルの各値は、展開して書いた本体の中に同じく書く。
-辺のヒントは、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
+辺の `declared_hints` は、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
+csdfir は、辺の `hints` を図に書かない。
+言語グルーが計算したヒントを宣言として書くと、図のガードや事後条件を後から書き換えたとき、宣言が誤りになりうるからである。
 表現ごとの値（`Repr`）は、表現ごとに内部表現の文字列のまま書く。
 ただし、ラベルの末尾の空の文字列のガードと事後条件は、区切りの `;` とともに書かない（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl` などはそれらを省略できる）。
 `post` がどの表現でも空の文字列である開始の辺は、ラベルを書かない。
@@ -175,7 +179,7 @@ csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTA
 書いた形が同じ辺は同じ遷移をもつので、1本だけ書いても図の意味は変わらない。
 1本だけ書くのは、2本とも書くと、csdfir が読んで作る2本の辺の名前が同じになるからである（例：`c?x ; x > 0` と `c?y ; y > 0` の2本の辺をもつ図と `c!1` の辺をもつ図を `c` で同期した合成は、どちらの辺からも `c!1 ; 1 > 0` の辺を作る）。
 
-`-out-format csdf` で書いた図を csdfir が読んで作る内部表現は、元の内部表現から書いた形が同じ辺の2本目以降を除いたものと、辺の名前・辺の一時的な ID・`raw` を除いて等しい。
+`-out-format csdf` で書いた図を csdfir が読んで作る内部表現は、元の内部表現から書いた形が同じ辺の2本目以降を除いたものと、辺の名前・辺の一時的な ID・`hints`・`raw` を除いて等しい。
 辺の名前は、書き出した図に書いた辺の名前（`WRITTEN`）になる。
 ガードと事後条件の文字列は元の文字列のままなので、合成の演算が生成した節は、演算のコマンドの出力と同じく、次の parse の結果の `opaque` の中身になる。
 
@@ -196,7 +200,7 @@ type_synonym text_model = "string model_t"
 
 (* 内部表現の JSON（型 Model）：言語名のリスト langs と、表現ごとの文字列の内部表現のリスト。
    表現 i の文字列の内部表現は、JSON の各 Repr の i 番目の要素からなる。
-   JSON の version・name・辺の一時的な ID・raw は、ここに現れない。 *)
+   JSON の version・name・辺の一時的な ID・declared_hints・raw は、ここに現れない。 *)
 record ir =
   ir_langs :: "string list"
   ir_reprs :: "text_model list"
@@ -247,6 +251,31 @@ end
 ```
 
 
+## csdfirhints
+
+csdfirhints は、内部表現の辺ごとに、言語グルーで辺のヒントを計算し、内部表現に書く。
+
+
+### 入力
+
+csdfirhints は、内部表現を読む。
+
+
+### 出力
+
+csdfirhints は、`langs` の言語のうち、言語グルーが hints をサポートする言語の表現ごとに、内部表現の `edges` の辺（`promotes` の局所モデルの中を含む）を、その言語グルーの hints（[`GLUE_ja.md`](GLUE_ja.md#hints)）に与える。
+csdfirhints は、`langs` のどれかの言語のグルーが起動できないか、エラーを返すとき、エラーを返す。
+
+それ以外のとき、出力の内部表現は、入力の内部表現の `hints` のうち、hints に与えた表現の値を、言語グルーの計算結果を宣言で上書きしたもの（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺のヒント)）に置き換えたものである。
+hints をサポートしない言語グルーの表現の `hints` は、変えない。
+
+ユーザーは、csdfirhints を合成の前に使う。
+演算が生成した辺の事後条件は、組み込み関数（`putvars` など）を含み、言語グルーが、辺が読み書きする状態変数をそこから絞れるとは限らないからである。
+演算は、生成した辺のヒントを、合成の前に計算したヒントから作る。
+csdfirhints を使わないときも、宣言が正しければ、内部表現のヒントは正しい。
+ただし、宣言のない辺のヒントはすべての状態変数を含むので、ドライバーは、探索する状態をほとんど減らせない。
+
+
 ## 演算のコマンド
 
 演算のコマンドとは、内部表現に合成の演算を行う csdfirpromote・csdfirparallel・csdfirhide・csdfirrename である。
@@ -277,6 +306,7 @@ end
 3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`・`csdfirrename`）が `Err` を返す。例えば、`-sync` の名前がどの入力の内部表現にもないとき、`-events` の名前が入力の内部表現にないとき、`-map` の古い名前が入力の内部表現にないとき、改名できない[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)があるときである。
 
 それ以外のとき、出力の内部表現は、理論のコマンドの関数が返す `Ok` の値である。
+出力の辺の `declared_hints` は、[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺のヒント) が定める値である。
 出力の `raw` は空の文字列である。
 演算の出力に対応する図の文字列はないからである。
 
@@ -306,6 +336,7 @@ csdfirswitch は、理論の関数 `csdfirswitch` が `Err` を返すとき、�
 それ以外のとき、出力の内部表現は、`csdfirswitch` が返す `Ok` の値であり、出力の `name` は入力の `name` であり、出力の `raw` は空の文字列である。
 したがって、出力の辺の名前は入力の辺の名前のままである。
 辺の名前を変えないのは、表現どうしの差分テスト（[`DRIVER_ja.md`](DRIVER_ja.md)）が、異なる表現から作ったモデルの辺を辺の名前で対応づけるからである。
+出力の辺の `declared_hints` は、入力の辺の `declared_hints` である。
 
 
 ## csdfirsort

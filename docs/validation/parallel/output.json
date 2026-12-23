@@ -171,12 +171,20 @@
       "post": [
         "(n_1' = n_1 + 3) \\<and> True"
       ],
-      "hints": {
+      "declared_hints": {
         "reads": null,
-        "writes": [
-          "n_1"
-        ]
-      }
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "n_1"
+          ],
+          "writes": [
+            "n_1"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -214,12 +222,20 @@
       "post": [
         "(n_1' = n_1 - 2) \\<and> True"
       ],
-      "hints": {
+      "declared_hints": {
         "reads": null,
-        "writes": [
-          "n_1"
-        ]
-      }
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "n_1"
+          ],
+          "writes": [
+            "n_1"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -249,12 +265,20 @@
       "post": [
         "(n_1' = 0)"
       ],
-      "hints": {
+      "declared_hints": {
         "reads": null,
-        "writes": [
-          "n_1"
-        ]
-      }
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "n_1"
+          ],
+          "writes": [
+            "n_1"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -284,12 +308,20 @@
       "post": [
         "(n_1' = 0)"
       ],
-      "hints": {
+      "declared_hints": {
         "reads": null,
-        "writes": [
-          "n_1"
-        ]
-      }
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "n_1"
+          ],
+          "writes": [
+            "n_1"
+          ]
+        }
+      ]
     },
     {
       "type": "EDGE",
@@ -319,12 +351,20 @@
       "post": [
         "(n_1' = 0)"
       ],
-      "hints": {
+      "declared_hints": {
         "reads": null,
-        "writes": [
-          "n_1"
-        ]
-      }
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "n_1"
+          ],
+          "writes": [
+            "n_1"
+          ]
+        }
+      ]
     }
   ],
   "end_edges": [
