@@ -103,7 +103,7 @@ locale model_both =
    状態変数ごとに型が違うので、値を返す関数でなく、値の等しさの述語で述べる。
    2つの状態は、状態 ID とすべての状態変数の値が等しいとき等しい（same_determines）。
    writes_finite：遷移で writes_finite にない状態変数の値は変わらない。
-   reads_finite：reads_finite の状態変数の値が等しい、同じ状態の2つの事前状態では、その辺のイベントとガードの値が等しく、
+   reads_finite：reads_finite の状態変数の値が等しい、同じ状態の2つの事前状態では、その辺のイベント、ガードの値、ガードの葉の真偽値が等しく、
    一方の事後状態ごとに、書き換える状態変数（writes_finite の宣言がなければすべての状態変数）の値が等しい事後状態が他方にある。 *)
 locale model_hints = model_finite state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
     init_finite events_finite guard_finite leaves_finite trans_finite
@@ -122,6 +122,9 @@ locale model_hints = model_finite state_id edges start_edge edge_name is_event g
     and reads_guard:
       "(state_id s1, e, q) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> reads_finite e = Some rs \<Longrightarrow> (\<And>x. x \<in> set rs \<Longrightarrow> same x s1 s2) \<Longrightarrow>
        is_event e s1 b \<Longrightarrow> guard_finite e s1 b = guard_finite e s2 b"
+    and reads_leaves:
+      "(state_id s1, e, q) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> reads_finite e = Some rs \<Longrightarrow> (\<And>x. x \<in> set rs \<Longrightarrow> same x s1 s2) \<Longrightarrow>
+       is_event e s1 b \<Longrightarrow> leaves_finite e s1 b = leaves_finite e s2 b"
     and reads_trans:
       "(state_id s1, e, Some t) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> reads_finite e = Some rs \<Longrightarrow> (\<And>x. x \<in> set rs \<Longrightarrow> same x s1 s2) \<Longrightarrow>
        is_event e s1 b \<Longrightarrow> guard_finite e s1 b \<Longrightarrow> s1' \<in> set (trans_finite e s1 b) \<Longrightarrow>

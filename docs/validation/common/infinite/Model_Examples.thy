@@ -286,6 +286,11 @@ next
   have "e = EEnd \<or> s1 = s2" using a(2-4) by (rule cb_reads_same)
   then show "lx_guard e s1 b = lx_guard e s2 b" by (auto simp: lx_guard_def)
 next
+  fix s1 s2 e q rs b
+  assume a: "(cb_state_id s1, e, q) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
+  have "e = EEnd \<or> s1 = s2" using a(2-4) by (rule cb_reads_same)
+  then show "lx_leaves e s1 b = lx_leaves e s2 b" by (auto simp: lx_leaves_def)
+next
   fix s1 s2 e t rs b s1'
   assume a: "(cb_state_id s1, e, Some t) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "cb_reads e = Some rs" "\<And>x. x \<in> set rs \<Longrightarrow> cb_same x s1 s2"
     and "s1' \<in> set (lx_trans e s1 b)"
@@ -309,6 +314,12 @@ lemma "(Done, 0) \<in> set (cb_trans_finite EVend (Idle, 2) (Visible vend)) \<an
 (* 反例：読む状態変数を reads から漏らすと reads_guard を破る（vend のガードは n を読む）。 *)
 lemma "cb_state_id (Idle, 2) = cb_state_id (Idle, 0) \<and> cb_guard EVend (Idle, 2) (Visible vend) \<noteq> cb_guard EVend (Idle, 0) (Visible vend)"
   by (simp add: cb_state_id_def)
+
+(* 反例：ガードの値だけを決め、葉の真偽値を決めない reads は、reads_leaves を破る
+   （ガード「0 < n または 真」の値は n によらないが、葉「0 < n」の真偽値は n で決まる）。 *)
+definition or_true_leaves :: "state \<Rightarrow> bool list" where "or_true_leaves s = [0 < snd s, True]"
+lemma "(\<exists>l \<in> set (or_true_leaves (Idle, 0)). l) = (\<exists>l \<in> set (or_true_leaves (Idle, 1)). l) \<and> or_true_leaves (Idle, 0) \<noteq> or_true_leaves (Idle, 1)"
+  by (simp add: or_true_leaves_def)
 
 (* 反例：送る値の式が読む状態変数を reads から漏らすと reads_events を破る（coin!n のイベントは n で決まる）。 *)
 definition cb_sends_n :: "state \<Rightarrow> ev event \<Rightarrow> bool" where "cb_sends_n s b \<longleftrightarrow> b = Visible (coin (snd s))"
