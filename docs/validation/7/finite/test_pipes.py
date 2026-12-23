@@ -42,6 +42,11 @@ class PipeTest(unittest.TestCase):
         self.assertEqual(status, 6)
         self.assertTrue(records)
 
+    def test_the_test_driver_asks_once_more_after_the_last_step(self):
+        # The lax coin box takes a coin over 3 in all: only the answer after coin.2 shows it.
+        self.assertEqual(drive(LAX_COIN_BOX, [json.dumps({"version": 1, "steps": []})]), (0, []))
+        self.assertEqual(drive(LAX_COIN_BOX, [json.dumps({"version": 1, "steps": [drivers.perform(C2)]})])[0], 6)
+
     def test_each_sequence_starts_from_the_reset_implementation(self):
         line = json.dumps({"version": 1, "steps": [drivers.perform(C2), drivers.OBSERVED]})
         status, once = drive(LAX_COIN_BOX, [line])

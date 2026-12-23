@@ -333,7 +333,7 @@ def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
         for line in lines:
             adapter.reset()
             pi, spec = [], closure(m.init())
-            for step_json in json.loads(line)["steps"]:
+            for step_json in json.loads(line)["steps"] + [None]:  # after the last step it asks once more
                 answer = adapter.query()
                 refused = {event_of(t, defs, j) for j in answer["refusals"]}
                 enabled = {b for s in spec for b in initials(m, s)}
@@ -342,7 +342,7 @@ def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
                         records.append(("safety", trace_json(pi + [b])))
                 if answer["stable"] and not any(stable(m, s) and not refused & initials(m, s) for s in spec):
                     records.append(("liveness", trace_json(pi), sorted(answer["refusals"], key=json.dumps)))
-                if step_json == OBSERVED:
+                if step_json in (OBSERVED, None):
                     continue
                 b = event_of(t, defs, step_json["event"])
                 if b in enabled and adapter.fire(step_json["event"]):
