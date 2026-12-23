@@ -49,7 +49,7 @@ csdfirbmc writes its walk to a file and takes it up again (`--checkpoint`,
 `--resume`) and stops with its report on SIGINT or SIGTERM; the Go
 drivers do neither, and their record plans not to.
 
-CONTRIBUTING.md puts Consistency first: every user of the transitions
+CONTRIBUTING.md puts Level up first: every user of the transitions
 reads one model, and every language's driver takes the same options.
 
 
@@ -262,7 +262,7 @@ def own(m: Model) -> Sources: ...
 class Unbounded(Exception): ...                         # ErrUnbounded
 ```
 
-Rationale. Consistency: the bounded model checker, the animation, the
+Rationale. Level up: the bounded model checker, the animation, the
 differential test and the lints read one model, so they agree on what a
 diagram does. Maintainability: one transitioner, the sources of its
 values a parameter rather than a second transitioner, one mechanism for
@@ -667,7 +667,7 @@ product of the sizes of the values of the variables' types bounds the
 states. A lint that explores is a driver of a traversal, a visitor and a
 folder, as Drivers describes.
 
-Rationale. Consistency: the REPL family, the page and a model of another
+Rationale. Level up: the REPL family, the page and a model of another
 language are read through the same messages; the transport alone
 differs. The sample is the checker's way of bounding a search, not a
 part of the meaning, so an animation does not inherit it.
@@ -921,7 +921,7 @@ The conformance suite (csdf/bmc/conformance) gains, per language:
 | a model just in time taken up with `--forget-answers` | the oracle asked again of every key |
 | a model's edges and the animation's reading of the diagram | the same edges in the same order |
 
-Rationale. Consistency: the options and their meaning are csdfirbmc's,
+Rationale. Level up: the options and their meaning are csdfirbmc's,
 and the encoding is the same in every language. A dump names its model,
 so it is never taken up by another. Maintainability: the
 driver writes the annex unread, so a just-in-time model's answers need

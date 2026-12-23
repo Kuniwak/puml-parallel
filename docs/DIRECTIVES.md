@@ -11,7 +11,7 @@ Context
 
 Some directives of a CSDF have a command-line option saying the same
 thing: `CSDF-LANGUAGE` and `-language`, `CSDF-POST-MODE` and
-`-post-mode`. CONTRIBUTING.md puts Consistency first: every such pair
+`-post-mode`. CONTRIBUTING.md puts Level up first: every such pair
 is resolved alike in every tool, by one function, not a rule per
 directive or per tool.
 

@@ -46,7 +46,7 @@ dict of strings of the prover's language.
 So every tool knows Python and Go by name, a glue's own settings
 (an interpreter, a go command, a cache) are options of the tools, and a
 language added by a third party is second to those two. CONTRIBUTING.md
-puts Consistency first and Maintainability second: the tools work alike
+puts Level up first and Maintainability second: the tools work alike
 whatever the language, and a language is added outside them.
 
 
@@ -149,7 +149,7 @@ refused.
 
 The rule names no language: a glue of a third party installed on the
 PATH as `csdfglue-LANG` is a default glue as the bundled ones are, and
-the bundled ones are not set apart from it (Consistency). A default
+the bundled ones are not set apart from it (Level up). A default
 glue is always that command, started as a process; no tool starts a
 glue in its own process, the bundled ones included.
 
@@ -458,7 +458,7 @@ and defines none of them; `Csdf_Value` and `CsdfValue` are reserved as
 names of theories. So the two never meet. A function or type `define`
 leaves undefined stays declared under its `TODO(csdf)` marker.
 
-Rationale. Consistency: DEFS of every glue is a file of its language as
+Rationale. Level up: DEFS of every glue is a file of its language as
 the user would write it alone, imports included. A Python or Go DEFS
 imports what it needs; an Isabelle theory can import only in its header,
 so DEFS written after the skeleton's header could import nothing
@@ -554,7 +554,7 @@ and no sample (docs/PROOF_MODEL.md, Types). What the helpers refuse
 a record or partial map of an on_demand_record, the type `any`, ...) is
 refused when the glue answers `checks`.
 
-Rationale. Consistency: every value a diagram takes from outside is
+Rationale. Level up: every value a diagram takes from outside is
 defined in DEFS, in the language that reads it, as the functions of the
 environment are; a glue maps no JSON to its own literals. Functionality:
 a type may use the values of its language (an enumeration, a constant of
@@ -700,7 +700,7 @@ evaluated through a language model, and stubs ahead of time
 (docs/COMPILED_MODEL.md, Constructors and the oracle, Stubs ahead of
 time); they still evaluate no request of the protocol.
 
-Rationale. Consistency: no new form is added, and an atom in value
+Rationale. Level up: no new form is added, and an atom in value
 position is handled as an atom in predicate position is, by every tool
 and every glue of evaluation alike. Maintainability: DEFS stays a header that a glue
 puts before what it evaluates, never parsed, so a lift does not depend on
@@ -939,7 +939,7 @@ invariants cached; an emitted model runs no walk over the diagram's JSON
 and asks no request; its speed is measured when the compiled `emit` is
 implemented.
 
-Rationale. Consistency: every language's driver reads the same three
+Rationale. Level up: every language's driver reads the same three
 parts, so the Go model is the interface of them rather than the walk's own
 representation; every model gives every part, so no driver asks whether
 a model has one, and no driver refuses a model for lacking one.
@@ -1015,7 +1015,7 @@ is a driver of its own, added only on a shown need; csdfirbmc keeps it,
 `csdfirbmc go` walks no more, and the breadth-first driver refuses those
 options with exit 2, naming each as the option of another driver.
 
-Rationale. Consistency: every driver reads one model, its parts the
+Rationale. Level up: every driver reads one model, its parts the
 same in every language, and refuses alike what it does not take, so a
 model emitted once is explored by any driver, and an option means one
 thing in every driver taking it. Maintainability: a driver is the
@@ -1234,7 +1234,7 @@ increments each a failing test first and one commit:
    takes no option giving the environment (`--env` was removed, #515,
    step 1.5b): every function of it is defined in DEFS or given in the
    checks' `ENVIRONMENT`, so the model has no environment part
-   (Consistency).
+   (Level up).
 8. The web page runs the model: the animation driver, which the user
    builds for the browser as they choose, given to csdfreplweb by
    `-model-worker DIR` (docs/COMPILED_MODEL.md), after the compiled
