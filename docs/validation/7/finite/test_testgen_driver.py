@@ -17,8 +17,8 @@ def line(*steps, **more):
     return json.dumps({"version": 1, "steps": [drivers.perform(s) for s in steps], **more})
 
 
-def run(*lines, max_steps=6, max_places=100, max_items=100):
-    return drivers.testgen_driver(COIN_BOX, DEFS, max_steps, max_places, max_items, lines)
+def run(*lines, max_events=6, max_places=100, max_items=100):
+    return drivers.testgen_driver(COIN_BOX, DEFS, max_events, max_places, max_items, lines)
 
 
 class TestGenerationDriverTest(unittest.TestCase):
@@ -59,7 +59,7 @@ class TestGenerationDriverTest(unittest.TestCase):
         self.assertEqual((got["truncated"], len(got["items"])), (True, 2))
 
     def test_the_status_is_0_with_items_left(self):
-        status, out, [report] = run(max_steps=0, max_places=0)
+        status, out, [report] = run(max_events=0, max_places=0)
         self.assertEqual((status, out), (0, []))
         self.assertEqual({x["status"] for x in json.loads(report)["items"]}, {"UNKNOWN"})
 

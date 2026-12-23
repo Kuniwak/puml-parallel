@@ -327,7 +327,7 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
 
 # テスト生成ドライバー
 
-def testgen_driver(t, defs, max_steps, max_places, max_items, lines=()):
+def testgen_driver(t, defs, max_events, max_places, max_items, lines=()):
     """(exit status, the lines of the standard output, those of the standard error), lines being those of the file of
     -steps-jsonl."""
     objective, its, item_json = defs("csdf_objective"), testgen.Items(defs("csdf_items"), defs("csdf_covers")), defs("csdf_item_json")
@@ -342,7 +342,7 @@ def testgen_driver(t, defs, max_steps, max_places, max_items, lines=()):
             given.append([])
             errors.append((n, "not a StepSequence"))
     try:
-        new, (report, more) = testgen.generate(hint_checked(t).model, objective, max_steps, max_places, max_items, given, its)
+        new, (report, more) = testgen.generate(hint_checked(t).model, objective, max_events, max_places, max_items, given, its)
     except HintError as e:
         return FAILED, [], ["the hints of %s leave out the writes %s" % (e.args[0], " ".join(e.args[1]))]
     except testgen.NotReplayable as e:
@@ -393,7 +393,9 @@ def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
         for line in lines:
             adapter.reset()
             pi, spec = [], closure(m.init())
-            for step_json in json.loads(line)["steps"] + [None]:  # after the last step it asks once more
+            steps = json.loads(line)["steps"]
+            # It asks at the start and after each step; an observation right after a fire, or the first, is that asking.
+            for step_json in [st for i, st in enumerate(steps) if st != OBSERVED or i and steps[i - 1] == OBSERVED] + [None]:
                 answer = adapter.query()
                 refused = {event_of(t, defs, j) for j in answer["refusals"]}
                 enabled = {b for s in spec for b in initials(m, s)}

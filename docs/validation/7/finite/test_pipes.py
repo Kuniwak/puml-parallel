@@ -40,17 +40,41 @@ class PipeTest(unittest.TestCase):
         self.assertEqual(drive(COIN_BOX, out), (0, []))
 
     def test_the_generated_sequences_find_the_box_that_takes_too_many_coins(self):
-        for max_steps in range(3, 9):
-            with self.subTest(max_steps=max_steps):
-                status, records = drive(LAX_COIN_BOX, drivers.testgen_driver(COIN_BOX, DEFS, max_steps, 100, 100)[1])
+        for max_events in (1, 2, 5, 6, 7, 8):
+            with self.subTest(max_events=max_events):
+                status, records = drive(LAX_COIN_BOX, drivers.testgen_driver(COIN_BOX, DEFS, max_events, 100, 100)[1])
                 self.assertEqual(status, 6)
                 self.assertTrue(records)
 
-    def test_counterexample_an_objective_of_what_some_run_records_misses_the_box_that_takes_too_many_coins(self):
+    def test_counterexample_what_only_some_run_records_cannot_be_told_by_the_test_driver(self):
         # After coin.1 and coin.2 the box holds 3, or 0 after a refund: at 0 it takes a coin rightly.
-        some = Defs({**LINKED, "csdf_objective": lambda guard_tree, certain, possible: testgen.mcdc(guard_tree, possible)})
-        out = drivers.testgen_driver(COIN_BOX, some, 6, 100, 100)[1]
+        m, limit = COIN_BOX.model, ("e_coin", 1)
+        for coins, told in (((1, 2), False), ((2,), True)):
+            seq = testgen.observed([testgen.Fire(("coin", v)) for v in coins])
+            line = json.dumps({"version": 1, "steps": [drivers.OBSERVED if c == testgen.OBSERVE else
+                               drivers.perform({"type": "CHANNEL", "name": "coin", "value": c.event[1]}) for c in seq]})
+            with self.subTest(coins=coins):
+                self.assertTrue(testgen.covers(m.guard_tree, testgen.record_of(testgen.replay(m, seq)), limit))
+                self.assertEqual(testgen.covers(m.guard_tree, testgen.certain(m, seq), limit), told)
+                self.assertEqual(drive(LAX_COIN_BOX, [line])[0], 6 if told else 0)
+
+    def test_what_is_certain_with_hindsight_alone_is_not_told_by_the_test_driver(self):
+        # vend tells that the box held 3 after coin.1 and coin.2, but only after the observation there.
+        out = drivers.testgen_driver(COIN_BOX, DEFS, 3, 100, 100)[1]
         self.assertEqual(drive(LAX_COIN_BOX, out), (0, []))
+
+    def test_the_test_driver_asks_once_at_each_place_of_a_generated_sequence(self):
+        class Counted(drivers.ModelAdapter):
+            asked = 0
+
+            def query(self):
+                self.asked += 1
+                return super().query()
+
+        adapter = Counted(COIN_BOX, ALPHABET)
+        line = json.dumps({"version": 1, "steps": [drivers.OBSERVED, drivers.perform(C2), drivers.OBSERVED]})
+        self.assertEqual(drivers.test_driver(COIN_BOX, DEFS, adapter, [line], ALPHABET)[0], 0)
+        self.assertEqual(adapter.asked, 2)
 
     def test_the_test_driver_asks_once_more_after_the_last_step(self):
         # The lax coin box takes a coin over 3 in all: only the answer after coin.2 shows it.

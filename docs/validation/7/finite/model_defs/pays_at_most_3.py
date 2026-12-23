@@ -3,9 +3,8 @@ total is no state variable of the box: the monitor keeps it as its auxiliary sta
 finitely many values. The box refunds, by an internal event, when it holds 3, and takes coins again, so that the
 property breaks.
 
-Its objective, a tuple compared in lexicographic order: the two sides of the box's limit, n + x <= 3, tried for certain,
-the on point (n + x = 3) and the off point (n + x = 4), then the standard objective CSDF gives. Its items: the sides."""
-from testgen import objective
+Its objective, a tuple compared in lexicographic order: how many of the two sides of the box's limit, n + x <= 3, are
+tried for certain, the on point (n + x = 3) and the off point (n + x = 4), then how many may be. Its items: the sides."""
 
 SIDES = {"on": 3, "off": 4}
 
@@ -32,4 +31,4 @@ def csdf_item_json(edge_name, side):
 
 
 def csdf_objective(guard_tree, certain, possible):
-    return (sum(csdf_covers(guard_tree, certain, side) for side in SIDES), *objective(guard_tree, certain, possible))
+    return tuple(sum(csdf_covers(guard_tree, r, side) for side in SIDES) for r in (certain, possible))

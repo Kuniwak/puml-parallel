@@ -7,7 +7,8 @@ states keeps the set of states the model may be in, and records the evaluations 
 the steps records is certain, and what the replay records is possible.
 
 The driver explores the places (the sets of states the model may be in) up to a limit, then plans sequences on the part
-explored, each from the initial states, their steps up to another limit. It knows nothing of the score of the objective
+explored, each from the initial states, their events up to another limit; a sequence observes at every place, as the test
+driver does, which counts for nothing. It knows nothing of the score of the objective
 but its order, and nothing of the items it reports but whether a record covers one.
 """
 import json
@@ -113,17 +114,27 @@ def model_text(b):
     return json.dumps(b, default=repr)
 
 
-def candidates(m, r):
-    """The steps the driver may take next: the visible events some state may take (guard true and a post-state), then ✓, then OBSERVE. None after ✓."""
+def fires(m, r):
+    """The fires the driver may take next: the visible events some state may take (guard true and a post-state), then ✓. None after ✓."""
     if r.ended:
         return []
-    fires = set()
+    found = set()
     for s in r.states:
         for e, b in bound_out(m, s):
             if not internal(b) and m.guard(e, s, b) and (b == TICK or m.trans(e, s, b)):
-                fires.add(b)
-    visible = sorted((b for b in fires if b != TICK), key=model_text)
-    return [Fire(b) for b in visible] + ([Fire(TICK)] if TICK in fires else []) + [OBSERVE]
+                found.add(b)
+    visible = sorted((b for b in found if b != TICK), key=model_text)
+    return [Fire(b) for b in visible] + ([Fire(TICK)] if TICK in found else [])
+
+
+def candidates(m, r):
+    """The steps a sequence may go on with."""
+    return [] if r.ended else fires(m, r) + [OBSERVE]
+
+
+def observed(steps):
+    """The fires steps, with an observation at every place: at the first, and after each fire but ✓."""
+    return [OBSERVE] + [c for f in steps for c in ([f] if f == Fire(TICK) else [f, OBSERVE])]
 
 
 def covered_leaves(guard_tree, r):
@@ -225,13 +236,14 @@ def record_of(r):
 @dataclass
 class Explored:
     first: frozenset  # the first place, the tau closure of the initial states
-    base: Record      # what finding the first place records
-    steps: dict       # explored place -> [(step, the next place or None after a tick, what the step records)]
+    base: Record      # what finding and observing the first place records
+    steps: dict       # explored place -> [(fire, the next place or None after a tick, what the fire and observing the
+                      # next place record)]
     pending: list     # the places found and not explored, in the order they were found
 
     def record(self):
         """The record of all the steps explored."""
-        return union(rec | self.base for out in self.steps.values() for _, _, rec in out)
+        return union([self.base] * (self.first in self.steps) + [rec for out in self.steps.values() for _, _, rec in out])
 
 
 def union(records):
@@ -243,8 +255,10 @@ def explore_place(m, x, place):
     x.steps[place] = []
     if place in x.pending:
         x.pending.remove(place)
-    for c in candidates(m, Replay(place, set(), set(), set(), set(), False)):
+    for c in fires(m, Replay(place, set(), set(), set(), set(), False)):
         r = apply(m, Replay(place, set(), set(), set(), set(), False), c)
+        if not r.ended:
+            r = apply(m, r, OBSERVE)
         after = None if r.ended else r.states
         x.steps[place].append((c, after, record_of(r)))
         if after is not None and after not in x.steps and after not in x.pending:
@@ -258,14 +272,14 @@ class NotReplayable(Exception):
 def explore(m, max_places, given=()):
     """The places explored: those the given sequences pass, then up to max_places others in the order found."""
     r = start(m)
-    x = Explored(r.states, record_of(r), {}, [r.states])
+    x = Explored(r.states, record_of(apply(m, r, OBSERVE)), {}, [r.states])
     bad = []
     for line, steps in enumerate(given, 1):
         place = x.first
         for n, c in enumerate(steps, 1):
             if place is not None and place not in x.steps:
                 explore_place(m, x, place)
-            after = [p for c2, p, _ in x.steps[place] if c2 == c] if place is not None else []
+            after = [] if place is None else [place] if c == OBSERVE else [p for c2, p, _ in x.steps[place] if c2 == c]
             if not after:
                 bad.append((line, n))
                 break
@@ -282,7 +296,7 @@ def explore(m, max_places, given=()):
 # The plan
 
 def walk(x, steps):
-    """(the place after the sequence steps, or None after a tick; its record), on the places explored."""
+    """(the place after the fires steps, or None after a tick; the record, every place observed), on the places explored."""
     place, rec = x.first, x.base
     for c in steps:
         place, new = next((p, new) for c2, p, new in x.steps[place] if c2 == c)
@@ -307,36 +321,35 @@ def ways_on(x, place):
 
 
 class Planner:
-    """Chooses the new sequences by the order of the scores alone."""
+    """Chooses the new sequences by the order of the scores alone. A new sequence is here its fires."""
 
     def __init__(self, m, x, objective, given=()):
-        self.x, self.given = x, [tuple(s) for s in given]
+        self.given = union(certain(m, s) for s in given), union(record_of(replay(m, s)) for s in given)
         self.walk = lru_cache(None)(lambda s: walk(x, s))
-        self.certain = lru_cache(None)(Certain(m))
+        self.certain = lru_cache(None)(lambda s, meet=Certain(m): meet(observed(s)))
         self.ways_on = lru_cache(None)(lambda place: ways_on(x, place))
         self.value = lru_cache(None)(lambda sure, maybe: objective(m.guard_tree, sure, maybe))
-        self.trials = self.ways_on(x.first)
+        self.trials = [()] * (x.first in x.steps) + self.ways_on(x.first)
 
     def records(self, seqs):
         """(what is certain, what is possible) of the given sequences and seqs."""
-        every = self.given + list(seqs)
-        return union(map(self.certain, every)), union(self.walk(s)[1] for s in every)
+        return (union([self.given[0], *map(self.certain, seqs)]), union([self.given[1], *(self.walk(s)[1] for s in seqs)]))
 
     def score(self, seqs):
         return self.value(*self.records(seqs))
 
     def extended(self, seqs):
         """seqs with one more trial, or with its last sequence going on."""
-        yield from (seqs + (s,) for s in self.trials)
+        yield from (seqs + (s,) for s in self.trials if s)
         if seqs and self.walk(seqs[-1])[0] is not None:
             yield from (seqs[:-1] + (seqs[-1] + s,) for s in self.ways_on(self.walk(seqs[-1])[0]))
 
-    def search(self, max_steps, width=4):
-        """The sequences of the largest score found, the fewest steps breaking a tie: for each number of steps in all, it
+    def search(self, max_events, width=4):
+        """The sequences of the largest score found, the fewest events breaking a tie: for each number of events in all, it
         goes on from the width best, the larger record breaking a tie."""
         levels = {0: {None: ((), self.records(()))}}
         best = ()
-        for n in range(max_steps + 1):
+        for n in range(max_events + 1):
             found = sorted(levels.pop(n, {}).values(), key=lambda f: len(f[1][0]) + len(f[1][1]), reverse=True)
             found.sort(key=lambda f: self.value(*f[1]), reverse=True)
             for seqs, recs in found[:width]:
@@ -344,17 +357,17 @@ class Planner:
                     best = seqs
                 for more in self.extended(seqs):
                     k = sum(map(len, more))
-                    if k > max_steps:
+                    if k > max_events:
                         continue
                     after = self.records(more)
                     if after != recs:
                         levels.setdefault(k, {}).setdefault((self.walk(more[-1])[0], after), (more, after))
         return best
 
-    def plan(self, max_steps):
+    def plan(self, max_events):
         """The sequences of the search, less each one the score does not need, with each trial that raises the score and
-        fits the steps left."""
-        new = self.search(max_steps)
+        fits the limit."""
+        new = self.search(max_events)
         while True:
             for s in new:
                 rest = list(new)
@@ -362,7 +375,7 @@ class Planner:
                 if self.score(rest) >= self.score(new):
                     new = tuple(rest)
             for s in self.trials:
-                if sum(map(len, new)) + len(s) <= max_steps and self.score(new + (s,)) > self.score(new):
+                if sum(map(len, new)) + len(s) <= max_events and self.score(new + (s,)) > self.score(new):
                     new += (s,)
                     break
             else:
@@ -455,9 +468,9 @@ def report(m, x, its, max_items, sure, maybe):
     return [(item, status(item)) for item in first[:max_items]], len(first) > max_items
 
 
-def generate(m, objective, max_steps, max_places, max_items, given=(), its=Items()):
+def generate(m, objective, max_events, max_places, max_items, given=(), its=Items()):
     """(the new sequences, the report), the objective taking the guard trees of m, what is certain and what is possible."""
     x = explore(m, max_places, given)
     p = Planner(m, x, objective, given)
-    new = p.plan(max_steps)
-    return [list(s) for s in new], report(m, x, its, max_items, *p.records(new))
+    new = p.plan(max_events)
+    return [observed(s) for s in new], report(m, x, its, max_items, *p.records(new))

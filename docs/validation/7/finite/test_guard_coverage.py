@@ -174,7 +174,7 @@ class GuardCoverageLinesTest(unittest.TestCase):
 
     def test_the_generated_steps_judged_with_their_observations_reach_the_value_of_their_replay(self):
         js, value = self.steps_json(4)
-        self.assertIn(OBSERVED, js)
+        self.assertEqual(js[0], OBSERVED)
         status, out = self.run_lines(sequence(*js), match="some")
         self.assertEqual((status, mcdc_of_lines(out)), (0, value))
 

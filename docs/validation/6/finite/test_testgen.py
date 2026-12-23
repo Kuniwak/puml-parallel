@@ -85,6 +85,15 @@ def fire(*names):
     return [t.Fire((n,)) for n in names]
 
 
+def seen(*names):
+    """The events fired, with an observation at every place."""
+    return t.observed(fire(*names))
+
+
+def fires(seqs):
+    return sum(c != t.OBSERVE for s in seqs for c in s)
+
+
 def replays(m, seqs):
     """The record of the replays of the sequences, by replay alone, not by what the driver explored."""
     return t.union(t.record_of(t.replay(m, s)) for s in seqs)
@@ -144,31 +153,34 @@ def score(m, objective, seqs):
 
 
 def trials(m):
-    """For each place and each of its candidates, a shortest sequence that ends with it; the places all explored."""
+    """The observation alone, and for each place and each event it may fire a shortest sequence that ends with it, all
+    observed at every place; the places all explored."""
     first = t.start(m).states
-    out, seen, queue = [], {first}, [(first, ())]
+    out, found, queue = [()], {first}, [(first, ())]
     for place, steps in queue:
         r = t.Replay(place, set(), set(), set(), set(), False)
-        for c in t.candidates(m, r):
+        for c in t.fires(m, r):
             out.append(steps + (c,))
             after = t.apply(m, r, c)
-            if not after.ended and after.states not in seen:
-                seen.add(after.states)
+            if not after.ended and after.states not in found:
+                found.add(after.states)
                 queue.append((after.states, steps + (c,)))
-    return out
+    return [t.observed(s) for s in out]
 
 
-def defects(m, objective, max_steps, given, new):
+def defects(m, objective, max_events, given, new):
     """The conditions of DRIVER_ja.md#生成する列 the new sequences break, the places all explored."""
     out = []
     value = lambda seqs: score(m, objective, list(given) + seqs)
     if not all(s and replayable(m, s) for s in new):
         out.append("replayable")
-    if sum(map(len, new)) > max_steps:
-        out.append("max steps")
+    if any(s != t.observed([c for c in s if c != t.OBSERVE]) for s in new):
+        out.append("observed")
+    if fires(new) > max_events:
+        out.append("max events")
     if any(value(new[:i] + new[i + 1:]) >= value(new) for i in range(len(new))):
         out.append("needed")
-    if any(sum(map(len, new)) + len(s) <= max_steps and value(new + [list(s)]) > value(new) for s in trials(m)):
+    if any(fires(new + [s]) <= max_events and value(new + [s]) > value(new) for s in trials(m)):
         out.append("left")
     return out
 
@@ -181,20 +193,21 @@ class GenerateTest(unittest.TestCase):
         for name, m in FINITE.items():
             for objective in OBJECTIVES:
                 for n in range(7):
-                    with self.subTest(model=name, objective=objective.__name__, max_steps=n):
+                    with self.subTest(model=name, objective=objective.__name__, max_events=n):
                         new, _ = t.generate(m, objective, n, 1000, ITEMS)
                         self.assertEqual(defects(m, objective, n, [], new), [])
 
     def test_counterexamples_each_condition_is_broken_by_a_bad_driver(self):
-        self.assertIn("replayable", defects(BRANCH, edges, 9, [], [fire("l", "y")]))
-        self.assertIn("max steps", defects(BRANCH, edges, 1, [], [fire("l", "x")]))
-        self.assertIn("needed", defects(BRANCH, edges, 9, [], [fire("l", "x"), fire("l")]))
-        self.assertIn("left", defects(BRANCH, edges, 9, [], [fire("l", "x")]))
+        self.assertIn("replayable", defects(BRANCH, edges, 9, [], [seen("l", "y")]))
+        self.assertIn("max events", defects(BRANCH, edges, 1, [], [seen("l", "x")]))
+        self.assertIn("needed", defects(BRANCH, edges, 9, [], [seen("l", "x"), seen("l")]))
+        self.assertIn("left", defects(BRANCH, edges, 9, [], [seen("l", "x")]))
         self.assertIn("left", defects(BRANCH, edges, 9, [], []))
+        self.assertIn("observed", defects(BRANCH, edges, 9, [], [fire("l", "x")]))
 
     def test_branches_with_no_way_back_are_covered_by_two_sequences(self):
         new, _ = t.generate(BRANCH, edges, 4, PLACES, ITEMS)
-        self.assertEqual(sorted(new, key=str), [fire("l", "x"), fire("r", "y")])
+        self.assertEqual(sorted(new, key=str), [seen("l", "x"), seen("r", "y")])
 
     def test_counterexample_one_sequence_chosen_a_step_ahead_misses_a_branch_and_a_far_guard(self):
         for m, most in ((BRANCH, 4), (AWAY, 3)):
@@ -205,18 +218,21 @@ class GenerateTest(unittest.TestCase):
 
     def test_the_driver_stops_with_steps_left_when_nothing_raises_the_score(self):
         new, _ = t.generate(BRANCH, edges, 1000, PLACES, ITEMS)
-        self.assertEqual(sum(map(len, new)), 4)
+        self.assertEqual(fires(new), 4)
 
     def test_a_score_that_counts_the_points_goes_on_while_the_search_widens(self):
         # The edges of the endless model are covered by one step; n is new at every step.
-        self.assertEqual(sum(map(len, t.generate(ENDLESS, edges, 6, PLACES, ITEMS)[0])), 1)
-        self.assertEqual(sum(map(len, t.generate(ENDLESS, t.objective, 6, PLACES, ITEMS)[0])), 6)
+        self.assertEqual(fires(t.generate(ENDLESS, edges, 6, PLACES, ITEMS)[0]), 1)
+        self.assertEqual(fires(t.generate(ENDLESS, t.objective, 6, PLACES, ITEMS)[0]), 6)
 
     def test_what_is_certain_comes_before_any_number_of_what_may_be(self):
-        # After coin.1 and coin.2 the box may have refunded: whether coin is refused is certain after coin.2 alone.
-        limit = lambda seqs: t.covers(coin_box.guard_tree, t.union(t.certain(coin_box, s) for s in seqs), ("e_coin", 1))
-        self.assertTrue(limit(t.generate(coin_box, t.objective, 4, PLACES, ITEMS)[0]))
-        self.assertFalse(limit(t.generate(coin_box, mcdc, 4, PLACES, ITEMS)[0]))
+        # After coin.1 and coin.2 the box may have refunded: more may be covered, but less for certain, than by coin.2.
+        coins = lambda *vs: score(coin_box, t.objective, [t.observed([t.Fire(("coin", v)) for v in vs])])
+        self.assertLess(coins(2)[1], coins(1, 2)[1])
+        self.assertGreater(coins(2), coins(1, 2))
+
+    def test_an_observation_takes_nothing_of_the_limit(self):
+        self.assertEqual(t.generate(SILENT, edges, 0, PLACES, ITEMS)[0], [[t.OBSERVE]])
 
     def test_the_same_input_gives_the_same_output(self):
         for name, m in MODELS.items():
@@ -244,13 +260,13 @@ class GivenTest(unittest.TestCase):
     def test_the_new_sequences_raise_the_value_of_the_given_ones(self):
         given = [fire("l", "x")]
         new, _ = t.generate(BRANCH, edges, 9, PLACES, ITEMS, given=given)
-        self.assertEqual(new, [fire("r", "y")])
+        self.assertEqual(new, [seen("r", "y")])
         self.assertEqual(defects(BRANCH, edges, 9, given, new), [])
 
     def test_the_places_the_given_sequences_pass_do_not_count(self):
         given = [fire("inc", "inc", "inc")]
         self.assertEqual(t.generate(FAR, edges, 9, 0, ITEMS)[0], [])
-        self.assertEqual(t.generate(FAR, edges, 9, 1, ITEMS, given=given)[0], [fire("inc", "inc", "inc", "go")])
+        self.assertEqual(t.generate(FAR, edges, 9, 1, ITEMS, given=given)[0], [seen("inc", "inc", "inc", "go")])
 
     def test_every_line_no_replay_takes_is_reported_with_its_first_such_step(self):
         with self.assertRaises(t.NotReplayable) as e:
@@ -259,8 +275,8 @@ class GivenTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
-    def status(self, m, objective, max_steps, max_places, max_items=ITEMS, **kw):
-        return dict(t.generate(m, objective, max_steps, max_places, max_items, **kw)[1][0])
+    def status(self, m, objective, max_events, max_places, max_items=ITEMS, **kw):
+        return dict(t.generate(m, objective, max_events, max_places, max_items, **kw)[1][0])
 
     def test_each_item_has_a_status(self):
         for name, m in MODELS.items():
@@ -273,7 +289,8 @@ class ReportTest(unittest.TestCase):
 
     def test_an_item_the_sequences_leave_out_is_left_whether_by_the_limit_or_by_the_objective(self):
         self.assertEqual(self.status(FAR, edges, 3, PLACES)[("go", None)], "LEFT")
-        self.assertEqual(self.status(FAR, edges, 9, PLACES)[("go", 0)], "LEFT")
+        left_alone = lambda guard_tree, certain, possible: any(e == "l" for e, _, _ in possible.taken)
+        self.assertEqual(self.status(BRANCH, left_alone, 9, PLACES)[("r", None)], "LEFT")
 
     def test_an_unreachable_item_is_told_from_an_unknown_one(self):
         self.assertEqual(self.status(coin_box, t.objective, 9, PLACES)[("e_coin", 0)], "UNREACHABLE")
@@ -281,9 +298,9 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(self.status(FAR, t.objective, 9, 2)[("go", None)], "UNKNOWN")
 
     def test_without_a_sequence_nothing_is_covered(self):
-        self.assertEqual(self.status(SILENT, edges, 0, PLACES), {("t", None): "LEFT"})
-        self.assertEqual(self.status(SILENT, edges, 0, 0), {("t", None): "UNKNOWN"})
-        self.assertEqual(len(t.generate(SILENT, edges, 1, PLACES, ITEMS)[0]), 1)
+        unmoved = lambda g, certain, possible: 0
+        self.assertEqual(self.status(SILENT, unmoved, 0, PLACES), {("t", None): "LEFT"})
+        self.assertEqual(self.status(SILENT, unmoved, 0, 0), {("t", None): "UNKNOWN"})
 
     def test_items_without_an_end_are_reported_up_to_the_limit(self):
         # The items: the values of n at which inc is fired. The driver knows nothing of them but whether they are covered.
@@ -298,7 +315,7 @@ class ReportTest(unittest.TestCase):
         state_ids = lambda r: {s[0] for s in r.visited}
         its = t.Items(lambda edges, guard_tree: "STU", lambda guard_tree, r, i: i in state_ids(r))
         new, (report, _) = t.generate(FAR, lambda g, certain, possible: len(state_ids(certain)), 9, PLACES, ITEMS, its=its)
-        self.assertEqual(new, [fire("inc", "inc", "inc", "go")])
+        self.assertEqual(new, [seen("inc", "inc", "inc", "go")])
         self.assertEqual(report, [("S", "COVERED"), ("T", "COVERED"), ("U", "UNREACHABLE")])
 
     def test_the_report_tells_whether_items_are_left_out(self):
