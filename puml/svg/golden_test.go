@@ -28,8 +28,8 @@ var goldens = []struct {
 }{
 	{name: "markup", path: "testdata/markup.puml"},
 	{name: "vending_machine_en", path: "../../examples/csdfparallel/vending_machine.puml", lang: "en"},
-	{name: "counter_ja_lr", path: "../../docs/tutorial/ja/diagrams/2_counter.puml", lang: "ja", direction: state.LeftToRight},
-	{name: "counter_unfolded", path: "../../docs/tutorial/ja/diagrams/2_counter_unfolded.puml"},
+	{name: "counter_ja_lr", path: "testdata/counter.puml", lang: "ja", direction: state.LeftToRight},
+	{name: "counter_unfolded", path: "testdata/counter_unfolded.puml"},
 	{name: "receipts", path: "../../examples/csdfpromote/RECEIPTS.puml"},
 	{name: "modes_expanded", path: "../../csdf/testdata/promote/MODES.expanded.puml"},
 	{name: "user", path: "../../examples/csdfpromote/local/USER.puml"},
