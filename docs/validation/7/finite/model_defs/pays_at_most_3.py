@@ -18,7 +18,7 @@ def csdf_monitor(g, b, s):
     return paid <= 3, paid
 
 
-def csdf_items(edges, guard_tree):
+def csdf_items(edges, guard_tree, explored):
     return SIDES
 
 
@@ -26,7 +26,7 @@ def csdf_covers(guard_tree, r, side):
     return any(e == "e_coin" and s[1] + b[1] == SIDES[side] for e, s, b in r.points)
 
 
-def csdf_item_json(edge_name, side):
+def csdf_item_json(edge_name, event_json, side):
     return {"side": side}
 
 

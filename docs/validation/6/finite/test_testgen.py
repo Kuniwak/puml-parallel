@@ -1,6 +1,6 @@
 """The test generation driver and its objective functions, with counterexamples."""
 import unittest
-from functools import reduce, total_ordering
+from functools import lru_cache, reduce, total_ordering
 from itertools import count
 from operator import and_
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -99,6 +99,19 @@ def replays(m, seqs):
     return t.union(t.record_of(t.replay(m, s)) for s in seqs)
 
 
+@lru_cache(None)
+def telling(name, places=1000):
+    m = MODELS[name]
+    return t.Tell(m, t.explore(m, places))
+
+
+def told(m, seqs):
+    """(the pairs the sequences tell for certain, those they may tell), the places all explored."""
+    tell = telling(next(n for n, m2 in MODELS.items() if m2 is m))
+    both = [tell(c for c in s if c != t.OBSERVE) for s in seqs]
+    return tuple(t.Record(told=frozenset().union(*(b[i] for b in both))) for i in (0, 1))
+
+
 def one_step_greedy(m, objective, budget):
     """A driver that writes one sequence and looks one step ahead, going on without an increase."""
     steps, r = [], t.start(m)
@@ -149,7 +162,8 @@ class McdcTest(unittest.TestCase):
 
 
 def score(m, objective, seqs):
-    return objective(m.guard_tree, t.union(t.certain(m, s) for s in seqs), replays(m, seqs))
+    sure, maybe = told(m, seqs)
+    return objective(m.guard_tree, t.union(t.certain(m, s) for s in seqs) | sure, replays(m, seqs) | maybe)
 
 
 def trials(m):
@@ -173,7 +187,7 @@ def defects(m, objective, max_events, given, new):
     out = []
     value = lambda seqs: score(m, objective, list(given) + seqs)
     if not all(s and replayable(m, s) for s in new):
-        out.append("replayable")
+        return ["replayable"]
     if any(s != t.observed([c for c in s if c != t.OBSERVE]) for s in new):
         out.append("observed")
     if fires(new) > max_events:
@@ -251,9 +265,58 @@ class LibraryTest(unittest.TestCase):
             for i in range(len(seqs)):
                 with self.subTest(model=name, i=i):
                     self.assertLessEqual(score(m, t.objective, seqs[:i]), score(m, t.objective, seqs[:i + 1]))
-                    for item in t.items(m.edges, m.guard_tree):
-                        self.assertLessEqual(t.covers(m.guard_tree, replays(m, seqs[:i]), item),
-                                             t.covers(m.guard_tree, replays(m, seqs[:i + 1]), item))
+                    smaller, larger = (replays(m, q) | told(m, q)[1] for q in (seqs[:i], seqs[:i + 1]))
+                    for item in t.items(m.edges, m.guard_tree, larger):
+                        self.assertLessEqual(t.covers(m.guard_tree, smaller, item), t.covers(m.guard_tree, larger, item))
+
+
+# Two places of one behaviour, as the graph alone tells them apart: x for ever.
+TWINS = model(("S", 0), {"a": ("S", "A", ("a",), TRUE, SAME), "b": ("S", "B", ("b",), TRUE, SAME),
+                         "xa": ("A", "A", ("x",), TRUE, SAME), "xb": ("B", "B", ("x",), TRUE, SAME)})
+MODELS["twins"] = TWINS
+trace = lambda *names: tuple((n,) for n in names)
+
+
+class TellTest(unittest.TestCase):
+    def test_a_wrong_place_is_told_by_what_the_sequence_goes_on_with(self):
+        # After one inc the implementation goes on as after two: go comes one inc too early.
+        pair = t.Pair(trace("inc"), trace("inc", "inc"))
+        for steps, want in ((["inc"], False), (["inc", "inc"], True), (["inc", "inc", "inc"], True)):
+            with self.subTest(steps=steps):
+                self.assertEqual([pair in r.told for r in told(FAR, [seen(*steps)])], [want, want])
+
+    def test_places_of_one_behaviour_and_places_that_refine_the_right_one_are_never_told(self):
+        self.assertNotEqual(t.replay(TWINS, seen("a")).states, t.replay(TWINS, seen("b")).states)
+        every = telling("twins").every()
+        self.assertFalse({(trace("a"), trace("b")), (trace("b"), trace("a"))} & every)
+        self.assertIn((trace("a"), ()), every)
+        # After a the spec stops or goes on with b, as it chooses; an implementation that always goes on is right.
+        self.assertNotIn((trace("a"), trace("a", "b")), telling("choice").every())
+
+    def test_a_pair_told_only_if_the_implementation_chooses_so_is_not_certain(self):
+        # After a, b the spec takes b; as after a, the implementation may refuse it, or may not.
+        sure, maybe = told(CHOICE, [seen("a", "b")])
+        pair = t.Pair(trace("a", "b"), trace("a"))
+        self.assertEqual((pair in sure.told, pair in maybe.told), (False, True))
+
+    def test_what_any_sequence_may_tell_is_what_the_places_explored_can_tell(self):
+        for name in ("branch", "far", "away", "choice", "silent", "twins", "coin_box"):
+            m, tell, seqs, found = MODELS[name], telling(name), [()], set()
+            for steps in seqs:
+                found |= tell(steps)[1]
+                place = tell.after(steps)[0]
+                if len(steps) < 5 and place is not None:
+                    seqs += [steps + (c,) for c, _, _ in tell.x.steps[place]]
+            with self.subTest(name):
+                self.assertEqual(found, tell.every())
+                self.assertTrue(all(tell(s)[0] <= tell(s)[1] for s in seqs))
+
+    def test_the_standard_objective_goes_on_until_every_pair_is_told(self):
+        new, (report, _) = t.generate(FAR, t.objective, 20, PLACES, ITEMS)
+        self.assertEqual({s for i, s in report if isinstance(i, t.Pair)}, {"COVERED"})
+        # An objective of the graph alone leaves some.
+        _, (report, _) = t.generate(FAR, edges, 20, PLACES, ITEMS)
+        self.assertIn("LEFT", {s for i, s in report if isinstance(i, t.Pair)})
 
 
 class GivenTest(unittest.TestCase):
@@ -281,11 +344,12 @@ class ReportTest(unittest.TestCase):
     def test_each_item_has_a_status(self):
         for name, m in MODELS.items():
             with self.subTest(name):
-                self.assertEqual(list(self.status(m, t.objective, 5, PLACES)), list(t.items(m.edges, m.guard_tree)))
+                every = t.Record(told=telling(name, PLACES).every())
+                self.assertEqual(list(self.status(m, t.objective, 3, PLACES, 10 ** 6)), list(t.items(m.edges, m.guard_tree, every)))
 
     def test_an_edge_some_matching_run_does_not_take_may_be_covered(self):
         got = self.status(CHOICE, edges, 9, PLACES)
-        self.assertEqual(got, {("a1", None): "MAY_BE_COVERED", ("a2", None): "COVERED", ("b", None): "COVERED"})
+        self.assertEqual({i: s for i, s in got.items() if not isinstance(i, t.Pair)}, {("a1", None): "MAY_BE_COVERED", ("a2", None): "COVERED", ("b", None): "COVERED"})
 
     def test_an_item_the_sequences_leave_out_is_left_whether_by_the_limit_or_by_the_objective(self):
         self.assertEqual(self.status(FAR, edges, 3, PLACES)[("go", None)], "LEFT")
@@ -304,7 +368,7 @@ class ReportTest(unittest.TestCase):
 
     def test_items_without_an_end_are_reported_up_to_the_limit(self):
         # The items: the values of n at which inc is fired. The driver knows nothing of them but whether they are covered.
-        its = t.Items(lambda edges, guard_tree: count(), lambda guard_tree, r, n: ("inc", ("S", n), ("inc",)) in r.points)
+        its = t.Items(lambda edges, guard_tree, explored: count(), lambda guard_tree, r, n: ("inc", ("S", n), ("inc",)) in r.points)
         new, (report, more) = t.generate(ENDLESS, lambda g, certain, possible: len(certain.points), 3, 5, 7, its=its)
         self.assertTrue(more)
         self.assertEqual([n for n, _ in report], list(range(7)))
@@ -313,13 +377,13 @@ class ReportTest(unittest.TestCase):
     def test_an_objective_and_items_of_another_kind_the_states_visited(self):
         # The state T has no edge out: no guard evaluated tells that a run came to it.
         state_ids = lambda r: {s[0] for s in r.visited}
-        its = t.Items(lambda edges, guard_tree: "STU", lambda guard_tree, r, i: i in state_ids(r))
+        its = t.Items(lambda edges, guard_tree, explored: "STU", lambda guard_tree, r, i: i in state_ids(r))
         new, (report, _) = t.generate(FAR, lambda g, certain, possible: len(state_ids(certain)), 9, PLACES, ITEMS, its=its)
         self.assertEqual(new, [seen("inc", "inc", "inc", "go")])
         self.assertEqual(report, [("S", "COVERED"), ("T", "COVERED"), ("U", "UNREACHABLE")])
 
     def test_the_report_tells_whether_items_are_left_out(self):
-        n = len(list(t.items(coin_box.edges, coin_box.guard_tree)))
+        n = len(list(t.items(coin_box.edges, coin_box.guard_tree, t.Record(told=telling("coin_box").every()))))
         self.assertEqual([t.generate(coin_box, edges, 2, PLACES, k)[1][1] for k in (n - 1, n)], [True, False])
 
     def test_what_every_run_records_is_the_meet_over_the_runs(self):

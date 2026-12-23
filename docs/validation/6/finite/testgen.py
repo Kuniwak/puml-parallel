@@ -3,8 +3,9 @@
 
 A step is FIRE(b) for a visible event b or ✓, or OBSERVE. Replaying steps from the τ closure of the initial
 states keeps the set of states the model may be in, and records the evaluations it makes: (edge, leaves) and
-(edge, state, event) for every guard it evaluates, (edge, state, event) for the transitions it follows, and the states. What every run matching
-the steps records is certain, and what the replay records is possible.
+(edge, state, event) for every guard it evaluates, (edge, state, event) for the transitions it follows, and the states.
+What every run matching the steps records is certain, and what the replay records is possible. The record also has the
+wrong implementations the test driver would tell from the spec by the steps, from what it sees from outside alone.
 
 The driver explores the places (the sets of states the model may be in) up to a limit, then plans sequences on the part
 explored, each from the initial states, their events up to another limit; a sequence observes at every place, as the test
@@ -16,6 +17,7 @@ from functools import lru_cache, reduce
 from itertools import islice
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import dataclass
+from typing import NamedTuple
 from operator import and_
 from model import TICK, internal, out_edges
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "3", "finite"))
@@ -140,9 +142,14 @@ def observed(steps):
 def covered_leaves(guard_tree, r):
     """The (edge, leaf) pairs some two evaluations of the edge show to decide its guard alone: they differ in that leaf
     only, and the guard's values differ (unique cause)."""
+    return _covered_leaves(guard_tree, frozenset(r.evaluations))
+
+
+@lru_cache(4096)
+def _covered_leaves(guard_tree, evaluations):
     covered = set()
     by_edge = {}
-    for e, ls in r.evaluations:
+    for e, ls in evaluations:
         by_edge.setdefault(e, set()).add(ls)
     for e, vs in by_edge.items():
         tree = guard_tree(e)
@@ -151,7 +158,7 @@ def covered_leaves(guard_tree, r):
                 diff = [i for i in range(len(v)) if v[i] != w[i]]
                 if len(diff) == 1 and evaluate(tree, list(v)) != evaluate(tree, list(w)):
                     covered.add((e, diff[0]))
-    return covered
+    return frozenset(covered)
 
 
 # What CSDF gives a model extension file
@@ -173,25 +180,39 @@ def breadth(guard_tree, r):
 
 
 def objective(guard_tree, certain, possible):
-    """The standard objective: what is covered for certain, then what may be, then how wide the search is."""
+    """The standard objective: what is covered for certain, then what may be, then how wide the search is with the number
+    of the pairs told apart."""
     both = lambda r: mcdc(guard_tree, r) + edge_coverage(guard_tree, r)
-    return both(certain), both(possible), breadth(guard_tree, possible)
+    return both(certain), both(possible), breadth(guard_tree, possible) + len(possible.told)
 
 
-def items(edges, guard_tree):
-    """The standard items: each edge as (edge, None), then each leaf of its guard as (edge, its number)."""
+class Pair(NamedTuple):
+    """An implementation to tell from the spec, by what is seen from outside: after the trace it goes on as the spec does
+    after the other trace."""
+    trace: tuple  # of events
+    other: tuple
+
+
+def items(edges, guard_tree, explored):
+    """The standard items: each edge as (edge, None), then each leaf of its guard as (edge, its number), then each pair
+    the places explored can tell, shorter traces first."""
     for _, e, _ in edges:
         yield e, None
         for i in leaf_ids(guard_tree(e)):
             yield e, i
+    yield from sorted(explored.told, key=lambda p: (len(p.trace), len(p.other), model_text(p)))
 
 
 def covers(guard_tree, r, item):
+    if isinstance(item, Pair):
+        return item in r.told
     e, leaf = item
     return any(e == e2 for e2, _, _ in r.taken) if leaf is None else item in covered_leaves(guard_tree, r)
 
 
-def item_json(edge_name, item):
+def item_json(edge_name, event_json, item):
+    if isinstance(item, Pair):
+        return {"type": "BEHAVIOR", "trace": [event_json(b) for b in item.trace], "as": [event_json(b) for b in item.other]}
     e, leaf = item
     return {"type": "EDGE", "edge": edge_name(e)} if leaf is None else {"type": "LEAF", "edge": edge_name(e), "leaf": leaf}
 
@@ -199,7 +220,8 @@ def item_json(edge_name, item):
 @dataclass(frozen=True)
 class Items:
     """What the model extension file says of the items: the driver looks into none."""
-    every: object = items    # edges -> guard_tree -> the items in order, perhaps without an end
+    every: object = items    # edges -> guard_tree -> the record of all the places explored -> the items in order,
+                             # perhaps without an end
     covers: object = covers  # guard_tree -> record -> item -> bool, a larger record covering no fewer
 
 
@@ -207,26 +229,28 @@ class Items:
 
 @dataclass(frozen=True)
 class Record:
-    """What a replay records, or a part of it: a Replay's evaluations, points, taken and visited, immutable."""
+    """What a replay records, or a part of it: a Replay's evaluations, points, taken and visited, immutable, and what the
+    sequence tells apart, which the driver adds."""
     evaluations: frozenset = frozenset()
     points: frozenset = frozenset()
     taken: frozenset = frozenset()
     visited: frozenset = frozenset()
+    told: frozenset = frozenset()  # Pairs: see Tell
+
+    def _parts(self):
+        return self.evaluations, self.points, self.taken, self.visited, self.told
 
     def __or__(self, other):
-        return Record(self.evaluations | other.evaluations, self.points | other.points, self.taken | other.taken,
-                      self.visited | other.visited)
+        return Record(*(a | b for a, b in zip(self._parts(), other._parts())))
 
     def __and__(self, other):
-        return Record(self.evaluations & other.evaluations, self.points & other.points, self.taken & other.taken,
-                      self.visited & other.visited)
+        return Record(*(a & b for a, b in zip(self._parts(), other._parts())))
 
     def __le__(self, other):
-        return self.evaluations <= other.evaluations and self.points <= other.points and self.taken <= other.taken \
-            and self.visited <= other.visited
+        return all(a <= b for a, b in zip(self._parts(), other._parts()))
 
     def __len__(self):
-        return len(self.evaluations) + len(self.points) + len(self.taken) + len(self.visited)
+        return sum(map(len, self._parts()))
 
 
 def record_of(r):
@@ -248,7 +272,7 @@ class Explored:
 
 def union(records):
     rs = list(records)
-    return Record(*(frozenset().union(*(getattr(r, part) for r in rs)) for part in ("evaluations", "points", "taken", "visited")))
+    return Record(*(frozenset().union(*parts) for parts in zip(*(r._parts() for r in rs)))) if rs else Record()
 
 
 def explore_place(m, x, place):
@@ -320,29 +344,133 @@ def ways_on(x, place):
     return [path + (c,) for p, path in paths(x, place).items() for c, _, _ in x.steps.get(p, ())]
 
 
+class Tell:
+    """What the test driver tells by a sequence, from outside: a Pair when such an implementation is found wrong by what the
+    driver observes from the end of the trace on. It looks into the states of the spec alone. A place
+    is named by one shortest sequence of events that leads to it, and a trace is such a name with one event more, or
+    empty."""
+
+    def __init__(self, m, x):
+        self.x, self.look = x, looks(m)
+        self.names = {p: tuple(c.event for c in path) for p, path in paths(x, x.first).items() if p in x.steps}
+        self.moves = lru_cache(None)(lambda s: [(b, posts) for _, b, _, posts in self.look(s) if posts])
+        self.accepted = lru_cache(None)(lambda s: frozenset(b for b, _ in self.moves(s) if not internal(b)))
+        self.stable = lru_cache(None)(lambda s: not any(internal(b) for b, _ in self.moves(s)))
+        self.close = lru_cache(None)(self._close)
+        self.fire = lru_cache(None)(lambda ss, b: self.close(frozenset(
+            s2 for s in ss for b2, posts in self.moves(s) if b2 == b for s2 in posts if s2 is not None)))
+        self.wrong = lru_cache(None)(self._wrong)
+        self.after = lru_cache(None)(self._after)
+
+    def _close(self, ss):
+        out, queue = set(ss), list(ss)
+        for s in queue:
+            new = {s2 for b, posts in self.moves(s) if internal(b) for s2 in posts} - out
+            out |= new
+            queue += new
+        return frozenset(out)
+
+    def _wrong(self, ss, place):
+        """The states of ss where what the test driver observes is no failure of the spec at the place."""
+        allowed = frozenset().union(*map(self.accepted, place))
+        least = [self.accepted(n) for n in place if self.stable(n)]
+        return frozenset(s for s in ss if not self.accepted(s) <= allowed
+                         or self.stable(s) and not any(a <= self.accepted(s) for a in least))
+
+    def _arrive(self, trace, place):
+        """The implementations to tell from the spec at the place: (pair, the states it may be in with nothing wrong seen,
+        whether it may have stopped short of the sequence, whether it may have been told)."""
+        return [(Pair(trace, name), q, False, False) for q, name in self.names.items() if q != place]
+
+    def _observe(self, place, open_, sure, maybe):
+        left = []
+        for pair, ss, stopped, seen in open_:
+            wrong = self.wrong(ss, place)
+            if wrong:
+                maybe.add(pair)
+                if wrong == ss and not stopped:
+                    sure.add(pair)
+            if ss - wrong and not (stopped and (seen or wrong)):
+                left.append((pair, ss - wrong, stopped, seen or bool(wrong)))
+        return left
+
+    def _after(self, steps):
+        """(the place after the fires steps, the pairs not told, those told whatever the implementation does, those told if
+        it does so)."""
+        if not steps:
+            if self.x.first not in self.x.steps:
+                return self.x.first, [], frozenset(), frozenset()
+            sure, maybe = set(), set()
+            return self.x.first, self._observe(self.x.first, self._arrive((), self.x.first), sure, maybe), frozenset(sure), frozenset(maybe)
+        place, open_, sure, maybe = self.after(steps[:-1])
+        b = steps[-1].event
+        after = next(p for c, p, _ in self.x.steps[place] if c == steps[-1])
+        if after is None:
+            return None, [], sure, maybe
+        gone = [(pair, self.fire(self.close(ss), b), stopped or any(self.stable(s) and b not in self.accepted(s) for s in self.close(ss)), seen)
+                for pair, ss, stopped, seen in open_]
+        sure, maybe = set(sure), set(maybe)
+        left = self._observe(after, gone + self._arrive(self.names[place] + (b,), after), sure, maybe)
+        return after, left, frozenset(sure), frozenset(maybe)
+
+    def __call__(self, steps):
+        """(the pairs every such implementation is told by, those some may be told by)."""
+        return self.after(tuple(steps))[2:]
+
+    def every(self):
+        """The pairs some sequence on the places explored may tell."""
+        if self.x.first not in self.x.steps:
+            return frozenset()
+        arrivals = [((), self.x.first)] + [(self.names[p] + (c.event,), q) for p, out in self.x.steps.items() for c, q, _ in out if q is not None]
+        pairs = [(pair, (place, ss)) for trace, place in arrivals for pair, ss, _, _ in self._arrive(trace, place)]
+        back, queue = {node: [] for _, node in pairs}, [node for node in dict.fromkeys(node for _, node in pairs)]
+        for place, ss in queue:
+            for c, q, _ in self.x.steps.get(place, ()):
+                more = (q, self.fire(ss, c.event)) if q is not None else None
+                if more and more[1]:
+                    if more not in back:
+                        back[more] = []
+                        queue.append(more)
+                    back[more].append((place, ss))
+        told = {(place, ss) for place, ss in back if self.wrong(ss, place)}
+        queue = list(told)
+        for node in queue:
+            new = [n for n in dict.fromkeys(back[node]) if n not in told]
+            told.update(new)
+            queue += new
+        return frozenset(pair for pair, node in pairs if node in told)
+
+
 class Planner:
     """Chooses the new sequences by the order of the scores alone. A new sequence is here its fires."""
 
     def __init__(self, m, x, objective, given=()):
-        self.given = union(certain(m, s) for s in given), union(record_of(replay(m, s)) for s in given)
-        self.walk = lru_cache(None)(lambda s: walk(x, s))
-        self.certain = lru_cache(None)(lambda s, meet=Certain(m): meet(observed(s)))
+        self.tell = Tell(m, x)
+        told = [self.tell(c for c in s if c != OBSERVE) for s in given]
+        self.given = (union([certain(m, s) for s in given] + [Record(told=sure) for sure, _ in told]),
+                      union([record_of(replay(m, s)) for s in given] + [Record(told=maybe) for _, maybe in told]))
+        self.place = lambda s: self.tell.after(s)[0]
+        self.possible = lru_cache(None)(lambda s: walk(x, s)[1] | Record(told=self.tell(s)[1]))
+        self.certain = lru_cache(None)(lambda s, meet=Certain(m): meet(observed(s)) | Record(told=self.tell(s)[0]))
         self.ways_on = lru_cache(None)(lambda place: ways_on(x, place))
         self.value = lru_cache(None)(lambda sure, maybe: objective(m.guard_tree, sure, maybe))
         self.trials = [()] * (x.first in x.steps) + self.ways_on(x.first)
 
     def records(self, seqs):
         """(what is certain, what is possible) of the given sequences and seqs."""
-        return (union([self.given[0], *map(self.certain, seqs)]), union([self.given[1], *(self.walk(s)[1] for s in seqs)]))
+        return (union([self.given[0], *map(self.certain, seqs)]), union([self.given[1], *map(self.possible, seqs)]))
 
     def score(self, seqs):
         return self.value(*self.records(seqs))
 
-    def extended(self, seqs):
-        """seqs with one more trial, or with its last sequence going on."""
-        yield from (seqs + (s,) for s in self.trials if s)
-        if seqs and self.walk(seqs[-1])[0] is not None:
-            yield from (seqs[:-1] + (seqs[-1] + s,) for s in self.ways_on(self.walk(seqs[-1])[0]))
+    def extended(self, seqs, recs):
+        """(seqs with one more trial, or with its last sequence going on, their records), recs being those of seqs."""
+        ways = [(seqs, recs, s) for s in self.trials if s]
+        if seqs and self.place(seqs[-1]) is not None:
+            before = self.records(seqs[:-1])
+            ways += [(seqs[:-1], before, seqs[-1] + s) for s in self.ways_on(self.place(seqs[-1]))]
+        for kept, (sure, maybe), s in ways:
+            yield kept + (s,), lambda s=s, sure=sure, maybe=maybe: (sure | self.certain(s), maybe | self.possible(s))
 
     def search(self, max_events, width=4):
         """The sequences of the largest score found, the fewest events breaking a tie: for each number of events in all, it
@@ -355,13 +483,13 @@ class Planner:
             for seqs, recs in found[:width]:
                 if self.value(*recs) > self.score(best):
                     best = seqs
-                for more in self.extended(seqs):
+                for more, records in self.extended(seqs, recs):
                     k = sum(map(len, more))
                     if k > max_events:
                         continue
-                    after = self.records(more)
+                    after = records()
                     if after != recs:
-                        levels.setdefault(k, {}).setdefault((self.walk(more[-1])[0], after), (more, after))
+                        levels.setdefault(k, {}).setdefault((self.place(more[-1]), after), (more, after))
         return best
 
     def plan(self, max_events):
@@ -454,10 +582,10 @@ def certain(m, steps):
     return Certain(m)(steps)
 
 
-def report(m, x, its, max_items, sure, maybe):
+def report(m, x, its, max_items, sure, maybe, every):
     """([(item, its status)] for the first max_items items, whether there are others)."""
-    first = list(islice(its.every(m.edges, m.guard_tree), max_items + 1))
-    explored = x.record()
+    explored = x.record() | Record(told=every)
+    first = list(islice(its.every(m.edges, m.guard_tree, explored), max_items + 1))
 
     def status(item):
         for name, rec in (("COVERED", sure), ("MAY_BE_COVERED", maybe), ("LEFT", explored)):
@@ -473,4 +601,4 @@ def generate(m, objective, max_events, max_places, max_items, given=(), its=Item
     x = explore(m, max_places, given)
     p = Planner(m, x, objective, given)
     new = p.plan(max_events)
-    return [observed(s) for s in new], report(m, x, its, max_items, *p.records(new))
+    return [observed(s) for s in new], report(m, x, its, max_items, *p.records(new), p.tell.every())

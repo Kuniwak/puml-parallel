@@ -352,7 +352,7 @@ def testgen_driver(t, defs, max_events, max_places, max_items, lines=()):
     written = [json.dumps({"version": 1, "steps": [OBSERVED if st == testgen.OBSERVE else perform(event_json(t, defs, st.event))
                                                    for st in steps]}) for steps in new]
     return YES, list(lines) + written, [json.dumps({"version": 1, "truncated": more, "items": [
-        {"item": item_json(t.model.name, item), "status": status} for item, status in report]})]
+        {"item": item_json(t.model.name, lambda b: event_json(t, defs, b), item), "status": status} for item, status in report]})]
 
 
 # テストドライバー

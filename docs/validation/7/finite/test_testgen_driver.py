@@ -49,10 +49,19 @@ class TestGenerationDriverTest(unittest.TestCase):
         self.assertEqual(got["version"], 1)
         coin = COIN_BOX.model.name("e_coin")
         self.assertIs(got["truncated"], False)
-        self.assertEqual([x for x in got["items"] if x["item"]["edge"] == coin],
+        self.assertEqual([x for x in got["items"] if x["item"].get("edge") == coin],
                          [{"item": {"type": "EDGE", "edge": coin}, "status": "COVERED"},
                           {"item": {"type": "LEAF", "edge": coin, "leaf": 0}, "status": "UNREACHABLE"},
                           {"item": {"type": "LEAF", "edge": coin, "leaf": 1}, "status": "COVERED"}])
+
+    def test_the_report_gives_each_pair_by_the_events_of_its_traces_alone(self):
+        got = json.loads(run(max_items=10 ** 6)[2][0])["items"]
+        pairs = [x["item"] for x in got if x["item"]["type"] == "BEHAVIOR"]
+        # After coin.2 the box goes on as at the start: it takes coin.2 again.
+        self.assertIn({"type": "BEHAVIOR", "trace": [C2], "as": []}, pairs)
+        self.assertTrue(all(set(x) == {"type", "trace", "as"} for x in pairs))
+        self.assertTrue(all(e["type"] in ("CHANNEL", "EVENT", "TICK") for x in pairs for e in x["trace"] + x["as"]))
+        self.assertEqual(len({json.dumps(x) for x in pairs}), len(pairs))
 
     def test_the_report_holds_the_first_items_alone_when_there_are_more(self):
         got = json.loads(run(max_items=2)[2][0])
