@@ -77,8 +77,7 @@ def animation(defs):
             [{"method": "NEW"}, {"method": "CHOOSE", "choice": 0}, {"method": "CHOOSE", "event": COIN2, "choice": 0}]]
 
 
-def testgen_steps():
-    return drivers.testgen_driver(COIN_BOX, Defs(LINKED), 6)
+STEPS = [json.dumps({"version": 1, "steps": [drivers.perform(COIN2)]})]
 
 
 # The scenario of each section: a run of its prototype that takes every path that asks DEFS for a name.
@@ -86,7 +85,7 @@ SCENARIOS = {
     "アニメーションドライバー": animation,
     "WASM アニメーションドライバー": animation,
     "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs),
-    "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage_lines(COIN_BOX, defs, [json.dumps({"version": 1, "steps": [drivers.perform(COIN2)]})]),
+    "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage_lines(COIN_BOX, defs, STEPS),
     "差分テストドライバー": lambda defs: [drivers.difftest(COIN_BOX, defs, r) for r in
                                   [{"version": 1, "method": "INIT"},
                                    {"version": 1, "method": "EVENTS", "edge": COIN_EDGE, "state": IDLE0},
@@ -98,9 +97,9 @@ SCENARIOS = {
     "トレース標本ドライバー": lambda defs: drivers.tracesamp(COIN_BOX, defs, 2),
     "拒否集合ドライバー": lambda defs: drivers.refusals(COIN_BOX, defs, [[], [COIN2]], ALPHABET),
     "実装ドライバー": lambda defs: drivers.impl(COIN_BOX, defs, ['{"type": "CHANNEL", "name": "coin", "value": 2}', '{"type": "EVENT", "name": "vend"}']),
-    "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, 6),
+    "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, 6, 100, STEPS),
     "テストドライバー": lambda defs: drivers.test_driver(COIN_BOX, defs, drivers.ModelAdapter(LAX_COIN_BOX, ALPHABET),
-                                                testgen_steps(), ALPHABET),
+                                                STEPS, ALPHABET),
 }
 
 

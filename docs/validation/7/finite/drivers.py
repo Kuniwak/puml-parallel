@@ -288,11 +288,30 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
 
 # テスト生成ドライバー
 
-def testgen_driver(t, defs, budget):
-    f = defs("csdf_objective")
-    steps = testgen.generate(t.model, f, budget, key=lambda b: canonical(event_json(t, defs, b)))
-    return [json.dumps({"version": 1, "steps": [OBSERVED if st == testgen.OBSERVE else perform(event_json(t, defs, st.event))
-                                                for st in steps]})]
+def testgen_driver(t, defs, max_steps, max_places, lines=()):
+    """(exit status, the lines of the standard output, those of the standard error), lines being those of the file of
+    -steps-jsonl."""
+    objective, given, errors = defs("csdf_objective"), [], []
+    for n, line in enumerate(lines, 1):
+        try:
+            j = json.loads(line)
+            if j["version"] != 1 or set(j) != SEQUENCE_KEYS:
+                raise ValueError
+            given.append([testgen.OBSERVE if st == OBSERVED else testgen.Fire(event_of(t, defs, st["event"])) for st in j["steps"]])
+        except (KeyError, TypeError, ValueError):
+            given.append([])
+            errors.append((n, "not a StepSequence"))
+    try:
+        new, report = testgen.generate(t.model, objective, max_steps, max_places, given)
+    except testgen.NotReplayable as e:
+        errors += [(n, f"step {k} is not a step the model may take") for n, k in e.args[0]]
+    if errors:
+        return FAILED, [], [f"line {n}: {why}" for n, why in sorted(errors)]
+    written = [json.dumps({"version": 1, "steps": [OBSERVED if st == testgen.OBSERVE else perform(event_json(t, defs, st.event))
+                                                   for st in steps]}) for steps in new]
+    return YES, list(lines) + written, [json.dumps({"version": 1, "items": [
+        {**({"type": "EDGE", "edge": t.model.name(e)} if leaf is None else {"type": "LEAF", "edge": t.model.name(e), "leaf": leaf}),
+         "status": status} for (e, leaf), status in report]})]
 
 
 # テストドライバー

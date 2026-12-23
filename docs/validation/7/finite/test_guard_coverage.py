@@ -168,7 +168,7 @@ class GuardCoverageLinesTest(unittest.TestCase):
     def steps_json(self, budget):
         """The steps the test generation driver writes for the guard MC/DC, and the value of their replay."""
         m = COIN_BOX.model
-        steps = testgen.generate(m, testgen.mcdc, budget)
+        [steps], _ = testgen.generate(m, testgen.mcdc, budget, 100)
         js = [OBSERVED if st == testgen.OBSERVE else event_json(COIN_BOX, Defs(LINKED), st.event) for st in steps]
         return js, testgen.mcdc(m.guard_tree, testgen.replay(m, steps))
 
@@ -177,6 +177,22 @@ class GuardCoverageLinesTest(unittest.TestCase):
         self.assertIn(OBSERVED, js)
         status, out = self.run_lines(sequence(*js), match="some")
         self.assertEqual((status, mcdc_of_lines(out)), (0, value))
+
+    def test_the_replay_counts_a_run_that_cannot_finish_and_the_judgement_does_not(self):
+        # After coin.1 and coin.2 the box may have refunded: vend's guard is then false, and that run cannot vend.
+        m, vend = COIN_BOX.model, testgen.Fire(("vend",))
+        steps = [testgen.Fire(("coin", 1)), testgen.Fire(("coin", 2)), vend]
+        self.assertIn(("e_vend", (False,)), testgen.replay(m, steps).evaluations)
+        js = [event_json(COIN_BOX, Defs(LINKED), st.event) for st in steps]
+        got = drivers.guard_coverage(COIN_BOX, Defs(LINKED), sequence(*js), "some")
+        self.assertNotIn((False,), got["e_vend"][1])
+
+    def test_the_leaves_the_test_generation_driver_reports_covered_are_those_the_judgements_of_all_cover(self):
+        for budget in range(1, 7):
+            with self.subTest(max_steps=budget):
+                _, out, [report] = drivers.testgen_driver(COIN_BOX, Defs(LINKED), budget, 100)
+                covered = [x for x in json.loads(report)["items"] if x["type"] == "LEAF" and x["status"] == "COVERED"]
+                self.assertEqual(len(covered), mcdc_of_lines(self.run_lines(*map(json.loads, out), match="all")[1]))
 
     def test_counterexample_the_fires_alone_judge_lower_than_the_replay(self):
         js, value = self.steps_json(4)

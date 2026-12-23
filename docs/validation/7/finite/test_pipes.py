@@ -1,5 +1,5 @@
 """What one driver writes goes to another (DRIVER_ja.md): the counterexample of bounded model checking, its events
-turned into steps for a driver of step sequences, and the sequence of the test generation driver, on the coin box. The test driver drives each sequence from
+turned into steps for a driver of step sequences, and the sequences of the test generation driver, on the coin box. The test driver drives each sequence from
 the reset implementation."""
 import json
 import unittest
@@ -31,14 +31,15 @@ class PipeTest(unittest.TestCase):
         self.assertEqual(drivers.guard_coverage_lines(COIN_BOX, DEFS, steps(out))[0], 0)
         self.assertEqual(drive(COIN_BOX, steps(out)), (0, []))
 
-    def test_the_sequence_of_the_test_generation_driver_goes_to_the_guard_judge_and_the_test_driver(self):
-        out = drivers.testgen_driver(COIN_BOX, DEFS, 6)
-        self.assertEqual(len(out), 1)
+    def test_the_sequences_of_the_test_generation_driver_goes_to_the_guard_judge_and_the_test_driver(self):
+        status, out, _ = drivers.testgen_driver(COIN_BOX, DEFS, 6, 100)
+        self.assertEqual(status, 0)
+        self.assertTrue(out)
         self.assertEqual(drivers.guard_coverage_lines(COIN_BOX, DEFS, out)[0], 0)
         self.assertEqual(drive(COIN_BOX, out), (0, []))
 
     def test_the_test_driver_that_records_a_violation_ends_with_6(self):
-        status, records = drive(LAX_COIN_BOX, drivers.testgen_driver(COIN_BOX, DEFS, 6))
+        status, records = drive(LAX_COIN_BOX, [json.dumps({"version": 1, "steps": [drivers.perform(C2), drivers.OBSERVED]})])
         self.assertEqual(status, 6)
         self.assertTrue(records)
 
