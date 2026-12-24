@@ -21,7 +21,9 @@ class fdict(dict):
     """A dictionary value of a state variable: a dict that can be part of a state, which must be hashable."""
 
     def __hash__(self):
-        return hash(frozenset(self.items()))
+        if not hasattr(self, "_hash"):  # a value is not changed once it is made
+            self._hash = hash(frozenset(self.items()))
+        return self._hash
 
 
 def conjoin(ps):
