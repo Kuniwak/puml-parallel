@@ -176,7 +176,7 @@ def trials(m):
     first = t.start(m).states
     out, found, queue = [()], {first}, [(first, ())]
     for place, steps in queue:
-        r = t.Replay(place, set(), set(), set(), set(), False)
+        r = t.Replay(place, set(), set(), set(), set(), set(), False)
         for c in t.fires(m, r):
             out.append(steps + (c,))
             after = t.apply(m, r, c)

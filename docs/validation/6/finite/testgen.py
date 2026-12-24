@@ -40,7 +40,28 @@ class Replay:
     points: set         # (edge, state, event) of the same guards
     taken: set          # (edge, state, event) of the transitions followed
     visited: set        # the states the model may have been in
+    met: set            # Meetings of the transitions followed
     ended: bool         # ✓ was fired
+
+
+class Meeting(NamedTuple):
+    """A transition by the edge while the dictionary of the instance it moves holds another one: in the local state the
+    moved one is in, or in another."""
+    edge: object
+    move: int   # which of the instances the edge moves
+    alike: bool
+
+
+def names(path):
+    return tuple(d for d, _ in path)
+
+
+def meetings(m, e, s, b):
+    """The Meetings of the transition by the edge e and the event b from the state s."""
+    here, out = m.instances(s), set()
+    for i, (p, q, _) in enumerate(m.moves(e, b)):
+        out |= {Meeting(e, i, x[0] == q) for p2, x in here if p2 != p and names(p2) == names(p) and p2[:-1] == p[:-1]}
+    return out
 
 
 def bound_out(m, s):
@@ -69,6 +90,7 @@ def close(m, r, ss):
                 posts = evaluate_at(m, r, s, e, b)
                 if posts:
                     r.taken.add((e, s, b))
+                    r.met |= meetings(m, e, s, b)
                 for s2 in posts:
                     if s2 not in out:
                         out.add(s2)
@@ -78,14 +100,14 @@ def close(m, r, ss):
 
 
 def start(m):
-    r = Replay(frozenset(), set(), set(), set(), set(), False)
+    r = Replay(frozenset(), set(), set(), set(), set(), set(), False)
     r.states = close(m, r, m.init())
     return r
 
 
 def apply(m, r, step):
     """The replay r after step, a copy."""
-    r = Replay(r.states, set(r.evaluations), set(r.points), set(r.taken), set(r.visited), r.ended)
+    r = Replay(r.states, set(r.evaluations), set(r.points), set(r.taken), set(r.visited), set(r.met), r.ended)
     if step == OBSERVE:
         for s in r.states:
             for e, b in bound_out(m, s):
@@ -98,6 +120,7 @@ def apply(m, r, step):
                 ps = evaluate_at(m, r, s, e, b)
                 if ps:
                     r.taken.add((e, s, b))
+                    r.met |= meetings(m, e, s, b)
                 posts |= {p for p in ps if p is not None}
     if step.event == TICK:
         r.ended, r.states = True, frozenset()
@@ -183,9 +206,9 @@ def breadth(guard_tree, r):
 
 def objective(guard_tree, certain, possible):
     """The standard objective: what is covered for certain, then what may be, then how wide the search is with the number
-    of the pairs told apart."""
+    of the wrong implementations told and of the meetings."""
     both = lambda r: mcdc(guard_tree, r) + edge_coverage(guard_tree, r)
-    return both(certain), both(possible), breadth(guard_tree, possible) + len(possible.told)
+    return both(certain), both(possible), breadth(guard_tree, possible) + len(possible.told) + len(possible.met)
 
 
 class Pair(NamedTuple):
@@ -195,19 +218,32 @@ class Pair(NamedTuple):
     other: tuple
 
 
+class Misplaced(NamedTuple):
+    """An implementation to tell from the spec, of a diagram with instances: having taken the edge, it goes on as if the
+    instance the edge moves were another one, of the local state, None for no instance."""
+    edge: object
+    move: int  # which of the instances the edge moves
+    state: object
+
+
 def items(edges, guard_tree, explored):
-    """The standard items: each edge as (edge, None), then each leaf of its guard as (edge, its number), then each pair
-    the places explored can tell, shorter traces first."""
+    """The standard items: each edge as (edge, None), then each leaf of its guard as (edge, its number), then each
+    meeting, then each wrong implementation the places explored can tell, the shorter traces first."""
     for _, e, _ in edges:
         yield e, None
         for i in leaf_ids(guard_tree(e)):
             yield e, i
-    yield from sorted(explored.told, key=lambda p: (len(p.trace), len(p.other), model_text(p)))
+    number = {e: n for n, (_, e, _) in enumerate(edges)}
+    yield from sorted(explored.met, key=lambda i: (number[i.edge], *i[1:]))
+    yield from sorted(explored.told, key=lambda i: (len(i.trace), len(i.other), model_text(i)) if isinstance(i, Pair) else
+                      (number[i.edge], i.move, str(i.state or "")))
 
 
 def covers(guard_tree, r, item):
-    if isinstance(item, Pair):
+    if isinstance(item, (Pair, Misplaced)):
         return item in r.told
+    if isinstance(item, Meeting):
+        return item in r.met
     e, leaf = item
     return any(e == e2 for e2, _, _ in r.taken) if leaf is None else item in covered_leaves(guard_tree, r)
 
@@ -215,6 +251,10 @@ def covers(guard_tree, r, item):
 def item_json(edge_name, event_json, item):
     if isinstance(item, Pair):
         return {"type": "BEHAVIOR", "trace": [event_json(b) for b in item.trace], "as": [event_json(b) for b in item.other]}
+    if isinstance(item, Misplaced):
+        return {"type": "INSTANCE", "edge": edge_name(item.edge), "move": item.move, "as": item.state}
+    if isinstance(item, Meeting):
+        return {"type": "MEETING", "edge": edge_name(item.edge), "move": item.move, "alike": item.alike}
     e, leaf = item
     return {"type": "EDGE", "edge": edge_name(e)} if leaf is None else {"type": "LEAF", "edge": edge_name(e), "leaf": leaf}
 
@@ -237,10 +277,11 @@ class Record:
     points: frozenset = frozenset()
     taken: frozenset = frozenset()
     visited: frozenset = frozenset()
-    told: frozenset = frozenset()  # Pairs: see Tell
+    met: frozenset = frozenset()   # Meetings
+    told: frozenset = frozenset()  # Pairs, or Misplaced for a model with instances: see Tell
 
     def _parts(self):
-        return self.evaluations, self.points, self.taken, self.visited, self.told
+        return self.evaluations, self.points, self.taken, self.visited, self.met, self.told
 
     def __or__(self, other):
         return Record(*(a | b for a, b in zip(self._parts(), other._parts())))
@@ -259,7 +300,7 @@ class Record:
 
 
 def record_of(r):
-    return Record(frozenset(r.evaluations), frozenset(r.points), frozenset(r.taken), frozenset(r.visited))
+    return Record(frozenset(r.evaluations), frozenset(r.points), frozenset(r.taken), frozenset(r.visited), frozenset(r.met))
 
 
 @dataclass
@@ -284,8 +325,8 @@ def explore_place(m, x, place):
     x.steps[place] = []
     if place in x.pending:
         x.pending.remove(place)
-    for c in fires(m, Replay(place, set(), set(), set(), set(), False)):
-        r = apply(m, Replay(place, set(), set(), set(), set(), False), c)
+    for c in fires(m, Replay(place, set(), set(), set(), set(), set(), False)):
+        r = apply(m, Replay(place, set(), set(), set(), set(), set(), False), c)
         if not r.ended:
             r = apply(m, r, OBSERVE)
         after = None if r.ended else r.states
@@ -342,7 +383,7 @@ class Tell:
     empty."""
 
     def __init__(self, m, x):
-        self.x, self.look = x, looks(m)
+        self.m, self.x, self.look = m, x, looks(m)
         self.names = {p: tuple(c.event for c in path) for p, path in paths(x, x.first).items() if p in x.steps}
         self.moves = lru_cache(None)(lambda s: [(b, posts) for _, b, _, posts in self.look(s) if posts])
         self.accepted = lru_cache(None)(lambda s: frozenset(b for b, _ in self.moves(s) if not internal(b)))
@@ -352,6 +393,13 @@ class Tell:
             s2 for s in ss for b2, posts in self.moves(s) if b2 == b for s2 in posts if s2 is not None)))
         self.wrong = lru_cache(None)(self._wrong)
         self.arrive = lru_cache(None)(self._arrive_at)
+        self.came = lru_cache(None)(self._came)
+        states = [s for p in x.steps for s in p]
+        self.known = {}  # the names of the dictionaries of a path -> the instances found there
+        for s in states:
+            for p, y in m.instances(s):
+                self.known.setdefault(names(p), {})[y] = None
+        self.moving = any(m.moves(e, b) for s in states for e, b, _, posts in self.look(s) if posts)
 
     def _close(self, ss):
         out, queue = set(ss), list(ss)
@@ -368,10 +416,30 @@ class Tell:
         return frozenset(s for s in ss if not self.accepted(s) <= allowed
                          or self.stable(s) and not any(a <= self.accepted(s) for a in least))
 
-    def _arrive(self, trace, place):
-        """The implementations to tell from the spec at the place: (pair, the states it may be in with nothing wrong seen,
-        whether it may have stopped short of the sequence, whether it may have been told)."""
-        return [(Pair(trace, name), q, False, False) for q, name in self.names.items() if q != place]
+    def _came(self, before, event, after):
+        """The transitions an arrival at the place after may be made of, by the visible event from the place before, or at
+        the first place for None: (edge, event, whether every run takes the edge)."""
+        visible = {e: None for s in before or () for e, b, _, posts in self.look(s) if b == event and posts}
+        hidden = {(e, b): None for s in after for e, b, _, posts in self.look(s) if internal(b) and posts}
+        return tuple((e, event, len(visible) == 1) for e in visible) + tuple((e, b, False) for e, b in hidden)
+
+    def _arrive(self, trace, place, came):
+        """The implementations to tell from the spec at the place: (its item, the states it may be in with nothing wrong
+        seen, whether it may have stopped short of the sequence or not be this one, whether it may have been told)."""
+        if not self.moving:
+            return [(Pair(trace, name), q, False, False) for q, name in self.names.items() if q != place]
+        return [(Misplaced(e, i, None if y is None else y[0]), wrong, not sure, False) for e, b, sure in came
+                for i, (p, _, _) in enumerate(self.m.moves(e, b)) for y, wrong in self._others(place, p)]
+
+    def _others(self, place, p):
+        """The instances that none of the states of the place has at the path, None for none, each with the places it
+        makes there."""
+        now = {s: dict(self.m.instances(s)) for s in place}
+        for y in [None, *self.known.get(names(p), ())]:
+            if y not in {here.get(p) for here in now.values()}:
+                wrong = frozenset(self.m.put(p, y, s) for s, here in now.items() if len(p) == 1 or p[:-1] in here)
+                if wrong:
+                    yield y, self.close(wrong)
 
     def _observe(self, place, open_, sure, maybe):
         left = []
@@ -385,10 +453,10 @@ class Tell:
                 left.append((pair, ss - wrong, stopped, seen or bool(wrong)))
         return left
 
-    def _arrive_at(self, trace, place):
+    def _arrive_at(self, trace, place, came):
         """What the observation on the arrival at the place tells: as fire."""
         sure, maybe = set(), set()
-        left = self._observe(place, self._arrive(trace, place), sure, maybe)
+        left = self._observe(place, self._arrive(trace, place, came), sure, maybe)
         return tuple(left), frozenset(sure), frozenset(maybe)
 
     def fire(self, place, open_, c, after):
@@ -400,15 +468,17 @@ class Tell:
         gone = [(pair, self.go(self.close(ss), b), stopped or any(self.stable(s) and b not in self.accepted(s) for s in self.close(ss)), seen)
                 for pair, ss, stopped, seen in open_]
         left = self._observe(after, gone, sure, maybe)
-        left2, sure2, maybe2 = self.arrive(self.names[place] + (b,), after)
+        left2, sure2, maybe2 = self.arrive(self.names[place] + (b,), after, self.came(place, b, after))
         return (*left, *left2), sure2 | sure, maybe2 | maybe
 
     def every(self):
         """The pairs some sequence on the places explored may tell."""
         if self.x.first not in self.x.steps:
             return frozenset()
-        arrivals = [((), self.x.first)] + [(self.names[p] + (c.event,), q) for p, out in self.x.steps.items() for c, q, _ in out if q is not None]
-        pairs = [(pair, (place, ss)) for trace, place in arrivals for pair, ss, _, _ in self._arrive(trace, place)]
+        arrivals = [((), self.x.first, self.came(None, None, self.x.first))] + [
+            (self.names[p] + (c.event,), q, self.came(p, c.event, q)) for p, out in self.x.steps.items() for c, q, _ in out if q is not None]
+        pairs = [(pair, (place, ss)) for trace, place, came in arrivals
+                 for pair, ss, _, _ in self._arrive(trace, place, came)]
         back, queue = {node: [] for _, node in pairs}, [node for node in dict.fromkeys(node for _, node in pairs)]
         for place, ss in queue:
             for c, q, _ in self.x.steps.get(place, ()):
@@ -444,7 +514,7 @@ class Walker:
 
     def start(self):
         """(the walk of the sequence of no fire, what it adds to what is certain, to what is possible)."""
-        open_, sure, maybe = self.tell.arrive((), self.x.first)
+        open_, sure, maybe = self.tell.arrive((), self.x.first, self.tell.came(None, None, self.x.first))
         return Walk(self.x.first, open_, self.init), Record(told=sure), self.x.base | Record(told=maybe)
 
     def fire(self, walk, c):
@@ -473,7 +543,7 @@ class Totals:
     """The records of the sequences chosen, which grow and shrink in place."""
 
     def __init__(self, guard_tree, objective):
-        self.records = Record(*(set() for _ in range(5))), Record(*(set() for _ in range(5)))
+        self.records = Record(*(set() for _ in range(6))), Record(*(set() for _ in range(6)))
         self.score = lambda: objective(guard_tree, *self.records)
 
     def add(self, *recs):
@@ -620,14 +690,14 @@ class Planner:
         count = Counter(e for rec in recs for e in self._elements(rec))
         kept = []
         for s, rec in zip(new, recs):
-            alone = [set() for _ in range(10)]
+            alone = [set() for _ in range(12)]
             for i, e in self._elements(rec):
                 if count[i, e] == 1 and (i, e) not in self.fixed:
                     alone[i].add(e)
             value = self.totals.score()
             self.totals.take(alone)
             if self.totals.score() < value:
-                self.totals.add(Record(*alone[:5]), Record(*alone[5:]))
+                self.totals.add(Record(*alone[:6]), Record(*alone[6:]))
                 kept.append(s)
             else:
                 count.subtract(self._elements(rec))
@@ -671,6 +741,7 @@ class Certain:
     def __init__(self, m):
         self.m, self.look = m, looks(m)
         self.after = lru_cache(None)(self._after)
+        self.took = lru_cache(None)(lambda e, s, b: Record(taken=frozenset([(e, s, b)]), met=frozenset(meetings(m, e, s, b))))
 
     def __call__(self, steps):
         fired, observations = self._split(tuple(steps))
@@ -704,7 +775,7 @@ class Certain:
             for e, b, _, posts in self.look(s) if n == observations and s is not None else ():
                 if b == event:
                     for s2 in posts:
-                        passed = rec | Record(taken=frozenset([(e, s, b)]))
+                        passed = rec | self.took(e, s, b)
                         out[s2] = out[s2] & passed if s2 in out else passed
         return out
 
@@ -724,7 +795,7 @@ class Certain:
             known[n, s] = rec
             if n < observations:
                 queue.append(((n + 1, s), rec | union(new for _, _, new, _ in looked)))
-            queue += [((n, s2), rec | Record(taken=frozenset([(e, s, b)]))) for e, b, _, posts in looked if internal(b) for s2 in posts]
+            queue += [((n, s2), rec | self.took(e, s, b)) for e, b, _, posts in looked if internal(b) for s2 in posts]
         return known
 
 
