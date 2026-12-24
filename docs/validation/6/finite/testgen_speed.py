@@ -13,7 +13,7 @@ the driver meets up to N times as many places. The time a guard and a post take 
 
 A diagram with <<promote>> blocks is planned for by its local diagrams (testgen_promotion), each dictionary with the
 instances of N keys (-keys). Of its texts nothing is evaluated either: the edges of one event from one state are taken
-for events of their own, a sync takes the same key in each dictionary, and a constrain asks the instance of the next
+for events of their own, and a constrain asks the instance of the next
 dictionary to be in one of the first half of its states. -values and -max-places are for a diagram without one.
 """
 import argparse
@@ -186,6 +186,8 @@ def measure_promoted(system, max_events, write):
             more = planner.extend()
         if not more:
             report("plan to the end")
+            write("edges given up: %(cut off)d from a state its local diagram does not lead to, %(sync)d of a sync, "
+                  "%(constrain)d under a constrain, %(other)d others" % planner.edges_left())
             break
         report("plan at least %d events" % most)
     write_memory(write)

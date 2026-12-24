@@ -8,26 +8,26 @@ the whole can take: a sync or a constrain that is in the way is met by moving th
 The items, for a dictionary d, a local state q, an event c and the local state t that c leads to from q:
   edge d q c       c is taken from q
   pair d q c x     after it, something can be done in t and not in x, or the reverse: t is not mistaken for x
-  half c d         every part of the sync c is ready but d's
-  held c           every part of c is ready and the constrain on c does not hold
+  half c d         each other dictionary of the sync c has an instance that takes c, and d has one that does not
+  held c           an instance of each dictionary of c takes it, and the constrain on c does not hold
   beside d q c     c is taken from q with another instance in d: it is still there after it
   twin d q c       c is taken from q with another instance in d that could take c: it stays where it is
-What it misses: a fault that needs three instances. Limits of the prototype: a local diagram is deterministic, a sync
-takes the same key in each of its dictionaries, and the search brings one instance after another to where it is needed, so
-that it gives up an item, which stays in left, when only another order leads there.
+What it misses: a fault that needs three instances. Limits of the prototype: a local diagram is deterministic, and the
+search brings one instance after another to where it is needed, so that it gives up an item, which stays in left, when only
+another order leads there.
 """
 import random
 from collections import deque
 
-WAYS = 3   # how many of the nearest states of a goal are tried
+WAYS = 3   # how many ways to a goal are tried
 DEPTH = 3  # how many syncs and constrains in the way of one another are followed
 
 
 class System:
     """A global state gives the local state of each instance, None for no instance: that of key k in dictionary d is at
-    d * keys + k. An event is (name, key). locals_[d] gives of each local state the events it takes and where they lead,
-    syncs the dictionaries that take an event together, and constrains the dictionary an event looks at, and the states
-    its instance may be in."""
+    d * keys + k. An event is (name, the key of each dictionary that takes it). locals_[d] gives of each local state the
+    events it takes and where they lead, syncs the dictionaries that take an event together, and constrains the dictionary
+    an event looks at, and the states its instance of the event's first key may be in."""
 
     def __init__(self, locals_, syncs, constrains, keys):
         self.locals, self.syncs, self.constrains, self.keys = locals_, syncs, constrains, keys
@@ -35,8 +35,8 @@ class System:
         self.parts.update(syncs)
         self.initial = (None,) * (len(locals_) * keys)
 
-    def ready(self, g, c, k):
-        return [d for d in self.parts[c] if c in self.locals[d][g[d * self.keys + k]]]
+    def takes(self, g, c, d, k):
+        return c in self.locals[d][g[d * self.keys + k]]
 
     def holds(self, g, c, k):
         if c not in self.constrains:
@@ -45,13 +45,23 @@ class System:
         return g[d * self.keys + k] in states
 
     def can(self, g, event):
-        return self.holds(g, *event) and len(self.ready(g, *event)) == len(self.parts[event[0]])
+        c, ks = event
+        return self.holds(g, c, ks[0]) and all(self.takes(g, c, d, k) for d, k in zip(self.parts[c], ks))
+
+    def choice(self, g, c, d, k):
+        """The keys with which c can be done by the instance k of d, or None."""
+        each = [[k] if e == d else [j for j in range(self.keys) if self.takes(g, c, e, j)] for e in self.parts[c]]
+        if not self.takes(g, c, d, k) or not all(each):
+            return None
+        first = next((j for j in each[0] if self.holds(g, c, j)), None)
+        return None if first is None else (first, *(js[0] for js in each[1:]))
 
     def fire(self, g, event):
-        c, k = event
+        c, ks = event
         g = list(g)
-        for d in self.parts[c]:
-            g[d * self.keys + k] = self.locals[d][g[d * self.keys + k]][c]
+        for d, k in zip(self.parts[c], ks):
+            i = d * self.keys + k
+            g[i] = self.locals[d][g[i]][c]
         return tuple(g)
 
 
@@ -63,13 +73,14 @@ class Planner:
         self.paths = [{q: self._paths(g, q) for q in g} for g in system.locals]
         self.looking = [[c for c, (e, _) in system.constrains.items() if e == d] for d in range(len(system.locals))]
         self.items = set(self._items())
+        self.meetings = {item for item in self.items if item[0] in ("half", "held")}
         self.left = set(self.items)       # not covered; at the end, those no way was found to
         queue = sorted(self.items, key=repr)
         random.Random(seed).shuffle(queue)
         self.queue = deque(sorted(queue, key=lambda item: item[0] == "pair"))
         self.sequences, self.events = [[]], 0
         self.at, self.open = system.initial, []
-        self.left -= self._seen_at(self.at, [], range(system.keys))[0]
+        self.left -= self._seen_at(self.at, [])[0]
 
     def _items(self):
         s = self.system
@@ -91,13 +102,13 @@ class Planner:
             yield "held", c
 
     @staticmethod
-    def _paths(g, q):
-        """The shortest events from q to each local state."""
+    def _paths(g, q, blocked=()):
+        """The shortest events from q to each local state, without the blocked edges (state, event)."""
         paths, queue = {q: ()}, deque([q])
         while queue:
             x = queue.popleft()
             for c, t in g[x].items():
-                if t not in paths:
+                if t not in paths and (x, c) not in blocked:
                     paths[t] = paths[x] + (c,)
                     queue.append(t)
         return paths
@@ -117,9 +128,20 @@ class Planner:
                     queue.append((*after, path + (c,)))
         return None
 
+    def edges_left(self):
+        """How many edges are left, by the first that holds: no path of the local diagram leads to their source, they are
+        of a sync, they are under a constrain, neither."""
+        count = {"cut off": 0, "sync": 0, "constrain": 0, "other": 0}
+        for item in self.left:
+            if item[0] == "edge":
+                _, d, q, c = item
+                count["cut off" if q not in self.paths[d][None] else "sync" if c in self.system.syncs
+                      else "constrain" if c in self.system.constrains else "other"] += 1
+        return count
+
     # What a sequence covers.
 
-    def _seen_at(self, g, open_, keys):
+    def _seen_at(self, g, open_):
         """The items seen covered by what can be done at g, and the pairs still open. An open pair is (item, dictionary,
         key, the local state the instance would be in)."""
         s, got, still = self.system, set(), []
@@ -128,31 +150,38 @@ class Planner:
             i = d * s.keys + k
             mistaken = g[:i] + (x,) + g[i + 1:]
             changed = s.locals[d][x].keys() ^ s.locals[d][g[i]].keys()
-            if any(s.can(g, (c, k)) != s.can(mistaken, (c, k)) for c in (*changed, *self.looking[d])):
+            if any((s.choice(g, c, d, k) is None) != (s.choice(mistaken, c, d, k) is None) for c in changed) \
+                    or any(s.holds(g, c, k) != s.holds(mistaken, c, k) and self._all_take(g, c, k) for c in self.looking[d]):
                 got.add(item)
             else:
                 still.append(pair)
-        for k in keys:
-            for c, ds in s.syncs.items():
-                ready = s.ready(g, c, k)
-                if len(ready) == len(ds) - 1:
-                    got.add(("half", c, next(d for d in ds if d not in ready)))
-            for c in s.constrains:
-                if not s.holds(g, c, k) and len(s.ready(g, c, k)) == len(s.parts[c]):
-                    got.add(("held", c))
+        for item in self.meetings & self.left:
+            c = item[1]
+            if item[0] == "half":
+                taking = {d: [s.takes(g, c, d, k) for k in range(s.keys)] for d in s.syncs[c]}
+                if not all(taking[item[2]]) and all(any(ks) for d, ks in taking.items() if d != item[2]):
+                    got.add(item)
+            elif any(not s.holds(g, c, k) and self._all_take(g, c, k) for k in range(s.keys)):
+                got.add(item)
         return got, still
+
+    def _all_take(self, g, c, k):
+        """Whether c could be done with the first key k if its constrain held."""
+        s, (first, *others) = self.system, self.system.parts[c]
+        return s.takes(g, c, first, k) and all(any(s.takes(g, c, d, j) for j in range(s.keys)) for d in others)
 
     def _take(self, g, event, open_):
         """(the state after the event, the items covered, the pairs then open)."""
-        s, (c, k) = self.system, event
+        s, (c, ks) = self.system, event
+        key = dict(zip(s.parts[c], ks))
         after, got, pairs = s.fire(g, event), set(), []
         for item, d, j, x in open_:
-            if j == k and d in s.parts[c]:
+            if key.get(d) == j:
                 if c not in s.locals[d][x]:
                     continue
                 x = s.locals[d][x][c]
             pairs.append((item, d, j, x))
-        for d in s.parts[c]:
+        for d, k in key.items():
             q = g[d * s.keys + k]
             got.add(("edge", d, q, c))
             pairs += [(("pair", d, q, c, x), d, k, x) for x in s.locals[d] if ("pair", d, q, c, x) in self.left]
@@ -161,92 +190,116 @@ class Planner:
                     got.add(("beside", d, q, c))
                     if c in s.locals[d][other]:
                         got.add(("twin", d, q, c))
-        told, pairs = self._seen_at(after, pairs, (k,))
+        told, pairs = self._seen_at(after, pairs)
         return after, got | told, pairs
 
     # Ways to an item: each returns (the state it leads to, the events), or None when it finds none.
 
     def _bring(self, g, d, k, goal, busy, depth):
-        """Brings the instance k of d into a state of goal; the busy instances are not moved on purpose."""
-        i = d * self.system.keys + k
-        paths = self.paths[d][g[i]]
-        for t in sorted((t for t in goal if t in paths), key=lambda t: len(paths[t]))[:WAYS]:
-            at, events = g, []
-            for c in paths[t]:
-                way = self._enable(at, c, k, busy | {(d, k)}, depth)
-                if way is None or way[0][i] != at[i]:
+        """Brings the instance k of d into a state of goal; the busy instances are not moved on purpose. When an edge on
+        the shortest way cannot be taken, it looks for a way without it."""
+        q, blocked = g[d * self.system.keys + k], set()
+        for _ in range(WAYS):
+            paths = self._paths(self.system.locals[d], q, blocked) if blocked else self.paths[d][q]
+            path = min((paths[t] for t in goal if t in paths), key=len, default=None)
+            if path is None:
+                return None
+            at, events, x = g, [], q
+            for c in path:
+                way = self._do(at, c, d, k, busy, depth)
+                if way is None:
+                    blocked.add((x, c))
                     break
-                at = self.system.fire(way[0], (c, k))
-                events += way[1] + [(c, k)]
+                at, x = way[0], self.system.locals[d][x][c]
+                events += way[1]
             else:
                 return at, events
         return None
 
-    def _bring_all(self, g, k, goals, busy, depth):
-        """Brings the instance k of each dictionary into its goal, one after another."""
-        events = []
-        for d, goal in goals:
-            if g[d * self.system.keys + k] not in goal:
-                way = None if (d, k) in busy else self._bring(g, d, k, goal, busy, depth)
-                if way is None:
-                    return None
-                g = way[0]
-                events += way[1]
-        return g, events
+    def _bring_one(self, g, d, goal, busy, depth):
+        """Brings some instance of d that is not busy into a state of goal: one that is there, or else the nearest."""
+        s = self.system
+        at = {k: g[d * s.keys + k] for k in range(s.keys) if (d, k) not in busy}
+        far = {k: min((len(p) for t, p in self.paths[d][q].items() if t in goal), default=None) for k, q in at.items()}
+        for k in sorted((k for k in at if far[k] is not None), key=lambda k: far[k]):
+            way = (g, []) if at[k] in goal else self._bring(g, d, k, goal, busy, depth)
+            if way is not None:
+                return way, k
+        return None
 
     def _takers(self, d, c):
-        return [q for q, out in self.system.locals[d].items() if c in out]
+        return {q for q, out in self.system.locals[d].items() if c in out}
 
-    def _needs(self, c):
-        """The states c asks its parts, and the instance its constrain looks at, to be in."""
-        needs = [(d, self._takers(d, c)) for d in self.system.parts[c]]
-        if c in self.system.constrains:
-            needs.append(self.system.constrains[c])
-        return needs
-
-    def _enable(self, g, c, k, busy, depth):
-        """Makes the event possible."""
-        events = []
-        for _ in range(2):  # meeting one need may undo another
-            if self.system.can(g, (c, k)):
-                return g, events
-            way = self._bring_all(g, k, self._needs(c), busy, depth - 1) if depth else None
-            if way is None:
+    def _gather(self, g, c, d, k, goals, busy, depth):
+        """Brings an instance of each dictionary of c into its goal: that of d is k, the others are chosen. The constrain's
+        goal is for the instance of the first key. It returns the keys as well."""
+        s, events, keys = self.system, [], {}
+        goals = dict(goals)
+        for e in sorted(s.parts[c], key=lambda e: e != d):  # d's first, so that no other instance is moved in vain
+            if e == d and g[e * s.keys + k] not in goals[e]:
+                found = None if (e, k) in busy else (self._bring(g, e, k, goals[e], busy, depth), k)
+            else:
+                found = ((g, []), k) if e == d else self._bring_one(g, e, goals[e], busy, depth)
+            if found is None or found[0] is None:
                 return None
-            g = way[0]
-            events = events + way[1]
-        return (g, events) if self.system.can(g, (c, k)) else None
+            (g, more), keys[e] = found
+            events, busy = events + more, busy | {(e, keys[e])}
+        if "constrain" in goals:
+            e, states = goals["constrain"]
+            first = keys[s.parts[c][0]]
+            if g[e * s.keys + first] not in states:
+                way = None if (e, first) in busy else self._bring(g, e, first, states, busy, depth)
+                if way is None:
+                    return None
+                g, events = way[0], events + way[1]
+        return g, events, tuple(keys[e] for e in s.parts[c])
+
+    def _do(self, g, c, d, k, busy, depth):
+        """Does c by the instance k of d, which is in a state that takes it."""
+        s = self.system
+        keys, events = s.choice(g, c, d, k), []
+        if keys is None:
+            if not depth:
+                return None
+            goals = {e: self._takers(e, c) for e in s.parts[c]}
+            if c in s.constrains:
+                goals["constrain"] = s.constrains[c]
+            way = self._gather(g, c, d, k, goals, busy | {(d, k)}, depth - 1)
+            if way is None or not s.can(way[0], (c, way[2])):
+                return None
+            g, events, keys = way
+        elif any((e, j) in busy for e, j in zip(s.parts[c], keys) if (e, j) != (d, k)):
+            return None
+        return s.fire(g, (c, keys)), events + [(c, keys)]
 
     def _way(self, g, item, k):
         """The events from g that cover the item by the instance k."""
         s, kind, none = self.system, item[0], frozenset()
-        if kind == "half":
-            _, c, late = item
-            way = self._bring_all(g, k, [(d, [q for q, out in s.locals[d].items() if (c in out) != (d == late)])
-                                         for d in s.syncs[c]], none, DEPTH)
-            return way and way[1]
-        if kind == "held":
+        if kind in ("half", "held"):
             c = item[1]
-            e, states = s.constrains[c]
-            way = self._bring_all(g, k, [(d, self._takers(d, c)) for d in s.parts[c]]
-                                  + [(e, [q for q in s.locals[e] if q not in states])], none, DEPTH)
+            goals = {e: self._takers(e, c) for e in s.parts[c]}
+            if kind == "half":
+                goals[item[2]] = s.locals[item[2]].keys() - goals[item[2]]
+            else:
+                e, states = s.constrains[c]
+                goals["constrain"] = e, s.locals[e].keys() - states
+            way = self._gather(g, c, s.parts[c][0], k, goals, none, DEPTH)
             return way and way[1]
         d, q, c = item[1:4]
         events = []
         if kind in ("beside", "twin"):
             others = [x for x, out in s.locals[d].items() if x is not None and (kind == "beside" or c in out)]
-            way = self._bring_all(g, (k + 1) % s.keys, [(d, others)], none, DEPTH)
-            if way is None:
-                return None
-            g, events = way
-        for step in (lambda g: self._bring_all(g, k, [(d, [q])], none, DEPTH),
-                     lambda g: self._enable(g, c, k, frozenset([(d, k)]), DEPTH)):
-            way = step(g)
-            if way is None:
-                return None
-            g = way[0]
-            events = events + way[1]
-        g, events = s.fire(g, (c, k)), events + [(c, k)]
+            other = (k + 1) % s.keys
+            if g[d * s.keys + other] not in others:
+                way = self._bring(g, d, other, others, none, DEPTH)
+                if way is None:
+                    return None
+                g, events = way
+        way = self._bring(g, d, k, [q], none, DEPTH)
+        done = way and self._do(way[0], c, d, k, none, DEPTH)
+        if done is None:
+            return None
+        g, events = done[0], events + way[1] + done[1]
         return events + self._tell(g, d, k, item[4]) if kind == "pair" else events
 
     def _tell(self, g, d, k, x):
@@ -254,13 +307,19 @@ class Planner:
         busy, events = frozenset([(d, k)]), []
         path, last = self._telling(d, g[d * self.system.keys + k], x)
         for c in path:
-            way = self._enable(g, c, k, busy, DEPTH - 1)
+            way = self._do(g, c, d, k, frozenset(), DEPTH - 1)
             if way is None:
                 return events
-            g = self.system.fire(way[0], (c, k))
-            events += way[1] + [(c, k)]
-        way = self._bring_all(g, k, [(e, goal) for e, goal in self._needs(last) if e != d], busy, DEPTH - 1)
-        return events if way is None else events + way[1]
+            g = way[0]
+            events += way[1]
+        for e in self.system.parts[last]:  # the others take it, so that whether d does is seen
+            if e != d:
+                found = self._bring_one(g, e, self._takers(e, last), busy, DEPTH - 1)
+                if found is None:
+                    return events
+                (g, more), _ = found
+                events += more
+        return events
 
     def extend(self):
         """Adds the best of the ways to a few of the items left. Whether it did."""

@@ -22,16 +22,16 @@ def run(planner, most=1000):
 class SystemTest(unittest.TestCase):
     def test_a_sync_moves_an_instance_of_each_dictionary(self):
         s = receipts()
-        g = s.fire(s.initial, ("receive", 1))
+        g = s.fire(s.initial, ("receive", (1,)))
         self.assertEqual(g, (None, 0, None, None))
-        self.assertEqual(s.fire(g, ("log", 1)), (None, 1, None, 0))
+        self.assertEqual(s.fire(g, ("log", (1, 0))), (None, 1, 0, None))
 
     def test_an_event_waits_for_every_part_and_the_constrain(self):
         s = receipts()
-        self.assertFalse(s.can(s.initial, ("log", 0)))
-        g = s.fire(s.fire(s.initial, ("receive", 0)), ("log", 0))
-        self.assertTrue(s.can(g, ("shelve", 0)))
-        self.assertFalse(s.can(s.fire(g, ("fix", 0)), ("shelve", 0)))
+        self.assertFalse(s.can(s.initial, ("log", (0, 0))))
+        g = s.fire(s.fire(s.initial, ("receive", (0,))), ("log", (0, 0)))
+        self.assertTrue(s.can(g, ("shelve", (0,))))
+        self.assertFalse(s.can(s.fire(g, ("fix", (0,))), ("shelve", (0,))))
 
 
 class PlannerTest(unittest.TestCase):
@@ -43,17 +43,27 @@ class PlannerTest(unittest.TestCase):
                 self.assertTrue(s.can(g, event), (sequence, event))
                 g = s.fire(g, event)
 
-    def test_all_is_covered_but_what_needs_an_order_the_search_does_not_think_of(self):
-        # A fixed cycle beside a receipt that can be logged: the first receipt has to be shelved before the cycle is
-        # fixed, and the search brings one instance after another.
-        planner = run(p.Planner(receipts()))
-        self.assertEqual(planner.left, {("half", "log", 1)})
+    def test_all_that_can_be_covered_is(self):
+        self.assertEqual(run(p.Planner(receipts())).left, set())
+
+    def test_a_sync_takes_instances_of_different_keys(self):
+        # The edge from 1 needs a partner in its second round, while its own instance is in its first.
+        locals_ = [{None: {"a": 0}, 0: {"s": 1}, 1: {"s": None}}, {None: {"b": 0}, 0: {"s": 1}, 1: {}}]
+        self.assertNotIn(("edge", 0, 1, "s"), run(p.Planner(p.System(locals_, {"s": (0, 1)}, {}, 2))).left)
+        self.assertIn(("edge", 0, 1, "s"), run(p.Planner(p.System(locals_, {"s": (0, 1)}, {}, 1))).left)
 
     def test_an_item_out_of_reach_is_given_up_and_told(self):
         s = p.System([{None: {"a": 0}, 0: {"b": None}, 1: {"c": 0}}], {}, {}, 1)
         planner = run(p.Planner(s))
         self.assertIn(("edge", 0, 1, "c"), planner.left)
         self.assertNotIn(("edge", 0, 0, "b"), planner.left)
+
+    def test_another_way_is_found_when_the_shortest_is_blocked(self):
+        # s is the short way to 2 and has no partner; a and b lead there as well.
+        locals_ = [{None: {"n": 0}, 0: {"s": 2, "a": 1}, 1: {"b": 2}, 2: {"e": None}}, {None: {}, 0: {"s": 0}}]
+        planner = run(p.Planner(p.System(locals_, {"s": (0, 1)}, {}, 2)))
+        self.assertNotIn(("edge", 0, 2, "e"), planner.left)
+        self.assertEqual(planner.edges_left(), {"cut off": 1, "sync": 1, "constrain": 0, "other": 0})
 
     def test_one_instance_has_no_neighbour(self):
         kinds = {item[0] for item in p.Planner(receipts(keys=1)).items}

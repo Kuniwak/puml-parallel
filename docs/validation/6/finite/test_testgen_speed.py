@@ -81,6 +81,8 @@ class TestgenSpeedTest(unittest.TestCase):
                                            r"\d+ syncs, \d+ constrains, 0 lines not read$")
                 self.assertRegex(lines[1], r"^plan to the end: \d+ events, \d+ sequences, \d+ of \d+ edges, \d+ of \d+ pairs, "
                                            r"\d+ of \d+ meetings, [\d.]+ s, cpu [\d.]+ s$")
+                self.assertEqual(lines[2], "edges given up: 0 from a state its local diagram does not lead to, 0 of a sync, "
+                                           "0 under a constrain, 0 others")
 
     def test_a_file_that_is_not_there_is_not_named(self):
         status, lines = self.run_on('@startuml g\nstate "secret : (k : K)" as p <<promote>> {\n!include secretFile.puml\n}\n@enduml\n')
