@@ -226,6 +226,13 @@ class Misplaced(NamedTuple):
     state: object
 
 
+class Misled(NamedTuple):
+    """An implementation to tell from the spec, of a diagram with instances: having taken the edge, it goes on with every
+    instance right, as if in another state, of the state ID."""
+    edge: object
+    state: object
+
+
 def items(edges, guard_tree, explored):
     """The standard items: each edge as (edge, None), then each leaf of its guard as (edge, its number), then each
     meeting, then each wrong implementation the places explored can tell, the shorter traces first."""
@@ -236,11 +243,12 @@ def items(edges, guard_tree, explored):
     number = {e: n for n, (_, e, _) in enumerate(edges)}
     yield from sorted(explored.met, key=lambda i: (number[i.edge], *i[1:]))
     yield from sorted(explored.told, key=lambda i: (len(i.trace), len(i.other), model_text(i)) if isinstance(i, Pair) else
-                      (number[i.edge], i.move, str(i.state or "")))
+                      (number[i.edge], 0, i.move, str(i.state or "")) if isinstance(i, Misplaced) else
+                      (number[i.edge], 1, 0, str(i.state)))
 
 
 def covers(guard_tree, r, item):
-    if isinstance(item, (Pair, Misplaced)):
+    if isinstance(item, (Pair, Misplaced, Misled)):
         return item in r.told
     if isinstance(item, Meeting):
         return item in r.met
@@ -253,6 +261,8 @@ def item_json(edge_name, event_json, item):
         return {"type": "BEHAVIOR", "trace": [event_json(b) for b in item.trace], "as": [event_json(b) for b in item.other]}
     if isinstance(item, Misplaced):
         return {"type": "INSTANCE", "edge": edge_name(item.edge), "move": item.move, "as": item.state}
+    if isinstance(item, Misled):
+        return {"type": "STATE", "edge": edge_name(item.edge), "as": item.state}
     if isinstance(item, Meeting):
         return {"type": "MEETING", "edge": edge_name(item.edge), "move": item.move, "alike": item.alike}
     e, leaf = item
@@ -278,7 +288,7 @@ class Record:
     taken: frozenset = frozenset()
     visited: frozenset = frozenset()
     met: frozenset = frozenset()   # Meetings
-    told: frozenset = frozenset()  # Pairs, or Misplaced for a model with instances: see Tell
+    told: frozenset = frozenset()  # Pairs, or Misplaced and Misled for a model with instances: see Tell
 
     def _parts(self):
         return self.evaluations, self.points, self.taken, self.visited, self.met, self.told
@@ -399,6 +409,9 @@ class Tell:
         for s in states:
             for p, y in m.instances(s):
                 self.known.setdefault(names(p), {})[y] = None
+        self.beside = {}  # the instances of a state -> the states found with them
+        for s in dict.fromkeys(states):
+            self.beside.setdefault(frozenset(m.instances(s)), []).append(s)
         self.moving = any(m.moves(e, b) for s in states for e, b, _, posts in self.look(s) if posts)
 
     def _close(self, ss):
@@ -429,7 +442,8 @@ class Tell:
         if not self.moving:
             return [(Pair(trace, name), q, False, False) for q, name in self.names.items() if q != place]
         return [(Misplaced(e, i, None if y is None else y[0]), wrong, not sure, False) for e, b, sure in came
-                for i, (p, _, _) in enumerate(self.m.moves(e, b)) for y, wrong in self._others(place, p)]
+                for i, (p, _, _) in enumerate(self.m.moves(e, b)) for y, wrong in self._others(place, p)] + [
+                (Misled(e, q), wrong, not sure, False) for e, _, sure in came for q, wrong in self._elsewhere(place)]
 
     def _others(self, place, p):
         """The instances that none of the states of the place has at the path, None for none, each with the places it
@@ -440,6 +454,13 @@ class Tell:
                 wrong = frozenset(self.m.put(p, y, s) for s, here in now.items() if len(p) == 1 or p[:-1] in here)
                 if wrong:
                     yield y, self.close(wrong)
+
+    def _elsewhere(self, place):
+        """The states found with the instances of a state of the place that are not in the place: the state ID of each with
+        the place it makes."""
+        return [(self.m.state_id(s), self.close(frozenset([s])))
+                for here in dict.fromkeys(frozenset(self.m.instances(s)) for s in place)
+                for s in self.beside.get(here, ()) if s not in place]
 
     def _observe(self, place, open_, sure, maybe):
         left = []
