@@ -64,6 +64,12 @@ type EdgeName = {"type": "WRITTEN"; "scope": StateID[]; "src": string; "labels":
               | {"type": "PROMOTION_LIFTED"; "promote": StateID; "local": EdgeName} // Promotion で、promote の状態の辞書に持ち上げた局所の辺
               | {"type": "PROMOTION_SYNC"; "edges": EdgeName[]}; // Promotion の sync で組み合わせた辺。sync に書いた順
 
+type Move = { // 辺が動かすインスタンス1つ（「辺が動かすインスタンス」の節）
+    "path": {"dict": DictName; "key": Repr<string>}[]; // インスタンスを保持する辞書とキーの式。外側の辞書から順
+    "src": StateID | undefined; // 遷移の前のインスタンスの局所の状態。インスタンスを作る辺では undefined
+    "dst": StateID | undefined; // 遷移の後のインスタンスの局所の状態。インスタンスを消す辺では undefined
+};
+
 type Edge = {
     "type": "EDGE";
     "id": EdgeEphemeralID;
@@ -75,6 +81,7 @@ type Edge = {
     "post": Repr<string>;
     "declared_hints": DeclaredHints;
     "hints": Repr<Hints>;
+    "moves": Move[]; // Promotion が生成した辺でないとき空
 };
 
 type StartEdge = {
@@ -185,6 +192,7 @@ type LocalModel = { // 局所モデル：Promotion の局所の図（promote の
 8. 1つの状態の `vars` の `name` は互いに異なる。
 9. promote の `parent` の状態は、promote の `dict` に等しい `name` の状態変数をもち、`parent` が同じ promote の `dict` は互いに異なる。
 10. `Model` の `end_edges` の `src` は互いに異なり、`edges` の `src` でも promote の `parent` でもない。
+11. 辺の `moves` の要素の `path` は空でなく、`path` の先頭の `dict` は、辺の `src` の状態と `dst` の状態の両方の `vars` の `name` である。
 
 条件2は、図の状態の宣言の本体が `<<promote>>` の複合状態だけを宣言するからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析) の条件6）。
 条件4は、promote とその状態が図の1つの `<<promote>>` の複合状態（`promoteDecl`）に対応し、`promoteDecl` が辞書の名前を状態の名前として書き、状態変数を宣言しないからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）。
@@ -214,6 +222,7 @@ DEFS の定数はどの文字列も指しうるので、表に含めない。
 | `Edge` の `post`                          | v        | v              | v                            |                              |
 | `StartEdge` の `post`                     |          |                | v                            |                              |
 | `LocalStartEdge` の `post`                | v        |                | v                            |                              |
+| `moves` の `key`                          | v        |                |                              |                              |
 | `SEND` の `expr`                          |          | v              |                              |                              |
 | `CHAN` の `literal`                       |          |                |                              |                              |
 | `constrains` の `guard`                   | v        | v              |                              |                              |
@@ -277,6 +286,31 @@ csdfirhints は、`hints` を、言語グルーが計算したヒントを宣言
 合成の演算が作る辺の `hints` は、[合成](#合成)の関数の値の `e_reads` と `e_writes` である。
 演算は、辺の名前が `WRITTEN` である辺の `declared_hints` を変えず、演算が生成した辺（辺の名前が `WRITTEN` でない辺）の `declared_hints` の `reads` と `writes` を `undefined` にする。
 演算が生成した辺は、図に書いた宣言をもたないからである。
+
+
+## 辺が動かすインスタンス
+
+辺がインスタンスを動かすとは、辺の遷移が、Promotion のインスタンスを作るか、消すか、局所の図の辺に従って遷移させることである。
+`moves` は、辺が動かすインスタンスを並べたものである。
+Promotion は、promote の状態と局所の図を内部表現から取り除く。
+Promotion の後の内部表現では、辞書である状態変数の名前も、辺が動かすインスタンスも、`moves` から分かる。
+したがって、ドライバーは、大局の図を、局所の図のインスタンスの集まりとして扱える。
+
+`moves` の1つの要素は、辺が動かすインスタンス1つについて、次のことを表す。
+
+1. `path` の先頭の `dict` は、辞書である、大局の図の状態変数の名前である。`path` の2番目以降の要素の `dict` は、入れ子の Promotion の辞書である、1つ前の要素が指すインスタンスの状態変数の名前である。
+2. `key` は、辺のイベントの値からインスタンスのキーを求める式である。
+3. `src` と `dst` は、遷移の前と後のインスタンスの局所の状態の ID である。
+
+例えば、`receipts` のキー `k` のインスタンスを作る辺 `arrive?k` の `moves` は、1つの要素 `{"path": [{"dict": "receipts", "key": ["fst k"]}], "src": undefined, "dst": "pending"}` をもつ。
+
+`moves` は次のように決まる。
+
+1. 図に書いた辺の `moves` は空である。
+2. Promotion が持ち上げた辺の `moves` の最初の要素は、局所の辺が動かすインスタンスを表す。2番目以降の要素は、局所の辺の `moves` の各要素の `path` の先頭に、その辞書とキーを加えたものである（`lift_one`）。
+3. Promotion の sync で組み合わせた辺の `moves` は、組み合わせた辺の `moves` を、sync に書いた順に並べたものである（`combine`）。
+4. 並行合成が作る辺の `moves` は、左の辺の `moves` と右の辺の `moves` をこの順に並べ、`path` の先頭の `dict` と `key` の識別子に、左右の図の接尾辞を付けたものである（`rename_moves`）。
+5. 隠蔽と改名は、`moves` を変えない。
 
 
 ## 辺の名前
@@ -399,6 +433,14 @@ datatype edge_name =
   | PromotionLifted state_id edge_name                   (* PROMOTION_LIFTED：promote、local *)
   | PromotionSync "edge_name list"                       (* PROMOTION_SYNC：edges *)
 
+(* 辺が動かすインスタンス1つ。mv_path は、インスタンスを保持する辞書とキーの式の組を、外側の辞書から順に並べたものである。
+   mv_src と mv_dst は、辺の遷移の前と後のインスタンスの局所の状態であり、インスタンスがないとき None である。 *)
+record 't move_t =
+  mv_path :: "(dict_name × 't) list"
+  mv_src :: "state_id option"
+  mv_dst :: "state_id option"
+type_synonym move = "ist move_t"
+
 record 't edge_t =
   e_name :: edge_name
   e_src :: state_id
@@ -408,6 +450,7 @@ record 't edge_t =
   e_post :: 't
   e_reads :: "var_name list"   (* この表現のヒントの reads *)
   e_writes :: "var_name list"  (* この表現のヒントの writes *)
+  e_moves :: "'t move_t list"  (* 動かすインスタンス。Promotion が生成した辺でないとき空 *)
 type_synonym edge = "ist edge_t"
 
 record 't start_edge_t =
@@ -619,6 +662,15 @@ definition pair_state :: "state ⇒ state ⇒ state" where
 definition rename_hint :: "string ⇒ var_name list ⇒ var_name list" where
   "rename_hint x h = map (λv. v @ x) h"
 
+(* 辺が動かすインスタンスのキーの式を、f が返す式に置き換える。 *)
+definition map_moves :: "(ist ⇒ ist) ⇒ move list ⇒ move list" where
+  "map_moves f vs = map (λv. v⦇mv_path := map (λ(d, k). (d, f k)) (mv_path v)⦈) vs"
+
+(* 並行合成の一方の図の辺が動かすインスタンスについて、キーの式の識別子と、最も外側の辞書の名前に接尾辞 x を付ける。
+   内側の辞書は、状態変数でなくインスタンスのメンバーなので、名前を変えない。 *)
+definition rename_moves :: "string ⇒ move list ⇒ move list" where
+  "rename_moves x vs = map (λv. v⦇mv_path := (case mv_path v of [] ⇒ [] | (d, k) # ps ⇒ (d @ x, k) # ps)⦈) (map_moves (rename x) vs)"
+
 (* 並行合成の一方の図の事後条件：識別子に接尾辞 x を付け、事後状態の状態変数 vs を積の状態の状態変数に改名する。 *)
 definition side :: "string ⇒ var_name list ⇒ ist ⇒ ist" where
   "side x vs p = RenameVars (rename x p) [(v, v @ x). v ← vs]"
@@ -633,7 +685,8 @@ definition sync_edge :: "(state_id × state) list ⇒ (state_id × state) list �
        e_post = Conjoin [substs σa (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
                          substs σb (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
        e_reads = rename_hint ''_1'' (e_reads a) @ rename_hint ''_2'' (e_reads b),
-       e_writes = rename_hint ''_1'' (e_writes a) @ rename_hint ''_2'' (e_writes b)⦈)"
+       e_writes = rename_hint ''_1'' (e_writes a) @ rename_hint ''_2'' (e_writes b),
+       e_moves = map_moves (substs σa) (rename_moves ''_1'' (e_moves a)) @ map_moves (substs σb) (rename_moves ''_2'' (e_moves b))⦈)"
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
 definition left_edge :: "(state_id × state) list ⇒ edge ⇒ state_id × state ⇒ edge" where
@@ -642,7 +695,8 @@ definition left_edge :: "(state_id × state) list ⇒ edge ⇒ state_id × state
        e_pattern = rename_pattern ''_1'' (e_pattern a),
        e_guard = rename ''_1'' (e_guard a),
        e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (λ(v, _). keep_var (v @ ''_2'')) (st_vars (snd r))),
-       e_reads = rename_hint ''_1'' (e_reads a), e_writes = rename_hint ''_1'' (e_writes a)⦈"
+       e_reads = rename_hint ''_1'' (e_reads a), e_writes = rename_hint ''_1'' (e_writes a),
+       e_moves = rename_moves ''_1'' (e_moves a)⦈"
 
 definition right_edge :: "(state_id × state) list ⇒ state_id × state ⇒ edge ⇒ edge" where
   "right_edge sr l b = ⦇e_name = GeneralisedParallelRight (fst l) (e_name b),
@@ -650,7 +704,8 @@ definition right_edge :: "(state_id × state) list ⇒ state_id × state ⇒ edg
        e_pattern = rename_pattern ''_2'' (e_pattern b),
        e_guard = rename ''_2'' (e_guard b),
        e_post = Conjoin (map (λ(v, _). keep_var (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
-       e_reads = rename_hint ''_2'' (e_reads b), e_writes = rename_hint ''_2'' (e_writes b)⦈"
+       e_reads = rename_hint ''_2'' (e_reads b), e_writes = rename_hint ''_2'' (e_writes b),
+       e_moves = rename_moves ''_2'' (e_moves b)⦈"
 
 definition synced :: "chan_name list ⇒ edge ⇒ bool" where
   "synced S e ⟷ (case pattern_name (e_pattern e) of Some n ⇒ n ∈ set S | None ⇒ False)"
@@ -750,7 +805,8 @@ definition avoid_capture :: "(state_id × state) list ⇒ edge ⇒ edge" where
      if x ∉ set builtin_names ∧ ¬ list_ex (λ(k, n, c). n = x ∧ (k = NConst ∨ k = NPre ∨ c)) us then e
      else let y = fresh (builtin_names @ map (λ(k, n, c). n) us @ edge_vars sts e) x;
               s = substs [(x, RecvVar y)] in
-       e⦇e_pattern := map_pattern s (λ_. y) (e_pattern e), e_guard := s (e_guard e), e_post := s (e_post e)⦈)"
+       e⦇e_pattern := map_pattern s (λ_. y) (e_pattern e), e_guard := s (e_guard e), e_post := s (e_post e),
+         e_moves := map_moves s (e_moves e)⦈)"
 
 section ‹並行合成した図›
 
@@ -924,10 +980,11 @@ record gen_edge =
    pre はキーの式を受けて局所の状態についての条件を、post はキーの式と局所の受信変数の置き換えを受けて事後条件を返す。
    g_at は、局所の式の受信変数を置き換えてから、局所の式をインスタンスの式にする。
    keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
+   ms は、局所の辺が動かすインスタンスであり、mv_path が空のものは、辞書 d のインスタンスそのものである。
    ヒント：持ち上げた辺は、辞書 d と、掛かる constrain のガードに現れる事前の状態変数を読み、keeps でないとき辞書 d を書く。 *)
 definition lift_one :: "state_id ⇒ promote ⇒ (string × (dict_name × string) list × constrain_form × ist) list ⇒ edge_name ⇒ event_pattern ⇒ ist
-    ⇒ (ist ⇒ ist) ⇒ (ist ⇒ (string × ist) list ⇒ ist) ⇒ bool ⇒ gen_edge" where
-  "lift_one j p cons n ev g pre post keeps = (
+    ⇒ (ist ⇒ ist) ⇒ (ist ⇒ (string × ist) list ⇒ ist) ⇒ bool ⇒ move list ⇒ gen_edge" where
+  "lift_one j p cons n ev g pre post keeps ms = (
      let d = p_dict p;
          at = (λks κ σ gs.
            let loc = (λt. localize d κ (substs σ t));
@@ -935,7 +992,8 @@ definition lift_one :: "state_id ⇒ promote ⇒ (string × (dict_name × string
            ⦇e_name = PromotionLifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = ev,
             e_guard = conj ([pre κ, loc g] @ gs @ cs),
             e_post = post κ σ,
-            e_reads = d # [v. c ← cs, (k, v, _) ← names c, k = NPre], e_writes = (if keeps then [] else [d])⦈) in
+            e_reads = d # [v. c ← cs, (k, v, _) ← names c, k = NPre], e_writes = (if keeps then [] else [d]),
+            e_moves = map (λv. v⦇mv_path := (d, κ) # mv_path v⦈) (map_moves loc ms)⦈) in
      ⦇g_local = ev, g_key = p_id_param p, g_dict = d, g_src = p_parent p, g_at = at⦈)"
 
 (* sync で組み合わせない辺を持ち上げる。持ち上げた辺は識別子 g_key に大局の値を受信し、キーと局所の値をそこから読む。 *)
@@ -949,12 +1007,12 @@ definition lift_plain :: "gen_edge ⇒ edge" where
 definition lift_local :: "state_id ⇒ promote ⇒ (string × (dict_name × string) list × constrain_form × ist) list ⇒ local_model ⇒ gen_edge list" where
   "lift_local j p cons L = (let d = p_dict p in
      [lift_one j p cons (ls_name s) (ls_pattern s) (ls_guard s)
-        (λk. Absent (PreVar d) k) (λk σ. put_inst d k (ls_dst s) (substs σ (ls_post s))) False. s ← l_starts L]
+        (λk. Absent (PreVar d) k) (λk σ. put_inst d k (ls_dst s) (substs σ (ls_post s))) False [⦇mv_path = [], mv_src = None, mv_dst = Some (ls_dst s)⦈]. s ← l_starts L]
    @ [lift_one j p cons (e_name e) (e_pattern e) (e_guard e)
         (λk. AtLocal (PreVar d) k (e_src e)) (λk σ. put_inst d k (e_dst e) (substs σ (e_post e)))
-        (e_src e = e_dst e ∧ e_writes e = []). e ← l_edges L]
+        (e_src e = e_dst e ∧ e_writes e = []) (⦇mv_path = [], mv_src = Some (e_src e), mv_dst = Some (e_dst e)⦈ # e_moves e). e ← l_edges L]
    @ [lift_one j p cons (le_name e) (le_pattern e) (le_guard e)
-        (λk. AtLocal (PreVar d) k (le_src e)) (λk σ. remove_inst d k) False. e ← l_ends L])"
+        (λk. AtLocal (PreVar d) k (le_src e)) (λk σ. remove_inst d k) False [⦇mv_path = [], mv_src = Some (le_src e), mv_dst = None⦈]. e ← l_ends L])"
 
 (* 局所の図の辺のイベントパターン。 *)
 definition local_patterns :: "local_model ⇒ event_pattern list" where
@@ -996,7 +1054,8 @@ definition combine :: "sync ⇒ gen_edge list ⇒ (var_name list × edge) option
          e_pattern = Recv c q,
          e_guard = conj ([substs (then_substs σ τ) (e_guard e). (σ, e) ← zip σs es] @ extra @ lgs),
          e_post = Conjoin [substs (then_substs σ τ) (e_post e). (σ, e) ← zip σs es],
-         e_reads = concat (map e_reads es), e_writes = concat (map e_writes es)⦈))))"
+         e_reads = concat (map e_reads es), e_writes = concat (map e_writes es),
+         e_moves = concat [map_moves (substs (then_substs σ τ)) (e_moves e). (σ, e) ← zip σs es]⦈))))"
 
 fun choices :: "'a list list ⇒ 'a list list" where
   "choices [] = [[]]"

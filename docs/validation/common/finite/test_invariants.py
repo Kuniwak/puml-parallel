@@ -75,6 +75,14 @@ class InvariantTest(unittest.TestCase):
         self.assertEqual(violations(model_json(to)), [3])
         self.assertEqual(violations(model_json(ir.promote(to)[1])), [3])
 
+    def test_counterexample_an_edge_that_moves_an_instance_of_no_dictionary_of_its_states(self):
+        r = ir.promote(promoting()[0])[1]
+        for path in ([], [("unheld", C("RecvVar", "k"))]):
+            with self.subTest(path=path):
+                e = r.m_edges[0]
+                m = replace(r, m_edges=[replace(e, e_moves=[replace(e.e_moves[0], mv_path=path)])] + r.m_edges[1:])
+                self.assertEqual(violations(model_json(m)), [11])
+
     def test_counterexample_a_repr_with_more_values_than_langs(self):
         m = broken("hide", lambda m: m["edges"][0]["guard"].append("True"))
         self.assertEqual(violations(m), [1])

@@ -628,4 +628,4 @@ def add_edge(b, scope, src, dst, labels, hints):
                                "pattern": event, "guard": guard})
     else:
         b["edges"].append({"type": "EDGE", "id": at + "e%d" % len(b["edges"]), "name": name, "src": src, "dst": dst,
-                           "pattern": event, "guard": guard, "post": [f[2] for f in fields], "declared_hints": hints})
+                           "pattern": event, "guard": guard, "post": [f[2] for f in fields], "declared_hints": hints, "moves": []})

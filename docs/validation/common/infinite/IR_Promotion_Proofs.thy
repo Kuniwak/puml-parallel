@@ -453,14 +453,14 @@ lemma lifted_fires:
   defines "loc \<equiv> \<lambda>t. localize d \<kappa> (substs \<sigma> t)"
   assumes P: "proper ev" and ch: "\<And>w. carries (m_channels N) (lift_name d ev) w \<longleftrightarrow> (\<exists>k \<in> K. \<exists>vo. fits cs ev vo \<and> w = global_value k vo)"
     and D: "set (state_vars sts (p_parent p)) \<subseteq> dom r" "set (state_vars sts (p_parent p)) \<subseteq> dom r'"
-  shows "fires N (lifted sts (lift_one j p cons n ev gd pre post keeps)) (q, r) c (q', r') \<longleftrightarrow> q = p_parent p \<and> q' = p_parent p \<and>
+  shows "fires N (lifted sts (lift_one j p cons n ev gd pre post keeps ms)) (q, r) c (q', r') \<longleftrightarrow> q = p_parent p \<and> q' = p_parent p \<and>
     (\<exists>k \<in> K. \<exists>vo. fits cs ev vo \<and> c = lift_event d k (shape ev vo) \<and>
        guard_holds (pre \<kappa>) [x \<mapsto> global_value k vo] r \<and> guard_holds (loc gd) [x \<mapsto> global_value k vo] r \<and>
        (\<forall>g \<in> set gs. guard_holds g [x \<mapsto> global_value k vo] r) \<and>
        (\<forall>(a, ys, f, g) \<in> set cons. case constrain_guard loc [(a, \<kappa>)] f g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' [x \<mapsto> global_value k vo] r) \<and>
        denotes_post (post \<kappa> \<sigma>) [x \<mapsto> global_value k vo] r r' \<and> (\<forall>v \<in> set (state_vars sts (p_parent p)) - {d}. r' v = r v))"
 proof -
-  let ?g = "lift_one j p cons n ev gd pre post keeps"
+  let ?g = "lift_one j p cons n ev gd pre post keeps ms"
   let ?cs = "concat [(case constrain_guard loc [(a, \<kappa>)] f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (a, ys, f, c) \<leftarrow> cons]"
   have g: "g_local ?g = ev" "g_key ?g = x" "g_dict ?g = d" unfolding lift_one_def Let_def d_def x_def by simp_all
   have l: "lift_value (localize d \<kappa>) (RecvVar x) ev = (\<sigma>, gs)" unfolding \<sigma>_def gs_def by simp
@@ -940,7 +940,7 @@ lemma lifted_local:
     and post: "\<And>k vo. fits cs ev vo \<Longrightarrow> PRE k \<Longrightarrow>
       denotes_post (post \<kappa> (fst (lift_value (localize d \<kappa>) (RecvVar x) ev))) [x \<mapsto> global_value k vo] r r' \<longleftrightarrow> POST k (received ev vo)"
     and ty: "\<And>k vo. PRE k \<Longrightarrow> sent ev (\<rho> k) vo \<Longrightarrow> pattern_value (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits cs ev vo"
-  shows "fires N (lifted sts (lift_one j p cons n ev gd pre post keeps)) (q, r) c (q', r') \<longleftrightarrow>
+  shows "fires N (lifted sts (lift_one j p cons n ev gd pre post keeps ms)) (q, r) c (q', r') \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k \<in> K. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and> PRE k \<and> acts [] r k ev (\<rho> k) gd (\<lambda>a. c = lift_event d k a) (POST k))"
 proof -
   have one: "(\<exists>vo. fits cs ev vo \<and> c = lift_event d k (shape ev vo) \<and>
@@ -996,7 +996,7 @@ lemmas here =
 lemma start_fires:
   assumes i: "i \<in> set (l_starts L)" and n: "apart w (ls_pattern i)"
   shows "fires N (lifted sts (lift_one j p cons (ls_name i) (ls_pattern i) (ls_guard i)
-      (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False)) (q, r) c (q', r') \<longleftrightarrow>
+      (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False [\<lparr>mv_path = [], mv_src = None, mv_dst = Some (ls_dst i)\<rparr>])) (q, r) c (q', r') \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k \<in> K. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and> lookup D k = None \<and>
       acts [] r k (ls_pattern i) (now D k) (ls_guard i) (\<lambda>a. c = lift_event d k a) (moves D D' k (ls_dst i) (ls_post i)))"
 proof (rule lifted_local[where vs = "[]", OF _ n dom])
@@ -1017,7 +1017,7 @@ qed
 lemma edge_fires:
   assumes i: "i \<in> set (l_edges L)" and n: "apart w (e_pattern i)"
   shows "fires N (lifted sts (lift_one j p cons (e_name i) (e_pattern i) (e_guard i)
-      (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) keeps)) (q, r) c (q', r') \<longleftrightarrow>
+      (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) keeps ms)) (q, r) c (q', r') \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k \<in> K. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and> (\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)) \<and>
       acts [] r k (e_pattern i) (now D k) (e_guard i) (\<lambda>a. c = lift_event d k a) (moves D D' k (e_dst i) (e_post i)))"
 proof (rule lifted_local[where vs = "state_vars (l_states L) (e_src i)", OF _ n dom])
@@ -1042,7 +1042,7 @@ qed
 lemma end_fires:
   assumes i: "i \<in> set (l_ends L)" and n: "apart w (le_pattern i)"
   shows "fires N (lifted sts (lift_one j p cons (le_name i) (le_pattern i) (le_guard i)
-      (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False)) (q, r) c (q', r') \<longleftrightarrow>
+      (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False [\<lparr>mv_path = [], mv_src = Some (le_src i), mv_dst = None\<rparr>])) (q, r) c (q', r') \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k \<in> K. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and> (\<exists>u. lookup D k = Some (pair (state_value (le_src i)) u)) \<and>
       acts [] r k (le_pattern i) (now D k) (le_guard i) (\<lambda>a. c = lift_event d k a) (\<lambda>m. lookup D' k = None \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i)))"
 proof (rule lifted_local[where vs = "state_vars (l_states L) (le_src i)", OF _ n dom])
@@ -1068,9 +1068,9 @@ lemma gens_fire:
      local_step L (permits [] r k) (inst L D k) a (inst L D' k) \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i) \<and> (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v))"
 proof -
   let ?F = "\<lambda>g. apart w (g_local g) \<and> fires N (lifted sts g) (q, r) c (q', r')"
-  let ?s = "\<lambda>i. lift_one j p cons (ls_name i) (ls_pattern i) (ls_guard i) (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False"
-  let ?e = "\<lambda>i. lift_one j p cons (e_name i) (e_pattern i) (e_guard i) (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = [])"
-  let ?n = "\<lambda>i. lift_one j p cons (le_name i) (le_pattern i) (le_guard i) (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False"
+  let ?s = "\<lambda>i. lift_one j p cons (ls_name i) (ls_pattern i) (ls_guard i) (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False [\<lparr>mv_path = [], mv_src = None, mv_dst = Some (ls_dst i)\<rparr>]"
+  let ?e = "\<lambda>i. lift_one j p cons (e_name i) (e_pattern i) (e_guard i) (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = []) (\<lparr>mv_path = [], mv_src = Some (e_src i), mv_dst = Some (e_dst i)\<rparr> # e_moves i)"
+  let ?n = "\<lambda>i. lift_one j p cons (le_name i) (le_pattern i) (le_guard i) (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False [\<lparr>mv_path = [], mv_src = Some (le_src i), mv_dst = None\<rparr>]"
   have loc: "g_local (?s i) = ls_pattern i" "g_local (?e i') = e_pattern i'" "g_local (?n i'') = le_pattern i''" for i i' i'' by (simp_all add: lift_one_def Let_def)
   have pr: "i \<in> set (l_starts L) \<Longrightarrow> proper (ls_pattern i)" "i' \<in> set (l_edges L) \<Longrightarrow> proper (e_pattern i')" "i'' \<in> set (l_ends L) \<Longrightarrow> proper (le_pattern i'')" for i i' i''
     by (rule patterns, simp add: local_patterns_def)+

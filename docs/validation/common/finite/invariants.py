@@ -58,6 +58,18 @@ def other_reprs(m):
         yield from (n for k in ("id_type", "item_type") for n in type_names(p[k]))
 
 
+def move_reprs(m):
+    """The Repr values of the keys of the instances the edges of m move, which a diagram does not write."""
+    return [x["key"] for e in m["edges"] for v in e["moves"] for x in v["path"]]
+
+
+def unheld(m):
+    """Whether an edge of m moves an instance of a dictionary that its two states do not both hold."""
+    def holds(i, d):
+        return i in m["states"] and d in [v["name"] for v in m["states"][i]["vars"]]
+    return any(not v["path"] or not all(holds(e[k], v["path"][0]["dict"]) for k in ("src", "dst")) for e in m["edges"] for v in e["moves"])
+
+
 def plain(m):
     """The names of the events without a field of the edges of m, those of the original events included."""
     return {v["name"] for e in edges(m) if "pattern" in e for v in events(e["pattern"]) if v["type"] == "EVENT"}
@@ -100,7 +112,7 @@ def distinct(xs):
 def violations(j):
     """The numbers of the invariants that the IR JSON j breaks, in order."""
     ms = list(models(j))
-    reprs = [r for m in ms for r in list(label_reprs(m)) + list(other_reprs(m))]
+    reprs = [r for m in ms for r in list(label_reprs(m)) + list(other_reprs(m)) + move_reprs(m)]
     es = [e for m in ms for e in edges(m)]
     broken = {
         1: not j["langs"] or any(len(r) != len(j["langs"]) for r in reprs),
@@ -122,5 +134,6 @@ def violations(j):
                for m in ms for p in m["promotes"].values())
         or any(not distinct((p["parent"], p["dict"]) for p in m["promotes"].values()) for m in ms),
         10: ended(j),
+        11: any(map(unheld, ms)),
     }
     return [n for n, b in broken.items() if b]

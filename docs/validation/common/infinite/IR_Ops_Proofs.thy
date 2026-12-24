@@ -754,7 +754,7 @@ proof -
       have y: "y \<notin> set used" unfolding y_def by (rule fresh_new)
       hence y': "y \<notin> set builtin_names" "y \<notin> set (edge_vars sts e)" "(k, y, c) \<notin> set (edge_names e)" for k c unfolding used_def by force+
       let ?s = "substs [(x, RecvVar y)]"
-      have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
+      have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e), e_moves := map_moves ?s (e_moves e)\<rparr>"
         using True unfolding avoid_capture_def y_def used_def Cons by (simp add: Let_def, blast)
       have p: "recv_vars_of (map_pattern ?s (\<lambda>_. y) q) = map (\<lambda>_. y) (recv_vars_of q)" for q :: event_pattern
         by (induction q rule: recv_vars_of.induct) simp_all
@@ -818,7 +818,7 @@ proof (cases "avoid_capture sts e = e")
   then obtain x xs where x: "recv_vars_of (e_pattern e) = x # xs" unfolding avoid_capture_def by (cases "recv_vars_of (e_pattern e)") auto
   define y where "y = fresh (builtin_names @ map (\<lambda>(k, n, c). n) (edge_names e) @ edge_vars sts e) x"
   let ?s = "substs [(x, RecvVar y)]"
-  have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
+  have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e), e_moves := map_moves ?s (e_moves e)\<rparr>"
     using False x unfolding avoid_capture_def y_def by (simp add: Let_def split: if_splits)
   have f: "e_pattern (avoid_capture sts e) = map_pattern ?s (\<lambda>_. y) (e_pattern e)" "e_guard (avoid_capture sts e) = ?s (e_guard e)"
     "e_post (avoid_capture sts e) = ?s (e_post e)" unfolding a by simp_all

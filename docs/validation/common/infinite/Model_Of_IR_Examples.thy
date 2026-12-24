@@ -76,13 +76,13 @@ abbreviation nat_state where "nat_state n \<equiv> \<lparr>st_name = n, st_paren
 definition cb_start where "cb_start = \<lparr>s_name = Written [] ''[*]'' [cb_name EStart] ''idle'', s_dst = ''idle'', s_post = Assign [(''n'', Num 0)]\<rparr>"
 definition cb_coin where "cb_coin = \<lparr>e_name = Written [] ''idle'' [cb_name ECoin] ''idle'', e_src = ''idle'', e_dst = ''idle'', e_pattern = Recv ''coin'' ''x'',
   e_guard = And [Less (Num 0) (Received ''x''), LessEq (Plus (Before ''n'') (Received ''x'')) (Num 3)],
-  e_post = Assign [(''n'', Plus (Before ''n'') (Received ''x''))], e_reads = [''n''], e_writes = [''n'']\<rparr>"
+  e_post = Assign [(''n'', Plus (Before ''n'') (Received ''x''))], e_reads = [''n''], e_writes = [''n''], e_moves = []\<rparr>"
 definition cb_vend where "cb_vend = \<lparr>e_name = Written [] ''idle'' [cb_name EVend] ''done'', e_src = ''idle'', e_dst = ''done'', e_pattern = EvName ''vend'',
   e_guard = LessEq (Num 2) (Before ''n''),
-  e_post = Assign [(''n'', Minus (Before ''n'') (Num 2))], e_reads = [''n''], e_writes = [''n'']\<rparr>"
+  e_post = Assign [(''n'', Minus (Before ''n'') (Num 2))], e_reads = [''n''], e_writes = [''n''], e_moves = []\<rparr>"
 definition cb_refund where "cb_refund = \<lparr>e_name = Written [] ''idle'' [cb_name ERefund] ''idle'', e_src = ''idle'', e_dst = ''idle'', e_pattern = event_pattern_t.Tau None,
   e_guard = Equals (Before ''n'') (Num 3),
-  e_post = Assign [(''n'', Num 0)], e_reads = [''n''], e_writes = [''n'']\<rparr>"
+  e_post = Assign [(''n'', Num 0)], e_reads = [''n''], e_writes = [''n''], e_moves = []\<rparr>"
 definition cb_end where "cb_end = \<lparr>t_name = Written [] ''done'' [cb_name EEnd] ''[*]'', t_src = ''done''\<rparr>"
 definition CB :: "exp model_t" where
   "CB = \<lparr>m_states = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')], m_channels = [(''coin'', TyName ''nat'')],
@@ -231,9 +231,9 @@ lemma "cb.denotes_event_pattern (Chan ''coin'' (Num 1)) [''n'' \<mapsto> N 2] = 
 (* The panel. *)
 definition pn_start where "pn_start = \<lparr>s_name = Written [] ''[*]'' [pn_name PStart] ''off'', s_dst = ''off'', s_post = Assign [(''k'', Num 1)]\<rparr>"
 definition pn_lamp where "pn_lamp = \<lparr>e_name = Written [] ''off'' [pn_name PLamp] ''on'', e_src = ''off'', e_dst = ''on'', e_pattern = Recv ''lamp'' ''b'',
-  e_guard = And [Received ''b'', Less (Num 0) (Before ''k'')], e_post = Assign [(''d'', Received ''b'')], e_reads = [''k''], e_writes = [''d'', ''k'']\<rparr>"
+  e_guard = And [Received ''b'', Less (Num 0) (Before ''k'')], e_post = Assign [(''d'', Received ''b'')], e_reads = [''k''], e_writes = [''d'', ''k''], e_moves = []\<rparr>"
 definition pn_coin where "pn_coin = \<lparr>e_name = Written [] ''on'' [pn_name PCoin] ''off'', e_src = ''on'', e_dst = ''off'', e_pattern = event_pattern_t.Tau (Some (Recv ''coin'' ''x'')),
-  e_guard = And [Less (Num 0) (Received ''x''), Before ''d''], e_post = Assign [(''k'', Received ''x'')], e_reads = [''d''], e_writes = [''d'', ''k'']\<rparr>"
+  e_guard = And [Less (Num 0) (Received ''x''), Before ''d''], e_post = Assign [(''k'', Received ''x'')], e_reads = [''d''], e_writes = [''d'', ''k''], e_moves = []\<rparr>"
 definition PN :: "exp model_t" where
   "PN = \<lparr>m_states = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
                       (''on'', \<lparr>st_name = ''On'', st_parent = None, st_vars = [(''d'', TyName ''bool'')]\<rparr>)],

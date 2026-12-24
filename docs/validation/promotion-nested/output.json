@@ -147,6 +147,20 @@
             "shelves"
           ]
         }
+      ],
+      "moves": [
+        {
+          "path": [
+            {
+              "dict": "shelves",
+              "key": [
+                "s"
+              ]
+            }
+          ],
+          "src": null,
+          "dst": "open"
+        }
       ]
     },
     {
@@ -198,6 +212,38 @@
           "writes": [
             "shelves"
           ]
+        }
+      ],
+      "moves": [
+        {
+          "path": [
+            {
+              "dict": "shelves",
+              "key": [
+                "fst s"
+              ]
+            }
+          ],
+          "src": "open",
+          "dst": "open"
+        },
+        {
+          "path": [
+            {
+              "dict": "shelves",
+              "key": [
+                "fst s"
+              ]
+            },
+            {
+              "dict": "boxes",
+              "key": [
+                "fst (snd s)"
+              ]
+            }
+          ],
+          "src": null,
+          "dst": "stored"
         }
       ]
     },
@@ -251,6 +297,38 @@
             "shelves"
           ]
         }
+      ],
+      "moves": [
+        {
+          "path": [
+            {
+              "dict": "shelves",
+              "key": [
+                "fst s"
+              ]
+            }
+          ],
+          "src": "open",
+          "dst": "open"
+        },
+        {
+          "path": [
+            {
+              "dict": "shelves",
+              "key": [
+                "fst s"
+              ]
+            },
+            {
+              "dict": "boxes",
+              "key": [
+                "snd s"
+              ]
+            }
+          ],
+          "src": "stored",
+          "dst": null
+        }
       ]
     },
     {
@@ -298,6 +376,20 @@
           "writes": [
             "shelves"
           ]
+        }
+      ],
+      "moves": [
+        {
+          "path": [
+            {
+              "dict": "shelves",
+              "key": [
+                "s"
+              ]
+            }
+          ],
+          "src": "open",
+          "dst": null
         }
       ]
     }

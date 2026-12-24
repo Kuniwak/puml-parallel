@@ -66,10 +66,10 @@ class InstancesTest(unittest.TestCase):
             for fire, after, _ in steps:
                 self.assertEqual(planner._fire(place, fire.event)[0], after)
 
-    def test_the_parts_and_the_keys_are_read_from_the_names_and_the_events(self):
+    def test_the_parts_and_the_keys_are_read_from_the_moves_of_the_edges(self):
         m = t.Instances(receipts_py(), RECEIPTS_INPUTS)
-        self.assertEqual(m.parts, [(t.Part("rs", None, "pending", "arrive?v"),), (t.Part("rs", "pending", "accepted", "accept!n"),),
-                                   (t.Part("rs", "accepted", None, "tau"),)])
+        self.assertEqual([[p[:3] for p in parts] for parts in m.parts],
+                         [[("rs", None, "pending")], [("rs", "pending", "accepted")], [("rs", "accepted", None)]])
         self.assertEqual((m.dicts, m.keys), (["rs"], {"rs": [1, 2]}))
         self.assertEqual(m.keys_of(1, ("accept", (2, 10))), (2,))
 
@@ -101,7 +101,7 @@ class PlannerTest(unittest.TestCase):
                   [("Gd", Promote("G", "d", "k", nat("Id"), nat("D"), local, []))])
         planner = run(t.Planner(t.Instances(m, {"make": [(1, v) for v in range(8)], "go": [1], "big": [1], "never": [1]})))
         self.assertEqual({i for i in planner.left if i[0] == "edge"}, set())
-        self.assertEqual([planner.model.parts[c][0].name for c in sorted(planner.never)], ["never"])
+        self.assertEqual([planner.model.edges[c].e_pattern[1] for c in sorted(planner.never)], ["never"])
 
     def test_all_edges_are_taken_and_every_sequence_can_be(self):
         planner = run(t.Planner(t.Instances(receipts_py(), RECEIPTS_INPUTS)))

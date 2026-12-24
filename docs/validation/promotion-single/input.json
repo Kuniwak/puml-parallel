@@ -179,7 +179,8 @@
                     "amount"
                   ]
                 }
-              ]
+              ],
+              "moves": []
             },
             {
               "type": "EDGE",
@@ -220,7 +221,8 @@
                     "amount"
                   ]
                 }
-              ]
+              ],
+              "moves": []
             }
           ],
           "end_edges": [

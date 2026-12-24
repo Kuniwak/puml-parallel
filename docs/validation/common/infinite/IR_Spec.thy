@@ -63,6 +63,14 @@ datatype edge_name =
   | PromotionLifted state_id edge_name                   (* PROMOTION_LIFTED：promote、local *)
   | PromotionSync "edge_name list"                       (* PROMOTION_SYNC：edges *)
 
+(* 辺が動かすインスタンス1つ。mv_path は、インスタンスを保持する辞書とキーの式の組を、外側の辞書から順に並べたものである。
+   mv_src と mv_dst は、辺の遷移の前と後のインスタンスの局所の状態であり、インスタンスがないとき None である。 *)
+record 't move_t =
+  mv_path :: "(dict_name \<times> 't) list"
+  mv_src :: "state_id option"
+  mv_dst :: "state_id option"
+type_synonym move = "ist move_t"
+
 record 't edge_t =
   e_name :: edge_name
   e_src :: state_id
@@ -72,6 +80,7 @@ record 't edge_t =
   e_post :: 't
   e_reads :: "var_name list"   (* この表現のヒントの reads *)
   e_writes :: "var_name list"  (* この表現のヒントの writes *)
+  e_moves :: "'t move_t list"  (* 動かすインスタンス。Promotion が生成した辺でないとき空 *)
 type_synonym edge = "ist edge_t"
 
 record 't start_edge_t =

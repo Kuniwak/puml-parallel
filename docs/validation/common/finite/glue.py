@@ -11,7 +11,7 @@ The builtins of BUILTIN_ja.md have one definition per rendering below.
 import re
 from dataclasses import fields
 
-from ir import C, recv_vars_of, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
+from ir import C, recv_vars_of, empty_text, State, Move, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
 from model import Model, TAU, TICK, Hidden, Leaf
 
 
@@ -319,7 +319,9 @@ def _states_json(sts):
 def _edge_json(e, i, scope=""):
     return {"type": "EDGE", "id": scope + "e" + str(i), "name": name_json(e.e_name), "src": e.e_src, "dst": e.e_dst,
             "pattern": event_json(e.e_pattern), "guard": [render_isabelle(e.e_guard)], "post": [render_isabelle(e.e_post)],
-            "declared_hints": dict(zip(("reads", "writes"), e.e_declared)), "hints": [{"reads": e.e_reads, "writes": e.e_writes}]}
+            "declared_hints": dict(zip(("reads", "writes"), e.e_declared)), "hints": [{"reads": e.e_reads, "writes": e.e_writes}],
+            "moves": [{"path": [{"dict": d, "key": [render_isabelle(k)]} for d, k in v.mv_path], "src": v.mv_src, "dst": v.mv_dst}
+                      for v in e.e_moves]}
 
 
 def _constrain_json(f, g):
@@ -430,6 +432,7 @@ def _edge(j, states):
     ev, prm = _scoped_event(j["pattern"], pre)
     return Edge(_name(j["name"]), j["src"], j["dst"], ev, parse(j["guard"][0], pre=pre, prm=prm),
                 parse(j["post"][0], pre=pre, post=post, prm=prm), j["hints"][0]["reads"], j["hints"][0]["writes"],
+                [Move([(x["dict"], parse(x["key"][0], prm=prm)) for x in v["path"]], v["src"], v["dst"]) for v in j["moves"]],
                 (j["declared_hints"]["reads"], j["declared_hints"]["writes"]))
 
 
