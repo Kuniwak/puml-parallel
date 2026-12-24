@@ -14,9 +14,13 @@ the driver meets up to N times as many places. The time a guard and a post take 
 A diagram with <<promote>> blocks is planned for by its local diagrams (testgen_promotion), each dictionary with the
 instances of N keys (-keys). Of its texts nothing is evaluated either: the edges of one event from one state are taken
 for events of their own, and a constrain asks the instance of the next
-dictionary to be in one of the first half of its states. -values and -max-places are for a diagram without one.
+dictionary to be in one of the first half of its states. Of a constrain and of the guard of a sync one thing is read: that
+two keys of the sync are equal (tie). A sync takes any keys otherwise, so that it can be done here where a condition
+in other words forbids it; -tie-all takes one key for all of a sync's dictionaries, and so forbids more than the diagram
+does where the keys are free. The edges of the diagram around the blocks are not taken. -values and -max-places are for a diagram without one.
 """
 import argparse
+import itertools
 import os
 import re
 import sys
@@ -70,8 +74,10 @@ def model_of(starts, edges, values):
 
 INCLUDE = re.compile(r"^!include\s+([^<\s].*)$")
 PROMOTE = re.compile(r'^state\s+"\s*(\w+)[^"]*"\s+as\s+\w+\s+<<promote>>\s*(\{)?$')
-SYNC = re.compile(r"^sync\s+([^:]+?)\s*:\s*(.+)$")
-CONSTRAIN = re.compile(r"^constrain\s+([^;?!]+)")
+SYNC = re.compile(r"^sync\s+([^:;]+?)\s*:\s*([^;]+)(.*)$")
+TARGET = re.compile(r"(\w+)\s*(?:\(\s*([^)]*?)\s*\))?(?:\.([^\s,]+))?\s*(?:,|$)")
+CONSTRAIN = re.compile(r"^constrain\s+([^;?!\s]+)([^;]*)(.*)$")
+WEAKER = re.compile(r"[∨¬≠]|\|\||!|\b(or|not|if|implies)\b|または|でない|ではない|ならば|異な|⇒|→|⟶", re.I)
 NOTE_OF = re.compile(r"^note\s+\w+\s+of\s+(\w+)$")
 BLOCK_ID = re.compile(r"\sas\s+(\w+)\s+<<promote>>")
 
@@ -88,9 +94,29 @@ def lines_of(path):
             yield line
 
 
+def ties(names, guard):
+    """The pairs of the names a guard says are equal: written with =, == or an eq, or in Japanese. A guard that holds an
+    alternative or a negation says nothing here."""
+    if WEAKER.search(guard):
+        return []
+    # A name is a whole one: neither a part of a longer one nor a field or an element of something.
+    word = lambda name: r"(?<![\w.\[])\$?\{?" + re.escape(name) + r"\}?"
+    found = []
+    for i, a in enumerate(names):
+        for j, b in enumerate(names):
+            x, y = word(a), word(b)
+            end = r"(?![\w.\[]|\s*[-+*/%(])"
+            forms = (x + r"\s*(?:={1,3}|＝)\s*" + y + end, r"(?i:\beq)\w*\(\s*" + x + r"\s*,\s*" + y + r"\s*\)",
+                     x + r"\s*[はが]\s*" + y + r"\s*(?:[にと]等し|と同じ|と一致|である|$)", x + r"\s*と\s*" + y + r"\s*[はが]\s*(?:等し|同じ|一致)")
+            if i != j and any(re.search(form, guard) for form in forms):
+                found.append((i, j))
+    return found
+
+
 def read_promoted(lines):
     """(the local diagrams, the syncs, the constrains) of a diagram with <<promote>> blocks: of each dictionary the lines
-    of its local diagram, and (channel, dictionaries) and (dictionary, channel) of each sync and constrain."""
+    of its local diagram, (channel, targets, guard) of each sync, a target being (dictionary, key, channel there), and
+    (dictionary, channel, names of the fields, guard) of each constrain."""
     bodies, syncs, constrains, dict_of, blocks, note_of = {}, [], [], {}, [], None
     for line in lines:
         promote = PROMOTE.match(line)
@@ -104,10 +130,11 @@ def read_promoted(lines):
         elif line == "}":
             blocks.pop()
         elif SYNC.match(line):
-            channel, dicts = SYNC.match(line).groups()
-            syncs.append((channel, re.findall(r"(\w+)\s*(?:\([^)]*\))?\s*(?:,|$)", dicts)))
+            channel, targets, guard = SYNC.match(line).groups()
+            syncs.append((channel, [(d, key, own or channel) for d, key, own in TARGET.findall(targets)], guard))
         elif CONSTRAIN.match(line):
-            constrains.append((note_of, CONSTRAIN.match(line).group(1).strip()))
+            channel, fields, guard = CONSTRAIN.match(line).groups()
+            constrains.append((note_of, channel, [f.strip() for f in re.split(r"[?!]", fields)[1:]], guard))
         else:
             note = NOTE_OF.match(line)
             if note:
@@ -119,10 +146,19 @@ def read_promoted(lines):
     return bodies, syncs, constrains
 
 
-def system_of(bodies, syncs, constrains, keys):
-    """The system of the dictionaries, and how many edges and lines not read their local diagrams have. An event is (its
-    dictionary or None for a sync, channel, number): the number tells the edges of one channel from one state apart."""
-    synced = {(d, c) for c, ds in syncs for d in ds}
+def groups_of(targets, pairs):
+    """The lists of the targets that take one key; None when every key is free. Two of one dictionary never share one."""
+    group = list(range(len(targets)))
+    for i, j in pairs:
+        if not {targets[n][0] for n in range(len(targets)) if group[n] == group[i]} & {
+                targets[n][0] for n in range(len(targets)) if group[n] == group[j]}:
+            group = [group[i] if n == group[j] else n for n in group]
+    return [[i for i, n in enumerate(group) if n == g] for g in dict.fromkeys(group)] if len(set(group)) < len(group) else None
+
+
+def system_of(bodies, syncs, constrains, keys, tie_all=False):
+    """The system of the dictionaries, and how many edges and lines not read their local diagrams have, and how many syncs
+    are tied. A local event is (channel, number): the number tells the edges of one channel from one state apart."""
     number = {d: i for i, d in enumerate(bodies)}
     locals_, edges_read, not_read = [], 0, 0
     for d, lines in bodies.items():
@@ -133,24 +169,42 @@ def system_of(bodies, syncs, constrains, keys):
         g = {i: {} for i in ids.values()}
         for source, target, channel in edges:
             out = g[ids[source]]
-            of = None if (d, channel) in synced else number[d]
-            out[(of, channel, sum(c == channel for _, c, _ in out))] = ids[target]
+            out[channel, sum(c == channel for c, _ in out)] = ids[target]
         locals_.append(g)
-    parts = {}
-    for i, g in enumerate(locals_):
-        for out in g.values():
-            for c in out:
-                parts.setdefault(c, set()).add(i)
+    own = [{channel: [e for e in dict.fromkeys(e for out in g.values() for e in out) if e[0] == channel]
+            for channel in {c for out in g.values() for c, _ in out}} for g in locals_]
+    events, groups, named, tied = {}, {}, {}, 0
+    for channel, targets, guard in syncs:
+        names = [key for _, key, _ in targets]
+        pairs = [(i, j) for i in range(len(names)) for j in range(i) if tie_all or names[i] and names[i] == names[j]]
+        pairs += ties(names, guard)
+        for _, c, fields, text in constrains:
+            if c == channel:
+                pairs += ties(fields[:len(targets)], text)
+        group = groups_of(targets, pairs)
+        tied += group is not None
+        for chosen in itertools.product(*(own[number[d]].get(c, []) for d, _, c in targets)):
+            c = len(events)
+            events[c] = tuple((number[d], e) for (d, _, _), e in zip(targets, chosen))
+            named.setdefault(channel, []).append(c)
+            if group:
+                groups[c] = group
+    synced = {(number[d], c) for _, targets, _ in syncs for d, _, c in targets}
+    for d, channels in enumerate(own):
+        for channel, es in channels.items():
+            for e in es if (d, channel) not in synced else ():
+                named.setdefault(channel, []).append(len(events))
+                events[len(events)] = ((d, e),)
     looks = {}
-    for d, channel in constrains:
-        for c, ds in parts.items():
-            if c[1] == channel and (d is None or number[d] in ds):
+    for d, channel, fields, text in constrains:
+        if ties(fields, text) and not re.search(r"[∧&,、]|\band\b|かつ", text):
+            continue  # it says that the keys are equal and nothing else
+        for c in named.get(channel, ()):
+            ds = {part[0] for part in events[c]}
+            if d is None or number[d] in ds:
                 e = (max(ds) + 1) % len(locals_)
                 looks[c] = e, set(list(locals_[e])[:len(locals_[e]) // 2 + 1])
-    order = {c: i for i, c in enumerate(parts)}  # an event is its number: the planner sorts events
-    return testgen_promotion.System([{q: {order[c]: t for c, t in out.items()} for q, out in g.items()} for g in locals_],
-                                    {order[c]: tuple(sorted(ds)) for c, ds in parts.items() if len(ds) > 1},
-                                    {order[c]: look for c, look in looks.items()}, keys), edges_read, not_read
+    return testgen_promotion.System(locals_, events, groups, looks, keys), edges_read, not_read, tied
 
 
 def timed(f):
@@ -174,7 +228,7 @@ def measure_promoted(system, max_events, write):
 
     def report(label):
         of = lambda kinds, items: sum(item[0] in kinds for item in items)
-        sorts = [("edges", ("edge",)), ("pairs", ("pair",)), ("meetings", ("half", "held", "beside", "twin"))]
+        sorts = [("edges", ("edge",)), ("pairs", ("pair",)), ("meetings", ("half", "apart", "held", "beside", "twin"))]
         write("%s: %d events, %d sequences, %s, %.1f s, cpu %.1f s"
               % (label, planner.events, len(planner.sequences),
                  ", ".join("%d of %d %s" % (of(k, planner.items) - of(k, planner.left), of(k, planner.items), name) for name, k in sorts),
@@ -215,6 +269,7 @@ def main(argv, write=lambda line: print(line, flush=True)):
     parser = argparse.ArgumentParser(description="How long the test generation driver takes on a diagram, in numbers alone.")
     parser.add_argument("-values", type=int, default=1, help="how many values the variable has that stands in for the diagram's own")
     parser.add_argument("-keys", type=int, default=2, help="how many instances each dictionary of a promoted diagram may have")
+    parser.add_argument("-tie-all", action="store_true", help="take one key for all the dictionaries of every sync")
     parser.add_argument("-max-events", help="the limits to plan for, one after another (default: 1000,4000, and 20000 as well when promoted)")
     parser.add_argument("-max-places", type=int, default=1000, help="how many places are explored: the pairs grow with its square")
     parser.add_argument("diagram", metavar="DIAGRAM.puml")
@@ -224,9 +279,10 @@ def main(argv, write=lambda line: print(line, flush=True)):
         lines = list(lines_of(args.diagram))
         bodies, syncs, constrains = read_promoted(lines)
         if bodies:
-            system, edges, unread = system_of(bodies, syncs, constrains, args.keys)
-            write("promoted diagram: %d local diagrams, %d local states, %d local edges, %d syncs, %d constrains, %d lines not read"
-                  % (len(bodies), sum(map(len, system.locals)), edges, len(syncs), len(constrains), unread))
+            system, edges, unread, tied = system_of(bodies, syncs, constrains, args.keys, args.tie_all)
+            write("promoted diagram: %d local diagrams, %d local states, %d local edges, %d syncs, %d of them with keys that "
+                  "are equal, %d constrains, %d lines not read"
+                  % (len(bodies), sum(map(len, system.locals)), edges, len(syncs), tied, len(constrains), unread))
             measure_promoted(system, limits or [1000, 4000, 20000], write)
             return 0
         starts, edges, unread = read("\n".join(lines))
