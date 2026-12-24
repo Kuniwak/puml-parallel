@@ -547,11 +547,12 @@ definition other_keys :: "(state_id \<times> promote) list \<Rightarrow> promote
 definition dict_constrains :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> (string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist) list" where
   "dict_constrains ps d = concat [map (\<lambda>(f, g). (p_id_param p, other_keys ps p, f, g)) (p_constrains p). (i, p) \<leftarrow> ps, p_dict p = d]"
 
-(* 辞書 d の constrain のガード g が、同時に動く2つの辞書に共通の ID の引数名を参照する。その名前からは、どちらの辞書のキーを指すかが定まらない。 *)
+(* 辞書 d の constrain のガード g が、同時に動くほかの2つの辞書に共通の ID の引数名を参照する。その名前からは、どちらの辞書のキーを指すかが定まらない。
+   d の ID の引数名 a は、ほかの辞書の引数名と同じでも、d のキーを指す。 *)
 definition key_unclear :: "sync list \<Rightarrow> dict_name \<Rightarrow> string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist \<Rightarrow> bool" where
   "key_unclear syncs d h = (case h of (a, xs, f, g) \<Rightarrow>
-     let ys = a # concat [[x. (d', x) \<leftarrow> xs, d' \<in> set ds]. (c, ds) \<leftarrow> syncs, form_name f = Some c \<and> d \<in> set ds] in
-     list_ex (\<lambda>(k, x, _). k = NRecv \<and> x \<notin> set (form_arg f) \<and> 1 < length (filter ((=) x) ys)) (names g))"
+     let ys = concat [[x. (d', x) \<leftarrow> xs, d' \<in> set ds]. (c, ds) \<leftarrow> syncs, form_name f = Some c \<and> d \<in> set ds] in
+     list_ex (\<lambda>(k, x, _). k = NRecv \<and> x \<notin> set (a # form_arg f) \<and> 1 < length (filter ((=) x) ys)) (names g))"
 
 (* 辞書のキーの型：その辞書の promote の状態の ID の型。 *)
 definition dict_key_ty :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> ty" where
@@ -619,7 +620,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
                     (case dict_model ps d of Some L \<Rightarrow> local_patterns L | None \<Rightarrow> [])) (dict_constrains ps d)) dicts
        then Err ''a constrain matches no edge''
      else if list_ex (\<lambda>d. list_ex (key_unclear syncs d) (dict_constrains ps d)) dicts
-       then Err ''a constrain reads a key that two dictionaries name alike''
+       then Err ''a constrain reads a key that two other dictionaries name alike''
      else if \<not> (\<forall>(c, t) \<in> set chans. \<forall>(c', t') \<in> set chans. c = c' \<longrightarrow> t = t')
        then Err ''channel type clash between promotions''
      else if \<not> channels_agree chs chans then Err ''channel type clash with the enclosing diagram''

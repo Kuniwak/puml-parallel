@@ -751,10 +751,11 @@ def form_arg(f):
 
 
 def key_unclear(syncs, d, h):
-    """Whether the guard of the constrain h of the dictionary d reads a key that two dictionaries of the sync name alike."""
+    """Whether the guard of the constrain h of the dictionary d reads an ID argument name that two other dictionaries of
+    the sync share. The ID argument name of its own promote is its own key, whatever the others are named."""
     a, others, f, g = h
-    xs = [a] + [x for c, ds in syncs if form_name(f) == c and d in ds for d2, x in others if d2 in ds]
-    return any(k == "NRecv" and x not in form_arg(f) and xs.count(x) > 1 for k, x, _ in names(g))
+    xs = [x for c, ds in syncs if form_name(f) == c and d in ds for d2, x in others if d2 in ds]
+    return any(k == "NRecv" and x not in [a] + form_arg(f) and xs.count(x) > 1 for k, x, _ in names(g))
 
 
 def dict_key_ty(ps, d):
@@ -861,7 +862,7 @@ def promote_core(sts, chs, pl, ps, syncs):
            for d in dicts for a, others, f, g in dict_constrains(ps, d)):
         return err("a constrain matches no edge")
     if any(key_unclear(syncs, d, h) for d in dicts for h in dict_constrains(ps, d)):
-        return err("a constrain reads a key that two dictionaries name alike")
+        return err("a constrain reads a key that two other dictionaries name alike")
     if any(c == c2 and t != t2 for c, t in chans for c2, t2 in chans):
         return err("channel type clash between promotions")
     if not channels_agree(chs, chans):

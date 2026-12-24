@@ -780,12 +780,19 @@ class SyncedConstrainTest(unittest.TestCase):
         self.assertEqual(read(C("CRecv", "arrive", "v")), glue.parse("k == j", prm=["k"]))  # arrive moves a receipt alone
         self.assertEqual(read(C("CTau")), glue.parse("k == j", prm=["k"]))
 
-    def test_a_key_two_dictionaries_name_alike_is_an_error_when_the_guard_reads_it(self):
-        m = self.constrained(C("CEvent", "accept"), "k > 0", ["k"], names=("k", "k"))
-        self.assertEqual(ir.promote(m), ir.err("a constrain reads a key that two dictionaries name alike"))
+    def test_a_name_the_promote_shares_with_another_is_its_own_key(self):
+        for at, key in ((0, "Fst"), (1, "Snd")):
+            with self.subTest(promote=at):
+                _, g = self.last(self.constrained(C("CEvent", "accept"), "k > 0", ["k"], at, names=("k", "k")))
+                self.assertIn(str(C("Opaque", [C("Sub", C(key, C("RecvVar", "k"))), C("Text", " > 0")])), str(g))
 
-    def test_counterexample_a_guard_that_reads_no_key_leaves_the_names_alike(self):
-        self.assertEqual(ir.promote(self.constrained(C("CEvent", "accept"), "0 == 0", [], names=("k", "k"))).tag, "Ok")
+    def test_a_name_two_other_dictionaries_share_is_an_error_when_the_guard_reads_it(self):
+        def unclear(guard, dicts, form=C("CEvent", "e")):
+            return ir.key_unclear([("e", dicts)], "a", ("k", [("b", "j"), ("c", "j")], form, glue.parse(guard, prm=["k", "j"])))
+        self.assertTrue(unclear("j > 0", ["a", "b", "c"]))
+        self.assertFalse(unclear("k > 0", ["a", "b", "c"]))
+        self.assertFalse(unclear("j > 0", ["a", "b"]))
+        self.assertFalse(unclear("j > 0", ["a", "b", "c"], C("CRecv", "e", "j")))
 
     def test_counterexample_on_an_event_of_one_dictionary_the_names_may_be_alike(self):
         self.assertEqual(ir.promote(self.constrained(C("CRecv", "arrive", "v"), "k > 0", ["k"], names=("k", "k"))).tag, "Ok")

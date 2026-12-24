@@ -246,7 +246,8 @@ DEFS の定数はどの文字列も指しうるので、表に含めない。
 constrain は辞書を動かすすべての状態で辞書の辺に掛かるからである（[合成](#合成)の関数 `dict_constrains`）。
 `guard` の中の `id_param` は、その promote の `dict` のインスタンスのうち、constrain が掛かる辺が動かすもののキーを指す（[合成](#合成)の関数 `constrain_guard`）。
 `arg` と `id_param` が同じ名前のとき、`guard` のその名前は `arg` を指す。
-`guard` が参照する名前が、`arg` と異なり、かつ同時に動く2つ以上の promote の `id_param` であるとき、Promotion はエラーを返す（[合成](#合成)の関数 `key_unclear`）。
+その `constrains` をもつ promote の `id_param` が、同時に動くほかの promote の `id_param` と同じ名前のとき、`guard` のその名前は、その `constrains` をもつ promote のキーを指す。
+`guard` が参照する名前が、`arg` ともその `constrains` をもつ promote の `id_param` とも異なり、かつ同時に動くほかの2つ以上の promote の `id_param` であるとき、Promotion はエラーを返す（[合成](#合成)の関数 `key_unclear`）。
 表現 `i` の文字列は、`free_ident`・`arg`・`id_param` の `i` 番目の名前を指しうる。
 空の文字列は、表の事後の状態変数（無限モード）の列が空の場所では真（`Conj []`）である。
 その列に `v` がある場所では、空の文字列は、その列の事後の状態変数のうち事前の状態変数にもある名前 `x` ごとの `keepvars x x' x` を並べた `Conjoin` である（[合成](#合成)の関数 `keep_var`）。
@@ -1028,11 +1029,12 @@ definition other_keys :: "(state_id × promote) list ⇒ promote ⇒ (dict_name 
 definition dict_constrains :: "(state_id × promote) list ⇒ dict_name ⇒ (string × (dict_name × string) list × constrain_form × ist) list" where
   "dict_constrains ps d = concat [map (λ(f, g). (p_id_param p, other_keys ps p, f, g)) (p_constrains p). (i, p) ← ps, p_dict p = d]"
 
-(* 辞書 d の constrain のガード g が、同時に動く2つの辞書に共通の ID の引数名を参照する。その名前からは、どちらの辞書のキーを指すかが定まらない。 *)
+(* 辞書 d の constrain のガード g が、同時に動くほかの2つの辞書に共通の ID の引数名を参照する。その名前からは、どちらの辞書のキーを指すかが定まらない。
+   d の ID の引数名 a は、ほかの辞書の引数名と同じでも、d のキーを指す。 *)
 definition key_unclear :: "sync list ⇒ dict_name ⇒ string × (dict_name × string) list × constrain_form × ist ⇒ bool" where
   "key_unclear syncs d h = (case h of (a, xs, f, g) ⇒
-     let ys = a # concat [[x. (d', x) ← xs, d' ∈ set ds]. (c, ds) ← syncs, form_name f = Some c ∧ d ∈ set ds] in
-     list_ex (λ(k, x, _). k = NRecv ∧ x ∉ set (form_arg f) ∧ 1 < length (filter ((=) x) ys)) (names g))"
+     let ys = concat [[x. (d', x) ← xs, d' ∈ set ds]. (c, ds) ← syncs, form_name f = Some c ∧ d ∈ set ds] in
+     list_ex (λ(k, x, _). k = NRecv ∧ x ∉ set (a # form_arg f) ∧ 1 < length (filter ((=) x) ys)) (names g))"
 
 (* 辞書のキーの型：その辞書の promote の状態の ID の型。 *)
 definition dict_key_ty :: "(state_id × promote) list ⇒ dict_name ⇒ ty" where
@@ -1100,7 +1102,7 @@ definition promote_core :: "(state_id × state) list ⇒ (chan_name × ty) list 
                     (case dict_model ps d of Some L ⇒ local_patterns L | None ⇒ [])) (dict_constrains ps d)) dicts
        then Err ''a constrain matches no edge''
      else if list_ex (λd. list_ex (key_unclear syncs d) (dict_constrains ps d)) dicts
-       then Err ''a constrain reads a key that two dictionaries name alike''
+       then Err ''a constrain reads a key that two other dictionaries name alike''
      else if ¬ (∀(c, t) ∈ set chans. ∀(c', t') ∈ set chans. c = c' ⟶ t = t')
        then Err ''channel type clash between promotions''
      else if ¬ channels_agree chs chans then Err ''channel type clash with the enclosing diagram''
