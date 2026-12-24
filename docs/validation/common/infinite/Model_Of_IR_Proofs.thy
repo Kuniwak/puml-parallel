@@ -373,4 +373,152 @@ qed
 
 end
 
+section "The instances of a promoted diagram"
+
+context ir_model_instances begin
+
+lemma put_at_here: "put_at p y r r' \<Longrightarrow> instance_at p r' = y"
+  by (induction p arbitrary: r r') (auto split: if_splits)
+
+lemma put_at_apart:
+  "put_at p y r r' \<Longrightarrow> take (length p) p' \<noteq> p \<Longrightarrow> take (length p') p \<noteq> p' \<Longrightarrow> instance_at p' r' = instance_at p' r"
+proof (induction p arbitrary: r r' p')
+  case (Cons a p)
+  obtain d k where a: "a = (d, k)" by fastforce
+  show ?case
+  proof (cases p')
+    case Nil thus ?thesis by simp
+  next
+    case (Cons b p'')
+    obtain d' k' where b: "b = (d', k')" by fastforce
+    show ?thesis
+    proof (cases "b = a")
+      case False
+      from Cons.prems(1) obtain D D' where D: "r d = Some D" "r' = r(d \<mapsto> D')" "\<And>j. j \<noteq> k \<Longrightarrow> dict_view D' j = dict_view D j"
+        unfolding a by auto
+      show ?thesis
+      proof (cases "d' = d")
+        case True
+        with False have "k' \<noteq> k" unfolding a b by simp
+        thus ?thesis unfolding local.Cons b True using D(1,2) D(3)[of k'] by simp
+      next
+        case False thus ?thesis unfolding local.Cons b using D(2) by simp
+      qed
+    next
+      case True
+      from Cons.prems(2,3) have ne: "take (length p) p'' \<noteq> p" "take (length p'') p \<noteq> p''" unfolding local.Cons True by simp_all
+      hence nn: "p \<noteq> []" "p'' \<noteq> []" by auto
+      from Cons.prems(1) nn(1) obtain D D' q u u' where D: "r d = Some D" "r' = r(d \<mapsto> D')" "dict_view D k = Some (q, u)"
+        "dict_view D' k = Some (q, u')" "put_at p y u u'" unfolding a by auto
+      from Cons.IH[OF D(5) ne] show ?thesis unfolding local.Cons True a using D(1-4) nn(2) by simp
+    qed
+  qed
+qed simp
+
+lemma put_at_vars: "put_at p y r r' \<Longrightarrow> x \<noteq> fst (hd p) \<Longrightarrow> r' x = r x"
+  by (cases p) auto
+
+end
+
+context model_instances_of_ir begin
+
+lemma path_view_inj: "path_view p = path_view p' \<Longrightarrow> p = p'"
+proof -
+  have "inj (\<lambda>(d :: var_name, k). (d, key_view k))" using key_view_ok by (auto simp: inj_def)
+  thus "path_view p = path_view p' \<Longrightarrow> p = p'" by (metis inj_map_eq_map)
+qed
+
+lemma path_view_names: "map fst (path_view p) = map fst p" by (induction p) auto
+
+(* What the instance enumerator gives at a place is the instance the state has there. *)
+lemma instances_view:
+  "map_of (instances_finite s) p = Some (q, l) \<longleftrightarrow> map fst p \<in> DictPaths \<and> instance_at (path_view p) (vars s) = Some (q, local_view l)"
+proof -
+  let ?f = "\<lambda>(p, q, l). (path_view p, q, local_view l)"
+  from instances_ok[of s] have d: "distinct (map fst (instances_finite s))"
+    and im: "?f ` set (instances_finite s) = {(p, x). map fst p \<in> DictPaths \<and> instance_at p (vars s) = Some x}"
+    unfolding pre_instances_finite_def post_instances_finite_def by auto
+  have "inj ?f" using path_view_inj local_view_ok by (auto simp: inj_def)
+  hence "(p, q, l) \<in> set (instances_finite s) \<longleftrightarrow> ?f (p, q, l) \<in> ?f ` set (instances_finite s)" by (rule inj_image_mem_iff[symmetric])
+  also have "\<dots> \<longleftrightarrow> map fst p \<in> DictPaths \<and> instance_at (path_view p) (vars s) = Some (q, local_view l)"
+    unfolding im by (simp only: prod.case mem_Collect_eq path_view_names)
+  finally show ?thesis using d by simp
+qed
+
+lemma instances_distinct: "distinct (map fst (instances_finite s))"
+  using instances_ok[of s] unfolding pre_instances_finite_def post_instances_finite_def by simp
+
+lemma put_view:
+  assumes "pre_put_instance_finite p y s"
+  shows "fst (state_view (put_instance_finite p y s)) = fst (state_view s)"
+    "put_at (path_view p) (map_option (map_prod id local_view) y) (vars s) (vars (put_instance_finite p y s))" "map fst p \<in> DictPaths"
+  using put_ok[OF assms] assms unfolding post_put_instance_finite_def pre_put_instance_finite_def by blast+
+
+lemma put_here:
+  assumes "pre_put_instance_finite p y s"
+  shows "map_of (instances_finite (put_instance_finite p y s)) p = y"
+proof -
+  have at: "instance_at (path_view p) (vars (put_instance_finite p y s)) = map_option (map_prod id local_view) y"
+    by (rule put_at_here[OF put_view(2)[OF assms]])
+  show ?thesis
+  proof (cases y)
+    case None
+    have "map_of (instances_finite (put_instance_finite p y s)) p \<noteq> Some (q, l)" for q l using at by (simp add: instances_view None)
+    thus ?thesis unfolding None by (cases "map_of (instances_finite (put_instance_finite p None s)) p") auto
+  next
+    case (Some x)
+    obtain q l where x: "x = (q, l)" by fastforce
+    show ?thesis using put_view(3)[OF assms] at unfolding Some x by (simp add: instances_view)
+  qed
+qed
+
+lemma put_apart:
+  assumes "pre_put_instance_finite p y s" "take (length p) p' \<noteq> p" "take (length p') p \<noteq> p'"
+  shows "map_of (instances_finite (put_instance_finite p y s)) p' = map_of (instances_finite s) p'"
+proof -
+  from assms(2) have 1: "take (length (path_view p)) (path_view p') \<noteq> path_view p" by (auto simp only: take_map length_map dest: path_view_inj)
+  from assms(3) have 2: "take (length (path_view p')) (path_view p) \<noteq> path_view p'" by (auto simp only: take_map length_map dest: path_view_inj)
+  have at: "instance_at (path_view p') (vars (put_instance_finite p y s)) = instance_at (path_view p') (vars s)"
+    by (rule put_at_apart[OF put_view(2)[OF assms(1)] 1 2])
+  have "map_of (instances_finite (put_instance_finite p y s)) p' = Some x \<longleftrightarrow> map_of (instances_finite s) p' = Some x" for x
+    by (cases x) (simp only: instances_view at)
+  thus ?thesis by (metis not_None_eq)
+qed
+
+(* The operations on instances emit generates meet the conditions of model_instances. That an edge finds and leaves its
+   instances where e_moves says, and that they can be replaced (the last three premises), are conditions on M, which a
+   diagram drawn by hand can break: Promotion has to give them. *)
+theorem model_instances_of_ir_sound:
+  fixes state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list"
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
+    and init_finite events_finite guard_finite trans_finite
+  defines "reach \<equiv> lts_reach (\<lambda>s. s \<in> set init_finite) (model_finite.step_finite state_id edges events_finite guard_finite trans_finite)"
+  assumes hints: "model_hints state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
+      events_finite guard_finite leaves_finite trans_finite (\<lambda>x s1 s2. vars s1 x = vars s2 x)"
+    and id: "\<And>s. state_id s = fst (state_view s)"
+    and src: "\<And>s e t b p q q'. reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
+       (p, q, q') \<in> set (moves_finite e b) \<Longrightarrow> map_option fst (map_of (instances_finite s) p) = q"
+    and dst: "\<And>s e t b s' p q q'. reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
+       s' \<in> set (trans_finite e s b) \<Longrightarrow> (p, q, q') \<in> set (moves_finite e b) \<Longrightarrow> map_option fst (map_of (instances_finite s') p) = q'"
+    and can: "\<And>s e t b s' p q q' y. reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
+       s' \<in> set (trans_finite e s b) \<Longrightarrow> (p, q, q') \<in> set (moves_finite e b) \<Longrightarrow>
+       butlast p = [] \<or> map_of (instances_finite s') (butlast p) \<noteq> None \<Longrightarrow>
+       y = None \<or> (\<exists>p' s''. reach s'' \<and> map fst p' = map fst p \<and> map_of (instances_finite s'') p' = y) \<Longrightarrow> pre_put_instance_finite p y s'"
+  shows "model_instances state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
+      init_finite events_finite guard_finite leaves_finite trans_finite (\<lambda>x s1 s2. vars s1 x = vars s2 x)
+      instances_finite put_instance_finite moves_finite pre_put_instance_finite"
+proof (intro model_instances.intro[OF hints] model_instances_axioms.intro)
+  show "distinct (map fst (instances_finite s))" for s by (rule instances_distinct)
+  show "state_id (put_instance_finite p y s) = state_id s" if "pre_put_instance_finite p y s" for p y s
+    using put_view(1)[OF that] by (simp add: id)
+  show "vars s x = vars (put_instance_finite p y s) x" if "pre_put_instance_finite p y s" "x \<noteq> fst (hd p)" for p y s x
+  proof -
+    have "p \<noteq> []" using put_view(2)[OF that(1)] by auto
+    hence "x \<noteq> fst (hd (path_view p))" using that(2) by (cases p) auto
+    thus ?thesis using put_at_vars[OF put_view(2)[OF that(1)]] by simp
+  qed
+qed (fact put_here put_apart src[unfolded reach_def] dst[unfolded reach_def] can[unfolded reach_def])+
+
+end
+
 end

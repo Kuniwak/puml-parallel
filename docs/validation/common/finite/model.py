@@ -73,6 +73,11 @@ class Model:
     send: Callable[[Hashable, Hashable], object] = None       # the value of the send expression: e -> s -> v
     start_edge: Hashable = None                               # start_edge: the start edge, not in edges
     hints: Callable[[Hashable], tuple] = None                 # reads_finite and writes_finite: e -> ([x], [x])
+    # On the instances of a promoted diagram: a path is ((dictionary name, key), ...) from the outermost dictionary, and an
+    # instance (local state ID, its values). A diagram without Promotion has none.
+    instances: Callable[[Hashable], list] = lambda s: []      # instances_finite: s -> [(path, instance)]
+    put: Callable[[tuple, object, Hashable], Hashable] = None  # put_instance_finite: path -> instance or None -> s -> s
+    moves: Callable[[Hashable, object], list] = lambda e, b: []  # moves_finite: e -> b -> [(path, local state ID or None, the same after)]
 
     def is_event(self, e, s, b) -> bool:
         """The event judge (is_event): whether b is an event of the edge e at the pre-state s."""
@@ -120,7 +125,7 @@ def tried_events(u, inputs, send) -> list:
 
 
 COMPONENTS = ("init", "state_id", "edges", "start_edge", "name", "is_event", "events", "guard", "leaves", "guard_tree",
-              "trans", "hints")
+              "trans", "hints", "instances", "put", "moves")
 
 
 def components(m: Model) -> SimpleNamespace:

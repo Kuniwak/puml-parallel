@@ -602,7 +602,33 @@ def interpret(m, inputs):
     def send(i, s):
         return evaluate(send_expr(m.m_edges[i].e_pattern), dict(zip(names[s[0]], s[1:])))
 
-    return Model(init=lambda: [mk(m.m_start.s_dst, d) for d in evaluate(m.m_start.s_post, {})],
+    paths = {tuple(d for d, _ in v.mv_path) for e in m.m_edges for v in e.e_moves}
+
+    def found(values, before, names_before):
+        """The instances in the dictionaries of the values (name -> value), an instance after the one it is in."""
+        out = []
+        for d in dict.fromkeys(p[len(names_before)] for p in sorted(paths) if len(p) > len(names_before) and p[:len(names_before)] == names_before):
+            for k, x in values.get(d, {}).items():
+                out.append((before + ((d, k),), x))
+                out += found(x[1], before + ((d, k),), names_before + (d,))
+        return out
+
+    def with_instance(values, path, x):
+        """The values with x, None for no instance, at the path."""
+        (d, k), *rest = path
+        if rest:
+            x = values[d][k][0], with_instance(values[d][k][1], rest, x)
+        return fdict({**values, d: fdict({**{j: y for j, y in values[d].items() if j != k}, **({} if x is None else {k: x})})})
+
+    def moves(i, b):
+        scope = lambda e: binding(e.e_pattern, b)
+        return [] if isinstance(i, tuple) else [
+            (tuple((d, evaluate(k, scope(m.m_edges[i]))) for d, k in v.mv_path), v.mv_src, v.mv_dst) for v in m.m_edges[i].e_moves]
+
+    return Model(instances=lambda s: found(dict(zip(names[s[0]], s[1:])), (), ()),
+                 put=lambda p, x, s: mk(s[0], with_instance(dict(zip(names[s[0]], s[1:])), p, x)),
+                 moves=moves,
+                 init=lambda: [mk(m.m_start.s_dst, d) for d in evaluate(m.m_start.s_post, {})],
                  state_id=lambda s: s[0],
                  edges=edges, name=name, pattern=pattern, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],
                  guard_tree=lambda i: Leaf(0), trans=trans, send=send, start_edge="start")

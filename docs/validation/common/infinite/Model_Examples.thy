@@ -605,4 +605,98 @@ proof unfold_locales
   thus "cb_trans_infinite e s b s'" by (rule coin_box.trans_sound[OF r o i g])
 qed (rule coin_box.events_sound coin_box.leaves_numbered coin_box.leaves_sound coin_box.init_sound refl; assumption)+
 
+section "A model with instances (model_instances)"
+
+(* Two jobs, each a key of the dictionary jobs. A job is created idle, begins, and ends, which removes it. *)
+datatype job = No | Idle_Job | Busy_Job
+datatype job_edge = JStart | JNew | JBegin | JEnd
+type_synonym jobs = "job \<times> job"  (* of the keys False and True *)
+
+definition job_of :: "jobs \<Rightarrow> bool \<Rightarrow> job" where "job_of s k = (if k then snd s else fst s)"
+definition with_job :: "bool \<Rightarrow> job \<Rightarrow> jobs \<Rightarrow> jobs" where "with_job k j s = (if k then (fst s, j) else (j, snd s))"
+definition job_view :: "job \<Rightarrow> (state_id \<times> unit) option" where
+  "job_view j = (case j of No \<Rightarrow> None | Idle_Job \<Rightarrow> Some (''idle'', ()) | Busy_Job \<Rightarrow> Some (''busy'', ()))"
+definition job_with :: "(state_id \<times> unit) option \<Rightarrow> job" where
+  "job_with y = (case y of None \<Rightarrow> No | Some (q, _) \<Rightarrow> if q = ''idle'' then Idle_Job else Busy_Job)"
+
+definition job_edges :: "(state_id \<times> job_edge \<times> state_id option) list" where
+  "job_edges = map (\<lambda>e. (''run'', e, Some ''run'')) [JNew, JBegin, JEnd]"
+definition job_name :: "job_edge \<Rightarrow> edge_name" where
+  "job_name e = (case e of JStart \<Rightarrow> ''start'' | JNew \<Rightarrow> ''new'' | JBegin \<Rightarrow> ''begin'' | JEnd \<Rightarrow> ''end'')"
+definition job_is_event :: "job_edge \<Rightarrow> jobs \<Rightarrow> (job_edge \<times> bool) event \<Rightarrow> bool" where
+  "job_is_event e s b \<longleftrightarrow> (\<exists>k. b = Visible (e, k))"
+definition job_events :: "job_edge \<Rightarrow> jobs \<Rightarrow> (job_edge \<times> bool) event list" where
+  "job_events e s = [Visible (e, False), Visible (e, True)]"
+fun job_src :: "job_edge \<Rightarrow> job" where "job_src JNew = No" | "job_src JBegin = Idle_Job" | "job_src _ = Busy_Job"
+fun job_dst :: "job_edge \<Rightarrow> job" where "job_dst JNew = Idle_Job" | "job_dst JBegin = Busy_Job" | "job_dst _ = No"
+definition key_of :: "(job_edge \<times> bool) event \<Rightarrow> bool" where "key_of b = (case b of Visible (_, k) \<Rightarrow> k | _ \<Rightarrow> False)"
+definition job_guard :: "job_edge \<Rightarrow> jobs \<Rightarrow> (job_edge \<times> bool) event \<Rightarrow> bool" where
+  "job_guard e s b \<longleftrightarrow> job_of s (key_of b) = job_src e"
+definition job_trans :: "job_edge \<Rightarrow> jobs \<Rightarrow> (job_edge \<times> bool) event \<Rightarrow> jobs list" where
+  "job_trans e s b = [with_job (key_of b) (job_dst e) s]"
+definition job_instances :: "jobs \<Rightarrow> (bool inst_path \<times> state_id \<times> unit) list" where
+  "job_instances s = concat (map (\<lambda>k. case job_view (job_of s k) of None \<Rightarrow> [] | Some y \<Rightarrow> [([(''jobs'', k)], y)]) [False, True])"
+definition job_put :: "bool inst_path \<Rightarrow> (state_id \<times> unit) option \<Rightarrow> jobs \<Rightarrow> jobs" where
+  "job_put p y s = with_job (snd (hd p)) (job_with y) s"
+definition job_moves :: "job_edge \<Rightarrow> (job_edge \<times> bool) event \<Rightarrow> (bool inst_path \<times> state_id option \<times> state_id option) list" where
+  "job_moves e b = [([(''jobs'', key_of b)], map_option fst (job_view (job_src e)), map_option fst (job_view (job_dst e)))]"
+definition job_can_put :: "bool inst_path \<Rightarrow> (state_id \<times> unit) option \<Rightarrow> jobs \<Rightarrow> bool" where
+  "job_can_put p y s \<longleftrightarrow> (\<exists>k. p = [(''jobs'', k)]) \<and> (y = None \<or> (\<exists>j. job_view j = y))"
+
+lemmas job_defs = job_edges_def job_name_def job_is_event_def job_events_def job_guard_def job_trans_def job_moves_def key_of_def
+
+lemma job_view_with: "job_view (job_with None) = None" "job_view (job_with (job_view j)) = job_view j"
+  by (simp_all add: job_view_def job_with_def split: job.split)
+
+lemma job_at: "map_of (job_instances s) p = (case p of [(d, k)] \<Rightarrow> if d = ''jobs'' then job_view (job_of s k) else None | _ \<Rightarrow> None)"
+  by (cases s; cases "fst s"; cases "snd s") (auto simp: job_instances_def job_view_def job_of_def split: list.splits)
+
+lemma job_of_with: "job_of (with_job k j s) k' = (if k' = k then j else job_of s k')"
+  by (auto simp: job_of_def with_job_def)
+
+lemma job_edge_in: "(p, e, q) \<in> set job_edges \<longleftrightarrow> p = ''run'' \<and> q = Some ''run'' \<and> e \<noteq> JStart"
+  by (cases e) (auto simp: job_edges_def)
+
+lemma job_view_seen: "map_of (job_instances s) p = Some y \<Longrightarrow> \<exists>j. job_view j = Some y"
+  by (auto simp: job_at split: list.splits if_splits)
+
+interpretation jobs: model_hints "\<lambda>_. ''run''" job_edges JStart job_name job_is_event "\<lambda>_. Leaf 0" "\<lambda>_. [''jobs'']" "\<lambda>_. [''jobs'']"
+  "[(No, No)]" job_events job_guard "\<lambda>e s b. [job_guard e s b]" job_trans "\<lambda>x s s'. x = ''jobs'' \<longrightarrow> s = s'"
+  by unfold_locales (auto simp: job_edge_in equivp_def fun_eq_iff, auto simp: job_defs split: job_edge.splits)
+
+interpretation jobs: model_instances "\<lambda>_. ''run''" job_edges JStart job_name job_is_event "\<lambda>_. Leaf 0" "\<lambda>_. [''jobs'']" "\<lambda>_. [''jobs'']"
+  "[(No, No)]" job_events job_guard "\<lambda>e s b. [job_guard e s b]" job_trans "\<lambda>x s s'. x = ''jobs'' \<longrightarrow> s = s'"
+  job_instances job_put job_moves job_can_put
+proof (unfold_locales, goal_cases)
+  case (1 s) show ?case by (cases "job_of s False"; cases "job_of s True") (simp_all add: job_instances_def job_view_def)
+next
+  case (3 p y s) thus ?case by (auto simp: job_can_put_def job_at job_put_def job_of_with job_view_with)
+next
+  case (4 p y s p') thus ?case by (auto simp: job_can_put_def job_at job_put_def job_of_with split: list.splits)
+next
+  case (5 p y s x) thus ?case by (auto simp: job_can_put_def)
+next
+  case (6 s e t b p q q') thus ?case by (auto simp: job_moves_def job_guard_def job_at)
+next
+  case (7 s e t b s' p q q') thus ?case by (auto simp: job_moves_def job_trans_def job_at job_of_with)
+next
+  case (8 s e t b s' p q q' y) thus ?case by (cases y) (auto simp: job_moves_def job_can_put_def dest: job_view_seen)
+qed simp_all
+
+(* A move enumerator that names the wrong local state breaks moves_dst: after new, the job is idle, not busy. *)
+lemma "\<not> model_instances (\<lambda>_. ''run'') job_edges JStart job_name job_is_event (\<lambda>_. Leaf 0) (\<lambda>_. [''jobs'']) (\<lambda>_. [''jobs''])
+  [(No, No)] job_events job_guard (\<lambda>e s b. [job_guard e s b]) job_trans (\<lambda>x s s'. x = ''jobs'' \<longrightarrow> s = s')
+  job_instances job_put (\<lambda>e b. [([(''jobs'', key_of b)], None, Some ''busy'')]) job_can_put"
+proof
+  assume "model_instances (\<lambda>_. ''run'') job_edges JStart job_name job_is_event (\<lambda>_. Leaf 0) (\<lambda>_. [''jobs'']) (\<lambda>_. [''jobs''])
+    [(No, No)] job_events job_guard (\<lambda>e s b. [job_guard e s b]) job_trans (\<lambda>x s s'. x = ''jobs'' \<longrightarrow> s = s')
+    job_instances job_put (\<lambda>e b. [([(''jobs'', key_of b)], None, Some ''busy'')]) job_can_put"
+  then interpret bad: model_instances "\<lambda>_. ''run''" job_edges JStart job_name job_is_event "\<lambda>_. Leaf 0" "\<lambda>_. [''jobs'']" "\<lambda>_. [''jobs'']"
+    "[(No, No)]" job_events job_guard "\<lambda>e s b. [job_guard e s b]" job_trans "\<lambda>x s s'. x = ''jobs'' \<longrightarrow> s = s'"
+    job_instances job_put "\<lambda>e b. [([(''jobs'', key_of b)], None, Some ''busy'')]" job_can_put .
+  have "jobs.reach_finite (No, No)" by (rule lts_reach.start) simp
+  from bad.moves_dst[OF this, of JNew "''run''" "Visible (JNew, True)" "(No, Idle_Job)" "[(''jobs'', True)]" None "Some ''busy''"]
+  show False by (auto simp: job_edge_in job_is_event_def job_guard_def job_trans_def key_of_def job_of_def with_job_def job_at job_view_def)
+qed
+
 end

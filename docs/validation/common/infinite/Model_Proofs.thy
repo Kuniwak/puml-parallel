@@ -18,15 +18,9 @@ end
 
 context model_finite begin
 
-(* 有限モードの遷移：イベント列挙子のイベントだけを試す。 *)
-definition step_finite :: "('s, 'a) step" where
-  "step_finite s b s' \<longleftrightarrow> (\<exists>e t. (state_id s, e, Some t) \<in> set edges \<and> b \<in> set (events_finite e s)
-     \<and> guard_finite e s b \<and> s' \<in> set (trans_finite e s b))"
-
 definition terminates_finite :: "'s \<Rightarrow> bool" where
   "terminates_finite s \<longleftrightarrow> (\<exists>e. (state_id s, e, None) \<in> set edges \<and> Tick \<in> set (events_finite e s) \<and> guard_finite e s Tick)"
 
-abbreviation reach_finite :: "'s \<Rightarrow> bool" where "reach_finite \<equiv> lts_reach (\<lambda>s. s \<in> set init_finite) step_finite"
 abbreviation traces_finite :: "'a event list set" where
   "traces_finite \<equiv> lts_traces (\<lambda>s. s \<in> set init_finite) step_finite terminates_finite"
 
