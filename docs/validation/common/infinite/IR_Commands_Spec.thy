@@ -34,7 +34,7 @@ definition each_repr :: "(model list \<Rightarrow> model result) \<Rightarrow> s
 definition run :: "(model list \<Rightarrow> model result) \<Rightarrow> ir list \<Rightarrow> ir result" where
   "run f Ms = (case Ms of [] \<Rightarrow> Err ''no IR''
    | M # _ \<Rightarrow> if \<exists>N \<in> set Ms. ir_langs N \<noteq> ir_langs M then Err ''the IRs disagree on the langs''
-     else (case those (map (\<lambda>(i, l). each_repr f l (map (\<lambda>N. ir_reprs N ! i) Ms)) (enumerate 0 (ir_langs M))) of
+     else (case those (map (\<lambda>(i, l). each_repr f l (map (\<lambda>N. ir_reprs N ! i) Ms)) (zip [0..<length (ir_langs M)] (ir_langs M))) of
        Some rs \<Rightarrow> Ok \<lparr>ir_langs = ir_langs M, ir_reprs = rs\<rparr>
      | None \<Rightarrow> Err ''a representation fails to parse, to compose or to render''))"
 

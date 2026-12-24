@@ -232,7 +232,7 @@ definition each_repr :: "(model list ⇒ model result) ⇒ string ⇒ text_model
 definition run :: "(model list ⇒ model result) ⇒ ir list ⇒ ir result" where
   "run f Ms = (case Ms of [] ⇒ Err ''no IR''
    | M # _ ⇒ if ∃N ∈ set Ms. ir_langs N ≠ ir_langs M then Err ''the IRs disagree on the langs''
-     else (case those (map (λ(i, l). each_repr f l (map (λN. ir_reprs N ! i) Ms)) (enumerate 0 (ir_langs M))) of
+     else (case those (map (λ(i, l). each_repr f l (map (λN. ir_reprs N ! i) Ms)) (zip [0..<length (ir_langs M)] (ir_langs M))) of
        Some rs ⇒ Ok ⦇ir_langs = ir_langs M, ir_reprs = rs⦈
      | None ⇒ Err ''a representation fails to parse, to compose or to render''))"
 
