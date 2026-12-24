@@ -1,6 +1,6 @@
 (* The assumptions of ist_promote and ist_syncs can be met: a diagram of receipts, whose local diagram creates, reports, changes and removes
    a receipt, with a constrain on its creation, under the meaning of Glue_Examples. *)
-theory IR_Promotion_Examples imports IR_Promotion_Sync_Proofs Glue_Examples begin
+theory IR_Promotion_Examples imports IR_Promotion_Sync_Proofs IR_Moves_Proofs Glue_Examples begin
 
 abbreviation nat_type :: ty where "nat_type \<equiv> TyName ''nat''"
 abbreviation dict_ty :: ty where "dict_ty \<equiv> TyDict nat_type (TyTuple (TyName ''StateID'') (TyName ''Record''))"
@@ -197,5 +197,27 @@ proof (rule ist_syncs.intro[OF ist_dicts.intro[OF shop.ist_builtin_axioms ist_di
 next
   case 3 show ?case by (rule promote_market)
 qed (auto simp: shop.receives_declared_def market_def ledgers_def ledger_block_def trading_def receipt_def)
+
+section \<open>辺が動かすインスタンス\<close>
+
+(* The diagram of receipts meets the assumptions of promote_sound_moves, and its edges move receipts. *)
+lemma "shop.sound promoted" "\<exists>e \<in> set (m_edges promoted). e_moves e \<noteq> []"
+proof -
+  have "drawn receipt" unfolding receipt_def
+    by (rule drawn.intros) (auto simp: local_patterns_def unposted_def)
+  thus "shop.sound promoted"
+    by (intro shop.promote_sound_moves[OF _ _ promote_shop]) (auto simp: shop_def receipts_def)
+  show "\<exists>e \<in> set (m_edges promoted). e_moves e \<noteq> []" by eval
+qed
+
+(* An edge whose e_moves takes a receipt to be pending, though the guard does not ask for it, does not meet finds. *)
+lemma "\<not> shop.finds \<lparr>e_name = named_edge ''take'', e_src = ''running'', e_dst = ''running'', e_pattern = Recv ''take'' ''k'', e_guard = Conj [],
+  e_post = Conjoin [], e_reads = [], e_writes = [], e_moves = [\<lparr>mv_path = [(''receipts'', RecvVar ''k'')], mv_src = Some ''pending'', mv_dst = None\<rparr>]\<rparr>"
+proof
+  assume "shop.finds \<lparr>e_name = named_edge ''take'', e_src = ''running'', e_dst = ''running'', e_pattern = Recv ''take'' ''k'', e_guard = Conj [],
+    e_post = Conjoin [], e_reads = [], e_writes = [], e_moves = [\<lparr>mv_path = [(''receipts'', RecvVar ''k'')], mv_src = Some ''pending'', mv_dst = None\<rparr>]\<rparr>"
+  from this[unfolded shop.finds_def, rule_format, of "[''k'' \<mapsto> Nat 0]" "[''receipts'' \<mapsto> Dict []]" Map.empty None]
+  show False by (simp add: shop.moved_def shop.place_def)
+qed
 
 end

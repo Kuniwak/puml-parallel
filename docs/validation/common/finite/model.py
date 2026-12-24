@@ -77,7 +77,7 @@ class Model:
     # instance (local state ID, its values). A diagram without Promotion has none.
     instances: Callable[[Hashable], list] = lambda s: []      # instances_finite: s -> [(path, instance)]
     put: Callable[[tuple, object, Hashable], Hashable] = None  # put_instance_finite: path -> instance or None -> s -> s
-    moves: Callable[[Hashable, object], list] = lambda e, b: []  # moves_finite: e -> b -> [(path, local state ID or None, the same after)]
+    moves: Callable[[Hashable, Hashable, object], list] = lambda e, s, b: []  # moves_finite: e -> s -> b -> [(path, local state ID or None, the same after)]
 
     def is_event(self, e, s, b) -> bool:
         """The event judge (is_event): whether b is an event of the edge e at the pre-state s."""

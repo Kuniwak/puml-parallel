@@ -638,8 +638,8 @@ definition job_instances :: "jobs \<Rightarrow> (bool inst_path \<times> state_i
   "job_instances s = concat (map (\<lambda>k. case job_view (job_of s k) of None \<Rightarrow> [] | Some y \<Rightarrow> [([(''jobs'', k)], y)]) [False, True])"
 definition job_put :: "bool inst_path \<Rightarrow> (state_id \<times> unit) option \<Rightarrow> jobs \<Rightarrow> jobs" where
   "job_put p y s = with_job (snd (hd p)) (job_with y) s"
-definition job_moves :: "job_edge \<Rightarrow> (job_edge \<times> bool) event \<Rightarrow> (bool inst_path \<times> state_id option \<times> state_id option) list" where
-  "job_moves e b = [([(''jobs'', key_of b)], map_option fst (job_view (job_src e)), map_option fst (job_view (job_dst e)))]"
+definition job_moves :: "job_edge \<Rightarrow> jobs \<Rightarrow> (job_edge \<times> bool) event \<Rightarrow> (bool inst_path \<times> state_id option \<times> state_id option) list" where
+  "job_moves e s b = [([(''jobs'', key_of b)], map_option fst (job_view (job_src e)), map_option fst (job_view (job_dst e)))]"
 definition job_can_put :: "bool inst_path \<Rightarrow> (state_id \<times> unit) option \<Rightarrow> jobs \<Rightarrow> bool" where
   "job_can_put p y s \<longleftrightarrow> (\<exists>k. p = [(''jobs'', k)]) \<and> (y = None \<or> (\<exists>j. job_view j = y))"
 
@@ -686,14 +686,14 @@ qed simp_all
 (* A move enumerator that names the wrong local state breaks moves_dst: after new, the job is idle, not busy. *)
 lemma "\<not> model_instances (\<lambda>_. ''run'') job_edges JStart job_name job_is_event (\<lambda>_. Leaf 0) (\<lambda>_. [''jobs'']) (\<lambda>_. [''jobs''])
   [(No, No)] job_events job_guard (\<lambda>e s b. [job_guard e s b]) job_trans (\<lambda>x s s'. x = ''jobs'' \<longrightarrow> s = s')
-  job_instances job_put (\<lambda>e b. [([(''jobs'', key_of b)], None, Some ''busy'')]) job_can_put"
+  job_instances job_put (\<lambda>e s b. [([(''jobs'', key_of b)], None, Some ''busy'')]) job_can_put"
 proof
   assume "model_instances (\<lambda>_. ''run'') job_edges JStart job_name job_is_event (\<lambda>_. Leaf 0) (\<lambda>_. [''jobs'']) (\<lambda>_. [''jobs''])
     [(No, No)] job_events job_guard (\<lambda>e s b. [job_guard e s b]) job_trans (\<lambda>x s s'. x = ''jobs'' \<longrightarrow> s = s')
-    job_instances job_put (\<lambda>e b. [([(''jobs'', key_of b)], None, Some ''busy'')]) job_can_put"
+    job_instances job_put (\<lambda>e s b. [([(''jobs'', key_of b)], None, Some ''busy'')]) job_can_put"
   then interpret bad: model_instances "\<lambda>_. ''run''" job_edges JStart job_name job_is_event "\<lambda>_. Leaf 0" "\<lambda>_. [''jobs'']" "\<lambda>_. [''jobs'']"
     "[(No, No)]" job_events job_guard "\<lambda>e s b. [job_guard e s b]" job_trans "\<lambda>x s s'. x = ''jobs'' \<longrightarrow> s = s'"
-    job_instances job_put "\<lambda>e b. [([(''jobs'', key_of b)], None, Some ''busy'')]" job_can_put .
+    job_instances job_put "\<lambda>e s b. [([(''jobs'', key_of b)], None, Some ''busy'')]" job_can_put .
   have "jobs.reach_finite (No, No)" by (rule lts_reach.start) simp
   from bad.moves_dst[OF this, of JNew "''run''" "Visible (JNew, True)" "(No, Idle_Job)" "[(''jobs'', True)]" None "Some ''busy''"]
   show False by (auto simp: job_edge_in job_is_event_def job_guard_def job_trans_def key_of_def job_of_def with_job_def job_at job_view_def)

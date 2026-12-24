@@ -227,7 +227,7 @@ locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal deno
 locale ir_model_instances = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge" +
-  fixes denotes_key :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v"                       (* キーの式の意味関数：受信変数の値を受ける *)
+  fixes denotes_key :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v"              (* キーの式の意味関数：受信変数と事前の状態変数の値を受ける *)
     and dict_view   :: "'v \<Rightarrow> 'v \<Rightarrow> (state_id \<times> 'v env) option"     (* 辞書の値が、キーごとにもつインスタンス *)
     and key_view    :: "'key \<Rightarrow> 'v"                                (* キーが表す値 *)
     and local_view  :: "'local \<Rightarrow> 'v env"                          (* 局所の状態変数の値 *)
@@ -267,12 +267,11 @@ definition post_put_instance_finite :: "'key inst_path \<Rightarrow> (state_id \
   "post_put_instance_finite p y s s' \<longleftrightarrow> fst (state_view s') = fst (state_view s) \<and>
      put_at (path_view p) (map_option (map_prod id local_view) y) (vars s) (vars s')"
 
-(* 移動列挙子 *)
-definition pre_moves_finite :: "'edge_id \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_moves_finite e b \<longleftrightarrow> (\<exists>s m. outgoing e s \<and> occurs e s b m)"
-definition post_moves_finite :: "'edge_id \<Rightarrow> 'a event \<Rightarrow> ('key inst_path \<times> state_id option \<times> state_id option) list \<Rightarrow> bool" where
-  "post_moves_finite e b y \<longleftrightarrow> (\<forall>s m. outgoing e s \<longrightarrow> occurs e s b m \<longrightarrow>
+(* 移動列挙子：事前条件はガード評価子と同じである。 *)
+definition post_moves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> ('key inst_path \<times> state_id option \<times> state_id option) list \<Rightarrow> bool" where
+  "post_moves_finite e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow>
      map (\<lambda>(p, q, q'). (path_view p, q, q')) y =
-     map (\<lambda>v. (map (\<lambda>(d, k). (d, denotes_key k m)) (mv_path v), mv_src v, mv_dst v)) (moves_of e))"
+     map (\<lambda>v. (map (\<lambda>(d, k). (d, denotes_key k m (vars s))) (mv_path v), mv_src v, mv_dst v)) (moves_of e))"
 
 end
 
@@ -284,12 +283,12 @@ locale model_instances_of_ir = ir_model_instances M denotes_type denotes_literal
     and denotes_key dict_view and key_view :: "'key \<Rightarrow> 'v" and local_view :: "'local \<Rightarrow> 'v env" +
   fixes instances_finite    :: "'s \<Rightarrow> ('key inst_path \<times> state_id \<times> 'local) list"
     and put_instance_finite :: "'key inst_path \<Rightarrow> (state_id \<times> 'local) option \<Rightarrow> 's \<Rightarrow> 's"
-    and moves_finite        :: "'edge_id \<Rightarrow> 'a event \<Rightarrow> ('key inst_path \<times> state_id option \<times> state_id option) list"
+    and moves_finite        :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> ('key inst_path \<times> state_id option \<times> state_id option) list"
   assumes key_view_ok:   "inj key_view"
     and local_view_ok: "inj local_view"
     and instances_ok:  "pre_instances_finite s \<Longrightarrow> post_instances_finite s (instances_finite s)"
     and put_ok:        "pre_put_instance_finite p y s \<Longrightarrow> post_put_instance_finite p y s (put_instance_finite p y s)"
-    and moves_ok:      "pre_moves_finite e b \<Longrightarrow> post_moves_finite e b (moves_finite e b)"
+    and moves_ok:      "pre_guard e s b \<Longrightarrow> post_moves_finite e s b (moves_finite e s b)"
 
 (* 内部表現 M から生成した無限モードのモデル。 *)
 locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of

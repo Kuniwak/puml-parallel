@@ -59,7 +59,7 @@ def names(path):
 def meetings(m, e, s, b):
     """The Meetings of the transition by the edge e and the event b from the state s."""
     here, out = m.instances(s), set()
-    for i, (p, q, _) in enumerate(m.moves(e, b)):
+    for i, (p, q, _) in enumerate(m.moves(e, s, b)):
         out |= {Meeting(e, i, x[0] == q) for p2, x in here if p2 != p and names(p2) == names(p) and p2[:-1] == p[:-1]}
     return out
 
@@ -412,7 +412,7 @@ class Tell:
         self.beside = {}  # the instances of a state -> the states found with them
         for s in dict.fromkeys(states):
             self.beside.setdefault(frozenset(m.instances(s)), []).append(s)
-        self.moving = any(m.moves(e, b) for s in states for e, b, _, posts in self.look(s) if posts)
+        self.moving = any(m.moves(e, s, b) for s in states for e, b, _, posts in self.look(s) if posts)
 
     def _close(self, ss):
         out, queue = set(ss), list(ss)
@@ -431,18 +431,18 @@ class Tell:
 
     def _came(self, before, event, after):
         """The transitions an arrival at the place after may be made of, by the visible event from the place before, or at
-        the first place for None: (edge, event, whether every run takes the edge)."""
-        visible = {e: None for s in before or () for e, b, _, posts in self.look(s) if b == event and posts}
-        hidden = {(e, b): None for s in after for e, b, _, posts in self.look(s) if internal(b) and posts}
-        return tuple((e, event, len(visible) == 1) for e in visible) + tuple((e, b, False) for e, b in hidden)
+        the first place for None: (edge, its moves, whether every run takes the edge)."""
+        visible = {(e, tuple(self.m.moves(e, s, b))): None for s in before or () for e, b, _, posts in self.look(s) if b == event and posts}
+        hidden = {(e, tuple(self.m.moves(e, s, b))): None for s in after for e, b, _, posts in self.look(s) if internal(b) and posts}
+        return tuple((*x, len({e for e, _ in visible}) == 1) for x in visible) + tuple((*x, False) for x in hidden)
 
     def _arrive(self, trace, place, came):
         """The implementations to tell from the spec at the place: (its item, the states it may be in with nothing wrong
         seen, whether it may have stopped short of the sequence or not be this one, whether it may have been told)."""
         if not self.moving:
             return [(Pair(trace, name), q, False, False) for q, name in self.names.items() if q != place]
-        return [(Misplaced(e, i, None if y is None else y[0]), wrong, not sure, False) for e, b, sure in came
-                for i, (p, _, _) in enumerate(self.m.moves(e, b)) for y, wrong in self._others(place, p)] + [
+        return [(Misplaced(e, i, None if y is None else y[0]), wrong, not sure, False) for e, moves, sure in came
+                for i, (p, _, _) in enumerate(moves) for y, wrong in self._others(place, p)] + [
                 (Misled(e, q), wrong, not sure, False) for e, _, sure in came for q, wrong in self._elsewhere(place)]
 
     def _others(self, place, p):

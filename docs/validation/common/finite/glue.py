@@ -620,10 +620,9 @@ def interpret(m, inputs):
             x = values[d][k][0], with_instance(values[d][k][1], rest, x)
         return fdict({**values, d: fdict({**{j: y for j, y in values[d].items() if j != k}, **({} if x is None else {k: x})})})
 
-    def moves(i, b):
-        scope = lambda e: binding(e.e_pattern, b)
+    def moves(i, s, b):
         return [] if isinstance(i, tuple) else [
-            (tuple((d, evaluate(k, scope(m.m_edges[i]))) for d, k in v.mv_path), v.mv_src, v.mv_dst) for v in m.m_edges[i].e_moves]
+            (tuple((d, evaluate(k, env(s, m.m_edges[i], b))) for d, k in v.mv_path), v.mv_src, v.mv_dst) for v in m.m_edges[i].e_moves]
 
     return Model(instances=lambda s: found(dict(zip(names[s[0]], s[1:])), (), ()),
                  put=lambda p, x, s: mk(s[0], with_instance(dict(zip(names[s[0]], s[1:])), p, x)),

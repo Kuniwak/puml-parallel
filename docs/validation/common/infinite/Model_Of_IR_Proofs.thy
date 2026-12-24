@@ -486,8 +486,8 @@ proof -
 qed
 
 (* The operations on instances emit generates meet the conditions of model_instances. That an edge finds and leaves its
-   instances where e_moves says, and that they can be replaced (the last three premises), are conditions on M, which a
-   diagram drawn by hand can break: Promotion has to give them. *)
+   instances where e_moves says, and that they can be replaced (the last three premises), are conditions on M: for
+   the first two, IR_Moves_Proofs proves that what an edge of a diagram the operations make says of its instances is so. *)
 theorem model_instances_of_ir_sound:
   fixes state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list"
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
@@ -497,11 +497,11 @@ theorem model_instances_of_ir_sound:
       events_finite guard_finite leaves_finite trans_finite (\<lambda>x s1 s2. vars s1 x = vars s2 x)"
     and id: "\<And>s. state_id s = fst (state_view s)"
     and src: "\<And>s e t b p q q'. reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
-       (p, q, q') \<in> set (moves_finite e b) \<Longrightarrow> map_option fst (map_of (instances_finite s) p) = q"
+       (p, q, q') \<in> set (moves_finite e s b) \<Longrightarrow> map_option fst (map_of (instances_finite s) p) = q"
     and dst: "\<And>s e t b s' p q q'. reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
-       s' \<in> set (trans_finite e s b) \<Longrightarrow> (p, q, q') \<in> set (moves_finite e b) \<Longrightarrow> map_option fst (map_of (instances_finite s') p) = q'"
+       s' \<in> set (trans_finite e s b) \<Longrightarrow> (p, q, q') \<in> set (moves_finite e s b) \<Longrightarrow> map_option fst (map_of (instances_finite s') p) = q'"
     and can: "\<And>s e t b s' p q q' y. reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
-       s' \<in> set (trans_finite e s b) \<Longrightarrow> (p, q, q') \<in> set (moves_finite e b) \<Longrightarrow>
+       s' \<in> set (trans_finite e s b) \<Longrightarrow> (p, q, q') \<in> set (moves_finite e s b) \<Longrightarrow>
        butlast p = [] \<or> map_of (instances_finite s') (butlast p) \<noteq> None \<Longrightarrow>
        y = None \<or> (\<exists>p' s''. reach s'' \<and> map fst p' = map fst p \<and> map_of (instances_finite s'') p' = y) \<Longrightarrow> pre_put_instance_finite p y s'"
   shows "model_instances state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite

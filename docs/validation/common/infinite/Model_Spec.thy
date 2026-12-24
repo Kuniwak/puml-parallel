@@ -184,7 +184,7 @@ locale model_instances = model_hints state_id edges start_edge edge_name is_even
     init_finite events_finite guard_finite leaves_finite trans_finite same +
   fixes instances_finite    :: "'s \<Rightarrow> ('key inst_path \<times> state_id \<times> 'local) list"                                   (* インスタンス列挙子 *)
     and put_instance_finite :: "'key inst_path \<Rightarrow> (state_id \<times> 'local) option \<Rightarrow> 's \<Rightarrow> 's"                            (* インスタンス設定子 *)
-    and moves_finite        :: "'edge_id \<Rightarrow> 'a event \<Rightarrow> ('key inst_path \<times> state_id option \<times> state_id option) list"  (* 移動列挙子 *)
+    and moves_finite        :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> ('key inst_path \<times> state_id option \<times> state_id option) list"  (* 移動列挙子 *)
     and can_put             :: "'key inst_path \<Rightarrow> (state_id \<times> 'local) option \<Rightarrow> 's \<Rightarrow> bool"
   assumes instances_distinct: "distinct (map fst (instances_finite s))"
     and put_state_id: "can_put p y s \<Longrightarrow> state_id (put_instance_finite p y s) = state_id s"
@@ -194,13 +194,13 @@ locale model_instances = model_hints state_id edges start_edge edge_name is_even
     and put_vars:     "can_put p y s \<Longrightarrow> x \<noteq> fst (hd p) \<Longrightarrow> same x s (put_instance_finite p y s)"
     and moves_src:
       "reach_finite s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
-       (p, q, q') \<in> set (moves_finite e b) \<Longrightarrow> map_option fst (map_of (instances_finite s) p) = q"
+       (p, q, q') \<in> set (moves_finite e s b) \<Longrightarrow> map_option fst (map_of (instances_finite s) p) = q"
     and moves_dst:
       "reach_finite s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow>
-       (p, q, q') \<in> set (moves_finite e b) \<Longrightarrow> map_option fst (map_of (instances_finite s') p) = q'"
+       (p, q, q') \<in> set (moves_finite e s b) \<Longrightarrow> map_option fst (map_of (instances_finite s') p) = q'"
     and moves_can_put:
       "reach_finite s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow>
-       (p, q, q') \<in> set (moves_finite e b) \<Longrightarrow> butlast p = [] \<or> map_of (instances_finite s') (butlast p) \<noteq> None \<Longrightarrow>
+       (p, q, q') \<in> set (moves_finite e s b) \<Longrightarrow> butlast p = [] \<or> map_of (instances_finite s') (butlast p) \<noteq> None \<Longrightarrow>
        y = None \<or> (\<exists>p' s''. reach_finite s'' \<and> map fst p' = map fst p \<and> map_of (instances_finite s'') p' = y) \<Longrightarrow> can_put p y s'"
 
 end
