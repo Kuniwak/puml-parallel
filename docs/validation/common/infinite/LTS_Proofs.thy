@@ -11,12 +11,81 @@ theorem lts_invariant:
   shows "I s"
   using r by induction (auto intro: base pres)
 
+lemma lts_after_prefix:
+  assumes "lts_after step s w s'"
+  shows "w = t @ t' \<Longrightarrow> \<exists>u. lts_after step s t u"
+  using assms
+proof (induction arbitrary: t rule: lts_after.induct)
+  case (nil s)
+  hence "t = []" by simp
+  thus ?case using lts_after.nil[of step s] by blast
+next
+  case (tau s x s' v s'')
+  from tau.IH[OF tau.prems] obtain u where "lts_after step s' t u" ..
+  from lts_after.tau[of step, OF tau.hyps(1) this] show ?case ..
+next
+  case (vis s a s' v s'')
+  show ?case
+  proof (cases t)
+    case Nil show ?thesis unfolding Nil using lts_after.nil[of step s] by (rule exI)
+  next
+    case (Cons b r)
+    with vis.prems have b: "b = Visible a" "v = r @ t'" by simp_all
+    from vis.IH[OF b(2)] obtain u where "lts_after step s' r u" ..
+    from lts_after.vis[of step, OF vis.hyps(1) this] show ?thesis unfolding Cons b(1) by (rule exI)
+  qed
+qed
+
+(* トレースの集合は、接頭辞について閉じている。 *)
+theorem lts_traces_prefix_closed:
+  assumes "t @ t' \<in> lts_traces init step term"
+  shows "t \<in> lts_traces init step term"
+proof (cases t' rule: rev_cases)
+  case Nil thus ?thesis using assms by simp
+next
+  case (snoc v b)
+  from assms obtain s0 s w where i: "init s0" and a: "lts_after step s0 w s" and w: "w = t @ t' \<or> t @ t' = w @ [Tick]"
+    unfolding lts_traces_def by blast
+  from w obtain z where "w = t @ z" unfolding snoc by auto
+  from lts_after_prefix[OF a this] obtain u where "lts_after step s0 t u" ..
+  thus ?thesis unfolding lts_traces_def using i by blast
+qed
+
 (* 失敗の列はどれもトレースである。 *)
 theorem lts_failures_traces: "(t, X) \<in> lts_failures init step term \<Longrightarrow> t \<in> lts_traces init step term"
   unfolding lts_failures_def lts_traces_def by blast
 
 lemma lts_empty_trace: "init s \<Longrightarrow> [] \<in> lts_traces init step term"
   by (auto simp: lts_traces_def intro: lts_after.nil)
+
+(* 安定失敗の集合は、拒否集合の部分集合について閉じている。 *)
+theorem lts_failures_down_closed:
+  assumes f: "(t, X) \<in> lts_failures init step term" and s: "X' \<subseteq> X"
+  shows "(t, X') \<in> lts_failures init step term"
+proof -
+  have r: "lts_refuses step term u X'" if "lts_refuses step term u X" for u
+    using that subsetD[OF s] unfolding lts_refuses_def by auto
+  have n: "\<forall>x. Tau x \<notin> X'" if "\<forall>x. Tau x \<notin> X" using that subsetD[OF s] by auto
+  from f consider (refused) s0 u where "init s0" "lts_after step s0 t u" "lts_refuses step term u X"
+    | (ends) s0 u where "init s0" "lts_after step s0 t u" "term u" "Tick \<notin> X" "\<forall>x. Tau x \<notin> X"
+    | (ended) v s0 u where "t = v @ [Tick]" "init s0" "lts_after step s0 v u" "term u" "\<forall>x. Tau x \<notin> X"
+    unfolding lts_failures_def by auto
+  thus ?thesis
+  proof cases
+    case refused
+    hence "\<exists>s0 u. init s0 \<and> lts_after step s0 t u \<and> lts_refuses step term u X'" using r by blast
+    thus ?thesis unfolding lts_failures_def by simp
+  next
+    case ends
+    have "Tick \<notin> X'" using ends(4) subsetD[OF s] by auto
+    hence "\<exists>s0 u. init s0 \<and> lts_after step s0 t u \<and> term u \<and> Tick \<notin> X' \<and> (\<forall>x. Tau x \<notin> X')" using ends(1-3) n[OF ends(5)] by blast
+    thus ?thesis unfolding lts_failures_def by simp
+  next
+    case ended
+    hence "\<exists>s0 u. init s0 \<and> lts_after step s0 v u \<and> term u \<and> (\<forall>x. Tau x \<notin> X')" using n[OF ended(5)] by blast
+    thus ?thesis unfolding lts_failures_def ended(1) by simp
+  qed
+qed
 
 (* 部分系：初期状態が他方のものであり、他方で到達可能な状態での遷移と終了が他方のものであるとき、
    到達状態とトレースは他方のものである。 *)
