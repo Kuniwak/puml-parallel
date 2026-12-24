@@ -181,6 +181,28 @@ proof -
   ultimately show ?thesis unfolding lts_bisimilar_def using par_bisim[OF R(1) Q(1)] by (intro exI[of _ ?R]) simp
 qed
 
+section \<open>イベントの制限\<close>
+
+(* 可視イベントのうち、条件 A を満たすものだけを起こす遷移系。Promotion の constrain のうち、ガードがイベントの値だけを読むものは、この形である。 *)
+definition lts_only :: "('a \<Rightarrow> bool) \<Rightarrow> ('s, 'a) step \<Rightarrow> ('s, 'a) step" where
+  "lts_only A step s b s' \<longleftrightarrow> step s b s' \<and> (\<forall>a. b = Visible a \<longrightarrow> A a)"
+
+(* イベントの制限は、CSP の演算子で書ける：A を満たさないイベントの集合 B について、P [|B|] SKIP に等しい。
+   SKIP は B のイベントを起こせず、いつでも終了しうるので、並行合成は B のイベントだけを止め、P の終了を妨げない。 *)
+theorem only_par_skip:
+  "lts_bisimilar init (lts_only A step) term
+     (lts_both init (\<lambda>_::unit. True)) (lts_par {a. \<not> A a} step no_step) (lts_both term (\<lambda>_. True))"
+  by (rule bisimilar_sym, rule bisimilar_map[of fst]) (auto simp: lts_both_def lts_par_def no_step_def lts_only_def)
+
+(* 合同：強双模倣な遷移系を同じ条件で制限したものは、強双模倣である。 *)
+theorem only_cong:
+  assumes "lts_bisimilar init step term init' step' term'"
+  shows "lts_bisimilar init (lts_only A step) term init' (lts_only A step') term'"
+  by (rule bisimilar_trans[OF only_par_skip bisimilar_trans[OF par_cong[OF assms bisimilar_refl] bisimilar_sym[OF only_par_skip]]])
+
+lemma only_ends_alone: "ends_alone step term \<Longrightarrow> ends_alone (lts_only A step) term"
+  unfolding ends_alone_def lts_only_def by blast
+
 section \<open>隠蔽と改名\<close>
 
 (* イベントの写像 f による書き換え：遷移のイベント b を f b にする。隠蔽と改名は、この形の演算子である。 *)

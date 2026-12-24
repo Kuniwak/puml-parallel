@@ -433,7 +433,7 @@ def _edge(j, states):
                 (j["declared_hints"]["reads"], j["declared_hints"]["writes"]))
 
 
-def _promotes(j, states):
+def _promotes(j, states, syncs):
     def form(c):
         if c["form"] == "TAU":
             return C("CTau")
@@ -447,10 +447,17 @@ def _promotes(j, states):
         parents = [_vars(states, p["parent"]) for p in j.values() if p["dict"] == d]
         return [v for v in parents[0] if all(v in vs for vs in parents)]
 
+    def keys(p, c):
+        """The ID arguments the guard of the constrain c of p reads: that of p, and on a synced event those of the promotes
+        that move the other dictionaries of the sync in the same state."""
+        ds = [d for s in syncs if s["channel"] == c.get("name") and p["dict"] in s["dicts"] for d in s["dicts"]]
+        return p["id_param"][:1] + [q["id_param"][0] for q in j.values()
+                                    if q["parent"] == p["parent"] and q["dict"] != p["dict"] and q["dict"] in ds]
+
     return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], _ty(p["id_type"]), _ty(p["item_type"]),
                         None if p["model"] is None else _local(p["model"]),
                         [(form(c), parse(c["guard"][0], pre=common(p["dict"]),
-                                         prm=(c["arg"][:1] if c["form"] in ("RECV", "SEND") else []) + p["id_param"][:1]))
+                                         prm=(c["arg"][:1] if c["form"] in ("RECV", "SEND") else []) + keys(p, c)))
                          for c in p["constrains"]]))
             for i, p in j.items()]
 
@@ -472,7 +479,7 @@ def _local(j):
         ev, prm = _scoped_event(t["pattern"], pre)
         ends.append(LocalEndEdge(_name(t["name"]), t["src"], ev, parse(t["guard"][0], pre=pre, prm=prm)))
     return Local(_states(sts), [(c, _ty(x["field_type"])) for c, x in j["channels"].items()], starts,
-                 [_edge(e, sts) for e in j["edges"]], ends, _promotes(j["promotes"], sts), _syncs(j["syncs"]))
+                 [_edge(e, sts) for e in j["edges"]], ends, _promotes(j["promotes"], sts, j["syncs"]), _syncs(j["syncs"]))
 
 
 def load_model(j):
@@ -481,7 +488,7 @@ def load_model(j):
     return IR(_states(sts), [(c, _ty(x["field_type"])) for c, x in j["channels"].items()],
                  StartEdge(_name(s["name"]), s["dst"], parse(s["post"][0], post=_vars(sts, s["dst"]))),
                  [_edge(e, sts) for e in j["edges"]], [EndEdge(_name(t["name"]), t["src"]) for t in j["end_edges"]],
-                 _promotes(j["promotes"], sts), _syncs(j["syncs"]))
+                 _promotes(j["promotes"], sts, j["syncs"]), _syncs(j["syncs"]))
 
 
 # Isabelle terms of the values of ir.py.

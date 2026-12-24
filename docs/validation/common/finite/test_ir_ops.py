@@ -10,7 +10,7 @@ import glue
 import ir
 import ir_examples
 import examples
-from ir import C
+from ir import C, State
 from compose import compose
 from glue import interpret, lts, evaluate, binding, fdict, load_model, model_json
 from ir_examples import (VALIDATION, TRUE, cases, edge, enclosed, files, coin_box_py, customer_py, payer_py, receipts_py, listener_py, auditor_py, shelves_py,
@@ -550,7 +550,7 @@ class ConstrainTest(unittest.TestCase):
 
     def test_counterexample_a_constrain_whose_key_is_not_renamed_reads_a_name_the_lifted_edge_does_not_bind(self):
         kept = ir.dict_constrains
-        with mock.patch.object(ir, "dict_constrains", lambda ps, d: [("", f, g) for a, f, g in kept(ps, d)]):
+        with mock.patch.object(ir, "dict_constrains", lambda ps, d: [("", others, f, g) for a, others, f, g in kept(ps, d)]):
             got = self.keyed_guards(self.keyed())
         self.assertEqual(got[0][:2], ("running", "k"))
         self.assertEqual(got[0][2][1][0][1], C("RecvVar", "j"))
@@ -745,6 +745,67 @@ class SyncTest(unittest.TestCase):
         m = synced()
         self.assertEqual(self.patterns(replace(m, m_syncs=[(c, ["audits", "receipts"]) for c, ds in m.m_syncs]), "accept"),
                          [C("Recv", "accept", "j")])
+
+
+class SyncedConstrainTest(unittest.TestCase):
+    """A constrain on a synced event reads the key of each dictionary of the sync, by the ID argument name of the promote
+    that moves it in the state of the constrain's own promote."""
+
+    def constrained(self, form, guard, prm, at=0, names=("k", "j")):
+        """synced() with the constrain on the promote at, the ID arguments of the receipts and the audits named names."""
+        m = synced()
+        ps = [(i, replace(p, p_id_param=x, p_constrains=[])) for (i, p), x in zip(m.m_promotes, names)]
+        i, p = ps[at]
+        ps[at] = i, replace(p, p_constrains=[(form, glue.parse(guard, prm=prm))])
+        return replace(m, m_promotes=ps)
+
+    def last(self, m, name="accept"):
+        e, = [e for e in ok(ir.promote(m)).m_edges if ir.pattern_name(e.e_pattern) == name]
+        return e.e_pattern, e.e_guard
+
+    def test_the_guard_reads_the_keys_of_both_dictionaries(self):
+        held = C("Opaque", [C("Sub", C("Fst", C("RecvVar", "k"))), C("Text", " == "), C("Sub", C("Snd", C("RecvVar", "k")))])
+        for at in (0, 1):
+            with self.subTest(promote=at):
+                p, g = self.last(self.constrained(C("CEvent", "accept"), "k == j", ["k", "j"], at))
+                self.assertEqual(p, C("Recv", "accept", "k"))
+                self.assertIn(str(held), str(g))
+
+    def test_the_glue_reads_the_key_of_the_other_dictionary_in_the_guard_on_a_synced_event_alone(self):
+        def read(form):
+            m = self.constrained(form, "k == j", ["k", "j"])
+            return load_model(model_json(m)).m_promotes[0][1].p_constrains[0][1]
+        both = glue.parse("k == j", prm=["k", "j"])
+        self.assertEqual(read(C("CEvent", "accept")), both)
+        self.assertEqual(read(C("CRecv", "arrive", "v")), glue.parse("k == j", prm=["k"]))  # arrive moves a receipt alone
+        self.assertEqual(read(C("CTau")), glue.parse("k == j", prm=["k"]))
+
+    def test_a_key_two_dictionaries_name_alike_is_an_error_when_the_guard_reads_it(self):
+        m = self.constrained(C("CEvent", "accept"), "k > 0", ["k"], names=("k", "k"))
+        self.assertEqual(ir.promote(m), ir.err("a constrain reads a key that two dictionaries name alike"))
+
+    def test_counterexample_a_guard_that_reads_no_key_leaves_the_names_alike(self):
+        self.assertEqual(ir.promote(self.constrained(C("CEvent", "accept"), "0 == 0", [], names=("k", "k"))).tag, "Ok")
+
+    def test_counterexample_on_an_event_of_one_dictionary_the_names_may_be_alike(self):
+        self.assertEqual(ir.promote(self.constrained(C("CRecv", "arrive", "v"), "k > 0", ["k"], names=("k", "k"))).tag, "Ok")
+
+    def test_the_other_key_is_the_one_named_in_the_state_of_the_constrain(self):
+        # The audits are named j in running and h in paused; the constrain of the receipts of paused reads h.
+        m = self.constrained(C("CEvent", "accept"), "0 == 0", [])
+        (i, p), (j, q) = m.m_promotes
+        paused = [("paused", replace(m.m_states[0][1], st_name="Paused")), ("pausedReceipts", State("receipts", "paused", [])),
+                  ("pausedAudits", State("audits", "paused", []))]
+        cs = [(C("CEvent", "accept"), glue.parse("k == h", prm=["k", "h"]))]
+        m = replace(m, m_states=m.m_states + paused, m_promotes=[
+            (i, replace(p, p_constrains=[])), (j, q), ("pausedReceipts", replace(p, p_parent="paused", p_model=None, p_constrains=cs)),
+            ("pausedAudits", replace(q, p_parent="paused", p_model=None, p_id_param="h"))])
+        self.assertEqual(load_model(model_json(m)).m_promotes[2][1].p_constrains, cs)
+        es = [e for e in ok(ir.promote(m)).m_edges if ir.pattern_name(e.e_pattern) == "accept"]
+        held = C("Opaque", [C("Sub", C("Fst", C("RecvVar", "k"))), C("Text", " == "), C("Sub", C("Snd", C("RecvVar", "k")))])
+        self.assertEqual([e.e_src for e in es], ["running", "paused"])
+        for e in es:
+            self.assertIn(str(held), str(e.e_guard))
 
 
 class LiftedNameTest(unittest.TestCase):

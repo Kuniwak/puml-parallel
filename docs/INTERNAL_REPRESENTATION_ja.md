@@ -236,12 +236,17 @@ DEFS の定数はどの文字列も指しうるので、表に含めない。
 | ほかのイベントパターン | なし                                                 |
 
 `constrains` の `guard` について、表の名前は次のとおりである。
-受信変数は、`form` が `RECV`・`SEND` のときの `arg` と、`id_param` である。
+受信変数は、`form` が `RECV`・`SEND` のときの `arg` と、次の promote の `id_param` である。
+
+- その `constrains` をもつ promote
+- 同時に動く promote、すなわち、その `constrains` をもつ promote と `parent` が同じ promote のうち、constrain のイベントを組み合わせる sync が、両方の promote の `dict` を `dicts` に含むもの
+
 事前の状態変数は、共通の `vars` である。
 共通の `vars` は、`constrains` をもつ promote と `dict` が同じすべての promote の `parent` の状態が、どれも `vars` にもつ `name` である。
 constrain は辞書を動かすすべての状態で辞書の辺に掛かるからである（[合成](#合成)の関数 `dict_constrains`）。
-`constrains` の `guard` の `id_param` は、その `constrains` をもつ promote の `id_param` であり、constrain が掛かる辺のキーを指す（[合成](#合成)の関数 `constrain_guard`）。
+`guard` の中の `id_param` は、その promote の `dict` のインスタンスのうち、constrain が掛かる辺が動かすもののキーを指す（[合成](#合成)の関数 `constrain_guard`）。
 `arg` と `id_param` が同じ名前のとき、`guard` のその名前は `arg` を指す。
+`guard` が参照する名前が、`arg` と異なり、かつ同時に動く2つ以上の promote の `id_param` であるとき、Promotion はエラーを返す（[合成](#合成)の関数 `key_unclear`）。
 表現 `i` の文字列は、`free_ident`・`arg`・`id_param` の `i` 番目の名前を指しうる。
 空の文字列は、表の事後の状態変数（無限モード）の列が空の場所では真（`Conj []`）である。
 その列に `v` がある場所では、空の文字列は、その列の事後の状態変数のうち事前の状態変数にもある名前 `x` ごとの `keepvars x x' x` を並べた `Conjoin` である（[合成](#合成)の関数 `keep_var`）。
@@ -876,7 +881,7 @@ fun lift_value :: "(ist ⇒ ist) ⇒ ist ⇒ event_pattern ⇒ (string × ist) l
    ? と ! はチャネルと向きで照合し、識別子を受信した値または送る値に置き換える。
    リテラルはチャネルで照合し、辺の値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。
    値をもたないイベントパターンの名前はその名前のイベントパターンに、tau は内部イベントに照合する。
-   κ は、constrain を付けた promote の ID の引数名を持ち上げた辺のキーに置き換える。
+   κ は、ガードが読める promote の ID の引数名を、それぞれの辞書のキーの式に置き換える。
    ? と ! の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
 fun constrain_guard :: "(ist ⇒ ist) ⇒ (string × ist) list ⇒ constrain_form ⇒ ist ⇒ event_pattern ⇒ ist option" where
   "constrain_guard loc κ (CRecv c q) g (Recv d x) = (if c = d then Some (substs ((q, loc (RecvVar x)) # κ) g) else None)"
@@ -887,28 +892,45 @@ fun constrain_guard :: "(ist ⇒ ist) ⇒ (string × ist) list ⇒ constrain_for
 | "constrain_guard loc κ CTau g (Tau t) = Some (substs κ g)"
 | "constrain_guard loc κ f g e = None"
 
+(* constrain の形 f が照合するイベントの名前と、f が値に付ける識別子。tau は、名前をもたない。 *)
+fun form_name :: "constrain_form ⇒ chan_name option" where
+  "form_name (CRecv c q) = Some c"
+| "form_name (CSend c q) = Some c"
+| "form_name (CLit c l) = Some c"
+| "form_name (CEvent c) = Some c"
+| "form_name CTau = None"
+
+fun form_arg :: "constrain_form ⇒ string list" where
+  "form_arg (CRecv c q) = [q]"
+| "form_arg (CSend c q) = [q]"
+| "form_arg f = []"
+
+(* 辞書ごとの ID の引数名 xs を、辞書ごとのキー ks に対応させる。ks にキーが含まれない辞書の引数名は除く。 *)
+definition key_names :: "(dict_name × string) list ⇒ (dict_name × 'k) list ⇒ (string × 'k) list" where
+  "key_names xs ks = concat [(case map_of ks d of Some k ⇒ [(x, k)] | None ⇒ []). (d, x) ← xs]"
+
 (* Promotion で生成する辺の、持ち上げる前の形。 *)
 record gen_edge =
   g_local :: event_pattern  (* 局所の図のイベントパターン *)
   g_key :: string           (* 大局の値を受信する識別子：promote の ID の引数名 *)
   g_dict :: var_name        (* 書き換える辞書の状態変数 *)
   g_src :: state_id         (* 親の状態 *)
-  g_at :: "ist ⇒ (string × ist) list ⇒ ist list ⇒ edge"
-    (* キーの式、局所の受信変数の置き換え、加えるガードから辺を作る関数。
+  g_at :: "(dict_name × ist) list ⇒ ist ⇒ (string × ist) list ⇒ ist list ⇒ edge"
+    (* 同時に動かす辞書ごとのキーの式、この辺のキーの式、局所の受信変数の置き換え、加えるガードから辺を作る関数。
        辺のイベントパターンは局所の図のイベントパターンであり、辺はフレーム（変えない状態変数）を加える前の形である *)
 
-(* 局所の図の辺の1本を、持ち上げる前の形にする。cons は辞書の constrain と、それを付けた promote の ID の引数名である。
+(* 局所の図の辺の1本を、持ち上げる前の形にする。cons は dict_constrains が返す辞書の constrain である。
    pre はキーの式を受けて局所の状態についての条件を、post はキーの式と局所の受信変数の置き換えを受けて事後条件を返す。
    g_at は、局所の式の受信変数を置き換えてから、局所の式をインスタンスの式にする。
    keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
    ヒント：持ち上げた辺は、辞書 d と、掛かる constrain のガードに現れる事前の状態変数を読み、keeps でないとき辞書 d を書く。 *)
-definition lift_one :: "state_id ⇒ promote ⇒ (string × constrain_form × ist) list ⇒ edge_name ⇒ event_pattern ⇒ ist
+definition lift_one :: "state_id ⇒ promote ⇒ (string × (dict_name × string) list × constrain_form × ist) list ⇒ edge_name ⇒ event_pattern ⇒ ist
     ⇒ (ist ⇒ ist) ⇒ (ist ⇒ (string × ist) list ⇒ ist) ⇒ bool ⇒ gen_edge" where
   "lift_one j p cons n ev g pre post keeps = (
      let d = p_dict p;
-         at = (λκ σ gs.
+         at = (λks κ σ gs.
            let loc = (λt. localize d κ (substs σ t));
-               cs = concat [(case constrain_guard loc [(a, κ)] f c ev of Some c' ⇒ [c'] | None ⇒ []). (a, f, c) ← cons] in
+               cs = concat [(case constrain_guard loc ((a, κ) # key_names xs ks) f c ev of Some c' ⇒ [c'] | None ⇒ []). (a, xs, f, c) ← cons] in
            ⦇e_name = PromotionLifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = ev,
             e_guard = conj ([pre κ, loc g] @ gs @ cs),
             e_post = post κ σ,
@@ -920,10 +942,10 @@ definition lift_plain :: "gen_edge ⇒ edge" where
   "lift_plain g = (
      let w = RecvVar (g_key g); e = g_local g; κ = lift_key w e in
      (case lift_value (localize (g_dict g) κ) w e of
-       (σ, gs) ⇒ (g_at g κ σ gs)⦇e_pattern := lift_pattern (g_dict g) (g_key g) e⦈))"
+       (σ, gs) ⇒ (g_at g [] κ σ gs)⦇e_pattern := lift_pattern (g_dict g) (g_key g) e⦈))"
 
 (* promote の状態 j の辞書に、局所の図 L の辺を持ち上げる前の形にする。cons は辞書の constrain である。 *)
-definition lift_local :: "state_id ⇒ promote ⇒ (string × constrain_form × ist) list ⇒ local_model ⇒ gen_edge list" where
+definition lift_local :: "state_id ⇒ promote ⇒ (string × (dict_name × string) list × constrain_form × ist) list ⇒ local_model ⇒ gen_edge list" where
   "lift_local j p cons L = (let d = p_dict p in
      [lift_one j p cons (ls_name s) (ls_pattern s) (ls_guard s)
         (λk. Absent (PreVar d) k) (λk σ. put_inst d k (ls_dst s) (substs σ (ls_post s))) False. s ← l_starts L]
@@ -964,7 +986,8 @@ definition combine :: "sync ⇒ gen_edge list ⇒ (var_name list × edge) option
      let n = length gs; q = g_key (hd gs); w = RecvVar q;
          xs = map (λi. ''_'' @ q @ ''_'' @ digits i) [1..<Suc n];
          keys = [(if Suc i < n then Fst (snds i w) else lift_key (snds i w) (g_local g)). (i, g) ← zip [0..<n] gs];
-         es = [g_at g κ [(y, RecvVar (y @ x)). y ← recv_vars_of (g_local g)] []. (g, κ, x) ← zip gs (zip keys xs)] in
+         ks = zip (map g_dict gs) keys;
+         es = [g_at g ks κ [(y, RecvVar (y @ x)). y ← recv_vars_of (g_local g)] []. (g, κ, x) ← zip gs (zip keys xs)] in
      (case unify_all [localize_pattern (g_dict g) κ (rename_recv_vars_pattern x (g_local g)). (g, κ, x) ← zip gs (zip keys xs)] of
        None ⇒ None
      | Some (u, extra, σs) ⇒ (case lift_value id (snds (n - 1) w) u of
@@ -996,10 +1019,20 @@ definition dict_model :: "(state_id × promote) list ⇒ dict_name ⇒ local_mod
   "dict_model ps d = (case concat [(case p_model p of Some L ⇒ [L] | None ⇒ []). (i, p) ← ps, p_dict p = d] of
      [L] ⇒ Some L | ls ⇒ None)"
 
-(* 辞書の constrain：その辞書のすべての promote の状態に付けた constrain と、その promote の ID の引数名。
+(* promote p と同じ親の状態で動くほかの辞書と、それを動かす promote の ID の引数名。 *)
+definition other_keys :: "(state_id × promote) list ⇒ promote ⇒ (dict_name × string) list" where
+  "other_keys ps p = [(p_dict q, p_id_param q). (j, q) ← ps, p_parent q = p_parent p, p_dict q ≠ p_dict p]"
+
+(* 辞書の constrain：その辞書のすべての promote の状態に付けた constrain と、その promote の ID の引数名、ほかの辞書の ID の引数名。
    constrain は、注記を付けた promote の状態でなく辞書に掛かる。 *)
-definition dict_constrains :: "(state_id × promote) list ⇒ dict_name ⇒ (string × constrain_form × ist) list" where
-  "dict_constrains ps d = concat [map (λ(f, g). (p_id_param p, f, g)) (p_constrains p). (i, p) ← ps, p_dict p = d]"
+definition dict_constrains :: "(state_id × promote) list ⇒ dict_name ⇒ (string × (dict_name × string) list × constrain_form × ist) list" where
+  "dict_constrains ps d = concat [map (λ(f, g). (p_id_param p, other_keys ps p, f, g)) (p_constrains p). (i, p) ← ps, p_dict p = d]"
+
+(* 辞書 d の constrain のガード g が、同時に動く2つの辞書に共通の ID の引数名を参照する。その名前からは、どちらの辞書のキーを指すかが定まらない。 *)
+definition key_unclear :: "sync list ⇒ dict_name ⇒ string × (dict_name × string) list × constrain_form × ist ⇒ bool" where
+  "key_unclear syncs d h = (case h of (a, xs, f, g) ⇒
+     let ys = a # concat [[x. (d', x) ← xs, d' ∈ set ds]. (c, ds) ← syncs, form_name f = Some c ∧ d ∈ set ds] in
+     list_ex (λ(k, x, _). k = NRecv ∧ x ∉ set (form_arg f) ∧ 1 < length (filter ((=) x) ys)) (names g))"
 
 (* 辞書のキーの型：その辞書の promote の状態の ID の型。 *)
 definition dict_key_ty :: "(state_id × promote) list ⇒ dict_name ⇒ ty" where
@@ -1051,7 +1084,7 @@ definition promote_core :: "(state_id × state) list ⇒ (chan_name × ty) list 
   "promote_core sts chs pl ps syncs = (
      let dicts = remdups (map (p_dict ∘ snd) ps);
          synced_by = (λd c. ∃(c', ds) ∈ set syncs. c' = c ∧ d ∈ set ds);
-         names = (λL. map fst (l_channels L) @ concat (map (λev. case pattern_name (inner_pattern ev) of Some n ⇒ [n] | None ⇒ []) (local_patterns L))) in
+         local_names = (λL. map fst (l_channels L) @ concat (map (λev. case pattern_name (inner_pattern ev) of Some n ⇒ [n] | None ⇒ []) (local_patterns L))) in
      if list_ex (λd. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
      else if list_ex (λ(i, p). list_ex (λ(j, q). p_dict q = p_dict p ∧ p_id_type q ≠ p_id_type p) ps) ps
        then Err ''the blocks of a dictionary disagree on the key type''
@@ -1059,13 +1092,15 @@ definition promote_core :: "(state_id × state) list ⇒ (chan_name × ty) list 
        then Err ''the blocks of a dictionary disagree on the item type''
      else if list_ex (λd. case dict_model ps d of Some L ⇒ Tick ∈ set (local_patterns L) | None ⇒ False) dicts
        then Err ''a local diagram has no tick''
-     else if list_ex (λd. d ∈ fst ` set chs ∨ list_ex (λd'. case dict_model ps d' of Some L ⇒ d ∈ set (names L) | None ⇒ False) dicts) dicts
+     else if list_ex (λd. d ∈ fst ` set chs ∨ list_ex (λd'. case dict_model ps d' of Some L ⇒ d ∈ set (local_names L) | None ⇒ False) dicts) dicts
        then Err ''a dictionary and a channel share a name''
      else (case sync_error ps syncs of Some e ⇒ Err e | None ⇒
      let chans = concat [dict_channels ps (synced_by d) d. d ← dicts] @ map (sync_channel ps) syncs in
-     if list_ex (λd. list_ex (λ(a, f, g). ¬ list_ex (λev. constrain_guard id [] f g ev ≠ None)
+     if list_ex (λd. list_ex (λ(a, xs, f, g). ¬ list_ex (λev. constrain_guard id [] f g ev ≠ None)
                     (case dict_model ps d of Some L ⇒ local_patterns L | None ⇒ [])) (dict_constrains ps d)) dicts
        then Err ''a constrain matches no edge''
+     else if list_ex (λd. list_ex (key_unclear syncs d) (dict_constrains ps d)) dicts
+       then Err ''a constrain reads a key that two dictionaries name alike''
      else if ¬ (∀(c, t) ∈ set chans. ∀(c', t') ∈ set chans. c = c' ⟶ t = t')
        then Err ''channel type clash between promotions''
      else if ¬ channels_agree chs chans then Err ''channel type clash with the enclosing diagram''
@@ -1259,3 +1294,16 @@ end note
 constrain は、注記を付けた `<<promote>>` の複合状態の辞書に掛かる（`dict_constrains`）。
 すなわち、constrain は、その辞書の局所の図から生成したすべての辺に、大局の図のどの状態でも掛かる。
 注記を付ける複合状態は辞書を指すためのものであり、constrain が掛かる大局の図の状態を絞り込まない。
+
+sync が組み合わせるイベントの constrain のガードは、組み合わせるすべての辞書のキーを、promote の ID の引数名で参照できる。
+次の constrain は、キー `k` の入荷伝票を、その入荷日 `d` の棚卸しだけに記録する。
+`cycles` を動かす promote の ID の引数名は `d` である。
+
+```plantuml
+note as sync1
+  sync python: LOG : receipts, cycles
+end note
+note bottom of runningReceipts
+  constrain python: LOG?q ; RECEIVED_ON[k] == d
+end note
+```

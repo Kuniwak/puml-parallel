@@ -32,8 +32,8 @@ def logged(constrain="DAY[v] == c"):
                         ex('[{"total": total + v}]', pre=["total"], post=["total"], prm=["v"])),
                    edge(cs, "open", "fixed", "tau", TAU, TRUE, ex('[{"total": total}]', pre=["total"], post=["total"]))],
                   [LocalEndEdge(dn(cs, "fixed", "report!total", "[*]"), "fixed", C("Send", "report", ex("total", pre=["total"])), TRUE)], [], [])
-    # The constrain reads the value v that both take and the key c of the tally.
-    cons = [(C("CRecv", "log", "v"), ex(constrain, prm=["v", "c"]))] if constrain else []
+    # The constrain reads the value v that both take, the key c of the tally and the key r of the receipt.
+    cons = [(C("CRecv", "log", "v"), ex(constrain, prm=["v", "c", "r"]))] if constrain else []
     return model([("G", State("G", None, [("rs", nat("dict")), ("cs", nat("dict"))])), ("Grs", State("rs", "G", [])), ("Gcs", State("cs", "G", []))],
                  [], start("G", ex('[{"rs": fdict(), "cs": fdict()}]', post=["rs", "cs"])), [], [],
                  [("Grs", Promote("G", "rs", "r", nat("Id"), nat("Receipt"), receipt, [])),
@@ -72,6 +72,13 @@ class InstancesTest(unittest.TestCase):
                                    (t.Part("rs", "accepted", None, "tau"),)])
         self.assertEqual((m.dicts, m.keys), (["rs"], {"rs": [1, 2]}))
         self.assertEqual(m.keys_of(1, ("accept", (2, 10))), (2,))
+
+    def test_a_constrain_on_a_synced_event_allows_the_keys_its_guard_ties(self):
+        def logs(m):
+            planner = run(t.Planner(t.Instances(m, LOGGED_INPUTS, DEFS)))
+            return {(b[1][0], b[1][1][0]) for q in planner.sequences for b in q if b[0] == "log"}
+        self.assertEqual(logs(logged("DAY[r] == c")), {(1, "mon"), (2, "tue")})
+        self.assertGreater(len(logs(logged(None))), 2)
 
     def test_an_instance_is_seen_and_put(self):
         m = t.Instances(receipts_py(), RECEIPTS_INPUTS)

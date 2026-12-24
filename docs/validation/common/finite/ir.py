@@ -625,12 +625,17 @@ def constrain_guard(loc, kappa, f, g, e):
     return None
 
 
+def key_names(xs, ks):
+    return [(x, k) for d, x in xs for k in [map_of(ks, d)] if k is not None]
+
+
 def lift_one(j, p, cons, n, ev, g, pre, post, keeps):
     d = p.p_dict
 
-    def at(kappa, sigma, gs):
+    def at(others, kappa, sigma, gs):
         loc = lambda t: localize(d, kappa, substs(sigma, t))
-        cs = [c for a, f, c0 in cons for c in [constrain_guard(loc, [(a, kappa)], f, c0, ev)] if c is not None]
+        cs = [c for a, others_of, f, c0 in cons
+              for c in [constrain_guard(loc, [(a, kappa)] + key_names(others_of, others), f, c0, ev)] if c is not None]
         return Edge(C("PromotionLifted", j, n), p.p_parent, p.p_parent, ev,
                     conj([pre(kappa), loc(g)] + gs + cs), post(kappa, sigma),
                     [d] + [x for c in cs for x in pre_names(c)], [] if keeps else [d])
@@ -641,7 +646,7 @@ def lift_plain(g):
     w, e = C("RecvVar", g.g_key), g.g_local
     kappa = lift_key(w, e)
     sigma, gs = lift_value(lambda t: localize(g.g_dict, kappa, t), w, e)
-    return replace(g.g_at(kappa, sigma, gs), e_pattern=lift_pattern(g.g_dict, g.g_key, e))
+    return replace(g.g_at([], kappa, sigma, gs), e_pattern=lift_pattern(g.g_dict, g.g_key, e))
 
 
 def lift_local(j, p, cons, L):
@@ -690,7 +695,8 @@ def combine(s, gs):
     w = C("RecvVar", q)
     xs = ["_" + q + "_" + digits(i + 1) for i in range(n)]
     keys = [C("Fst", snds(i, w)) if i + 1 < n else lift_key(snds(i, w), g.g_local) for i, g in enumerate(gs)]
-    es = [g.g_at(kappa, [(y, C("RecvVar", y + x)) for y in recv_vars_of(g.g_local)], []) for g, kappa, x in zip(gs, keys, xs)]
+    ks = [(g.g_dict, kappa) for g, kappa in zip(gs, keys)]
+    es = [g.g_at(ks, kappa, [(y, C("RecvVar", y + x)) for y in recv_vars_of(g.g_local)], []) for g, kappa, x in zip(gs, keys, xs)]
     r = unify_all([localize_pattern(g.g_dict, kappa, rename_recv_vars_pattern(x, g.g_local)) for g, kappa, x in zip(gs, keys, xs)])
     if r is None:
         return None
@@ -729,7 +735,26 @@ def dict_model(ps, d):
 
 
 def dict_constrains(ps, d):
-    return [(p.p_id_param, f, g) for i, p in ps if p.p_dict == d for f, g in p.p_constrains]
+    return [(p.p_id_param, other_keys(ps, p), f, g) for i, p in ps if p.p_dict == d for f, g in p.p_constrains]
+
+
+def other_keys(ps, p):
+    return [(q.p_dict, q.p_id_param) for j, q in ps if q.p_parent == p.p_parent and q.p_dict != p.p_dict]
+
+
+def form_name(f):
+    return None if f.tag == "CTau" else f[1]
+
+
+def form_arg(f):
+    return [f[2]] if f.tag in ("CRecv", "CSend") else []
+
+
+def key_unclear(syncs, d, h):
+    """Whether the guard of the constrain h of the dictionary d reads a key that two dictionaries of the sync name alike."""
+    a, others, f, g = h
+    xs = [a] + [x for c, ds in syncs if form_name(f) == c and d in ds for d2, x in others if d2 in ds]
+    return any(k == "NRecv" and x not in form_arg(f) and xs.count(x) > 1 for k, x, _ in names(g))
 
 
 def dict_key_ty(ps, d):
@@ -815,7 +840,7 @@ def promote_core(sts, chs, pl, ps, syncs):
     def synced_by(d, c):
         return any(c2 == c and d in ds for c2, ds in syncs)
 
-    def names(L):
+    def local_names(L):
         return [c for c, t in L.l_channels] + _names([inner_pattern(ev) for ev in local_patterns(L)])
 
     if any(dict_model(ps, d) is None for d in dicts):
@@ -826,15 +851,17 @@ def promote_core(sts, chs, pl, ps, syncs):
         return err("the blocks of a dictionary disagree on the item type")
     if any(C("Tick") in local_patterns(dict_model(ps, d)) for d in dicts):
         return err("a local diagram has no tick")
-    if any(d in [c for c, t in chs] or any(d in names(dict_model(ps, d2)) for d2 in dicts) for d in dicts):
+    if any(d in [c for c, t in chs] or any(d in local_names(dict_model(ps, d2)) for d2 in dicts) for d in dicts):
         return err("a dictionary and a channel share a name")
     e = sync_error(ps, syncs)
     if e is not None:
         return err(e)
     chans = [x for d in dicts for x in dict_channels(ps, lambda c, d=d: synced_by(d, c), d)] + [sync_channel(ps, s) for s in syncs]
     if any(not any(constrain_guard(lambda v: v, [], f, g, ev) is not None for ev in local_patterns(dict_model(ps, d)))
-           for d in dicts for a, f, g in dict_constrains(ps, d)):
+           for d in dicts for a, others, f, g in dict_constrains(ps, d)):
         return err("a constrain matches no edge")
+    if any(key_unclear(syncs, d, h) for d in dicts for h in dict_constrains(ps, d)):
+        return err("a constrain reads a key that two dictionaries name alike")
     if any(c == c2 and t != t2 for c, t in chans for c2, t2 in chans):
         return err("channel type clash between promotions")
     if not channels_agree(chs, chans):
