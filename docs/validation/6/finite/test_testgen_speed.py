@@ -7,6 +7,8 @@ import unittest
 import testgen
 import testgen_speed as s
 
+EXAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../examples/csdfpromote")
+
 DIAGRAM = r"""@startuml secretTitle
 ' CSDF-REPRESENTATIONS en go
 ' secretComment --> inAComment : e
@@ -53,13 +55,37 @@ class TestgenSpeedTest(unittest.TestCase):
 
     def test_an_error_tells_nothing_of_the_diagram(self):
         status, lines = self.run_on(DIAGRAM, "-max-events", "secretNumber")
-        self.assertEqual((status, len(lines)), (1, 2))
-        self.assertRegex(lines[1], r"^error: ValueError at lines [\d, ]+$")
+        self.assertEqual((status, len(lines)), (1, 1))
+        self.assertRegex(lines[0], r"^error: ValueError at lines [\d, ]+$")
 
     def test_the_values_make_more_places(self):
         # Five edges in a ring, of which the first and the last change the value.
         starts, edges = ["0"], [(str(i), str((i + 1) % 5), "e") for i in range(5)]
         self.assertEqual([len(testgen.explore(s.model_of(starts, edges, n), 1000).steps) for n in (1, 3)], [5, 15])
+
+    def test_a_promoted_diagram_is_read_with_the_diagrams_it_includes(self):
+        bodies, syncs, constrains = s.read_promoted(s.lines_of(os.path.join(EXAMPLES, "RECEIPTS.puml")))
+        self.assertEqual((list(bodies), syncs, constrains), (["receipts", "cycles"], [("LOG", ["receipts", "cycles"])],
+                                                             [("receipts", "RECEIVE"), (None, "LOG")]))
+        system, edges, unread = s.system_of(bodies, syncs, constrains, 2)
+        self.assertEqual((edges, unread, [len(g) for g in system.locals]), (7, 0, [3, 3]))
+        # LOG is taken together from one state of a receipt, and from the first two of a cycle.
+        self.assertEqual((list(system.syncs.values()), len(system.constrains)), ([(0, 1)], 2))
+
+    def test_a_promoted_diagram_is_planned_for_and_nothing_of_it_is_printed(self):
+        for name in ("RECEIPTS", "MEMBERS", "ATTEMPTS", "OPENCLOSE"):
+            with self.subTest(name):
+                lines = []
+                self.assertEqual(s.main([os.path.join(EXAMPLES, name + ".puml")], lines.append), 0)
+                self.assertRegex(lines[0], r"^promoted diagram: \d+ local diagrams, \d+ local states, \d+ local edges, "
+                                           r"\d+ syncs, \d+ constrains, 0 lines not read$")
+                self.assertRegex(lines[1], r"^plan to the end: \d+ events, \d+ sequences, \d+ of \d+ edges, \d+ of \d+ pairs, "
+                                           r"\d+ of \d+ meetings, [\d.]+ s, cpu [\d.]+ s$")
+
+    def test_a_file_that_is_not_there_is_not_named(self):
+        status, lines = self.run_on('@startuml g\nstate "secret : (k : K)" as p <<promote>> {\n!include secretFile.puml\n}\n@enduml\n')
+        self.assertEqual(status, 1)
+        self.assertRegex(lines[0], r"^error: FileNotFoundError at lines [\d, ]+$")
 
 
 if __name__ == "__main__":
