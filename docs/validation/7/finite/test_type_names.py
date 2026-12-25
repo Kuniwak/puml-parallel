@@ -17,15 +17,14 @@ DEFS = {"to_json_nat": lambda v: v, "from_json_nat": lambda j: j,
         "to_json_val": lambda v: {"Int": v}, "from_json_val": lambda j: j["Int"]}
 
 PAIR = ("tuple", "nat", "val")
-TYPED = Typed(model=SimpleNamespace(state_id=lambda s: s[0]), channel_types={},
+TYPED = Typed(model=SimpleNamespace(state_id=lambda s: s[0], var_of=lambda s: {{"state1": "x", "state2": "y", "state3": "z"}[s[0]]: s[1]}), channel_types={},
               var_types={"state1": {"x": "nat"}, "state2": {"y": "val"}, "state3": {"z": PAIR}},
-              vars_of=lambda s: {{"state1": "x", "state2": "y", "state3": "z"}[s[0]]: s[1]},
               make_state=lambda sid, vs: (sid, *vs.values()))
 
 
 def by_language_type(t, defs, s):
     """The counterexample: each value serialized by the name of its type in the language."""
-    return {"state_id": s[0], "vars": {v: defs("to_json_" + {int: "nat"}[type(x)])(x) for v, x in t.vars_of(s).items()}}
+    return {"state_id": s[0], "vars": {v: defs("to_json_" + {int: "nat"}[type(x)])(x) for v, x in t.model.var_of(s).items()}}
 
 
 class DeclaredTypeTest(unittest.TestCase):

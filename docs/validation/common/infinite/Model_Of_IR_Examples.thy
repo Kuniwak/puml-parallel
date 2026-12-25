@@ -76,13 +76,13 @@ abbreviation nat_state where "nat_state n \<equiv> \<lparr>st_name = n, st_paren
 definition cb_start where "cb_start = \<lparr>s_name = Written [] ''[*]'' [cb_name EStart] ''idle'', s_dst = ''idle'', s_post = Assign [(''n'', Num 0)]\<rparr>"
 definition cb_coin where "cb_coin = \<lparr>e_name = Written [] ''idle'' [cb_name ECoin] ''idle'', e_src = ''idle'', e_dst = ''idle'', e_pattern = Recv ''coin'' ''x'',
   e_guard = And [Less (Num 0) (Received ''x''), LessEq (Plus (Before ''n'') (Received ''x'')) (Num 3)],
-  e_post = Assign [(''n'', Plus (Before ''n'') (Received ''x''))], e_reads = [''n''], e_writes = [''n''], e_moves = []\<rparr>"
+  e_post = Assign [(''n'', Plus (Before ''n'') (Received ''x''))], e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb_vend where "cb_vend = \<lparr>e_name = Written [] ''idle'' [cb_name EVend] ''done'', e_src = ''idle'', e_dst = ''done'', e_pattern = EvName ''vend'',
   e_guard = LessEq (Num 2) (Before ''n''),
-  e_post = Assign [(''n'', Minus (Before ''n'') (Num 2))], e_reads = [''n''], e_writes = [''n''], e_moves = []\<rparr>"
+  e_post = Assign [(''n'', Minus (Before ''n'') (Num 2))], e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb_refund where "cb_refund = \<lparr>e_name = Written [] ''idle'' [cb_name ERefund] ''idle'', e_src = ''idle'', e_dst = ''idle'', e_pattern = event_pattern_t.Tau None,
   e_guard = Equals (Before ''n'') (Num 3),
-  e_post = Assign [(''n'', Num 0)], e_reads = [''n''], e_writes = [''n''], e_moves = []\<rparr>"
+  e_post = Assign [(''n'', Num 0)], e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb_end where "cb_end = \<lparr>t_name = Written [] ''done'' [cb_name EEnd] ''[*]'', t_src = ''done''\<rparr>"
 definition CB :: "exp model_t" where
   "CB = \<lparr>m_states = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')], m_channels = [(''coin'', TyName ''nat'')],
@@ -145,7 +145,7 @@ lemma cb_guard_of: "cb.guard_of ECoin = tree_of (e_guard cb_coin)" "cb.guard_of 
 lemma cb_holds: "cb.holds ECoin s [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> snd s + x \<le> 3" "cb.holds EVend s m \<longleftrightarrow> 2 \<le> snd s" "cb.holds ERefund s m \<longleftrightarrow> snd s = 3" "cb.holds EEnd s m"
   unfolding cb.holds_def cb_guard_of by (simp_all add: cb_edge CState_def)
 
-interpretation cb_struct: model_base_of_ir CB denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text CState event_view CEdge
+interpretation cb_struct: model_structure_of_ir CB denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text CState event_view CEdge
   cb_state_id cb_edges EStart cb_name cb_is_event
 proof unfold_locales
   show "distinct (map label_text (s_name (m_start CB) # map e_name (m_edges CB) @ map t_name (m_ends CB)))" unfolding CB by (simp add: cb_edge)
@@ -162,7 +162,7 @@ proof unfold_locales
     using that unfolding cb.post_is_event_def cb.pre_is_event_def cb_outgoing by (cases e) (simp_all add: cb_happens)
 qed
 
-interpretation cb_finite: model_finite_of_ir CB denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text CState event_view CEdge
+interpretation cb_finite: model_finite_steps_of_ir CB denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text CState event_view CEdge
   cb_state_id cb_edges EStart cb_name cb_is_event denotes_post_finite "\<lambda>c. [N 1, N 2]"
   cb_tree cb_ir_reads cb_ir_reads cb_init_finite cb_events cb_guard cb_leaves cb_trans_finite
 proof unfold_locales
@@ -188,11 +188,11 @@ qed
 definition receives_nothing where "receives_nothing e s b \<longleftrightarrow> e = EEnd \<and> b = event.Tick"
 definition receives_inputs where "receives_inputs e s b \<longleftrightarrow> b \<in> set (cb_events e s)"
 
-lemma "model_both cb_state_id cb_edges EStart cb_name receives_nothing cb_tree
+lemma "model_both_steps cb_state_id cb_edges EStart cb_name receives_nothing cb_tree
   cb_init_finite (\<lambda>e s. if e = EEnd then [event.Tick] else []) cb_guard cb_leaves cb_trans_finite cb_init_infinite cb_guard cb_trans_infinite"
   by unfold_locales
      (unfold cb_out receives_nothing_def, auto simp: cb_edges_def cb_state_id_def cb_init_finite_def cb_init_infinite_def split: if_splits)
-lemma "model_both cb_state_id cb_edges EStart cb_name receives_inputs cb_tree
+lemma "model_both_steps cb_state_id cb_edges EStart cb_name receives_inputs cb_tree
   cb_init_finite cb_events cb_guard cb_leaves cb_trans_finite cb_init_infinite cb_guard cb_trans_infinite"
   by unfold_locales
      (unfold cb_out receives_inputs_def, auto simp: cb_edges_def cb_state_id_def cb_init_finite_def cb_init_infinite_def)
@@ -231,9 +231,9 @@ lemma "cb.denotes_event_pattern (Chan ''coin'' (Num 1)) [''n'' \<mapsto> N 2] = 
 (* The panel. *)
 definition pn_start where "pn_start = \<lparr>s_name = Written [] ''[*]'' [pn_name PStart] ''off'', s_dst = ''off'', s_post = Assign [(''k'', Num 1)]\<rparr>"
 definition pn_lamp where "pn_lamp = \<lparr>e_name = Written [] ''off'' [pn_name PLamp] ''on'', e_src = ''off'', e_dst = ''on'', e_pattern = Recv ''lamp'' ''b'',
-  e_guard = And [Received ''b'', Less (Num 0) (Before ''k'')], e_post = Assign [(''d'', Received ''b'')], e_reads = [''k''], e_writes = [''d'', ''k''], e_moves = []\<rparr>"
+  e_guard = And [Received ''b'', Less (Num 0) (Before ''k'')], e_post = Assign [(''d'', Received ''b'')], e_reads = [''k''], e_writes = [''d'', ''k'']\<rparr>"
 definition pn_coin where "pn_coin = \<lparr>e_name = Written [] ''on'' [pn_name PCoin] ''off'', e_src = ''on'', e_dst = ''off'', e_pattern = event_pattern_t.Tau (Some (Recv ''coin'' ''x'')),
-  e_guard = And [Less (Num 0) (Received ''x''), Before ''d''], e_post = Assign [(''k'', Received ''x'')], e_reads = [''d''], e_writes = [''d'', ''k''], e_moves = []\<rparr>"
+  e_guard = And [Less (Num 0) (Received ''x''), Before ''d''], e_post = Assign [(''k'', Received ''x'')], e_reads = [''d''], e_writes = [''d'', ''k'']\<rparr>"
 definition PN :: "exp model_t" where
   "PN = \<lparr>m_states = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
                       (''on'', \<lparr>st_name = ''On'', st_parent = None, st_vars = [(''d'', TyName ''bool'')]\<rparr>)],
@@ -298,7 +298,7 @@ lemma pn_guard_of: "pn.guard_of PLamp = tree_of (e_guard pn_lamp)" "pn.guard_of 
 lemma pn_holds: "pn.holds PLamp (Off k) [''b'' \<mapsto> B v] \<longleftrightarrow> v \<and> 0 < k" "pn.holds PCoin (On d) [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> d"
   unfolding pn.holds_def pn_guard_of by (simp_all add: pn_edge)
 
-interpretation pn_struct: model_base_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
+interpretation pn_struct: model_structure_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event
 proof unfold_locales
   show "distinct (map label_text (s_name (m_start PN) # map e_name (m_edges PN) @ map t_name (m_ends PN)))" unfolding PN by (simp add: pn_edge)
@@ -315,7 +315,7 @@ proof unfold_locales
     using that unfolding pn.post_is_event_def pn.pre_is_event_def pn_outgoing by (elim disjE conjE exE) (simp_all add: pn_happens pn_is_event_def)
 qed
 
-interpretation pn_finite: model_finite_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
+interpretation pn_finite: model_finite_steps_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event denotes_post_finite pn_input
   pn_tree pn_reads pn_writes "[Off 1]" pn_events pn_guard pn_leaves pn_trans
 proof unfold_locales
@@ -334,7 +334,7 @@ proof unfold_locales
     using that unfolding pn.post_trans_finite_def pn.pre_trans_def pn_outgoing by (auto simp: pn_occurs pn_edge pn_trans_def)
 qed
 
-interpretation pn_infinite: model_infinite_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
+interpretation pn_infinite: model_infinite_steps_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event denotes_post_infinite
   "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"
 proof unfold_locales
@@ -352,11 +352,53 @@ qed
 
 (* The panel gives both modes: an element of the list of the finite mode's semantic function of posts makes the infinite
    mode's true, so the two models are a model of both modes. *)
-interpretation pn_both: model_both_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
+interpretation pn_both: model_both_steps_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event denotes_post_finite pn_input
   pn_tree pn_reads pn_writes "[Off 1]" pn_events pn_guard pn_leaves pn_trans
   denotes_post_infinite "\<lambda>s. s = Off 1" pn_guard "\<lambda>e s b s'. s' \<in> set (pn_trans e s b)"
   by unfold_locales (simp_all add: denotes_post_infinite_def)
+
+(* The state variables of the panel, which has no dictionary. *)
+primrec pn_value_view :: "pvalue \<Rightarrow> val" where "pn_value_view (PNat n) = N n" | "pn_value_view (PBool b) = B b"
+
+interpretation pn_vars: model_finite_vars_of_ir PState "\<lambda>_. None" "\<lambda>_. None" pn_value_view pn_var_of "\<lambda>_. None" "\<lambda>_. None"
+  pn_vars "\<lambda>_. []" "\<lambda>_ _ _ _. None"
+proof unfold_locales
+  interpret v: ir_model_vars PState "\<lambda>_. None" "\<lambda>_. None" pn_value_view .
+  show "inj PState" by (rule pn_inj)
+  show "inj pn_value_view"
+  proof (rule injI)
+    fix a b assume "pn_value_view a = pn_value_view b" thus "a = b" by (cases a; cases b) simp_all
+  qed
+  show "v.post_var_of s x (pn_var_of s x)" for s x unfolding v.post_var_of_def by (cases s) simp_all
+  show "v.post_vars_finite s (pn_vars s)" for s unfolding v.post_vars_finite_def by (cases s) simp_all
+  show "v.post_put_entry_finite x k y s None" for x k y s unfolding v.post_put_entry_finite_def v.entry_put_def by simp
+qed (simp_all add: ir_model_vars.post_dict_of_def ir_model_vars.post_local_id_def ir_model_vars.pre_keys_finite_def)
+
+(* The panel generated from its internal representation meets every condition of a finite-mode model. *)
+lemma "model_finite pn_state_id pn_edges PStart pn_name pn_is_event pn_var_of (\<lambda>_. None)
+  pn_tree [Off 1] pn_events pn_guard pn_leaves pn_trans pn_reads pn_writes {(id, id)} (\<lambda>_. []) pn_vars (\<lambda>_. []) (\<lambda>_ _ _ _. None)"
+  by (rule model_finite_of_ir_sound[OF pn_finite.model_finite_steps_of_ir_axioms pn_vars.model_finite_vars_of_ir_axioms
+        panel.model_finite_hints_axioms panel.model_finite_symmetry_axioms])
+
+(* The dictionary of the shelf of Model_Examples, whose values are the values of the semantic functions as they are. *)
+interpretation sh_vars: model_finite_vars_of_ir "\<lambda>s. (''shelf'', sh_var_of s)" sh_dict_of sh_local_id id sh_var_of sh_dict_of sh_local_id
+  "\<lambda>_. [''items'']" sh_keys sh_put
+proof unfold_locales
+  interpret v: ir_model_vars "\<lambda>s. (''shelf'', sh_var_of s)" sh_dict_of sh_local_id "id :: shvalue \<Rightarrow> shvalue" .
+  show "inj (\<lambda>s. (''shelf'', sh_var_of s))" using model_vars.vars_determine[OF sh_vars] by (intro injI) simp
+  show "d1 = d2" if "sh_dict_of d1 = Some f" "sh_dict_of d2 = Some f" for d1 d2 f using that by (rule model_vars.dicts_determine[OF sh_vars])
+  show "v.post_vars_finite s [''items'']" for s unfolding v.post_vars_finite_def by (simp add: sh_var_of_def)
+  show "v.post_keys_finite d (sh_keys d)" if "v.pre_keys_finite d" for d
+    using that model_finite_vars.keys_all[OF sh_finite_vars, of d] unfolding v.post_keys_finite_def v.pre_keys_finite_def by auto
+  show "v.post_put_entry_finite x k y s (sh_put x k y s)" for x k y s
+  proof (cases "x = ''items''")
+    case True thus ?thesis unfolding v.post_put_entry_finite_def v.entry_put_def
+      using sh_replaced[of "fst t" "snd t" "fst s" "snd s" k y for t] by (auto simp: sh_var_of_def option.map_id)
+  next
+    case False thus ?thesis unfolding v.post_put_entry_finite_def v.entry_put_def sh_put_other[OF False] by (simp add: sh_var_of_def)
+  qed
+qed (auto simp: ir_model_vars.post_var_of_def ir_model_vars.post_dict_of_def ir_model_vars.post_local_id_def option.map_id split: option.splits)
 
 (* A counterexample: the event of another channel, with a value of the channel's own type, is no event of the edge. *)
 lemma "\<not> pn.post_is_event PLamp (Off 1) (Visible (coin 1)) True" unfolding pn.post_is_event_def pn_happens by simp

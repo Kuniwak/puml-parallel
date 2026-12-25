@@ -386,7 +386,7 @@ class ReportTest(unittest.TestCase):
     def test_each_item_has_a_status(self):
         for name, m in MODELS.items():
             with self.subTest(name):
-                every = t.Record(told=telling(name, PLACES).every())
+                every = t.Record(told=telling(name, PLACES).every(), met=t.explore(m, PLACES).record().met)
                 self.assertEqual(list(self.status(m, t.objective, 3, PLACES, 10 ** 6)), list(t.items(m.edges, m.guard_tree, every)))
 
     def test_an_edge_some_matching_run_does_not_take_may_be_covered(self):
@@ -446,7 +446,7 @@ class ReportTest(unittest.TestCase):
                     if b == TICK:
                         yield passed
                     for s2 in ([] if b == TICK else m.trans(e, s, b)):
-                        yield from runs(m, steps, s2, i + fires, 0 if fires else taus + 1, passed)
+                        yield from runs(m, steps, s2, i + fires, 0 if fires else taus + 1, passed | t.Record(met=frozenset(t.meetings(m, e, s, [s2]))))
 
         for name, m in MODELS.items():
             for steps in t.generate(m, t.objective, 6, PLACES, ITEMS)[0]:

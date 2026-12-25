@@ -13,13 +13,9 @@ from examples import coin_box
 from typed import Typed
 
 
-def _vars_of(s):
-    return {} if s[1] is None else {"n": s[1]}
-
-
 def _typed(m):
     return Typed(model=m, channel_types={"coin": "Coin"}, var_types={"Idle": {"n": "Count"}, "Done": {"n": "Count"}},
-                 vars_of=_vars_of, make_state=lambda sid, vs: (sid, vs["n"]))
+                 make_state=lambda sid, vs: (sid, vs["n"]))
 
 
 COIN_BOX = _typed(coin_box)

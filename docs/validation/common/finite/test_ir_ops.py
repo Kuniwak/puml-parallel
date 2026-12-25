@@ -724,43 +724,6 @@ class NestedPromotionTest(unittest.TestCase):
         self.assertEqual(self.store((7, (1, 5))), [])
 
 
-class MovesTest(unittest.TestCase):
-    """An edge a Promotion makes tells the instances it moves: the way to each, by the dictionaries and the keys, and the
-    local states it leaves and enters, None for no instance."""
-
-    def moves(self, m):
-        """Of the name of each event, the moves of its edges, with the keys in Python."""
-        out = {}
-        for e in m.m_edges:
-            out.setdefault(ir.pattern_name(ir.inner_pattern(e.e_pattern)), []).append(
-                [([(d, glue.render_python(k)) for d, k in v.mv_path], v.mv_src, v.mv_dst) for v in e.e_moves])
-        return out
-
-    def test_a_lifted_edge_moves_the_instance_of_its_key(self):
-        value = [("rs", "k[0]")]
-        self.assertEqual(self.moves(ok(ir.promote(receipts_py()))),
-                         {"arrive": [[(value, None, "pending")]], "accept": [[(value, "pending", "accepted")]],
-                          "rs": [[([("rs", "k")], "accepted", None)]]})
-
-    def test_a_combined_edge_moves_an_instance_of_each_dictionary_in_the_order_of_the_sync(self):
-        moves, = self.moves(ok(ir.promote(synced())))["accept"]
-        self.assertEqual([v[0] for v in moves], [[("receipts", "k[0]")], [("audits", "k[1]")]])
-
-    def test_a_nested_edge_moves_the_inner_instance_by_the_way_through_the_outer_one(self):
-        store, = self.moves(ok(ir.promote(shelves_py())))["store"]
-        outer = store[0][0][0]
-        self.assertEqual(store[0], ([outer], "open", "open"))
-        self.assertEqual((store[1][0][0], store[1][0][1][0], store[1][1:]), (outer, "boxes", (None, "stored")))
-
-    def test_a_drawn_edge_moves_no_instance(self):
-        self.assertEqual([e.e_moves for e in tally_py().m_edges], [[]] * len(tally_py().m_edges))
-
-    def test_a_parallel_composition_names_the_dictionaries_and_the_keys_as_its_edges_do(self):
-        m = ok(ir.promote(receipts_py()))
-        for r, x in ((ir.parallel([], m, tally_py()), "_1"), (ir.parallel([], tally_py(), m), "_2")):
-            self.assertIn([([("rs" + x, "k%s[0]" % x)], None, "pending")], self.moves(ok(r))["arrive"])
-
-
 class SyncTest(unittest.TestCase):
     """A sync names its dictionaries alone: the edge it combines receives the global value into the ID argument name of
     its first dictionary, the identifier the lifted edges of that dictionary receive into."""

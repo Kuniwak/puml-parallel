@@ -47,15 +47,6 @@ class State:
 
 
 @dataclass(frozen=True)
-class Move:
-    """An instance an edge moves: the way to it, the dictionaries from the outermost with their keys, and the local states
-    the edge leaves and enters, None for no instance."""
-    mv_path: list
-    mv_src: str = field(default=None, metadata={"option": True})
-    mv_dst: str = field(default=None, metadata={"option": True})
-
-
-@dataclass(frozen=True)
 class Edge:
     e_name: C
     e_src: str
@@ -65,7 +56,6 @@ class Edge:
     e_post: C
     e_reads: list = None   # None only until with_hints gives the edge its hints
     e_writes: list = None
-    e_moves: list = field(default_factory=list)
     e_declared: tuple = field(default=(None, None), metadata={"isabelle": False})  # the reads and the writes the diagram declares
 
 
@@ -320,16 +310,6 @@ def rename_hint(x, h):
     return [v + x for v in h]
 
 
-def rename_moves(x, vs):
-    """The moves vs of an operand whose state variables and receive variables get the suffix x. An inner dictionary is a
-    member of an instance, not a state variable, and keeps its name."""
-    return [replace(v, mv_path=[(d + x if i == 0 else d, rename(x, k)) for i, (d, k) in enumerate(v.mv_path)]) for v in vs]
-
-
-def map_moves(f, vs):
-    return [replace(v, mv_path=[(d, f(k)) for d, k in v.mv_path]) for v in vs]
-
-
 def all_hints(sts, e):
     return every(state_vars(sts, e.e_src), state_vars(sts, e.e_dst))
 
@@ -362,23 +342,21 @@ def sync_edge(sl, sr, a, b):
                 C("Conjoin", [substs(sa, side("_1", state_vars(sl, a.e_dst), a.e_post)),
                               substs(sb, side("_2", state_vars(sr, b.e_dst), b.e_post))]),
                 rename_hint("_1", a.e_reads) + rename_hint("_2", b.e_reads),
-                rename_hint("_1", a.e_writes) + rename_hint("_2", b.e_writes),
-                map_moves(lambda k: substs(sa, k), rename_moves("_1", a.e_moves))
-                + map_moves(lambda k: substs(sb, k), rename_moves("_2", b.e_moves)))
+                rename_hint("_1", a.e_writes) + rename_hint("_2", b.e_writes))
 
 
 def left_edge(sl, a, r):
     return Edge(C("GeneralisedParallelLeft", a.e_name, r[0]), pair_id(a.e_src, r[0]), pair_id(a.e_dst, r[0]),
                 rename_pattern("_1", a.e_pattern), rename("_1", a.e_guard),
                 C("Conjoin", [side("_1", state_vars(sl, a.e_dst), a.e_post)] + [keep_var(v + "_2") for v, _ in r[1].st_vars]),
-                rename_hint("_1", a.e_reads), rename_hint("_1", a.e_writes), rename_moves("_1", a.e_moves))
+                rename_hint("_1", a.e_reads), rename_hint("_1", a.e_writes))
 
 
 def right_edge(sr, l, b):
     return Edge(C("GeneralisedParallelRight", l[0], b.e_name), pair_id(l[0], b.e_src), pair_id(l[0], b.e_dst),
                 rename_pattern("_2", b.e_pattern), rename("_2", b.e_guard),
                 C("Conjoin", [keep_var(v + "_1") for v, _ in l[1].st_vars] + [side("_2", state_vars(sr, b.e_dst), b.e_post)]),
-                rename_hint("_2", b.e_reads), rename_hint("_2", b.e_writes), rename_moves("_2", b.e_moves))
+                rename_hint("_2", b.e_reads), rename_hint("_2", b.e_writes))
 
 
 def synced(S, e):
@@ -482,8 +460,7 @@ def avoid_capture(sts, e):
 
     def s(v):
         return substs([(x, C("RecvVar", y))], v)
-    return replace(e, e_pattern=map_pattern(s, lambda n: y, e.e_pattern), e_guard=s(e.e_guard), e_post=s(e.e_post),
-                   e_moves=map_moves(s, e.e_moves))
+    return replace(e, e_pattern=map_pattern(s, lambda n: y, e.e_pattern), e_guard=s(e.e_guard), e_post=s(e.e_post))
 
 
 # 並行合成した図
@@ -652,7 +629,7 @@ def key_names(xs, ks):
     return [(x, k) for d, x in xs for k in [map_of(ks, d)] if k is not None]
 
 
-def lift_one(j, p, cons, n, ev, g, pre, post, keeps, ms):
+def lift_one(j, p, cons, n, ev, g, pre, post, keeps):
     d = p.p_dict
 
     def at(others, kappa, sigma, gs):
@@ -661,8 +638,7 @@ def lift_one(j, p, cons, n, ev, g, pre, post, keeps, ms):
               for c in [constrain_guard(loc, [(a, kappa)] + key_names(others_of, others), f, c0, ev)] if c is not None]
         return Edge(C("PromotionLifted", j, n), p.p_parent, p.p_parent, ev,
                     conj([pre(kappa), loc(g)] + gs + cs), post(kappa, sigma),
-                    [d] + [x for c in cs for x in pre_names(c)], [] if keeps else [d],
-                    [replace(v, mv_path=[(d, kappa)] + v.mv_path) for v in map_moves(loc, ms)])
+                    [d] + [x for c in cs for x in pre_names(c)], [] if keeps else [d])
     return GenEdge(ev, p.p_id_param, d, p.p_parent, at)
 
 
@@ -677,14 +653,14 @@ def lift_local(j, p, cons, L):
     d = p.p_dict
     return ([lift_one(j, p, cons, s.ls_name, s.ls_pattern, s.ls_guard,
                       lambda k: C("Absent", C("PreVar", d), k),
-                      lambda k, sigma, s=s: put_inst(d, k, s.ls_dst, substs(sigma, s.ls_post)), False, [Move([], None, s.ls_dst)]) for s in L.l_starts]
+                      lambda k, sigma, s=s: put_inst(d, k, s.ls_dst, substs(sigma, s.ls_post)), False) for s in L.l_starts]
             + [lift_one(j, p, cons, e.e_name, e.e_pattern, e.e_guard,
                         lambda k, e=e: C("AtLocal", C("PreVar", d), k, e.e_src),
                         lambda k, sigma, e=e: put_inst(d, k, e.e_dst, substs(sigma, e.e_post)),
-                        e.e_src == e.e_dst and e.e_writes == [], [Move([], e.e_src, e.e_dst)] + e.e_moves) for e in L.l_edges]
+                        e.e_src == e.e_dst and e.e_writes == []) for e in L.l_edges]
             + [lift_one(j, p, cons, e.le_name, e.le_pattern, e.le_guard,
                         lambda k, e=e: C("AtLocal", C("PreVar", d), k, e.le_src),
-                        lambda k, sigma: remove_inst(d, k), False, [Move([], e.le_src, None)]) for e in L.l_ends])
+                        lambda k, sigma: remove_inst(d, k), False) for e in L.l_ends])
 
 
 def local_patterns(L):
@@ -730,8 +706,7 @@ def combine(s, gs):
     return [g.g_dict for g in gs], Edge(
         C("PromotionSync", [e.e_name for e in es]), es[0].e_src, es[0].e_dst, C("Recv", c, q),
         conj([substs(then_substs(sigma, tau), e.e_guard) for sigma, e in zip(sigmas, es)] + extra + lgs),
-        C("Conjoin", [substs(then_substs(sigma, tau), e.e_post) for sigma, e in zip(sigmas, es)]), reads, writes,
-        [v for sigma, e in zip(sigmas, es) for v in map_moves(lambda k: substs(then_substs(sigma, tau), k), e.e_moves)])
+        C("Conjoin", [substs(then_substs(sigma, tau), e.e_post) for sigma, e in zip(sigmas, es)]), reads, writes)
 
 
 def choices(xss):

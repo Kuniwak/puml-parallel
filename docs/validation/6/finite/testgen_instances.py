@@ -44,16 +44,21 @@ class Instances:
         out = ir.promote(m)
         if out.tag != "Ok":
             raise ValueError(out[1])
+        self.dicts = list(dict.fromkeys(p.p_dict for _, p in m.m_promotes))  # what the IR has to keep after promote
+        dict_of = {i: p.p_dict for i, p in m.m_promotes}
+        with_value = {repr(ir.C("PromotionLifted", i, n)): ir.pattern_value(ir.inner_pattern(ev)) is not None
+                      for i, p in m.m_promotes if p.p_model
+                      for n, ev in [(e.ls_name, e.ls_pattern) for e in p.p_model.l_starts]
+                      + [(e.e_name, e.e_pattern) for e in p.p_model.l_edges] + [(e.le_name, e.le_pattern) for e in p.p_model.l_ends]}
         promoted = out[1]
-        self.dicts = list(dict.fromkeys(v.mv_path[0][0] for e in promoted.m_edges for v in e.e_moves))
         self.vars = {i: [v for v, _ in s.st_vars] for i, s in promoted.m_states}
-        self.edges, self.parts, self.keyed, self.tried, self.reads, self.writes, self.code = [], [], [], [], [], [], []
+        self.edges, self.parts, self.valued, self.tried, self.reads, self.writes, self.code = [], [], [], [], [], [], []
         for e in promoted.m_edges:
-            # An instance in an instance is a part of the value of the outer one, which the planner sees move.
-            moves = [v for v in e.e_moves if len(v.mv_path) == 1]
-            self.parts.append(tuple(Part(v.mv_path[0][0], v.mv_src, v.mv_dst, (len(self.edges), i)) for i, v in enumerate(moves)))
-            self.keyed.append([compile(render_python(v.mv_path[0][1]), "key", "eval") for v in moves])
+            names = e.e_name[1] if e.e_name.tag == "PromotionSync" else [e.e_name] if e.e_name.tag == "PromotionLifted" else []
+            star = lambda q: None if q == "[*]" else q
             self.edges.append(e)
+            self.parts.append(tuple(Part(dict_of[n[1]], star(n[2][2]), star(n[2][4]), "".join(n[2][3])) for n in names))
+            self.valued.append(bool(names) and with_value[repr(names[0])])
             pattern = unbound(e.e_pattern, lambda x: eval(render_python(x), dict(BUILTINS)))
             self.tried.append(tried_events(pattern, inputs, None))
             self.reads.append([self.vars[e.e_src].index(v) + 1 for v in dict.fromkeys(e.e_reads)])
@@ -71,10 +76,13 @@ class Instances:
 
     def keys_of(self, c, b):
         """The key of each part of the edge c in the event b."""
-        if not self.keyed[c]:
+        if not self.parts[c]:
             return ()
-        scope = {**BUILTINS, **binding(self.edges[c].e_pattern, b)}
-        return tuple(eval(k, scope) for k in self.keyed[c])
+        w, keys = (b.event if isinstance(b, Hidden) else b)[1], []
+        for _ in self.parts[c][1:]:
+            keys.append(w[0])
+            w = w[1]
+        return (*keys, w[0] if self.valued[c] else w)
 
     def steps(self, c, s):
         """What the edge c can do at s: of each event its guard allows, the post-states."""

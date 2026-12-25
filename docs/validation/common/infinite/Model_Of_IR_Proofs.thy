@@ -1,5 +1,5 @@
-(* A model emit generates from an internal representation (model_finite_of_ir, model_infinite_of_ir) meets the soundness
-   conditions the drivers rely on (model_finite, model_infinite), and its transition system in the infinite mode is
+(* A model emit generates from an internal representation (model_finite_steps_of_ir, model_infinite_steps_of_ir) meets the soundness
+   conditions the drivers rely on (model_finite, model_infinite) when its hints and its symmetries do, and its transition system in the infinite mode is
    strongly bisimilar to the one the internal representation gives (ir_step), whatever the glue chooses for the types of
    states, events and edges. *)
 theory Model_Of_IR_Proofs imports Model_Of_IR_Spec Model_Proofs CSP_Proofs begin
@@ -18,7 +18,7 @@ qed simp
 
 lemma map_tick: "map_event f b = event.Tick \<longleftrightarrow> b = event.Tick" by (cases b) auto
 
-context model_base_of_ir begin
+context model_structure_of_ir begin
 
 lemma edge_in:
   assumes "(p, e, q) \<in> set edges"
@@ -50,7 +50,7 @@ proof -
   thus ?thesis by (simp only: map_map)
 qed
 
-sublocale struct: model_base state_id edges start_edge edge_name is_event
+sublocale struct: model_structure state_id edges start_edge edge_name is_event
 proof unfold_locales
   have d: "distinct (map (\<lambda>(_, e, _). edge_of e) edges)" using edges_ok by (simp add: post_edges_def)
   hence "distinct (map edge_of (map (\<lambda>(_, e, _). e) edges))" by (simp add: comp_def case_prod_unfold)
@@ -95,8 +95,8 @@ lemma edge_lands:
   using edge_in[OF assms] that by (cases "edge_of e") (auto simp: Edges_def)
 end
 
-context model_infinite_of_ir begin
-sublocale model_infinite state_id edges start_edge edge_name is_event init_infinite guard_infinite trans_infinite
+context model_infinite_steps_of_ir begin
+sublocale model_infinite_steps state_id edges start_edge edge_name is_event init_infinite guard_infinite trans_infinite
 proof unfold_locales
   fix s e t b s'
   assume a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_infinite e s b" and t: "trans_infinite e s b s'"
@@ -109,8 +109,8 @@ proof unfold_locales
 qed
 end
 
-context model_finite_of_ir begin
-sublocale model_finite state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite
+context model_finite_steps_of_ir begin
+sublocale model_finite_steps state_id edges start_edge edge_name is_event guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
 proof unfold_locales
   fix s e q b assume a: "(state_id s, e, q) \<in> set edges"
   have p: "pre_guard_tree_finite e" using edge_in(1)[OF a] by (simp add: pre_guard_tree_finite_def)
@@ -160,8 +160,8 @@ next
 qed
 end
 
-context model_both_of_ir begin
-sublocale model_both state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
+context model_both_steps_of_ir begin
+sublocale model_both_steps state_id edges start_edge edge_name is_event guard_tree_finite
     init_finite events_finite guard_finite leaves_finite trans_finite init_infinite guard_infinite trans_infinite
 proof unfold_locales
   fix s assume s: "s \<in> set init_finite"
@@ -239,7 +239,7 @@ lemma ir_ends_alone: "ends_apart M \<Longrightarrow> ends_alone (ir_step M) (ir_
 
 end
 
-context model_base_of_ir begin
+context model_structure_of_ir begin
 
 lemma edge_ex:
   assumes "i \<in> Edges" "src_of i = Some (fst (state_view s))"
@@ -254,7 +254,7 @@ qed
 
 end
 
-context model_infinite_of_ir begin
+context model_infinite_steps_of_ir begin
 
 sublocale meaning: ir_meaning denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post_infinite .
 
@@ -373,152 +373,165 @@ qed
 
 end
 
-section "The instances of a promoted diagram"
+section "The state variables"
 
-context ir_model_instances begin
+context model_vars_of_ir begin
 
-lemma put_at_here: "put_at p y r r' \<Longrightarrow> instance_at p r' = y"
-  by (induction p arbitrary: r r') (auto split: if_splits)
+lemma var_view: "map_option value_view (var_of s x) = snd (state_view s) x"
+  using var_of_ok by (simp add: pre_var_of_def post_var_of_def)
 
-lemma put_at_apart:
-  "put_at p y r r' \<Longrightarrow> take (length p) p' \<noteq> p \<Longrightarrow> take (length p') p \<noteq> p' \<Longrightarrow> instance_at p' r' = instance_at p' r"
-proof (induction p arbitrary: r r' p')
-  case (Cons a p)
-  obtain d k where a: "a = (d, k)" by fastforce
-  show ?case
-  proof (cases p')
-    case Nil thus ?thesis by simp
+lemma dict_none: "dict_of d = None \<longleftrightarrow> dict_view (value_view d) = None"
+  using dict_of_ok[of d] by (auto simp: pre_dict_of_def post_dict_of_def split: option.splits)
+
+lemma dict_some:
+  assumes "dict_of d = Some g"
+  obtains f where "dict_view (value_view d) = Some f" "\<And>k. map_option value_view (g k) = f (value_view k)" "dom f \<subseteq> range value_view"
+  using dict_of_ok[of d] assms that by (auto simp: pre_dict_of_def post_dict_of_def split: option.splits)
+
+lemma value_eq: "map_option value_view a = map_option value_view b \<longleftrightarrow> a = b"
+  using view_ok(2) by (cases a; cases b) (auto dest: injD)
+
+(* A dictionary's partial map of the values is determined by the one of the values of the glue's type. *)
+lemma dict_view_eq:
+  assumes "\<And>k. f (value_view k) = f' (value_view k)" "dom f \<subseteq> range value_view" "dom f' \<subseteq> range value_view"
+  shows "f = f'"
+proof
+  fix k show "f k = f' k"
+  proof (cases "k \<in> range value_view")
+    case True thus ?thesis using assms(1) by blast
   next
-    case (Cons b p'')
-    obtain d' k' where b: "b = (d', k')" by fastforce
-    show ?thesis
-    proof (cases "b = a")
-      case False
-      from Cons.prems(1) obtain D D' where D: "r d = Some D" "r' = r(d \<mapsto> D')" "\<And>j. j \<noteq> k \<Longrightarrow> dict_view D' j = dict_view D j"
-        unfolding a by auto
-      show ?thesis
-      proof (cases "d' = d")
-        case True
-        with False have "k' \<noteq> k" unfolding a b by simp
-        thus ?thesis unfolding local.Cons b True using D(1,2) D(3)[of k'] by simp
-      next
-        case False thus ?thesis unfolding local.Cons b using D(2) by simp
-      qed
-    next
-      case True
-      from Cons.prems(2,3) have ne: "take (length p) p'' \<noteq> p" "take (length p'') p \<noteq> p''" unfolding local.Cons True by simp_all
-      hence nn: "p \<noteq> []" "p'' \<noteq> []" by auto
-      from Cons.prems(1) nn(1) obtain D D' q u u' where D: "r d = Some D" "r' = r(d \<mapsto> D')" "dict_view D k = Some (q, u)"
-        "dict_view D' k = Some (q, u')" "put_at p y u u'" unfolding a by auto
-      from Cons.IH[OF D(5) ne] show ?thesis unfolding local.Cons True a using D(1-4) nn(2) by simp
+    case False hence "k \<notin> dom f" "k \<notin> dom f'" using assms(2,3) by blast+
+    thus ?thesis by (simp add: domIff)
+  qed
+qed
+
+lemma vars_eq: "snd (state_view s1) = snd (state_view s2) \<longleftrightarrow> var_of s1 = var_of s2"
+proof
+  assume "snd (state_view s1) = snd (state_view s2)"
+  hence "map_option value_view (var_of s1 x) = map_option value_view (var_of s2 x)" for x by (simp add: var_view)
+  thus "var_of s1 = var_of s2" by (simp add: value_eq fun_eq_iff)
+qed (simp add: fun_eq_iff var_view[symmetric])
+
+lemma dict_eq: "dict_of d1 = Some g \<Longrightarrow> dict_of d2 = Some g \<Longrightarrow> d1 = d2"
+proof -
+  assume 1: "dict_of d1 = Some g" and 2: "dict_of d2 = Some g"
+  obtain f1 where f1: "dict_view (value_view d1) = Some f1" "\<And>k. map_option value_view (g k) = f1 (value_view k)" "dom f1 \<subseteq> range value_view" by (rule dict_some[OF 1]) blast
+  obtain f2 where f2: "dict_view (value_view d2) = Some f2" "\<And>k. map_option value_view (g k) = f2 (value_view k)" "dom f2 \<subseteq> range value_view" by (rule dict_some[OF 2]) blast
+  have "f1 = f2" by (rule dict_view_eq[OF _ f1(3) f2(3)]) (simp add: f1(2)[symmetric] f2(2)[symmetric])
+  thus "d1 = d2" using dict_view_ok[OF f1(1)] f2(1) view_ok(2) by (auto dest: injD)
+qed
+
+theorem model_vars_of_ir_sound:
+  assumes id: "\<And>s. state_id s = fst (state_view s)"
+  shows "model_vars state_id var_of dict_of"
+proof
+  fix s1 s2 assume "state_id s1 = state_id s2" "var_of s1 = var_of s2"
+  hence "state_view s1 = state_view s2" using vars_eq by (simp add: id prod_eq_iff)
+  thus "s1 = s2" using view_ok(1) by (auto dest: injD)
+qed (rule dict_eq)
+
+end
+
+context model_finite_vars_of_ir begin
+
+theorem model_finite_vars_of_ir_sound:
+  assumes id: "\<And>s. state_id s = fst (state_view s)"
+  shows "model_finite_vars state_id var_of dict_of vars_finite keys_finite put_entry_finite"
+proof (intro model_finite_vars.intro[OF model_vars_of_ir_sound[OF id]] model_finite_vars_axioms.intro)
+  fix s
+  have "dom (snd (state_view s)) = dom (var_of s)" by (auto simp: dom_def var_view[symmetric])
+  thus "distinct (vars_finite s) \<and> set (vars_finite s) = dom (var_of s)"
+    using vars_ok[of s] by (simp add: pre_vars_finite_def post_vars_finite_def)
+next
+  fix d g assume d: "dict_of d = Some g"
+  obtain f where f: "dict_view (value_view d) = Some f" "\<And>k. map_option value_view (g k) = f (value_view k)" "dom f \<subseteq> range value_view"
+    by (rule dict_some[OF d]) blast
+  have k: "distinct (keys_finite d)" "value_view ` set (keys_finite d) = dom f"
+    using keys_ok[of d] f(1) by (simp_all add: pre_keys_finite_def post_keys_finite_def)
+  have "k \<in> set (keys_finite d) \<longleftrightarrow> value_view k \<in> dom f" for k
+    unfolding k(2)[symmetric] by (rule inj_image_mem_iff[OF view_ok(2), symmetric])
+  moreover have "value_view k \<in> dom f \<longleftrightarrow> k \<in> dom g" for k by (simp add: domIff f(2)[symmetric])
+  ultimately show "distinct (keys_finite d) \<and> set (keys_finite d) = dom g" using k(1) by blast
+next
+  fix x k y s s'
+  have "put_entry_finite x k y s = Some s' \<longleftrightarrow> entry_put x (value_view k) (map_option value_view y) (state_view s) (state_view s')"
+    using put_entry_ok[of s x k y] by (simp add: pre_put_entry_finite_def post_put_entry_finite_def)
+  also have "\<dots> \<longleftrightarrow> model_vars.with_entry state_id var_of dict_of x k y s s'"
+    unfolding model_vars.with_entry_def[OF model_vars_of_ir_sound[OF id]]
+  proof
+    assume "entry_put x (value_view k) (map_option value_view y) (state_view s) (state_view s')"
+    then obtain d1 d2 f where d: "snd (state_view s) x = Some d1" "dict_view d1 = Some f" "dict_view d2 = Some (f(value_view k := map_option value_view y))"
+      "state_view s' = (fst (state_view s), (snd (state_view s))(x \<mapsto> d2))" unfolding entry_put_def by blast
+    obtain c1 where c1: "var_of s x = Some c1" "value_view c1 = d1" using d(1) var_view[of s x] by (cases "var_of s x") auto
+    obtain c2 where c2: "var_of s' x = Some c2" "value_view c2 = d2" using d(4) var_view[of s' x] by (cases "var_of s' x") auto
+    obtain g1 where g1: "dict_of c1 = Some g1" using dict_none[of c1] c1(2) d(2) by auto
+    obtain g2 where g2: "dict_of c2 = Some g2" using dict_none[of c2] c2(2) d(3) by auto
+    have v1: "map_option value_view (g1 j) = f (value_view j)" for j by (rule dict_some[OF g1]) (use c1(2) d(2) in simp)
+    have v2: "map_option value_view (g2 j) = (f(value_view k := map_option value_view y)) (value_view j)" for j by (rule dict_some[OF g2]) (use c2(2) d(3) in simp)
+    have "g2 j = (g1(k := y)) j" for j
+    proof -
+      have "map_option value_view (g2 j) = map_option value_view ((g1(k := y)) j)"
+        using v2[of j] v1[of j] view_ok(2) by (auto simp: inj_eq)
+      thus ?thesis by (simp only: value_eq)
     qed
-  qed
-qed simp
-
-lemma put_at_vars: "put_at p y r r' \<Longrightarrow> x \<noteq> fst (hd p) \<Longrightarrow> r' x = r x"
-  by (cases p) auto
-
-end
-
-context model_instances_of_ir begin
-
-lemma path_view_inj: "path_view p = path_view p' \<Longrightarrow> p = p'"
-proof -
-  have "inj (\<lambda>(d :: var_name, k). (d, key_view k))" using key_view_ok by (auto simp: inj_def)
-  thus "path_view p = path_view p' \<Longrightarrow> p = p'" by (metis inj_map_eq_map)
-qed
-
-lemma path_view_names: "map fst (path_view p) = map fst p" by (induction p) auto
-
-(* What the instance enumerator gives at a place is the instance the state has there. *)
-lemma instances_view:
-  "map_of (instances_finite s) p = Some (q, l) \<longleftrightarrow> map fst p \<in> DictPaths \<and> instance_at (path_view p) (vars s) = Some (q, local_view l)"
-proof -
-  let ?f = "\<lambda>(p, q, l). (path_view p, q, local_view l)"
-  from instances_ok[of s] have d: "distinct (map fst (instances_finite s))"
-    and im: "?f ` set (instances_finite s) = {(p, x). map fst p \<in> DictPaths \<and> instance_at p (vars s) = Some x}"
-    unfolding pre_instances_finite_def post_instances_finite_def by auto
-  have "inj ?f" using path_view_inj local_view_ok by (auto simp: inj_def)
-  hence "(p, q, l) \<in> set (instances_finite s) \<longleftrightarrow> ?f (p, q, l) \<in> ?f ` set (instances_finite s)" by (rule inj_image_mem_iff[symmetric])
-  also have "\<dots> \<longleftrightarrow> map fst p \<in> DictPaths \<and> instance_at (path_view p) (vars s) = Some (q, local_view l)"
-    unfolding im by (simp only: prod.case mem_Collect_eq path_view_names)
-  finally show ?thesis using d by simp
-qed
-
-lemma instances_distinct: "distinct (map fst (instances_finite s))"
-  using instances_ok[of s] unfolding pre_instances_finite_def post_instances_finite_def by simp
-
-lemma put_view:
-  assumes "pre_put_instance_finite p y s"
-  shows "fst (state_view (put_instance_finite p y s)) = fst (state_view s)"
-    "put_at (path_view p) (map_option (map_prod id local_view) y) (vars s) (vars (put_instance_finite p y s))" "map fst p \<in> DictPaths"
-  using put_ok[OF assms] assms unfolding post_put_instance_finite_def pre_put_instance_finite_def by blast+
-
-lemma put_here:
-  assumes "pre_put_instance_finite p y s"
-  shows "map_of (instances_finite (put_instance_finite p y s)) p = y"
-proof -
-  have at: "instance_at (path_view p) (vars (put_instance_finite p y s)) = map_option (map_prod id local_view) y"
-    by (rule put_at_here[OF put_view(2)[OF assms]])
-  show ?thesis
-  proof (cases y)
-    case None
-    have "map_of (instances_finite (put_instance_finite p y s)) p \<noteq> Some (q, l)" for q l using at by (simp add: instances_view None)
-    thus ?thesis unfolding None by (cases "map_of (instances_finite (put_instance_finite p None s)) p") auto
+    hence g: "g2 = g1(k := y)" by (rule ext)
+    have "var_of s' x' = var_of s x'" if "x' \<noteq> x" for x'
+    proof -
+      have "map_option value_view (var_of s' x') = map_option value_view (var_of s x')" using d(4) that by (simp add: var_view)
+      thus ?thesis by (simp only: value_eq)
+    qed
+    thus "state_id s' = state_id s \<and> (\<forall>x'. x' \<noteq> x \<longrightarrow> var_of s' x' = var_of s x') \<and>
+      (\<exists>d1 d2 f. var_of s x = Some d1 \<and> dict_of d1 = Some f \<and> var_of s' x = Some d2 \<and> dict_of d2 = Some (f(k := y)))"
+      using c1(1) c2(1) g1 g2 g d(4) by (simp add: id)
   next
-    case (Some x)
-    obtain q l where x: "x = (q, l)" by fastforce
-    show ?thesis using put_view(3)[OF assms] at unfolding Some x by (simp add: instances_view)
+    assume "state_id s' = state_id s \<and> (\<forall>x'. x' \<noteq> x \<longrightarrow> var_of s' x' = var_of s x') \<and>
+      (\<exists>d1 d2 f. var_of s x = Some d1 \<and> dict_of d1 = Some f \<and> var_of s' x = Some d2 \<and> dict_of d2 = Some (f(k := y)))"
+    then obtain c1 c2 g where a: "state_id s' = state_id s" "\<And>x'. x' \<noteq> x \<Longrightarrow> var_of s' x' = var_of s x'"
+      "var_of s x = Some c1" "dict_of c1 = Some g" "var_of s' x = Some c2" "dict_of c2 = Some (g(k := y))" by blast
+    obtain f1 where f1: "dict_view (value_view c1) = Some f1" "\<And>j. map_option value_view (g j) = f1 (value_view j)" "dom f1 \<subseteq> range value_view"
+      by (rule dict_some[OF a(4)]) blast
+    obtain f2 where f2: "dict_view (value_view c2) = Some f2" "\<And>j. map_option value_view ((g(k := y)) j) = f2 (value_view j)" "dom f2 \<subseteq> range value_view"
+      by (rule dict_some[OF a(6)]) blast
+    have "f2 = f1(value_view k := map_option value_view y)"
+    proof (rule dict_view_eq[OF _ f2(3)])
+      show "f2 (value_view j) = (f1(value_view k := map_option value_view y)) (value_view j)" for j
+        using f2(2)[of j] f1(2)[of j] view_ok(2) by (auto simp: inj_eq split: if_splits)
+      show "dom (f1(value_view k := map_option value_view y)) \<subseteq> range value_view" using f1(3) by (auto split: if_splits)
+    qed
+    moreover have "snd (state_view s') = (snd (state_view s))(x \<mapsto> value_view c2)"
+    proof
+      fix x' show "snd (state_view s') x' = ((snd (state_view s))(x \<mapsto> value_view c2)) x'"
+        using a(2)[of x'] a(5) by (cases "x' = x") (simp_all add: var_view[symmetric])
+    qed
+    ultimately show "entry_put x (value_view k) (map_option value_view y) (state_view s) (state_view s')"
+      unfolding entry_put_def using a(1,3) f1(1) f2(1) var_view[of s x] by (intro exI[of _ "value_view c1"] exI[of _ "value_view c2"] exI[of _ f1]) (simp add: id prod_eq_iff)
   qed
+  finally show "put_entry_finite x k y s = Some s' \<longleftrightarrow> model_vars.with_entry state_id var_of dict_of x k y s s'" .
 qed
-
-lemma put_apart:
-  assumes "pre_put_instance_finite p y s" "take (length p) p' \<noteq> p" "take (length p') p \<noteq> p'"
-  shows "map_of (instances_finite (put_instance_finite p y s)) p' = map_of (instances_finite s) p'"
-proof -
-  from assms(2) have 1: "take (length (path_view p)) (path_view p') \<noteq> path_view p" by (auto simp only: take_map length_map dest: path_view_inj)
-  from assms(3) have 2: "take (length (path_view p')) (path_view p) \<noteq> path_view p'" by (auto simp only: take_map length_map dest: path_view_inj)
-  have at: "instance_at (path_view p') (vars (put_instance_finite p y s)) = instance_at (path_view p') (vars s)"
-    by (rule put_at_apart[OF put_view(2)[OF assms(1)] 1 2])
-  have "map_of (instances_finite (put_instance_finite p y s)) p' = Some x \<longleftrightarrow> map_of (instances_finite s) p' = Some x" for x
-    by (cases x) (simp only: instances_view at)
-  thus ?thesis by (metis not_None_eq)
-qed
-
-(* The operations on instances emit generates meet the conditions of model_instances. That an edge finds and leaves its
-   instances where e_moves says, and that they can be replaced (the last three premises), are conditions on M: for
-   the first two, IR_Moves_Proofs proves that what an edge of a diagram the operations make says of its instances is so. *)
-theorem model_instances_of_ir_sound:
-  fixes state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list"
-    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
-    and init_finite events_finite guard_finite trans_finite
-  defines "reach \<equiv> lts_reach (\<lambda>s. s \<in> set init_finite) (model_finite.step_finite state_id edges events_finite guard_finite trans_finite)"
-  assumes hints: "model_hints state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
-      events_finite guard_finite leaves_finite trans_finite (\<lambda>x s1 s2. vars s1 x = vars s2 x)"
-    and id: "\<And>s. state_id s = fst (state_view s)"
-    and src: "\<And>s e t b p q q'. reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
-       (p, q, q') \<in> set (moves_finite e s b) \<Longrightarrow> map_option fst (map_of (instances_finite s) p) = q"
-    and dst: "\<And>s e t b s' p q q'. reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
-       s' \<in> set (trans_finite e s b) \<Longrightarrow> (p, q, q') \<in> set (moves_finite e s b) \<Longrightarrow> map_option fst (map_of (instances_finite s') p) = q'"
-    and can: "\<And>s e t b s' p q q' y. reach s \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow>
-       s' \<in> set (trans_finite e s b) \<Longrightarrow> (p, q, q') \<in> set (moves_finite e s b) \<Longrightarrow>
-       butlast p = [] \<or> map_of (instances_finite s') (butlast p) \<noteq> None \<Longrightarrow>
-       y = None \<or> (\<exists>p' s''. reach s'' \<and> map fst p' = map fst p \<and> map_of (instances_finite s'') p' = y) \<Longrightarrow> pre_put_instance_finite p y s'"
-  shows "model_instances state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
-      init_finite events_finite guard_finite leaves_finite trans_finite (\<lambda>x s1 s2. vars s1 x = vars s2 x)
-      instances_finite put_instance_finite moves_finite pre_put_instance_finite"
-proof (intro model_instances.intro[OF hints] model_instances_axioms.intro)
-  show "distinct (map fst (instances_finite s))" for s by (rule instances_distinct)
-  show "state_id (put_instance_finite p y s) = state_id s" if "pre_put_instance_finite p y s" for p y s
-    using put_view(1)[OF that] by (simp add: id)
-  show "vars s x = vars (put_instance_finite p y s) x" if "pre_put_instance_finite p y s" "x \<noteq> fst (hd p)" for p y s x
-  proof -
-    have "p \<noteq> []" using put_view(2)[OF that(1)] by auto
-    hence "x \<noteq> fst (hd (path_view p))" using that(2) by (cases p) auto
-    thus ?thesis using put_at_vars[OF put_view(2)[OF that(1)]] by simp
-  qed
-qed (fact put_here put_apart src[unfolded reach_def] dst[unfolded reach_def] can[unfolded reach_def])+
 
 end
+
+(* A model emit generates meets every condition of a finite-mode model, when the hints of the internal representation and the
+   symmetries the glue makes from DEFS meet theirs. *)
+theorem model_finite_of_ir_sound:
+  assumes steps: "model_finite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+      state_id edges start_edge edge_name is_event denotes_post_finite input
+      guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite"
+    and vars: "model_finite_vars_of_ir state_view dict_view local_view value_view var_of dict_of local_id vars_finite keys_finite put_entry_finite"
+    and hints: "model_finite_hints state_id edges start_edge edge_name is_event
+      guard_tree_finite events_finite guard_finite leaves_finite trans_finite var_of reads_finite writes_finite"
+    and symmetry: "model_finite_symmetry state_id edges start_edge edge_name is_event
+      guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite syms perms_finite"
+  shows "model_finite state_id edges start_edge edge_name is_event var_of dict_of
+      guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
+      reads_finite writes_finite syms perms_finite vars_finite keys_finite put_entry_finite"
+proof -
+  interpret s: model_finite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+      state_id edges start_edge edge_name is_event denotes_post_finite input
+      guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite by (rule steps)
+  note v = model_finite_vars_of_ir.model_finite_vars_of_ir_sound[OF vars s.state_id_view]
+  show ?thesis
+    by (intro model_finite.intro model_base.intro hints symmetry v model_finite_vars.axioms(1)[OF v] s.struct.model_structure_axioms)
+qed
 
 end

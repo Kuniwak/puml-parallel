@@ -44,24 +44,40 @@ class Replay:
     ended: bool         # ✓ was fired
 
 
+NO_STATE = "no state"  # what an entry is in when it is no local state
+
+
 class Meeting(NamedTuple):
-    """A transition by the edge while the dictionary of the instance it moves holds another one: in the local state the
-    moved one is in, or in another."""
+    """A transition that changes an entry of a dictionary while another entry is there."""
     edge: object
-    move: int   # which of the instances the edge moves
-    alike: bool
+    dict: str
+    alike: bool  # whether the other entry is in the state the changed one is in before the transition
 
 
-def names(path):
-    return tuple(d for d, _ in path)
+def dicts(m, s):
+    """The state variables of s that hold a dictionary, each with its entries."""
+    return {x: d for x in m.vars(s) for d in [m.dict_of(m.var_of(s)[x])] if d is not None}
 
 
-def meetings(m, e, s, b):
-    """The Meetings of the transition by the edge e and the event b from the state s."""
-    here, out = m.instances(s), set()
-    for i, (p, q, _) in enumerate(m.moves(e, s, b)):
-        out |= {Meeting(e, i, x[0] == q) for p2, x in here if p2 != p and names(p2) == names(p) and p2[:-1] == p[:-1]}
-    return out
+def in_state(m, y):
+    """The local state ID of the entry y, None for no entry; NO_STATE when y is no local state."""
+    if y is None:
+        return None
+    q = m.local_id(y)
+    return NO_STATE if q is None else q
+
+
+def changed(m, s, s2):
+    """The entries a transition from s to s2 changes: (dictionary, key)."""
+    a, b = dicts(m, s), dicts(m, s2)
+    return tuple((x, k) for x in a if x in b and a[x] != b[x] for k in {**a[x], **b[x]} if a[x].get(k) != b[x].get(k))
+
+
+def meetings(m, e, s, posts):
+    """The Meetings of the transitions by the edge e from the state s to the states posts."""
+    here = dicts(m, s)
+    return {Meeting(e, x, in_state(m, y) == in_state(m, here[x].get(k)))
+            for s2 in posts if s2 is not None for x, k in changed(m, s, s2) for j, y in here[x].items() if j != k}
 
 
 def bound_out(m, s):
@@ -90,7 +106,7 @@ def close(m, r, ss):
                 posts = evaluate_at(m, r, s, e, b)
                 if posts:
                     r.taken.add((e, s, b))
-                    r.met |= meetings(m, e, s, b)
+                    r.met |= meetings(m, e, s, posts)
                 for s2 in posts:
                     if s2 not in out:
                         out.add(s2)
@@ -120,7 +136,7 @@ def apply(m, r, step):
                 ps = evaluate_at(m, r, s, e, b)
                 if ps:
                     r.taken.add((e, s, b))
-                    r.met |= meetings(m, e, s, b)
+                    r.met |= meetings(m, e, s, ps)
                 posts |= {p for p in ps if p is not None}
     if step.event == TICK:
         r.ended, r.states = True, frozenset()
@@ -219,16 +235,16 @@ class Pair(NamedTuple):
 
 
 class Misplaced(NamedTuple):
-    """An implementation to tell from the spec, of a diagram with instances: having taken the edge, it goes on as if the
-    instance the edge moves were another one, of the local state, None for no instance."""
+    """An implementation to tell from the spec, of a diagram with dictionaries: having taken the edge, it goes on as if an
+    entry the edge changes were another one, in the state."""
     edge: object
-    move: int  # which of the instances the edge moves
-    state: object
+    dict: str
+    state: object  # as in_state
 
 
 class Misled(NamedTuple):
-    """An implementation to tell from the spec, of a diagram with instances: having taken the edge, it goes on with every
-    instance right, as if in another state, of the state ID."""
+    """An implementation to tell from the spec, of a diagram with dictionaries: having taken the edge, it goes on with
+    every dictionary right, as if in another state, of the state ID."""
     edge: object
     state: object
 
@@ -243,8 +259,8 @@ def items(edges, guard_tree, explored):
     number = {e: n for n, (_, e, _) in enumerate(edges)}
     yield from sorted(explored.met, key=lambda i: (number[i.edge], *i[1:]))
     yield from sorted(explored.told, key=lambda i: (len(i.trace), len(i.other), model_text(i)) if isinstance(i, Pair) else
-                      (number[i.edge], 0, i.move, str(i.state or "")) if isinstance(i, Misplaced) else
-                      (number[i.edge], 1, 0, str(i.state)))
+                      (number[i.edge], 0, i.dict, i.state is not None, i.state != NO_STATE, str(i.state)) if isinstance(i, Misplaced) else
+                      (number[i.edge], 1, str(i.state)))
 
 
 def covers(guard_tree, r, item):
@@ -260,11 +276,12 @@ def item_json(edge_name, event_json, item):
     if isinstance(item, Pair):
         return {"type": "BEHAVIOR", "trace": [event_json(b) for b in item.trace], "as": [event_json(b) for b in item.other]}
     if isinstance(item, Misplaced):
-        return {"type": "INSTANCE", "edge": edge_name(item.edge), "move": item.move, "as": item.state}
+        return {"type": "ENTRY", "edge": edge_name(item.edge), "dict": item.dict, "as": {"type": "ABSENT"} if item.state is None else
+                {"type": "VALUE"} if item.state == NO_STATE else {"type": "STATE", "state": item.state}}
     if isinstance(item, Misled):
         return {"type": "STATE", "edge": edge_name(item.edge), "as": item.state}
     if isinstance(item, Meeting):
-        return {"type": "MEETING", "edge": edge_name(item.edge), "move": item.move, "alike": item.alike}
+        return {"type": "MEETING", "edge": edge_name(item.edge), "dict": item.dict, "alike": item.alike}
     e, leaf = item
     return {"type": "EDGE", "edge": edge_name(e)} if leaf is None else {"type": "LEAF", "edge": edge_name(e), "leaf": leaf}
 
@@ -288,7 +305,7 @@ class Record:
     taken: frozenset = frozenset()
     visited: frozenset = frozenset()
     met: frozenset = frozenset()   # Meetings
-    told: frozenset = frozenset()  # Pairs, or Misplaced and Misled for a model with instances: see Tell
+    told: frozenset = frozenset()  # Pairs, or Misplaced and Misled for a model with dictionaries: see Tell
 
     def _parts(self):
         return self.evaluations, self.points, self.taken, self.visited, self.met, self.told
@@ -404,15 +421,16 @@ class Tell:
         self.wrong = lru_cache(None)(self._wrong)
         self.arrive = lru_cache(None)(self._arrive_at)
         self.came = lru_cache(None)(self._came)
+        self.held = lru_cache(None)(lambda s: tuple((x, frozenset(d.items())) for x, d in dicts(m, s).items()))
+        self.others = lru_cache(None)(self._others)
         states = [s for p in x.steps for s in p]
-        self.known = {}  # the names of the dictionaries of a path -> the instances found there
-        for s in states:
-            for p, y in m.instances(s):
-                self.known.setdefault(names(p), {})[y] = None
-        self.beside = {}  # the instances of a state -> the states found with them
+        self.known = {}   # a dictionary -> the entries found in it
+        self.beside = {}  # the dictionaries of a state -> the states found with them
         for s in dict.fromkeys(states):
-            self.beside.setdefault(frozenset(m.instances(s)), []).append(s)
-        self.moving = any(m.moves(e, s, b) for s in states for e, b, _, posts in self.look(s) if posts)
+            for x, d in dicts(m, s).items():
+                for y in d.values():
+                    self.known.setdefault(x, {})[y] = None
+            self.beside.setdefault(self.held(s), []).append(s)
 
     def _close(self, ss):
         out, queue = set(ss), list(ss)
@@ -430,37 +448,46 @@ class Tell:
                          or self.stable(s) and not any(a <= self.accepted(s) for a in least))
 
     def _came(self, before, event, after):
-        """The transitions an arrival at the place after may be made of, by the visible event from the place before, or at
-        the first place for None: (edge, its moves, whether every run takes the edge)."""
-        visible = {(e, tuple(self.m.moves(e, s, b))): None for s in before or () for e, b, _, posts in self.look(s) if b == event and posts}
-        hidden = {(e, tuple(self.m.moves(e, s, b))): None for s in after for e, b, _, posts in self.look(s) if internal(b) and posts}
-        return tuple((*x, len({e for e, _ in visible}) == 1) for x in visible) + tuple((*x, False) for x in hidden)
+        """What an arrival at the place after may be made of, by the visible event from the place before, or at the first
+        place for None: the edges taken, and the entries changed as (edge, dictionary, key), each with whether every run
+        does so."""
+        def of(ss, ok):
+            return dict.fromkeys((e, changed(self.m, s, s2)) for s in ss or () for e, b, _, posts in self.look(s) if ok(b)
+                                 for s2 in posts if s2 is not None)
+        edges, entries = {}, {}
+        for steps, seen in (of(before, lambda b: b == event), True), (of(after, internal), False):
+            for e, cs in steps:
+                edges[e] = edges.get(e, False) or seen and len({e2 for e2, _ in steps}) == 1
+                for x, k in cs:
+                    entries[e, x, k] = entries.get((e, x, k), False) or seen and all(e2 == e and (x, k) in cs2 for e2, cs2 in steps)
+        return tuple(edges.items()), tuple(entries.items())
 
     def _arrive(self, trace, place, came):
         """The implementations to tell from the spec at the place: (its item, the states it may be in with nothing wrong
         seen, whether it may have stopped short of the sequence or not be this one, whether it may have been told)."""
-        if not self.moving:
+        if not self.known:
             return [(Pair(trace, name), q, False, False) for q, name in self.names.items() if q != place]
-        return [(Misplaced(e, i, None if y is None else y[0]), wrong, not sure, False) for e, moves, sure in came
-                for i, (p, _, _) in enumerate(moves) for y, wrong in self._others(place, p)] + [
-                (Misled(e, q), wrong, not sure, False) for e, _, sure in came for q, wrong in self._elsewhere(place)]
+        edges, entries = came
+        return [(Misplaced(e, x, q), wrong, not sure, False) for (e, x, k), sure in entries for q, wrong in self.others(place, x, k)] + [
+                (Misled(e, q), wrong, not sure, False) for e, sure in edges for q, wrong in self._elsewhere(place)]
 
-    def _others(self, place, p):
-        """The instances that none of the states of the place has at the path, None for none, each with the places it
-        makes there."""
-        now = {s: dict(self.m.instances(s)) for s in place}
-        for y in [None, *self.known.get(names(p), ())]:
-            if y not in {here.get(p) for here in now.values()}:
-                wrong = frozenset(self.m.put(p, y, s) for s, here in now.items() if len(p) == 1 or p[:-1] in here)
+    def _others(self, place, x, k):
+        """The entries found in the dictionary x that none of the states of the place has at the key k, and no entry: what
+        each is in, with the place it makes there."""
+        now = {s: dicts(self.m, s)[x].get(k) for s in place if x in dicts(self.m, s)}
+        out = []
+        for y in [None, *self.known.get(x, ())]:
+            if y not in now.values():
+                wrong = frozenset(s2 for s in now for s2 in [self.m.put_entry(x, k, y, s)] if s2 is not None)
                 if wrong:
-                    yield y, self.close(wrong)
+                    out.append((in_state(self.m, y), self.close(wrong)))
+        return out
 
     def _elsewhere(self, place):
-        """The states found with the instances of a state of the place that are not in the place: the state ID of each with
-        the place it makes."""
+        """The states found with the dictionaries of a state of the place that are not in the place: the state ID of each
+        with the place it makes."""
         return [(self.m.state_id(s), self.close(frozenset([s])))
-                for here in dict.fromkeys(frozenset(self.m.instances(s)) for s in place)
-                for s in self.beside.get(here, ()) if s not in place]
+                for here in dict.fromkeys(map(self.held, place)) for s in self.beside.get(here, ()) if s not in place]
 
     def _observe(self, place, open_, sure, maybe):
         left = []
@@ -762,7 +789,7 @@ class Certain:
     def __init__(self, m):
         self.m, self.look = m, looks(m)
         self.after = lru_cache(None)(self._after)
-        self.took = lru_cache(None)(lambda e, s, b: Record(taken=frozenset([(e, s, b)]), met=frozenset(meetings(m, e, s, b))))
+        self.took = lru_cache(None)(lambda e, s, b, s2: Record(taken=frozenset([(e, s, b)]), met=frozenset(meetings(m, e, s, [s2]))))
 
     def __call__(self, steps):
         fired, observations = self._split(tuple(steps))
@@ -796,7 +823,7 @@ class Certain:
             for e, b, _, posts in self.look(s) if n == observations and s is not None else ():
                 if b == event:
                     for s2 in posts:
-                        passed = rec | self.took(e, s, b)
+                        passed = rec | self.took(e, s, b, s2)
                         out[s2] = out[s2] & passed if s2 in out else passed
         return out
 
@@ -816,7 +843,7 @@ class Certain:
             known[n, s] = rec
             if n < observations:
                 queue.append(((n + 1, s), rec | union(new for _, _, new, _ in looked)))
-            queue += [((n, s2), rec | self.took(e, s, b)) for e, b, _, posts in looked if internal(b) for s2 in posts]
+            queue += [((n, s2), rec | self.took(e, s, b, s2)) for e, b, _, posts in looked if internal(b) for s2 in posts]
         return known
 
 

@@ -341,8 +341,7 @@ lemma combine_eq:
          Some (map g_dict gs, \<lparr>e_name = PromotionSync (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es), e_pattern = Recv c (g_key (hd gs)),
            e_guard = Conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es] @ extra @ lgs),
            e_post = Conjoin [substs (then_substs \<sigma> \<tau>) (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es],
-           e_reads = concat (map e_reads es), e_writes = concat (map e_writes es),
-           e_moves = concat (map (\<lambda>(\<sigma>, e). map_moves (substs (then_substs \<sigma> \<tau>)) (e_moves e)) (zip \<sigma>s es))\<rparr>)))"
+           e_reads = concat (map e_reads es), e_writes = concat (map e_writes es)\<rparr>)))"
 proof -
   define n where "n = length gs"
   define q where "q = g_key (hd gs)"
@@ -740,9 +739,9 @@ lemma one_means:
     and h: "\<And>k. PRE k \<Longrightarrow> holds_inst (the (r d)) k (now D k) (set vs)"
     and pre: "\<And>\<kappa> m k. denotes_value \<kappa> m r = k \<Longrightarrow> guard_holds (pre \<kappa>) m r \<longleftrightarrow> PRE k"
     and post: "\<And>\<kappa> \<sigma> m k vo. reads d \<kappa> \<sigma> ev m k vo \<Longrightarrow> PRE k \<Longrightarrow> denotes_post (post \<kappa> \<sigma>) m r r' \<longleftrightarrow> POST k (received ev vo)"
-  shows "means (lift_one j p cons nm ev gd pre post keeps ms) vs PRE gd POST"
+  shows "means (lift_one j p cons nm ev gd pre post keeps) vs PRE gd POST"
 proof -
-  let ?g = "lift_one j p cons nm ev gd pre post keeps ms"
+  let ?g = "lift_one j p cons nm ev gd pre post keeps"
   have l: "g_local ?g = ev" "g_dict ?g = d" unfolding lift_one_def Let_def by simp_all
   let ?loc = "\<lambda>\<kappa> \<sigma> t. localize d \<kappa> (substs \<sigma> t)"
   let ?cs = "\<lambda>os \<kappa> \<sigma>. concat [(case constrain_guard (?loc \<kappa> \<sigma>) ((a, \<kappa>) # key_names ys os) f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (a, ys, f, c) \<leftarrow> cons]"
@@ -767,11 +766,11 @@ proof -
 qed
 
 abbreviation "start_gen j i \<equiv> lift_one j p cons (ls_name i) (ls_pattern i) (ls_guard i)
-      (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False [\<lparr>mv_path = [], mv_src = None, mv_dst = Some (ls_dst i)\<rparr>]"
+      (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False"
 abbreviation "edge_gen j i \<equiv> lift_one j p cons (e_name i) (e_pattern i) (e_guard i)
-      (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = []) (\<lparr>mv_path = [], mv_src = Some (e_src i), mv_dst = Some (e_dst i)\<rparr> # e_moves i)"
+      (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = [])"
 abbreviation "end_gen j i \<equiv> lift_one j p cons (le_name i) (le_pattern i) (le_guard i)
-      (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False [\<lparr>mv_path = [], mv_src = Some (le_src i), mv_dst = None\<rparr>]"
+      (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False"
 
 lemma start_means:
   assumes i: "i \<in> set (l_starts L)"

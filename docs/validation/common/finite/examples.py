@@ -82,6 +82,7 @@ coin_box = Model(
     guard_tree=lambda e: _CB_TREES[e],
     trans=_cb_trans,
     start_edge="e_start",
+    var_of=lambda s: {} if s[1] is None else {"n": s[1]},
 )
 
 _CU_LABELS = {"k_start": ("[*] --> C0", None),
@@ -100,10 +101,15 @@ customer = Model(
     guard_tree=lambda e: And(()),
     trans=lambda e, s, b: [({"k_coin": "C1", "k_vend": "C2"}[e],)] if e != "k_end" else [],
     start_edge="k_start",
+    var_of=lambda s: {},
 )
 
 # The composition has no channel both sides receive on, so it needs no input.
 shop = compose(coin_box, customer, {"coin", "vend"}, {})
+
+
+class Rows(tuple):
+    """The value of the state variable rs: the pairs of a key and an entry, in the order of the keys."""
 
 
 def _rc_instance(b):
@@ -128,7 +134,7 @@ def _rc_guard(e, s, b) -> bool:
 def _rc_with(rs, k, x):
     d = dict(rs)
     if x is None:
-        del d[k]
+        d.pop(k, None)
     else:
         d[k] = x
     return ("G", tuple(sorted(d.items())))
@@ -164,4 +170,8 @@ receipts = Model(
     guard_tree=lambda e: Leaf(0),
     trans=_rc_trans,
     start_edge=_RC_START[0],
+    var_of=lambda s: {"rs": Rows(s[1])},
+    dict_of=lambda v: dict(v) if isinstance(v, Rows) else None,
+    local_id=lambda v: v[0] if isinstance(v, tuple) and v[0] in ("pending", "accepted") else None,
+    put_entry=lambda x, k, y, s: _rc_with(dict(s[1]), k, y) if x == "rs" else None,
 )

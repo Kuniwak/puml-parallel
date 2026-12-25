@@ -20,8 +20,8 @@
 モデルは次の構成要素からなり、ユーザーが各言語の処理系でコンパイルし、ドライバーと組み合わせて利用する。
 `_finite` は有限モードの構成要素、`_infinite` は無限モードの構成要素の名前である。
 ほかの構成要素はモードによらず、両モードを与えるモデルの2つのモードは、それらを共有する。
-無限モードは、ガード構造子・辺のヒント・イベント列挙子・ガード解析子・[インスタンスの操作](#インスタンスの操作)（インスタンス列挙子・インスタンス設定子・移動列挙子）をもたない（表では `—` と書く）。
-表の型は[健全性条件](#健全性条件)の理論の型であり、`'s` は状態の型、`'edge_id` は辺の一時的な ID の型、`'a` は可視イベントの型である。
+表の `—` は、そのモードのモデルがその構成要素をもたないことを表す。
+表の型は[健全性条件](#健全性条件)の理論の型であり、`'s` は状態の型、`'edge_id` は辺の一時的な ID の型、`'a` は可視イベントの型、`'v` は状態変数の値と辞書のキーと辞書の要素をまとめた型である。
 状態 ID は図で状態に付けた別名（`state "Running" as running` の `running`）である。
 状態とは、状態 ID と、状態変数の名前からその値への部分写像の組であり、モデルの中では言語グルーが与える状態の型の値で表す。
 辺の一時的な ID（表の「辺の ID」）は、1回のビルドの中で1本の辺を指す値であり、辺の名前は、ビルドをまたいで1本の辺を指す値である（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
@@ -39,6 +39,12 @@
 | 開始の辺 | `start_edge` | `'edge_id` | `'edge_id` | 開始の辺の ID である。 | — | `post_start_edge` |
 | 辺命名子 | `edge_name` | `'edge_id ⇒ edge_name` | `'edge_id ⇒ edge_name` | 辺の名前を返す。 | `pre_edge_name` | `post_edge_name` |
 | イベント判定子 | `is_event` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | イベントが、事前状態で辺のイベントパターンが表すイベントであるか否かを返す。 | `pre_is_event` | `post_is_event` |
+| 変数取得子 | `var_of` | `'s ⇒ var_name ⇒ 'v option` | `'s ⇒ var_name ⇒ 'v option` | 状態の状態変数の値を返す。状態がその状態変数をもたないときは `None` を返す。 | `pre_var_of` | `post_var_of` |
+| 辞書取得子 | `dict_of` | `'v ⇒ ('v ⇒ 'v option) option` | `'v ⇒ ('v ⇒ 'v option) option` | 辞書の値について、キーから要素への部分写像を返す。ほかの値については `None` を返す。 | `pre_dict_of` | `post_dict_of` |
+| 局所状態 ID 子 | `local_id` | `'v ⇒ state_id option` | `'v ⇒ state_id option` | Promotion の辞書の要素の、局所の状態の ID を返す。ほかの値については `None` を返す。 | `pre_local_id` | `post_local_id` |
+| 変数列挙子 | `vars_finite` | `'s ⇒ var_name list` | — | 状態がもつ状態変数の名前のリストを返す。 | `pre_vars_finite` | `post_vars_finite` |
+| キー列挙子 | `keys_finite` | `'v ⇒ 'v list` | — | 辞書のキーのリストを返す。 | `pre_keys_finite` | `post_keys_finite` |
+| 要素設定子 | `put_entry_finite` | `var_name ⇒ 'v ⇒ 'v option ⇒ 's ⇒ 's option` | — | 状態変数の辞書の、1つのキーの要素だけを、与えた値に替えた状態（`None` を与えたときは、要素を除いた状態）を返す。そのような状態がないときは `None` を返す。 | `pre_put_entry_finite` | `post_put_entry_finite` |
 | ガード構造子 | `guard_tree_finite` | `'edge_id ⇒ gtree` | — | 辺の[ガードの構文木](#ガードの構文木)の葉の式を、左から順に 0, 1, 2, … の番号に替えた木を返す。 | `pre_guard_tree_finite` | `post_guard_tree_finite` |
 | 辺のヒント | `reads_finite`・`writes_finite` | `'edge_id ⇒ var_name list` | — | 内部表現がもつ[辺のヒント](INTERNAL_REPRESENTATION_ja.md#辺のヒント)の `reads` と `writes` の状態変数の名前のリストを返す。 | `pre_hints_finite` | `post_reads_finite`・`post_writes_finite` |
 | 初期化子 | `init_finite`・`init_infinite` | `'s list` | `'s ⇒ bool` | 有限モードでは初期状態のリストであり、無限モードでは状態が初期状態であるか否かを返す。 | 有限モードは —、無限モードは `pre_init_infinite` | `post_init_finite`・`post_init_infinite` |
@@ -46,9 +52,7 @@
 | ガード評価子 | `guard_finite`・`guard_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | 事前状態とイベントについての、辺のガードの真偽値を返す。 | `pre_guard` | `post_guard` |
 | ガード解析子 | `leaves_finite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool list` | — | 事前状態とイベントについての、ガードの構文木の葉の真偽値を、葉の番号の順に並べたリストを返す。 | `pre_guard` | `post_leaves_finite` |
 | 遷移子 | `trans_finite`・`trans_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's list` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool` | 有限モードでは、辺の事後条件が事前状態とイベントについて許す事後状態のリストを返し、無限モードでは、状態がそのような事後状態であるか否かを返す。 | `pre_trans` | `post_trans_finite`・`post_trans_infinite` |
-| インスタンス列挙子 | `instances_finite` | `'s ⇒ ('key inst_path × state_id × 'local) list` | — | 状態の辞書がもつインスタンスごとの、場所・局所の状態の ID・局所の状態変数の値の組のリストを返す。 | `pre_instances_finite` | `post_instances_finite` |
-| インスタンス設定子 | `put_instance_finite` | `'key inst_path ⇒ (state_id × 'local) option ⇒ 's ⇒ 's` | — | 状態の、場所が指すインスタンスを、受けたインスタンスに替えた状態を返す。`None` を受けると、場所が指すインスタンスを除いた状態を返す。 | `pre_put_instance_finite` | `post_put_instance_finite` |
-| 移動列挙子 | `moves_finite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ ('key inst_path × state_id option × state_id option) list` | — | 事前状態とイベントについての、辺の遷移が動かすインスタンスごとの、場所・遷移の前の局所の状態の ID・遷移の後の局所の状態の ID の組のリストを返す。インスタンスがないとき、状態の ID は `None` である。 | `pre_guard` | `post_moves_finite` |
+| 置換子 | `perms_finite` | `'s ⇒ (('s ⇒ 's) × ('a ⇒ 'a)) list` | — | 状態を移すのに使ってよい[対称変換](#状態空間の削減のための情報)のリストを返す。 | 真 | 返すリストの要素は、DEFS が定める[対称変換の集合](DEFS_ja.md#対称判定子)の要素である。 |
 
 
 ## 健全性条件
@@ -58,6 +62,8 @@
 `model_base` はモードによらない構成要素、`model_finite` は有限モード、`model_infinite` は無限モード、`model_both` は両モードを与えるモデルである。
 モデルは、有限モードだけ、無限モードだけ、または両モードを与える。
 有限モードを与えるモデルは `model_finite` を、無限モードを与えるモデルは `model_infinite` を、両モードを与えるモデルは `model_both` を満たさなければならない。
+`model_finite` は、モードによらない構成要素の条件と、遷移の条件 `model_finite_steps`、辺のヒントの条件 `model_finite_hints`、対称変換の条件 `model_finite_symmetry`、状態変数の列挙と置き換えの条件 `model_finite_vars` を合わせた条件である。
+したがって、[ヒントの条件](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)を満たさない宣言をもつ図のモデルは、`model_finite` を満たさない。
 イベントの型 `event`、遷移の型 `step`、および到達可能な状態 `lts_reach` は、[意味論](#意味論)の理論 `LTS_Spec` が定める。
 この理論は [`validation/common/infinite/Model_Spec.thy`](validation/common/infinite/Model_Spec.thy) の[表記](GLOSSARY_ja.md#理論の表記)であり、Isabelle でビルドできる。
 
@@ -88,12 +94,12 @@ fun evaluate :: "('l ⇒ bool) ⇒ 'l tree ⇒ bool" where
   "evaluate v (Leaf l) = v l"
 | "evaluate v (Op f ts) = f (map (evaluate v) ts)"
 
-(* モードによらない構成要素：図の構造。's は図の状態の型（glue が与える）、
+(* 図の構造：モードによらない構成要素のうち、辺とイベントについてのもの。's は図の状態の型（glue が与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
    開始の辺 start_edge は辺列挙子の辺でない。この理論は、辺命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
    (state_id s, e, q) ∈ set edges は、e が状態 s から出る辺であることを表す。
    辺と状態を受ける構成要素が、s から出ない辺 e と s について返す値は定めない。 *)
-locale model_base =
+locale model_structure =
   fixes state_id   :: "'s ⇒ state_id"                                 (* 状態 ID 子 *)
     and edges      :: "(state_id × 'edge_id × state_id option) list"  (* 辺列挙子 *)
     and start_edge :: "'edge_id"                                      (* 開始の辺 *)
@@ -105,13 +111,36 @@ locale model_base =
     and end_event:        "(state_id s, e, None) ∈ set edges ⟹ is_event e s b ⟷ b = Tick"
     and edge_event:       "(state_id s, e, Some t) ∈ set edges ⟹ ¬ is_event e s Tick"
 
-(* 有限モードの構成要素。 *)
-locale model_finite = model_base state_id edges start_edge edge_name is_event
+(* 状態変数の読み取り：モードによらない構成要素のうち、状態変数の値についてのもの。
+   'v は、状態変数の値と、辞書のキーと、辞書の要素をまとめた型である（glue が与える）。
+   状態は、状態 ID と状態変数の値で決まり、辞書は、キーから要素への部分写像で決まる。 *)
+locale model_vars =
+  fixes state_id :: "'s ⇒ state_id"
+    and var_of   :: "'s ⇒ var_name ⇒ 'v option"      (* 変数取得子 *)
+    and dict_of  :: "'v ⇒ ('v ⇒ 'v option) option"   (* 辞書取得子 *)
+    and local_id :: "'v ⇒ state_id option"           (* 局所状態 ID 子 *)
+  assumes vars_determine: "state_id s1 = state_id s2 ⟹ var_of s1 = var_of s2 ⟹ s1 = s2"
+    and dicts_determine:  "dict_of d1 = Some f ⟹ dict_of d2 = Some f ⟹ d1 = d2"
+begin
+
+(* 状態 s2 は、状態 s1 の状態変数 x の辞書の、キー k の要素だけを y に替えた状態である。y が None のとき、キー k の要素を除いた状態である。 *)
+definition with_entry :: "var_name ⇒ 'v ⇒ 'v option ⇒ 's ⇒ 's ⇒ bool" where
+  "with_entry x k y s1 s2 ⟷ state_id s2 = state_id s1 ∧ (∀x'. x' ≠ x ⟶ var_of s2 x' = var_of s1 x') ∧
+     (∃d1 d2 f. var_of s1 x = Some d1 ∧ dict_of d1 = Some f ∧ var_of s2 x = Some d2 ∧ dict_of d2 = Some (f(k := y)))"
+
+end
+
+(* モードによらない構成要素。 *)
+locale model_base = model_structure state_id edges start_edge edge_name is_event + model_vars state_id var_of dict_of local_id
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
+    and var_of :: "'s ⇒ var_name ⇒ 'v option" and dict_of local_id
+
+(* 有限モードの遷移。 *)
+locale model_finite_steps = model_structure state_id edges start_edge edge_name is_event
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" +
   fixes guard_tree_finite :: "'edge_id ⇒ gtree"                      (* ガード構造子 *)
-    and reads_finite      :: "'edge_id ⇒ var_name list"              (* 辺のヒント *)
-    and writes_finite     :: "'edge_id ⇒ var_name list"              (* 辺のヒント *)
     and init_finite       :: "'s list"                               (* 初期化子 *)
     and events_finite     :: "'edge_id ⇒ 's ⇒ 'a event list"         (* イベント列挙子 *)
     and guard_finite      :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"       (* ガード評価子 *)
@@ -123,98 +152,56 @@ locale model_finite = model_base state_id edges start_edge edge_name is_event
     and trans_finite_lands:
       "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹ s' ∈ set (trans_finite e s b) ⟹ state_id s' = t"
 
-(* 無限モードの構成要素が定める遷移：状態 s から、s から出て遷移先をもつ辺のイベント b により、状態 s' に遷移する。 *)
-definition step_of :: "('s ⇒ state_id) ⇒ (state_id × 'edge_id × state_id option) list ⇒ ('edge_id ⇒ 's ⇒ 'a event ⇒ bool) ⇒
-    ('edge_id ⇒ 's ⇒ 'a event ⇒ bool) ⇒ ('edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool) ⇒ ('s, 'a) step" where
-  "step_of state_id edges is_event guard tr s b s' ⟷
-     (∃e t. (state_id s, e, Some t) ∈ set edges ∧ is_event e s b ∧ guard e s b ∧ tr e s b s')"
+(* 有限モードの状態変数の列挙と置き換え。 *)
+locale model_finite_vars = model_vars state_id var_of dict_of local_id
+  for state_id :: "'s ⇒ state_id" and var_of :: "'s ⇒ var_name ⇒ 'v option" and dict_of local_id +
+  fixes vars_finite      :: "'s ⇒ var_name list"                          (* 変数列挙子 *)
+    and keys_finite      :: "'v ⇒ 'v list"                                (* キー列挙子 *)
+    and put_entry_finite :: "var_name ⇒ 'v ⇒ 'v option ⇒ 's ⇒ 's option"  (* 要素設定子 *)
+  assumes vars_all:    "distinct (vars_finite s) ∧ set (vars_finite s) = dom (var_of s)"
+    and keys_all:      "dict_of d = Some f ⟹ distinct (keys_finite d) ∧ set (keys_finite d) = dom f"
+    and put_entry_iff: "put_entry_finite x k y s = Some s' ⟷ with_entry x k y s s'"
 
-context model_finite begin
-
-(* 有限モードの遷移：イベント列挙子のイベントだけを試す。 *)
-definition step_finite :: "('s, 'a) step" where
-  "step_finite s b s' ⟷ (∃e t. (state_id s, e, Some t) ∈ set edges ∧ b ∈ set (events_finite e s)
-     ∧ guard_finite e s b ∧ s' ∈ set (trans_finite e s b))"
-
-abbreviation reach_finite :: "'s ⇒ bool" where "reach_finite ≡ lts_reach (λs. s ∈ set init_finite) step_finite"
-
-end
-
-(* 無限モードの構成要素。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
-locale model_infinite = model_base state_id edges start_edge edge_name is_event
-  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" +
-  fixes init_infinite  :: "'s ⇒ bool"                             (* 初期化子 *)
-    and guard_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"       (* ガード評価子 *)
-    and trans_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool"  (* 遷移子 *)
-  assumes trans_infinite_lands:
-      "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_infinite e s b ⟹ trans_infinite e s b s' ⟹ state_id s' = t"
-
-context model_infinite begin
-
-abbreviation step :: "('s, 'a) step" where "step ≡ step_of state_id edges is_event guard_infinite trans_infinite"
-abbreviation reach :: "'s ⇒ bool" where "reach ≡ lts_reach init_infinite step"
-
-end
-
-(* 両モードを与えるモデル：有限モードは無限モードの標本である。
-   この理論は、ガードと遷移の条件を、無限モードで到達可能な状態に対してのみ課す。 *)
-locale model_both =
-  model_finite state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
-    init_finite events_finite guard_finite leaves_finite trans_finite +
-  model_infinite state_id edges start_edge edge_name is_event
-    init_infinite guard_infinite trans_infinite
-  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and guard_tree_finite reads_finite writes_finite
-    init_finite events_finite guard_finite leaves_finite trans_finite
-    init_infinite guard_infinite trans_infinite +
-  assumes init_sound:  "s ∈ set init_finite ⟹ init_infinite s"
-    and guard_sound:   "reach s ⟹ (state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b = guard_infinite e s b"
-    and trans_sound:   "reach s ⟹ (state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹
-       s' ∈ set (trans_finite e s b) ⟹ trans_infinite e s b s'"
-
-(* 辺のヒントの意味：有限モードのモデルが辺のヒントについて満たす条件。開始の辺には何も課さない。
-   same x s1 s2 は、2つの状態の状態変数 x の値が等しい（どちらの状態も x をもたないときを含む）ことを表す。
-   状態変数ごとに型が違うので、値を返す関数でなく、値の等しさの述語で述べる。
-   2つの状態は、状態 ID とすべての状態変数の値が等しいとき等しい（same_determines）。
+(* 辺のヒント。開始の辺には何も課さない。
    writes_finite：遷移で writes_finite にない状態変数の値は変わらない。
    reads_finite：reads_finite の状態変数の値が等しい、同じ状態の2つの事前状態では、その辺のイベント、ガードの値、ガードの葉の真偽値が等しく、
    一方の事後状態ごとに、writes_finite の状態変数の値が等しい事後状態が他方にある。 *)
-locale model_hints = model_finite state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
-    init_finite events_finite guard_finite leaves_finite trans_finite
+locale model_finite_hints = model_finite_steps state_id edges start_edge edge_name is_event
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and guard_tree_finite reads_finite writes_finite
-    init_finite events_finite guard_finite leaves_finite trans_finite +
-  fixes same :: "var_name ⇒ 's ⇒ 's ⇒ bool"
-  assumes same_equiv: "equivp (same x)"
-    and same_determines: "state_id s1 = state_id s2 ⟹ (⋀x. same x s1 s2) ⟹ s1 = s2"
-    and writes_sound:
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
+    and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite +
+  fixes var_of        :: "'s ⇒ var_name ⇒ 'v option"
+    and reads_finite  :: "'edge_id ⇒ var_name list"
+    and writes_finite :: "'edge_id ⇒ var_name list"
+  assumes writes_sound:
       "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹
-       s' ∈ set (trans_finite e s b) ⟹ x ∉ set (writes_finite e) ⟹ same x s s'"
+       s' ∈ set (trans_finite e s b) ⟹ x ∉ set (writes_finite e) ⟹ var_of s x = var_of s' x"
     and reads_events:
-      "(state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ same x s1 s2) ⟹
+      "(state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
        is_event e s1 = is_event e s2 ∧ set (events_finite e s1) = set (events_finite e s2)"
     and reads_guard:
-      "(state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ same x s1 s2) ⟹
+      "(state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
        is_event e s1 b ⟹ guard_finite e s1 b = guard_finite e s2 b"
     and reads_leaves:
-      "(state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ same x s1 s2) ⟹
+      "(state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
        is_event e s1 b ⟹ leaves_finite e s1 b = leaves_finite e s2 b"
     and reads_trans:
-      "(state_id s1, e, Some t) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ same x s1 s2) ⟹
+      "(state_id s1, e, Some t) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
        is_event e s1 b ⟹ guard_finite e s1 b ⟹ s1' ∈ set (trans_finite e s1 b) ⟹
-       ∃s2' ∈ set (trans_finite e s2 b). ∀x ∈ set (writes_finite e). same x s1' s2'"
+       ∃s2' ∈ set (trans_finite e s2 b). ∀x ∈ set (writes_finite e). var_of s1' x = var_of s2' x"
 
-(* 対称性：有限モードのモデルが、対称変換の集合 syms について満たす条件。
+(* 対称性：対称変換の集合 syms についての条件。
    対称変換は、状態の写像 f と可視イベントの写像 g の組 (f, g) であり、イベントには map_event g を施す。
    状態変数とフィールドの型が違っても、対称変換は状態と可視イベントの型だけで表せる。
    どの対称変換も、状態 ID・初期状態・試すイベント・ガード・遷移を保つ。
-   置換子 perms_finite は、状態を移すのに使ってよい対称変換のリストを返す。 *)
-locale model_symmetry = model_finite state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
-    init_finite events_finite guard_finite leaves_finite trans_finite
+   置換子 perms_finite は、状態を移すのに使ってよい対称変換のリストを返す。
+   syms は、この理論が条件を述べるためだけに固定する。 *)
+locale model_finite_symmetry = model_finite_steps state_id edges start_edge edge_name is_event
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and guard_tree_finite reads_finite writes_finite
-    init_finite events_finite guard_finite leaves_finite trans_finite +
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
+    and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite +
   fixes syms         :: "(('s ⇒ 's) × ('a ⇒ 'a)) set"
     and perms_finite :: "'s ⇒ (('s ⇒ 's) × ('a ⇒ 'a)) list"         (* 置換子 *)
   assumes syms_id:     "(id, id) ∈ syms"
@@ -230,42 +217,76 @@ locale model_symmetry = model_finite state_id edges start_edge edge_name is_even
     and trans_perm:    "(f, g) ∈ syms ⟹ (state_id s, e, Some t) ∈ set edges ⟹ b ∈ set (events_finite e s) ⟹ guard_finite e s b ⟹
        set (trans_finite e (f s) (map_event g b)) = f ` set (trans_finite e s b)"
 
-(* インスタンスの場所：インスタンスを保持する辞書の名前とキーの組を、外側の辞書から順に並べたもの。
-   'key は、辞書のキーをまとめた型である（glue が与える）。 *)
-type_synonym 'key inst_path = "(var_name × 'key) list"
-
-(* インスタンスの操作：Promotion で作った図の有限モードのモデルが満たす条件。
-   インスタンスは、局所の状態の ID と、局所の状態変数の値の組である。
-   'local は、局所の状態変数の値をまとめた型である（glue が与える）。
-   can_put p y s は、状態 s の場所 p のインスタンスを y に替えた状態がある（y = None では、p のインスタンスを除いた状態がある）ことを表す。
-   can_put は、この理論が条件を述べるためだけに固定する。
-   moves_src・moves_dst：辺が動かすインスタンスの局所の状態は、遷移の前と後で、移動列挙子が返すとおりである。
-   moves_can_put：辺が動かしたインスタンスは、同じ辞書の中に現れうるどのインスタンスにも替えられる。 *)
-locale model_instances = model_hints state_id edges start_edge edge_name is_event guard_tree_finite reads_finite writes_finite
-    init_finite events_finite guard_finite leaves_finite trans_finite same
+(* 有限モードのモデル。 *)
+locale model_finite = model_base state_id edges start_edge edge_name is_event var_of dict_of local_id +
+  model_finite_hints state_id edges start_edge edge_name is_event
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of reads_finite writes_finite +
+  model_finite_symmetry state_id edges start_edge edge_name is_event
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite syms perms_finite +
+  model_finite_vars state_id var_of dict_of local_id vars_finite keys_finite put_entry_finite
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and guard_tree_finite reads_finite writes_finite
-    init_finite events_finite guard_finite leaves_finite trans_finite same +
-  fixes instances_finite    :: "'s ⇒ ('key inst_path × state_id × 'local) list"                                   (* インスタンス列挙子 *)
-    and put_instance_finite :: "'key inst_path ⇒ (state_id × 'local) option ⇒ 's ⇒ 's"                            (* インスタンス設定子 *)
-    and moves_finite        :: "'edge_id ⇒ 's ⇒ 'a event ⇒ ('key inst_path × state_id option × state_id option) list"  (* 移動列挙子 *)
-    and can_put             :: "'key inst_path ⇒ (state_id × 'local) option ⇒ 's ⇒ bool"
-  assumes instances_distinct: "distinct (map fst (instances_finite s))"
-    and put_state_id: "can_put p y s ⟹ state_id (put_instance_finite p y s) = state_id s"
-    and put_here:     "can_put p y s ⟹ map_of (instances_finite (put_instance_finite p y s)) p = y"
-    and put_apart:    "can_put p y s ⟹ take (length p) p' ≠ p ⟹ take (length p') p ≠ p' ⟹
-       map_of (instances_finite (put_instance_finite p y s)) p' = map_of (instances_finite s) p'"
-    and put_vars:     "can_put p y s ⟹ x ≠ fst (hd p) ⟹ same x s (put_instance_finite p y s)"
-    and moves_src:
-      "reach_finite s ⟹ (state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹
-       (p, q, q') ∈ set (moves_finite e s b) ⟹ map_option fst (map_of (instances_finite s) p) = q"
-    and moves_dst:
-      "reach_finite s ⟹ (state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹ s' ∈ set (trans_finite e s b) ⟹
-       (p, q, q') ∈ set (moves_finite e s b) ⟹ map_option fst (map_of (instances_finite s') p) = q'"
-    and moves_can_put:
-      "reach_finite s ⟹ (state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹ s' ∈ set (trans_finite e s b) ⟹
-       (p, q, q') ∈ set (moves_finite e s b) ⟹ butlast p = [] ∨ map_of (instances_finite s') (butlast p) ≠ None ⟹
-       y = None ∨ (∃p' s''. reach_finite s'' ∧ map fst p' = map fst p ∧ map_of (instances_finite s'') p' = y) ⟹ can_put p y s'"
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and var_of :: "'s ⇒ var_name ⇒ 'v option" and dict_of local_id
+    and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
+    and reads_finite writes_finite syms perms_finite vars_finite keys_finite put_entry_finite
+
+(* 無限モードの構成要素が定める遷移：状態 s から、s から出て遷移先をもつ辺のイベント b により、状態 s' に遷移する。 *)
+definition step_of :: "('s ⇒ state_id) ⇒ (state_id × 'edge_id × state_id option) list ⇒ ('edge_id ⇒ 's ⇒ 'a event ⇒ bool) ⇒
+    ('edge_id ⇒ 's ⇒ 'a event ⇒ bool) ⇒ ('edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool) ⇒ ('s, 'a) step" where
+  "step_of state_id edges is_event guard tr s b s' ⟷
+     (∃e t. (state_id s, e, Some t) ∈ set edges ∧ is_event e s b ∧ guard e s b ∧ tr e s b s')"
+
+(* 無限モードの遷移。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
+locale model_infinite_steps = model_structure state_id edges start_edge edge_name is_event
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" +
+  fixes init_infinite  :: "'s ⇒ bool"                             (* 初期化子 *)
+    and guard_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"       (* ガード評価子 *)
+    and trans_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool"  (* 遷移子 *)
+  assumes trans_infinite_lands:
+      "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_infinite e s b ⟹ trans_infinite e s b s' ⟹ state_id s' = t"
+
+context model_infinite_steps begin
+
+abbreviation step :: "('s, 'a) step" where "step ≡ step_of state_id edges is_event guard_infinite trans_infinite"
+abbreviation reach :: "'s ⇒ bool" where "reach ≡ lts_reach init_infinite step"
+
+end
+
+(* 無限モードのモデル。 *)
+locale model_infinite = model_base state_id edges start_edge edge_name is_event var_of dict_of local_id +
+  model_infinite_steps state_id edges start_edge edge_name is_event init_infinite guard_infinite trans_infinite
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and var_of :: "'s ⇒ var_name ⇒ 'v option" and dict_of local_id
+    and init_infinite guard_infinite trans_infinite
+
+(* 両モードの遷移：有限モードは無限モードの標本である。
+   この理論は、ガードと遷移の条件を、無限モードで到達可能な状態に対してのみ課す。 *)
+locale model_both_steps =
+  model_finite_steps state_id edges start_edge edge_name is_event
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite +
+  model_infinite_steps state_id edges start_edge edge_name is_event init_infinite guard_infinite trans_infinite
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
+    and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
+    and init_infinite guard_infinite trans_infinite +
+  assumes init_sound:  "s ∈ set init_finite ⟹ init_infinite s"
+    and guard_sound:   "reach s ⟹ (state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b = guard_infinite e s b"
+    and trans_sound:   "reach s ⟹ (state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹
+       s' ∈ set (trans_finite e s b) ⟹ trans_infinite e s b s'"
+
+(* 両モードを与えるモデル。 *)
+locale model_both =
+  model_finite state_id edges start_edge edge_name is_event var_of dict_of local_id
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
+    reads_finite writes_finite syms perms_finite vars_finite keys_finite put_entry_finite +
+  model_infinite state_id edges start_edge edge_name is_event var_of dict_of local_id init_infinite guard_infinite trans_infinite +
+  model_both_steps state_id edges start_edge edge_name is_event
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite init_infinite guard_infinite trans_infinite
+  for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and var_of :: "'s ⇒ var_name ⇒ 'v option" and dict_of local_id
+    and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
+    and reads_finite writes_finite syms perms_finite vars_finite keys_finite put_entry_finite
+    and init_infinite guard_infinite trans_infinite
 
 end
 ```
@@ -289,7 +310,6 @@ emit とユーザーは、健全性条件を満たす構成要素を定義する
 内部表現のモデルとは、emit が内部表現の1つの表現 `M` から生成するモデルである。
 内部表現のモデルが満たす条件を、構成要素ごとの事前条件と事後条件（DbC）として、Isabelle の理論で次に定める。
 有限モード・無限モード・両モードを与える内部表現のモデルは、それぞれ `model_finite_of_ir`・`model_infinite_of_ir`・`model_both_of_ir` を満たす。
-有限モードを与える内部表現のモデルは、`model_instances_of_ir` も満たす。
 `model_finite_of_ir`・`model_infinite_of_ir`・`model_both_of_ir` を満たすモデルは、それぞれ `model_finite`・`model_infinite`・`model_both` を満たす（[`validation/common/infinite/Model_Of_IR_Proofs.thy`](validation/common/infinite/Model_Of_IR_Proofs.thy) が証明する）。
 
 式とは、表現の文字列を、その言語の構文解析で読んだものである。
@@ -317,15 +337,11 @@ emit とユーザーは、健全性条件を満たす構成要素を定義する
 | `tree_of g` | ガード `g` の[構文木](#ガードの構文木)である。 | 対象言語 |
 | `name_text n` | 辺の名前 `n` の文字列（[辺の名前](INTERNAL_REPRESENTATION_ja.md#辺の名前)）である。 | CSDF |
 | `input c` | チャネル `c` の[入力子](DEFS_ja.md)である。 | DEFS |
-| `denotes_key k m r` | `moves` の `key` の式 `k` の値である。 | 対象言語と DEFS |
-| `dict_view D k` | 辞書の値 `D` がキー `k` にもつインスタンスの、局所の状態の ID と局所の状態変数の値の組である。 | 対象言語と DEFS |
 | `state_view s` | 状態の型の値 `s` が表す、状態 ID と状態変数の値の組である。 | 言語グルー |
 | `event_view a` | 可視イベントの型の値 `a` が表す、名前とフィールドの値の組である。 | 言語グルー |
 | `edge_of e` | 辺の一時的な ID `e` が指す辺である。 | 言語グルー |
-| `key_view k` | キーの型の値 `k` が表すキーの値である。 | 言語グルー |
-| `local_view l` | 局所の状態変数の値をまとめた型の値 `l` が表す、局所の状態変数の値である。 | 言語グルー |
 
-emit したモデルが条件を満たすとは、条件を満たす `state_view`・`event_view`・`edge_of`・`key_view`・`local_view` があることである。
+emit したモデルが条件を満たすとは、条件を満たす `state_view`・`event_view`・`edge_of` があることである。
 型の引数 `'v` は、型の違う値をまとめて指すための理論の型であり、言語グルーは、状態変数とフィールドの値を宣言した型の値のまま扱ってよい。
 
 この理論は [`validation/common/infinite/Model_Of_IR_Spec.thy`](validation/common/infinite/Model_Of_IR_Spec.thy) の[表記](GLOSSARY_ja.md#理論の表記)であり、Isabelle でビルドできる。
@@ -514,8 +530,8 @@ definition post_trans_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool 
 
 end
 
-(* 内部表現 M から生成したモデルの、モードによらない構成要素。 *)
-locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+(* 内部表現 M から生成したモデルの、図の構造。 *)
+locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
   for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge" +
   fixes state_id   :: "'s ⇒ state_id"
@@ -533,8 +549,8 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
     and name_ok:      "pre_edge_name e ⟹ post_edge_name e (edge_name e)"
     and is_event_ok:  "pre_is_event e s b ⟹ post_is_event e s b (is_event e s b)"
 
-(* 内部表現 M から生成した有限モードのモデル。 *)
-locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+(* 内部表現 M から生成した有限モードのモデルの、遷移と辺のヒント。 *)
+locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event +
   ir_model_finite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_finite input
   for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
@@ -557,75 +573,8 @@ locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal deno
     and leaves_ok:  "pre_guard e s b ⟹ post_leaves_finite e s b (leaves_finite e s b)"
     and trans_ok:   "pre_trans e s b ⟹ post_trans_finite e s b (trans_finite e s b)"
 
-(* インスタンスの操作の事前条件と事後条件（DbC）。 *)
-locale ir_model_instances = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-  for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
-    and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge" +
-  fixes denotes_key :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v"              (* キーの式の意味関数：受信変数と事前の状態変数の値を受ける *)
-    and dict_view   :: "'v ⇒ 'v ⇒ (state_id × 'v env) option"     (* 辞書の値が、キーごとにもつインスタンス *)
-    and key_view    :: "'key ⇒ 'v"                                (* キーが表す値 *)
-    and local_view  :: "'local ⇒ 'v env"                          (* 局所の状態変数の値 *)
-begin
-
-(* 辺が動かすインスタンスを並べたもの。 *)
-definition moves_of :: "'edge_id ⇒ 'exp move_t list" where "moves_of e = (case edge_of e of EdgeE i ⇒ e_moves i | _ ⇒ [])"
-(* インスタンスを保持する辞書の名前を、外側の辞書から順に並べたものの全体。 *)
-definition DictPaths :: "var_name list set" where "DictPaths = {map fst (mv_path v) |v. ∃i ∈ set (m_edges M). v ∈ set (e_moves i)}"
-(* 場所のキーを、キーが表す値に替えたもの。 *)
-abbreviation path_view :: "'key inst_path ⇒ 'v inst_path" where "path_view p ≡ map (λ(d, k). (d, key_view k)) p"
-
-(* 状態変数の値 r の中の、場所 p のインスタンス。 *)
-fun instance_at :: "'v inst_path ⇒ 'v env ⇒ (state_id × 'v env) option" where
-  "instance_at [] r = None"
-| "instance_at ((d, k) # p) r = (case r d of None ⇒ None | Some D ⇒
-     if p = [] then dict_view D k else case dict_view D k of None ⇒ None | Some (q, u) ⇒ instance_at p u)"
-
-(* 状態変数の値 r' は、r の場所 p のインスタンスだけを y に替えたものである。y が None のとき、p のインスタンスを除いたものである。 *)
-fun put_at :: "'v inst_path ⇒ (state_id × 'v env) option ⇒ 'v env ⇒ 'v env ⇒ bool" where
-  "put_at [] y r r' ⟷ False"
-| "put_at ((d, k) # p) y r r' ⟷ (∃D D'. r d = Some D ∧ r' = r(d ↦ D') ∧ (∀j. j ≠ k ⟶ dict_view D' j = dict_view D j) ∧
-     (if p = [] then dict_view D' k = y
-      else ∃q u u'. dict_view D k = Some (q, u) ∧ dict_view D' k = Some (q, u') ∧ put_at p y u u'))"
-
-(* インスタンス列挙子 *)
-definition pre_instances_finite :: "'s ⇒ bool" where "pre_instances_finite s ⟷ True"
-definition post_instances_finite :: "'s ⇒ ('key inst_path × state_id × 'local) list ⇒ bool" where
-  "post_instances_finite s y ⟷ distinct (map fst y) ∧
-     (λ(p, q, l). (path_view p, q, local_view l)) ` set y = {(p, x). map fst p ∈ DictPaths ∧ instance_at p (vars s) = Some x}"
-
-(* インスタンス設定子 *)
-definition pre_put_instance_finite :: "'key inst_path ⇒ (state_id × 'local) option ⇒ 's ⇒ bool" where
-  "pre_put_instance_finite p y s ⟷ map fst p ∈ DictPaths ∧
-     (∃r'. (fst (state_view s), r') ∈ StateSpace ∧ put_at (path_view p) (map_option (map_prod id local_view) y) (vars s) r')"
-definition post_put_instance_finite :: "'key inst_path ⇒ (state_id × 'local) option ⇒ 's ⇒ 's ⇒ bool" where
-  "post_put_instance_finite p y s s' ⟷ fst (state_view s') = fst (state_view s) ∧
-     put_at (path_view p) (map_option (map_prod id local_view) y) (vars s) (vars s')"
-
-(* 移動列挙子：事前条件はガード評価子と同じである。 *)
-definition post_moves_finite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ ('key inst_path × state_id option × state_id option) list ⇒ bool" where
-  "post_moves_finite e s b y ⟷ (∀m. occurs e s b m ⟶
-     map (λ(p, q, q'). (path_view p, q, q')) y =
-     map (λv. (map (λ(d, k). (d, denotes_key k m (vars s))) (mv_path v), mv_src v, mv_dst v)) (moves_of e))"
-
-end
-
-(* 内部表現 M から生成した有限モードのモデルの、インスタンスの操作。 *)
-locale model_instances_of_ir = ir_model_instances M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-    denotes_key dict_view key_view local_view
-  for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
-    and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge"
-    and denotes_key dict_view and key_view :: "'key ⇒ 'v" and local_view :: "'local ⇒ 'v env" +
-  fixes instances_finite    :: "'s ⇒ ('key inst_path × state_id × 'local) list"
-    and put_instance_finite :: "'key inst_path ⇒ (state_id × 'local) option ⇒ 's ⇒ 's"
-    and moves_finite        :: "'edge_id ⇒ 's ⇒ 'a event ⇒ ('key inst_path × state_id option × state_id option) list"
-  assumes key_view_ok:   "inj key_view"
-    and local_view_ok: "inj local_view"
-    and instances_ok:  "pre_instances_finite s ⟹ post_instances_finite s (instances_finite s)"
-    and put_ok:        "pre_put_instance_finite p y s ⟹ post_put_instance_finite p y s (put_instance_finite p y s)"
-    and moves_ok:      "pre_guard e s b ⟹ post_moves_finite e s b (moves_finite e s b)"
-
-(* 内部表現 M から生成した無限モードのモデル。 *)
-locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+(* 内部表現 M から生成した無限モードのモデルの、遷移。 *)
+locale model_infinite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event +
   ir_model_infinite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_infinite
   for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
@@ -639,15 +588,15 @@ locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal de
     and guard_ok:   "pre_guard e s b ⟹ post_guard e s b (guard_infinite e s b)"
     and trans_ok:   "pre_trans e s b ⟹ post_trans_infinite e s b s' (trans_infinite e s b s')"
 
-(* 内部表現 M から生成し、両モードを与えるモデル。両モードは、モードによらない構成要素を共有する。
+(* 内部表現 M から生成し、両モードを与えるモデルの、遷移。両モードは、モードによらない構成要素を共有する。
    有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' に対して真を返す。
    この理論は、この条件を次の2つに対してのみ課す：開始の辺の事後条件（init_post_sound）と、
    無限モードで到達可能な状態から出る辺の、ガードを真とするイベントに対する事後条件（trans_post_sound）。 *)
-locale model_both_of_ir =
-  fin: model_finite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+locale model_both_steps_of_ir =
+  fin: model_finite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event denotes_post_finite input
     guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite +
-  inf: model_infinite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+  inf: model_infinite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event denotes_post_infinite init_infinite guard_infinite trans_infinite
   for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge"
@@ -659,6 +608,74 @@ locale model_both_of_ir =
     and trans_post_sound: "lts_reach init_infinite (step_of state_id edges is_event guard_infinite trans_infinite) s ⟹
        fin.outgoing e s ⟹ fin.occurs e s b m ⟹ fin.holds e s m ⟹ edge_of e = EdgeE i ⟹
        r' ∈ set (denotes_post_finite (e_post i) m (fin.vars s)) ⟹ denotes_post_infinite (e_post i) m (fin.vars s) r'"
+
+(* 状態変数の構成要素の事前条件と事後条件（DbC）。
+   dict_view は、組み込み型 dict の値が表す、キーから要素への部分写像であり、dict の値でない値では None である。
+   local_view は、Promotion の辞書の要素である、局所の状態 ID と局所の状態変数のレコードの組の、局所の状態 ID であり、ほかの値では None である。
+   value_view は、状態変数の値と辞書のキーと要素をまとめた型 'w の値が表す値である。 *)
+locale ir_model_vars =
+  fixes state_view :: "'s ⇒ state_id × 'v env"
+    and dict_view  :: "'v ⇒ ('v ⇒ 'v option) option"
+    and local_view :: "'v ⇒ state_id option"
+    and value_view :: "'w ⇒ 'v"
+begin
+
+(* t2 は、状態 ID と状態変数の値の組 t1 の、状態変数 x の辞書の、キー k の要素だけを y に替えたものである。 *)
+definition entry_put :: "var_name ⇒ 'v ⇒ 'v option ⇒ state_id × 'v env ⇒ state_id × 'v env ⇒ bool" where
+  "entry_put x k y t1 t2 ⟷ (∃d1 d2 f. snd t1 x = Some d1 ∧ dict_view d1 = Some f ∧ dict_view d2 = Some (f(k := y)) ∧ t2 = (fst t1, (snd t1)(x ↦ d2)))"
+
+(* 変数取得子 *)
+definition pre_var_of :: "'s ⇒ bool" where "pre_var_of s ⟷ True"
+definition post_var_of :: "'s ⇒ var_name ⇒ 'w option ⇒ bool" where "post_var_of s x y ⟷ map_option value_view y = snd (state_view s) x"
+
+(* 辞書取得子 *)
+definition pre_dict_of :: "'w ⇒ bool" where "pre_dict_of d ⟷ True"
+definition post_dict_of :: "'w ⇒ ('w ⇒ 'w option) option ⇒ bool" where
+  "post_dict_of d y ⟷ (case dict_view (value_view d) of None ⇒ y = None
+     | Some f ⇒ ∃g. y = Some g ∧ (∀k. map_option value_view (g k) = f (value_view k)) ∧ dom f ⊆ range value_view)"
+
+(* 局所状態 ID 子 *)
+definition pre_local_id :: "'w ⇒ bool" where "pre_local_id v ⟷ True"
+definition post_local_id :: "'w ⇒ state_id option ⇒ bool" where "post_local_id v y ⟷ y = local_view (value_view v)"
+
+(* 変数列挙子 *)
+definition pre_vars_finite :: "'s ⇒ bool" where "pre_vars_finite s ⟷ True"
+definition post_vars_finite :: "'s ⇒ var_name list ⇒ bool" where "post_vars_finite s y ⟷ distinct y ∧ set y = dom (snd (state_view s))"
+
+(* キー列挙子 *)
+definition pre_keys_finite :: "'w ⇒ bool" where "pre_keys_finite d ⟷ dict_view (value_view d) ≠ None"
+definition post_keys_finite :: "'w ⇒ 'w list ⇒ bool" where
+  "post_keys_finite d y ⟷ distinct y ∧ (∀f. dict_view (value_view d) = Some f ⟶ value_view ` set y = dom f)"
+
+(* 要素設定子 *)
+definition pre_put_entry_finite :: "'s ⇒ bool" where "pre_put_entry_finite s ⟷ True"
+definition post_put_entry_finite :: "var_name ⇒ 'w ⇒ 'w option ⇒ 's ⇒ 's option ⇒ bool" where
+  "post_put_entry_finite x k y s r ⟷
+     (∀s'. r = Some s' ⟷ entry_put x (value_view k) (map_option value_view y) (state_view s) (state_view s'))"
+
+end
+
+(* 内部表現から生成したモデルの、状態変数の読み取り。 *)
+locale model_vars_of_ir = ir_model_vars state_view dict_view local_view value_view
+  for state_view :: "'s ⇒ state_id × 'v env" and dict_view local_view and value_view :: "'w ⇒ 'v" +
+  fixes var_of   :: "'s ⇒ var_name ⇒ 'w option"
+    and dict_of  :: "'w ⇒ ('w ⇒ 'w option) option"
+    and local_id :: "'w ⇒ state_id option"
+  assumes view_ok:     "inj state_view" "inj value_view"
+    and dict_view_ok:  "dict_view d1 = Some f ⟹ dict_view d2 = Some f ⟹ d1 = d2"
+    and var_of_ok:     "pre_var_of s ⟹ post_var_of s x (var_of s x)"
+    and dict_of_ok:    "pre_dict_of d ⟹ post_dict_of d (dict_of d)"
+    and local_id_ok:   "pre_local_id v ⟹ post_local_id v (local_id v)"
+
+(* 内部表現から生成した有限モードのモデルの、状態変数の列挙と置き換え。 *)
+locale model_finite_vars_of_ir = model_vars_of_ir state_view dict_view local_view value_view var_of dict_of local_id
+  for state_view :: "'s ⇒ state_id × 'v env" and dict_view local_view and value_view :: "'w ⇒ 'v" and var_of dict_of local_id +
+  fixes vars_finite      :: "'s ⇒ var_name list"
+    and keys_finite      :: "'w ⇒ 'w list"
+    and put_entry_finite :: "var_name ⇒ 'w ⇒ 'w option ⇒ 's ⇒ 's option"
+  assumes vars_ok:      "pre_vars_finite s ⟹ post_vars_finite s (vars_finite s)"
+    and keys_ok:      "pre_keys_finite d ⟹ post_keys_finite d (keys_finite d)"
+    and put_entry_ok: "pre_put_entry_finite s ⟹ post_put_entry_finite x k y s (put_entry_finite x k y s)"
 
 end
 ```
@@ -677,40 +694,35 @@ end
 * ほかの式の構文木は、その式の葉である（例：`x > 0`、DEFS の関数の適用、真偽値の状態変数）。
 
 
+## 状態変数と辞書の読み書き
+
+辞書とは、[組み込み型](BUILTIN_ja.md) `dict` の値である。
+辞書の要素とは、辞書の中でキーに対応する値である。
+[Promotion](INTERNAL_REPRESENTATION_ja.md#promotion-の記法) の辞書の要素は、局所の状態の ID と、局所の状態変数のレコードの組である。
+
+ドライバーは、図の型を知らずに、変数取得子・辞書取得子・局所状態 ID 子で状態の中の値を読む。
+有限モードのモデルでは、ドライバーは、変数列挙子とキー列挙子で状態変数とキーを列挙し、要素設定子で辞書の要素を1つ置き換えた状態を作る。
+無限モードのモデルが列挙子をもたないのは、無限モードの辞書（例：Isabelle の `map`）から、キーのリストを計算できないからである。
+
+要素設定子が `None` を返すのは、状態変数の値が辞書でないとき、またはキーか要素の型がその辞書のキーか要素の型と一致しないときである。
+ただし、要素を除く操作では、キーの型が一致しないときも、要素設定子は元の状態を返す。
+辞書はそのキーの要素をもたないので、要素を除いた状態は元の状態に等しいからである。
+
+入れ子の Promotion の内側の辞書は、外側の辞書の要素の、レコードの一部である。
+辞書取得子・キー列挙子・要素設定子は、外側の辞書の要素を1つの値として扱う。
+
+
 ## 状態空間の削減のための情報
 
 辺のヒント（`reads`・`writes`）は [`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes) で定める。
 有限モードのモデルは、開始の辺でない辺のヒントを構成要素 `reads_finite`・`writes_finite` で与える。
-理論の `model_hints` は、ヒントの条件を有限モードの構成要素についての条件として書いたものである。
-`model_hints` の `same` は、2つの状態の1つの状態変数の値が等しいか否かの述語であり、理論がヒントの条件を述べるためだけに固定する。
-内部表現のモデルでは、`same x s1 s2` は `snd (state_view s1) x = snd (state_view s2) x` である。
+理論の `model_finite_hints` は、ヒントの条件を有限モードの構成要素についての条件として書いたものである。
 
 対称変換とは、状態の写像と可視イベントの写像の組であって、モデルの振る舞いを変えないものである。
 対称変換をイベントに施すとは、可視イベントの写像を、可視イベントと、`tau` の元のイベントに施すことである（理論の `map_event`）。
-理論の `model_symmetry` は、対称変換の集合 `syms` と置換子 `perms_finite` について、有限モードの構成要素が満たす条件である。
-置換子は、状態 `s` から、`s` を移すのに使ってよい対称変換のリストを返す構成要素であり、emit が DEFS の対称判定子から作る（[`DEFS_ja.md`](DEFS_ja.md#対称判定子)）。
+理論の `model_finite_symmetry` は、対称変換の集合 `syms` と置換子 `perms_finite` について、有限モードの構成要素が満たす条件である。
+emit は、置換子を DEFS の対称判定子から作る。
 対称変換の集合 `syms` は [`DEFS_ja.md`](DEFS_ja.md#対称判定子) で定める。
-
-
-## インスタンスの操作
-
-インスタンスとは、Promotion の辞書がキーごとにもつ、局所の状態の ID と局所の状態変数の値の組である。
-インスタンスの操作とは、大局の図の状態をインスタンスの集まりとして読み書きする3つの構成要素、すなわちインスタンス列挙子・インスタンス設定子・移動列挙子の総称である。
-ドライバーは、インスタンスの操作により、大局の図の状態を調べ尽くさずに、局所の図の辺をたどってインスタンスを目的の状態に進められる（[`DRIVER_ja.md`](DRIVER_ja.md#テスト生成ドライバー)）。
-
-インスタンスの場所とは、インスタンスを保持する辞書の名前とキーの組を、外側の辞書から順に並べたものである。
-例えば、辞書 `shelves` のキー `1` の棚が、辞書 `boxes` のキー `7` に箱をもつとき、棚の場所は `[(shelves, 1)]` であり、箱の場所は `[(shelves, 1), (boxes, 7)]` である。
-`'key` はどの辞書のキーも表せる型であり、`'local` はどの局所の図の状態変数の値も表せる型である。
-どちらの型も、言語グルーが生成する（例：辞書ごとの構成子をもつ直和型）。
-
-[辺が動かすインスタンス](INTERNAL_REPRESENTATION_ja.md#辺が動かすインスタンス)をもたない内部表現のモデルでは、インスタンス列挙子と移動列挙子は、どの入力についても空のリストを返す。
-
-理論の `model_instances` は、インスタンスの操作についてドライバーがモデルに求める条件である。
-`model_instances` の `can_put` は、インスタンスを替えた状態があるか否かの述語であり、理論が条件を述べるためだけに固定する。
-内部表現のモデルでは、`can_put` は `pre_put_instance_finite` である。
-`model_instances_of_ir` を満たすモデルは、`moves_src`・`moves_dst`・`moves_can_put` を除く `model_instances` の条件を満たす（[`validation/common/infinite/Model_Of_IR_Proofs.thy`](validation/common/infinite/Model_Of_IR_Proofs.thy) が証明する）。
-`moves_src`・`moves_dst`・`moves_can_put` は、内部表現の `moves` が辺のガードと事後条件に整合することを表す。
-手で書いた図から Promotion・並行合成・隠蔽・改名で作った図の辺について、動かすインスタンスの遷移の前と後の局所の状態が `moves` のとおりであることは、[`validation/common/infinite/IR_Moves_Proofs.thy`](validation/common/infinite/IR_Moves_Proofs.thy) が証明する。
 
 
 ## 型

@@ -129,20 +129,6 @@
             "receipts"
           ]
         }
-      ],
-      "moves": [
-        {
-          "path": [
-            {
-              "dict": "receipts",
-              "key": [
-                "fst k"
-              ]
-            }
-          ],
-          "src": null,
-          "dst": "pending"
-        }
       ]
     },
     {
@@ -190,20 +176,6 @@
           "writes": [
             "receipts"
           ]
-        }
-      ],
-      "moves": [
-        {
-          "path": [
-            {
-              "dict": "receipts",
-              "key": [
-                "k"
-              ]
-            }
-          ],
-          "src": "pending",
-          "dst": "accepted"
         }
       ]
     },
@@ -256,20 +228,6 @@
             "receipts"
           ]
         }
-      ],
-      "moves": [
-        {
-          "path": [
-            {
-              "dict": "receipts",
-              "key": [
-                "k"
-              ]
-            }
-          ],
-          "src": "pending",
-          "dst": "pending"
-        }
       ]
     },
     {
@@ -317,20 +275,6 @@
           "writes": [
             "receipts"
           ]
-        }
-      ],
-      "moves": [
-        {
-          "path": [
-            {
-              "dict": "receipts",
-              "key": [
-                "k"
-              ]
-            }
-          ],
-          "src": "accepted",
-          "dst": null
         }
       ]
     }

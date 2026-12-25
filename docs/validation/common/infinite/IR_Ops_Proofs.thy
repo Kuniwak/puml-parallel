@@ -45,19 +45,19 @@ section \<open>生成したモデル\<close>
 (* M' の遷移系が、M の遷移系のイベントを f で書き換えたものであるとき、M' から生成したモデルと、M から生成したモデルのイベントを
    f で書き換えたものは、強双模倣である。イベントは、その名前とフィールドの値の組で比べる。 *)
 lemma models_relabel:
-  assumes A: "model_infinite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of nt sv ev eo si es se en ie denotes_post ii gi ti"
-    and B: "model_infinite_of_ir M' denotes_type denotes_literal denotes_send denotes_leaf tree_of nt' sv' ev' eo' si' es' se' en' ie' denotes_post ii' gi' ti'"
+  assumes A: "model_infinite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of nt sv ev eo si es se en ie denotes_post ii gi ti"
+    and B: "model_infinite_steps_of_ir M' denotes_type denotes_literal denotes_send denotes_leaf tree_of nt' sv' ev' eo' si' es' se' en' ie' denotes_post ii' gi' ti'"
     and ty: "ir_typed M" "ir_typed M'"
     and op: "ir_init M' = ir_init M" "ir_step M' = lts_relabel f (ir_step M)" "ir_term M' = ir_term M"
-  shows "lts_bisimilar ii' (lts_relabel (map_event ev') (step_of si' es' ie' gi' ti')) (model_infinite.terminates si' es' gi')
-                       ii (lts_relabel f (lts_relabel (map_event ev) (step_of si es ie gi ti))) (model_infinite.terminates si es gi)"
+  shows "lts_bisimilar ii' (lts_relabel (map_event ev') (step_of si' es' ie' gi' ti')) (model_infinite_steps.terminates si' es' gi')
+                       ii (lts_relabel f (lts_relabel (map_event ev) (step_of si es ie gi ti))) (model_infinite_steps.terminates si es gi)"
 proof (rule bisimilar_trans)
-  show "lts_bisimilar ii' (lts_relabel (map_event ev') (step_of si' es' ie' gi' ti')) (model_infinite.terminates si' es' gi')
+  show "lts_bisimilar ii' (lts_relabel (map_event ev') (step_of si' es' ie' gi' ti')) (model_infinite_steps.terminates si' es' gi')
           (ir_init M) (lts_relabel f (ir_step M)) (ir_term M)"
-    using model_infinite_of_ir.ir_bisimilar[OF B ty(2)] unfolding op .
+    using model_infinite_steps_of_ir.ir_bisimilar[OF B ty(2)] unfolding op .
   show "lts_bisimilar (ir_init M) (lts_relabel f (ir_step M)) (ir_term M)
-          ii (lts_relabel f (lts_relabel (map_event ev) (step_of si es ie gi ti))) (model_infinite.terminates si es gi)"
-    by (rule bisimilar_sym[OF relabel_cong[OF model_infinite_of_ir.ir_bisimilar[OF A ty(1)]]])
+          ii (lts_relabel f (lts_relabel (map_event ev) (step_of si es ie gi ti))) (model_infinite_steps.terminates si es gi)"
+    by (rule bisimilar_sym[OF relabel_cong[OF model_infinite_steps_of_ir.ir_bisimilar[OF A ty(1)]]])
 qed
 
 section \<open>隠蔽\<close>
@@ -754,7 +754,7 @@ proof -
       have y: "y \<notin> set used" unfolding y_def by (rule fresh_new)
       hence y': "y \<notin> set builtin_names" "y \<notin> set (edge_vars sts e)" "(k, y, c) \<notin> set (edge_names e)" for k c unfolding used_def by force+
       let ?s = "substs [(x, RecvVar y)]"
-      have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e), e_moves := map_moves ?s (e_moves e)\<rparr>"
+      have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
         using True unfolding avoid_capture_def y_def used_def Cons by (simp add: Let_def, blast)
       have p: "recv_vars_of (map_pattern ?s (\<lambda>_. y) q) = map (\<lambda>_. y) (recv_vars_of q)" for q :: event_pattern
         by (induction q rule: recv_vars_of.induct) simp_all
@@ -818,7 +818,7 @@ proof (cases "avoid_capture sts e = e")
   then obtain x xs where x: "recv_vars_of (e_pattern e) = x # xs" unfolding avoid_capture_def by (cases "recv_vars_of (e_pattern e)") auto
   define y where "y = fresh (builtin_names @ map (\<lambda>(k, n, c). n) (edge_names e) @ edge_vars sts e) x"
   let ?s = "substs [(x, RecvVar y)]"
-  have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e), e_moves := map_moves ?s (e_moves e)\<rparr>"
+  have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
     using False x unfolding avoid_capture_def y_def by (simp add: Let_def split: if_splits)
   have f: "e_pattern (avoid_capture sts e) = map_pattern ?s (\<lambda>_. y) (e_pattern e)" "e_guard (avoid_capture sts e) = ?s (e_guard e)"
     "e_post (avoid_capture sts e) = ?s (e_post e)" unfolding a by simp_all

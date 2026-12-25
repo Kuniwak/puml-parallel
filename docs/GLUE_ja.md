@@ -329,7 +329,7 @@ type EmitResponse = {
 可視イベントの型の値は、`models` のどれかの要素の、フィールドをもたないイベントの名前（エラーの条件7）ごとのイベントと、`channels` のチャネルごとの、`field_type` の `lang_index` 番目の表現の型の値をフィールドの値とするイベントである。
 `models` の各要素のモデルの構成要素（[`MODEL_ja.md`](MODEL_ja.md)）とメタデータは、その要素の `model` とその `lang_index` 番目の表現について、次のモデルの条件を満たす。
 
-1. 有限モードを与えるモデルは [`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `model_finite_of_ir` と `model_instances_of_ir` を、無限モードを与えるモデルは `model_infinite_of_ir` を満たす。
+1. 有限モードを与えるモデルは [`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `model_finite_steps_of_ir` と `model_finite_vars_of_ir` を、無限モードを与えるモデルは `model_infinite_steps_of_ir` と `model_vars_of_ir` を満たす。
    理論の引数 `M` は、`model` の `Repr` を `lang_index` 番目の文字列に置き換えたものである。
 2. `models` のどれかの要素が受信するチャネルの入力子が DEFS にないとき、その要素の有限モードのモデルのビルドが失敗する。
 3. モデルは、内部表現の `version`、`model` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、および `lang_index` を埋め込んでもつ。

@@ -137,15 +137,6 @@ definition pair_state :: "state \<Rightarrow> state \<Rightarrow> state" where
 definition rename_hint :: "string \<Rightarrow> var_name list \<Rightarrow> var_name list" where
   "rename_hint x h = map (\<lambda>v. v @ x) h"
 
-(* 辺が動かすインスタンスのキーの式を、f が返す式に置き換える。 *)
-definition map_moves :: "(ist \<Rightarrow> ist) \<Rightarrow> move list \<Rightarrow> move list" where
-  "map_moves f vs = map (\<lambda>v. v\<lparr>mv_path := map (\<lambda>(d, k). (d, f k)) (mv_path v)\<rparr>) vs"
-
-(* 並行合成の一方の図の辺が動かすインスタンスについて、キーの式の識別子と、最も外側の辞書の名前に接尾辞 x を付ける。
-   内側の辞書は、状態変数でなくインスタンスのメンバーなので、名前を変えない。 *)
-definition rename_moves :: "string \<Rightarrow> move list \<Rightarrow> move list" where
-  "rename_moves x vs = map (\<lambda>v. v\<lparr>mv_path := (case mv_path v of [] \<Rightarrow> [] | (d, k) # ps \<Rightarrow> (d @ x, k) # ps)\<rparr>) (map_moves (rename x) vs)"
-
 (* 並行合成の一方の図の事後条件：識別子に接尾辞 x を付け、事後状態の状態変数 vs を積の状態の状態変数に改名する。 *)
 definition side :: "string \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> ist" where
   "side x vs p = RenameVars (rename x p) [(v, v @ x). v \<leftarrow> vs]"
@@ -160,8 +151,7 @@ definition sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id 
        e_post = Conjoin [substs \<sigma>a (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
                          substs \<sigma>b (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
        e_reads = rename_hint ''_1'' (e_reads a) @ rename_hint ''_2'' (e_reads b),
-       e_writes = rename_hint ''_1'' (e_writes a) @ rename_hint ''_2'' (e_writes b),
-       e_moves = map_moves (substs \<sigma>a) (rename_moves ''_1'' (e_moves a)) @ map_moves (substs \<sigma>b) (rename_moves ''_2'' (e_moves b))\<rparr>)"
+       e_writes = rename_hint ''_1'' (e_writes a) @ rename_hint ''_2'' (e_writes b)\<rparr>)"
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
 definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
@@ -170,8 +160,7 @@ definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rig
        e_pattern = rename_pattern ''_1'' (e_pattern a),
        e_guard = rename ''_1'' (e_guard a),
        e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars (snd r))),
-       e_reads = rename_hint ''_1'' (e_reads a), e_writes = rename_hint ''_1'' (e_writes a),
-       e_moves = rename_moves ''_1'' (e_moves a)\<rparr>"
+       e_reads = rename_hint ''_1'' (e_reads a), e_writes = rename_hint ''_1'' (e_writes a)\<rparr>"
 
 definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
   "right_edge sr l b = \<lparr>e_name = GeneralisedParallelRight (fst l) (e_name b),
@@ -179,8 +168,7 @@ definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id 
        e_pattern = rename_pattern ''_2'' (e_pattern b),
        e_guard = rename ''_2'' (e_guard b),
        e_post = Conjoin (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
-       e_reads = rename_hint ''_2'' (e_reads b), e_writes = rename_hint ''_2'' (e_writes b),
-       e_moves = rename_moves ''_2'' (e_moves b)\<rparr>"
+       e_reads = rename_hint ''_2'' (e_reads b), e_writes = rename_hint ''_2'' (e_writes b)\<rparr>"
 
 definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
   "synced S e \<longleftrightarrow> (case pattern_name (e_pattern e) of Some n \<Rightarrow> n \<in> set S | None \<Rightarrow> False)"
@@ -280,8 +268,7 @@ definition avoid_capture :: "(state_id \<times> state) list \<Rightarrow> edge \
      if x \<notin> set builtin_names \<and> \<not> list_ex (\<lambda>(k, n, c). n = x \<and> (k = NConst \<or> k = NPre \<or> c)) us then e
      else let y = fresh (builtin_names @ map (\<lambda>(k, n, c). n) us @ edge_vars sts e) x;
               s = substs [(x, RecvVar y)] in
-       e\<lparr>e_pattern := map_pattern s (\<lambda>_. y) (e_pattern e), e_guard := s (e_guard e), e_post := s (e_post e),
-         e_moves := map_moves s (e_moves e)\<rparr>)"
+       e\<lparr>e_pattern := map_pattern s (\<lambda>_. y) (e_pattern e), e_guard := s (e_guard e), e_post := s (e_post e)\<rparr>)"
 
 section \<open>並行合成した図\<close>
 
@@ -455,11 +442,10 @@ record gen_edge =
    pre はキーの式を受けて局所の状態についての条件を、post はキーの式と局所の受信変数の置き換えを受けて事後条件を返す。
    g_at は、局所の式の受信変数を置き換えてから、局所の式をインスタンスの式にする。
    keeps は、局所の辺がインスタンスの局所の状態も局所の状態変数も変えないとき真である。
-   ms は、局所の辺が動かすインスタンスであり、mv_path が空のものは、辞書 d のインスタンスそのものである。
    ヒント：持ち上げた辺は、辞書 d と、掛かる constrain のガードに現れる事前の状態変数を読み、keeps でないとき辞書 d を書く。 *)
 definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist) list \<Rightarrow> edge_name \<Rightarrow> event_pattern \<Rightarrow> ist
-    \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> (string \<times> ist) list \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> move list \<Rightarrow> gen_edge" where
-  "lift_one j p cons n ev g pre post keeps ms = (
+    \<Rightarrow> (ist \<Rightarrow> ist) \<Rightarrow> (ist \<Rightarrow> (string \<times> ist) list \<Rightarrow> ist) \<Rightarrow> bool \<Rightarrow> gen_edge" where
+  "lift_one j p cons n ev g pre post keeps = (
      let d = p_dict p;
          at = (\<lambda>ks \<kappa> \<sigma> gs.
            let loc = (\<lambda>t. localize d \<kappa> (substs \<sigma> t));
@@ -467,8 +453,7 @@ definition lift_one :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<t
            \<lparr>e_name = PromotionLifted j n, e_src = p_parent p, e_dst = p_parent p, e_pattern = ev,
             e_guard = conj ([pre \<kappa>, loc g] @ gs @ cs),
             e_post = post \<kappa> \<sigma>,
-            e_reads = d # [v. c \<leftarrow> cs, (k, v, _) \<leftarrow> names c, k = NPre], e_writes = (if keeps then [] else [d]),
-            e_moves = map (\<lambda>v. v\<lparr>mv_path := (d, \<kappa>) # mv_path v\<rparr>) (map_moves loc ms)\<rparr>) in
+            e_reads = d # [v. c \<leftarrow> cs, (k, v, _) \<leftarrow> names c, k = NPre], e_writes = (if keeps then [] else [d])\<rparr>) in
      \<lparr>g_local = ev, g_key = p_id_param p, g_dict = d, g_src = p_parent p, g_at = at\<rparr>)"
 
 (* sync で組み合わせない辺を持ち上げる。持ち上げた辺は識別子 g_key に大局の値を受信し、キーと局所の値をそこから読む。 *)
@@ -482,12 +467,12 @@ definition lift_plain :: "gen_edge \<Rightarrow> edge" where
 definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist) list \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
   "lift_local j p cons L = (let d = p_dict p in
      [lift_one j p cons (ls_name s) (ls_pattern s) (ls_guard s)
-        (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst s) (substs \<sigma> (ls_post s))) False [\<lparr>mv_path = [], mv_src = None, mv_dst = Some (ls_dst s)\<rparr>]. s \<leftarrow> l_starts L]
+        (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst s) (substs \<sigma> (ls_post s))) False. s \<leftarrow> l_starts L]
    @ [lift_one j p cons (e_name e) (e_pattern e) (e_guard e)
         (\<lambda>k. AtLocal (PreVar d) k (e_src e)) (\<lambda>k \<sigma>. put_inst d k (e_dst e) (substs \<sigma> (e_post e)))
-        (e_src e = e_dst e \<and> e_writes e = []) (\<lparr>mv_path = [], mv_src = Some (e_src e), mv_dst = Some (e_dst e)\<rparr> # e_moves e). e \<leftarrow> l_edges L]
+        (e_src e = e_dst e \<and> e_writes e = []). e \<leftarrow> l_edges L]
    @ [lift_one j p cons (le_name e) (le_pattern e) (le_guard e)
-        (\<lambda>k. AtLocal (PreVar d) k (le_src e)) (\<lambda>k \<sigma>. remove_inst d k) False [\<lparr>mv_path = [], mv_src = Some (le_src e), mv_dst = None\<rparr>]. e \<leftarrow> l_ends L])"
+        (\<lambda>k. AtLocal (PreVar d) k (le_src e)) (\<lambda>k \<sigma>. remove_inst d k) False. e \<leftarrow> l_ends L])"
 
 (* 局所の図の辺のイベントパターン。 *)
 definition local_patterns :: "local_model \<Rightarrow> event_pattern list" where
@@ -529,8 +514,7 @@ definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name 
          e_pattern = Recv c q,
          e_guard = conj ([substs (then_substs \<sigma> \<tau>) (e_guard e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es] @ extra @ lgs),
          e_post = Conjoin [substs (then_substs \<sigma> \<tau>) (e_post e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es],
-         e_reads = concat (map e_reads es), e_writes = concat (map e_writes es),
-         e_moves = concat [map_moves (substs (then_substs \<sigma> \<tau>)) (e_moves e). (\<sigma>, e) \<leftarrow> zip \<sigma>s es]\<rparr>))))"
+         e_reads = concat (map e_reads es), e_writes = concat (map e_writes es)\<rparr>))))"
 
 fun choices :: "'a list list \<Rightarrow> 'a list list" where
   "choices [] = [[]]"

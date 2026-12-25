@@ -34,10 +34,10 @@ class HintError(Exception):
     """A transition taken changes a state variable that the hints of its edge do not have among the writes."""
 
 
-def changed(t, s, s2):
+def changed(m, s, s2):
     """The state variables whose values differ between the states s and s2, one having a value where the other has none
     included."""
-    a, b = t.vars_of(s), t.vars_of(s2)
+    a, b = m.var_of(s), m.var_of(s2)
     return sorted(x for x in a.keys() | b.keys() if x not in a or x not in b or a[x] != b[x])
 
 
@@ -48,7 +48,7 @@ def hint_checked(t):
         def trans(e, s, b):
             out = t.model.trans(e, s, b)
             for s2 in out:
-                wrong = [x for x in changed(t, s, s2) if x not in m.hints(e)[1]]
+                wrong = [x for x in changed(m, s, s2) if x not in m.hints(e)[1]]
                 if wrong:
                     raise HintError(m.name(e), wrong)
             return out

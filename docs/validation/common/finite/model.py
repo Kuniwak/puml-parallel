@@ -73,15 +73,24 @@ class Model:
     send: Callable[[Hashable, Hashable], object] = None       # the value of the send expression: e -> s -> v
     start_edge: Hashable = None                               # start_edge: the start edge, not in edges
     hints: Callable[[Hashable], tuple] = None                 # reads_finite and writes_finite: e -> ([x], [x])
-    # On the instances of a promoted diagram: a path is ((dictionary name, key), ...) from the outermost dictionary, and an
-    # instance (local state ID, its values). A diagram without Promotion has none.
-    instances: Callable[[Hashable], list] = lambda s: []      # instances_finite: s -> [(path, instance)]
-    put: Callable[[tuple, object, Hashable], Hashable] = None  # put_instance_finite: path -> instance or None -> s -> s
-    moves: Callable[[Hashable, Hashable, object], list] = lambda e, s, b: []  # moves_finite: e -> s -> b -> [(path, local state ID or None, the same after)]
+    var_of: Callable[[Hashable], dict] = lambda s: {"state": s}
+    # var_of: s -> the state variables with a value -> the value. By default the whole state is the value of one variable
+    dict_of: Callable[[object], dict] = lambda v: None        # dict_of: v -> the entries of a dictionary, None for another value
+    local_id: Callable[[object], str] = lambda v: None        # local_id: v -> the local state ID of a local state, None for another value
+    put_entry: Callable[[str, object, object, Hashable], Hashable] = lambda x, k, y, s: None
+    # put_entry_finite: x -> k -> y, None to remove the entry -> s -> s', None when there is no such state
 
     def is_event(self, e, s, b) -> bool:
         """The event judge (is_event): whether b is an event of the edge e at the pre-state s."""
         return stands_for(self.pattern(e), b, lambda: self.send(e, s))
+
+    def vars(self, s) -> list:
+        """The variable enumerator (vars_finite): the state variables of s."""
+        return list(self.var_of(s))
+
+    def keys(self, d) -> list:
+        """The key enumerator (keys_finite): the keys of the entries of the dictionary d."""
+        return list(self.dict_of(d))
 
     def events(self, e, s) -> list:
         """The event enumerator (events_finite): the events of e at s that the finite mode tries."""
@@ -125,7 +134,7 @@ def tried_events(u, inputs, send) -> list:
 
 
 COMPONENTS = ("init", "state_id", "edges", "start_edge", "name", "is_event", "events", "guard", "leaves", "guard_tree",
-              "trans", "hints", "instances", "put", "moves")
+              "trans", "hints", "var_of", "dict_of", "local_id", "vars", "keys", "put_entry")
 
 
 def components(m: Model) -> SimpleNamespace:

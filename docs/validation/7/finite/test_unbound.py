@@ -25,9 +25,8 @@ STEPS = [json.dumps({"version": 1, "steps": [drivers.perform(C2), drivers.perfor
 
 class UnboundTest(unittest.TestCase):
     def test_the_unbound_variables_are_in_the_order_the_state_declares_them(self):
-        t = Typed(model=None, channel_types={}, var_types={"S": {"z": "Count", "a": "Count", "m": "Count"}},
-                  vars_of=lambda s: {"a": 0}, make_state=None)
-        t.model = SimpleNamespace(state_id=lambda s: "S")
+        t = Typed(model=None, channel_types={}, var_types={"S": {"z": "Count", "a": "Count", "m": "Count"}}, make_state=None)
+        t.model = SimpleNamespace(state_id=lambda s: "S", var_of=lambda s: {"a": 0})
         self.assertEqual(unbound(t, ("S",)), ["z", "m"])
 
 

@@ -42,13 +42,12 @@ def edges_of(b):
 
 
 def without_names(m):
-    """m without what a diagram does not write: the edge names, the edge IDs, the hints, the instances moved and the raw text."""
+    """m without what a diagram does not write: the edge names, the edge IDs, the hints and the raw text."""
     m = copy.deepcopy(m)
     m["raw"] = ""
     for e in [e for b in bodies(m) for e in edges_of(b)]:
         del e["name"], e["id"]
         e.pop("hints", None)
-        e.pop("moves", None)
     return m
 
 

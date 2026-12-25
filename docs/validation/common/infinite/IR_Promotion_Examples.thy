@@ -1,6 +1,6 @@
 (* The assumptions of ist_promote and ist_syncs can be met: a diagram of receipts, whose local diagram creates, reports, changes and removes
    a receipt, with a constrain on its creation, under the meaning of Glue_Examples. *)
-theory IR_Promotion_Examples imports IR_Promotion_Sync_Proofs IR_Moves_Proofs Glue_Examples begin
+theory IR_Promotion_Examples imports IR_Promotion_Sync_Proofs Glue_Examples begin
 
 abbreviation nat_type :: ty where "nat_type \<equiv> TyName ''nat''"
 abbreviation dict_ty :: ty where "dict_ty \<equiv> TyDict nat_type (TyTuple (TyName ''StateID'') (TyName ''Record''))"
@@ -14,11 +14,11 @@ definition receipt :: local_model where
      [\<lparr>ls_name = named_edge ''arrive'', ls_dst = ''pending'', ls_pattern = Recv ''arrive'' ''v'', ls_guard = Conj [],
         ls_post = Equal (PostVar ''amount'') (RecvVar ''v'')\<rparr>]
      [\<lparr>e_name = named_edge ''accept'', e_src = ''pending'', e_dst = ''accepted'', e_pattern = EvName ''accept'',
-        e_guard = Conj [], e_post = keep_var ''amount'', e_reads = [''amount''], e_writes = [''amount''], e_moves = []\<rparr>,
+        e_guard = Conj [], e_post = keep_var ''amount'', e_reads = [''amount''], e_writes = [''amount'']\<rparr>,
       \<lparr>e_name = named_edge ''report'', e_src = ''accepted'', e_dst = ''accepted'', e_pattern = Send ''report'' (PreVar ''amount''),
-        e_guard = Conj [], e_post = keep_var ''amount'', e_reads = [''amount''], e_writes = [''amount''], e_moves = []\<rparr>,
+        e_guard = Conj [], e_post = keep_var ''amount'', e_reads = [''amount''], e_writes = [''amount'']\<rparr>,
       \<lparr>e_name = named_edge ''change'', e_src = ''pending'', e_dst = ''pending'', e_pattern = event_pattern_t.Tau None,
-        e_guard = Conj [], e_post = Conjoin [], e_reads = [''amount''], e_writes = [''amount''], e_moves = []\<rparr>]
+        e_guard = Conj [], e_post = Conjoin [], e_reads = [''amount''], e_writes = [''amount'']\<rparr>]
      [\<lparr>le_name = named_edge ''remove'', le_src = ''accepted'', le_pattern = EvName ''remove'', le_guard = Conj []\<rparr>]
      [] []"
 
@@ -33,7 +33,7 @@ definition shop :: model where
   "shop = \<lparr>m_states = [(''running'', running), (''lifted'', \<lparr>st_name = ''receipts'', st_parent = Some ''running'', st_vars = []\<rparr>)],
      m_channels = [], m_start = \<lparr>s_name = named_edge ''start'', s_dst = ''running'', s_post = Conjoin []\<rparr>,
      m_edges = [\<lparr>e_name = named_edge ''wait'', e_src = ''running'', e_dst = ''running'', e_pattern = EvName ''wait'', e_guard = Conj [],
-                  e_post = keep_var ''receipts'', e_reads = [''receipts''], e_writes = [''receipts''], e_moves = []\<rparr>],
+                  e_post = keep_var ''receipts'', e_reads = [''receipts''], e_writes = [''receipts'']\<rparr>],
      m_ends = [], m_promotes = [(''lifted'', receipts)], m_syncs = []\<rparr>"
 
 definition promoted :: model where "promoted = (case promote shop of Ok m \<Rightarrow> m | Err e \<Rightarrow> shop)"
@@ -197,27 +197,5 @@ proof (rule ist_syncs.intro[OF ist_dicts.intro[OF shop.ist_builtin_axioms ist_di
 next
   case 3 show ?case by (rule promote_market)
 qed (auto simp: shop.receives_declared_def market_def ledgers_def ledger_block_def trading_def receipt_def)
-
-section \<open>辺が動かすインスタンス\<close>
-
-(* The diagram of receipts meets the assumptions of promote_sound_moves, and its edges move receipts. *)
-lemma "shop.sound promoted" "\<exists>e \<in> set (m_edges promoted). e_moves e \<noteq> []"
-proof -
-  have "drawn receipt" unfolding receipt_def
-    by (rule drawn.intros) (auto simp: local_patterns_def unposted_def)
-  thus "shop.sound promoted"
-    by (intro shop.promote_sound_moves[OF _ _ promote_shop]) (auto simp: shop_def receipts_def)
-  show "\<exists>e \<in> set (m_edges promoted). e_moves e \<noteq> []" by eval
-qed
-
-(* An edge whose e_moves takes a receipt to be pending, though the guard does not ask for it, does not meet finds. *)
-lemma "\<not> shop.finds \<lparr>e_name = named_edge ''take'', e_src = ''running'', e_dst = ''running'', e_pattern = Recv ''take'' ''k'', e_guard = Conj [],
-  e_post = Conjoin [], e_reads = [], e_writes = [], e_moves = [\<lparr>mv_path = [(''receipts'', RecvVar ''k'')], mv_src = Some ''pending'', mv_dst = None\<rparr>]\<rparr>"
-proof
-  assume "shop.finds \<lparr>e_name = named_edge ''take'', e_src = ''running'', e_dst = ''running'', e_pattern = Recv ''take'' ''k'', e_guard = Conj [],
-    e_post = Conjoin [], e_reads = [], e_writes = [], e_moves = [\<lparr>mv_path = [(''receipts'', RecvVar ''k'')], mv_src = Some ''pending'', mv_dst = None\<rparr>]\<rparr>"
-  from this[unfolded shop.finds_def, rule_format, of "[''k'' \<mapsto> Nat 0]" "[''receipts'' \<mapsto> Dict []]" Map.empty None]
-  show False by (simp add: shop.moved_def shop.place_def)
-qed
 
 end

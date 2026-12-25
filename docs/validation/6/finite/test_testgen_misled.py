@@ -1,5 +1,5 @@
-"""What the test generation driver tells of the rest of a model with instances: the implementations that leave every
-instance right and go on from another state of the spec, by the edge taken and the state ID they go on from."""
+"""What the test generation driver tells of the rest of a model with dictionaries: the implementations that leave every
+dictionary right and go on from another state of the spec, by the edge taken and the state ID they go on from."""
 import unittest
 
 import testgen as t
@@ -26,24 +26,24 @@ class MisledTest(unittest.TestCase):
     def records(self, *events):
         return t.Walker(self.m, t.explore(self.m, 100)).records([t.Fire(b) for b in events])
 
-    def test_an_edge_that_moves_no_instance_tells_the_coin_box_left_in_another_state(self):
+    def test_an_edge_that_changes_no_entry_tells_the_coin_box_left_in_another_state(self):
         # After two coins the box vends; one that went on from another count or from Done would not, or would do more.
         _, maybe = self.records(("coin", 2))
         self.assertTrue(self.edges(maybe.told))
 
-    def test_only_states_with_the_same_instances_are_taken_for_the_wrong_ones(self):
+    def test_only_states_with_the_same_dictionaries_are_taken_for_the_wrong_ones(self):
         walker = t.Walker(self.m, t.explore(self.m, 100))
         for place in walker.tell.x.steps:
             for q, ss in walker.tell._elsewhere(place):
-                here = {frozenset(self.m.instances(s)) for s in place}
-                self.assertTrue(any(frozenset(self.m.instances(s)) in here for s in ss))
+                here = {walker.tell.held(s) for s in place}
+                self.assertTrue(any(walker.tell.held(s) in here for s in ss))
                 self.assertIn(q, {self.m.state_id(s) for s in ss})
 
     def test_counterexample_no_event_tells_nothing(self):
         sure, maybe = self.records()
         self.assertEqual((self.edges(sure.told), self.edges(maybe.told)), (set(), set()))
 
-    def test_a_diagram_with_nothing_but_instances_has_no_such_item(self):
+    def test_a_diagram_with_nothing_but_a_dictionary_has_no_such_item(self):
         m = interpret(ir.promote(receipts_py())[1], INPUTS)
         self.assertEqual(self.edges(t.Walker(m, t.explore(m, 100)).tell.every()), set())
 

@@ -11,7 +11,7 @@ The builtins of BUILTIN_ja.md have one definition per rendering below.
 import re
 from dataclasses import fields
 
-from ir import C, recv_vars_of, empty_text, State, Move, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
+from ir import C, recv_vars_of, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
 from model import Model, TAU, TICK, Hidden, Leaf
 
 
@@ -319,9 +319,7 @@ def _states_json(sts):
 def _edge_json(e, i, scope=""):
     return {"type": "EDGE", "id": scope + "e" + str(i), "name": name_json(e.e_name), "src": e.e_src, "dst": e.e_dst,
             "pattern": event_json(e.e_pattern), "guard": [render_isabelle(e.e_guard)], "post": [render_isabelle(e.e_post)],
-            "declared_hints": dict(zip(("reads", "writes"), e.e_declared)), "hints": [{"reads": e.e_reads, "writes": e.e_writes}],
-            "moves": [{"path": [{"dict": d, "key": [render_isabelle(k)]} for d, k in v.mv_path], "src": v.mv_src, "dst": v.mv_dst}
-                      for v in e.e_moves]}
+            "declared_hints": dict(zip(("reads", "writes"), e.e_declared)), "hints": [{"reads": e.e_reads, "writes": e.e_writes}]}
 
 
 def _constrain_json(f, g):
@@ -432,7 +430,6 @@ def _edge(j, states):
     ev, prm = _scoped_event(j["pattern"], pre)
     return Edge(_name(j["name"]), j["src"], j["dst"], ev, parse(j["guard"][0], pre=pre, prm=prm),
                 parse(j["post"][0], pre=pre, post=post, prm=prm), j["hints"][0]["reads"], j["hints"][0]["writes"],
-                [Move([(x["dict"], parse(x["key"][0], prm=prm)) for x in v["path"]], v["src"], v["dst"]) for v in j["moves"]],
                 (j["declared_hints"]["reads"], j["declared_hints"]["writes"]))
 
 
@@ -579,7 +576,7 @@ def interpret(m, inputs):
         return (i,) + tuple(d[v] for v in names[i])
 
     def env(s, e, b):
-        return {**dict(zip(names[s[0]], s[1:])), **binding(e.e_pattern, b)}
+        return {**var_of(s), **binding(e.e_pattern, b)}
 
     edges = [(e.e_src, i, e.e_dst) for i, e in enumerate(m.m_edges)] + [(t.t_src, ("end", j), None) for j, t in enumerate(m.m_ends)]
     value = lambda x: evaluate(x, {})
@@ -600,33 +597,23 @@ def interpret(m, inputs):
         return [mk(e.e_dst, d) for d in evaluate(e.e_post, env(s, e, b))]
 
     def send(i, s):
-        return evaluate(send_expr(m.m_edges[i].e_pattern), dict(zip(names[s[0]], s[1:])))
+        return evaluate(send_expr(m.m_edges[i].e_pattern), var_of(s))
 
-    paths = {tuple(d for d, _ in v.mv_path) for e in m.m_edges for v in e.e_moves}
+    def var_of(s):
+        return dict(zip(names[s[0]], s[1:]))
 
-    def found(values, before, names_before):
-        """The instances in the dictionaries of the values (name -> value), an instance after the one it is in."""
-        out = []
-        for d in dict.fromkeys(p[len(names_before)] for p in sorted(paths) if len(p) > len(names_before) and p[:len(names_before)] == names_before):
-            for k, x in values.get(d, {}).items():
-                out.append((before + ((d, k),), x))
-                out += found(x[1], before + ((d, k),), names_before + (d,))
-        return out
+    def dict_of(v):
+        return v if isinstance(v, fdict) else None
 
-    def with_instance(values, path, x):
-        """The values with x, None for no instance, at the path."""
-        (d, k), *rest = path
-        if rest:
-            x = values[d][k][0], with_instance(values[d][k][1], rest, x)
-        return fdict({**values, d: fdict({**{j: y for j, y in values[d].items() if j != k}, **({} if x is None else {k: x})})})
+    def local_id(v):
+        """Python has no type to tell a pair of a state ID and a record from a pair of a text and a dictionary."""
+        return v[0] if isinstance(v, tuple) and len(v) == 2 and isinstance(v[0], str) and isinstance(v[1], fdict) else None
 
-    def moves(i, s, b):
-        return [] if isinstance(i, tuple) else [
-            (tuple((d, evaluate(k, env(s, m.m_edges[i], b))) for d, k in v.mv_path), v.mv_src, v.mv_dst) for v in m.m_edges[i].e_moves]
+    def put_entry(x, k, y, s):
+        d = dict_of(var_of(s).get(x))
+        return None if d is None else mk(s[0], {**var_of(s), x: fdict({**{j: z for j, z in d.items() if j != k}, **({} if y is None else {k: y})})})
 
-    return Model(instances=lambda s: found(dict(zip(names[s[0]], s[1:])), (), ()),
-                 put=lambda p, x, s: mk(s[0], with_instance(dict(zip(names[s[0]], s[1:])), p, x)),
-                 moves=moves,
+    return Model(var_of=var_of, dict_of=dict_of, local_id=local_id, put_entry=put_entry,
                  init=lambda: [mk(m.m_start.s_dst, d) for d in evaluate(m.m_start.s_post, {})],
                  state_id=lambda s: s[0],
                  edges=edges, name=name, pattern=pattern, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],

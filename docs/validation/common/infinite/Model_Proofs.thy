@@ -5,7 +5,7 @@
    it in the infinite mode too. *)
 theory Model_Proofs imports Model_Spec LTS_Proofs begin
 
-context model_infinite begin
+context model_infinite_steps begin
 
 (* ✓ は事後状態をもたないので、事前状態の性質である。 *)
 definition terminates :: "'s \<Rightarrow> bool" where
@@ -16,17 +16,23 @@ abbreviation failures :: "('a event list \<times> 'a event set) set" where "fail
 
 end
 
-context model_finite begin
+context model_finite_steps begin
+
+(* 有限モードの遷移：イベント列挙子のイベントだけを試す。 *)
+definition step_finite :: "('s, 'a) step" where
+  "step_finite s b s' \<longleftrightarrow> (\<exists>e t. (state_id s, e, Some t) \<in> set edges \<and> b \<in> set (events_finite e s)
+     \<and> guard_finite e s b \<and> s' \<in> set (trans_finite e s b))"
 
 definition terminates_finite :: "'s \<Rightarrow> bool" where
   "terminates_finite s \<longleftrightarrow> (\<exists>e. (state_id s, e, None) \<in> set edges \<and> Tick \<in> set (events_finite e s) \<and> guard_finite e s Tick)"
 
+abbreviation reach_finite :: "'s \<Rightarrow> bool" where "reach_finite \<equiv> lts_reach (\<lambda>s. s \<in> set init_finite) step_finite"
 abbreviation traces_finite :: "'a event list set" where
   "traces_finite \<equiv> lts_traces (\<lambda>s. s \<in> set init_finite) step_finite terminates_finite"
 
 end
 
-context model_both begin
+context model_both_steps begin
 
 theorem step_finite_sound: "reach s \<Longrightarrow> step_finite s b s' \<Longrightarrow> step s b s'"
 proof -
@@ -62,44 +68,97 @@ end
 (* 辺ごとに、一方の reads と、両方の writes の共通部分からなるヒントは、2組のヒントがどちらも正しければ正しい。
    人間の宣言（CSDF-HINT-READS・CSDF-HINT-WRITES）による HINTS の答えの上書きが正しいことの根拠である。 *)
 locale hints_override =
-  a: model_hints state_id edges start_edge edge_name is_event guard_tree_finite reads writes
-    init_finite events_finite guard_finite leaves_finite trans_finite same +
-  b: model_hints state_id edges start_edge edge_name is_event guard_tree_finite reads' writes'
-    init_finite events_finite guard_finite leaves_finite trans_finite same
+  a: model_finite_hints state_id edges start_edge edge_name is_event
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of reads writes +
+  b: model_finite_hints state_id edges start_edge edge_name is_event
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of reads' writes'
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and guard_tree_finite reads writes reads' writes'
-    init_finite events_finite guard_finite leaves_finite trans_finite same +
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
+    and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
+    and var_of :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option" and reads writes reads' writes' +
   fixes R W :: "'edge_id \<Rightarrow> var_name list"
   assumes r: "R e = reads e \<or> R e = reads' e" and w: "set (W e) = set (writes e) \<inter> set (writes' e)"
 
-sublocale hints_override \<subseteq> model_hints state_id edges start_edge edge_name is_event guard_tree_finite R W
-    init_finite events_finite guard_finite leaves_finite trans_finite same
+sublocale hints_override \<subseteq> model_finite_hints state_id edges start_edge edge_name is_event
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of R W
 proof unfold_locales
-  show "equivp (same x)" for x by (rule a.same_equiv)
-  show "state_id s1 = state_id s2 \<Longrightarrow> (\<And>x. same x s1 s2) \<Longrightarrow> s1 = s2" for s1 s2 by (rule a.same_determines)
-next
   fix s e t b s' x
   assume "(state_id s, e, Some t) \<in> set edges" "is_event e s b" "guard_finite e s b" "s' \<in> set (trans_finite e s b)" "x \<notin> set (W e)"
-  then show "same x s s'" using a.writes_sound b.writes_sound w by blast
+  then show "var_of s x = var_of s' x" using a.writes_sound b.writes_sound w by blast
 next
   fix s1 s2 e q
-  assume h: "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> same x s1 s2"
+  assume h: "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x"
   show "is_event e s1 = is_event e s2 \<and> set (events_finite e s1) = set (events_finite e s2)"
     using r[of e] a.reads_events[OF h(1,2)] b.reads_events[OF h(1,2)] h(3) by metis
 next
   fix s1 s2 e q b
-  assume h: "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> same x s1 s2" "is_event e s1 b"
+  assume h: "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" "is_event e s1 b"
   show "guard_finite e s1 b = guard_finite e s2 b"
     using r[of e] a.reads_guard[OF h(1,2) _ h(4)] b.reads_guard[OF h(1,2) _ h(4)] h(3) by metis
   show "leaves_finite e s1 b = leaves_finite e s2 b"
     using r[of e] a.reads_leaves[OF h(1,2) _ h(4)] b.reads_leaves[OF h(1,2) _ h(4)] h(3) by metis
 next
   fix s1 s2 e t b s1'
-  assume h: "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> same x s1 s2" "is_event e s1 b"
+  assume h: "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" "is_event e s1 b"
     "guard_finite e s1 b" "s1' \<in> set (trans_finite e s1 b)"
-  have "(\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes e). same x s1' s2') \<or> (\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes' e). same x s1' s2')"
+  have "(\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes e). var_of s1' x = var_of s2' x) \<or> (\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes' e). var_of s1' x = var_of s2' x)"
     using r[of e] a.reads_trans[OF h(1,2) _ h(4,5,6)] b.reads_trans[OF h(1,2) _ h(4,5,6)] h(3) by metis
-  then show "\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (W e). same x s1' s2'" using w[of e] by blast
+  then show "\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (W e). var_of s1' x = var_of s2' x" using w[of e] by blast
+qed
+
+(* 自明なヒントと自明な対称変換：ヒントを絞らず、対称判定子をもたない図のモデルも、有限モードのモデルの条件を満たす。 *)
+theorem all_vars_hints:
+  assumes steps: "model_finite_steps state_id edges start_edge edge_name is_event
+      guard_tree_finite events_finite guard_finite leaves_finite trans_finite"
+    and vars: "model_vars state_id var_of dict_of"
+    and R: "\<And>s e q. (state_id s, e, q) \<in> set edges \<Longrightarrow> dom (var_of s) \<subseteq> set (R e)"
+    and W: "\<And>s e t b s'. (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow>
+      dom (var_of s) \<union> dom (var_of s') \<subseteq> set (W e)"
+  shows "model_finite_hints state_id edges start_edge edge_name is_event
+      guard_tree_finite events_finite guard_finite leaves_finite trans_finite var_of R W"
+proof (intro model_finite_hints.intro[OF steps] model_finite_hints_axioms.intro)
+  have same: "s1 = s2" if e: "(state_id s1, e, q) \<in> set edges" and i: "state_id s1 = state_id s2" and x: "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x"
+    for s1 s2 e q
+  proof (rule model_vars.vars_determine[OF vars i], rule ext)
+    fix x show "var_of s1 x = var_of s2 x"
+    proof (cases "x \<in> set (R e)")
+      case False
+      hence "x \<notin> dom (var_of s1)" "x \<notin> dom (var_of s2)" using R[OF e] R[OF e[unfolded i]] by blast+
+      thus ?thesis by (simp add: domIff)
+    qed (rule x)
+  qed
+  show "var_of s x = var_of s' x" if "(state_id s, e, Some t) \<in> set edges" "is_event e s b" "guard_finite e s b" "s' \<in> set (trans_finite e s b)" "x \<notin> set (W e)"
+    for s e t b s' x using W[OF that(1-4)] that(5) by (metis UnCI domIff subsetD)
+  show "is_event e s1 = is_event e s2 \<and> set (events_finite e s1) = set (events_finite e s2)"
+    if "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q
+    using same[OF that] by simp
+  show "guard_finite e s1 b = guard_finite e s2 b"
+    if "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q b
+    using same[OF that] by simp
+  show "leaves_finite e s1 b = leaves_finite e s2 b"
+    if "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q b
+    using same[OF that] by simp
+  show "\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (W e). var_of s1' x = var_of s2' x"
+    if "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" "s1' \<in> set (trans_finite e s1 b)"
+    for s1 s2 e t b s1' using same[OF that(1-3)] that(4) by blast
+qed
+
+theorem no_symmetry:
+  assumes "model_finite_steps state_id edges start_edge edge_name is_event
+      guard_tree_finite events_finite guard_finite leaves_finite trans_finite"
+  shows "model_finite_symmetry state_id edges start_edge edge_name is_event
+      guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite {(id, id)} (\<lambda>_. [])"
+  by (intro model_finite_symmetry.intro[OF assms] model_finite_symmetry_axioms.intro) (auto simp: event.map_id)
+
+(* 辞書をもたない図のモデルの、要素設定子とキー列挙子。 *)
+theorem no_dicts:
+  assumes vars: "model_vars state_id var_of dict_of" and none: "\<And>d. dict_of d = None"
+    and all: "\<And>s. distinct (vars_finite s) \<and> set (vars_finite s) = dom (var_of s)"
+  shows "model_finite_vars state_id var_of dict_of vars_finite (\<lambda>_. []) (\<lambda>_ _ _ _. None)"
+proof (intro model_finite_vars.intro[OF vars] model_finite_vars_axioms.intro all)
+  show "distinct [] \<and> set [] = dom f" if "dict_of d = Some f" for d f using that by (simp add: none)
+  show "None = Some s' \<longleftrightarrow> model_vars.with_entry state_id var_of dict_of x k y s s'" for x k y s s'
+    unfolding model_vars.with_entry_def[OF vars] by (simp add: none)
 qed
 
 end

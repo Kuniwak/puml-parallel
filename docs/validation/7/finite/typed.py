@@ -43,7 +43,6 @@ class Typed:
     model: Model
     channel_types: dict   # channel -> type name
     var_types: dict       # state ID -> {state variable: type name}
-    vars_of: object       # state -> {state variable: value}, the variables the state has a value for
     make_state: object    # (state ID, {state variable: value}) -> state
 
 
@@ -111,7 +110,7 @@ def any_event_of(t, defs, j):
 
 
 def state_json(t, defs, s):
-    sid, vs = t.model.state_id(s), t.vars_of(s)
+    sid, vs = t.model.state_id(s), t.model.var_of(s)
     return {"state_id": sid, "vars": {v: serializer(defs, ty)(vs[v]) for v, ty in t.var_types[sid].items()}}
 
 
@@ -123,5 +122,5 @@ def state_of(t, defs, j):
 def unbound(t, s):
     """The state variables of the state's state ID that the state has no value for (MODEL_ja.md#意味論), in the order
     the state declares them."""
-    has = t.vars_of(s)
+    has = t.model.var_of(s)
     return [v for v in t.var_types[t.model.state_id(s)] if v not in has]

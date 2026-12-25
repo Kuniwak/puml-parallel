@@ -59,7 +59,8 @@ idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 ツールは、宣言と言語グルーの計算結果から、内部表現のヒントを決める（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺のヒント)）。
 
 有界モデル検査ドライバーは、ヒントを探索の削減に用い、テスト生成ドライバーは、網羅できない項目を見つけるのに用いる（[`DRIVER_ja.md`](DRIVER_ja.md)）。
-モデルがヒントの条件（[`MODEL_ja.md`](MODEL_ja.md#状態空間の削減のための情報) の `model_hints`）を満たすことは、2つのドライバーの事前条件である。
+ヒントの条件は、有限モードのモデルの[健全性条件](MODEL_ja.md#健全性条件)の一部である。
+したがって、誤った宣言をもつ図のモデルを読み込むことは、どのドライバーでも[事前条件](DRIVER_ja.md#ドライバーの事前条件)の違反である。
 
 
 ## CSDF-IGNORE-BEGIN と CSDF-IGNORE-END

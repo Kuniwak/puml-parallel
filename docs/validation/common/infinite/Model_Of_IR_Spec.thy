@@ -127,7 +127,7 @@ locale ir_model_finite = ir_model_base M denotes_type denotes_literal denotes_se
     and input               :: "chan_name \<Rightarrow> 'v list"                   (* DEFS の入力子 *)
 begin
 
-(* ガード構造子：y は、ガードの構文木の葉の式を、左から順に 0, 1, 2, \<dots> の番号に替えた木である。
+(* ガード構造子：y は、ガードの構文木の葉の式を、左から順に 0, 1, 2, … の番号に替えた木である。
    すなわち、y の葉の番号 i を i 番目の葉の式に替えた木は、論理結合子も含めて、ガードの構文木に等しい。 *)
 definition pre_guard_tree_finite :: "'edge_id \<Rightarrow> bool" where "pre_guard_tree_finite e \<longleftrightarrow> edge_of e \<in> Edges"
 definition post_guard_tree_finite :: "'edge_id \<Rightarrow> gtree \<Rightarrow> bool" where
@@ -180,8 +180,8 @@ definition post_trans_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a ev
 
 end
 
-(* 内部表現 M から生成したモデルの、モードによらない構成要素。 *)
-locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+(* 内部表現 M から生成したモデルの、図の構造。 *)
+locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge" +
   fixes state_id   :: "'s \<Rightarrow> state_id"
@@ -199,8 +199,8 @@ locale model_base_of_ir = ir_model_base M denotes_type denotes_literal denotes_s
     and name_ok:      "pre_edge_name e \<Longrightarrow> post_edge_name e (edge_name e)"
     and is_event_ok:  "pre_is_event e s b \<Longrightarrow> post_is_event e s b (is_event e s b)"
 
-(* 内部表現 M から生成した有限モードのモデル。 *)
-locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+(* 内部表現 M から生成した有限モードのモデルの、遷移と辺のヒント。 *)
+locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event +
   ir_model_finite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_finite input
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
@@ -223,75 +223,8 @@ locale model_finite_of_ir = model_base_of_ir M denotes_type denotes_literal deno
     and leaves_ok:  "pre_guard e s b \<Longrightarrow> post_leaves_finite e s b (leaves_finite e s b)"
     and trans_ok:   "pre_trans e s b \<Longrightarrow> post_trans_finite e s b (trans_finite e s b)"
 
-(* インスタンスの操作の事前条件と事後条件（DbC）。 *)
-locale ir_model_instances = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-  for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
-    and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge" +
-  fixes denotes_key :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v"              (* キーの式の意味関数：受信変数と事前の状態変数の値を受ける *)
-    and dict_view   :: "'v \<Rightarrow> 'v \<Rightarrow> (state_id \<times> 'v env) option"     (* 辞書の値が、キーごとにもつインスタンス *)
-    and key_view    :: "'key \<Rightarrow> 'v"                                (* キーが表す値 *)
-    and local_view  :: "'local \<Rightarrow> 'v env"                          (* 局所の状態変数の値 *)
-begin
-
-(* 辺が動かすインスタンスを並べたもの。 *)
-definition moves_of :: "'edge_id \<Rightarrow> 'exp move_t list" where "moves_of e = (case edge_of e of EdgeE i \<Rightarrow> e_moves i | _ \<Rightarrow> [])"
-(* インスタンスを保持する辞書の名前を、外側の辞書から順に並べたものの全体。 *)
-definition DictPaths :: "var_name list set" where "DictPaths = {map fst (mv_path v) |v. \<exists>i \<in> set (m_edges M). v \<in> set (e_moves i)}"
-(* 場所のキーを、キーが表す値に替えたもの。 *)
-abbreviation path_view :: "'key inst_path \<Rightarrow> 'v inst_path" where "path_view p \<equiv> map (\<lambda>(d, k). (d, key_view k)) p"
-
-(* 状態変数の値 r の中の、場所 p のインスタンス。 *)
-fun instance_at :: "'v inst_path \<Rightarrow> 'v env \<Rightarrow> (state_id \<times> 'v env) option" where
-  "instance_at [] r = None"
-| "instance_at ((d, k) # p) r = (case r d of None \<Rightarrow> None | Some D \<Rightarrow>
-     if p = [] then dict_view D k else case dict_view D k of None \<Rightarrow> None | Some (q, u) \<Rightarrow> instance_at p u)"
-
-(* 状態変数の値 r' は、r の場所 p のインスタンスだけを y に替えたものである。y が None のとき、p のインスタンスを除いたものである。 *)
-fun put_at :: "'v inst_path \<Rightarrow> (state_id \<times> 'v env) option \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool" where
-  "put_at [] y r r' \<longleftrightarrow> False"
-| "put_at ((d, k) # p) y r r' \<longleftrightarrow> (\<exists>D D'. r d = Some D \<and> r' = r(d \<mapsto> D') \<and> (\<forall>j. j \<noteq> k \<longrightarrow> dict_view D' j = dict_view D j) \<and>
-     (if p = [] then dict_view D' k = y
-      else \<exists>q u u'. dict_view D k = Some (q, u) \<and> dict_view D' k = Some (q, u') \<and> put_at p y u u'))"
-
-(* インスタンス列挙子 *)
-definition pre_instances_finite :: "'s \<Rightarrow> bool" where "pre_instances_finite s \<longleftrightarrow> True"
-definition post_instances_finite :: "'s \<Rightarrow> ('key inst_path \<times> state_id \<times> 'local) list \<Rightarrow> bool" where
-  "post_instances_finite s y \<longleftrightarrow> distinct (map fst y) \<and>
-     (\<lambda>(p, q, l). (path_view p, q, local_view l)) ` set y = {(p, x). map fst p \<in> DictPaths \<and> instance_at p (vars s) = Some x}"
-
-(* インスタンス設定子 *)
-definition pre_put_instance_finite :: "'key inst_path \<Rightarrow> (state_id \<times> 'local) option \<Rightarrow> 's \<Rightarrow> bool" where
-  "pre_put_instance_finite p y s \<longleftrightarrow> map fst p \<in> DictPaths \<and>
-     (\<exists>r'. (fst (state_view s), r') \<in> StateSpace \<and> put_at (path_view p) (map_option (map_prod id local_view) y) (vars s) r')"
-definition post_put_instance_finite :: "'key inst_path \<Rightarrow> (state_id \<times> 'local) option \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> bool" where
-  "post_put_instance_finite p y s s' \<longleftrightarrow> fst (state_view s') = fst (state_view s) \<and>
-     put_at (path_view p) (map_option (map_prod id local_view) y) (vars s) (vars s')"
-
-(* 移動列挙子：事前条件はガード評価子と同じである。 *)
-definition post_moves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> ('key inst_path \<times> state_id option \<times> state_id option) list \<Rightarrow> bool" where
-  "post_moves_finite e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow>
-     map (\<lambda>(p, q, q'). (path_view p, q, q')) y =
-     map (\<lambda>v. (map (\<lambda>(d, k). (d, denotes_key k m (vars s))) (mv_path v), mv_src v, mv_dst v)) (moves_of e))"
-
-end
-
-(* 内部表現 M から生成した有限モードのモデルの、インスタンスの操作。 *)
-locale model_instances_of_ir = ir_model_instances M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-    denotes_key dict_view key_view local_view
-  for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
-    and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
-    and denotes_key dict_view and key_view :: "'key \<Rightarrow> 'v" and local_view :: "'local \<Rightarrow> 'v env" +
-  fixes instances_finite    :: "'s \<Rightarrow> ('key inst_path \<times> state_id \<times> 'local) list"
-    and put_instance_finite :: "'key inst_path \<Rightarrow> (state_id \<times> 'local) option \<Rightarrow> 's \<Rightarrow> 's"
-    and moves_finite        :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> ('key inst_path \<times> state_id option \<times> state_id option) list"
-  assumes key_view_ok:   "inj key_view"
-    and local_view_ok: "inj local_view"
-    and instances_ok:  "pre_instances_finite s \<Longrightarrow> post_instances_finite s (instances_finite s)"
-    and put_ok:        "pre_put_instance_finite p y s \<Longrightarrow> post_put_instance_finite p y s (put_instance_finite p y s)"
-    and moves_ok:      "pre_guard e s b \<Longrightarrow> post_moves_finite e s b (moves_finite e s b)"
-
-(* 内部表現 M から生成した無限モードのモデル。 *)
-locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+(* 内部表現 M から生成した無限モードのモデルの、遷移。 *)
+locale model_infinite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event +
   ir_model_infinite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_infinite
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
@@ -305,15 +238,15 @@ locale model_infinite_of_ir = model_base_of_ir M denotes_type denotes_literal de
     and guard_ok:   "pre_guard e s b \<Longrightarrow> post_guard e s b (guard_infinite e s b)"
     and trans_ok:   "pre_trans e s b \<Longrightarrow> post_trans_infinite e s b s' (trans_infinite e s b s')"
 
-(* 内部表現 M から生成し、両モードを与えるモデル。両モードは、モードによらない構成要素を共有する。
+(* 内部表現 M から生成し、両モードを与えるモデルの、遷移。両モードは、モードによらない構成要素を共有する。
    有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' に対して真を返す。
    この理論は、この条件を次の2つに対してのみ課す：開始の辺の事後条件（init_post_sound）と、
    無限モードで到達可能な状態から出る辺の、ガードを真とするイベントに対する事後条件（trans_post_sound）。 *)
-locale model_both_of_ir =
-  fin: model_finite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+locale model_both_steps_of_ir =
+  fin: model_finite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event denotes_post_finite input
     guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite +
-  inf: model_infinite_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+  inf: model_infinite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event denotes_post_infinite init_infinite guard_infinite trans_infinite
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
@@ -325,5 +258,73 @@ locale model_both_of_ir =
     and trans_post_sound: "lts_reach init_infinite (step_of state_id edges is_event guard_infinite trans_infinite) s \<Longrightarrow>
        fin.outgoing e s \<Longrightarrow> fin.occurs e s b m \<Longrightarrow> fin.holds e s m \<Longrightarrow> edge_of e = EdgeE i \<Longrightarrow>
        r' \<in> set (denotes_post_finite (e_post i) m (fin.vars s)) \<Longrightarrow> denotes_post_infinite (e_post i) m (fin.vars s) r'"
+
+(* 状態変数の構成要素の事前条件と事後条件（DbC）。
+   dict_view は、組み込み型 dict の値が表す、キーから要素への部分写像であり、dict の値でない値では None である。
+   local_view は、Promotion の辞書の要素である、局所の状態 ID と局所の状態変数のレコードの組の、局所の状態 ID であり、ほかの値では None である。
+   value_view は、状態変数の値と辞書のキーと要素をまとめた型 'w の値が表す値である。 *)
+locale ir_model_vars =
+  fixes state_view :: "'s \<Rightarrow> state_id \<times> 'v env"
+    and dict_view  :: "'v \<Rightarrow> ('v \<Rightarrow> 'v option) option"
+    and local_view :: "'v \<Rightarrow> state_id option"
+    and value_view :: "'w \<Rightarrow> 'v"
+begin
+
+(* t2 は、状態 ID と状態変数の値の組 t1 の、状態変数 x の辞書の、キー k の要素だけを y に替えたものである。 *)
+definition entry_put :: "var_name \<Rightarrow> 'v \<Rightarrow> 'v option \<Rightarrow> state_id \<times> 'v env \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
+  "entry_put x k y t1 t2 \<longleftrightarrow> (\<exists>d1 d2 f. snd t1 x = Some d1 \<and> dict_view d1 = Some f \<and> dict_view d2 = Some (f(k := y)) \<and> t2 = (fst t1, (snd t1)(x \<mapsto> d2)))"
+
+(* 変数取得子 *)
+definition pre_var_of :: "'s \<Rightarrow> bool" where "pre_var_of s \<longleftrightarrow> True"
+definition post_var_of :: "'s \<Rightarrow> var_name \<Rightarrow> 'w option \<Rightarrow> bool" where "post_var_of s x y \<longleftrightarrow> map_option value_view y = snd (state_view s) x"
+
+(* 辞書取得子 *)
+definition pre_dict_of :: "'w \<Rightarrow> bool" where "pre_dict_of d \<longleftrightarrow> True"
+definition post_dict_of :: "'w \<Rightarrow> ('w \<Rightarrow> 'w option) option \<Rightarrow> bool" where
+  "post_dict_of d y \<longleftrightarrow> (case dict_view (value_view d) of None \<Rightarrow> y = None
+     | Some f \<Rightarrow> \<exists>g. y = Some g \<and> (\<forall>k. map_option value_view (g k) = f (value_view k)) \<and> dom f \<subseteq> range value_view)"
+
+(* 局所状態 ID 子 *)
+definition pre_local_id :: "'w \<Rightarrow> bool" where "pre_local_id v \<longleftrightarrow> True"
+definition post_local_id :: "'w \<Rightarrow> state_id option \<Rightarrow> bool" where "post_local_id v y \<longleftrightarrow> y = local_view (value_view v)"
+
+(* 変数列挙子 *)
+definition pre_vars_finite :: "'s \<Rightarrow> bool" where "pre_vars_finite s \<longleftrightarrow> True"
+definition post_vars_finite :: "'s \<Rightarrow> var_name list \<Rightarrow> bool" where "post_vars_finite s y \<longleftrightarrow> distinct y \<and> set y = dom (snd (state_view s))"
+
+(* キー列挙子 *)
+definition pre_keys_finite :: "'w \<Rightarrow> bool" where "pre_keys_finite d \<longleftrightarrow> dict_view (value_view d) \<noteq> None"
+definition post_keys_finite :: "'w \<Rightarrow> 'w list \<Rightarrow> bool" where
+  "post_keys_finite d y \<longleftrightarrow> distinct y \<and> (\<forall>f. dict_view (value_view d) = Some f \<longrightarrow> value_view ` set y = dom f)"
+
+(* 要素設定子 *)
+definition pre_put_entry_finite :: "'s \<Rightarrow> bool" where "pre_put_entry_finite s \<longleftrightarrow> True"
+definition post_put_entry_finite :: "var_name \<Rightarrow> 'w \<Rightarrow> 'w option \<Rightarrow> 's \<Rightarrow> 's option \<Rightarrow> bool" where
+  "post_put_entry_finite x k y s r \<longleftrightarrow>
+     (\<forall>s'. r = Some s' \<longleftrightarrow> entry_put x (value_view k) (map_option value_view y) (state_view s) (state_view s'))"
+
+end
+
+(* 内部表現から生成したモデルの、状態変数の読み取り。 *)
+locale model_vars_of_ir = ir_model_vars state_view dict_view local_view value_view
+  for state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and dict_view local_view and value_view :: "'w \<Rightarrow> 'v" +
+  fixes var_of   :: "'s \<Rightarrow> var_name \<Rightarrow> 'w option"
+    and dict_of  :: "'w \<Rightarrow> ('w \<Rightarrow> 'w option) option"
+    and local_id :: "'w \<Rightarrow> state_id option"
+  assumes view_ok:     "inj state_view" "inj value_view"
+    and dict_view_ok:  "dict_view d1 = Some f \<Longrightarrow> dict_view d2 = Some f \<Longrightarrow> d1 = d2"
+    and var_of_ok:     "pre_var_of s \<Longrightarrow> post_var_of s x (var_of s x)"
+    and dict_of_ok:    "pre_dict_of d \<Longrightarrow> post_dict_of d (dict_of d)"
+    and local_id_ok:   "pre_local_id v \<Longrightarrow> post_local_id v (local_id v)"
+
+(* 内部表現から生成した有限モードのモデルの、状態変数の列挙と置き換え。 *)
+locale model_finite_vars_of_ir = model_vars_of_ir state_view dict_view local_view value_view var_of dict_of local_id
+  for state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and dict_view local_view and value_view :: "'w \<Rightarrow> 'v" and var_of dict_of local_id +
+  fixes vars_finite      :: "'s \<Rightarrow> var_name list"
+    and keys_finite      :: "'w \<Rightarrow> 'w list"
+    and put_entry_finite :: "var_name \<Rightarrow> 'w \<Rightarrow> 'w option \<Rightarrow> 's \<Rightarrow> 's option"
+  assumes vars_ok:      "pre_vars_finite s \<Longrightarrow> post_vars_finite s (vars_finite s)"
+    and keys_ok:      "pre_keys_finite d \<Longrightarrow> post_keys_finite d (keys_finite d)"
+    and put_entry_ok: "pre_put_entry_finite s \<Longrightarrow> post_put_entry_finite x k y s (put_entry_finite x k y s)"
 
 end

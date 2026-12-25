@@ -189,6 +189,26 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
             return m2.send(e[2], s[1])
         return m1.send(e[1], s[0]) if senders[e] == 1 else m2.send(e[2], s[1])
 
+    # The state variables of the two sides are told apart by the side's number, and so are their values, keys and entries.
+    ms = (m1, m2)
+
+    def var_of(s):
+        return {(i, x): (i, v) for i, m in enumerate(ms) for x, v in m.var_of(s[i]).items()}
+
+    def dict_of(v):
+        d = ms[v[0]].dict_of(v[1])
+        return None if d is None else {(v[0], k): (v[0], y) for k, y in d.items()}
+
+    def put_entry(x, k, y, s):
+        """An entry or a key of the other side has no place in the dictionary."""
+        i, name = x
+        if k[0] != i:
+            return s if y is None and dict_of(var_of(s).get(x, (i, None))) is not None else None
+        if y is not None and y[0] != i:
+            return None
+        t = ms[i].put_entry(name, k[1], None if y is None else y[1], s[i])
+        return None if t is None else (s[0], t) if i else (t, s[1])
+
     return Model(
         init=lambda: [(s1, s2) for s1 in m1.init() for s2 in m2.init()],
         state_id=lambda s: (m1.state_id(s[0]), m2.state_id(s[1])),
@@ -198,4 +218,8 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         inputs=inputs,
         guard=guard, leaves=leaves, guard_tree=guard_tree, trans=trans, send=send,
         start_edge=("I", m1.start_edge, m2.start_edge),
+        var_of=var_of,
+        dict_of=dict_of,
+        local_id=lambda v: ms[v[0]].local_id(v[1]),
+        put_entry=put_entry,
     )

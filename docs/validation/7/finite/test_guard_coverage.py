@@ -57,12 +57,11 @@ def taken_only(t, trace):
 _AFTER = {"t_a": ("P0 --> P1 : a", ("a",)), "t_1": ("P1 --> P2 : tau", TAU), "t_2": ("P2 --> P3 : tau ; false", TAU)}
 AFTER_LAST = Typed(
     model=Model(init=lambda: [("P0",)], state_id=lambda s: s[0],
-                edges=[("P0", "t_a", "P1"), ("P1", "t_1", "P2"), ("P2", "t_2", "P3")], name=lambda e: _AFTER[e][0], pattern=lambda e: _AFTER[e][1],
+                edges=[("P0", "t_a", "P1"), ("P1", "t_1", "P2"), ("P2", "t_2", "P3")], var_of=lambda s: {}, name=lambda e: _AFTER[e][0], pattern=lambda e: _AFTER[e][1],
                 inputs={}, guard=lambda e, s, b: e != "t_2", leaves=lambda e, s, b: [False] if e == "t_2" else [],
                 guard_tree=lambda e: Leaf(0) if e == "t_2" else And(()),
                 trans=lambda e, s, b: [({"t_a": "P1", "t_1": "P2", "t_2": "P3"}[e],)]),
-    channel_types={}, var_types={"P0": {}, "P1": {}, "P2": {}, "P3": {}}, vars_of=lambda s: {},
-    make_state=lambda sid, vs: (sid,))
+    channel_types={}, var_types={"P0": {}, "P1": {}, "P2": {}, "P3": {}}, make_state=lambda sid, vs: (sid,))
 
 
 def sequence(*steps):
