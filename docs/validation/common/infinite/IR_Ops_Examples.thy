@@ -24,7 +24,7 @@ definition cb_e1 :: edge where
   "cb_e1 = \<lparr>e_name = dn ''idle'' ''vend'' ''done'', e_src = ''idle'', e_dst = ''done'', e_pattern = EvName ''vend'',
      e_guard = Opaque [T ''2 <= '', pre ''n''], e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' - 2''],
      e_reads = [''n''], e_writes = [''n'']\<rparr>"
-definition cb :: model where
+definition cb :: ir where
   "cb = \<lparr>m_states = [(''idle'', \<lparr>st_name = ''Idle'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>),
                     (''done'', \<lparr>st_name = ''Done'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>)],
      m_channels = [(''coin'', nat_ty)],
@@ -36,7 +36,7 @@ lemma "hide [''vend''] cb = Ok (cb\<lparr>m_edges := [cb_e0, cb_e1\<lparr>e_patt
   by eval
 
 (* The customer (validation/parallel/input.json, right operand). *)
-definition cu :: model where
+definition cu :: ir where
   "cu = \<lparr>m_states = [(''c0'', \<lparr>st_name = ''C0'', st_parent = None, st_vars = []\<rparr>),
                     (''c1'', \<lparr>st_name = ''C1'', st_parent = None, st_vars = []\<rparr>)],
      m_channels = [(''coin'', nat_ty)],
@@ -47,7 +47,7 @@ definition cu :: model where
                   e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = [], e_writes = []\<rparr>],
      m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
 
-definition par_out :: "model result" where "par_out = parallel [''coin'', ''vend''] cb cu"
+definition par_out :: "ir result" where "par_out = parallel [''coin'', ''vend''] cb cu"
 
 (* parallel: the two edges of validation/parallel/output.json, with x replaced by the sent 3 and n renamed n_1. *)
 lemma "(case par_out of Ok m \<Rightarrow> map (\<lambda>e. (e_src e, e_dst e, e_pattern e)) (m_edges m) | Err e \<Rightarrow> []) =
@@ -82,7 +82,7 @@ lemma "(case parallel [] cu cb of Ok m \<Rightarrow> e_post (hd (m_edges m)) | E
 
 (* Counterexample: a receive and an event pattern of the same name without a value do not unify, and parallel composition
    reports the name instead of dropping both edges. *)
-definition ev_coin :: model where
+definition ev_coin :: ir where
   "ev_coin = cu\<lparr>m_channels := [], m_edges := [(hd (m_edges cu))\<lparr>e_pattern := EvName ''coin''\<rparr>]\<rparr>"
 lemma "unify (Recv ''c'' ''x'') (EvName ''c'') = None"
       "parallel [''coin''] cb ev_coin = Err ''an event and a channel share a name''"
@@ -98,7 +98,7 @@ lemma "parallel [] cb ev_coin = Err ''an event and a channel share a name''"
 
 (* Counterexample: an event hidden in one operand and a channel of the same name in the other are an error too. Giving
    the hidden event another name before the composition lets the two compose. *)
-definition hid_coin :: model where
+definition hid_coin :: ir where
   "hid_coin = (case hide [''coin''] ev_coin of Ok m \<Rightarrow> m | Err _ \<Rightarrow> ev_coin)"
 lemma "map e_pattern (m_edges hid_coin) = [Tau (Some (EvName ''coin''))]"
       "parallel [] cb hid_coin = Err ''an event and a channel share a name''"
@@ -136,7 +136,7 @@ lemma "hide [''ping''] cb = Err ''a hidden name is neither an event nor a channe
 
 (* Counterexample: a synced name that only the third operand has is no error, though the first two operands lack it;
    a check of the names in each composition of two diagrams would reject it. *)
-definition pinger :: model where
+definition pinger :: ir where
   "pinger = cu\<lparr>m_edges := [(hd (m_edges cu))\<lparr>e_pattern := EvName ''ping''\<rparr>]\<rparr>"
 lemma "(case parallels [''ping''] cb [cu, pinger] of Ok m \<Rightarrow> True | Err e \<Rightarrow> False)"
       "\<not> list_ex (\<lambda>m. ''ping'' \<in> set (known_names m)) [cb, cu]"
@@ -170,7 +170,7 @@ proof
 qed
 
 (* The receipts (validation/promotion-single/input.json). *)
-definition rc_local :: local_model where
+definition rc_local :: local_ir where
   "rc_local = Local
      [(''pending'', \<lparr>st_name = ''Pending'', st_parent = None, st_vars = [(''amount'', nat_ty)]\<rparr>),
       (''accepted'', \<lparr>st_name = ''Accepted'', st_parent = None, st_vars = [(''amount'', nat_ty)]\<rparr>)]
@@ -188,13 +188,13 @@ definition rc_local :: local_model where
 definition rc_promote :: promote where
   "rc_promote = Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''Receipt'') (Some rc_local) []"
 
-definition rc :: model where
+definition rc :: ir where
   "rc = \<lparr>m_states = [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
                     (''runningReceipts'', \<lparr>st_name = ''receipts'', st_parent = Some ''running'', st_vars = []\<rparr>)],
      m_channels = [], m_start = \<lparr>s_name = dn ''[*]'' ''receipts = empty'' ''running'', s_dst = ''running'', s_post = Opaque [post ''receipts'', T '' = empty'']\<rparr>,
      m_edges = [], m_ends = [], m_promotes = [(''runningReceipts'', rc_promote)], m_syncs = []\<rparr>"
 
-definition rc_out :: "model result" where "rc_out = promote rc"
+definition rc_out :: "ir result" where "rc_out = promote rc"
 
 (* A self-loop of the receipt that declares it changes nothing. *)
 definition ping :: edge where
@@ -202,7 +202,7 @@ definition ping :: edge where
      e_guard = Opaque [T ''True''], e_post = Opaque [post ''amount'', T '' = '', pre ''amount''],
      e_reads = [], e_writes = []\<rparr>"
 
-definition rc_with :: "edge list \<Rightarrow> (constrain_form \<times> ist) list \<Rightarrow> model" where
+definition rc_with :: "edge list \<Rightarrow> (constrain_form \<times> ist) list \<Rightarrow> ir" where
   "rc_with es cs = rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''running'' ''receipts'' ''k'' (TyName ''ReceiptId'') (TyName ''Receipt'')
      (Some (Local (l_states rc_local) (l_channels rc_local @ [(''report'', nat_ty)]) (l_starts rc_local) (l_edges rc_local @ es) (l_ends rc_local) [] []))
      cs)]\<rparr>"
@@ -256,7 +256,7 @@ lemma "pattern_name (lift_pattern ''receipts'' ''k'' (Tau None)) = None"
   by eval+
 
 (* A promoted send synced with an outer receive: the two receives unify, and the outer receive reads the global value k_1. *)
-definition outer_rx :: model where
+definition outer_rx :: ir where
   "outer_rx = cu\<lparr>m_states := [(''o'', \<lparr>st_name = ''O'', st_parent = None, st_vars = []\<rparr>)],
      m_channels := [(''report'', TyTuple (TyName ''ReceiptId'') nat_ty)],
      m_start := \<lparr>s_name = Written [] ''[*]'' [] ''o'', s_dst = ''o'', s_post = Opaque [T ''True'']\<rparr>,
@@ -295,14 +295,14 @@ lemma "(case promote (rc\<lparr>m_promotes := [(''runningReceipts'', Promote ''r
 
 (* Two promoted diagrams whose dictionaries have different key types compose in parallel: the lifted tau of each
    receives on the channel named by its dictionary, of its own key type. *)
-definition tk_local :: "string \<Rightarrow> local_model" where
+definition tk_local :: "string \<Rightarrow> local_ir" where
   "tk_local x = Local [(''on'', \<lparr>st_name = ''On'', st_parent = None, st_vars = []\<rparr>)] []
      [\<lparr>ls_name = Written [x] ''[*]'' [''open''] ''on'', ls_dst = ''on'', ls_pattern = EvName (''open_'' @ x),
        ls_guard = Opaque [T ''True''], ls_post = Opaque [T ''True'']\<rparr>]
      [\<lparr>e_name = Written [x] ''on'' [''tau''] ''on'', e_src = ''on'', e_dst = ''on'', e_pattern = Tau None,
        e_guard = Opaque [T ''True''], e_post = Opaque [T ''True''], e_reads = [], e_writes = []\<rparr>]
      [] [] []"
-definition tk :: "string \<Rightarrow> ty \<Rightarrow> model" where
+definition tk :: "string \<Rightarrow> ty \<Rightarrow> ir" where
   "tk x t = \<lparr>m_states = [(''s'', \<lparr>st_name = ''S'', st_parent = None, st_vars = [(x, TyName ''dict'')]\<rparr>),
                          (''s'' @ x, \<lparr>st_name = x, st_parent = Some ''s'', st_vars = []\<rparr>)],
      m_channels = [], m_start = \<lparr>s_name = Written [] ''[*]'' [] ''s'', s_dst = ''s'', s_post = Opaque [T ''True'']\<rparr>,
@@ -321,7 +321,7 @@ lemma "(case (promote (tk ''boxes'' (TyName ''BoxId'')), promote (tk ''bins'' (T
   by eval
 
 (* Counterexample: two promotions whose local diagrams give one channel different types are an error unless synced. *)
-definition rc2 :: model where
+definition rc2 :: ir where
   "rc2 = rc\<lparr>m_states := m_states rc @ [(''shelf'', \<lparr>st_name = ''s'', st_parent = Some ''running'', st_vars = []\<rparr>)],
            m_promotes := m_promotes rc @ [(''shelf'', Promote ''running'' ''shelves'' ''j'' (TyName ''ShelfId'') (TyName ''Shelf'') (Some rc_local) [])]\<rparr>"
 lemma "promote rc2 = Err ''channel type clash between promotions''"
@@ -329,11 +329,11 @@ lemma "promote rc2 = Err ''channel type clash between promotions''"
 
 (* GeneralisedParallelSync, the clash goes: one combined edge per pair, which receives into the ID argument name of the first
    dictionary of the sync the global value, the keys in the order of the sync and the local value innermost. *)
-definition rc2s :: "sync list \<Rightarrow> model" where "rc2s sy = rc2\<lparr>m_syncs := sy\<rparr>"
+definition rc2s :: "sync list \<Rightarrow> ir" where "rc2s sy = rc2\<lparr>m_syncs := sy\<rparr>"
 definition both :: "string list \<Rightarrow> sync list" where "both cs = [(c, [''receipts'', ''shelves'']). c \<leftarrow> cs]"
 
 (* rc2s whose receipts have the ID argument name x. *)
-definition rc2k :: "string \<Rightarrow> sync list \<Rightarrow> model" where
+definition rc2k :: "string \<Rightarrow> sync list \<Rightarrow> ir" where
   "rc2k x sy = (rc2s sy)\<lparr>m_promotes := (''runningReceipts'', Promote ''running'' ''receipts'' x (TyName ''ReceiptId'') (TyName ''Receipt'')
                                                   (Some rc_local) []) # tl (m_promotes rc2)\<rparr>"
 
@@ -390,7 +390,7 @@ lemma "(case promote (rc2k ''r'' [(c, [''shelves'', ''receipts'']). c \<leftarro
   by eval
 
 (* A local diagram that promotes two dictionaries in its state shelf (nested Promotion), with its own syncs. *)
-definition nest_local :: "sync list \<Rightarrow> local_model" where
+definition nest_local :: "sync list \<Rightarrow> local_ir" where
   "nest_local sy = Local
      [(''shelf'', \<lparr>st_name = ''Shelf'', st_parent = None, st_vars = [(''receipts'', TyName ''dict''), (''shelves'', TyName ''dict'')]\<rparr>),
       (''shelfR'', \<lparr>st_name = ''receipts'', st_parent = Some ''shelf'', st_vars = []\<rparr>),
@@ -412,7 +412,7 @@ lemma "(case flatten (nest_local (both [''arrive'', ''accept'', ''remove''])) of
 
 (* Nested: the outer lift receives into a the pair of the area key and the inner global value, and the channel's type
    nests the outer key outside. *)
-definition outer :: model where
+definition outer :: ir where
   "outer = rc\<lparr>m_states := [(''running'', \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''areas'', TyName ''dict'')]\<rparr>),
                           (''runningAreas'', \<lparr>st_name = ''areas'', st_parent = Some ''running'', st_vars = []\<rparr>)],
      m_promotes := [(''runningAreas'', Promote ''running'' ''areas'' ''a'' (TyName ''AreaId'') (TyName ''Area'') (Some (nest_local (both [''arrive'', ''accept'', ''remove'']))) [])]\<rparr>"
@@ -459,7 +459,7 @@ lemma "promote (rc\<lparr>m_syncs := [(''ping'', [''receipts''])]\<rparr>) = Err
   by eval
 
 (* Counterexample: a sync of dictionaries promoted in different states can never fire. *)
-definition rc_apart :: model where
+definition rc_apart :: ir where
   "rc_apart = rc2\<lparr>m_states := m_states rc @ [(''idle'', \<lparr>st_name = ''Idle'', st_parent = None, st_vars = [(''shelves'', TyName ''dict'')]\<rparr>),
                                             (''shelf'', \<lparr>st_name = ''s'', st_parent = Some ''idle'', st_vars = []\<rparr>)],
      m_promotes := m_promotes rc @ [(''shelf'', Promote ''idle'' ''shelves'' ''j'' (TyName ''ShelfId'') (TyName ''Shelf'') (Some rc_local) [])],
@@ -527,9 +527,9 @@ section \<open>Hints\<close>
 definition hinted :: "edge \<Rightarrow> edge" where
   "hinted e = e\<lparr>e_reads := [''n''], e_writes := [''n'']\<rparr>"
 
-definition cbh :: model where "cbh = cb\<lparr>m_edges := map hinted (m_edges cb)\<rparr>"
+definition cbh :: ir where "cbh = cb\<lparr>m_edges := map hinted (m_edges cb)\<rparr>"
 
-definition hints :: "model result \<Rightarrow> (var_name list \<times> var_name list) list" where
+definition hints :: "ir result \<Rightarrow> (var_name list \<times> var_name list) list" where
   "hints r = (case r of Ok m \<Rightarrow> map (\<lambda>e. (e_reads e, e_writes e)) (m_edges m) | Err e \<Rightarrow> [])"
 
 (* parallel: an edge moving alone keeps its own hints, renamed; the frame n_2' = n_2 of the other side
@@ -554,14 +554,14 @@ definition tl_reset :: edge where
   "tl_reset = \<lparr>e_name = dn ''t'' ''reset'' ''t'', e_src = ''t'', e_dst = ''t'', e_pattern = EvName ''reset'',
      e_guard = Opaque [T ''True''], e_post = Opaque [post ''n'', T '' = 0 & '', post ''t'', T '' = 0''],
      e_reads = [], e_writes = [''n'', ''t'']\<rparr>"
-definition tally :: model where
+definition tally :: ir where
   "tally = cu\<lparr>m_states := [(''t'', \<lparr>st_name = ''T'', st_parent = None, st_vars = [(''n'', nat_ty), (''t'', nat_ty)]\<rparr>)],
      m_start := \<lparr>s_name = Written [] ''[*]'' [] ''t'', s_dst = ''t'', s_post = Opaque [post ''n'', T '' = 0 & '', post ''t'', T '' = 0'']\<rparr>,
      m_edges := [\<lparr>e_name = dn ''t'' ''coin?x'' ''t'', e_src = ''t'', e_dst = ''t'', e_pattern = Recv ''coin'' ''x'',
                     e_guard = Opaque [T ''True''],
                     e_post = Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'', T '' & '', post ''t'', T '' = '', pre ''t''],
                     e_reads = [''n''], e_writes = [''n'']\<rparr>, tl_reset]\<rparr>"
-definition meter :: model where
+definition meter :: ir where
   "meter = cu\<lparr>m_states := [(''m'', \<lparr>st_name = ''M'', st_parent = None, st_vars = [(''m'', nat_ty)]\<rparr>)],
      m_start := \<lparr>s_name = Written [] ''[*]'' [] ''m'', s_dst = ''m'', s_post = Opaque [post ''m'', T '' = 0'']\<rparr>,
      m_edges := [\<lparr>e_name = dn ''m'' ''coin!3'' ''m'', e_src = ''m'', e_dst = ''m'', e_pattern = Chan ''coin'' (Opaque [T ''3'']),
@@ -713,7 +713,7 @@ proof -
   have "map e_name (m_edges M) = map e_name (m_edges (product S L R))"
     unfolding parallel_ok[OF ok] by (simp add: avoid_name)
   also have "\<dots> = ?A @ ?B @ ?C"
-    unfolding product_def by (simp only: model_t.simps map_append synced_names left_names right_names)
+    unfolding product_def by (simp only: ir_t.simps map_append synced_names left_names right_names)
   finally have "map e_name (m_edges M) = ?A @ ?B @ ?C" .
   moreover have "distinct ?A"
     using distinct_names[OF dl] distinct_names[OF dr] by (intro distinct_comp2) (auto simp: inj_on_def)
@@ -727,7 +727,7 @@ proof -
 qed
 
 (* A diagram with one state s and one self-loop on it. *)
-definition one_loop :: "state_id \<Rightarrow> model" where
+definition one_loop :: "state_id \<Rightarrow> ir" where
   "one_loop s = cu\<lparr>m_states := [(s, \<lparr>st_name = s, st_parent = None, st_vars = []\<rparr>)],
      m_start := \<lparr>s_name = Written [] ''[*]'' [] s, s_dst = s, s_post = Opaque [T ''True'']\<rparr>,
      m_edges := [\<lparr>e_name = dn s ''vend'' s, e_src = s, e_dst = s, e_pattern = EvName ''vend'',
@@ -740,7 +740,7 @@ lemma "(case parallel [] (one_loop ''s'') (one_loop ''u'') of Ok m \<Rightarrow>
   by eval
 
 (* One dictionary moved in two states; pausedReceipts has no body. *)
-definition rc3 :: model where
+definition rc3 :: ir where
   "rc3 = rc\<lparr>m_states := m_states rc @
        [(''paused'', \<lparr>st_name = ''Paused'', st_parent = None, st_vars = [(''receipts'', TyName ''dict'')]\<rparr>),
         (''pausedReceipts'', \<lparr>st_name = ''receipts'', st_parent = Some ''paused'', st_vars = []\<rparr>)],
@@ -776,13 +776,13 @@ lemma "(case promote rc3 of Ok m \<Rightarrow> map e_name (m_edges m) | Err e \<
 section \<open>Names captured\<close>
 
 (* A diagram of one state with the state variable n, and one edge of the pattern p and the guard g. *)
-definition one :: "event_pattern \<Rightarrow> ist \<Rightarrow> model" where
+definition one :: "event_pattern \<Rightarrow> ist \<Rightarrow> ir" where
   "one p g = \<lparr>m_states = [(''s'', \<lparr>st_name = ''S'', st_parent = None, st_vars = [(''n'', nat_ty)]\<rparr>)], m_channels = [(''c'', nat_ty)],
      m_start = \<lparr>s_name = Written [] ''[*]'' [] ''s'', s_dst = ''s'', s_post = Conj []\<rparr>,
      m_edges = [\<lparr>e_name = dn ''s'' ''l'' ''s'', e_src = ''s'', e_dst = ''s'', e_pattern = p, e_guard = g, e_post = Conj [], e_reads = [''n''], e_writes = [''n'']\<rparr>],
      m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
 
-definition composed :: "model \<Rightarrow> model \<Rightarrow> (event_pattern \<times> ist) option" where
+definition composed :: "ir \<Rightarrow> ir \<Rightarrow> (event_pattern \<times> ist) option" where
   "composed l r = (case parallel [''c''] l r of Ok m \<Rightarrow> Some (e_pattern (hd (m_edges m)), e_guard (hd (m_edges m))) | Err e \<Rightarrow> None)"
 
 (* n < n_1 names the constant n_1, which the state variable n_1 of the composition would capture. *)

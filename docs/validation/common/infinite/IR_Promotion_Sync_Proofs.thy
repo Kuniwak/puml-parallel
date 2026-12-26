@@ -977,7 +977,7 @@ locale ist_dicts = ist_builtin denotes_type denotes_literal denotes_send denotes
     denotes is_true pair state_value field lookup
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
     and denotes is_true pair state_value field lookup +
-  fixes P :: "dict_name \<Rightarrow> promote" and LL :: "dict_name \<Rightarrow> local_model" and Q I :: "dict_name \<Rightarrow> ty" and us :: "var_name list"
+  fixes P :: "dict_name \<Rightarrow> promote" and LL :: "dict_name \<Rightarrow> local_ir" and Q I :: "dict_name \<Rightarrow> ty" and us :: "var_name list"
     and X :: "dict_name \<Rightarrow> (dict_name \<times> string) list" and Y :: "dict_name \<Rightarrow> chan_name option \<Rightarrow> string list"
     and J :: "dict_name \<Rightarrow> state_id" and par :: state_id and dicts :: "dict_name list"
   assumes each: "d \<in> set dicts \<Longrightarrow> ist_local denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
@@ -1351,8 +1351,8 @@ locale ist_syncs = ist_dicts denotes_type denotes_literal denotes_send denotes_l
     denotes is_true pair state_value field lookup P LL Q I "map fst (st_vars st0)"
     "\<lambda>d. other_keys (map (\<lambda>d. (J d, P d)) dicts) (P d)" "\<lambda>d. sync_keys (m_syncs M) (other_keys (map (\<lambda>d. (J d, P d)) dicts) (P d)) d" J par dicts
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    and denotes is_true pair state_value field lookup and P LL Q I st0 J par dicts and M :: model +
-  fixes N :: model
+    and denotes is_true pair state_value field lookup and P LL Q I st0 J par dicts and M :: ir +
+  fixes N :: ir
   assumes ok: "promote M = Ok N"
     and blocks: "m_promotes M = map (\<lambda>d. (J d, P d)) dicts" "distinct dicts"
     and locals: "\<And>d. d \<in> set dicts \<Longrightarrow> p_model (P d) = Some (LL d) \<and> l_promotes (LL d) = [] \<and> l_syncs (LL d) = []"
@@ -1683,7 +1683,7 @@ definition joint :: "'v env \<Rightarrow> dict_name list \<Rightarrow> 'v list \
 (* promote が作る図の遷移は、もとの図の遷移か、親の状態で、sync が定める辞書の列のインスタンスが同時に起こす、局所の図の遷移である。 *)
 theorem sync_step:
   assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N"
-  shows "ir_step N (q, r) b (q', r') \<longleftrightarrow> ir_step M (q, r) b (q', r') \<or>
+  shows "denotes_step N (q, r) b (q', r') \<longleftrightarrow> denotes_step M (q, r) b (q', r') \<or>
     q = par \<and> q' = par \<and> (\<exists>ds ks a. joint r ds ks a r' \<and> b = map_event sync_named (at_key (zip ds ks) a))"
 proof -
   have "states_of N \<subseteq> states_of M" unfolding ir_model_base.StateSpace_def result(1) by auto
@@ -1703,9 +1703,9 @@ proof -
     have s: "set ds \<subseteq> set dicts" using syncs_ok(2)[OF that] by blast
     show ?thesis unfolding Bex_def apply_sync_set[OF s] split_paired_Ex by blast
   qed
-  have "ir_step N (q, r) b (q', r') \<longleftrightarrow> (\<exists>i \<in> set (m_edges M). fires M i (q, r) b (q', r')) \<or> (\<exists>x \<in> set es. ?F x)"
+  have "denotes_step N (q, r) b (q', r') \<longleftrightarrow> (\<exists>i \<in> set (m_edges M). fires M i (q, r) b (q', r')) \<or> (\<exists>x \<in> set es. ?F x)"
     unfolding step_fires es(1) using t(2) h by (simp add: bex_Un av)
-  also have "(\<exists>i \<in> set (m_edges M). fires M i (q, r) b (q', r')) \<longleftrightarrow> ir_step M (q, r) b (q', r')" unfolding step_fires using t' by blast
+  also have "(\<exists>i \<in> set (m_edges M). fires M i (q, r) b (q', r')) \<longleftrightarrow> denotes_step M (q, r) b (q', r')" unfolding step_fires using t' by blast
   also have "(\<exists>x \<in> set es. ?F x) \<longleftrightarrow> ?free \<or> (\<exists>s \<in> set syncs. \<exists>x \<in> set (apply_sync gens_all s). ?F x)" unfolding es(2) by blast
   also have "(\<exists>s \<in> set syncs. \<exists>x \<in> set (apply_sync gens_all s). ?F x) \<longleftrightarrow> ?sync" by (rule bex_cong[OF refl], clarify, rule ap)
   also have "?free \<or> ?sync \<longleftrightarrow> q = par \<and> q' = par \<and> (\<exists>ds ks a. joint r ds ks a r' \<and> b = map_event sync_named (at_key (zip ds ks) a))"
@@ -1768,8 +1768,8 @@ proof -
   finally show ?thesis .
 qed
 
-lemma sync_init_term: "ir_term N = ir_term M" "m_start N = m_start M"
-  using result(2,3) unfolding fun_eq_iff ir_term_def by simp_all
+lemma sync_init_term: "denotes_term N = denotes_term M" "m_start N = m_start M"
+  using result(2,3) unfolding fun_eq_iff denotes_term_def by simp_all
 
 section \<open>sync をもつ Promotion の演算子との対応\<close>
 
@@ -1782,7 +1782,7 @@ abbreviation "sync_op \<equiv> lts_sync (\<lambda>d. local_step (LL d) (\<lambda
 
 (* 健全性：promote が加えた遷移は、sync をもつ Promotion の演算子の遷移である。 *)
 theorem sync_sound:
-  assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N" "ir_step N (q, r) b (q', r')" "\<not> ir_step M (q, r) b (q', r')"
+  assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N" "denotes_step N (q, r) b (q', r')" "\<not> denotes_step M (q, r) b (q', r')"
   shows "\<exists>e. b = map_event sync_named e \<and> sync_op (locals_of r) e (locals_of r')"
 proof -
   from sync_step[OF t(1,2), of b] t(3,4) obtain ds ks a where j: "joint r ds ks a r'" and b: "b = map_event sync_named (at_key (zip ds ks) a)" by blast
@@ -1826,7 +1826,7 @@ lemma movers_distinct: "movers partners a ds \<Longrightarrow> distinct ds"
 theorem sync_complete:
   assumes t: "(par, r) \<in> states_of N" and a: "a \<noteq> event.Tick" and st: "sync_op (locals_of r) (at_key is a) G"
     and ds: "\<And>d k. (d, k) \<in> set is \<Longrightarrow> d \<in> set dicts \<and> k \<in> keys d \<and> local_step (LL d) (may d is r k) (locals_of r (d, k)) a (G (d, k))"
-  shows "\<exists>r'. (par, r') \<in> states_of N \<and> locals_of r' = G \<and> ir_step N (par, r) (map_event sync_named (at_key is a)) (par, r')"
+  shows "\<exists>r'. (par, r') \<in> states_of N \<and> locals_of r' = G \<and> denotes_step N (par, r) (map_event sync_named (at_key is a)) (par, r')"
 proof -
   let ?ds = "map fst is" and ?T = "\<lambda>d. TyDict (p_id_type (P d)) (TyTuple (Q d) (I d))"
   have mv: "movers partners a ?ds" by (rule sync_frame(3)[OF st a])
@@ -1910,7 +1910,7 @@ proof -
       thus ?thesis using s(1) D'[OF m] i dk unfolding dict_step_def zip_map_fst_snd by simp
     qed
   qed simp_all
-  have "ir_step N (par, r) (map_event sync_named (at_key is a)) (par, ?r)"
+  have "denotes_step N (par, r) (map_event sync_named (at_key is a)) (par, ?r)"
   proof (subst sync_step[OF t r'], intro disjI2 conjI refl exI)
     show "joint r ?ds (map snd is) a ?r" by (rule j)
     show "map_event sync_named (at_key is a) = map_event sync_named (at_key (zip ?ds (map snd is)) a)" by (simp only: zip_map_fst_snd)

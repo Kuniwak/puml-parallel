@@ -106,7 +106,7 @@ type_synonym sync = "chan_name \<times> dict_name list"
 datatype 't constrain_form_t = CRecv chan_name string | CSend chan_name string | CLit chan_name 't | CEvent chan_name | CTau
 type_synonym constrain_form = "ist constrain_form_t"
 
-datatype 't local_model_t = Local
+datatype 't local_ir_t = Local
   (l_states: "(state_id \<times> state) list")
   (l_channels: "(chan_name \<times> ty) list")
   (l_starts: "'t local_start_edge_t list")
@@ -120,12 +120,12 @@ and 't promote_t = Promote
   (p_id_param: string)
   (p_id_type: ty)
   (p_item_type: ty)
-  (p_model: "'t local_model_t option")
+  (p_model: "'t local_ir_t option")
   (p_constrains: "('t constrain_form_t \<times> 't) list")
-type_synonym local_model = "ist local_model_t"
+type_synonym local_ir = "ist local_ir_t"
 type_synonym promote = "ist promote_t"
 
-record 't model_t =
+record 't ir_t =
   m_states :: "(state_id \<times> state) list"
   m_channels :: "(chan_name \<times> ty) list"
   m_start :: "'t start_edge_t"
@@ -133,7 +133,7 @@ record 't model_t =
   m_ends :: "end_edge list"
   m_promotes :: "(state_id \<times> 't promote_t) list"
   m_syncs :: "sync list"
-type_synonym model = "ist model_t"
+type_synonym ir = "ist ir_t"
 
 (* 演算の結果：合成したモデルか、エラーの理由。 *)
 datatype 'a result = Ok 'a | Err string

@@ -1,6 +1,6 @@
 (* A model emit generates from an internal representation (model_finite_steps_of_ir, model_infinite_steps_of_ir) meets the soundness
    conditions the drivers rely on (model_finite, model_infinite) when its hints and its symmetries do, and its transition system in the infinite mode is
-   strongly bisimilar to the one the internal representation gives (ir_step), whatever the glue chooses for the types of
+   strongly bisimilar to the one the internal representation gives (denotes_step), whatever the glue chooses for the types of
    states, events and edges. *)
 theory Model_Of_IR_Proofs imports Model_Of_IR_Spec Model_Proofs CSP_Proofs begin
 
@@ -210,36 +210,36 @@ locale ir_meaning =
     and denotes_post :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool"
 begin
 
-abbreviation states_of :: "'exp model_t \<Rightarrow> (state_id \<times> 'v env) set" where
+abbreviation states_of :: "'exp ir_t \<Rightarrow> (state_id \<times> 'v env) set" where
   "states_of M \<equiv> ir_model_base.StateSpace M denotes_type"
-abbreviation events_of :: "'exp model_t \<Rightarrow> 'exp event_pattern_t \<Rightarrow> 'v env \<Rightarrow> ((chan_name \<times> 'v option) event \<times> 'v env) set" where
+abbreviation events_of :: "'exp ir_t \<Rightarrow> 'exp event_pattern_t \<Rightarrow> 'v env \<Rightarrow> ((chan_name \<times> 'v option) event \<times> 'v env) set" where
   "events_of M \<equiv> ir_model_base.denotes_event_pattern M denotes_type denotes_literal denotes_send"
 
 definition guard_holds :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool" where
   "guard_holds g m r \<longleftrightarrow> denotes_guard_tree (tree_of g) (\<lambda>l. denotes_leaf l m r)"
 
-definition ir_init :: "'exp model_t \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
-  "ir_init M t \<longleftrightarrow> t \<in> states_of M \<and> fst t = s_dst (m_start M) \<and> denotes_post (s_post (m_start M)) Map.empty Map.empty (snd t)"
+definition denotes_init :: "'exp ir_t \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
+  "denotes_init M t \<longleftrightarrow> t \<in> states_of M \<and> fst t = s_dst (m_start M) \<and> denotes_post (s_post (m_start M)) Map.empty Map.empty (snd t)"
 
-definition ir_step :: "'exp model_t \<Rightarrow> (state_id \<times> 'v env, chan_name \<times> 'v option) step" where
-  "ir_step M t b t' \<longleftrightarrow> t' \<in> states_of M \<and> (\<exists>i \<in> set (m_edges M). \<exists>m. e_src i = fst t \<and> e_dst i = fst t' \<and>
+definition denotes_step :: "'exp ir_t \<Rightarrow> (state_id \<times> 'v env, chan_name \<times> 'v option) step" where
+  "denotes_step M t b t' \<longleftrightarrow> t' \<in> states_of M \<and> (\<exists>i \<in> set (m_edges M). \<exists>m. e_src i = fst t \<and> e_dst i = fst t' \<and>
      (b, m) \<in> events_of M (e_pattern i) (snd t) \<and> guard_holds (e_guard i) m (snd t) \<and> denotes_post (e_post i) m (snd t) (snd t'))"
 
 (* M のリテラルと送る式の値は、チャネルの型の値である：M の辺が状態空間の状態で表すイベントの可視イベントは、どれも M の可視イベントである。 *)
-definition ir_typed :: "'exp model_t \<Rightarrow> bool" where
+definition ir_typed :: "'exp ir_t \<Rightarrow> bool" where
   "ir_typed M \<longleftrightarrow> (\<forall>i \<in> set (m_edges M). \<forall>r b m. (e_src i, r) \<in> states_of M \<longrightarrow> (b, m) \<in> events_of M (e_pattern i) r \<longrightarrow>
      set_event b \<subseteq> ir_model_base.Events M denotes_type)"
 
-definition ir_term :: "'exp model_t \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
-  "ir_term M t \<longleftrightarrow> (\<exists>i \<in> set (m_ends M). t_src i = fst t)"
+definition denotes_term :: "'exp ir_t \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
+  "denotes_term M t \<longleftrightarrow> (\<exists>i \<in> set (m_ends M). t_src i = fst t)"
 
 (* INTERNAL_REPRESENTATION_ja.md の不変条件10の一部：終端の辺が出る状態から、終端の辺でない辺は出ない。
    この条件を満たす内部表現の遷移系では、終了しうる状態は遷移をもたない。 *)
-definition ends_apart :: "'exp model_t \<Rightarrow> bool" where
+definition ends_apart :: "'exp ir_t \<Rightarrow> bool" where
   "ends_apart M \<longleftrightarrow> t_src ` set (m_ends M) \<inter> e_src ` set (m_edges M) = {}"
 
-lemma ir_ends_alone: "ends_apart M \<Longrightarrow> ends_alone (ir_step M) (ir_term M)"
-  unfolding ends_apart_def ends_alone_def ir_step_def ir_term_def by (metis (no_types) disjoint_iff image_eqI)
+lemma ir_ends_alone: "ends_apart M \<Longrightarrow> ends_alone (denotes_step M) (denotes_term M)"
+  unfolding ends_apart_def ends_alone_def denotes_step_def denotes_term_def by (metis (no_types) disjoint_iff image_eqI)
 
 end
 
@@ -292,7 +292,7 @@ qed
 
 lemma view_step:
   assumes ty: "meaning.ir_typed M"
-  shows "(\<exists>b. c = map_event event_view b \<and> step s b s') \<longleftrightarrow> meaning.ir_step M (state_view s) c (state_view s')"
+  shows "(\<exists>b. c = map_event event_view b \<and> step s b s') \<longleftrightarrow> meaning.denotes_step M (state_view s) c (state_view s')"
 proof
   assume "\<exists>b. c = map_event event_view b \<and> step s b s'"
   then obtain b e t where c: "c = map_event event_view b" and o: "(state_id s, e, Some t) \<in> set edges"
@@ -308,12 +308,12 @@ proof
   have "state_view s' \<in> StateSpace" using state_view_onto by blast
   moreover have "(c, m) \<in> denotes_event_pattern (e_pattern j) (vars s)" using m unfolding occurs_def c j(1) by simp
   moreover have "meaning.guard_holds (e_guard j) m (vars s)" using h unfolding holds_def guard_of_def j(1) meaning.guard_holds_def by simp
-  ultimately show "meaning.ir_step M (state_view s) c (state_view s')" unfolding meaning.ir_step_def using J p by auto
+  ultimately show "meaning.denotes_step M (state_view s) c (state_view s')" unfolding meaning.denotes_step_def using J p by auto
 next
-  assume "meaning.ir_step M (state_view s) c (state_view s')"
+  assume "meaning.denotes_step M (state_view s) c (state_view s')"
   then obtain j m where J: "j \<in> set (m_edges M)" "e_src j = fst (state_view s)" "e_dst j = fst (state_view s')"
     and c: "(c, m) \<in> denotes_event_pattern (e_pattern j) (vars s)" and g: "meaning.guard_holds (e_guard j) m (vars s)"
-    and p: "denotes_post_infinite (e_post j) m (vars s) (vars s')" unfolding meaning.ir_step_def by blast
+    and p: "denotes_post_infinite (e_post j) m (vars s) (vars s')" unfolding meaning.denotes_step_def by blast
   have "EdgeE j \<in> Edges" "src_of (EdgeE j) = Some (fst (state_view s))" using J by (simp_all add: Edges_def)
   then obtain e where o: "(state_id s, e, dst_of (EdgeE j)) \<in> set edges" and e: "edge_of e = EdgeE j" by (rule edge_ex)
   have o': "(state_id s, e, Some (e_dst j)) \<in> set edges" using o by simp
@@ -327,16 +327,16 @@ next
   ultimately show "\<exists>b. c = map_event event_view b \<and> step s b s'" using b o' i unfolding step_of_def by blast
 qed
 
-lemma view_term: "terminates s \<longleftrightarrow> meaning.ir_term M (state_view s)"
+lemma view_term: "terminates s \<longleftrightarrow> meaning.denotes_term M (state_view s)"
 proof
   assume "terminates s"
   then obtain e where o: "(state_id s, e, None) \<in> set edges" unfolding terminates_def by blast
   from edge_in[OF o] obtain j where "edge_of e = EndE j" "j \<in> set (m_ends M)" "t_src j = state_id s"
     by (cases "edge_of e") (auto simp: Edges_def)
-  thus "meaning.ir_term M (state_view s)" unfolding meaning.ir_term_def state_id_view by blast
+  thus "meaning.denotes_term M (state_view s)" unfolding meaning.denotes_term_def state_id_view by blast
 next
-  assume "meaning.ir_term M (state_view s)"
-  then obtain j where j: "j \<in> set (m_ends M)" "t_src j = fst (state_view s)" unfolding meaning.ir_term_def by blast
+  assume "meaning.denotes_term M (state_view s)"
+  then obtain j where j: "j \<in> set (m_ends M)" "t_src j = fst (state_view s)" unfolding meaning.denotes_term_def by blast
   let ?i = "EndE j :: 'exp ir_edge"
   have "?i \<in> Edges" "src_of ?i = Some (fst (state_view s))" using j by (simp_all add: Edges_def)
   then obtain e where o: "(state_id s, e, dst_of ?i) \<in> set edges" and e: "edge_of e = ?i" by (rule edge_ex)
@@ -347,31 +347,31 @@ next
   thus "terminates s" unfolding terminates_def using o' by blast
 qed
 
-lemma view_init: "init_infinite s \<longleftrightarrow> meaning.ir_init M (state_view s)"
-  using init_ok[of s] state_view_onto unfolding pre_init_infinite_def post_init_infinite_def meaning.ir_init_def by auto
+lemma view_init: "init_infinite s \<longleftrightarrow> meaning.denotes_init M (state_view s)"
+  using init_ok[of s] state_view_onto unfolding pre_init_infinite_def post_init_infinite_def meaning.denotes_init_def by auto
 
 (* M から生成したモデルの遷移系は、イベントをその名前とフィールドの値の組で書くとき、M の遷移系と強双模倣である。 *)
 theorem ir_bisimilar:
   assumes "meaning.ir_typed M"
   shows "lts_bisimilar init_infinite (lts_relabel (map_event event_view) step) terminates
-                 (meaning.ir_init M) (meaning.ir_step M) (meaning.ir_term M)"
+                 (meaning.denotes_init M) (meaning.denotes_step M) (meaning.denotes_term M)"
 proof -
-  have st: "lts_relabel (map_event event_view) step s c s' \<longleftrightarrow> meaning.ir_step M (state_view s) c (state_view s')" for s c s'
+  have st: "lts_relabel (map_event event_view) step s c s' \<longleftrightarrow> meaning.denotes_step M (state_view s) c (state_view s')" for s c s'
     unfolding lts_relabel_def by (rule view_step[OF assms])
   have onto: "\<exists>s. t = state_view s" if "t \<in> StateSpace" for t using that state_view_onto by auto
-  have "lts_bisim (\<lambda>s t. t = state_view s) (lts_relabel (map_event event_view) step) terminates (meaning.ir_step M) (meaning.ir_term M)"
+  have "lts_bisim (\<lambda>s t. t = state_view s) (lts_relabel (map_event event_view) step) terminates (meaning.denotes_step M) (meaning.denotes_term M)"
   proof (rule bisimI)
-    fix s t c t' assume t: "t = state_view s" and a: "meaning.ir_step M t c t'"
-    then obtain s' where s': "t' = state_view s'" using onto unfolding meaning.ir_step_def by blast
+    fix s t c t' assume t: "t = state_view s" and a: "meaning.denotes_step M t c t'"
+    then obtain s' where s': "t' = state_view s'" using onto unfolding meaning.denotes_step_def by blast
     show "\<exists>s'. lts_relabel (map_event event_view) step s c s' \<and> t' = state_view s'"
       using a unfolding t s' st[symmetric] by blast
   qed (simp_all add: st view_term del: split_paired_Ex)
-  moreover have "\<exists>s. init_infinite s \<and> t = state_view s" if "meaning.ir_init M t" for t
+  moreover have "\<exists>s. init_infinite s \<and> t = state_view s" if "meaning.denotes_init M t" for t
   proof -
-    from that onto obtain s where "t = state_view s" unfolding meaning.ir_init_def by blast
+    from that onto obtain s where "t = state_view s" unfolding meaning.denotes_init_def by blast
     thus ?thesis using that view_init by blast
   qed
-  moreover have "\<exists>t. meaning.ir_init M t \<and> t = state_view s" if "init_infinite s" for s using that view_init by blast
+  moreover have "\<exists>t. meaning.denotes_init M t \<and> t = state_view s" if "init_infinite s" for s using that view_init by blast
   ultimately show ?thesis unfolding lts_bisimilar_def by (intro exI[of _ "\<lambda>s t. t = state_view s"] conjI allI impI)
 qed
 

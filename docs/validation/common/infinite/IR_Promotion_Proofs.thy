@@ -48,7 +48,7 @@ definition received :: "event_pattern \<Rightarrow> 'v option \<Rightarrow> 'v e
   "received ev vo = (case inner_pattern ev of Recv c x \<Rightarrow> [x \<mapsto> the vo] | _ \<Rightarrow> Map.empty)"
 
 (* 局所の図の状態とチャネルをもつ内部表現。局所の図の状態空間とイベントを定める。 *)
-definition diagram :: "local_model \<Rightarrow> model" where
+definition diagram :: "local_ir \<Rightarrow> ir" where
   "diagram L = \<lparr>m_states = l_states L, m_channels = l_channels L, m_start = \<lparr>s_name = Written [] [] [] [], s_dst = [], s_post = Conjoin []\<rparr>,
                 m_edges = l_edges L, m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
 
@@ -521,7 +521,7 @@ fun field_of :: "(chan_name \<times> 'v option) event \<Rightarrow> 'v option" w
 
 (* 局所の図 L の遷移。None は、インスタンスが存在しない状態（[*]）である。
    C ev a は、イベントパターン ev の辺がイベント a で遷移することを許すとき真であり、constrain を表す。 *)
-fun local_step :: "local_model \<Rightarrow> (event_pattern \<Rightarrow> 'v option \<Rightarrow> bool) \<Rightarrow> ((state_id \<times> 'v env) option, chan_name \<times> 'v option) step" where
+fun local_step :: "local_ir \<Rightarrow> (event_pattern \<Rightarrow> 'v option \<Rightarrow> bool) \<Rightarrow> ((state_id \<times> 'v env) option, chan_name \<times> 'v option) step" where
   "local_step L C None a (Some s') \<longleftrightarrow> s' \<in> states_of (diagram L) \<and> (\<exists>i \<in> set (l_starts L). \<exists>m. ls_dst i = fst s' \<and>
      (a, m) \<in> events_of (diagram L) (ls_pattern i) Map.empty \<and> C (ls_pattern i) (field_of a) \<and>
      guard_holds (ls_guard i) m Map.empty \<and> denotes_post (ls_post i) m Map.empty (snd s'))"
@@ -533,8 +533,8 @@ fun local_step :: "local_model \<Rightarrow> (event_pattern \<Rightarrow> 'v opt
 | "local_step L C None a None \<longleftrightarrow> False"
 
 (* constrain がないとき、局所の状態から局所の状態への遷移は、局所の図の内部表現の遷移である。 *)
-lemma local_step_diagram: "local_step L (\<lambda>_ _. True) (Some s) a (Some s') \<longleftrightarrow> ir_step (diagram L) s a s'"
-  unfolding local_step.simps ir_step_def by (simp add: diagram_def)
+lemma local_step_diagram: "local_step L (\<lambda>_ _. True) (Some s) a (Some s') \<longleftrightarrow> denotes_step (diagram L) s a s'"
+  unfolding local_step.simps denotes_step_def by (simp add: diagram_def)
 
 (* constrain は、局所の図の遷移を減らすだけである。 *)
 lemma local_step_mono: "local_step L C g a g' \<Longrightarrow> local_step L (\<lambda>_ _. True) g a g'"
@@ -546,11 +546,11 @@ lemma field_of_shape: "fits cs ev vo \<Longrightarrow> field_of (shape ev vo) = 
 section \<open>辞書のインスタンス\<close>
 
 (* レコード u が与える、局所の状態 q の状態変数の値。 *)
-definition inst_vars :: "local_model \<Rightarrow> state_id \<Rightarrow> 'v \<Rightarrow> 'v env" where
+definition inst_vars :: "local_ir \<Rightarrow> state_id \<Rightarrow> 'v \<Rightarrow> 'v env" where
   "inst_vars L q u = (\<lambda>n. if n \<in> set (state_vars (l_states L) q) then Some (field u n) else None)"
 
 (* 辞書 D のキー k のインスタンスの、局所の状態。 *)
-definition inst :: "local_model \<Rightarrow> 'v \<Rightarrow> 'v \<Rightarrow> (state_id \<times> 'v env) option" where
+definition inst :: "local_ir \<Rightarrow> 'v \<Rightarrow> 'v \<Rightarrow> (state_id \<times> 'v env) option" where
   "inst L D k = map_option (\<lambda>w. let q = (THE q. \<exists>u. w = pair (state_value q) u) in (q, inst_vars L q (THE u. \<exists>a. w = pair a u))) (lookup D k)"
 
 lemma inst_some: "lookup D k = Some (pair (state_value q) u) \<Longrightarrow> inst L D k = Some (q, inst_vars L q u)"
@@ -575,7 +575,7 @@ locale ist_local = ist_builtin denotes_type denotes_literal denotes_send denotes
     denotes is_true pair state_value field lookup
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
     and denotes is_true pair state_value field lookup +
-  fixes p :: promote and L :: local_model and Q I :: ty and us :: "var_name list"
+  fixes p :: promote and L :: local_ir and Q I :: ty and us :: "var_name list"
     and xs :: "(dict_name \<times> string) list" and oks :: "chan_name option \<Rightarrow> string list"
   assumes state_ids: "state_value ` fst ` set (l_states L) \<subseteq> denotes_type Q" "denotes_type Q \<subseteq> range state_value"
     and items: "\<And>q. q \<in> fst ` set (l_states L) \<Longrightarrow> inst_vars L q ` denotes_type I = {\<rho>. (q, \<rho>) \<in> states_of (diagram L)}"
@@ -920,7 +920,7 @@ locale ist_dict = ist_local denotes_type denotes_literal denotes_send denotes_le
     denotes is_true pair state_value field lookup p L Q I us xs oks
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
     and denotes is_true pair state_value field lookup and p L Q I us xs oks +
-  fixes N :: model and sts :: "(state_id \<times> state) list" and j :: state_id and w :: "chan_name \<Rightarrow> bool"
+  fixes N :: ir and sts :: "(state_id \<times> state) list" and j :: state_id and w :: "chan_name \<Rightarrow> bool"
   assumes carried: "ev \<in> set (local_patterns L) \<Longrightarrow> apart w ev \<Longrightarrow>
     carries (m_channels N) (lift_name d ev) u \<longleftrightarrow> (\<exists>k \<in> K. \<exists>vo. fits cs ev vo \<and> u = global_value k vo)"
     and alone: "ev \<in> set (local_patterns L) \<Longrightarrow> apart w ev \<Longrightarrow> oks (pattern_name ev) = []"
@@ -1110,7 +1110,7 @@ locale ist_promote = ist_local denotes_type denotes_literal denotes_send denotes
     denotes is_true pair state_value field lookup p L Q I "map fst (st_vars st0)" "[]" "\<lambda>_. []"
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
     and denotes is_true pair state_value field lookup and p L Q I st0 +
-  fixes M N :: model and j :: state_id
+  fixes M N :: ir and j :: state_id
   assumes ok: "promote M = Ok N"
     and one: "m_promotes M = [(j, p)]" "m_syncs M = []" "p_model p = Some L" "l_promotes L = []" "l_syncs L = []"
     and ids: "distinct (map fst (m_states M))" "p_parent p \<noteq> j" "(p_parent p, st0) \<in> set (m_states M)" "distinct (map fst (l_states L))"
@@ -1201,7 +1201,7 @@ section \<open>主定理\<close>
    後者は、親の状態で起こり、キー k の局所のイベント a を大局のイベントとし、constrain が許すものに限る。 *)
 theorem promote_step:
   assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N"
-  shows "ir_step N (q, r) c (q', r') \<longleftrightarrow> ir_step M (q, r) c (q', r') \<or>
+  shows "denotes_step N (q, r) c (q', r') \<longleftrightarrow> denotes_step M (q, r) c (q', r') \<or>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k a. a \<noteq> event.Tick \<and> c = lift_event d k a \<and> frame r r' k \<and>
       local_step L (permits [] r k) (inst L (the (r d)) k) a (inst L (the (r' d)) k))"
 proof -
@@ -1211,9 +1211,9 @@ proof -
   have av: "fires N (avoid_capture sts e) s c s' = fires N e s c s'" for sts e s s' unfolding fires_def avoid_ends avoid_events ..
   from result(5) obtain CH where ch: "m_channels N = merge_channels (m_channels M) CH" by blast
   have h: "fires N i s c s' = fires M i s c s'" if "i \<in> set (m_edges M)" for i s s' unfolding fires_def hand_events[OF hand(1) that ch] ..
-  have "ir_step N (q, r) c (q', r') \<longleftrightarrow> (\<exists>i \<in> set (m_edges M). fires M i (q, r) c (q', r')) \<or> (\<exists>g \<in> set gens. fires N (lifted (m_states M) g) (q, r) c (q', r'))"
+  have "denotes_step N (q, r) c (q', r') \<longleftrightarrow> (\<exists>i \<in> set (m_edges M). fires M i (q, r) c (q', r')) \<or> (\<exists>g \<in> set gens. fires N (lifted (m_states M) g) (q, r) c (q', r'))"
     unfolding step_fires result(2) using t(2) h by (simp add: bex_Un av)
-  also have "(\<exists>i \<in> set (m_edges M). fires M i (q, r) c (q', r')) \<longleftrightarrow> ir_step M (q, r) c (q', r')" unfolding step_fires using t' by blast
+  also have "(\<exists>i \<in> set (m_edges M). fires M i (q, r) c (q', r')) \<longleftrightarrow> denotes_step M (q, r) c (q', r')" unfolding step_fires using t' by blast
   also have "(\<exists>g \<in> set gens. fires N (lifted (m_states M) g) (q, r) c (q', r')) \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k a. a \<noteq> event.Tick \<and> c = lift_event d k a \<and> frame r r' k \<and>
       local_step L (permits [] r k) (inst L (the (r d)) k) a (inst L (the (r' d)) k))"
@@ -1233,14 +1233,14 @@ proof -
   finally show ?thesis .
 qed
 
-lemma promote_init_term: "ir_term N = ir_term M" "m_start N = m_start M"
-  using result(3,4) unfolding fun_eq_iff ir_term_def by simp_all
+lemma promote_init_term: "denotes_term N = denotes_term M" "m_start N = m_start M"
+  using result(3,4) unfolding fun_eq_iff denotes_term_def by simp_all
 
 section \<open>Promotion の演算子との対応\<close>
 
 (* 健全性：promote が加えた遷移は、Promotion の演算子の遷移である。 *)
 theorem promote_sound:
-  assumes "(q, r) \<in> states_of N" "(q', r') \<in> states_of N" "ir_step N (q, r) c (q', r')" "\<not> ir_step M (q, r) c (q', r')"
+  assumes "(q, r) \<in> states_of N" "(q', r') \<in> states_of N" "denotes_step N (q, r) c (q', r')" "\<not> denotes_step M (q, r) c (q', r')"
   shows "\<exists>b. c = map_event named_event b \<and> lts_promote (local_step L (\<lambda>_ _. True)) (instances r) b (instances r')"
 proof -
   from promote_step[OF assms(1,2), of c] assms(3,4) obtain k a where k: "a \<noteq> event.Tick" "c = lift_event d k a" "frame r r' k"
@@ -1286,12 +1286,12 @@ theorem promote_complete:
   assumes t: "(p_parent p, r) \<in> states_of N" and k: "k \<in> K" and a: "a \<noteq> event.Tick"
     and st: "local_step L (permits [] r k) (instances r k) a g"
   shows "\<exists>r'. (p_parent p, r') \<in> states_of N \<and> instances r' = (instances r)(k := g) \<and>
-              ir_step N (p_parent p, r) (map_event named_event (at_key k a)) (p_parent p, r')"
+              denotes_step N (p_parent p, r) (map_event named_event (at_key k a)) (p_parent p, r')"
 proof -
   have "s \<in> states_of (diagram L)" if "g = Some s" for s using st unfolding that by (cases "instances r k") simp_all
   from replace_instance[OF t k this] obtain r' where r': "(p_parent p, r') \<in> states_of N" "frame r r' k" "instances r' = (instances r)(k := g)" by blast
   have "local_step L (permits [] r k) (inst L (the (r d)) k) a (inst L (the (r' d)) k)" using st r'(3) unfolding instances_def by (metis fun_upd_same)
-  hence "ir_step N (p_parent p, r) (lift_event d k a) (p_parent p, r')" using promote_step[OF t r'(1)] a r'(2) by blast
+  hence "denotes_step N (p_parent p, r) (lift_event d k a) (p_parent p, r')" using promote_step[OF t r'(1)] a r'(2) by blast
   thus ?thesis using r' unfolding lift_at_key by blast
 qed
 
@@ -1300,7 +1300,7 @@ corollary promote_complete_free:
   assumes "p_constrains p = []" "(p_parent p, r) \<in> states_of N" "k \<in> K" "a \<noteq> event.Tick"
     and st: "lts_promote (local_step L (\<lambda>_ _. True)) (instances r) (at_key k a) G"
   shows "\<exists>r'. (p_parent p, r') \<in> states_of N \<and> instances r' = G \<and>
-              ir_step N (p_parent p, r) (map_event named_event (at_key k a)) (p_parent p, r')"
+              denotes_step N (p_parent p, r) (map_event named_event (at_key k a)) (p_parent p, r')"
 proof -
   have c: "permits [] r k = (\<lambda>_ _. True)" by (intro ext) (simp add: permits_def assms(1))
   note f = promote_frame[OF st assms(4)]

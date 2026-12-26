@@ -1,6 +1,6 @@
 (* 内部表現の演算（IR_Ops_Spec）の正しさ（CSP_Proofs の証明の方針の層2）：
    演算の結果の遷移系は、演算の対象の遷移系に、対応する CSP の演算子を施したものである。
-   遷移系は、内部表現から直接定めた無限モードのもの（Model_Of_IR_Proofs の ir_step）である。
+   遷移系は、内部表現から直接定めた無限モードのもの（Model_Of_IR_Proofs の denotes_step）である。
    内部表現から生成したモデルの遷移系は、これと強双模倣なので（ir_bisimilar）、生成したモデルについても同じことが成り立つ。
 
    演算は、IST を式の位置にもつ内部表現の上で定めてある。したがって、この理論の意味関数は、IST の意味を決める：
@@ -48,14 +48,14 @@ lemma models_relabel:
   assumes A: "model_infinite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of nt sv ev eo si es se en ie denotes_post ii gi ti"
     and B: "model_infinite_steps_of_ir M' denotes_type denotes_literal denotes_send denotes_leaf tree_of nt' sv' ev' eo' si' es' se' en' ie' denotes_post ii' gi' ti'"
     and ty: "ir_typed M" "ir_typed M'"
-    and op: "ir_init M' = ir_init M" "ir_step M' = lts_relabel f (ir_step M)" "ir_term M' = ir_term M"
+    and op: "denotes_init M' = denotes_init M" "denotes_step M' = lts_relabel f (denotes_step M)" "denotes_term M' = denotes_term M"
   shows "lts_bisimilar ii' (lts_relabel (map_event ev') (step_of si' es' ie' gi' ti')) (model_infinite_steps.terminates si' es' gi')
                        ii (lts_relabel f (lts_relabel (map_event ev) (step_of si es ie gi ti))) (model_infinite_steps.terminates si es gi)"
 proof (rule bisimilar_trans)
   show "lts_bisimilar ii' (lts_relabel (map_event ev') (step_of si' es' ie' gi' ti')) (model_infinite_steps.terminates si' es' gi')
-          (ir_init M) (lts_relabel f (ir_step M)) (ir_term M)"
+          (denotes_init M) (lts_relabel f (denotes_step M)) (denotes_term M)"
     using model_infinite_steps_of_ir.ir_bisimilar[OF B ty(2)] unfolding op .
-  show "lts_bisimilar (ir_init M) (lts_relabel f (ir_step M)) (ir_term M)
+  show "lts_bisimilar (denotes_init M) (lts_relabel f (denotes_step M)) (denotes_term M)
           ii (lts_relabel f (lts_relabel (map_event ev) (step_of si es ie gi ti))) (model_infinite_steps.terminates si es gi)"
     by (rule bisimilar_sym[OF relabel_cong[OF model_infinite_steps_of_ir.ir_bisimilar[OF A ty(1)]]])
 qed
@@ -81,37 +81,37 @@ qed (auto simp: hide_pattern_def named_def ir_model_base.denotes_event_pattern.s
 (* 隠蔽した内部表現の遷移系は、もとの遷移系の隠蔽である。 *)
 theorem hide_correct:
   assumes "hide H M = Ok M'"
-  shows "ir_init M' = ir_init M" "ir_step M' = lts_hide (named H) (ir_step M)" "ir_term M' = ir_term M"
+  shows "denotes_init M' = denotes_init M" "denotes_step M' = lts_hide (named H) (denotes_step M)" "denotes_term M' = denotes_term M"
 proof -
   let ?h = "\<lambda>e. e\<lparr>e_pattern := hide_pattern H (e_pattern e)\<rparr>"
   have M': "M' = M\<lparr>m_edges := map ?h (m_edges M)\<rparr>" using assms unfolding hide_def by (auto split: if_splits)
   have S: "states_of M' = states_of M" by (rule states_cong) (simp add: M')
   have E: "events_of M' p r = events_of M p r" for p r by (rule events_cong) (simp add: M')
-  show "ir_init M' = ir_init M" by (intro ext) (simp add: ir_init_def S, simp add: M')
-  show "ir_term M' = ir_term M" by (intro ext) (simp add: ir_term_def M')
-  show "ir_step M' = lts_hide (named H) (ir_step M)"
+  show "denotes_init M' = denotes_init M" by (intro ext) (simp add: denotes_init_def S, simp add: M')
+  show "denotes_term M' = denotes_term M" by (intro ext) (simp add: denotes_term_def M')
+  show "denotes_step M' = lts_hide (named H) (denotes_step M)"
   proof (intro ext iffI)
-    fix t c t' assume "ir_step M' t c t'"
+    fix t c t' assume "denotes_step M' t c t'"
     then obtain i m where i: "i \<in> set (m_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
       "(c, m) \<in> events_of M (hide_pattern H (e_pattern i)) (snd t)" "guard_holds (e_guard i) m (snd t)" "denotes_post (e_post i) m (snd t) (snd t')"
-      unfolding ir_step_def S E by (auto simp: M')
+      unfolding denotes_step_def S E by (auto simp: M')
     from i(5)[unfolded hide_events] obtain b where "c = hide_event (named H) b" "(b, m) \<in> events_of M (e_pattern i) (snd t)" by blast
-    thus "lts_hide (named H) (ir_step M) t c t'" unfolding lts_relabel_def ir_step_def using i by blast
+    thus "lts_hide (named H) (denotes_step M) t c t'" unfolding lts_relabel_def denotes_step_def using i by blast
   next
-    fix t c t' assume "lts_hide (named H) (ir_step M) t c t'"
+    fix t c t' assume "lts_hide (named H) (denotes_step M) t c t'"
     then obtain b i m where c: "c = hide_event (named H) b" and i: "i \<in> set (m_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
       "(b, m) \<in> events_of M (e_pattern i) (snd t)" "guard_holds (e_guard i) m (snd t)" "denotes_post (e_post i) m (snd t) (snd t')"
-      unfolding lts_relabel_def ir_step_def by blast
+      unfolding lts_relabel_def denotes_step_def by blast
     have "(c, m) \<in> events_of M (hide_pattern H (e_pattern i)) (snd t)" unfolding hide_events using c i(5) by blast
     moreover have "?h i \<in> set (m_edges M')" using i(1) by (simp add: M')
-    ultimately show "ir_step M' t c t'" unfolding ir_step_def S E using i(2-4,6,7) by (intro conjI bexI[of _ "?h i"] exI[of _ m]) simp_all
+    ultimately show "denotes_step M' t c t'" unfolding denotes_step_def S E using i(2-4,6,7) by (intro conjI bexI[of _ "?h i"] exI[of _ m]) simp_all
   qed
 qed
 
 section \<open>改名\<close>
 
 (* 受信フィールドをもつイベントパターンのチャネルは、宣言されている（INTERNAL_REPRESENTATION_ja.md の不変条件7）。 *)
-definition receives_declared :: "model \<Rightarrow> bool" where
+definition receives_declared :: "ir \<Rightarrow> bool" where
   "receives_declared M \<longleftrightarrow> (\<forall>i \<in> set (m_edges M). \<forall>c x. recv_of (e_pattern i) = Some (c, x) \<longrightarrow> c \<in> fst ` set (m_channels M))"
 
 lemma rename_events_of:
@@ -153,7 +153,7 @@ qed (auto simp: ir_model_base.denotes_event_pattern.simps new_event_def)
 (* 改名した内部表現の遷移系は、もとの遷移系の改名である。 *)
 theorem rename_correct:
   assumes ok: "rename_events R M = Ok M'" and rd: "receives_declared M"
-  shows "ir_init M' = ir_init M" "ir_step M' = lts_rename (new_event R) (ir_step M)" "ir_term M' = ir_term M"
+  shows "denotes_init M' = denotes_init M" "denotes_step M' = lts_rename (new_event R) (denotes_step M)" "denotes_term M' = denotes_term M"
 proof -
   let ?h = "\<lambda>e. e\<lparr>e_pattern := rename_event R (e_pattern e)\<rparr>"
   let ?C = "remdups (map (\<lambda>(c, t). (new_name R c, t)) (m_channels M))"
@@ -173,24 +173,24 @@ proof -
   have E: "(c, m) \<in> events_of M' (rename_event R (e_pattern i)) r \<longleftrightarrow> (\<exists>b. c = map_event (new_event R) b \<and> (b, m) \<in> events_of M (e_pattern i) r)"
     if "i \<in> set (m_edges M)" for i c m r
     using rename_events_of[of M R M', OF ch] rd that unfolding receives_declared_def by blast
-  show "ir_init M' = ir_init M" by (intro ext) (simp add: ir_init_def S, simp add: M')
-  show "ir_term M' = ir_term M" by (intro ext) (simp add: ir_term_def M')
-  show "ir_step M' = lts_rename (new_event R) (ir_step M)"
+  show "denotes_init M' = denotes_init M" by (intro ext) (simp add: denotes_init_def S, simp add: M')
+  show "denotes_term M' = denotes_term M" by (intro ext) (simp add: denotes_term_def M')
+  show "denotes_step M' = lts_rename (new_event R) (denotes_step M)"
   proof (intro ext iffI)
-    fix t c t' assume "ir_step M' t c t'"
+    fix t c t' assume "denotes_step M' t c t'"
     then obtain i m where i: "i \<in> set (m_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
       "(c, m) \<in> events_of M' (rename_event R (e_pattern i)) (snd t)" "guard_holds (e_guard i) m (snd t)" "denotes_post (e_post i) m (snd t) (snd t')"
-      unfolding ir_step_def S by (auto simp: M')
+      unfolding denotes_step_def S by (auto simp: M')
     from i(5)[unfolded E[OF i(1)]] obtain b where "c = map_event (new_event R) b" "(b, m) \<in> events_of M (e_pattern i) (snd t)" by blast
-    thus "lts_rename (new_event R) (ir_step M) t c t'" unfolding lts_relabel_def ir_step_def using i by blast
+    thus "lts_rename (new_event R) (denotes_step M) t c t'" unfolding lts_relabel_def denotes_step_def using i by blast
   next
-    fix t c t' assume "lts_rename (new_event R) (ir_step M) t c t'"
+    fix t c t' assume "lts_rename (new_event R) (denotes_step M) t c t'"
     then obtain b i m where c: "c = map_event (new_event R) b" and i: "i \<in> set (m_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
       "(b, m) \<in> events_of M (e_pattern i) (snd t)" "guard_holds (e_guard i) m (snd t)" "denotes_post (e_post i) m (snd t) (snd t')"
-      unfolding lts_relabel_def ir_step_def by blast
+      unfolding lts_relabel_def denotes_step_def by blast
     have "(c, m) \<in> events_of M' (rename_event R (e_pattern i)) (snd t)" unfolding E[OF i(1)] using c i(5) by blast
     moreover have "?h i \<in> set (m_edges M')" using i(1) by (simp add: M')
-    ultimately show "ir_step M' t c t'" unfolding ir_step_def S using i(2-4,6,7) by (intro conjI bexI[of _ "?h i"] exI[of _ m]) simp_all
+    ultimately show "denotes_step M' t c t'" unfolding denotes_step_def S using i(2-4,6,7) by (intro conjI bexI[of _ "?h i"] exI[of _ m]) simp_all
   qed
 qed
 
@@ -318,7 +318,7 @@ proof -
 qed
 
 (* チャネルのリテラルの値は、状態変数の値によらない。 *)
-definition literals_constant :: "model \<Rightarrow> bool" where
+definition literals_constant :: "ir \<Rightarrow> bool" where
   "literals_constant M \<longleftrightarrow> (\<forall>i \<in> set (m_edges M). \<forall>c l r. e_pattern i = Chan c l \<longrightarrow> denotes_value l Map.empty r = denotes_literal l)"
 
 lemma simple_events:
@@ -533,12 +533,12 @@ lemma synced_event: "(c, m) \<in> events_of M (e_pattern e) r \<Longrightarrow> 
   using event_name name_event unfolding synced_def named_def by (cases "pattern_name (e_pattern e)") fastforce+
 
 (* 辺 i は、状態 t からイベント c により状態 t' に遷移する。 *)
-definition fires :: "model \<Rightarrow> edge \<Rightarrow> state_id \<times> 'v env \<Rightarrow> (chan_name \<times> 'v option) event \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
+definition fires :: "ir \<Rightarrow> edge \<Rightarrow> state_id \<times> 'v env \<Rightarrow> (chan_name \<times> 'v option) event \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
   "fires M i t c t' \<longleftrightarrow> e_src i = fst t \<and> e_dst i = fst t' \<and>
      (\<exists>m. (c, m) \<in> events_of M (e_pattern i) (snd t) \<and> guard_holds (e_guard i) m (snd t) \<and> denotes_post (e_post i) m (snd t) (snd t'))"
 
-lemma step_fires: "ir_step M t c t' \<longleftrightarrow> t' \<in> states_of M \<and> (\<exists>i \<in> set (m_edges M). fires M i t c t')"
-  unfolding ir_step_def fires_def by blast
+lemma step_fires: "denotes_step M t c t' \<longleftrightarrow> t' \<in> states_of M \<and> (\<exists>i \<in> set (m_edges M). fires M i t c t')"
+  unfolding denotes_step_def fires_def by blast
 
 lemma fires_synced: "fires M i t c t' \<Longrightarrow> synced S i \<longleftrightarrow> (\<exists>a. c = Visible a \<and> a \<in> named S)"
   unfolding fires_def using synced_event by blast
@@ -846,13 +846,13 @@ qed simp
 (* 名前の捕獲を避けた内部表現の遷移系は、避ける前の内部表現の遷移系と等しい。 *)
 lemma avoid_capture_correct:
   assumes N: "N = M\<lparr>m_edges := map (avoid_capture sts) (m_edges M)\<rparr>"
-  shows "ir_init N = ir_init M" "ir_step N = ir_step M" "ir_term N = ir_term M"
+  shows "denotes_init N = denotes_init M" "denotes_step N = denotes_step M" "denotes_term N = denotes_term M"
 proof -
   have s: "states_of N = states_of M" unfolding ir_model_base.StateSpace_def N by simp
   have e: "events_of N = events_of M" by (intro ext events_cong) (simp add: N)
-  show "ir_init N = ir_init M" "ir_term N = ir_term M" unfolding fun_eq_iff ir_init_def ir_term_def s by (simp_all add: N)
-  show "ir_step N = ir_step M"
-    unfolding fun_eq_iff ir_step_def s e by (simp add: N avoid_ends avoid_events)
+  show "denotes_init N = denotes_init M" "denotes_term N = denotes_term M" unfolding fun_eq_iff denotes_init_def denotes_term_def s by (simp_all add: N)
+  show "denotes_step N = denotes_step M"
+    unfolding fun_eq_iff denotes_step_def s e by (simp add: N avoid_ends avoid_events)
 qed
 
 end
@@ -864,7 +864,7 @@ locale ist_parallel = ist_builtin denotes_type denotes_literal denotes_send deno
     denotes is_true pair state_value field lookup
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
     and denotes is_true pair state_value field lookup +
-  fixes S :: "chan_name list" and L R P Q :: model
+  fixes S :: "chan_name list" and L R P Q :: ir
   assumes product: "P = product S L R"
     and ok: "parallel S L R = Ok Q"
     and ids: "distinct (map fst (m_states L))" "distinct (map fst (m_states R))"
@@ -980,7 +980,7 @@ next
   then obtain q1 r1 q2 r2 where t: "t = pair_of ((q1, r1), (q2, r2))" and "(q1, r1) \<in> states_of L" "(q2, r2) \<in> states_of R" by auto
   hence L: "(q1, r1) \<in> states_of L" and R: "(q2, r2) \<in> states_of R" by simp_all
   have X: "\<exists>st. (q, st) \<in> set (m_states M) \<and> dom f = fst ` set (st_vars st) \<and> (\<forall>x u. (x, u) \<in> set (st_vars st) \<longrightarrow> (\<exists>v \<in> denotes_type u. f x = Some v))"
-    if "(q, f) \<in> states_of M" for q f and M :: model using that unfolding ir_model_base.StateSpace_def by auto
+    if "(q, f) \<in> states_of M" for q f and M :: ir using that unfolding ir_model_base.StateSpace_def by auto
   from X[OF L] obtain a where a: "(q1, a) \<in> set (m_states L)" "dom r1 = fst ` set (st_vars a)" "\<And>x u. (x, u) \<in> set (st_vars a) \<Longrightarrow> \<exists>v \<in> denotes_type u. r1 x = Some v" by blast
   from X[OF R] obtain b where b: "(q2, b) \<in> set (m_states R)" "dom r2 = fst ` set (st_vars b)" "\<And>x u. (x, u) \<in> set (st_vars b) \<Longrightarrow> \<exists>v \<in> denotes_type u. r2 x = Some v" by blast
   have "(pair_id q1 q2, pair_state a b) \<in> set (m_states P)" unfolding P_def(1) using a(1) b(1) by force
@@ -1176,42 +1176,42 @@ lemma edges_P:
 (* 積の状態の遷移は、並行合成の遷移である。 *)
 lemma par_step:
   assumes s: "fst s \<in> states_of L" "snd s \<in> states_of R" and s': "fst s' \<in> states_of L" "snd s' \<in> states_of R"
-  shows "ir_step P (pair_of s) c (pair_of s') \<longleftrightarrow> lts_par (named S) (ir_step L) (ir_step R) s c s'"
+  shows "denotes_step P (pair_of s) c (pair_of s') \<longleftrightarrow> lts_par (named S) (denotes_step L) (denotes_step R) s c s'"
 proof -
   have P: "pair_of s' \<in> states_of P" unfolding states_pair using s' by blast
   have in_R: "\<exists>st. (fst (snd s), st) \<in> set (m_states R)" using s(2) unfolding ir_model_base.StateSpace_def by auto
   have in_L: "\<exists>st. (fst (fst s), st) \<in> set (m_states L)" using s(1) unfolding ir_model_base.StateSpace_def by auto
   show ?thesis
   proof
-    assume "ir_step P (pair_of s) c (pair_of s')"
+    assume "denotes_step P (pair_of s) c (pair_of s')"
     then obtain i where i: "i \<in> set (m_edges P)" and f: "fires P i (pair_of s) c (pair_of s')" unfolding step_fires by blast
-    from i[unfolded edges_P] show "lts_par (named S) (ir_step L) (ir_step R) s c s'"
+    from i[unfolded edges_P] show "lts_par (named S) (denotes_step L) (denotes_step R) s c s'"
     proof (elim disjE bexE conjE)
       fix a b assume a: "a \<in> set (m_edges L)" "b \<in> set (m_edges R)" "synced S a" and e: "sync_edge (m_states L) (m_states R) a b = Some i"
       from f have g: "fires L a (fst s) c (fst s')" "fires R b (snd s) c (snd s')" unfolding sync_fires[OF a(1,2) e s] by simp_all
       from fires_synced[OF g(1), of S] a(3) obtain x where "c = Visible x" "x \<in> named S" by blast
-      moreover have "ir_step L (fst s) c (fst s')" "ir_step R (snd s) c (snd s')" unfolding step_fires using g a s' by blast+
+      moreover have "denotes_step L (fst s) c (fst s')" "denotes_step R (snd s) c (snd s')" unfolding step_fires using g a s' by blast+
       ultimately show ?thesis unfolding lts_par_def by blast
     next
       fix a r assume a: "a \<in> set (m_edges L)" "r \<in> set (m_states R)" "\<not> synced S a" and i: "i = left_edge (m_states L) a r"
       from f have g: "fires L a (fst s) c (fst s')" "snd s' = snd s"
         unfolding i using left_fires[of a "fst r" "snd r" s s' c] a s s' by simp_all
       from fires_synced[OF g(1), of S] a(3) have "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" by blast
-      moreover have "ir_step L (fst s) c (fst s')" unfolding step_fires using g a s' by blast
+      moreover have "denotes_step L (fst s) c (fst s')" unfolding step_fires using g a s' by blast
       ultimately show ?thesis unfolding lts_par_def using g(2) by blast
     next
       fix b l assume b: "b \<in> set (m_edges R)" "l \<in> set (m_states L)" "\<not> synced S b" and i: "i = right_edge (m_states R) l b"
       from f have g: "fires R b (snd s) c (snd s')" "fst s' = fst s"
         unfolding i using right_fires[of b "fst l" "snd l" s s' c] b s s' by simp_all
       from fires_synced[OF g(1), of S] b(3) have "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" by blast
-      moreover have "ir_step R (snd s) c (snd s')" unfolding step_fires using g b s' by blast
+      moreover have "denotes_step R (snd s) c (snd s')" unfolding step_fires using g b s' by blast
       ultimately show ?thesis unfolding lts_par_def using g(2) by blast
     qed
   next
-    assume "lts_par (named S) (ir_step L) (ir_step R) s c s'"
-    then consider (sync) x where "c = Visible x" "x \<in> named S" "ir_step L (fst s) c (fst s')" "ir_step R (snd s) c (snd s')"
-      | (left) "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" "ir_step L (fst s) c (fst s')" "snd s' = snd s"
-      | (right) "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" "ir_step R (snd s) c (snd s')" "fst s' = fst s"
+    assume "lts_par (named S) (denotes_step L) (denotes_step R) s c s'"
+    then consider (sync) x where "c = Visible x" "x \<in> named S" "denotes_step L (fst s) c (fst s')" "denotes_step R (snd s) c (snd s')"
+      | (left) "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" "denotes_step L (fst s) c (fst s')" "snd s' = snd s"
+      | (right) "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" "denotes_step R (snd s) c (snd s')" "fst s' = fst s"
       unfolding lts_par_def by blast
     then obtain i where "i \<in> set (m_edges P)" "fires P i (pair_of s) c (pair_of s')"
     proof cases
@@ -1244,68 +1244,68 @@ proof -
         unfolding right_fires[OF b st s(1) s'(1)] using f right(3) by simp
       ultimately show ?thesis by (rule that)
     qed
-    thus "ir_step P (pair_of s) c (pair_of s')" unfolding step_fires using P by blast
+    thus "denotes_step P (pair_of s) c (pair_of s')" unfolding step_fires using P by blast
   qed
 qed
 
-lemma par_init: "ir_init P (pair_of s) \<and> fst s \<in> states_of L \<and> snd s \<in> states_of R \<longleftrightarrow> lts_both (ir_init L) (ir_init R) s"
+lemma par_init: "denotes_init P (pair_of s) \<and> fst s \<in> states_of L \<and> snd s \<in> states_of R \<longleftrightarrow> lts_both (denotes_init L) (denotes_init R) s"
 proof -
   obtain q1 r1 q2 r2 where s1: "s = ((q1, r1), (q2, r2))" by (cases s) auto
   have e: "denotes_post (side ''_1'' vs p) Map.empty Map.empty (join r1 r2) = denotes_post p Map.empty Map.empty r1"
           "denotes_post (side ''_2'' vs p) Map.empty Map.empty (join r1 r2) = denotes_post p Map.empty Map.empty r2" for vs p
     unfolding side_def post_renamevars by (rule post_rename; simp add: join_1 join_2)+
   have "pair_of s \<in> states_of P" if "fst s \<in> states_of L" "snd s \<in> states_of R" using that states_pair by blast
-  thus ?thesis unfolding ir_init_def lts_both_def P_def(3,4) by (auto simp: s1 pair_of_def pair_id_inj post_conjoin e)
+  thus ?thesis unfolding denotes_init_def lts_both_def P_def(3,4) by (auto simp: s1 pair_of_def pair_id_inj post_conjoin e)
 qed
 
-lemma par_term: "ir_term P (pair_of s) \<longleftrightarrow> lts_both (ir_term L) (ir_term R) s"
-  unfolding ir_term_def lts_both_def P_def(6) pair_of_def by (auto simp: pair_id_inj)
+lemma par_term: "denotes_term P (pair_of s) \<longleftrightarrow> lts_both (denotes_term L) (denotes_term R) s"
+  unfolding denotes_term_def lts_both_def P_def(6) pair_of_def by (auto simp: pair_id_inj)
 
 lemma product_correct:
-  "lts_bisimilar (ir_init P) (ir_step P) (ir_term P)
-     (lts_both (ir_init L) (ir_init R)) (lts_par (named S) (ir_step L) (ir_step R)) (lts_both (ir_term L) (ir_term R))"
+  "lts_bisimilar (denotes_init P) (denotes_step P) (denotes_term P)
+     (lts_both (denotes_init L) (denotes_init R)) (lts_par (named S) (denotes_step L) (denotes_step R)) (lts_both (denotes_term L) (denotes_term R))"
 proof -
   let ?in = "\<lambda>s. fst s \<in> states_of L \<and> snd s \<in> states_of R"
   let ?R = "\<lambda>t s. t = pair_of s \<and> ?in s"
-  have "lts_bisim ?R (ir_step P) (ir_term P) (lts_par (named S) (ir_step L) (ir_step R)) (lts_both (ir_term L) (ir_term R))"
+  have "lts_bisim ?R (denotes_step P) (denotes_term P) (lts_par (named S) (denotes_step L) (denotes_step R)) (lts_both (denotes_term L) (denotes_term R))"
   proof (rule bisimI)
-    fix t s c t' assume r: "?R t s" and st: "ir_step P t c t'"
+    fix t s c t' assume r: "?R t s" and st: "denotes_step P t c t'"
     from st obtain s' where s': "t' = pair_of s'" "?in s'" unfolding step_fires states_pair by blast
-    have "lts_par (named S) (ir_step L) (ir_step R) s c s'" using par_step[of s s' c] r s' st by blast
-    with s' show "\<exists>s'. lts_par (named S) (ir_step L) (ir_step R) s c s' \<and> ?R t' s'" by blast
+    have "lts_par (named S) (denotes_step L) (denotes_step R) s c s'" using par_step[of s s' c] r s' st by blast
+    with s' show "\<exists>s'. lts_par (named S) (denotes_step L) (denotes_step R) s c s' \<and> ?R t' s'" by blast
   next
-    fix t s c s' assume r: "?R t s" and st: "lts_par (named S) (ir_step L) (ir_step R) s c s'"
+    fix t s c s' assume r: "?R t s" and st: "lts_par (named S) (denotes_step L) (denotes_step R) s c s'"
     have s': "?in s'" using st r unfolding lts_par_def step_fires by auto
-    have "ir_step P t c (pair_of s')" using par_step[of s s' c] r s' st by blast
-    with s' show "\<exists>t'. ir_step P t c t' \<and> ?R t' s'" by blast
+    have "denotes_step P t c (pair_of s')" using par_step[of s s' c] r s' st by blast
+    with s' show "\<exists>t'. denotes_step P t c t' \<and> ?R t' s'" by blast
   next
-    fix t s assume "?R t s" thus "ir_term P t = lts_both (ir_term L) (ir_term R) s" using par_term by blast
+    fix t s assume "?R t s" thus "denotes_term P t = lts_both (denotes_term L) (denotes_term R) s" using par_term by blast
   qed
-  moreover have "\<exists>s. lts_both (ir_init L) (ir_init R) s \<and> ?R t s" if t: "ir_init P t" for t
+  moreover have "\<exists>s. lts_both (denotes_init L) (denotes_init R) s \<and> ?R t s" if t: "denotes_init P t" for t
   proof -
-    from t obtain s where "t = pair_of s" "?in s" unfolding ir_init_def states_pair by blast
+    from t obtain s where "t = pair_of s" "?in s" unfolding denotes_init_def states_pair by blast
     thus ?thesis using par_init[of s] t by blast
   qed
-  moreover have "\<exists>t. ir_init P t \<and> ?R t s" if "lts_both (ir_init L) (ir_init R) s" for s using par_init[of s] that by blast
+  moreover have "\<exists>t. denotes_init P t \<and> ?R t s" if "lts_both (denotes_init L) (denotes_init R) s" for s using par_init[of s] that by blast
   ultimately show ?thesis unfolding lts_bisimilar_def by (intro exI[of _ ?R] conjI allI impI) blast+
 qed
 
 (* 並行合成した内部表現の遷移系は、2つの遷移系の並行合成と、強双模倣である。 *)
 theorem parallel_correct:
-  "lts_bisimilar (ir_init Q) (ir_step Q) (ir_term Q)
-     (lts_both (ir_init L) (ir_init R)) (lts_par (named S) (ir_step L) (ir_step R)) (lts_both (ir_term L) (ir_term R))"
+  "lts_bisimilar (denotes_init Q) (denotes_step Q) (denotes_term Q)
+     (lts_both (denotes_init L) (denotes_init R)) (lts_par (named S) (denotes_step L) (denotes_step R)) (lts_both (denotes_term L) (denotes_term R))"
   unfolding avoid_capture_correct[OF Q_def] by (rule product_correct)
 
 (* 並行合成した内部表現のトレースと安定失敗は、不変条件10を満たす2つの内部表現の、FDR の並行合成のものと等しい。 *)
 theorem parallel_traces_fdr:
-  "lts_traces (ir_init Q) (ir_step Q) (ir_term Q)
-     = lts_traces (fdr_init (ir_init L) (ir_init R)) (fdr_par (named S) (ir_step L) (ir_term L) (ir_step R) (ir_term R)) fdr_term"
+  "lts_traces (denotes_init Q) (denotes_step Q) (denotes_term Q)
+     = lts_traces (fdr_init (denotes_init L) (denotes_init R)) (fdr_par (named S) (denotes_step L) (denotes_term L) (denotes_step R) (denotes_term R)) fdr_term"
   unfolding bisimilar_traces[OF parallel_correct] by (rule par_traces_fdr)
 
 theorem parallel_failures_fdr:
   assumes "ends_apart L" "ends_apart R"
-  shows "lts_failures (ir_init Q) (ir_step Q) (ir_term Q)
-     = lts_failures (fdr_init (ir_init L) (ir_init R)) (fdr_par (named S) (ir_step L) (ir_term L) (ir_step R) (ir_term R)) fdr_term"
+  shows "lts_failures (denotes_init Q) (denotes_step Q) (denotes_term Q)
+     = lts_failures (fdr_init (denotes_init L) (denotes_init R)) (fdr_par (named S) (denotes_step L) (denotes_term L) (denotes_step R) (denotes_term R)) fdr_term"
   unfolding bisimilar_failures[OF parallel_correct] by (rule par_failures_fdr[OF ir_ends_alone[OF assms(1)] ir_ends_alone[OF assms(2)]])
 
 end

@@ -91,7 +91,7 @@ class LocalEndEdge:
 
 @dataclass(frozen=True)
 class Local:
-    """The datatype local_model; Isabelle writes it by position."""
+    """The datatype local_ir; Isabelle writes it by position."""
     l_states: list
     l_channels: list
     l_starts: list

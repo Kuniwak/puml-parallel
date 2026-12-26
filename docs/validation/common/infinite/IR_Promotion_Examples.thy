@@ -6,7 +6,7 @@ abbreviation nat_type :: ty where "nat_type \<equiv> TyName ''nat''"
 abbreviation dict_ty :: ty where "dict_ty \<equiv> TyDict nat_type (TyTuple (TyName ''StateID'') (TyName ''Record''))"
 abbreviation named_edge :: "string \<Rightarrow> IR_Spec.edge_name" where "named_edge n \<equiv> Written [] n [] []"
 
-definition receipt :: local_model where
+definition receipt :: local_ir where
   "receipt = Local
      [(''pending'', \<lparr>st_name = ''Pending'', st_parent = None, st_vars = [(''amount'', nat_type)]\<rparr>),
       (''accepted'', \<lparr>st_name = ''Accepted'', st_parent = None, st_vars = [(''amount'', nat_type)]\<rparr>)]
@@ -29,14 +29,14 @@ definition receipts :: promote where
 
 definition running :: state where "running = \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', dict_ty)]\<rparr>"
 
-definition shop :: model where
+definition shop :: ir where
   "shop = \<lparr>m_states = [(''running'', running), (''lifted'', \<lparr>st_name = ''receipts'', st_parent = Some ''running'', st_vars = []\<rparr>)],
      m_channels = [], m_start = \<lparr>s_name = named_edge ''start'', s_dst = ''running'', s_post = Conjoin []\<rparr>,
      m_edges = [\<lparr>e_name = named_edge ''wait'', e_src = ''running'', e_dst = ''running'', e_pattern = EvName ''wait'', e_guard = Conj [],
                   e_post = keep_var ''receipts'', e_reads = [''receipts''], e_writes = [''receipts'']\<rparr>],
      m_ends = [], m_promotes = [(''lifted'', receipts)], m_syncs = []\<rparr>"
 
-definition promoted :: model where "promoted = (case promote shop of Ok m \<Rightarrow> m | Err e \<Rightarrow> shop)"
+definition promoted :: ir where "promoted = (case promote shop of Ok m \<Rightarrow> m | Err e \<Rightarrow> shop)"
 
 lemma promote_shop: "promote shop = Ok promoted"
 proof -
@@ -173,13 +173,13 @@ definition ledger_block :: "dict_name \<Rightarrow> state_id" where "ledger_bloc
 definition trading :: state where
   "trading = \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''sold'', dict_ty), (''bought'', dict_ty)]\<rparr>"
 
-definition market :: model where
+definition market :: ir where
   "market = \<lparr>m_states = (''running'', trading) # map (\<lambda>d. (ledger_block d, \<lparr>st_name = d, st_parent = Some ''running'', st_vars = []\<rparr>)) [''sold'', ''bought''],
      m_channels = [], m_start = \<lparr>s_name = named_edge ''start'', s_dst = ''running'', s_post = Conjoin []\<rparr>,
      m_edges = [], m_ends = [], m_promotes = map (\<lambda>d. (ledger_block d, ledgers d)) [''sold'', ''bought''],
      m_syncs = [(''arrive'', [''sold'', ''bought''])]\<rparr>"
 
-definition traded :: model where "traded = (case promote market of Ok m \<Rightarrow> m | Err e \<Rightarrow> market)"
+definition traded :: ir where "traded = (case promote market of Ok m \<Rightarrow> m | Err e \<Rightarrow> market)"
 
 lemma promote_market: "promote market = Ok traded"
 proof -

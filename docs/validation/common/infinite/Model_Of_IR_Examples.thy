@@ -84,7 +84,7 @@ definition cb_refund where "cb_refund = \<lparr>e_name = Written [] ''idle'' [cb
   e_guard = Equals (Before ''n'') (Num 3),
   e_post = Assign [(''n'', Num 0)], e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb_end where "cb_end = \<lparr>t_name = Written [] ''done'' [cb_name EEnd] ''[*]'', t_src = ''done''\<rparr>"
-definition CB :: "exp model_t" where
+definition CB :: "exp ir_t" where
   "CB = \<lparr>m_states = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')], m_channels = [(''coin'', TyName ''nat'')],
          m_start = cb_start, m_edges = [cb_coin, cb_vend, cb_refund], m_ends = [cb_end], m_promotes = [], m_syncs = []\<rparr>"
 lemma CB: "m_states CB = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')]" "m_channels CB = [(''coin'', TyName ''nat'')]"
@@ -251,7 +251,7 @@ definition pn_lamp where "pn_lamp = \<lparr>e_name = Written [] ''off'' [pn_name
   e_guard = And [Received ''b'', Less (Num 0) (Before ''k'')], e_post = Assign [(''d'', Received ''b'')], e_reads = [''k''], e_writes = [''d'', ''k'']\<rparr>"
 definition pn_coin where "pn_coin = \<lparr>e_name = Written [] ''on'' [pn_name PCoin] ''off'', e_src = ''on'', e_dst = ''off'', e_pattern = event_pattern_t.Tau (Some (Recv ''coin'' ''x'')),
   e_guard = And [Less (Num 0) (Received ''x''), Before ''d''], e_post = Assign [(''k'', Received ''x'')], e_reads = [''d''], e_writes = [''d'', ''k'']\<rparr>"
-definition PN :: "exp model_t" where
+definition PN :: "exp ir_t" where
   "PN = \<lparr>m_states = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
                       (''on'', \<lparr>st_name = ''On'', st_parent = None, st_vars = [(''d'', TyName ''bool'')]\<rparr>)],
          m_channels = [(''coin'', TyName ''nat''), (''lamp'', TyName ''bool'')],

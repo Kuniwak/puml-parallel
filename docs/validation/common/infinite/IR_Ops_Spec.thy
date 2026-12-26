@@ -185,7 +185,7 @@ definition names_of :: "event_pattern list \<Rightarrow> chan_name list" where
   "names_of evs = concat (map (\<lambda>ev. case ev of EvName n \<Rightarrow> [n] | _ \<Rightarrow> []) evs)"
 
 (* 図の辺のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
-definition plain_names :: "model \<Rightarrow> chan_name list" where
+definition plain_names :: "ir \<Rightarrow> chan_name list" where
   "plain_names m = names_of (map e_pattern (m_edges m))"
 
 (* tau の元のイベントパターンをたどった、イベントパターンの中身。 *)
@@ -194,16 +194,16 @@ fun inner_pattern :: "event_pattern \<Rightarrow> event_pattern" where
 | "inner_pattern e = e"
 
 (* 図の辺のイベントパターンとその元のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
-definition event_names :: "model \<Rightarrow> chan_name list" where
+definition event_names :: "ir \<Rightarrow> chan_name list" where
   "event_names m = names_of (map (inner_pattern \<circ> e_pattern) (m_edges m))"
 
 (* 同期集合と隠蔽集合の名前を照合する、図の名前：フィールドをもたないイベントパターンの名前と、チャネルの名前。 *)
-definition known_names :: "model \<Rightarrow> chan_name list" where
+definition known_names :: "ir \<Rightarrow> chan_name list" where
   "known_names m = plain_names m @ map fst (m_channels m)"
 
 (* 一方の図のフィールドをもたないイベントパターン（元のイベントパターンを含む）と、他方の図のチャネルとが、名前を共有するとき真。
    同期するか否かによらない。合成した図で、1つの名前がイベントパターンとチャネルの両方を指すからである。 *)
-definition names_clash :: "model \<Rightarrow> model \<Rightarrow> bool" where
+definition names_clash :: "ir \<Rightarrow> ir \<Rightarrow> bool" where
   "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (event_names L). n \<in> fst ` set (m_channels R)) \<or>
                          (\<exists>n \<in> set (event_names R). n \<in> fst ` set (m_channels L))"
 
@@ -273,7 +273,7 @@ definition avoid_capture :: "(state_id \<times> state) list \<Rightarrow> edge \
 section \<open>並行合成した図\<close>
 
 (* 2つの図の並行合成の、名前の捕獲を避ける前の図。 *)
-definition product :: "chan_name list \<Rightarrow> model \<Rightarrow> model \<Rightarrow> model" where
+definition product :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Rightarrow> ir" where
   "product S L R = \<lparr>m_states = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R],
     m_channels = merge_channels (m_channels L) (m_channels R),
     m_start = \<lparr>s_name = GeneralisedParallelSync (s_name (m_start L)) (s_name (m_start R)),
@@ -287,7 +287,7 @@ definition product :: "chan_name list \<Rightarrow> model \<Rightarrow> model \<
     m_promotes = [],
     m_syncs = m_syncs L @ m_syncs R\<rparr>"
 
-definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \<Rightarrow> model result" where
+definition parallel :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Rightarrow> ir result" where
   "parallel S L R = (
      let P = product S L R in
      if m_promotes L \<noteq> [] \<or> m_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
@@ -303,11 +303,11 @@ definition parallel :: "chan_name list \<Rightarrow> model \<Rightarrow> model \
 
 (* 1つ以上の図の並行合成：同じ同期集合で左から順に畳み込む。
    parallels は、同期集合のどれかの名前が、どの図の known_names にもないとき、Err を返す。畳み込む途中の2つの図が名前をもたなくてもよい。 *)
-fun parallel_fold :: "chan_name list \<Rightarrow> model \<Rightarrow> model list \<Rightarrow> model result" where
+fun parallel_fold :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir list \<Rightarrow> ir result" where
   "parallel_fold S m [] = Ok m"
 | "parallel_fold S m (r # rs) = (case parallel S m r of Ok m' \<Rightarrow> parallel_fold S m' rs | Err e \<Rightarrow> Err e)"
 
-definition parallels :: "chan_name list \<Rightarrow> model \<Rightarrow> model list \<Rightarrow> model result" where
+definition parallels :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir list \<Rightarrow> ir result" where
   "parallels S m rs = (if list_ex (\<lambda>n. \<not> list_ex (\<lambda>x. n \<in> set (known_names x)) (m # rs)) S
      then Err ''a synced name is neither an event nor a channel'' else parallel_fold S m rs)"
 
@@ -316,7 +316,7 @@ section \<open>隠蔽\<close>
 definition hide_pattern :: "chan_name list \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
   "hide_pattern H e = (case pattern_name e of Some n \<Rightarrow> if n \<in> set H then Tau (Some e) else e | None \<Rightarrow> e)"
 
-definition hide :: "chan_name list \<Rightarrow> model \<Rightarrow> model result" where
+definition hide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
   "hide H m = (if m_promotes m \<noteq> [] then Err ''Promotion before hiding''
      else if \<not> list_all (\<lambda>n. n \<in> set (known_names m)) H then Err ''a hidden name is neither an event nor a channel''
      else Ok (m\<lparr>m_edges := map (\<lambda>e. e\<lparr>e_pattern := hide_pattern H (e_pattern e)\<rparr>) (m_edges m)\<rparr>))"
@@ -341,7 +341,7 @@ fun rename_event :: "(chan_name \<times> chan_name) list \<Rightarrow> event_pat
 | "rename_event R e = e"
 
 (* イベントとチャネルの名前を、R の組のとおりに一斉に変える。 *)
-definition rename_events :: "(chan_name \<times> chan_name) list \<Rightarrow> model \<Rightarrow> model result" where
+definition rename_events :: "(chan_name \<times> chan_name) list \<Rightarrow> ir \<Rightarrow> ir result" where
   "rename_events R m = (
      let chs = remdups (map (\<lambda>(c, t). (new_name R c, t)) (m_channels m));
          m' = m\<lparr>m_channels := chs, m_edges := map (\<lambda>e. e\<lparr>e_pattern := rename_event R (e_pattern e)\<rparr>) (m_edges m)\<rparr> in
@@ -464,7 +464,7 @@ definition lift_plain :: "gen_edge \<Rightarrow> edge" where
        (\<sigma>, gs) \<Rightarrow> (g_at g [] \<kappa> \<sigma> gs)\<lparr>e_pattern := lift_pattern (g_dict g) (g_key g) e\<rparr>))"
 
 (* promote の状態 j の辞書に、局所の図 L の辺を持ち上げる前の形にする。cons は辞書の constrain である。 *)
-definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist) list \<Rightarrow> local_model \<Rightarrow> gen_edge list" where
+definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist) list \<Rightarrow> local_ir \<Rightarrow> gen_edge list" where
   "lift_local j p cons L = (let d = p_dict p in
      [lift_one j p cons (ls_name s) (ls_pattern s) (ls_guard s)
         (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst s) (substs \<sigma> (ls_post s))) False. s \<leftarrow> l_starts L]
@@ -475,7 +475,7 @@ definition lift_local :: "state_id \<Rightarrow> promote \<Rightarrow> (string \
         (\<lambda>k. AtLocal (PreVar d) k (le_src e)) (\<lambda>k \<sigma>. remove_inst d k) False. e \<leftarrow> l_ends L])"
 
 (* 局所の図の辺のイベントパターン。 *)
-definition local_patterns :: "local_model \<Rightarrow> event_pattern list" where
+definition local_patterns :: "local_ir \<Rightarrow> event_pattern list" where
   "local_patterns L = map ls_pattern (l_starts L) @ map e_pattern (l_edges L) @ map le_pattern (l_ends L)"
 
 (* sync：局所の図のイベントパターンを右から順に単一化する。結果は、イベントパターン、加えるガード、イベントパターンごとの受信変数の置き換えである。 *)
@@ -534,7 +534,7 @@ definition finish :: "(state_id \<times> state) list \<Rightarrow> var_name list
      e\<lparr>e_post := (case e_post e of Conjoin fs \<Rightarrow> Conjoin (fs @ ks) | f \<Rightarrow> Conjoin (f # ks))\<rparr>)"
 
 (* 辞書の局所の図：その辞書の promote の状態のうち、局所の図をもつただ1つのもののモデル。 *)
-definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> local_model option" where
+definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> local_ir option" where
   "dict_model ps d = (case concat [(case p_model p of Some L \<Rightarrow> [L] | None \<Rightarrow> []). (i, p) \<leftarrow> ps, p_dict p = d] of
      [L] \<Rightarrow> Some L | ls \<Rightarrow> None)"
 
@@ -636,7 +636,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
        else Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
          map (avoid_capture sts) es)))"
 
-definition with_model :: "promote \<Rightarrow> local_model option \<Rightarrow> promote" where
+definition with_model :: "promote \<Rightarrow> local_ir option \<Rightarrow> promote" where
   "with_model p L = Promote (p_parent p) (p_dict p) (p_id_param p) (p_id_type p) (p_item_type p) L (p_constrains p)"
 
 lemma inner_smaller:
@@ -651,7 +651,7 @@ qed
 
 (* 入れ子の Promotion：内側の局所の図から順に持ち上げ、promote と sync をもたない局所の図にする。
    内側の Promotion が Err を返すとき、最初の Err を返す。 *)
-function (sequential) flatten :: "local_model \<Rightarrow> local_model result" where
+function (sequential) flatten :: "local_ir \<Rightarrow> local_ir result" where
   "flatten (Local sts chs ss es ts ps sy) = (
      let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
@@ -664,7 +664,7 @@ termination
   by (relation "measure size") (auto intro: inner_smaller)
 
 (* 1つの図の中で同じ名前の辞書は、複数の状態で動かす1つの辞書である。 *)
-definition promote :: "model \<Rightarrow> model result" where
+definition promote :: "ir \<Rightarrow> ir result" where
   "promote m = (
      let ps = m_promotes m;
          inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in

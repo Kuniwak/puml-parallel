@@ -390,7 +390,7 @@ fun recv_of :: "'exp event_pattern_t ⇒ (chan_name × string) option" where
 (* 内部表現の1つの表現 M と、M の言語と、言語グルーが選ぶデータの表し方。
    'exp は M の言語の式の型、denotes_ で始まる引数は意味関数であり、state_view・event_view・edge_of は言語グルーが選ぶ。 *)
 locale ir_model_base =
-  fixes M               :: "'exp model_t"                   (* 内部表現の1つの表現 *)
+  fixes M               :: "'exp ir_t"                   (* 内部表現の1つの表現 *)
     and denotes_type    :: "ty ⇒ 'v set"                    (* 型の意味関数：型の値の集合 *)
     and denotes_literal :: "'exp ⇒ 'v"                      (* リテラルの意味関数 *)
     and denotes_send    :: "'exp ⇒ 'v env ⇒ 'v"             (* 送る式の意味関数：事前の状態変数の値を受ける *)
@@ -483,7 +483,7 @@ end
 
 (* 有限モードの構成要素の事前条件と事後条件（DbC）と、値の健全性条件。 *)
 locale ir_model_finite = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-  for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+  for M :: "'exp ir_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge" +
   fixes denotes_post_finite :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v env list"  (* 有限モードの事後条件の意味関数：受信変数と事前の状態変数の値を受け、事後の状態変数の値のリストを返す *)
     and input               :: "chan_name ⇒ 'v list"                   (* DEFS の入力子 *)
@@ -528,7 +528,7 @@ end
 
 (* 無限モードの構成要素の事前条件と事後条件（DbC）。 *)
 locale ir_model_infinite = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-  for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+  for M :: "'exp ir_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge" +
   fixes denotes_post_infinite :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ bool"  (* 無限モードの事後条件の意味関数：受信変数・事前の状態変数・事後の状態変数の値を受ける *)
 begin
@@ -548,7 +548,7 @@ end
 
 (* 内部表現 M から生成したモデルの、図の構造。 *)
 locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-  for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+  for M :: "'exp ir_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge" +
   fixes state_id   :: "'s ⇒ state_id"
     and edges      :: "(state_id × 'edge_id × state_id option) list"
@@ -569,7 +569,7 @@ locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal deno
 locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event +
   ir_model_finite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_finite input
-  for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+  for M :: "'exp ir_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge"
     and state_id edges start_edge edge_name is_event denotes_post_finite input +
   fixes guard_tree_finite :: "'edge_id ⇒ gtree"
@@ -593,7 +593,7 @@ locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_l
 locale model_infinite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event +
   ir_model_infinite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_infinite
-  for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+  for M :: "'exp ir_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge"
     and state_id edges start_edge edge_name is_event denotes_post_infinite +
   fixes init_infinite  :: "'s ⇒ bool"
@@ -614,7 +614,7 @@ locale model_both_steps_of_ir =
     guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite +
   inf: model_infinite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event denotes_post_infinite init_infinite guard_infinite trans_infinite
-  for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+  for M :: "'exp ir_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge"
     and state_id edges start_edge edge_name is_event denotes_post_finite input
     guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite

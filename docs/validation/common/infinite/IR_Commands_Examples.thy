@@ -6,24 +6,24 @@ theory IR_Commands_Examples imports IR_Commands_Spec begin
 definition toy_states :: "(state_id \<times> state) list" where
   "toy_states = [(''s'', \<lparr>st_name = ''S'', st_parent = None, st_vars = []\<rparr>)]"
 
-definition toy_text :: "string \<Rightarrow> text_model" where
+definition toy_text :: "string \<Rightarrow> text_ir" where
   "toy_text p = \<lparr>m_states = toy_states, m_channels = [],
      m_start = \<lparr>s_name = Written [] ''[*]'' [] ''s'', s_dst = ''s'', s_post = p\<rparr>,
      m_edges = [], m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
 
-definition toy_parse :: "string \<Rightarrow> text_model \<Rightarrow> model option" where
+definition toy_parse :: "string \<Rightarrow> text_ir \<Rightarrow> ir option" where
   "toy_parse l T = (if l = ''bad'' then None else Some \<lparr>m_states = m_states T, m_channels = m_channels T,
      m_start = \<lparr>s_name = s_name (m_start T), s_dst = s_dst (m_start T), s_post = Opaque [Text (s_post (m_start T))]\<rparr>,
      m_edges = [], m_ends = m_ends T, m_promotes = [], m_syncs = m_syncs T\<rparr>)"
 
-definition toy_render :: "string \<Rightarrow> model \<Rightarrow> text_model" where
+definition toy_render :: "string \<Rightarrow> ir \<Rightarrow> text_ir" where
   "toy_render l m = toy_text (l @ '':'' @ (case s_post (m_start m) of Opaque [Text t] \<Rightarrow> t | _ \<Rightarrow> ''''))"
 
 global_interpretation toy: ir_commands toy_parse toy_render
   defines toy_each = toy.each_repr and toy_run = toy.run and toy_hide = toy.csdfirhide
     and toy_parallel = toy.csdfirparallel .
 
-definition two :: "string list \<Rightarrow> ir" where
+definition two :: "string list \<Rightarrow> json_ir" where
   "two ls = \<lparr>ir_langs = ls, ir_reprs = [toy_text ''x'', toy_text ''y'']\<rparr>"
 
 (* The output's representation i is the i-th input representation, parsed, composed and rendered in the i-th language. *)
