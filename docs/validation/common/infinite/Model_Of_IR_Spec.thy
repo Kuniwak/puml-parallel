@@ -96,14 +96,12 @@ definition pre_state_id :: "'s \<Rightarrow> bool" where "pre_state_id s \<longl
 definition post_state_id :: "'s \<Rightarrow> state_id \<Rightarrow> bool" where "post_state_id s y \<longleftrightarrow> y = fst (state_view s)"
 
 (* 辺列挙子 *)
-definition pre_edges :: bool where "pre_edges \<longleftrightarrow> True"
-definition post_edges :: "(state_id \<times> 'edge_id \<times> state_id option) list \<Rightarrow> bool" where
-  "post_edges y \<longleftrightarrow> distinct (map (\<lambda>(_, e, _). edge_of e) y) \<and>
+definition sound_edges :: "(state_id \<times> 'edge_id \<times> state_id option) list \<Rightarrow> bool" where
+  "sound_edges y \<longleftrightarrow> distinct (map (\<lambda>(_, e, _). edge_of e) y) \<and>
                    (\<lambda>(p, e, q). (Some p, edge_of e, q)) ` set y = (\<lambda>i. (src_of i, i, dst_of i)) ` Edges"
 
 (* 開始の辺 *)
-definition pre_start_edge :: bool where "pre_start_edge \<longleftrightarrow> True"
-definition post_start_edge :: "'edge_id \<Rightarrow> bool" where "post_start_edge y \<longleftrightarrow> edge_of y = StartE (m_start M)"
+definition sound_start_edge :: "'edge_id \<Rightarrow> bool" where "sound_start_edge y \<longleftrightarrow> edge_of y = StartE (m_start M)"
 
 (* 辺命名子 *)
 definition pre_edge_name :: "'edge_id \<Rightarrow> bool" where "pre_edge_name e \<longleftrightarrow> edge_of e \<in> insert (StartE (m_start M)) Edges"
@@ -125,7 +123,7 @@ definition enabled :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Righta
 
 end
 
-(* 有限モードの構成要素の事前条件と事後条件（DbC）。 *)
+(* 有限モードの構成要素の事前条件と事後条件（DbC）と、値の健全性条件。 *)
 locale ir_model_finite = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
   for M :: "'exp model_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge" +
@@ -147,9 +145,8 @@ definition pre_writes_finite :: "'edge_id \<Rightarrow> bool" where "pre_writes_
 definition post_writes_finite :: "'edge_id \<Rightarrow> var_name list \<Rightarrow> bool" where "post_writes_finite e y \<longleftrightarrow> y = writes_of (edge_of e)"
 
 (* 初期化子 *)
-definition pre_init_finite :: bool where "pre_init_finite \<longleftrightarrow> True"
-definition post_init_finite :: "'s list \<Rightarrow> bool" where
-  "post_init_finite y \<longleftrightarrow> map state_view y = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
+definition sound_init_finite :: "'s list \<Rightarrow> bool" where
+  "sound_init_finite y \<longleftrightarrow> map state_view y = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
 
 (* イベント列挙子 *)
 definition pre_events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> bool" where "pre_events_finite e s \<longleftrightarrow> outgoing e s"
@@ -205,8 +202,8 @@ locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal deno
     and state_view_ok:   "inj state_view" "StateSpace \<subseteq> range state_view"
     and event_view_ok:   "inj event_view" "Events \<subseteq> range event_view"
     and state_id_ok:  "pre_state_id s \<Longrightarrow> post_state_id s (state_id s)"
-    and edges_ok:     "pre_edges \<Longrightarrow> post_edges edges"
-    and start_ok:     "pre_start_edge \<Longrightarrow> post_start_edge start_edge"
+    and edges_ok:     "sound_edges edges"
+    and start_ok:     "sound_start_edge start_edge"
     and name_ok:      "pre_edge_name e \<Longrightarrow> post_edge_name e (edge_name e)"
     and is_event_ok:  "pre_is_event e s b \<Longrightarrow> post_is_event e s b (is_event e s b)"
 
@@ -228,7 +225,7 @@ locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_l
   assumes tree_ok:    "pre_guard_tree_finite e \<Longrightarrow> post_guard_tree_finite e (guard_tree_finite e)"
     and reads_ok:   "pre_reads_finite e \<Longrightarrow> post_reads_finite e (reads_finite e)"
     and writes_ok:  "pre_writes_finite e \<Longrightarrow> post_writes_finite e (writes_finite e)"
-    and init_ok:    "pre_init_finite \<Longrightarrow> post_init_finite init_finite"
+    and init_ok:    "sound_init_finite init_finite"
     and events_ok:  "pre_events_finite e s \<Longrightarrow> post_events_finite e s (events_finite e s)"
     and guard_ok:   "pre_guard e s b \<Longrightarrow> post_guard e s b (guard_finite e s b)"
     and leaves_ok:  "pre_leaves_finite e s b \<Longrightarrow> post_leaves_finite e s b (leaves_finite e s b)"

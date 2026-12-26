@@ -20,7 +20,7 @@
 モデルは次の構成要素からなり、ユーザーが各言語の処理系でコンパイルし、ドライバーと組み合わせて利用する。
 `_finite` は有限モードの構成要素、`_infinite` は無限モードの構成要素の名前である。
 ほかの構成要素はモードによらず、両モードを与えるモデルの2つのモードは、それらを共有する。
-表の `—` は、そのモードのモデルがその構成要素をもたないことを表す。
+表の「有限モードの型」と「無限モードの型」の列の `—` は、そのモードのモデルがその構成要素をもたないことを表す。
 表の型は[健全性条件](#健全性条件)の理論の型であり、`'s` は状態の型、`'edge_id` は辺の一時的な ID の型、`'a` は可視イベントの型、`'v` は状態変数の値と辞書のキーと辞書の要素をまとめた型である。
 状態 ID は図で状態に付けた別名（`state "Running" as running` の `running`）である。
 状態とは、状態 ID と、状態変数の名前からその値への部分写像の組であり、モデルの中では言語グルーが与える状態の型の値で表す。
@@ -29,29 +29,31 @@
 `e` の `s` でのイベントとは、イベント判定子が `e`・`s`・`b` について真を返すイベント `b` である。
 
 表の「説明」は構成要素の役割の要約である。
-構成要素の[事前条件と事後条件（DbC）](GLOSSARY_ja.md#事前条件と事後条件dbc)は、[内部表現のモデル](#内部表現のモデル)の理論の、表の「事前条件」と「事後条件（DbC）」の名前の定義が定める。
+関数である構成要素の[事前条件と事後条件（DbC）](GLOSSARY_ja.md#事前条件と事後条件dbc)は、[内部表現のモデル](#内部表現のモデル)の理論の、表の「事前条件」と「事後条件（DbC）」の名前の定義が定める。
+値である構成要素（辺列挙子・開始の辺・有限モードの初期化子）は入力をもたないので、事前条件と事後条件（DbC）をもたない。
+値である構成要素が満たす条件は、同じ理論の、表の「値の健全性条件」の名前の定義が定める。
 
-| 構成要素 | 理論の名前 | 有限モードの型 | 無限モードの型 | 説明 | 事前条件 | 事後条件（DbC） |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 状態 ID 子 | `state_id` | `'s ⇒ state_id` | `'s ⇒ state_id` | 状態の状態 ID を返す。 | `pre_state_id` | `post_state_id` |
-| 辺列挙子 | `edges` | `(state_id × 'edge_id × state_id option) list` | `(state_id × 'edge_id × state_id option) list` | 開始の辺でない辺ごとの、遷移元の状態 ID・辺の ID・遷移先の状態 ID（終端の辺では `None`）の組のリストである。 | `pre_edges` | `post_edges` |
-| 開始の辺 | `start_edge` | `'edge_id` | `'edge_id` | 開始の辺の ID である。 | `pre_start_edge` | `post_start_edge` |
-| 辺命名子 | `edge_name` | `'edge_id ⇒ edge_name` | `'edge_id ⇒ edge_name` | 辺の名前を返す。 | `pre_edge_name` | `post_edge_name` |
-| イベント判定子 | `is_event` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | イベントが、事前状態で辺のイベントパターンが表すイベントであるか否かを返す。 | `pre_is_event` | `post_is_event` |
-| 変数取得子 | `var_of` | `'s ⇒ var_name ⇒ 'v option` | `'s ⇒ var_name ⇒ 'v option` | 状態の状態変数の値を返す。状態がその状態変数をもたないときは `None` を返す。 | `pre_var_of` | `post_var_of` |
-| 辞書取得子 | `dict_of` | `'v ⇒ ('v ⇒ 'v option) option` | `'v ⇒ ('v ⇒ 'v option) option` | 辞書の値について、キーから要素への部分写像を返す。ほかの値については `None` を返す。 | `pre_dict_of` | `post_dict_of` |
-| 局所状態 ID 子 | `local_id` | `'v ⇒ state_id option` | `'v ⇒ state_id option` | Promotion の辞書の要素の、局所の状態の ID を返す。ほかの値については `None` を返す。 | `pre_local_id` | `post_local_id` |
-| 変数列挙子 | `vars_finite` | `'s ⇒ var_name list` | — | 状態がもつ状態変数の名前のリストを返す。 | `pre_vars_finite` | `post_vars_finite` |
-| キー列挙子 | `keys_finite` | `'v ⇒ 'v list` | — | 辞書のキーのリストを返す。 | `pre_keys_finite` | `post_keys_finite` |
-| 要素設定子 | `put_entry_finite` | `var_name ⇒ 'v ⇒ 'v option ⇒ 's ⇒ 's option` | — | 状態変数の辞書の、1つのキーの要素だけを、与えた値に替えた状態（`None` を与えたときは、要素を除いた状態）を返す。そのような状態がないときは `None` を返す。 | `pre_put_entry_finite` | `post_put_entry_finite` |
-| ガード構造子 | `guard_tree_finite` | `'edge_id ⇒ gtree` | — | 辺の[ガードの構文木](#ガードの構文木)の葉の式を、左から順に 0, 1, 2, … の番号に替えた木を返す。 | `pre_guard_tree_finite` | `post_guard_tree_finite` |
-| 辺のヒント | `reads_finite`・`writes_finite` | `'edge_id ⇒ var_name list` | — | 内部表現がもつ[辺のヒント](INTERNAL_REPRESENTATION_ja.md#辺のヒント)の `reads` と `writes` の状態変数の名前のリストを返す。 | `pre_reads_finite`・`pre_writes_finite` | `post_reads_finite`・`post_writes_finite` |
-| 初期化子 | `init_finite`・`init_infinite` | `'s list` | `'s ⇒ bool` | 有限モードでは初期状態のリストであり、無限モードでは状態が初期状態であるか否かを返す。 | `pre_init_finite`・`pre_init_infinite` | `post_init_finite`・`post_init_infinite` |
-| イベント列挙子 | `events_finite` | `'edge_id ⇒ 's ⇒ 'a event list` | — | 事前状態での辺のイベントのうち、有限モードで試すもののリストを返す。受信フィールドをもつ辺では、チャネルの[入力子](DEFS_ja.md)の値 `v` ごとに、`v` を受信するイベントを1つずつ、同じ順に並べる。ほかの辺では、ただ1つのイベントを返す。 | `pre_events_finite` | `post_events_finite` |
-| ガード評価子 | `guard_finite`・`guard_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | 事前状態とイベントについての、辺のガードの真偽値を返す。 | `pre_guard` | `post_guard` |
-| ガード解析子 | `leaves_finite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool list` | — | 事前状態とイベントについての、ガードの構文木の葉の真偽値を、葉の番号の順に並べたリストを返す。 | `pre_leaves_finite` | `post_leaves_finite` |
-| 遷移子 | `trans_finite`・`trans_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's list` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool` | 有限モードでは、辺の事後条件が事前状態とイベントについて許す事後状態のリストを返し、無限モードでは、状態がそのような事後状態であるか否かを返す。 | `pre_trans_finite`・`pre_trans_infinite` | `post_trans_finite`・`post_trans_infinite` |
-| 置換子 | `perms_finite` | `'s ⇒ (('s ⇒ 's) × ('a ⇒ 'a)) list` | — | 状態を移すのに使ってよい[対称変換](#状態空間の削減のための情報)のリストを返す。 | 真 | 返すリストの要素は、DEFS が定める[対称変換の集合](DEFS_ja.md#対称判定子)の要素である。 |
+| 構成要素 | 理論の名前 | 有限モードの型 | 無限モードの型 | 説明 | 事前条件 | 事後条件（DbC） | 値の健全性条件 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 状態 ID 子 | `state_id` | `'s ⇒ state_id` | `'s ⇒ state_id` | 状態の状態 ID を返す。 | `pre_state_id` | `post_state_id` | — |
+| 辺列挙子 | `edges` | `(state_id × 'edge_id × state_id option) list` | `(state_id × 'edge_id × state_id option) list` | 開始の辺でない辺ごとの、遷移元の状態 ID・辺の ID・遷移先の状態 ID（終端の辺では `None`）の組のリストである。 | — | — | `sound_edges` |
+| 開始の辺 | `start_edge` | `'edge_id` | `'edge_id` | 開始の辺の ID である。 | — | — | `sound_start_edge` |
+| 辺命名子 | `edge_name` | `'edge_id ⇒ edge_name` | `'edge_id ⇒ edge_name` | 辺の名前を返す。 | `pre_edge_name` | `post_edge_name` | — |
+| イベント判定子 | `is_event` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | イベントが、事前状態で辺のイベントパターンが表すイベントであるか否かを返す。 | `pre_is_event` | `post_is_event` | — |
+| 変数取得子 | `var_of` | `'s ⇒ var_name ⇒ 'v option` | `'s ⇒ var_name ⇒ 'v option` | 状態の状態変数の値を返す。状態がその状態変数をもたないときは `None` を返す。 | `pre_var_of` | `post_var_of` | — |
+| 辞書取得子 | `dict_of` | `'v ⇒ ('v ⇒ 'v option) option` | `'v ⇒ ('v ⇒ 'v option) option` | 辞書の値について、キーから要素への部分写像を返す。ほかの値については `None` を返す。 | `pre_dict_of` | `post_dict_of` | — |
+| 局所状態 ID 子 | `local_id` | `'v ⇒ state_id option` | `'v ⇒ state_id option` | Promotion の辞書の要素の、局所の状態の ID を返す。ほかの値については `None` を返す。 | `pre_local_id` | `post_local_id` | — |
+| 変数列挙子 | `vars_finite` | `'s ⇒ var_name list` | — | 状態がもつ状態変数の名前のリストを返す。 | `pre_vars_finite` | `post_vars_finite` | — |
+| キー列挙子 | `keys_finite` | `'v ⇒ 'v list` | — | 辞書のキーのリストを返す。 | `pre_keys_finite` | `post_keys_finite` | — |
+| 要素設定子 | `put_entry_finite` | `var_name ⇒ 'v ⇒ 'v option ⇒ 's ⇒ 's option` | — | 状態変数の辞書の、1つのキーの要素だけを、与えた値に替えた状態（`None` を与えたときは、要素を除いた状態）を返す。そのような状態がないときは `None` を返す。 | `pre_put_entry_finite` | `post_put_entry_finite` | — |
+| ガード構造子 | `guard_tree_finite` | `'edge_id ⇒ gtree` | — | 辺の[ガードの構文木](#ガードの構文木)の葉の式を、左から順に 0, 1, 2, … の番号に替えた木を返す。 | `pre_guard_tree_finite` | `post_guard_tree_finite` | — |
+| 辺のヒント | `reads_finite`・`writes_finite` | `'edge_id ⇒ var_name list` | — | 内部表現がもつ[辺のヒント](INTERNAL_REPRESENTATION_ja.md#辺のヒント)の `reads` と `writes` の状態変数の名前のリストを返す。 | `pre_reads_finite`・`pre_writes_finite` | `post_reads_finite`・`post_writes_finite` | — |
+| 初期化子 | `init_finite`・`init_infinite` | `'s list` | `'s ⇒ bool` | 有限モードでは初期状態のリストであり、無限モードでは状態が初期状態であるか否かを返す。 | `pre_init_infinite` | `post_init_infinite` | `sound_init_finite` |
+| イベント列挙子 | `events_finite` | `'edge_id ⇒ 's ⇒ 'a event list` | — | 事前状態での辺のイベントのうち、有限モードで試すもののリストを返す。受信フィールドをもつ辺では、チャネルの[入力子](DEFS_ja.md)の値 `v` ごとに、`v` を受信するイベントを1つずつ、同じ順に並べる。ほかの辺では、ただ1つのイベントを返す。 | `pre_events_finite` | `post_events_finite` | — |
+| ガード評価子 | `guard_finite`・`guard_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | 事前状態とイベントについての、辺のガードの真偽値を返す。 | `pre_guard` | `post_guard` | — |
+| ガード解析子 | `leaves_finite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool list` | — | 事前状態とイベントについての、ガードの構文木の葉の真偽値を、葉の番号の順に並べたリストを返す。 | `pre_leaves_finite` | `post_leaves_finite` | — |
+| 遷移子 | `trans_finite`・`trans_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's list` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool` | 有限モードでは、辺の事後条件が事前状態とイベントについて許す事後状態のリストを返し、無限モードでは、状態がそのような事後状態であるか否かを返す。 | `pre_trans_finite`・`pre_trans_infinite` | `post_trans_finite`・`post_trans_infinite` | — |
+| 置換子 | `perms_finite` | `'s ⇒ (('s ⇒ 's) × ('a ⇒ 'a)) list` | — | 状態を移すのに使ってよい[対称変換](#状態空間の削減のための情報)のリストを返す。 | 真 | 返すリストの要素は、DEFS が定める[対称変換の集合](DEFS_ja.md#対称判定子)の要素である。 | — |
 
 
 ## 健全性条件
@@ -293,7 +295,7 @@ end
 モデルは、構成要素のほかに、emit が埋め込む内部表現の `version`・内部表現の正規形・表現の番号をもつ（[`GLUE_ja.md`](GLUE_ja.md#emit)）。
 
 健全性条件は、無限モードを扱える処理系（典型的には定理証明支援系）で実際に証明できる必要がある。
-また、健全性条件から、いずれの構成要素も、事前条件を満たす入力について純粋かつ例外フリーであることが要求される。
+また、健全性条件から、関数であるどの構成要素も、事前条件を満たす入力について純粋かつ例外フリーであることが要求される。
 emit とユーザーは、健全性条件を満たす構成要素を定義する。
 構成要素が健全性条件を満たすことは、ドライバーの事前条件である（[`DRIVER_ja.md`](DRIVER_ja.md#ドライバーの事前条件)）。
 
@@ -307,7 +309,7 @@ emit とユーザーは、健全性条件を満たす構成要素を定義する
 ## 内部表現のモデル
 
 内部表現のモデルとは、emit が内部表現の1つの表現 `M` から生成するモデルである。
-内部表現のモデルが満たす条件を、構成要素ごとの事前条件と事後条件（DbC）として、Isabelle の理論で次に定める。
+内部表現のモデルが満たす条件を、関数である構成要素については事前条件と事後条件（DbC）として、値である構成要素については値の健全性条件として、Isabelle の理論で次に定める。
 有限モード・無限モード・両モードを与える内部表現のモデルは、それぞれ `model_finite_of_ir`・`model_infinite_of_ir`・`model_both_of_ir` を満たす。
 `model_finite_of_ir`・`model_infinite_of_ir`・`model_both_of_ir` を満たすモデルは、それぞれ `model_finite`・`model_infinite`・`model_both` を満たす（[`validation/common/infinite/Model_Of_IR_Proofs.thy`](validation/common/infinite/Model_Of_IR_Proofs.thy) が証明する）。
 
@@ -445,14 +447,12 @@ definition pre_state_id :: "'s ⇒ bool" where "pre_state_id s ⟷ True"
 definition post_state_id :: "'s ⇒ state_id ⇒ bool" where "post_state_id s y ⟷ y = fst (state_view s)"
 
 (* 辺列挙子 *)
-definition pre_edges :: bool where "pre_edges ⟷ True"
-definition post_edges :: "(state_id × 'edge_id × state_id option) list ⇒ bool" where
-  "post_edges y ⟷ distinct (map (λ(_, e, _). edge_of e) y) ∧
+definition sound_edges :: "(state_id × 'edge_id × state_id option) list ⇒ bool" where
+  "sound_edges y ⟷ distinct (map (λ(_, e, _). edge_of e) y) ∧
                    (λ(p, e, q). (Some p, edge_of e, q)) ` set y = (λi. (src_of i, i, dst_of i)) ` Edges"
 
 (* 開始の辺 *)
-definition pre_start_edge :: bool where "pre_start_edge ⟷ True"
-definition post_start_edge :: "'edge_id ⇒ bool" where "post_start_edge y ⟷ edge_of y = StartE (m_start M)"
+definition sound_start_edge :: "'edge_id ⇒ bool" where "sound_start_edge y ⟷ edge_of y = StartE (m_start M)"
 
 (* 辺命名子 *)
 definition pre_edge_name :: "'edge_id ⇒ bool" where "pre_edge_name e ⟷ edge_of e ∈ insert (StartE (m_start M)) Edges"
@@ -474,7 +474,7 @@ definition enabled :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where
 
 end
 
-(* 有限モードの構成要素の事前条件と事後条件（DbC）。 *)
+(* 有限モードの構成要素の事前条件と事後条件（DbC）と、値の健全性条件。 *)
 locale ir_model_finite = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
   for M :: "'exp model_t" and denotes_type :: "ty ⇒ 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
     and state_view :: "'s ⇒ state_id × 'v env" and event_view :: "'a ⇒ chan_name × 'v option" and edge_of :: "'edge_id ⇒ 'exp ir_edge" +
@@ -496,9 +496,8 @@ definition pre_writes_finite :: "'edge_id ⇒ bool" where "pre_writes_finite e �
 definition post_writes_finite :: "'edge_id ⇒ var_name list ⇒ bool" where "post_writes_finite e y ⟷ y = writes_of (edge_of e)"
 
 (* 初期化子 *)
-definition pre_init_finite :: bool where "pre_init_finite ⟷ True"
-definition post_init_finite :: "'s list ⇒ bool" where
-  "post_init_finite y ⟷ map state_view y = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
+definition sound_init_finite :: "'s list ⇒ bool" where
+  "sound_init_finite y ⟷ map state_view y = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
 
 (* イベント列挙子 *)
 definition pre_events_finite :: "'edge_id ⇒ 's ⇒ bool" where "pre_events_finite e s ⟷ outgoing e s"
@@ -554,8 +553,8 @@ locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal deno
     and state_view_ok:   "inj state_view" "StateSpace ⊆ range state_view"
     and event_view_ok:   "inj event_view" "Events ⊆ range event_view"
     and state_id_ok:  "pre_state_id s ⟹ post_state_id s (state_id s)"
-    and edges_ok:     "pre_edges ⟹ post_edges edges"
-    and start_ok:     "pre_start_edge ⟹ post_start_edge start_edge"
+    and edges_ok:     "sound_edges edges"
+    and start_ok:     "sound_start_edge start_edge"
     and name_ok:      "pre_edge_name e ⟹ post_edge_name e (edge_name e)"
     and is_event_ok:  "pre_is_event e s b ⟹ post_is_event e s b (is_event e s b)"
 
@@ -577,7 +576,7 @@ locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_l
   assumes tree_ok:    "pre_guard_tree_finite e ⟹ post_guard_tree_finite e (guard_tree_finite e)"
     and reads_ok:   "pre_reads_finite e ⟹ post_reads_finite e (reads_finite e)"
     and writes_ok:  "pre_writes_finite e ⟹ post_writes_finite e (writes_finite e)"
-    and init_ok:    "pre_init_finite ⟹ post_init_finite init_finite"
+    and init_ok:    "sound_init_finite init_finite"
     and events_ok:  "pre_events_finite e s ⟹ post_events_finite e s (events_finite e s)"
     and guard_ok:   "pre_guard e s b ⟹ post_guard e s b (guard_finite e s b)"
     and leaves_ok:  "pre_leaves_finite e s b ⟹ post_leaves_finite e s b (leaves_finite e s b)"

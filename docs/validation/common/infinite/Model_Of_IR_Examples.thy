@@ -155,8 +155,8 @@ proof unfold_locales
   show "inj event_view" by (rule event_view_ok)
   show "cb.Events \<subseteq> range event_view" by (rule cb_events_view)
   show "cb.post_state_id s (cb_state_id s)" if "cb.pre_state_id s" for s unfolding cb.post_state_id_def CState_def by simp
-  show "cb.post_edges cb_edges" if "cb.pre_edges" unfolding cb.post_edges_def cb_Edges cb_edges_def using cb_neq by (simp add: cb_edge)
-  show "cb.post_start_edge EStart" if "cb.pre_start_edge" unfolding cb.post_start_edge_def CB by simp
+  show "cb.sound_edges cb_edges" unfolding cb.sound_edges_def cb_Edges cb_edges_def using cb_neq by (simp add: cb_edge)
+  show "cb.sound_start_edge EStart" unfolding cb.sound_start_edge_def CB by simp
   show "cb.post_edge_name e (cb_name e)" if "cb.pre_edge_name e" for e unfolding cb.post_edge_name_def by (cases e) (simp_all add: cb_edge)
   show "cb.post_is_event e s b (cb_is_event e s b)" if "cb.pre_is_event e s b" for e s b
     using that unfolding cb.post_is_event_def cb.event_at_def cb.pre_is_event_def cb_outgoing by (cases e) (simp_all add: cb_happens)
@@ -172,7 +172,7 @@ proof unfold_locales
     using that unfolding cb.post_reads_finite_def cb.pre_reads_finite_def cb_Edges by (cases e; simp add: cb_ir_reads_def cb_edge)
   show "cb.post_writes_finite e (cb_ir_reads e)" if "cb.pre_writes_finite e" for e
     using that unfolding cb.post_writes_finite_def cb.pre_writes_finite_def cb_Edges by (cases e; simp add: cb_ir_reads_def cb_edge)
-  show "cb.post_init_finite cb_init_finite" if "cb.pre_init_finite" unfolding cb.post_init_finite_def CB by (simp add: cb_init_finite_def CState_def cb_state_id_def cb_edge)
+  show "cb.sound_init_finite cb_init_finite" unfolding cb.sound_init_finite_def CB by (simp add: cb_init_finite_def CState_def cb_state_id_def cb_edge)
   show "cb.post_events_finite e s (cb_events e s)" if "cb.pre_events_finite e s" for e s
     using that unfolding cb.post_events_finite_def cb.pre_events_finite_def cb_outgoing
     by (cases e) (simp_all add: cb_edge cb_occurs)
@@ -310,8 +310,8 @@ proof unfold_locales
   show "inj event_view" by (rule event_view_ok)
   show "pn.Events \<subseteq> range event_view" by (rule pn_events_view)
   show "pn.post_state_id s (pn_state_id s)" if "pn.pre_state_id s" for s unfolding pn.post_state_id_def by (cases s) simp_all
-  show "pn.post_edges pn_edges" if "pn.pre_edges" unfolding pn.post_edges_def pn_Edges pn_edges_def by (simp add: pn_edge)
-  show "pn.post_start_edge PStart" if "pn.pre_start_edge" unfolding pn.post_start_edge_def PN by simp
+  show "pn.sound_edges pn_edges" unfolding pn.sound_edges_def pn_Edges pn_edges_def by (simp add: pn_edge)
+  show "pn.sound_start_edge PStart" unfolding pn.sound_start_edge_def PN by simp
   show "pn.post_edge_name e (pn_name e)" if "pn.pre_edge_name e" for e unfolding pn.post_edge_name_def by (cases e) (simp_all add: pn_edge)
   show "pn.post_is_event e s b (pn_is_event e s b)" if "pn.pre_is_event e s b" for e s b
     using that unfolding pn.post_is_event_def pn.event_at_def pn.pre_is_event_def pn_outgoing by (elim disjE conjE exE) (simp_all add: pn_happens pn_is_event_def)
@@ -327,7 +327,7 @@ proof unfold_locales
     using that unfolding pn.post_reads_finite_def pn.pre_reads_finite_def pn_Edges by (cases e; simp add: pn_edge pn_reads_def pn_writes_def pn_lamp_def pn_coin_def)
   show "pn.post_writes_finite e (pn_writes e)" if "pn.pre_writes_finite e" for e
     using that unfolding pn.post_writes_finite_def pn.pre_writes_finite_def pn_Edges by (cases e; simp add: pn_edge pn_reads_def pn_writes_def pn_lamp_def pn_coin_def)
-  show "pn.post_init_finite [Off 1]" if "pn.pre_init_finite" unfolding pn.post_init_finite_def PN by (simp add: pn_edge)
+  show "pn.sound_init_finite [Off 1]" unfolding pn.sound_init_finite_def PN by (simp add: pn_edge)
   show "pn.post_events_finite e s (pn_events e s)" if "pn.pre_events_finite e s" for e s
     using that unfolding pn.post_events_finite_def pn.pre_events_finite_def pn_outgoing by (elim disjE conjE exE) (auto simp: pn_edge pn_occurs pn_events_def)
   show "pn.post_guard e s b (pn_guard e s b)" if "pn.pre_guard e s b" for e s b

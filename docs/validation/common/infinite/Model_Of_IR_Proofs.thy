@@ -25,7 +25,7 @@ lemma edge_in:
   shows "edge_of e \<in> Edges" "src_of (edge_of e) = Some p" "dst_of (edge_of e) = q"
 proof -
   have "(Some p, edge_of e, q) \<in> (\<lambda>(p, e, q). (Some p, edge_of e, q)) ` set edges" using assms by (rule rev_image_eqI) simp
-  also have "\<dots> = (\<lambda>i. (src_of i, i, dst_of i)) ` Edges" by (rule conjunct2[OF edges_ok[unfolded pre_edges_def post_edges_def, OF TrueI]])
+  also have "\<dots> = (\<lambda>i. (src_of i, i, dst_of i)) ` Edges" by (rule conjunct2[OF edges_ok[unfolded sound_edges_def]])
   finally obtain i where i: "(Some p, edge_of e, q) = (src_of i, i, dst_of i)" "i \<in> Edges" by (rule imageE)
   thus "edge_of e \<in> Edges" "src_of (edge_of e) = Some p" "dst_of (edge_of e) = q" by simp_all
 qed
@@ -52,11 +52,11 @@ qed
 
 sublocale struct: model_structure state_id edges start_edge edge_name is_event
 proof unfold_locales
-  have d: "distinct (map (\<lambda>(_, e, _). edge_of e) edges)" using edges_ok by (simp add: pre_edges_def post_edges_def)
+  have d: "distinct (map (\<lambda>(_, e, _). edge_of e) edges)" using edges_ok by (simp add: sound_edges_def)
   hence "distinct (map edge_of (map (\<lambda>(_, e, _). e) edges))" by (simp add: comp_def case_prod_unfold)
   thus "distinct (map (\<lambda>(_, e, _). e) edges)" using distinct_map by blast
   show "(p, start_edge, q) \<notin> set edges" for p q
-    using edge_in(1) start_ok by (fastforce simp: pre_start_edge_def post_start_edge_def Edges_def)
+    using edge_in(1) start_ok by (fastforce simp: sound_start_edge_def Edges_def)
   have i: "inj_on (name_text \<circ> ir_name_of) (insert (StartE (m_start M)) Edges)"
     using names unfolding distinct_map Edges_def by (simp only: list.set set_append set_map)
   have n: "edge_name e = (name_text \<circ> ir_name_of) (edge_of e)" if "edge_of e \<in> insert (StartE (m_start M)) Edges" for e
@@ -67,7 +67,7 @@ proof unfold_locales
     then obtain p q where "(p, e, q) \<in> set edges" by auto
     thus "i \<in> Edges" unfolding i by (rule edge_in(1))
   qed
-  have s: "edge_of start_edge = StartE (m_start M)" using start_ok by (simp add: pre_start_edge_def post_start_edge_def)
+  have s: "edge_of start_edge = StartE (m_start M)" using start_ok by (simp add: sound_start_edge_def)
   have "distinct (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges))"
     using d E s by (auto simp: comp_def case_prod_unfold Edges_def)
   moreover have "set (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) = insert (StartE (m_start M)) (edge_of ` set (map (\<lambda>(_, e, _). e) edges))"
@@ -167,7 +167,7 @@ sublocale model_both_steps state_id edges start_edge edge_name is_event guard_tr
 proof unfold_locales
   fix s assume s: "s \<in> set init_finite"
   have "map state_view init_finite = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
-    using fin.init_ok by (simp add: fin.pre_init_finite_def fin.post_init_finite_def)
+    using fin.init_ok by (simp add: fin.sound_init_finite_def)
   moreover have "state_view s \<in> set (map state_view init_finite)" using s by simp
   ultimately obtain r' where v: "state_view s = (s_dst (m_start M), r')"
     and r': "r' \<in> set (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)" by auto
@@ -248,7 +248,7 @@ lemma edge_ex:
   obtains e where "(state_id s, e, dst_of i) \<in> set edges" "edge_of e = i"
 proof -
   have "(src_of i, i, dst_of i) \<in> (\<lambda>(p, e, q). (Some p, edge_of e, q)) ` set edges"
-    using assms(1) edges_ok by (simp add: pre_edges_def post_edges_def)
+    using assms(1) edges_ok by (simp add: sound_edges_def)
   then obtain p e q where e: "(p, e, q) \<in> set edges" "src_of i = Some p" "i = edge_of e" "dst_of i = q" by auto
   with assms(2) have "p = state_id s" by (simp add: state_id_view)
   with e that show ?thesis by blast

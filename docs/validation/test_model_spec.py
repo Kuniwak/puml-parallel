@@ -23,11 +23,11 @@ class TestModelSpec(unittest.TestCase):
         self.assertEqual(blocks, [rendered(self.theory(n)) for n in ("Model_Spec.thy", "Model_Of_IR_Spec.thy", "LTS_Spec.thy")])
 
     def test_the_table_names_every_condition_the_theory_defines_and_no_other(self):
-        table = "\n".join(l for l in self.doc.split("\n") if l.startswith("| ") and "`p" in l and l.count("|") == 8)
-        self.assertEqual(set(re.findall(r"`((?:pre|post)_\w+)`", table)),
-                         set(re.findall(r"^definition ((?:pre|post)_\w+)", self.theory("Model_Of_IR_Spec.thy"), re.M)))
+        table = "\n".join(l for l in self.doc.split("\n") if l.startswith("| ") and re.search("`(?:pre|sound)_", l) and l.count("|") == 9)
+        self.assertEqual(set(re.findall(r"`((?:pre|post|sound)_\w+)`", table)),
+                         set(re.findall(r"^definition ((?:pre|post|sound)_\w+)", self.theory("Model_Of_IR_Spec.thy"), re.M)))
 
-    def test_every_part_has_a_precondition_and_a_postcondition_of_the_same_name_and_arguments(self):
+    def test_every_function_has_a_precondition_and_a_postcondition_of_the_same_name_and_arguments(self):
         theory = self.theory("Model_Of_IR_Spec.thy")
         defined = {k: set(re.findall(r"^definition %s_(\w+)" % k, theory, re.M)) for k in ("pre", "post")}
         self.assertEqual(defined["pre"], defined["post"])
@@ -36,6 +36,16 @@ class TestModelSpec(unittest.TestCase):
             with self.subTest(condition):
                 self.assertRegex(condition, r"^pre_(\w+?)((?: [\w']+)*) \\<Longrightarrow> post_\1\2 (?:\1(?:_finite|_infinite)?|\(\1(?:_finite|_infinite)?\2\))$")
         self.assertEqual({re.match(r"pre_(\w+)", c).group(1) for c in used}, defined["pre"])
+
+    def test_a_value_has_a_soundness_condition_and_neither_a_precondition_nor_a_postcondition(self):
+        theory = self.theory("Model_Of_IR_Spec.thy")
+        used = re.findall(r"^\s*(?:assumes|and) \w+:\s*\"sound_(\w+) (\w+)\"", theory, re.M)
+        self.assertEqual([c for c, _ in used], [v for _, v in used])
+        self.assertEqual({v for _, v in used}, set(re.findall(r"^definition sound_(\w+)", theory, re.M)))
+        for value in {v for _, v in used}:
+            with self.subTest(value):
+                self.assertNotRegex(theory, r"definition (?:pre|post)_%s " % value)
+                self.assertNotRegex(theory, r"(?:fixes|and) %s\s*:: \"[^\"]*\\<Rightarrow>[^\"]*\"" % value)
 
 
 if __name__ == "__main__":
