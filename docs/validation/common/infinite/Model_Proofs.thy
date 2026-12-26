@@ -40,7 +40,7 @@ proof -
   then obtain e t where o: "(state_id s, e, Some t) \<in> set edges" and b: "b \<in> set (events_finite e s)"
     and g: "guard_finite e s b" and s': "s' \<in> set (trans_finite e s b)"
     unfolding step_finite_def by blast
-  from events_sound[OF o b] have i: "is_event e s b" .
+  from events_sound[OF UNIV_I o b] have i: "is_event e s b" .
   from guard_sound[OF r o i] g have "guard_infinite e s b" by simp
   moreover from trans_sound[OF r o i g s'] have "trans_infinite e s b s'" .
   ultimately show "step s b s'" unfolding step_of_def using o i by blast
@@ -52,7 +52,7 @@ proof -
   then obtain e where o: "(state_id s, e, None) \<in> set edges" and b: "Tick \<in> set (events_finite e s)"
     and g: "guard_finite e s Tick"
     unfolding terminates_finite_def by blast
-  from events_sound[OF o b] have i: "is_event e s Tick" .
+  from events_sound[OF UNIV_I o b] have i: "is_event e s Tick" .
   from guard_sound[OF r o i] g have "guard_infinite e s Tick" by simp
   then show "terminates s" unfolding terminates_def using o by blast
 qed
@@ -68,12 +68,12 @@ end
 (* 辺ごとに、一方の reads と、両方の writes の共通部分からなるヒントは、2組のヒントがどちらも正しければ正しい。
    人間の宣言（CSDF-HINT-READS・CSDF-HINT-WRITES）による HINTS の答えの上書きが正しいことの根拠である。 *)
 locale hints_override =
-  a: model_finite_hints state_id edges start_edge edge_name is_event
+  a: model_finite_hints state_id edges start_edge edge_name is_event states
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of reads writes +
-  b: model_finite_hints state_id edges start_edge edge_name is_event
+  b: model_finite_hints state_id edges start_edge edge_name is_event states
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of reads' writes'
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and states :: "'s set"
     and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
     and var_of :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option" and reads writes reads' writes' +
   fixes R W :: "'edge_id \<Rightarrow> var_name list"
@@ -95,46 +95,46 @@ lemma image_map_eq_mono: "(\<lambda>s. map (v s) xs) ` A = (\<lambda>s. map (v s
     (\<lambda>s. map (v s) ys) ` A = (\<lambda>s. map (v s) ys) ` B"
   unfolding image_map_eq_iff by (meson subsetD)
 
-sublocale hints_override \<subseteq> model_finite_hints state_id edges start_edge edge_name is_event
+sublocale hints_override \<subseteq> model_finite_hints state_id edges start_edge edge_name is_event states
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of R W
 proof unfold_locales
   fix s e t b s' x
-  assume "(state_id s, e, Some t) \<in> set edges" "is_event e s b" "guard_finite e s b" "s' \<in> set (trans_finite e s b)" "x \<notin> set (W e)"
+  assume "s \<in> states" "(state_id s, e, Some t) \<in> set edges" "is_event e s b" "guard_finite e s b" "s' \<in> set (trans_finite e s b)" "x \<notin> set (W e)"
   then show "var_of s x = var_of s' x" using a.writes_sound b.writes_sound w by blast
 next
   fix s1 s2 e q
-  assume h: "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x"
+  assume h: "s1 \<in> states" "s2 \<in> states" "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x"
   show "is_event e s1 = is_event e s2 \<and> set (events_finite e s1) = set (events_finite e s2)"
-    using r[of e] a.reads_events[OF h(1,2)] b.reads_events[OF h(1,2)] h(3) by metis
+    using r[of e] a.reads_events[OF h(1-4)] b.reads_events[OF h(1-4)] h(5) by metis
 next
   fix s1 s2 e q b
-  assume h: "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" "is_event e s1 b"
+  assume h: "s1 \<in> states" "s2 \<in> states" "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" "is_event e s1 b"
   show "guard_finite e s1 b = guard_finite e s2 b"
-    using r[of e] a.reads_guard[OF h(1,2) _ h(4)] b.reads_guard[OF h(1,2) _ h(4)] h(3) by metis
+    using r[of e] a.reads_guard[OF h(1-4) _ h(6)] b.reads_guard[OF h(1-4) _ h(6)] h(5) by metis
   show "leaves_finite e s1 b = leaves_finite e s2 b"
-    using r[of e] a.reads_leaves[OF h(1,2) _ h(4)] b.reads_leaves[OF h(1,2) _ h(4)] h(3) by metis
+    using r[of e] a.reads_leaves[OF h(1-4) _ h(6)] b.reads_leaves[OF h(1-4) _ h(6)] h(5) by metis
 next
   fix s1 s2 e t b
-  assume h: "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" "is_event e s1 b"
+  assume h: "s1 \<in> states" "s2 \<in> states" "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" "is_event e s1 b"
     "guard_finite e s1 b"
   have W: "set (W e) \<subseteq> set (writes e)" "set (W e) \<subseteq> set (writes' e)" using w[of e] by blast+
   from r[of e] show "(\<lambda>s'. map (var_of s') (W e)) ` set (trans_finite e s1 b) = (\<lambda>s'. map (var_of s') (W e)) ` set (trans_finite e s2 b)"
   proof
-    assume "R e = reads e" with h(3) show ?thesis by (intro image_map_eq_mono[OF a.reads_trans[OF h(1,2) _ h(4,5)] W(1)]) simp
+    assume "R e = reads e" with h(5) show ?thesis by (intro image_map_eq_mono[OF a.reads_trans[OF h(1-4) _ h(6,7)] W(1)]) simp
   next
-    assume "R e = reads' e" with h(3) show ?thesis by (intro image_map_eq_mono[OF b.reads_trans[OF h(1,2) _ h(4,5)] W(2)]) simp
+    assume "R e = reads' e" with h(5) show ?thesis by (intro image_map_eq_mono[OF b.reads_trans[OF h(1-4) _ h(6,7)] W(2)]) simp
   qed
 qed
 
 (* 自明なヒントと自明な対称変換：ヒントを絞らず、対称判定子をもたない図のモデルも、有限モードのモデルの条件を満たす。 *)
 theorem all_vars_hints:
-  assumes steps: "model_finite_steps state_id edges start_edge edge_name is_event
+  assumes steps: "model_finite_steps state_id edges start_edge edge_name is_event states
       guard_tree_finite events_finite guard_finite leaves_finite trans_finite"
     and vars: "model_vars state_id var_of dict_of"
     and R: "\<And>s e q. (state_id s, e, q) \<in> set edges \<Longrightarrow> dom (var_of s) \<subseteq> set (R e)"
     and W: "\<And>s e t b s'. (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow>
       dom (var_of s) \<union> dom (var_of s') \<subseteq> set (W e)"
-  shows "model_finite_hints state_id edges start_edge edge_name is_event
+  shows "model_finite_hints state_id edges start_edge edge_name is_event states
       guard_tree_finite events_finite guard_finite leaves_finite trans_finite var_of R W"
 proof (intro model_finite_hints.intro[OF steps] model_finite_hints_axioms.intro)
   have same: "s1 = s2" if e: "(state_id s1, e, q) \<in> set edges" and i: "state_id s1 = state_id s2" and x: "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x"
@@ -147,26 +147,26 @@ proof (intro model_finite_hints.intro[OF steps] model_finite_hints_axioms.intro)
       thus ?thesis by (simp add: domIff)
     qed (rule x)
   qed
-  show "var_of s x = var_of s' x" if "(state_id s, e, Some t) \<in> set edges" "is_event e s b" "guard_finite e s b" "s' \<in> set (trans_finite e s b)" "x \<notin> set (W e)"
-    for s e t b s' x using W[OF that(1-4)] that(5) by (metis UnCI domIff subsetD)
+  show "var_of s x = var_of s' x" if "s \<in> states" "(state_id s, e, Some t) \<in> set edges" "is_event e s b" "guard_finite e s b" "s' \<in> set (trans_finite e s b)" "x \<notin> set (W e)"
+    for s e t b s' x using W[OF that(2-5)] that(6) by (metis UnCI domIff subsetD)
   show "is_event e s1 = is_event e s2 \<and> set (events_finite e s1) = set (events_finite e s2)"
-    if "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q
-    using same[OF that] by simp
+    if "s1 \<in> states" "s2 \<in> states" "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q
+    using same[OF that(3-5)] by simp
   show "guard_finite e s1 b = guard_finite e s2 b"
-    if "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q b
-    using same[OF that] by simp
+    if "s1 \<in> states" "s2 \<in> states" "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q b
+    using same[OF that(3-5)] by simp
   show "leaves_finite e s1 b = leaves_finite e s2 b"
-    if "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q b
-    using same[OF that] by simp
+    if "s1 \<in> states" "s2 \<in> states" "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q b
+    using same[OF that(3-5)] by simp
   show "(\<lambda>s'. map (var_of s') (W e)) ` set (trans_finite e s1 b) = (\<lambda>s'. map (var_of s') (W e)) ` set (trans_finite e s2 b)"
-    if "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x"
-    for s1 s2 e t b using same[OF that] by simp
+    if "s1 \<in> states" "s2 \<in> states" "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x"
+    for s1 s2 e t b using same[OF that(3-5)] by simp
 qed
 
 theorem no_symmetry:
-  assumes "model_finite_steps state_id edges start_edge edge_name is_event
+  assumes "model_finite_steps state_id edges start_edge edge_name is_event states
       guard_tree_finite events_finite guard_finite leaves_finite trans_finite"
-  shows "model_finite_symmetry state_id edges start_edge edge_name is_event
+  shows "model_finite_symmetry state_id edges start_edge edge_name is_event states
       guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite {(id, id)} (\<lambda>_. [])"
   by (intro model_finite_symmetry.intro[OF assms] model_finite_symmetry_axioms.intro) (auto simp: event.map_id)
 

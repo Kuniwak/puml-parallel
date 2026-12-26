@@ -55,6 +55,9 @@ definition StateSpace :: "(state_id \<times> 'v env) set" where
   "StateSpace = {(q, r). \<exists>st. (q, st) \<in> set (m_states M) \<and> dom r = fst ` set (st_vars st) \<and>
                          (\<forall>(x, t) \<in> set (st_vars st). \<exists>v \<in> denotes_type t. r x = Some v)}"
 
+(* 状態の型の値のうち、StateSpace の要素を表すものの集合。未束縛の事後状態は、この集合の要素でない。 *)
+definition States :: "'s set" where "States = {s. state_view s \<in> StateSpace}"
+
 (* M の可視イベントの全体（CSPm の Events）：フィールドをもたないイベントの名前と、チャネルの名前とフィールドの型の値の組。 *)
 definition Events :: "(chan_name \<times> 'v option) set" where
   "Events = {(c, None) |c. \<exists>i \<in> set (m_edges M). c \<in> plain_of (e_pattern i)} \<union>
@@ -108,18 +111,18 @@ definition pre_edge_name :: "'edge_id \<Rightarrow> bool" where "pre_edge_name e
 definition post_edge_name :: "'edge_id \<Rightarrow> edge_name \<Rightarrow> bool" where "post_edge_name e y \<longleftrightarrow> y = name_text (ir_name_of (edge_of e))"
 
 (* イベント判定子 *)
-definition pre_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_is_event e s b \<longleftrightarrow> outgoing e s"
+definition pre_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_is_event e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s"
 definition post_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool \<Rightarrow> bool" where "post_is_event e s b y \<longleftrightarrow> y = event_at e s b"
 
 (* ガード評価子：両モードに共通である。
    事前条件の event_at e s b は、e のイベントでない b を除く（例：イベントパターンが vend の辺では coin.3 を除く）。 *)
-definition pre_guard :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_guard e s b \<longleftrightarrow> outgoing e s \<and> event_at e s b"
+definition pre_guard :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_guard e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> event_at e s b"
 definition post_guard :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool \<Rightarrow> bool" where
   "post_guard e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow> y = holds e s m)"
 
-(* e は s から出る、終端の辺でない辺であり、b は、e のガードが真である、e の s でのイベントである。 *)
+(* s は States の要素であり、e は s から出る、終端の辺でない辺であり、b は、e のガードが真である、e の s でのイベントである。 *)
 definition enabled :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where
-  "enabled e s b \<longleftrightarrow> outgoing e s \<and> dst_of (edge_of e) \<noteq> None \<and> (\<exists>m. occurs e s b m \<and> holds e s m)"
+  "enabled e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> dst_of (edge_of e) \<noteq> None \<and> (\<exists>m. occurs e s b m \<and> holds e s m)"
 
 end
 
@@ -149,14 +152,14 @@ definition sound_init_finite :: "'s list \<Rightarrow> bool" where
   "sound_init_finite y \<longleftrightarrow> map state_view y = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
 
 (* イベント列挙子 *)
-definition pre_events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> bool" where "pre_events_finite e s \<longleftrightarrow> outgoing e s"
+definition pre_events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> bool" where "pre_events_finite e s \<longleftrightarrow> s \<in> States \<and> outgoing e s"
 definition post_events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list \<Rightarrow> bool" where
   "post_events_finite e s y \<longleftrightarrow> (case recv_of (pattern_of (edge_of e)) of
        Some (c, x) \<Rightarrow> list_all2 (\<lambda>v b. occurs e s b [x \<mapsto> v]) (input c) y
      | None \<Rightarrow> (\<exists>b. y = [b] \<and> occurs e s b Map.empty))"
 
 (* ガード解析子 *)
-definition pre_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_leaves_finite e s b \<longleftrightarrow> outgoing e s \<and> event_at e s b"
+definition pre_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_leaves_finite e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> event_at e s b"
 definition post_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list \<Rightarrow> bool" where
   "post_leaves_finite e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow> y = map (\<lambda>l. denotes_leaf l m (vars s)) (leaves_of (guard_of e)))"
 

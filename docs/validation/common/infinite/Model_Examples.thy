@@ -113,7 +113,7 @@ interpretation coin_box_steps: model_both_steps
 lemma cb_vars: "model_vars cb_state_id cb_var_of (\<lambda>_. None)"
   by unfold_locales (metis cb_state, simp)
 
-lemma cb_hints: "model_finite_hints cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+lemma cb_hints: "model_finite_hints cb_state_id cb_edges EStart cb_name cb_is_event UNIV cb_tree
   cb_events cb_guard cb_leaves cb_trans_finite cb_var_of cb_reads cb_writes"
 proof (intro model_finite_hints.intro[OF coin_box_steps.model_finite_steps_axioms] model_finite_hints_axioms.intro)
   fix s e t b s' x
@@ -165,50 +165,50 @@ interpretation coin_box_lax: model_both_steps
       auto simp: cb_state_id_def cb_init_finite_def cb_init_infinite_def)
 
 (* 反例：ガードが真で終端の辺でないときも遷移先でない状態を返す遷移子は、trans_finite_lands を破る。 *)
-lemma "\<not> model_finite_steps cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+lemma "\<not> model_finite_steps cb_state_id cb_edges EStart cb_name cb_is_event UNIV cb_tree
          cb_events cb_guard cb_leaves (\<lambda>_ _ _. [(Done, 0)])"
 proof
-  assume "model_finite_steps cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+  assume "model_finite_steps cb_state_id cb_edges EStart cb_name cb_is_event UNIV cb_tree
          cb_events cb_guard cb_leaves (\<lambda>_ _ _. [(Done, 0)])"
   from model_finite_steps.trans_finite_lands[OF this, of "(Idle, 0)" ECoin "''idle''" "Visible (coin 1)" "(Done, 0)"]
   show False by (simp add: cb_out) (simp add: cb_state_id_def)
 qed
 
 (* 反例：vend の辺で coin.1 を試すイベント列挙子は events_sound を破る。 *)
-lemma "\<not> model_finite_steps cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+lemma "\<not> model_finite_steps cb_state_id cb_edges EStart cb_name cb_is_event UNIV cb_tree
          (\<lambda>_ _. [Visible (coin 1)]) cb_guard cb_leaves cb_trans_finite"
 proof
-  assume "model_finite_steps cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+  assume "model_finite_steps cb_state_id cb_edges EStart cb_name cb_is_event UNIV cb_tree
          (\<lambda>_ _. [Visible (coin 1)]) cb_guard cb_leaves cb_trans_finite"
   from model_finite_steps.events_sound[OF this, of "(Idle, 0)" EVend "Some ''done''" "Visible (coin 1)"]
   show False by (simp add: cb_out)
 qed
 
 (* A counterexample: an end edge labelled with a visible event breaks end_event. *)
-lemma "\<not> model_structure cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b)"
+lemma "\<not> model_structure cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b) UNIV"
 proof
-  assume "model_structure cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b)"
+  assume "model_structure cb_state_id cb_edges EStart cb_name (\<lambda>e s b. if e = EEnd then b = Visible vend else cb_is_event e s b) UNIV"
   from model_structure.end_event[OF this, of "(Done, 0)" EEnd Tick] show False by (simp add: cb_out)
 qed
 
 (* 反例：終端の辺でない辺のイベントに ✓ を含めると edge_event を破る。 *)
-lemma "\<not> model_structure cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b)"
+lemma "\<not> model_structure cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b) UNIV"
 proof
-  assume "model_structure cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b)"
+  assume "model_structure cb_state_id cb_edges EStart cb_name (\<lambda>e s b. b = Tick \<or> cb_is_event e s b) UNIV"
   from model_structure.edge_event[OF this, of "(Idle, 0)" EVend "''done''"] show False by (simp add: cb_out)
 qed
 
 (* 反例：開始の辺の名前が辺列挙子の辺の名前と等しければ names_distinct を破る。 *)
-lemma "\<not> model_structure cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event"
+lemma "\<not> model_structure cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event UNIV"
 proof
-  assume "model_structure cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event"
+  assume "model_structure cb_state_id cb_edges EStart (\<lambda>e. if e = EStart then cb_name ECoin else cb_name e) cb_is_event UNIV"
   from model_structure.names_distinct[OF this] show False by (simp add: cb_edges_def)
 qed
 
 (* 反例：開始の辺が辺列挙子の辺であれば start_not_edge を破る。 *)
-lemma "\<not> model_structure cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event"
+lemma "\<not> model_structure cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event UNIV"
 proof
-  assume "model_structure cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event"
+  assume "model_structure cb_state_id ((''idle'', EStart, Some ''idle'') # cb_edges) EStart cb_name cb_is_event UNIV"
   from model_structure.start_not_edge[OF this, of "''idle''" "Some ''idle''"] show False by simp
 qed
 
@@ -510,7 +510,7 @@ lemma "model_vars.with_entry (\<lambda>_. ''shelf'') sh_var_of sh_dict_of ''item
   by (simp add: model_vars.with_entry_def[OF sh_vars] sh_var_of_def)
 
 interpretation shelf_steps: model_finite_steps
-  "\<lambda>_. ''shelf''" sh_edges HStart sh_name sh_is_event "\<lambda>_. Leaf 0" "[(None, None)]" sh_events sh_guard sh_leaves sh_trans
+  "\<lambda>_. ''shelf''" sh_edges HStart sh_name sh_is_event UNIV "\<lambda>_. Leaf 0" "[(None, None)]" sh_events sh_guard sh_leaves sh_trans
 proof unfold_locales
   fix s e q b assume "(''shelf'', e, q) \<in> set sh_edges"
   then have e: "e \<noteq> HStart" by (auto simp: sh_edges_def)
@@ -523,7 +523,7 @@ proof unfold_locales
 qed (auto simp: sh_edges_def sh_is_event_def)
 
 interpretation shelf: model_finite
-  "\<lambda>_. ''shelf''" sh_edges HStart sh_name sh_is_event sh_var_of sh_dict_of sh_local_id
+  "\<lambda>_. ''shelf''" sh_edges HStart sh_name sh_is_event UNIV sh_var_of sh_dict_of sh_local_id
   "\<lambda>_. Leaf 0" "[(None, None)]" sh_events sh_guard sh_leaves sh_trans
   "\<lambda>_. [''items'']" "\<lambda>_. [''items'']" "{(id, id)}" "\<lambda>_. []" "\<lambda>_. [''items'']" sh_keys sh_put
   by (intro model_finite.intro model_base.intro shelf_steps.model_structure_axioms sh_vars sh_finite_vars
@@ -634,7 +634,7 @@ lemma lk_out: "(lk_state_id s, e, q) \<in> set lk_edges \<longleftrightarrow>
   by (cases s) (auto simp: lk_edges_def)
 
 interpretation lock: model_finite_symmetry
-  lk_state_id lk_edges LStart lk_name lk_is_event "\<lambda>_. Op (list_all id) []"
+  lk_state_id lk_edges LStart lk_name lk_is_event UNIV "\<lambda>_. Op (list_all id) []"
   "[Free]" lk_events "\<lambda>_ _ _. True" "\<lambda>_ _ _. []" lk_trans
   lk_syms "\<lambda>_. [(lk_perm_state id, lk_perm_ev id), (lk_perm_state swap01, lk_perm_ev swap01)]"
 proof unfold_locales
@@ -658,7 +658,7 @@ next
   show "set [(lk_perm_state id, lk_perm_ev id), (lk_perm_state swap01, lk_perm_ev swap01)] \<subseteq> lk_syms"
     by (simp add: lk_symsI lk_swap01 admissible_id[OF lk_sym_equivp])
 next
-  fix f g s assume "(f, g) \<in> lk_syms" then show "lk_state_id (f s) = lk_state_id s" by (cases s) (auto simp: lk_syms_def)
+  fix f g s assume "(f, g) \<in> lk_syms" then show "f s \<in> UNIV \<and> lk_state_id (f s) = lk_state_id s" by (cases s) (auto simp: lk_syms_def)
 next
   fix f g assume "(f, g) \<in> lk_syms" then show "f ` set [Free] = set [Free]" by (auto simp: lk_syms_def)
 next
@@ -714,6 +714,52 @@ qed
 lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (Visible (coin 1))) \<and>
        (Idle, swap01 1) \<notin> set (cb_trans_finite ECoin (Idle, swap01 0) (Visible (coin (swap01 1))))"
   by (simp add: swap01_def)
+
+(* states：残高に値のない状態（未束縛の事後状態）をもつ型でコインボックスを表したモデル。
+   残高に値のない状態では、ガード解析子はガードの構文木の葉の数と違う長さのリストを返す。
+   このモデルは、残高に値のある状態の集合を states として model_finite_steps を満たし、すべての状態の集合を states としては満たさない。 *)
+type_synonym ostate = "loc \<times> nat option"
+definition co_state_id :: "ostate \<Rightarrow> state_id" where "co_state_id s = cb_state_id (fst s, 0)"
+definition at_balance :: "(state \<Rightarrow> 'x) \<Rightarrow> 'x \<Rightarrow> ostate \<Rightarrow> 'x" where
+  "at_balance f y s = (case snd s of Some n \<Rightarrow> f (fst s, n) | None \<Rightarrow> y)"
+abbreviation co_steps where "co_steps X \<equiv> model_finite_steps co_state_id cb_edges EStart cb_name (\<lambda>e s b. at_balance (\<lambda>s. cb_is_event e s b) True s) X cb_tree
+  (\<lambda>e. at_balance (cb_events e) []) (\<lambda>e s b. at_balance (\<lambda>s. cb_guard e s b) True s) (\<lambda>e s b. at_balance (\<lambda>s. cb_leaves e s b) [] s)
+  (\<lambda>e s b. at_balance (\<lambda>s. map (map_prod id Some) (cb_trans_finite e s b)) [] s)"
+
+lemma "co_steps {s. snd s \<noteq> None}"
+proof (intro model_finite_steps.intro model_structure.intro model_finite_steps_axioms.intro)
+  show "distinct (map (\<lambda>(_, e, _). e) cb_edges)" by (rule coin_box_steps.edges_distinct)
+  show "(p, EStart, q) \<notin> set cb_edges" for p q by (rule coin_box_steps.start_not_edge)
+  show "distinct (cb_name EStart # map (\<lambda>(_, e, _). cb_name e) cb_edges)" by (rule coin_box_steps.names_distinct)
+  fix s :: ostate and e b assume "s \<in> {s. snd s \<noteq> None}"
+  then obtain l n where s: "s = (l, Some n)" by (cases s) auto
+  have i: "co_state_id s = cb_state_id (l, n)" by (simp add: s co_state_id_def cb_state_id_def)
+  have v: "at_balance f y s = f (l, n)" for f :: "state \<Rightarrow> 'x" and y by (simp add: s at_balance_def)
+  { assume a: "(co_state_id s, e, None) \<in> set cb_edges"
+    show "at_balance (\<lambda>s. cb_is_event e s b) True s = (b = Tick)" unfolding v by (rule coin_box_steps.end_event[OF UNIV_I a[unfolded i]]) }
+  { fix t assume a: "(co_state_id s, e, Some t) \<in> set cb_edges"
+    show "\<not> at_balance (\<lambda>s. cb_is_event e s Tick) True s" unfolding v by (rule coin_box_steps.edge_event[OF UNIV_I a[unfolded i]])
+    fix s' assume h: "at_balance (\<lambda>s. cb_is_event e s b) True s" "at_balance (\<lambda>s. cb_guard e s b) True s"
+      "s' \<in> set (at_balance (\<lambda>s. map (map_prod id Some) (cb_trans_finite e s b)) [] s)"
+    from h(3)[unfolded v] obtain u where u: "u \<in> set (cb_trans_finite e (l, n) b)" "s' = map_prod id Some u" by auto
+    show "co_state_id s' = t"
+      using coin_box_steps.trans_finite_lands[OF UNIV_I a[unfolded i] h(1,2)[unfolded v] u(1)] by (simp add: u(2) co_state_id_def cb_state_id_def) }
+  fix q assume a: "(co_state_id s, e, q) \<in> set cb_edges"
+  show "at_balance (\<lambda>s. cb_is_event e s b) True s" if "b \<in> set (at_balance (cb_events e) [] s)"
+    using that unfolding v by (rule coin_box_steps.events_sound[OF UNIV_I a[unfolded i]])
+  assume h: "at_balance (\<lambda>s. cb_is_event e s b) True s"
+  show "leaves_of (cb_tree e) = [0..<length (at_balance (\<lambda>s. cb_leaves e s b) [] s)]"
+    unfolding v by (rule coin_box_steps.leaves_numbered[OF UNIV_I a[unfolded i] h[unfolded v]])
+  show "at_balance (\<lambda>s. cb_guard e s b) True s = denotes_guard_tree (cb_tree e) ((!) (at_balance (\<lambda>s. cb_leaves e s b) [] s))"
+    unfolding v by (rule coin_box_steps.leaves_sound[OF UNIV_I a[unfolded i] h[unfolded v]])
+qed
+
+lemma "\<not> co_steps UNIV"
+proof
+  assume "co_steps UNIV"
+  from model_finite_steps.leaves_numbered[OF this, of "(Idle, None)" EVend "Some ''done''" "Visible vend"]
+  show False by (simp add: at_balance_def co_state_id_def cb_state_id_def cb_edges_def)
+qed
 
 section \<open>The meaning of the coin box\<close>
 
@@ -771,7 +817,7 @@ primrec bad_trans :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarr
 | "bad_trans EStart = cb_trans_finite EStart"
 
 interpretation cb_bad: model_finite_steps
-  cb_state_id cb_edges EStart cb_name cb_is_event cb_tree
+  cb_state_id cb_edges EStart cb_name cb_is_event UNIV cb_tree
   cb_init_finite cb_events cb_guard cb_leaves bad_trans
   by unfold_locales
      (unfold cb_out, auto simp: cb_edges_def cb_state_id_def cb_init_finite_def split: event.splits ev.splits)

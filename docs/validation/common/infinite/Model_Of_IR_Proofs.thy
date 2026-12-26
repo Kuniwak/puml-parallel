@@ -36,7 +36,7 @@ lemma state_id_view: "state_id s = fst (state_view s)"
 lemma out: "(state_id s, e, q) \<in> set edges \<Longrightarrow> outgoing e s"
   using edge_in by (simp add: outgoing_def state_id_view)
 
-lemma event: "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<longleftrightarrow> (\<exists>m. occurs e s b m)"
+lemma event: "s \<in> States \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<longleftrightarrow> (\<exists>m. occurs e s b m)"
   using out is_event_ok by (simp add: pre_is_event_def post_is_event_def event_at_def)
 
 lemma not_tick: "p \<noteq> event_pattern_t.Tick \<Longrightarrow> (event.Tick, m) \<notin> denotes_event_pattern p r"
@@ -50,7 +50,7 @@ proof -
   thus ?thesis by (simp only: map_map)
 qed
 
-sublocale struct: model_structure state_id edges start_edge edge_name is_event
+sublocale struct: model_structure state_id edges start_edge edge_name is_event States
 proof unfold_locales
   have d: "distinct (map (\<lambda>(_, e, _). edge_of e) edges)" using edges_ok by (simp add: sound_edges_def)
   hence "distinct (map edge_of (map (\<lambda>(_, e, _). e) edges))" by (simp add: comp_def case_prod_unfold)
@@ -83,10 +83,10 @@ proof unfold_locales
     thus "((name_text \<circ> ir_name_of) \<circ> edge_of) e = edge_name e" using n by simp
   qed
   finally show "distinct (edge_name start_edge # map (\<lambda>(_, e, _). edge_name e) edges)" by (simp add: comp_def case_prod_unfold)
-  show "is_event e s b = (b = event.Tick)" if a: "(state_id s, e, None) \<in> set edges" for s e b
-    using edge_in[OF a] event[OF a] by (cases "edge_of e") (auto simp: occurs_def map_tick)
-  show "\<not> is_event e s event.Tick" if a: "(state_id s, e, Some t) \<in> set edges" for s e t
-    using edge_in[OF a] event[OF a] ir_no_tick not_tick by (cases "edge_of e") (auto simp: occurs_def Edges_def)
+  show "is_event e s b = (b = event.Tick)" if v: "s \<in> States" and a: "(state_id s, e, None) \<in> set edges" for s e b
+    using edge_in[OF a] event[OF v a] by (cases "edge_of e") (auto simp: occurs_def map_tick)
+  show "\<not> is_event e s event.Tick" if v: "s \<in> States" and a: "(state_id s, e, Some t) \<in> set edges" for s e t
+    using edge_in[OF a] event[OF v a] ir_no_tick not_tick by (cases "edge_of e") (auto simp: occurs_def Edges_def)
 qed
 
 lemma edge_lands:
@@ -96,13 +96,15 @@ lemma edge_lands:
 end
 
 context model_infinite_steps_of_ir begin
+lemma states: "s \<in> States" using state_view_onto by (auto simp: States_def)
+lemma States_UNIV: "States = UNIV" using states by blast
 sublocale model_infinite_steps state_id edges start_edge edge_name is_event init_infinite guard_infinite trans_infinite
-proof unfold_locales
+proof (intro model_infinite_steps.intro[OF struct.model_structure_axioms[unfolded States_UNIV]] model_infinite_steps_axioms.intro)
   fix s e t b s'
   assume a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_infinite e s b" and t: "trans_infinite e s b s'"
-  from event[OF a] b obtain m where m: "occurs e s b m" by blast
-  have "holds e s m" using guard_ok[of e s b] g m out[OF a] by (auto simp: pre_guard_def event_at_def post_guard_def)
-  hence "pre_trans_infinite e s b s'" using m out[OF a] edge_in(3)[OF a] by (auto simp: pre_trans_infinite_def enabled_def)
+  from event[OF states a] b obtain m where m: "occurs e s b m" by blast
+  have "holds e s m" using guard_ok[of e s b] g m states out[OF a] by (auto simp: pre_guard_def event_at_def post_guard_def)
+  hence "pre_trans_infinite e s b s'" using m states out[OF a] edge_in(3)[OF a] by (auto simp: pre_trans_infinite_def enabled_def)
   hence p: "post_trans_infinite e s b s' True" using trans_ok[of e s b s'] t by simp
   obtain i where i: "edge_of e = EdgeE i" "e_dst i = t" by (rule edge_lands[OF a])
   show "state_id s' = t" using p i m unfolding post_trans_infinite_def state_id_view by blast
@@ -110,12 +112,12 @@ qed
 end
 
 context model_finite_steps_of_ir begin
-sublocale model_finite_steps state_id edges start_edge edge_name is_event guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
+sublocale model_finite_steps state_id edges start_edge edge_name is_event States guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
 proof unfold_locales
-  fix s e q b assume a: "(state_id s, e, q) \<in> set edges"
+  fix s e q b assume v: "s \<in> States" and a: "(state_id s, e, q) \<in> set edges"
   have p: "pre_guard_tree_finite e" using edge_in(1)[OF a] by (simp add: pre_guard_tree_finite_def)
   { assume b: "b \<in> set (events_finite e s)"
-    have "post_events_finite e s (events_finite e s)" using events_ok out[OF a] by (simp add: pre_events_finite_def)
+    have "post_events_finite e s (events_finite e s)" using events_ok v out[OF a] by (simp add: pre_events_finite_def)
     hence "\<exists>m. occurs e s b m"
     proof (cases "recv_of (pattern_of (edge_of e))")
       case None
@@ -130,11 +132,11 @@ proof unfold_locales
       then have "\<exists>v. occurs e s b [x \<mapsto> v]" using b unfolding list_all2_conv_all_nth in_set_conv_nth by metis
       thus ?thesis by blast
     qed
-    thus "is_event e s b" unfolding event[OF a] . }
+    thus "is_event e s b" unfolding event[OF v a] . }
   assume "is_event e s b"
-  then obtain m where m: "occurs e s b m" using event[OF a] by blast
-  hence pg: "pre_guard e s b" using out[OF a] by (auto simp: pre_guard_def event_at_def)
-  have pl: "pre_leaves_finite e s b" using m out[OF a] by (auto simp: pre_leaves_finite_def event_at_def)
+  then obtain m where m: "occurs e s b m" using event[OF v a] by blast
+  hence pg: "pre_guard e s b" using v out[OF a] by (auto simp: pre_guard_def event_at_def)
+  have pl: "pre_leaves_finite e s b" using m v out[OF a] by (auto simp: pre_leaves_finite_def event_at_def)
   have l: "leaves_finite e s b = map (\<lambda>l. denotes_leaf l m (vars s)) (leaves_of (guard_of e))"
     using leaves_ok[OF pl] m by (simp add: post_leaves_finite_def)
   have n: "leaves_of (guard_tree_finite e) = [0..<length (leaves_of (guard_of e))]" "map_tree (\<lambda>i. leaves_of (guard_of e) ! i) (guard_tree_finite e) = guard_of e"
@@ -147,10 +149,10 @@ proof unfold_locales
   finally show "guard_finite e s b = denotes_guard_tree (guard_tree_finite e) ((!) (leaves_finite e s b))" .
 next
   fix s e t b s'
-  assume a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_finite e s b" and t: "s' \<in> set (trans_finite e s b)"
-  from event[OF a] b obtain m where m: "occurs e s b m" by blast
-  have "holds e s m" using guard_ok[of e s b] g m out[OF a] by (auto simp: pre_guard_def event_at_def post_guard_def)
-  hence "pre_trans_finite e s b" using m out[OF a] edge_in(3)[OF a] by (auto simp: pre_trans_finite_def enabled_def)
+  assume v: "s \<in> States" and a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_finite e s b" and t: "s' \<in> set (trans_finite e s b)"
+  from event[OF v a] b obtain m where m: "occurs e s b m" by blast
+  have "holds e s m" using guard_ok[of e s b] g m v out[OF a] by (auto simp: pre_guard_def event_at_def post_guard_def)
+  hence "pre_trans_finite e s b" using m v out[OF a] edge_in(3)[OF a] by (auto simp: pre_trans_finite_def enabled_def)
   hence p: "post_trans_finite e s b (trans_finite e s b)" by (rule trans_ok)
   obtain i where i: "edge_of e = EdgeE i" "e_dst i = t" by (rule edge_lands[OF a])
   have q: "map state_view (trans_finite e s b) = map (Pair t) (denotes_post_finite (e_post i) m (vars s))"
@@ -164,7 +166,7 @@ end
 context model_both_steps_of_ir begin
 sublocale model_both_steps state_id edges start_edge edge_name is_event guard_tree_finite
     init_finite events_finite guard_finite leaves_finite trans_finite init_infinite guard_infinite trans_infinite
-proof unfold_locales
+proof (intro model_both_steps.intro[OF fin.model_finite_steps_axioms[unfolded inf.States_UNIV] inf.model_infinite_steps_axioms] model_both_steps_axioms.intro)
   fix s assume s: "s \<in> set init_finite"
   have "map state_view init_finite = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
     using fin.init_ok by (simp add: fin.sound_init_finite_def)
@@ -175,8 +177,8 @@ proof unfold_locales
   thus "init_infinite s" using v init_post_sound[OF r'] by (simp add: inf.post_init_infinite_def)
 next
   fix s e q b assume a: "(state_id s, e, q) \<in> set edges" and b: "is_event e s b"
-  from fin.event[OF a] b obtain m where m: "fin.occurs e s b m" by blast
-  hence p: "fin.pre_guard e s b" using fin.out[OF a] by (auto simp: fin.pre_guard_def fin.event_at_def)
+  from fin.event[OF inf.states a] b obtain m where m: "fin.occurs e s b m" by blast
+  hence p: "fin.pre_guard e s b" using inf.states fin.out[OF a] by (auto simp: fin.pre_guard_def fin.event_at_def)
   have "guard_finite e s b = fin.holds e s m" using fin.guard_ok[OF p] m by (simp add: fin.post_guard_def)
   moreover have "guard_infinite e s b = fin.holds e s m" using inf.guard_ok[OF p] m by (simp add: fin.post_guard_def)
   ultimately show "guard_finite e s b = guard_infinite e s b" by simp
@@ -184,9 +186,9 @@ next
   fix s e t b s'
   assume rs: "lts_reach init_infinite (step_of state_id edges is_event guard_infinite trans_infinite) s"
   assume a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_finite e s b" and t: "s' \<in> set (trans_finite e s b)"
-  from fin.event[OF a] b obtain m where m: "fin.occurs e s b m" by blast
-  have h: "fin.holds e s m" using fin.guard_ok[of e s b] g m fin.out[OF a] by (auto simp: fin.pre_guard_def fin.event_at_def fin.post_guard_def)
-  have n: "fin.enabled e s b" using h m fin.out[OF a] fin.edge_in(3)[OF a] by (auto simp: fin.enabled_def)
+  from fin.event[OF inf.states a] b obtain m where m: "fin.occurs e s b m" by blast
+  have h: "fin.holds e s m" using fin.guard_ok[of e s b] g m inf.states fin.out[OF a] by (auto simp: fin.pre_guard_def fin.event_at_def fin.post_guard_def)
+  have n: "fin.enabled e s b" using h m inf.states fin.out[OF a] fin.edge_in(3)[OF a] by (auto simp: fin.enabled_def)
   hence p: "fin.pre_trans_finite e s b" "inf.pre_trans_infinite e s b s'" by (simp_all add: fin.pre_trans_finite_def inf.pre_trans_infinite_def)
   obtain i where i: "edge_of e = EdgeE i" "e_dst i = t" by (rule fin.edge_lands[OF a])
   have "map state_view (trans_finite e s b) = map (Pair t) (denotes_post_finite (e_post i) m (fin.vars s))"
@@ -298,9 +300,9 @@ proof
   obtain j where j: "edge_of e = EdgeE j" "e_dst j = t" by (rule edge_lands[OF o])
   have J: "j \<in> set (m_edges M)" "e_src j = fst (state_view s)"
     using edge_in(1,2)[OF o] unfolding j(1) Edges_def state_id_view by auto
-  from i event[OF o] obtain m where m: "occurs e s b m" by blast
-  have h: "holds e s m" using guard_ok[of e s b] g m out[OF o] unfolding pre_guard_def event_at_def post_guard_def by blast
-  have "pre_trans_infinite e s b s'" using m h out[OF o] edge_in(3)[OF o] unfolding pre_trans_infinite_def enabled_def by auto
+  from i event[OF states o] obtain m where m: "occurs e s b m" by blast
+  have h: "holds e s m" using guard_ok[of e s b] g m states out[OF o] unfolding pre_guard_def event_at_def post_guard_def by blast
+  have "pre_trans_infinite e s b s'" using m h states out[OF o] edge_in(3)[OF o] unfolding pre_trans_infinite_def enabled_def by auto
   from trans_ok[OF this] tr j m have p: "fst (state_view s') = e_dst j" "denotes_post_infinite (e_post j) m (vars s) (vars s')"
     unfolding post_trans_infinite_def by auto
   have "state_view s' \<in> StateSpace" using state_view_onto by blast
@@ -318,9 +320,9 @@ next
   obtain b where b: "c = map_event event_view b" using event_named[OF ty J(1,2) c] by blast
   have m: "occurs e s b m" using c unfolding occurs_def e b by simp
   have h: "holds e s m" using g unfolding holds_def guard_of_def e meaning.guard_holds_def by simp
-  have i: "is_event e s b" using event[OF o'] m by blast
-  have "guard_infinite e s b" using guard_ok[of e s b] h m out[OF o'] unfolding pre_guard_def event_at_def post_guard_def by blast
-  moreover have "pre_trans_infinite e s b s'" using m h out[OF o'] e unfolding pre_trans_infinite_def enabled_def by auto
+  have i: "is_event e s b" using event[OF states o'] m by blast
+  have "guard_infinite e s b" using guard_ok[of e s b] h m states out[OF o'] unfolding pre_guard_def event_at_def post_guard_def by blast
+  moreover have "pre_trans_infinite e s b s'" using m h states out[OF o'] e unfolding pre_trans_infinite_def enabled_def by auto
   from trans_ok[OF this] e m J(3) p have "trans_infinite e s b s'" unfolding post_trans_infinite_def by auto
   ultimately show "\<exists>b. c = map_event event_view b \<and> step s b s'" using b o' i unfolding step_of_def by blast
 qed
@@ -341,7 +343,7 @@ next
   have o': "(state_id s, e, None) \<in> set edges" using o by simp
   have m: "occurs e s event.Tick Map.empty" unfolding occurs_def e by simp
   have h: "holds e s Map.empty" unfolding holds_def guard_of_def e by simp
-  have "guard_infinite e s event.Tick" using guard_ok[of e s event.Tick] h m out[OF o'] unfolding pre_guard_def event_at_def post_guard_def by blast
+  have "guard_infinite e s event.Tick" using guard_ok[of e s event.Tick] h m states out[OF o'] unfolding pre_guard_def event_at_def post_guard_def by blast
   thus "terminates s" unfolding terminates_def using o' by blast
 qed
 
@@ -520,11 +522,11 @@ theorem model_finite_of_ir_sound:
       state_id edges start_edge edge_name is_event denotes_post_finite input
       guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite"
     and vars: "model_finite_vars_of_ir state_view dict_view local_view value_view var_of dict_of local_id vars_finite keys_finite put_entry_finite"
-    and hints: "model_finite_hints state_id edges start_edge edge_name is_event
+    and hints: "model_finite_hints state_id edges start_edge edge_name is_event (ir_model_base.States M denotes_type state_view)
       guard_tree_finite events_finite guard_finite leaves_finite trans_finite var_of reads_finite writes_finite"
-    and symmetry: "model_finite_symmetry state_id edges start_edge edge_name is_event
+    and symmetry: "model_finite_symmetry state_id edges start_edge edge_name is_event (ir_model_base.States M denotes_type state_view)
       guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite syms perms_finite"
-  shows "model_finite state_id edges start_edge edge_name is_event var_of dict_of
+  shows "model_finite state_id edges start_edge edge_name is_event (ir_model_base.States M denotes_type state_view) var_of dict_of
       guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
       reads_finite writes_finite syms perms_finite vars_finite keys_finite put_entry_finite"
 proof -

@@ -53,7 +53,7 @@
 | ガード評価子 | `guard_finite`・`guard_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | 事前状態とイベントについての、辺のガードの真偽値を返す。 | `pre_guard` | `post_guard` | — |
 | ガード解析子 | `leaves_finite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool list` | — | 事前状態とイベントについての、ガードの構文木の葉の真偽値を、葉の番号の順に並べたリストを返す。 | `pre_leaves_finite` | `post_leaves_finite` | — |
 | 遷移子 | `trans_finite`・`trans_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's list` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool` | 有限モードでは、辺の事後条件が事前状態とイベントについて許す事後状態のリストを返し、無限モードでは、状態がそのような事後状態であるか否かを返す。 | `pre_trans_finite`・`pre_trans_infinite` | `post_trans_finite`・`post_trans_infinite` | — |
-| 置換子 | `perms_finite` | `'s ⇒ (('s ⇒ 's) × ('a ⇒ 'a)) list` | — | 状態を移すのに使ってよい[対称変換](#状態空間の削減のための情報)のリストを返す。 | 真 | 返すリストの要素は、DEFS が定める[対称変換の集合](DEFS_ja.md#対称判定子)の要素である。 | — |
+| 置換子 | `perms_finite` | `'s ⇒ (('s ⇒ 's) × ('a ⇒ 'a)) list` | — | 状態を移すのに使ってよい[対称変換](#状態空間の削減のための情報)のリストを返す。 | 状態のすべての状態変数が、その状態変数に宣言した型の値をもつ。 | 返すリストの要素は、DEFS が定める[対称変換の集合](DEFS_ja.md#対称判定子)の要素である。 | — |
 
 
 ## 健全性条件
@@ -99,18 +99,21 @@ fun denotes_guard_tree :: "'l tree ⇒ ('l ⇒ bool) ⇒ bool" where
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
    開始の辺 start_edge は辺列挙子の辺でない。この理論は、辺命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
    (state_id s, e, q) ∈ set edges は、e が状態 s から出る辺であることを表す。
-   辺と状態を受ける構成要素が、s から出ない辺 e と s について返す値は定めない。 *)
+   辺と状態を受ける構成要素が、s から出ない辺 e と s について返す値は定めない。
+   states は、すべての状態変数が、その状態変数に宣言した型の値をもつ状態の集合であり、この理論が条件を述べるためだけに固定する。
+   状態変数の値から式の値を求める構成要素（is_event など）が、states の要素でない状態（例：未束縛の事後状態）について返す値は定めない。 *)
 locale model_structure =
   fixes state_id   :: "'s ⇒ state_id"                                 (* 状態 ID 子 *)
     and edges      :: "(state_id × 'edge_id × state_id option) list"  (* 辺列挙子 *)
     and start_edge :: "'edge_id"                                      (* 開始の辺 *)
     and edge_name  :: "'edge_id ⇒ edge_name"                          (* 辺命名子 *)
     and is_event   :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"               (* イベント判定子 *)
+    and states     :: "'s set"
   assumes edges_distinct: "distinct (map (λ(_, e, _). e) edges)"
     and start_not_edge:   "(p, start_edge, q) ∉ set edges"
     and names_distinct:   "distinct (edge_name start_edge # map (λ(_, e, _). edge_name e) edges)"
-    and end_event:        "(state_id s, e, None) ∈ set edges ⟹ is_event e s b ⟷ b = Tick"
-    and edge_event:       "(state_id s, e, Some t) ∈ set edges ⟹ ¬ is_event e s Tick"
+    and end_event:        "s ∈ states ⟹ (state_id s, e, None) ∈ set edges ⟹ is_event e s b ⟷ b = Tick"
+    and edge_event:       "s ∈ states ⟹ (state_id s, e, Some t) ∈ set edges ⟹ ¬ is_event e s Tick"
 
 (* 状態変数の読み取り：モードによらない構成要素のうち、状態変数の値についてのもの。
    'v は、状態変数の値と、辞書のキーと、辞書の要素をまとめた型である（glue が与える）。
@@ -132,26 +135,26 @@ definition with_entry :: "var_name ⇒ 'v ⇒ 'v option ⇒ 's ⇒ 's ⇒ bool" 
 end
 
 (* モードによらない構成要素。 *)
-locale model_base = model_structure state_id edges start_edge edge_name is_event + model_vars state_id var_of dict_of local_id
+locale model_base = model_structure state_id edges start_edge edge_name is_event states + model_vars state_id var_of dict_of local_id
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and states :: "'s set"
     and var_of :: "'s ⇒ var_name ⇒ 'v option" and dict_of local_id
 
 (* 有限モードの遷移。 *)
-locale model_finite_steps = model_structure state_id edges start_edge edge_name is_event
+locale model_finite_steps = model_structure state_id edges start_edge edge_name is_event states
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" +
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and states :: "'s set" +
   fixes guard_tree_finite :: "'edge_id ⇒ gtree"                      (* ガード構造子 *)
     and init_finite       :: "'s list"                               (* 初期化子 *)
     and events_finite     :: "'edge_id ⇒ 's ⇒ 'a event list"         (* イベント列挙子 *)
     and guard_finite      :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"       (* ガード評価子 *)
     and leaves_finite     :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool list"  (* ガード解析子 *)
     and trans_finite      :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's list"    (* 遷移子 *)
-  assumes events_sound:   "(state_id s, e, q) ∈ set edges ⟹ b ∈ set (events_finite e s) ⟹ is_event e s b"
-    and leaves_numbered:  "(state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ leaves_of (guard_tree_finite e) = [0..<length (leaves_finite e s b)]"
-    and leaves_sound:     "(state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b = denotes_guard_tree (guard_tree_finite e) ((!) (leaves_finite e s b))"
+  assumes events_sound:   "s ∈ states ⟹ (state_id s, e, q) ∈ set edges ⟹ b ∈ set (events_finite e s) ⟹ is_event e s b"
+    and leaves_numbered:  "s ∈ states ⟹ (state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ leaves_of (guard_tree_finite e) = [0..<length (leaves_finite e s b)]"
+    and leaves_sound:     "s ∈ states ⟹ (state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b = denotes_guard_tree (guard_tree_finite e) ((!) (leaves_finite e s b))"
     and trans_finite_lands:
-      "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹ s' ∈ set (trans_finite e s b) ⟹ state_id s' = t"
+      "s ∈ states ⟹ (state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹ s' ∈ set (trans_finite e s b) ⟹ state_id s' = t"
 
 (* 有限モードの状態変数の列挙と置き換え。 *)
 locale model_finite_vars = model_vars state_id var_of dict_of local_id
@@ -167,28 +170,28 @@ locale model_finite_vars = model_vars state_id var_of dict_of local_id
    writes_finite：遷移で writes_finite にない状態変数の値は変わらない。
    reads_finite：reads_finite の状態変数の値が等しい、同じ状態の2つの事前状態では、その辺のイベント、ガードの値、ガードの葉の真偽値が等しく、
    事後状態のリストに現れる、writes_finite の状態変数の値の並びの集合が等しい。 *)
-locale model_finite_hints = model_finite_steps state_id edges start_edge edge_name is_event
+locale model_finite_hints = model_finite_steps state_id edges start_edge edge_name is_event states
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and states :: "'s set"
     and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite +
   fixes var_of        :: "'s ⇒ var_name ⇒ 'v option"
     and reads_finite  :: "'edge_id ⇒ var_name list"
     and writes_finite :: "'edge_id ⇒ var_name list"
   assumes writes_sound:
-      "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹
+      "s ∈ states ⟹ (state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹
        s' ∈ set (trans_finite e s b) ⟹ x ∉ set (writes_finite e) ⟹ var_of s x = var_of s' x"
     and reads_events:
-      "(state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
+      "s1 ∈ states ⟹ s2 ∈ states ⟹ (state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
        is_event e s1 = is_event e s2 ∧ set (events_finite e s1) = set (events_finite e s2)"
     and reads_guard:
-      "(state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
+      "s1 ∈ states ⟹ s2 ∈ states ⟹ (state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
        is_event e s1 b ⟹ guard_finite e s1 b = guard_finite e s2 b"
     and reads_leaves:
-      "(state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
+      "s1 ∈ states ⟹ s2 ∈ states ⟹ (state_id s1, e, q) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
        is_event e s1 b ⟹ leaves_finite e s1 b = leaves_finite e s2 b"
     and reads_trans:
-      "(state_id s1, e, Some t) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
+      "s1 ∈ states ⟹ s2 ∈ states ⟹ (state_id s1, e, Some t) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
        is_event e s1 b ⟹ guard_finite e s1 b ⟹
        (λs'. map (var_of s') (writes_finite e)) ` set (trans_finite e s1 b) = (λs'. map (var_of s') (writes_finite e)) ` set (trans_finite e s2 b)"
 
@@ -198,35 +201,35 @@ locale model_finite_hints = model_finite_steps state_id edges start_edge edge_na
    どの対称変換も、状態 ID・初期状態・試すイベント・ガード・遷移を保つ。
    置換子 perms_finite は、状態を移すのに使ってよい対称変換のリストを返す。
    syms は、この理論が条件を述べるためだけに固定する。 *)
-locale model_finite_symmetry = model_finite_steps state_id edges start_edge edge_name is_event
+locale model_finite_symmetry = model_finite_steps state_id edges start_edge edge_name is_event states
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and states :: "'s set"
     and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite +
   fixes syms         :: "(('s ⇒ 's) × ('a ⇒ 'a)) set"
     and perms_finite :: "'s ⇒ (('s ⇒ 's) × ('a ⇒ 'a)) list"         (* 置換子 *)
   assumes syms_id:     "(id, id) ∈ syms"
     and syms_comp:     "(f, g) ∈ syms ⟹ (f', g') ∈ syms ⟹ (f ∘ f', g ∘ g') ∈ syms"
     and syms_inv:      "(f, g) ∈ syms ⟹ bij f ∧ bij g ∧ (inv f, inv g) ∈ syms"
-    and perms_sound:   "set (perms_finite s) ⊆ syms"
-    and state_id_perm: "(f, g) ∈ syms ⟹ state_id (f s) = state_id s"
+    and perms_sound:   "s ∈ states ⟹ set (perms_finite s) ⊆ syms"
+    and state_id_perm: "(f, g) ∈ syms ⟹ s ∈ states ⟹ f s ∈ states ∧ state_id (f s) = state_id s"
     and init_perm:     "(f, g) ∈ syms ⟹ f ` set init_finite = set init_finite"
-    and events_perm:   "(f, g) ∈ syms ⟹ (state_id s, e, q) ∈ set edges ⟹
+    and events_perm:   "(f, g) ∈ syms ⟹ s ∈ states ⟹ (state_id s, e, q) ∈ set edges ⟹
        set (events_finite e (f s)) = map_event g ` set (events_finite e s)"
-    and guard_perm:    "(f, g) ∈ syms ⟹ (state_id s, e, q) ∈ set edges ⟹ b ∈ set (events_finite e s) ⟹
+    and guard_perm:    "(f, g) ∈ syms ⟹ s ∈ states ⟹ (state_id s, e, q) ∈ set edges ⟹ b ∈ set (events_finite e s) ⟹
        guard_finite e (f s) (map_event g b) = guard_finite e s b"
-    and trans_perm:    "(f, g) ∈ syms ⟹ (state_id s, e, Some t) ∈ set edges ⟹ b ∈ set (events_finite e s) ⟹ guard_finite e s b ⟹
+    and trans_perm:    "(f, g) ∈ syms ⟹ s ∈ states ⟹ (state_id s, e, Some t) ∈ set edges ⟹ b ∈ set (events_finite e s) ⟹ guard_finite e s b ⟹
        set (trans_finite e (f s) (map_event g b)) = f ` set (trans_finite e s b)"
 
 (* 有限モードのモデル。 *)
-locale model_finite = model_base state_id edges start_edge edge_name is_event var_of dict_of local_id +
-  model_finite_hints state_id edges start_edge edge_name is_event
+locale model_finite = model_base state_id edges start_edge edge_name is_event states var_of dict_of local_id +
+  model_finite_hints state_id edges start_edge edge_name is_event states
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of reads_finite writes_finite +
-  model_finite_symmetry state_id edges start_edge edge_name is_event
+  model_finite_symmetry state_id edges start_edge edge_name is_event states
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite syms perms_finite +
   model_finite_vars state_id var_of dict_of local_id vars_finite keys_finite put_entry_finite
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and var_of :: "'s ⇒ var_name ⇒ 'v option" and dict_of local_id
+    and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and states :: "'s set" and var_of :: "'s ⇒ var_name ⇒ 'v option" and dict_of local_id
     and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
     and reads_finite writes_finite syms perms_finite vars_finite keys_finite put_entry_finite
 
@@ -236,8 +239,8 @@ definition step_of :: "('s ⇒ state_id) ⇒ (state_id × 'edge_id × state_id o
   "step_of state_id edges is_event guard tr s b s' ⟷
      (∃e t. (state_id s, e, Some t) ∈ set edges ∧ is_event e s b ∧ guard e s b ∧ tr e s b s')"
 
-(* 無限モードの遷移。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
-locale model_infinite_steps = model_structure state_id edges start_edge edge_name is_event
+(* 無限モードの遷移。無限モードをもつモデルでは、states は状態の型のすべての値の集合 UNIV である。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
+locale model_infinite_steps = model_structure state_id edges start_edge edge_name is_event UNIV
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" +
   fixes init_infinite  :: "'s ⇒ bool"                             (* 初期化子 *)
@@ -254,7 +257,7 @@ abbreviation reach :: "'s ⇒ bool" where "reach ≡ lts_reach init_infinite ste
 end
 
 (* 無限モードのモデル。 *)
-locale model_infinite = model_base state_id edges start_edge edge_name is_event var_of dict_of local_id +
+locale model_infinite = model_base state_id edges start_edge edge_name is_event UNIV var_of dict_of local_id +
   model_infinite_steps state_id edges start_edge edge_name is_event init_infinite guard_infinite trans_infinite
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" and var_of :: "'s ⇒ var_name ⇒ 'v option" and dict_of local_id
@@ -263,7 +266,7 @@ locale model_infinite = model_base state_id edges start_edge edge_name is_event 
 (* 両モードの遷移：有限モードは無限モードの標本である。
    この理論は、ガードと遷移の条件を、無限モードで到達可能な状態に対してのみ課す。 *)
 locale model_both_steps =
-  model_finite_steps state_id edges start_edge edge_name is_event
+  model_finite_steps state_id edges start_edge edge_name is_event UNIV
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite +
   model_infinite_steps state_id edges start_edge edge_name is_event init_infinite guard_infinite trans_infinite
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
@@ -277,7 +280,7 @@ locale model_both_steps =
 
 (* 両モードを与えるモデル。 *)
 locale model_both =
-  model_finite state_id edges start_edge edge_name is_event var_of dict_of local_id
+  model_finite state_id edges start_edge edge_name is_event UNIV var_of dict_of local_id
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
     reads_finite writes_finite syms perms_finite vars_finite keys_finite put_entry_finite +
   model_infinite state_id edges start_edge edge_name is_event var_of dict_of local_id init_infinite guard_infinite trans_infinite +
@@ -406,6 +409,9 @@ definition StateSpace :: "(state_id × 'v env) set" where
   "StateSpace = {(q, r). ∃st. (q, st) ∈ set (m_states M) ∧ dom r = fst ` set (st_vars st) ∧
                          (∀(x, t) ∈ set (st_vars st). ∃v ∈ denotes_type t. r x = Some v)}"
 
+(* 状態の型の値のうち、StateSpace の要素を表すものの集合。未束縛の事後状態は、この集合の要素でない。 *)
+definition States :: "'s set" where "States = {s. state_view s ∈ StateSpace}"
+
 (* M の可視イベントの全体（CSPm の Events）：フィールドをもたないイベントの名前と、チャネルの名前とフィールドの型の値の組。 *)
 definition Events :: "(chan_name × 'v option) set" where
   "Events = {(c, None) |c. ∃i ∈ set (m_edges M). c ∈ plain_of (e_pattern i)} ∪
@@ -459,18 +465,18 @@ definition pre_edge_name :: "'edge_id ⇒ bool" where "pre_edge_name e ⟷ edge_
 definition post_edge_name :: "'edge_id ⇒ edge_name ⇒ bool" where "post_edge_name e y ⟷ y = name_text (ir_name_of (edge_of e))"
 
 (* イベント判定子 *)
-definition pre_is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_is_event e s b ⟷ outgoing e s"
+definition pre_is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_is_event e s b ⟷ s ∈ States ∧ outgoing e s"
 definition post_is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool ⇒ bool" where "post_is_event e s b y ⟷ y = event_at e s b"
 
 (* ガード評価子：両モードに共通である。
    事前条件の event_at e s b は、e のイベントでない b を除く（例：イベントパターンが vend の辺では coin.3 を除く）。 *)
-definition pre_guard :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_guard e s b ⟷ outgoing e s ∧ event_at e s b"
+definition pre_guard :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_guard e s b ⟷ s ∈ States ∧ outgoing e s ∧ event_at e s b"
 definition post_guard :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool ⇒ bool" where
   "post_guard e s b y ⟷ (∀m. occurs e s b m ⟶ y = holds e s m)"
 
-(* e は s から出る、終端の辺でない辺であり、b は、e のガードが真である、e の s でのイベントである。 *)
+(* s は States の要素であり、e は s から出る、終端の辺でない辺であり、b は、e のガードが真である、e の s でのイベントである。 *)
 definition enabled :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where
-  "enabled e s b ⟷ outgoing e s ∧ dst_of (edge_of e) ≠ None ∧ (∃m. occurs e s b m ∧ holds e s m)"
+  "enabled e s b ⟷ s ∈ States ∧ outgoing e s ∧ dst_of (edge_of e) ≠ None ∧ (∃m. occurs e s b m ∧ holds e s m)"
 
 end
 
@@ -500,14 +506,14 @@ definition sound_init_finite :: "'s list ⇒ bool" where
   "sound_init_finite y ⟷ map state_view y = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
 
 (* イベント列挙子 *)
-definition pre_events_finite :: "'edge_id ⇒ 's ⇒ bool" where "pre_events_finite e s ⟷ outgoing e s"
+definition pre_events_finite :: "'edge_id ⇒ 's ⇒ bool" where "pre_events_finite e s ⟷ s ∈ States ∧ outgoing e s"
 definition post_events_finite :: "'edge_id ⇒ 's ⇒ 'a event list ⇒ bool" where
   "post_events_finite e s y ⟷ (case recv_of (pattern_of (edge_of e)) of
        Some (c, x) ⇒ list_all2 (λv b. occurs e s b [x ↦ v]) (input c) y
      | None ⇒ (∃b. y = [b] ∧ occurs e s b Map.empty))"
 
 (* ガード解析子 *)
-definition pre_leaves_finite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_leaves_finite e s b ⟷ outgoing e s ∧ event_at e s b"
+definition pre_leaves_finite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_leaves_finite e s b ⟷ s ∈ States ∧ outgoing e s ∧ event_at e s b"
 definition post_leaves_finite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool list ⇒ bool" where
   "post_leaves_finite e s b y ⟷ (∀m. occurs e s b m ⟶ y = map (λl. denotes_leaf l m (vars s)) (leaves_of (guard_of e)))"
 

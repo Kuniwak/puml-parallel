@@ -116,6 +116,8 @@ next
   show "p \<in> cb.StateSpace" unfolding p CState_def cb_state_id_def cb.StateSpace_def CB by (cases "fst s") simp_all
 qed
 
+lemma cb_States: "s \<in> cb.States" unfolding cb.States_def cb_views by simp
+
 lemma cb_inj: "inj CState"
 proof (rule injI)
   fix a b assume h: "CState a = CState b"
@@ -162,6 +164,19 @@ proof unfold_locales
     using that unfolding cb.post_is_event_def cb.event_at_def cb.pre_is_event_def cb_outgoing by (cases e) (simp_all add: cb_happens)
 qed
 
+(* A counterexample: an edge enumerator that leaves out the refund edge is one of a model of another diagram, so it meets the
+   conditions the drivers rely on, which do not refer to the diagram, and it breaks sound_edges, which does. *)
+definition cb_without_refund where "cb_without_refund = filter (\<lambda>(_, e, _). e \<noteq> ERefund) cb_edges"
+lemma "model_structure cb_state_id cb_without_refund EStart cb_name cb_is_event UNIV"
+  by unfold_locales (auto simp: cb_without_refund_def cb_edges_def cb_state_id_def split: loc.splits)
+lemma "\<not> cb.sound_edges cb_without_refund"
+proof
+  assume "cb.sound_edges cb_without_refund"
+  hence "(Some ''idle'', EdgeE cb_refund, Some ''idle'') \<in> (\<lambda>(p, e, q). (Some p, CEdge e, q)) ` set cb_without_refund"
+    unfolding cb.sound_edges_def cb_Edges by (simp add: cb_edge)
+  thus False unfolding cb_without_refund_def cb_edges_def using cb_neq by (auto simp: cb_edge)
+qed
+
 interpretation cb_finite: model_finite_steps_of_ir CB denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text CState event_view CEdge
   cb_state_id cb_edges EStart cb_name cb_is_event denotes_post_finite "\<lambda>c. [N 1, N 2]"
   cb_tree cb_ir_reads cb_ir_reads cb_init_finite cb_events cb_guard cb_leaves cb_trans_finite
@@ -202,7 +217,7 @@ lemma "model_both_steps cb_state_id cb_edges EStart cb_name receives_inputs cb_t
 lemma "cb.pre_is_event ECoin (Idle, 0) (Visible (coin 3))"
   "\<not> cb.post_is_event ECoin (Idle, 0) (Visible (coin 3)) (receives_nothing ECoin (Idle, 0) (Visible (coin 3)))"
   "\<not> cb.post_is_event ECoin (Idle, 0) (Visible (coin 3)) (receives_inputs ECoin (Idle, 0) (Visible (coin 3)))"
-  unfolding cb.pre_is_event_def cb_outgoing cb.post_is_event_def cb.event_at_def cb_happens by (simp_all add: receives_nothing_def receives_inputs_def)
+  unfolding cb.pre_is_event_def cb_outgoing cb.post_is_event_def cb.event_at_def cb_happens by (simp_all add: cb_States receives_nothing_def receives_inputs_def)
 (* An event enumerator that leaves out a value of the input function. *)
 lemma "\<not> cb.post_events_finite ECoin (Idle, 0) [Visible (coin 1)]" unfolding cb.post_events_finite_def by (simp add: cb_edge)
 (* A guard evaluator, a guard analyser and a transition function of another guard and another post. *)
@@ -211,7 +226,7 @@ lemma "cb.pre_guard ECoin (Idle, 0) (Visible (coin 3))" "\<not> cb.post_guard EC
   "cb.pre_trans_finite ECoin (Idle, 0) (Visible (coin 3))" "\<not> cb.post_trans_finite ECoin (Idle, 0) (Visible (coin 3)) [(Idle, 2)]"
   "\<not> cb.post_trans_finite ECoin (Idle, 0) (Visible (coin 3)) []"
   unfolding cb.pre_guard_def cb.event_at_def cb.post_guard_def cb.post_leaves_finite_def cb.pre_trans_finite_def cb.enabled_def cb.post_trans_finite_def cb_outgoing
-  by (auto simp: cb_occurs cb_holds cb_guard_of cb_edge CState_def cb_state_id_def)
+  by (auto simp: cb_States cb_occurs cb_holds cb_guard_of cb_edge CState_def cb_state_id_def)
 (* Guard trees of another operator, of another order of the numbers, and without a leaf. *)
 lemma "\<not> cb.post_guard_tree_finite ECoin (Op (list_ex id) [Leaf 0, Leaf 1])" "\<not> cb.post_guard_tree_finite ECoin (Op (list_all id) [Leaf 1, Leaf 0])"
   "\<not> cb.post_guard_tree_finite ECoin (Op (list_all id) [Leaf 0])"
@@ -273,6 +288,8 @@ next
   then obtain s where p: "p = PState s" by (rule rangeE)
   show "p \<in> pn.StateSpace" unfolding p pn.StateSpace_def PN by (cases s) simp_all
 qed
+
+lemma pn_States: "pn.States = UNIV" unfolding pn.States_def pn_views by simp
 
 lemma pn_inj: "inj PState"
 proof (rule injI)
@@ -383,10 +400,10 @@ proof unfold_locales
 qed simp
 
 (* The panel generated from its internal representation meets every condition of a finite-mode model. *)
-lemma "model_finite pn_state_id pn_edges PStart pn_name pn_is_event pn_var_of (\<lambda>_. None)
+lemma "model_finite pn_state_id pn_edges PStart pn_name pn_is_event pn.States pn_var_of (\<lambda>_. None)
   pn_tree [Off 1] pn_events pn_guard pn_leaves pn_trans pn_reads pn_writes {(id, id)} (\<lambda>_. []) pn_vars (\<lambda>_. []) (\<lambda>_ _ _ _. None)"
   by (rule model_finite_of_ir_sound[OF pn_finite.model_finite_steps_of_ir_axioms pn_vars.model_finite_vars_of_ir_axioms
-        panel.model_finite_hints_axioms panel.model_finite_symmetry_axioms])
+        panel.model_finite_hints_axioms[folded pn_States] panel.model_finite_symmetry_axioms[folded pn_States]])
 
 (* The dictionary of the shelf of Model_Examples, whose values are the values of the semantic functions as they are. *)
 interpretation sh_vars: model_finite_vars_of_ir "\<lambda>s. (''shelf'', sh_var_of s)" sh_dict_of sh_local_id id sh_var_of sh_dict_of sh_local_id
