@@ -11,11 +11,16 @@ fun right :: "val \<Rightarrow> val" where "right (Pair a b) = b" | "right u = u
 fun record_field :: "val \<Rightarrow> string \<Rightarrow> val" where "record_field (Record f) n = f n" | "record_field u n = u"
 fun dict_lookup :: "val \<Rightarrow> val \<Rightarrow> val option" where "dict_lookup (Dict xs) k = map_of xs k" | "dict_lookup u k = None"
 
-(* StateID and Record name the types of the state IDs and of the records of natural numbers; any other name, the natural numbers. *)
+abbreviation dicts :: "val set \<Rightarrow> val set \<Rightarrow> val set" where "dicts A B \<equiv> {Dict xs |xs. dom (map_of xs) \<subseteq> A \<and> ran (map_of xs) \<subseteq> B}"
+abbreviation records :: "val set \<Rightarrow> val set" where "records A \<equiv> {Record f |f. range f \<subseteq> A}"
+
+(* StateID and Record name the types of the state IDs and of the records of natural numbers, and Shop the type of the records of
+   dictionaries from the natural numbers to pairs of a state ID and a Record; any other name, the natural numbers. *)
 fun type_values :: "ty \<Rightarrow> val set" where
-  "type_values (TyName n) = (if n = ''StateID'' then range State else if n = ''Record'' then {Record f |f. range f \<subseteq> range Nat} else range Nat)"
+  "type_values (TyName n) = (if n = ''StateID'' then range State else if n = ''Record'' then records (range Nat)
+     else if n = ''Shop'' then records (dicts (range Nat) {Pair u v |u v. u \<in> range State \<and> v \<in> records (range Nat)}) else range Nat)"
 | "type_values (TyTuple a b) = {Pair u v |u v. u \<in> type_values a \<and> v \<in> type_values b}"
-| "type_values (TyDict a b) = {Dict xs |xs. dom (map_of xs) \<subseteq> type_values a \<and> ran (map_of xs) \<subseteq> type_values b}"
+| "type_values (TyDict a b) = dicts (type_values a) (type_values b)"
 
 fun ev :: "val env \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> ist \<Rightarrow> val" and ev_part :: "val env \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> part \<Rightarrow> val" where
   "ev m r s (Opaque ps) = Parts (map (ev_part m r s) ps)"

@@ -9,7 +9,7 @@
      弱双模倣は発散を区別しないので、安定失敗を保たない。
      代数的性質は、この層で一度だけ証明する。例：並行合成の交換則（par_comm）。
      Promotion の演算子とその性質は、Promotion_Proofs と、sync をもつ場合の Promotion_Sync_Proofs が述べる。
-   層2（IR_Ops_Proofs と IR_Promotion_Proofs。Model_Of_IR_Proofs の上）：IR の演算 op について、op(M) から生成した無限モードのモデルの遷移系は、
+   層2（IR_Ops_Proofs と、IR_Promotion_Proofs・IR_Promotion_Sync_Proofs・IR_Promotion_Nested_Proofs。Model_Of_IR_Proofs の上）：IR の演算 op について、op(M) から生成した無限モードのモデルの遷移系は、
      M から生成したモデルの遷移系に層1の演算子を施したものと強双模倣である。
      演算は IST をもつ内部表現の上の関数であり、emit は、その各 IST を render した内部表現からモデルを生成する。
      この2つの内部表現の遷移系は、名前の捕獲がないとき強双模倣である（Glue_Proofs）。

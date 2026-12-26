@@ -1,6 +1,7 @@
 (* The assumptions of ist_promote and ist_syncs can be met: a diagram of receipts, whose local diagram creates, reports, changes and removes
-   a receipt, with a constrain on its creation, under the meaning of Glue_Examples. *)
-theory IR_Promotion_Examples imports IR_Promotion_Operand_Proofs Glue_Examples begin
+   a receipt, with a constrain on its creation, under the meaning of Glue_Examples. The later sections add diagrams with a sync, with a
+   dictionary that moves in two states, and with a nested promote. *)
+theory IR_Promotion_Examples imports IR_Promotion_Nested_Proofs Glue_Examples begin
 
 abbreviation nat_type :: ty where "nat_type \<equiv> TyName ''nat''"
 abbreviation dict_ty :: ty where "dict_ty \<equiv> TyDict nat_type (TyTuple (TyName ''StateID'') (TyName ''Record''))"
@@ -65,37 +66,49 @@ lemma receipt_parts: "l_states receipt = [(''pending'', \<lparr>st_name = ''Pend
 lemma amount: "q \<in> {''pending'', ''accepted''} \<Longrightarrow> state_vars (l_states receipt) q = [''amount'']"
   by (auto simp: receipt_parts state_vars_def)
 
-lemma receipt_states: "(q, \<rho>) \<in> shop.states_of (diagram receipt) \<longleftrightarrow> q \<in> {''pending'', ''accepted''} \<and> (\<exists>n. \<rho> = [''amount'' \<mapsto> Nat n])"
+(* A local diagram each of whose states has the one variable y, of the type t: its states, and the records that a dictionary keeps for them. *)
+lemma one_var_states:
+  assumes v: "\<forall>(q, st) \<in> set (l_states L). st_vars st = [(y, t)]"
+  shows "(q, \<rho>) \<in> shop.states_of (diagram L) \<longleftrightarrow> q \<in> fst ` set (l_states L) \<and> (\<exists>v \<in> type_values t. \<rho> = [y \<mapsto> v])"
 proof -
-  let ?P = "dom \<rho> = {''amount''} \<and> (\<exists>v \<in> range Nat. \<rho> ''amount'' = Some v)"
-  have p: "?P \<longleftrightarrow> (\<exists>n. \<rho> = [''amount'' \<mapsto> Nat n])" by (auto simp: dom_eq_singleton_conv)
-  have v: "st_vars st = [(''amount'', nat_type)]" if "(q, st) \<in> set (l_states receipt)" for st
-    using that unfolding receipt_parts by auto
-  have q: "(\<exists>st. (q, st) \<in> set (l_states receipt)) \<longleftrightarrow> q \<in> {''pending'', ''accepted''}" unfolding receipt_parts by auto
-  have "(q, \<rho>) \<in> shop.states_of (diagram receipt) \<longleftrightarrow> (\<exists>st. (q, st) \<in> set (l_states receipt) \<and> dom \<rho> = fst ` set (st_vars st) \<and>
+  let ?P = "dom \<rho> = {y} \<and> (\<exists>v \<in> type_values t. \<rho> y = Some v)"
+  have v': "st_vars st = [(y, t)]" if "(q, st) \<in> set (l_states L)" for q st using v that by blast
+  have p: "?P \<longleftrightarrow> (\<exists>v \<in> type_values t. \<rho> = [y \<mapsto> v])" by (auto simp: dom_eq_singleton_conv)
+  have "(q, \<rho>) \<in> shop.states_of (diagram L) \<longleftrightarrow> (\<exists>st. (q, st) \<in> set (l_states L) \<and> dom \<rho> = fst ` set (st_vars st) \<and>
       (\<forall>(y, t) \<in> set (st_vars st). \<exists>v \<in> type_values t. \<rho> y = Some v))"
     unfolding ir_model_base.StateSpace_def by (simp add: diagram_def)
-  also have "\<dots> \<longleftrightarrow> (\<exists>st. (q, st) \<in> set (l_states receipt) \<and> ?P)" by (rule ex_cong1) (rule conj_cong[OF refl], simp add: v)
-  also have "\<dots> \<longleftrightarrow> q \<in> {''pending'', ''accepted''} \<and> (\<exists>n. \<rho> = [''amount'' \<mapsto> Nat n])" unfolding p q[symmetric] by simp
+  also have "\<dots> \<longleftrightarrow> (\<exists>st. (q, st) \<in> set (l_states L) \<and> ?P)" by (rule ex_cong1) (rule conj_cong[OF refl], simp add: v')
+  also have "\<dots> \<longleftrightarrow> q \<in> fst ` set (l_states L) \<and> (\<exists>v \<in> type_values t. \<rho> = [y \<mapsto> v])" unfolding p[symmetric] by force
   finally show ?thesis .
 qed
+
+lemma one_var_records:
+  assumes v: "\<forall>(q, st) \<in> set (l_states L). st_vars st = [(y, t)]" and q: "q \<in> fst ` set (l_states L)"
+    and I: "type_values I = records (type_values t)" and n: "state_vars (l_states L) q = [y]"
+  shows "shop.inst_vars L q ` type_values I = {\<rho>. (q, \<rho>) \<in> shop.states_of (diagram L)}"
+proof (intro equalityI subsetI)
+  fix \<rho> assume "\<rho> \<in> shop.inst_vars L q ` type_values I"
+  then obtain f where f: "range f \<subseteq> type_values t" "\<rho> = shop.inst_vars L q (Record f)" unfolding I by auto
+  have "\<rho> = [y \<mapsto> f y]" unfolding f(2) shop.inst_vars_def n by (rule ext) simp
+  moreover have "f y \<in> type_values t" using f(1) by blast
+  ultimately show "\<rho> \<in> {\<rho>. (q, \<rho>) \<in> shop.states_of (diagram L)}" using q unfolding one_var_states[OF v] by blast
+next
+  fix \<rho> assume "\<rho> \<in> {\<rho>. (q, \<rho>) \<in> shop.states_of (diagram L)}"
+  then obtain v where r: "v \<in> type_values t" "\<rho> = [y \<mapsto> v]" unfolding one_var_states[OF v] by blast
+  have "\<rho> = shop.inst_vars L q (Record (\<lambda>_. v))" unfolding r(2) shop.inst_vars_def n by (rule ext) simp
+  moreover have "Record (\<lambda>_. v) \<in> type_values I" unfolding I using r(1) by blast
+  ultimately show "\<rho> \<in> shop.inst_vars L q ` type_values I" by (rule image_eqI)
+qed
+
+lemma receipt_vars: "\<forall>(q, st) \<in> set (l_states receipt). st_vars st = [(''amount'', nat_type)]" unfolding receipt_parts by auto
+
+lemma receipt_states: "(q, \<rho>) \<in> shop.states_of (diagram receipt) \<longleftrightarrow> q \<in> {''pending'', ''accepted''} \<and> (\<exists>n. \<rho> = [''amount'' \<mapsto> Nat n])"
+  unfolding one_var_states[OF receipt_vars] by (auto simp: receipt_parts)
 
 lemma receipt_records:
   assumes "q \<in> {''pending'', ''accepted''}"
   shows "shop.inst_vars receipt q ` type_values (TyName ''Record'') = {\<rho>. (q, \<rho>) \<in> shop.states_of (diagram receipt)}"
-proof (intro equalityI subsetI)
-  fix \<rho> assume "\<rho> \<in> shop.inst_vars receipt q ` type_values (TyName ''Record'')"
-  then obtain f where f: "range f \<subseteq> range Nat" "\<rho> = shop.inst_vars receipt q (Record f)" by auto
-  from f(1) obtain n where n: "f ''amount'' = Nat n" by blast
-  have "\<rho> = [''amount'' \<mapsto> Nat n]" unfolding f(2) shop.inst_vars_def amount[OF assms] by (rule ext) (simp add: n)
-  thus "\<rho> \<in> {\<rho>. (q, \<rho>) \<in> shop.states_of (diagram receipt)}" using assms receipt_states by blast
-next
-  fix \<rho> assume "\<rho> \<in> {\<rho>. (q, \<rho>) \<in> shop.states_of (diagram receipt)}"
-  then obtain n where n: "\<rho> = [''amount'' \<mapsto> Nat n]" using receipt_states by blast
-  have "\<rho> = shop.inst_vars receipt q (Record (\<lambda>_. Nat n))" unfolding n shop.inst_vars_def amount[OF assms] by (rule ext) simp
-  moreover have "Record (\<lambda>_. Nat n) \<in> type_values (TyName ''Record'')" by auto
-  ultimately show "\<rho> \<in> shop.inst_vars receipt q ` type_values (TyName ''Record'')" by (rule image_eqI)
-qed
+  by (rule one_var_records[OF receipt_vars _ _ amount[OF assms]]) (use assms in \<open>auto simp: receipt_parts\<close>)
 
 lemma receipt_patterns: "set (local_patterns receipt) =
   {Recv ''arrive'' ''v'', EvName ''accept'', Send ''report'' (PreVar ''amount''), event_pattern_t.Tau None, EvName ''remove''}"
@@ -266,5 +279,103 @@ qed (auto simp: depot_defs split: if_splits)
 lemma "depot_running.may ''sold'' ks r k (Recv ''arrive'' ''v'') (Some u) \<Longrightarrow> u = k"
   unfolding depot_running.may_def
   by (auto simp: dict_constrains_def depot_def sold_running_def sold_closing_def other_keys_def key_names_def shop.guard_holds_def)
+
+section \<open>入れ子の Promotion\<close>
+
+(* A mall moves shops, and each shop moves receipts. The local diagram of the shops, stall, is the diagram depot with an edge that opens a
+   shop: its dictionary of receipts moves in two states. *)
+definition stall :: local_ir where
+  "stall = Local (ir_states depot) [] [\<lparr>ls_name = named_edge ''open'', ls_dst = ''running'', ls_pattern = EvName ''open'', ls_guard = Conj [], ls_post = Conjoin []\<rparr>]
+     (ir_edges depot) [] (ir_promotes depot) []"
+
+definition mall_block :: promote where
+  "mall_block = Promote ''mall'' ''shops'' ''s'' nat_type (TyName ''Shop'') (Some stall) []"
+
+definition trade :: state where
+  "trade = \<lparr>st_name = ''Mall'', st_parent = None, st_vars = [(''shops'', TyDict nat_type (TyTuple (TyName ''StateID'') (TyName ''Shop'')))]\<rparr>"
+
+definition mall :: ir where
+  "mall = \<lparr>ir_states = [(''mall'', trade), (''in_mall'', \<lparr>st_name = ''shops'', st_parent = Some ''mall'', st_vars = []\<rparr>)],
+     ir_channels = [], ir_start = \<lparr>s_name = named_edge ''start'', s_dst = ''mall'', s_post = Conjoin []\<rparr>,
+     ir_edges = [], ir_ends = [], ir_promotes = [(''in_mall'', mall_block)], ir_syncs = []\<rparr>"
+
+definition flat_stall :: local_ir where "flat_stall = (case flatten stall of Ok L \<Rightarrow> L | Err e \<Rightarrow> stall)"
+definition busy_mall :: ir where "busy_mall = (case promote mall of Ok m \<Rightarrow> m | Err e \<Rightarrow> mall)"
+
+lemma flatten_stall: "flatten stall = Ok flat_stall"
+proof -
+  have "case flatten stall of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
+  thus ?thesis unfolding flat_stall_def by (simp split: result.splits)
+qed
+
+lemma promote_mall: "promote mall = Ok busy_mall"
+proof -
+  have "case promote mall of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
+  thus ?thesis unfolding busy_mall_def by (simp split: result.splits)
+qed
+
+lemmas mall_defs = stall_def depot_def sold_running_def sold_closing_def selling_def
+
+(* The conditions of flatten_local on the local diagram as written, not on the flat one. *)
+lemma stall_scoped: "local_scoped stall"
+  by (simp add: mall_defs receipt_def reads_own_def pattern_reads_def constrain_reads_def recv_eqs recv_keep)
+
+lemma stall_ok: "shop.nested_ok stall"
+proof -
+  have r: "shop.local_ok receipt" by (rule shop.local_local_ok[OF depot_local])
+  hence n: "shop.nested_ok receipt" unfolding receipt_def by simp
+  have "shop.local_ok stall"
+    by (auto simp: shop.local_ok_def mall_defs local_patterns_def proper_def shop.pattern_scoped_def scoped_def state_vars_def keep_var_def)
+  thus ?thesis using n by (auto simp: mall_defs state_vars_def vars_eqs)
+qed
+
+lemma flat_ok: "shop.local_ok flat_stall" by (rule shop.flatten_local[OF stall_ok stall_scoped flatten_stall])
+
+lemma flat_states: "l_states flat_stall = [(''running'', selling ''Running''), (''closing'', selling ''Closing'')]" by eval
+
+lemma flat_vars: "\<forall>(q, st) \<in> set (l_states flat_stall). st_vars st = [(''sold'', dict_ty)]" unfolding flat_states selling_def by auto
+
+lemma flat_local:
+  "ist_local type_values val_literal val_send val_leaf Leaf val_post (\<lambda>e m r s. ev m r s e) true Pair State record_field dict_lookup
+    flat_stall (TyName ''StateID'') (TyName ''Shop'') us [] oks"
+proof (rule shop.local_ok_local[OF flat_ok], goal_cases)
+  case (3 q)
+  have "state_vars (l_states flat_stall) q = [''sold'']" using 3 unfolding flat_states by (auto simp: state_vars_def selling_def)
+  moreover have "type_values (TyName ''Shop'') = records (type_values dict_ty)" by simp
+  ultimately show ?case by (intro one_var_records[OF flat_vars 3])
+qed auto
+
+(* The inner Promotion: the flat local diagram is the diagram that promote gives for the local diagram as written. *)
+interpretation inner_running: ist_syncs type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
+  "\<lambda>_. sold_running" "\<lambda>_. receipt" "\<lambda>_. TyName ''StateID''" "\<lambda>_. TyName ''Record''" "selling ''Running''" "\<lambda>_. ''in_running''" "''running''" "[''sold'']"
+  "opened stall" "diagram flat_stall"
+proof (rule ist_syncs.intro[OF ist_dicts.intro[OF shop.ist_builtin_axioms ist_dicts_axioms.intro] ist_syncs_axioms.intro], goal_cases)
+  case (1 d) thus ?case using depot_local by (simp add: opened_def stall_def depot_def)
+next
+  case 3 show ?case by (rule flatten_promote[OF flatten_stall])
+qed (auto simp: depot_defs opened_def stall_def diagram_def split: if_splits)
+
+(* The outer Promotion: the same theorems speak of the mall whose shops are given by the flat local diagram. *)
+abbreviation flat_block :: promote where "flat_block \<equiv> with_ir mall_block (Some flat_stall)"
+
+lemma flat_mall: "flat_inner (ir_promotes mall) = [(''in_mall'', flat_block)]"
+  by (simp add: flat_inner_def mall_def mall_block_def flatten_stall)
+
+lemma mall_parts: "ir_states mall = [(''mall'', trade), (''in_mall'', \<lparr>st_name = ''shops'', st_parent = Some ''mall'', st_vars = []\<rparr>)]"
+  "ir_channels mall = []" "ir_syncs mall = []" "event_names mall = []" "ir_edges mall = []" "ir_ends mall = []" "s_dst (ir_start mall) = ''mall''"
+  by (simp_all add: mall_def event_names_def names_of_def)
+
+interpretation outer: ist_syncs type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
+  "\<lambda>_. flat_block" "\<lambda>_. flat_stall" "\<lambda>_. TyName ''StateID''" "\<lambda>_. TyName ''Shop''" trade "\<lambda>_. ''in_mall''" "''mall''" "[''shops'']"
+  "mall\<lparr>ir_promotes := flat_inner (ir_promotes mall)\<rparr>" busy_mall
+proof (rule ist_syncs.intro[OF ist_dicts.intro[OF shop.ist_builtin_axioms ist_dicts_axioms.intro] ist_syncs_axioms.intro], goal_cases)
+  case (1 d)
+  have "dict_constrains (flat_inner (ir_promotes mall)) d = []" unfolding flat_mall by (simp add: dict_constrains_def mall_block_def with_ir_def)
+  thus ?case using flat_local by simp
+next
+  case 3 show ?case by (rule promote_flat_inner[OF promote_mall])
+next
+  case (6 i p L) thus ?case using flatten_plain[OF flatten_stall] by (auto simp: flat_mall with_ir_simps)
+qed (auto simp: flat_mall mall_parts mall_block_def trade_def dict_ir_def with_ir_def shop.receives_declared_def split: if_splits)
 
 end

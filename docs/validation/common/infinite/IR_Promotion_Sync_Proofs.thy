@@ -11,7 +11,7 @@
    - sync が選んだ辺を組み合わせた1本の辺は、選んだどの辺も同じ局所の値で遷移できるときに限り遷移し、選んだどの辺の事後条件も満たす（combine_correct）。
    - sync の辺の遷移は、同期するどの辞書でも、1つのキーのインスタンスが、同じ局所のイベントで同時に動く遷移である（sync_fires）。
 
-   対象は、局所の図が入れ子の promote をもたない Promotion である。同じ辞書をいくつもの親の状態で動かしてもよく、
+   対象は、局所の図が promote をもたない Promotion である（局所の図が promote をもつ場合は、IR_Promotion_Nested_Proofs がこの場合に帰着させる）。同じ辞書をいくつもの親の状態で動かしてもよく、
    親の状態ごとに、その状態からの遷移を述べる。promote をもたない状態からの遷移は、もとの図の遷移である（other_step）。
    仮定を満たす図の例は、IR_Promotion_Examples が与える。 *)
 theory IR_Promotion_Sync_Proofs imports IR_Promotion_Proofs Promotion_Sync_Proofs begin
@@ -1386,9 +1386,6 @@ definition synced :: "dict_name \<Rightarrow> chan_name \<Rightarrow> bool" wher
 
 abbreviation "free d \<equiv> (\<lambda>c. \<not> synced d c)"
 
-lemma flat: "l_promotes L = [] \<Longrightarrow> l_syncs L = [] \<Longrightarrow> flatten L = Ok L"
-  by (cases L) (simp add: promote_core_def sync_error_def channels_agree_def merge_channels_def Let_def list_ex_iff)
-
 lemma block: "d \<in> set dicts \<Longrightarrow> (J d, P d) \<in> set ps"
   using blocks by blast
 
@@ -1404,7 +1401,7 @@ proof -
   let ?in = "map (\<lambda>(i, p). (i, p, map_option Ok (p_ir p)))"
   have wm: "with_ir p (case map_option Ok (p_ir p) of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None) = p" for p by (cases p) (simp add: with_ir_def split: option.split)
   have fl: "map_option flatten (p_ir p) = map_option Ok (p_ir p)" if "(i, p) \<in> set ps" for i p
-    using locals(2)[OF that] flat by (cases "p_ir p") simp_all
+    using locals(2)[OF that] flatten_flat by (cases "p_ir p") simp_all
   have inner: "map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) ps = ?in ps" using fl by auto
   have errs: "[e. (i, p, Some (Err e)) \<leftarrow> ?in xs] = []" for xs :: "(state_id \<times> promote) list" by (induction xs) (auto split: option.split)
   have again: "map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) (?in ps) = ps" by (rule map_idI[THEN trans[rotated]]) (use wm in auto)

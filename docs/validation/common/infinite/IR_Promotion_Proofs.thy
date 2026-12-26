@@ -4,6 +4,7 @@
    逆に、その演算子の遷移のうち、キーが型の値で、constrain が許すものは、どれも大局の図で起こせる（promote_complete）。
 
    対象は、1つの辞書を1つの親の状態で動かし、sync をもたず、局所の図が promote をもたない Promotion である。
+   sync をもつ図と、いくつもの親の状態で動かす辞書は IR_Promotion_Sync_Proofs が、入れ子の promote は IR_Promotion_Nested_Proofs が扱う。
    仮定を満たす図の例は、IR_Promotion_Examples が与える。 *)
 theory IR_Promotion_Proofs imports IR_Ops_Proofs Promotion_Proofs begin
 
@@ -11,6 +12,10 @@ lemma map_ident_comp:
   "map_ident f (map_ident g e) = map_ident (\<lambda>i. map_ident f (g i)) e"
   "map_ident_part f (map_ident_part g p) = map_ident_part (\<lambda>i. map_ident f (g i)) p"
   by (induction e and p) simp_all
+
+(* promote と sync をもたない局所の図は、平らである。 *)
+lemma flatten_flat: "l_promotes L = [] \<Longrightarrow> l_syncs L = [] \<Longrightarrow> flatten L = Ok L"
+  by (cases L) (simp add: promote_core_def sync_error_def channels_agree_def merge_channels_def Let_def list_ex_iff)
 
 (* 式 e が指す受信変数・事前の状態変数・事後の状態変数は、それぞれ xs・vs・ws のどれかである
    （INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。 *)
@@ -1132,12 +1137,7 @@ begin
 abbreviation "cons \<equiv> map (\<lambda>(f, g). (x, [] :: (dict_name \<times> string) list, f, g)) (p_constrains p)"
 
 lemma flat: "flatten L = Ok L"
-proof (cases L)
-  case (Local sts chs ss es ts ps sy)
-  hence "ps = []" "sy = []" using one(4,5) by simp_all
-  thus ?thesis unfolding Local
-    by (simp add: promote_core_def sync_error_def channels_agree_def merge_channels_def Let_def list_ex_iff)
-qed
+  by (rule flatten_flat[OF one(4,5)])
 
 lemma parent_state: "map_of (ir_states M) (p_parent p) = Some st0" "state_vars (ir_states M) (p_parent p) = map fst (st_vars st0)"
   using ids(1,3) by (simp_all add: state_vars_def)
