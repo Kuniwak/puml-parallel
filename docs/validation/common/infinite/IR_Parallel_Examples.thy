@@ -77,7 +77,13 @@ proof -
 qed
 
 (* The expressions of both read only the receive variables of their edges: the premises of parallel_render_correct hold. *)
-lemma "ir_scoped sender \<and> ir_scoped receiver"
-  by (simp add: ir_scoped_def edge_scoped_def edge_exprs_def recv_names_simps sender_def receiver_def)
+lemma both_scoped: "ir_scoped sender" "ir_scoped receiver"
+  by (simp_all add: ir_scoped_def edge_scoped_def edge_exprs_def recv_names_simps sender_def receiver_def)
+
+(* Both meet operand (IR_Operand_Proofs), and so does their composition: a further operation can take it. *)
+lemma both_operands: "vals.operand sender" "vals.operand receiver"
+  unfolding vals.operand_def using exchange.ids exchange.declared exchange.typed exchange.literals exchange.values_pre both_scoped by auto
+
+lemma "vals.operand exchange" by (rule vals.parallel_operand[OF both_operands parallel_exchange])
 
 end

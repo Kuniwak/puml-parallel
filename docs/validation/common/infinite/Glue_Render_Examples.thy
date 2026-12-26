@@ -1,6 +1,6 @@
 (* The assumptions of render_correct (Glue_Proofs) can be met by a language that writes the names of its variables alike, and its premise
    that no name is captured is needed. *)
-theory Glue_Render_Examples imports Glue_Proofs Glue_Examples begin
+theory Glue_Render_Examples imports IR_Operand_Proofs Glue_Examples begin
 
 interpretation vals: ist_builtin type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
   by unfold_locales (simp_all add: ir_meaning.guard_holds_def)
