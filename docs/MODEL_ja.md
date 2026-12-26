@@ -313,8 +313,9 @@ emit とユーザーは、健全性条件を満たす構成要素を定義する
 
 内部表現のモデルとは、emit が内部表現の1つの表現 `M` から生成するモデルである。
 内部表現のモデルが満たす条件を、関数である構成要素については事前条件と事後条件（DbC）として、値である構成要素については値の健全性条件として、Isabelle の理論で次に定める。
-有限モード・無限モード・両モードを与える内部表現のモデルは、それぞれ `model_finite_of_ir`・`model_infinite_of_ir`・`model_both_of_ir` を満たす。
-`model_finite_of_ir`・`model_infinite_of_ir`・`model_both_of_ir` を満たすモデルは、それぞれ `model_finite`・`model_infinite`・`model_both` を満たす（[`validation/common/infinite/Model_Of_IR_Proofs.thy`](validation/common/infinite/Model_Of_IR_Proofs.thy) が証明する）。
+有限モードを与える内部表現のモデルは `model_finite_steps_of_ir` と `model_finite_vars_of_ir` を、無限モードを与える内部表現のモデルは `model_infinite_steps_of_ir` と `model_vars_of_ir` を、両モードを与える内部表現のモデルはこれらと `model_both_steps_of_ir` を満たす。
+これらを満たし、[辺のヒントと対称変換](#状態空間の削減のための情報)が `model_finite_hints` と `model_finite_symmetry` を満たす有限モードのモデルは、`model_finite` を満たす（[`validation/common/infinite/Model_Of_IR_Proofs.thy`](validation/common/infinite/Model_Of_IR_Proofs.thy) の `model_finite_of_ir_sound` が証明する）。
+無限モードのモデルが `model_infinite` を満たすことと、両モードのモデルが両モードの遷移の条件 `model_both_steps` を満たすことも、同じ理論が証明する。
 
 式とは、表現の文字列を、その言語の構文解析で読んだものである。
 空の文字列を読んだ式は、空の文字列の IST（[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)）が表す式である。

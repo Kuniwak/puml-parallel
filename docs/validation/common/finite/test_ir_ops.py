@@ -100,7 +100,7 @@ def d4_mismatches(fin, prd, universe):
 
 
 def hint_violations(m, universe):
-    """The hints of the edges of the IR m that break model_hints of MODEL_ja.md in m's finite-mode model, over the
+    """The hints of the edges of the IR m that break model_finite_hints of MODEL_ja.md in m's finite-mode model, over the
     pre-states whose state variables take the values universe gives: (edge index, "reads" or "writes")."""
     fm = run(m)
     names = {i: [v for v, _ in s.st_vars] for i, s in m.m_states}
@@ -144,7 +144,7 @@ class PairIdTest(unittest.TestCase):
 
 
 class HintsTest(unittest.TestCase):
-    """The hints parallel composition derives hold of the composition (model_hints of MODEL_ja.md) when the operands'
+    """The hints parallel composition derives hold of the composition (model_finite_hints of MODEL_ja.md) when the operands'
     hints hold of the operands, one operand declaring writes and the other leaving them out."""
     UNIVERSE = {"n": [0, 1], "t": [0, 1], "m": [0, 3], "n_1": [0, 1], "t_1": [0, 1], "m_2": [0, 3]}
 
