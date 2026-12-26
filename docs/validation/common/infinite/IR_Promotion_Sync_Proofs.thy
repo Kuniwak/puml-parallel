@@ -1128,7 +1128,7 @@ theorem sync_fires:
   assumes ds: "ds \<noteq> []" "set ds \<subseteq> set dicts"
     and dom: "dom r = set (state_vars sts par)" "dom r' = set (state_vars sts par)"
     and T: "\<And>d. d \<in> set ds \<Longrightarrow> typed d r \<and> typed d r'"
-    and ch: "\<And>w. carries (m_channels N) c w \<longleftrightarrow> (\<exists>ks vo. length ks = length ds \<and> (\<forall>i < length ds. ks ! i \<in> keys (ds ! i) \<and> fits_name (ds ! i) c vo) \<and> w = sync_value ks vo)"
+    and ch: "\<And>w. carries (ir_channels N) c w \<longleftrightarrow> (\<exists>ks vo. length ks = length ds \<and> (\<forall>i < length ds. ks ! i \<in> keys (ds ! i) \<and> fits_name (ds ! i) c vo) \<and> w = sync_value ks vo)"
     and other: "\<And>d. d \<in> set ds \<Longrightarrow> set (Y d (Some c)) \<subseteq> {y. \<exists>d'. (d', y) \<in> set (X d) \<and> d' \<in> set ds}"
   shows "(\<exists>gs ds' e. length gs = length ds \<and> (\<forall>i < length ds. gs ! i \<in> set (gens_of (ds ! i)) \<and> pattern_name (g_local (gs ! i)) = Some c) \<and>
       combine (c, ds) gs = Some (ds', e) \<and> fires N (finish sts (ds', e)) (q, r) b (q', r')) \<longleftrightarrow>
@@ -1138,7 +1138,7 @@ theorem sync_fires:
 proof -
   let ?n = "length ds"
   have di: "ds ! i \<in> set dicts" "ds ! i \<in> set ds" if "i < ?n" for i using ds(2) that by auto
-  have fin: "fires N (finish sts (ds, e)) (q, r) b (q', r') \<longleftrightarrow> q = par \<and> q' = par \<and> (\<exists>w. carries (m_channels N) c w \<and> b = Visible (c, Some w) \<and>
+  have fin: "fires N (finish sts (ds, e)) (q, r) b (q', r') \<longleftrightarrow> q = par \<and> q' = par \<and> (\<exists>w. carries (ir_channels N) c w \<and> b = Visible (c, Some w) \<and>
       guard_holds (e_guard e) [k0 \<mapsto> w] r \<and> denotes_post (e_post e) [k0 \<mapsto> w] r r' \<and> (\<forall>v. v \<notin> set ds \<longrightarrow> r' v = r v))"
     if e: "e_src e = par" "e_dst e = par" "e_pattern e = Recv c k0" for e k0
   proof -
@@ -1157,7 +1157,7 @@ proof -
     then obtain gs ds' e where len: "length gs = ?n" and g: "\<forall>i < ?n. gs ! i \<in> set (gens_of (ds ! i)) \<and> pattern_name (g_local (gs ! i)) = Some c"
       and C: "combine (c, ds) gs = Some (ds', e)" and F: "fires N (finish sts (ds', e)) (q, r) b (q', r')" by blast
     note se = combined_ends[OF ds len g C]
-    from F se fin[of e "g_key (hd gs)"] obtain w where w: "q = par" "q' = par" "carries (m_channels N) c w" "b = Visible (c, Some w)"
+    from F se fin[of e "g_key (hd gs)"] obtain w where w: "q = par" "q' = par" "carries (ir_channels N) c w" "b = Visible (c, Some w)"
       "guard_holds (e_guard e) [g_key (hd gs) \<mapsto> w] r" "denotes_post (e_post e) [g_key (hd gs) \<mapsto> w] r r'" "\<forall>v. v \<notin> set ds \<longrightarrow> r' v = r v" by auto
     from w(3)[unfolded ch] obtain ks vo where k: "length ks = ?n" "\<And>i. i < ?n \<Longrightarrow> ks ! i \<in> keys (ds ! i) \<and> fits_name (ds ! i) c vo" "w = sync_value ks vo" by blast
     have "\<forall>i. \<exists>vs PRE \<rho>. i < ?n \<longrightarrow> g_dict (gs ! i) = ds ! i \<and> pattern_scoped vs (g_local (gs ! i)) \<and> g_local (gs ! i) \<in> set (local_patterns (LL (ds ! i))) \<and>
@@ -1251,7 +1251,7 @@ proof -
     qed
     have kk: "ks ! i \<in> keys (ds ! i)" if i: "i < ?n" for i using step_edge[OF di(1)[OF i] _ _ s[OF i]] T[OF di(2)[OF i]] by blast
     have fn: "fits_name (ds ! i) c vo" if i: "i < ?n" for i using fits_same[OF di(1)[OF i]] B[OF i] by blast
-    have "carries (m_channels N) c (sync_value ks vo)" unfolding ch using k(1) kk fn by blast
+    have "carries (ir_channels N) c (sync_value ks vo)" unfolding ch using k(1) kk fn by blast
     hence "fires N (finish sts (ds, e)) (q, r) b (q', r')" using fin[of e "g_key (hd gs)"] se q k(2) fr G O go by blast
     thus ?L using len g C se by blast
   qed
@@ -1349,21 +1349,21 @@ definition sync_keys :: "sync list \<Rightarrow> (dict_name \<times> string) lis
    辞書の局所の図は promote をもたない。 *)
 locale ist_syncs = ist_dicts denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
     denotes is_true pair state_value field lookup P LL Q I "map fst (st_vars st0)"
-    "\<lambda>d. other_keys (map (\<lambda>d. (J d, P d)) dicts) (P d)" "\<lambda>d. sync_keys (m_syncs M) (other_keys (map (\<lambda>d. (J d, P d)) dicts) (P d)) d" J par dicts
+    "\<lambda>d. other_keys (map (\<lambda>d. (J d, P d)) dicts) (P d)" "\<lambda>d. sync_keys (ir_syncs M) (other_keys (map (\<lambda>d. (J d, P d)) dicts) (P d)) d" J par dicts
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
     and denotes is_true pair state_value field lookup and P LL Q I st0 J par dicts and M :: ir +
   fixes N :: ir
   assumes ok: "promote M = Ok N"
-    and blocks: "m_promotes M = map (\<lambda>d. (J d, P d)) dicts" "distinct dicts"
-    and locals: "\<And>d. d \<in> set dicts \<Longrightarrow> p_model (P d) = Some (LL d) \<and> l_promotes (LL d) = [] \<and> l_syncs (LL d) = []"
-    and ids: "distinct (map fst (m_states M))" "(par, st0) \<in> set (m_states M)" "\<And>d. d \<in> set dicts \<Longrightarrow> J d \<noteq> par"
+    and blocks: "ir_promotes M = map (\<lambda>d. (J d, P d)) dicts" "distinct dicts"
+    and locals: "\<And>d. d \<in> set dicts \<Longrightarrow> p_ir (P d) = Some (LL d) \<and> l_promotes (LL d) = [] \<and> l_syncs (LL d) = []"
+    and ids: "distinct (map fst (ir_states M))" "(par, st0) \<in> set (ir_states M)" "\<And>d. d \<in> set dicts \<Longrightarrow> J d \<noteq> par"
     and vars0: "distinct (map fst (st_vars st0))"
       "\<And>d. d \<in> set dicts \<Longrightarrow> (d, TyDict (p_id_type (P d)) (TyTuple (Q d) (I d))) \<in> set (st_vars st0)"
-    and hand: "receives_declared M" "\<And>i d. i \<in> set (m_edges M) \<Longrightarrow> d \<in> set dicts \<Longrightarrow> e_src i \<noteq> J d \<and> e_dst i \<noteq> J d"
+    and hand: "receives_declared M" "\<And>i d. i \<in> set (ir_edges M) \<Longrightarrow> d \<in> set dicts \<Longrightarrow> e_src i \<noteq> J d \<and> e_dst i \<noteq> J d"
 begin
 
-abbreviation "sts \<equiv> m_states M"
-abbreviation "syncs \<equiv> m_syncs M"
+abbreviation "sts \<equiv> ir_states M"
+abbreviation "syncs \<equiv> ir_syncs M"
 abbreviation "ps \<equiv> map (\<lambda>d. (J d, P d)) dicts"
 abbreviation "XX d \<equiv> other_keys ps (P d)"
 abbreviation "YY d \<equiv> sync_keys syncs (XX d) d"
@@ -1390,57 +1390,57 @@ qed
 
 lemma dict_facts:
   assumes d: "d \<in> set dicts"
-  shows "dict_model ps d = Some (LL d)" "dict_constrains ps d = map (\<lambda>(f, g). (p_id_param (P d), XX d, f, g)) (p_constrains (P d))" "dict_key_ty ps d = p_id_type (P d)"
-    "concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d, L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])] = gens_of d"
+  shows "dict_ir ps d = Some (LL d)" "dict_constrains ps d = map (\<lambda>(f, g). (p_id_param (P d), XX d, f, g)) (p_constrains (P d))" "dict_key_ty ps d = p_id_type (P d)"
+    "concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d, L \<leftarrow> (case dict_ir ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])] = gens_of d"
 proof -
   have pd: "\<And>e. e \<in> set dicts \<Longrightarrow> p_dict (P e) = e" using places by blast
   have k: "concat (map (\<lambda>(i, p). if p_dict p = d then f i p else []) ps) = f (J d) (P d)" for f :: "state_id \<Rightarrow> promote \<Rightarrow> 'z list"
     by (rule pick[OF blocks(2) d]) (rule pd)
-  show m: "dict_model ps d = Some (LL d)" unfolding dict_model_def using locals[OF d] by (subst k) simp
+  show m: "dict_ir ps d = Some (LL d)" unfolding dict_ir_def using locals[OF d] by (subst k) simp
   show c: "dict_constrains ps d = map (\<lambda>(f, g). (p_id_param (P d), XX d, f, g)) (p_constrains (P d))" unfolding dict_constrains_def by (subst k) simp
   show "dict_key_ty ps d = p_id_type (P d)" unfolding dict_key_ty_def by (subst k) simp
-  show "concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d, L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])] = gens_of d"
+  show "concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d, L \<leftarrow> (case dict_ir ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])] = gens_of d"
     unfolding m c by (subst k) simp
 qed
 
 lemma result:
-  "m_states N = filter (\<lambda>(i, s). i \<notin> J ` set dicts) sts" "m_start N = m_start M" "m_ends N = m_ends M"
-  "\<exists>es. m_edges N = m_edges M @ map (avoid_capture sts) (map (finish sts) es) \<and>
+  "ir_states N = filter (\<lambda>(i, s). i \<notin> J ` set dicts) sts" "ir_start N = ir_start M" "ir_ends N = ir_ends M"
+  "\<exists>es. ir_edges N = ir_edges M @ map (avoid_capture sts) (map (finish sts) es) \<and>
      set es = {([d], lift_plain g) |d g. d \<in> set dicts \<and> g \<in> set (gens_of d) \<and> apart (free d) (g_local g)} \<union> (\<Union>s \<in> set syncs. set (apply_sync gens_all s))"
-  "\<exists>CH. m_channels N = merge_channels (m_channels M) CH \<and> channels_agree (m_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
+  "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         set CH = (\<Union>d \<in> set dicts. \<Union>ev \<in> {ev \<in> set (local_patterns (LL d)). apart (free d) ev}. set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev)) \<union> sync_channel ps ` set syncs"
   "sync_error ps syncs = None"
 proof -
   let ?in = "\<lambda>ds. map (\<lambda>d. (J d, P d, Some (Ok (LL d)))) ds"
-  have wm: "with_model (P d) (Some (LL d)) = P d" if "d \<in> set dicts" for d using locals[OF that] by (cases "P d") (simp add: with_model_def)
-  have inner: "map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps = ?in dicts" using locals flat by simp
+  have wm: "with_ir (P d) (Some (LL d)) = P d" if "d \<in> set dicts" for d using locals[OF that] by (cases "P d") (simp add: with_ir_def)
+  have inner: "map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) ps = ?in dicts" using locals flat by simp
   have errs: "[e. (i, p, Some (Err e)) \<leftarrow> ?in ds] = []" for ds by (induction ds) simp_all
-  have again: "map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) (?in dicts) = ps" using wm by simp
+  have again: "map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) (?in dicts) = ps" using wm by simp
   have rd: "remdups (map (p_dict \<circ> snd) ps) = dicts"
   proof -
     have "map (p_dict \<circ> snd) ps = dicts" using places by (simp add: map_idI)
     thus ?thesis using blocks(2) by (simp add: distinct_remdups_id)
   qed
-  from ok obtain sts' chs es where core: "promote_core sts (m_channels M) (event_names M) ps syncs = Ok (sts', chs, es)"
-    and N: "N = M\<lparr>m_states := sts', m_channels := chs, m_edges := m_edges M @ es, m_promotes := [], m_syncs := []\<rparr>"
+  from ok obtain sts' chs es where core: "promote_core sts (ir_channels M) (event_names M) ps syncs = Ok (sts', chs, es)"
+    and N: "N = M\<lparr>ir_states := sts', ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>"
     unfolding promote_def Let_def blocks(1) inner errs again by (auto split: result.splits)
   let ?s = "\<lambda>d c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds"
   let ?CH = "concat (map (\<lambda>d. dict_channels ps (?s d) d) dicts) @ map (sync_channel ps) syncs"
   let ?plain = "\<lambda>gens :: (dict_name \<times> gen_edge list) list. [([g_dict g], lift_plain g). (d, gs) \<leftarrow> gens, g \<leftarrow> gs, case pattern_name (g_local g) of Some c \<Rightarrow> \<not> ?s d c | None \<Rightarrow> True]"
-  let ?raw = "map (\<lambda>d. (d, concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d, L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts"
+  let ?raw = "map (\<lambda>d. (d, concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d, L \<leftarrow> (case dict_ir ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts"
   have gens: "?raw = gens_all" by (rule map_cong[OF refl]) (simp only: dict_facts(4))
-  have f: "sync_error ps syncs = None \<and> sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts \<and> chs = merge_channels (m_channels M) (remdups ?CH) \<and>
+  have f: "sync_error ps syncs = None \<and> sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts \<and> chs = merge_channels (ir_channels M) (remdups ?CH) \<and>
       es = map (avoid_capture sts) (map (finish sts) (?plain gens_all @ concat (map (apply_sync gens_all) syncs))) \<and>
-      channels_agree (m_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
+      channels_agree (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
     using core[unfolded promote_core_def Let_def rd gens] by (simp split: if_split_asm option.splits)
-  show "m_states N = filter (\<lambda>(i, s). i \<notin> J ` set dicts) sts" "m_start N = m_start M" "m_ends N = m_ends M" "sync_error ps syncs = None"
+  show "ir_states N = filter (\<lambda>(i, s). i \<notin> J ` set dicts) sts" "ir_start N = ir_start M" "ir_ends N = ir_ends M" "sync_error ps syncs = None"
     using f unfolding N by (simp_all add: image_image)
   have pl: "set (?plain gens_all) = {([d], lift_plain g) |d g. d \<in> set dicts \<and> g \<in> set (gens_of d) \<and> apart (free d) (g_local g)}"
   proof -
     have g: "g_dict g = d" if "d \<in> set dicts" "g \<in> set (gens_of d)" for d g using that places by (auto simp: lift_local_def lift_one_def Let_def)
     show ?thesis using g unfolding apart_def synced_def by (auto split: if_splits)
   qed
-  show "\<exists>es. m_edges N = m_edges M @ map (avoid_capture sts) (map (finish sts) es) \<and>
+  show "\<exists>es. ir_edges N = ir_edges M @ map (avoid_capture sts) (map (finish sts) es) \<and>
      set es = {([d], lift_plain g) |d g. d \<in> set dicts \<and> g \<in> set (gens_of d) \<and> apart (free d) (g_local g)} \<union> (\<Union>s \<in> set syncs. set (apply_sync gens_all s))"
     by (rule exI[of _ "?plain gens_all @ concat (map (apply_sync gens_all) syncs)"]) (use f pl in \<open>simp add: N\<close>)
   have ch: "set ?CH = (\<Union>d \<in> set dicts. \<Union>ev \<in> {ev \<in> set (local_patterns (LL d)). apart (free d) ev}. set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev)) \<union> sync_channel ps ` set syncs"
@@ -1449,7 +1449,7 @@ proof -
       if "d \<in> set dicts" for d unfolding dict_channels_def dict_facts(1,3)[OF that] apart_def synced_def by (auto split: if_splits)
     thus ?thesis by simp
   qed
-  show "\<exists>CH. m_channels N = merge_channels (m_channels M) CH \<and> channels_agree (m_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
+  show "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         set CH = (\<Union>d \<in> set dicts. \<Union>ev \<in> {ev \<in> set (local_patterns (LL d)). apart (free d) ev}. set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev)) \<union> sync_channel ps ` set syncs"
     unfolding ch[symmetric] using f unfolding N by (intro exI[of _ "remdups ?CH"]) (simp add: channels_agree_def)
 qed
@@ -1468,8 +1468,8 @@ proof -
   qed
   have chain: "(if A then Some x else E) = None \<longleftrightarrow> \<not> A \<and> E = None" for A :: bool and x :: string and E by simp
   note e = result(6)[unfolded sync_error_def Let_def rd chain]
-  let ?has = "\<lambda>d c. case dict_model ps d of Some L \<Rightarrow> c \<in> set (concat (map (\<lambda>ev. case pattern_name ev of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) | None \<Rightarrow> False"
-  let ?ty = "\<lambda>d c. case dict_model ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None"
+  let ?has = "\<lambda>d c. case dict_ir ps d of Some L \<Rightarrow> c \<in> set (concat (map (\<lambda>ev. case pattern_name ev of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) | None \<Rightarrow> False"
+  let ?ty = "\<lambda>d c. case dict_ir ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None"
   show "distinct (map fst syncs)" using e by blast
   have a: "\<not> list_ex (\<lambda>(c, ds). ds = []) syncs" "\<not> list_ex (\<lambda>(c, ds). \<not> distinct ds) syncs" "\<not> list_ex (\<lambda>(c, ds). list_ex (\<lambda>d. d \<notin> set dicts) ds) syncs"
     "\<not> list_ex (\<lambda>(c, ds). list_ex (\<lambda>d. \<not> ?has d c) ds) syncs" "\<not> list_ex (\<lambda>(c, ds). \<not> (\<forall>d \<in> set ds. \<forall>d' \<in> set ds. ?ty d c = ?ty d' c)) syncs"
@@ -1494,12 +1494,12 @@ section \<open>大局の図のチャネル\<close>
 (* sync が選ばないイベントパターンのチャネルの値は、キーと局所の値の組のすべてである。 *)
 lemma free_channel:
   assumes d: "d \<in> set dicts" and ev: "ev \<in> set (local_patterns (LL d))" "apart (free d) ev"
-  shows "carries (m_channels N) (lift_name d ev) u \<longleftrightarrow> (\<exists>k \<in> keys d. \<exists>vo. fits (l_channels (LL d)) ev vo \<and> u = global_value k vo)"
+  shows "carries (ir_channels N) (lift_name d ev) u \<longleftrightarrow> (\<exists>k \<in> keys d. \<exists>vo. fits (l_channels (LL d)) ev vo \<and> u = global_value k vo)"
 proof -
   interpret L: ist_local denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
     "P d" "LL d" "Q d" "I d" "map fst (st_vars st0)" "XX d" "YY d" by (rule each[OF d])
   have p: "p_dict (P d) = d" using places[OF d] by blast
-  from result(5) obtain CH where CH: "m_channels N = merge_channels (m_channels M) CH" "channels_agree (m_channels M) CH"
+  from result(5) obtain CH where CH: "ir_channels N = merge_channels (ir_channels M) CH" "channels_agree (ir_channels M) CH"
     "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'"
     "set CH = (\<Union>d \<in> set dicts. \<Union>ev \<in> {ev \<in> set (local_patterns (LL d)). apart (free d) ev}. set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev)) \<union> sync_channel ps ` set syncs" by blast
   have m: "(lift_name d ev, L.lifted_type ev) \<in> set CH" unfolding CH(4) using d ev L.lift_channel_type[OF ev(1), unfolded p] by fastforce
@@ -1537,10 +1537,10 @@ qed
 (* sync が組み合わせるイベントのチャネルの値は、キーの列と局所の値の、入れ子の組のすべてである。 *)
 lemma synced_channel:
   assumes s: "(c, ds) \<in> set syncs"
-  shows "carries (m_channels N) c w \<longleftrightarrow> (\<exists>ks vo. length ks = length ds \<and> (\<forall>i < length ds. ks ! i \<in> keys (ds ! i) \<and> fits_name (ds ! i) c vo) \<and> w = sync_value ks vo)"
+  shows "carries (ir_channels N) c w \<longleftrightarrow> (\<exists>ks vo. length ks = length ds \<and> (\<forall>i < length ds. ks ! i \<in> keys (ds ! i) \<and> fits_name (ds ! i) c vo) \<and> w = sync_value ks vo)"
 proof -
   note o = syncs_ok(2)[OF s]
-  from result(5) obtain CH where CH: "m_channels N = merge_channels (m_channels M) CH" "channels_agree (m_channels M) CH"
+  from result(5) obtain CH where CH: "ir_channels N = merge_channels (ir_channels M) CH" "channels_agree (ir_channels M) CH"
     "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'"
     "set CH = (\<Union>d \<in> set dicts. \<Union>ev \<in> {ev \<in> set (local_patterns (LL d)). apart (free d) ev}. set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev)) \<union> sync_channel ps ` set syncs" by blast
   let ?t = "map_of (l_channels (LL (hd ds))) c" and ?ts = "map (\<lambda>d. p_id_type (P d)) ds"
@@ -1549,7 +1549,7 @@ proof -
   have T: "sync_channel ps (c, ds) = (c, case ?t of Some t \<Rightarrow> foldr TyTuple ?ts t | None \<Rightarrow> foldr TyTuple (butlast ?ts) (last ?ts))"
     unfolding sync_channel_def Let_def prod.case ts using o dict_facts(1)[OF h(2)] by (cases ds) (simp_all split: option.split)
   have m: "(c, snd (sync_channel ps (c, ds))) \<in> set CH" unfolding CH(4) by (rule UnI2, rule image_eqI[OF _ s]) (simp add: T)
-  have v: "carries (m_channels N) c w \<longleftrightarrow> w \<in> denotes_type (snd (sync_channel ps (c, ds)))"
+  have v: "carries (ir_channels N) c w \<longleftrightarrow> w \<in> denotes_type (snd (sync_channel ps (c, ds)))"
     unfolding carries_def CH(1) merged_channel[OF CH(2,3) m] by (simp only: simp_thms)
   have f: "fits_name (ds ! i) c vo \<longleftrightarrow> (case ?t of None \<Rightarrow> vo = None | Some t \<Rightarrow> \<exists>v \<in> denotes_type t. vo = Some v)" if i: "i < length ds" for i vo
   proof -
@@ -1581,7 +1581,7 @@ lemma parent_vars:
   shows "dom r = set (state_vars sts par)" "d \<in> set dicts \<Longrightarrow> typed d r"
 proof -
   have sv: "state_vars sts par = map fst (st_vars st0)" using ids(1,2) by (simp add: state_vars_def)
-  from assms obtain st where st: "(par, st) \<in> set (m_states N)" "dom r = fst ` set (st_vars st)"
+  from assms obtain st where st: "(par, st) \<in> set (ir_states N)" "dom r = fst ` set (st_vars st)"
     "\<forall>(y, t) \<in> set (st_vars st). \<exists>v \<in> denotes_type t. r y = Some v" unfolding ir_model_base.StateSpace_def by auto
   have "(par, st) \<in> set sts" using st(1) unfolding result(1) by simp
   hence e: "st = st0" using ids(1,2) by (metis map_of_is_SomeI option.inject)
@@ -1689,9 +1689,9 @@ proof -
   have "states_of N \<subseteq> states_of M" unfolding ir_model_base.StateSpace_def result(1) by auto
   hence t': "(q', r') \<in> states_of M" using t(2) by blast
   have av: "fires N (avoid_capture sts e) s c s' = fires N e s c s'" for sts e s c s' unfolding fires_def avoid_ends avoid_events ..
-  from result(5) obtain CH where ch: "m_channels N = merge_channels (m_channels M) CH" by blast
-  have h: "fires N i s c s' = fires M i s c s'" if "i \<in> set (m_edges M)" for i s c s' unfolding fires_def hand_events[OF hand(1) that ch] ..
-  from result(4) obtain es where es: "m_edges N = m_edges M @ map (avoid_capture sts) (map (finish sts) es)"
+  from result(5) obtain CH where ch: "ir_channels N = merge_channels (ir_channels M) CH" by blast
+  have h: "fires N i s c s' = fires M i s c s'" if "i \<in> set (ir_edges M)" for i s c s' unfolding fires_def hand_events[OF hand(1) that ch] ..
+  from result(4) obtain es where es: "ir_edges N = ir_edges M @ map (avoid_capture sts) (map (finish sts) es)"
     "set es = {([d], lift_plain g) |d g. d \<in> set dicts \<and> g \<in> set (gens_of d) \<and> apart (free d) (g_local g)} \<union> (\<Union>s \<in> set syncs. set (apply_sync gens_all s))" by blast
   let ?F = "\<lambda>x. fires N (finish sts x) (q, r) b (q', r')"
   let ?free = "\<exists>d \<in> set dicts. \<exists>g \<in> set (gens_of d). apart (free d) (g_local g) \<and> ?F ([d], lift_plain g)"
@@ -1703,9 +1703,9 @@ proof -
     have s: "set ds \<subseteq> set dicts" using syncs_ok(2)[OF that] by blast
     show ?thesis unfolding Bex_def apply_sync_set[OF s] split_paired_Ex by blast
   qed
-  have "denotes_step N (q, r) b (q', r') \<longleftrightarrow> (\<exists>i \<in> set (m_edges M). fires M i (q, r) b (q', r')) \<or> (\<exists>x \<in> set es. ?F x)"
+  have "denotes_step N (q, r) b (q', r') \<longleftrightarrow> (\<exists>i \<in> set (ir_edges M). fires M i (q, r) b (q', r')) \<or> (\<exists>x \<in> set es. ?F x)"
     unfolding step_fires es(1) using t(2) h by (simp add: bex_Un av)
-  also have "(\<exists>i \<in> set (m_edges M). fires M i (q, r) b (q', r')) \<longleftrightarrow> denotes_step M (q, r) b (q', r')" unfolding step_fires using t' by blast
+  also have "(\<exists>i \<in> set (ir_edges M). fires M i (q, r) b (q', r')) \<longleftrightarrow> denotes_step M (q, r) b (q', r')" unfolding step_fires using t' by blast
   also have "(\<exists>x \<in> set es. ?F x) \<longleftrightarrow> ?free \<or> (\<exists>s \<in> set syncs. \<exists>x \<in> set (apply_sync gens_all s). ?F x)" unfolding es(2) by blast
   also have "(\<exists>s \<in> set syncs. \<exists>x \<in> set (apply_sync gens_all s). ?F x) \<longleftrightarrow> ?sync" by (rule bex_cong[OF refl], clarify, rule ap)
   also have "?free \<or> ?sync \<longleftrightarrow> q = par \<and> q' = par \<and> (\<exists>ds ks a. joint r ds ks a r' \<and> b = map_event sync_named (at_key (zip ds ks) a))"
@@ -1768,7 +1768,7 @@ proof -
   finally show ?thesis .
 qed
 
-lemma sync_init_term: "denotes_term N = denotes_term M" "m_start N = m_start M"
+lemma sync_init_term: "denotes_term N = denotes_term M" "ir_start N = ir_start M"
   using result(2,3) unfolding fun_eq_iff denotes_term_def by simp_all
 
 section \<open>sync をもつ Promotion の演算子との対応\<close>
@@ -1877,7 +1877,7 @@ proof -
   qed
   have r': "(par, ?r) \<in> states_of N"
   proof -
-    from t obtain st' where st': "(par, st') \<in> set (m_states N)" "dom r = fst ` set (st_vars st')"
+    from t obtain st' where st': "(par, st') \<in> set (ir_states N)" "dom r = fst ` set (st_vars st')"
       "\<forall>(y, t) \<in> set (st_vars st'). \<exists>v \<in> denotes_type t. r y = Some v" unfolding ir_model_base.StateSpace_def by auto
     have "(par, st') \<in> set sts" using st'(1) unfolding result(1) by simp
     hence e: "st' = st0" using ids(1,2) by (metis map_of_is_SomeI option.inject)

@@ -30,11 +30,11 @@ definition receipts :: promote where
 definition running :: state where "running = \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', dict_ty)]\<rparr>"
 
 definition shop :: ir where
-  "shop = \<lparr>m_states = [(''running'', running), (''lifted'', \<lparr>st_name = ''receipts'', st_parent = Some ''running'', st_vars = []\<rparr>)],
-     m_channels = [], m_start = \<lparr>s_name = named_edge ''start'', s_dst = ''running'', s_post = Conjoin []\<rparr>,
-     m_edges = [\<lparr>e_name = named_edge ''wait'', e_src = ''running'', e_dst = ''running'', e_pattern = EvName ''wait'', e_guard = Conj [],
+  "shop = \<lparr>ir_states = [(''running'', running), (''lifted'', \<lparr>st_name = ''receipts'', st_parent = Some ''running'', st_vars = []\<rparr>)],
+     ir_channels = [], ir_start = \<lparr>s_name = named_edge ''start'', s_dst = ''running'', s_post = Conjoin []\<rparr>,
+     ir_edges = [\<lparr>e_name = named_edge ''wait'', e_src = ''running'', e_dst = ''running'', e_pattern = EvName ''wait'', e_guard = Conj [],
                   e_post = keep_var ''receipts'', e_reads = [''receipts''], e_writes = [''receipts'']\<rparr>],
-     m_ends = [], m_promotes = [(''lifted'', receipts)], m_syncs = []\<rparr>"
+     ir_ends = [], ir_promotes = [(''lifted'', receipts)], ir_syncs = []\<rparr>"
 
 definition promoted :: ir where "promoted = (case promote shop of Ok m \<Rightarrow> m | Err e \<Rightarrow> shop)"
 
@@ -174,10 +174,10 @@ definition trading :: state where
   "trading = \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''sold'', dict_ty), (''bought'', dict_ty)]\<rparr>"
 
 definition market :: ir where
-  "market = \<lparr>m_states = (''running'', trading) # map (\<lambda>d. (ledger_block d, \<lparr>st_name = d, st_parent = Some ''running'', st_vars = []\<rparr>)) [''sold'', ''bought''],
-     m_channels = [], m_start = \<lparr>s_name = named_edge ''start'', s_dst = ''running'', s_post = Conjoin []\<rparr>,
-     m_edges = [], m_ends = [], m_promotes = map (\<lambda>d. (ledger_block d, ledgers d)) [''sold'', ''bought''],
-     m_syncs = [(''arrive'', [''sold'', ''bought''])]\<rparr>"
+  "market = \<lparr>ir_states = (''running'', trading) # map (\<lambda>d. (ledger_block d, \<lparr>st_name = d, st_parent = Some ''running'', st_vars = []\<rparr>)) [''sold'', ''bought''],
+     ir_channels = [], ir_start = \<lparr>s_name = named_edge ''start'', s_dst = ''running'', s_post = Conjoin []\<rparr>,
+     ir_edges = [], ir_ends = [], ir_promotes = map (\<lambda>d. (ledger_block d, ledgers d)) [''sold'', ''bought''],
+     ir_syncs = [(''arrive'', [''sold'', ''bought''])]\<rparr>"
 
 definition traded :: ir where "traded = (case promote market of Ok m \<Rightarrow> m | Err e \<Rightarrow> market)"
 
@@ -188,7 +188,7 @@ proof -
 qed
 
 (* The channel of the synced event holds the key of each dictionary and the amount, nested in the order of the sync. *)
-lemma traded_channel: "(''arrive'', TyTuple nat_type (TyTuple nat_type nat_type)) \<in> set (m_channels traded)" by eval
+lemma traded_channel: "(''arrive'', TyTuple nat_type (TyTuple nat_type nat_type)) \<in> set (ir_channels traded)" by eval
 
 interpretation market: ist_syncs type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
   ledgers "\<lambda>_. receipt" "\<lambda>_. TyName ''StateID''" "\<lambda>_. TyName ''Record''" trading ledger_block "''running''" "[''sold'', ''bought'']" market traded

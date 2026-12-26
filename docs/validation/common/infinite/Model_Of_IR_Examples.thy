@@ -85,10 +85,10 @@ definition cb_refund where "cb_refund = \<lparr>e_name = Written [] ''idle'' [cb
   e_post = Assign [(''n'', Num 0)], e_reads = [''n''], e_writes = [''n'']\<rparr>"
 definition cb_end where "cb_end = \<lparr>t_name = Written [] ''done'' [cb_name EEnd] ''[*]'', t_src = ''done''\<rparr>"
 definition CB :: "exp ir_t" where
-  "CB = \<lparr>m_states = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')], m_channels = [(''coin'', TyName ''nat'')],
-         m_start = cb_start, m_edges = [cb_coin, cb_vend, cb_refund], m_ends = [cb_end], m_promotes = [], m_syncs = []\<rparr>"
-lemma CB: "m_states CB = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')]" "m_channels CB = [(''coin'', TyName ''nat'')]"
-  "m_start CB = cb_start" "m_edges CB = [cb_coin, cb_vend, cb_refund]" "m_ends CB = [cb_end]" by (simp_all add: CB_def)
+  "CB = \<lparr>ir_states = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')], ir_channels = [(''coin'', TyName ''nat'')],
+         ir_start = cb_start, ir_edges = [cb_coin, cb_vend, cb_refund], ir_ends = [cb_end], ir_promotes = [], ir_syncs = []\<rparr>"
+lemma CB: "ir_states CB = [(''idle'', nat_state ''Idle''), (''done'', nat_state ''Done'')]" "ir_channels CB = [(''coin'', TyName ''nat'')]"
+  "ir_start CB = cb_start" "ir_edges CB = [cb_coin, cb_vend, cb_refund]" "ir_ends CB = [cb_end]" by (simp_all add: CB_def)
 lemmas cb_edge = cb_start_def cb_coin_def cb_vend_def cb_refund_def cb_end_def
 
 definition CState :: "state \<Rightarrow> state_id \<times> val env" where "CState s = (cb_state_id s, [''n'' \<mapsto> N (snd s)])"
@@ -150,8 +150,8 @@ lemma cb_holds: "cb.holds ECoin s [''x'' \<mapsto> N x] \<longleftrightarrow> 0 
 interpretation cb_struct: model_structure_of_ir CB denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text CState event_view CEdge
   cb_state_id cb_edges EStart cb_name cb_is_event
 proof unfold_locales
-  show "distinct (map label_text (s_name (m_start CB) # map e_name (m_edges CB) @ map t_name (m_ends CB)))" unfolding CB by (simp add: cb_edge)
-  show "e_pattern i \<noteq> event_pattern_t.Tick" if "i \<in> set (m_edges CB)" for i using that unfolding CB by (auto simp: cb_edge)
+  show "distinct (map label_text (s_name (ir_start CB) # map e_name (ir_edges CB) @ map t_name (ir_ends CB)))" unfolding CB by (simp add: cb_edge)
+  show "e_pattern i \<noteq> event_pattern_t.Tick" if "i \<in> set (ir_edges CB)" for i using that unfolding CB by (auto simp: cb_edge)
   show "inj CState" by (rule cb_inj)
   show "cb.StateSpace \<subseteq> range CState" unfolding cb_views ..
   show "inj event_view" by (rule event_view_ok)
@@ -252,14 +252,14 @@ definition pn_lamp where "pn_lamp = \<lparr>e_name = Written [] ''off'' [pn_name
 definition pn_coin where "pn_coin = \<lparr>e_name = Written [] ''on'' [pn_name PCoin] ''off'', e_src = ''on'', e_dst = ''off'', e_pattern = event_pattern_t.Tau (Some (Recv ''coin'' ''x'')),
   e_guard = And [Less (Num 0) (Received ''x''), Before ''d''], e_post = Assign [(''k'', Received ''x'')], e_reads = [''d''], e_writes = [''d'', ''k'']\<rparr>"
 definition PN :: "exp ir_t" where
-  "PN = \<lparr>m_states = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
+  "PN = \<lparr>ir_states = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
                       (''on'', \<lparr>st_name = ''On'', st_parent = None, st_vars = [(''d'', TyName ''bool'')]\<rparr>)],
-         m_channels = [(''coin'', TyName ''nat''), (''lamp'', TyName ''bool'')],
-         m_start = pn_start, m_edges = [pn_lamp, pn_coin], m_ends = [], m_promotes = [], m_syncs = []\<rparr>"
-lemma PN: "m_states PN = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
+         ir_channels = [(''coin'', TyName ''nat''), (''lamp'', TyName ''bool'')],
+         ir_start = pn_start, ir_edges = [pn_lamp, pn_coin], ir_ends = [], ir_promotes = [], ir_syncs = []\<rparr>"
+lemma PN: "ir_states PN = [(''off'', \<lparr>st_name = ''Off'', st_parent = None, st_vars = [(''k'', TyName ''nat'')]\<rparr>),
                       (''on'', \<lparr>st_name = ''On'', st_parent = None, st_vars = [(''d'', TyName ''bool'')]\<rparr>)]"
-  "m_channels PN = [(''coin'', TyName ''nat''), (''lamp'', TyName ''bool'')]"
-  "m_start PN = pn_start" "m_edges PN = [pn_lamp, pn_coin]" "m_ends PN = []" by (simp_all add: PN_def)
+  "ir_channels PN = [(''coin'', TyName ''nat''), (''lamp'', TyName ''bool'')]"
+  "ir_start PN = pn_start" "ir_edges PN = [pn_lamp, pn_coin]" "ir_ends PN = []" by (simp_all add: PN_def)
 lemmas pn_edge = pn_start_def pn_lamp_def pn_coin_def
 
 primrec PState :: "pstate \<Rightarrow> state_id \<times> val env" where "PState (Off k) = (''off'', [''k'' \<mapsto> N k])" | "PState (On d) = (''on'', [''d'' \<mapsto> B d])"
@@ -320,8 +320,8 @@ lemma pn_holds: "pn.holds PLamp (Off k) [''b'' \<mapsto> B v] \<longleftrightarr
 interpretation pn_struct: model_structure_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event
 proof unfold_locales
-  show "distinct (map label_text (s_name (m_start PN) # map e_name (m_edges PN) @ map t_name (m_ends PN)))" unfolding PN by (simp add: pn_edge)
-  show "e_pattern i \<noteq> event_pattern_t.Tick" if "i \<in> set (m_edges PN)" for i using that unfolding PN by (auto simp: pn_edge)
+  show "distinct (map label_text (s_name (ir_start PN) # map e_name (ir_edges PN) @ map t_name (ir_ends PN)))" unfolding PN by (simp add: pn_edge)
+  show "e_pattern i \<noteq> event_pattern_t.Tick" if "i \<in> set (ir_edges PN)" for i using that unfolding PN by (auto simp: pn_edge)
   show "inj PState" by (rule pn_inj)
   show "pn.StateSpace \<subseteq> range PState" unfolding pn_views ..
   show "inj event_view" by (rule event_view_ok)

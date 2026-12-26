@@ -44,16 +44,16 @@ class Instances:
         out = ir.promote(m)
         if out.tag != "Ok":
             raise ValueError(out[1])
-        self.dicts = list(dict.fromkeys(p.p_dict for _, p in m.m_promotes))  # what the IR has to keep after promote
-        dict_of = {i: p.p_dict for i, p in m.m_promotes}
+        self.dicts = list(dict.fromkeys(p.p_dict for _, p in m.ir_promotes))  # what the IR has to keep after promote
+        dict_of = {i: p.p_dict for i, p in m.ir_promotes}
         with_value = {repr(ir.C("PromotionLifted", i, n)): ir.pattern_value(ir.inner_pattern(ev)) is not None
-                      for i, p in m.m_promotes if p.p_model
-                      for n, ev in [(e.ls_name, e.ls_pattern) for e in p.p_model.l_starts]
-                      + [(e.e_name, e.e_pattern) for e in p.p_model.l_edges] + [(e.le_name, e.le_pattern) for e in p.p_model.l_ends]}
+                      for i, p in m.ir_promotes if p.p_ir
+                      for n, ev in [(e.ls_name, e.ls_pattern) for e in p.p_ir.l_starts]
+                      + [(e.e_name, e.e_pattern) for e in p.p_ir.l_edges] + [(e.le_name, e.le_pattern) for e in p.p_ir.l_ends]}
         promoted = out[1]
-        self.vars = {i: [v for v, _ in s.st_vars] for i, s in promoted.m_states}
+        self.vars = {i: [v for v, _ in s.st_vars] for i, s in promoted.ir_states}
         self.edges, self.parts, self.valued, self.tried, self.reads, self.writes, self.code = [], [], [], [], [], [], []
-        for e in promoted.m_edges:
+        for e in promoted.ir_edges:
             names = e.e_name[1] if e.e_name.tag == "PromotionSync" else [e.e_name] if e.e_name.tag == "PromotionLifted" else []
             star = lambda q: None if q == "[*]" else q
             self.edges.append(e)
@@ -70,8 +70,8 @@ class Instances:
                 for part, k in zip(self.parts[c], self.keys_of(c, b)):
                     if k not in self.keys[part.dict]:
                         self.keys[part.dict].append(k)
-        self.init = [(promoted.m_start.s_dst, *(d[v] for v in self.vars[promoted.m_start.s_dst]))
-                     for d in eval(render_python(promoted.m_start.s_post), dict(BUILTINS))]
+        self.init = [(promoted.ir_start.s_dst, *(d[v] for v in self.vars[promoted.ir_start.s_dst]))
+                     for d in eval(render_python(promoted.ir_start.s_post), dict(BUILTINS))]
         self.moves, self.evaluated = {}, 0
 
     def keys_of(self, c, b):

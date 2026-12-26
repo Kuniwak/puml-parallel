@@ -3,16 +3,16 @@ theory IR_Commands_Spec imports IR_Ops_Spec begin
 (* 表現の文字列の内部表現：ガード・事後条件・リテラル・送る値の式・constrain の値の位置に、その表現の文字列をもつ。 *)
 type_synonym text_ir = "string ir_t"
 
-(* 内部表現の JSON（型 Model）：言語名のリスト langs と、表現ごとの文字列の内部表現のリスト。
+(* 内部表現の JSON（型 IR）：言語名のリスト langs と、表現ごとの文字列の内部表現のリスト。
    表現 i の文字列の内部表現は、JSON の各 Repr の i 番目の要素からなる。
    JSON の version・name・辺の一時的な ID・declared_hints・raw は、ここに現れない。 *)
 record json_ir =
-  ir_langs :: "string list"
-  ir_reprs :: "text_ir list"
+  json_langs :: "string list"
+  json_reprs :: "text_ir list"
 
 (* csdfirswitch：番号 i の表現だけをもつ内部表現。言語グルーを使わない。 *)
 definition csdfirswitch :: "nat \<Rightarrow> json_ir \<Rightarrow> json_ir result" where
-  "csdfirswitch i M = (if i < length (ir_langs M) then Ok \<lparr>ir_langs = [ir_langs M ! i], ir_reprs = [ir_reprs M ! i]\<rparr>
+  "csdfirswitch i M = (if i < length (json_langs M) then Ok \<lparr>json_langs = [json_langs M ! i], json_reprs = [json_reprs M ! i]\<rparr>
      else Err ''the index is out of the representations'')"
 
 (* 演算のコマンド。parse l は、言語 l のグルーの parse を、文字列の内部表現の各文字列に、
@@ -33,9 +33,9 @@ definition each_repr :: "(ir list \<Rightarrow> ir result) \<Rightarrow> string 
 
 definition run :: "(ir list \<Rightarrow> ir result) \<Rightarrow> json_ir list \<Rightarrow> json_ir result" where
   "run f Ms = (case Ms of [] \<Rightarrow> Err ''no IR''
-   | M # _ \<Rightarrow> if \<exists>N \<in> set Ms. ir_langs N \<noteq> ir_langs M then Err ''the IRs disagree on the langs''
-     else (case those (map (\<lambda>(i, l). each_repr f l (map (\<lambda>N. ir_reprs N ! i) Ms)) (zip [0..<length (ir_langs M)] (ir_langs M))) of
-       Some rs \<Rightarrow> Ok \<lparr>ir_langs = ir_langs M, ir_reprs = rs\<rparr>
+   | M # _ \<Rightarrow> if \<exists>N \<in> set Ms. json_langs N \<noteq> json_langs M then Err ''the IRs disagree on the langs''
+     else (case those (map (\<lambda>(i, l). each_repr f l (map (\<lambda>N. json_reprs N ! i) Ms)) (zip [0..<length (json_langs M)] (json_langs M))) of
+       Some rs \<Rightarrow> Ok \<lparr>json_langs = json_langs M, json_reprs = rs\<rparr>
      | None \<Rightarrow> Err ''a representation fails to parse, to compose or to render''))"
 
 definition csdfirpromote :: "json_ir \<Rightarrow> json_ir result" where

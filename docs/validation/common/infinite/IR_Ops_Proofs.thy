@@ -15,12 +15,12 @@ definition new_event :: "(chan_name \<times> chan_name) list \<Rightarrow> chan_
   "new_event R a = (new_name R (fst a), snd a)"
 
 (* 状態空間は、状態の宣言だけで決まる。 *)
-lemma states_cong: "m_states M = m_states M' \<Longrightarrow> ir_model_base.StateSpace M D = ir_model_base.StateSpace M' D"
+lemma states_cong: "ir_states M = ir_states M' \<Longrightarrow> ir_model_base.StateSpace M D = ir_model_base.StateSpace M' D"
   by (simp add: ir_model_base.StateSpace_def)
 
 (* イベントパターンが表すイベントは、チャネルの宣言だけで決まる。 *)
 lemma events_cong:
-  "m_channels M = m_channels M' \<Longrightarrow>
+  "ir_channels M = ir_channels M' \<Longrightarrow>
    ir_model_base.denotes_event_pattern M D l s p r = ir_model_base.denotes_event_pattern M' D l s p r"
 proof (induction p)
   case (Tau o') thus ?case by (cases o') (simp_all add: ir_model_base.denotes_event_pattern.simps)
@@ -37,7 +37,7 @@ lemma tau_events:
 
 lemma recv_events:
   "(c, m) \<in> events_of M (Recv d x) r \<longleftrightarrow>
-   (\<exists>v. c = Visible (d, Some v) \<and> m = [x \<mapsto> v] \<and> (\<exists>t. (d, t) \<in> set (m_channels M) \<and> v \<in> denotes_type t))"
+   (\<exists>v. c = Visible (d, Some v) \<and> m = [x \<mapsto> v] \<and> (\<exists>t. (d, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t))"
   by (auto simp: ir_model_base.denotes_event_pattern.simps)
 
 section \<open>生成したモデル\<close>
@@ -73,7 +73,7 @@ proof (cases p)
 next
   case (Recv d x)
   have "(\<exists>b. c = hide_event (named H) b \<and> (b, m) \<in> events_of M (Recv d x) r) \<longleftrightarrow>
-        (\<exists>v. c = hide_event (named H) (Visible (d, Some v)) \<and> m = [x \<mapsto> v] \<and> (\<exists>t. (d, t) \<in> set (m_channels M) \<and> v \<in> denotes_type t))"
+        (\<exists>v. c = hide_event (named H) (Visible (d, Some v)) \<and> m = [x \<mapsto> v] \<and> (\<exists>t. (d, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t))"
     by (auto simp: ir_model_base.denotes_event_pattern.simps simp del: hide_event.simps)
   thus ?thesis unfolding Recv by (auto simp: hide_pattern_def named_def ir_model_base.denotes_event_pattern.simps)
 qed (auto simp: hide_pattern_def named_def ir_model_base.denotes_event_pattern.simps)
@@ -84,7 +84,7 @@ theorem hide_correct:
   shows "denotes_init M' = denotes_init M" "denotes_step M' = lts_hide (named H) (denotes_step M)" "denotes_term M' = denotes_term M"
 proof -
   let ?h = "\<lambda>e. e\<lparr>e_pattern := hide_pattern H (e_pattern e)\<rparr>"
-  have M': "M' = M\<lparr>m_edges := map ?h (m_edges M)\<rparr>" using assms unfolding hide_def by (auto split: if_splits)
+  have M': "M' = M\<lparr>ir_edges := map ?h (ir_edges M)\<rparr>" using assms unfolding hide_def by (auto split: if_splits)
   have S: "states_of M' = states_of M" by (rule states_cong) (simp add: M')
   have E: "events_of M' p r = events_of M p r" for p r by (rule events_cong) (simp add: M')
   show "denotes_init M' = denotes_init M" by (intro ext) (simp add: denotes_init_def S, simp add: M')
@@ -92,18 +92,18 @@ proof -
   show "denotes_step M' = lts_hide (named H) (denotes_step M)"
   proof (intro ext iffI)
     fix t c t' assume "denotes_step M' t c t'"
-    then obtain i m where i: "i \<in> set (m_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
+    then obtain i m where i: "i \<in> set (ir_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
       "(c, m) \<in> events_of M (hide_pattern H (e_pattern i)) (snd t)" "guard_holds (e_guard i) m (snd t)" "denotes_post (e_post i) m (snd t) (snd t')"
       unfolding denotes_step_def S E by (auto simp: M')
     from i(5)[unfolded hide_events] obtain b where "c = hide_event (named H) b" "(b, m) \<in> events_of M (e_pattern i) (snd t)" by blast
     thus "lts_hide (named H) (denotes_step M) t c t'" unfolding lts_relabel_def denotes_step_def using i by blast
   next
     fix t c t' assume "lts_hide (named H) (denotes_step M) t c t'"
-    then obtain b i m where c: "c = hide_event (named H) b" and i: "i \<in> set (m_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
+    then obtain b i m where c: "c = hide_event (named H) b" and i: "i \<in> set (ir_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
       "(b, m) \<in> events_of M (e_pattern i) (snd t)" "guard_holds (e_guard i) m (snd t)" "denotes_post (e_post i) m (snd t) (snd t')"
       unfolding lts_relabel_def denotes_step_def by blast
     have "(c, m) \<in> events_of M (hide_pattern H (e_pattern i)) (snd t)" unfolding hide_events using c i(5) by blast
-    moreover have "?h i \<in> set (m_edges M')" using i(1) by (simp add: M')
+    moreover have "?h i \<in> set (ir_edges M')" using i(1) by (simp add: M')
     ultimately show "denotes_step M' t c t'" unfolding denotes_step_def S E using i(2-4,6,7) by (intro conjI bexI[of _ "?h i"] exI[of _ m]) simp_all
   qed
 qed
@@ -112,12 +112,12 @@ section \<open>改名\<close>
 
 (* 受信フィールドをもつイベントパターンのチャネルは、宣言されている（INTERNAL_REPRESENTATION_ja.md の不変条件7）。 *)
 definition receives_declared :: "ir \<Rightarrow> bool" where
-  "receives_declared M \<longleftrightarrow> (\<forall>i \<in> set (m_edges M). \<forall>c x. recv_of (e_pattern i) = Some (c, x) \<longrightarrow> c \<in> fst ` set (m_channels M))"
+  "receives_declared M \<longleftrightarrow> (\<forall>i \<in> set (ir_edges M). \<forall>c x. recv_of (e_pattern i) = Some (c, x) \<longrightarrow> c \<in> fst ` set (ir_channels M))"
 
 lemma rename_events_of:
-  assumes ch: "\<And>c v. c \<in> fst ` set (m_channels M) \<Longrightarrow>
-      (\<exists>t. (new_name R c, t) \<in> set (m_channels M') \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (c, t) \<in> set (m_channels M) \<and> v \<in> denotes_type t)"
-    and d: "\<And>c x. recv_of p = Some (c, x) \<Longrightarrow> c \<in> fst ` set (m_channels M)"
+  assumes ch: "\<And>c v. c \<in> fst ` set (ir_channels M) \<Longrightarrow>
+      (\<exists>t. (new_name R c, t) \<in> set (ir_channels M') \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (c, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t)"
+    and d: "\<And>c x. recv_of p = Some (c, x) \<Longrightarrow> c \<in> fst ` set (ir_channels M)"
   shows "(c, m) \<in> events_of M' (rename_event R p) r \<longleftrightarrow> (\<exists>b. c = map_event (new_event R) b \<and> (b, m) \<in> events_of M p r)"
   using d
 proof (induction p arbitrary: c)
@@ -142,9 +142,9 @@ proof (induction p arbitrary: c)
   qed
 next
   case (Recv d x)
-  have "d \<in> fst ` set (m_channels M)" using Recv by simp
+  have "d \<in> fst ` set (ir_channels M)" using Recv by simp
   hence "(c, m) \<in> events_of M' (rename_event R (Recv d x)) r \<longleftrightarrow>
-      (\<exists>v. c = Visible (new_name R d, Some v) \<and> m = [x \<mapsto> v] \<and> (\<exists>t. (d, t) \<in> set (m_channels M) \<and> v \<in> denotes_type t))"
+      (\<exists>v. c = Visible (new_name R d, Some v) \<and> m = [x \<mapsto> v] \<and> (\<exists>t. (d, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t))"
     unfolding rename_event.simps recv_events by (simp only: ch)
   moreover have "map_event (new_event R) (Visible (d, Some v)) = Visible (new_name R d, Some v)" for v by (simp add: new_event_def)
   ultimately show ?case unfolding recv_events by metis
@@ -156,40 +156,40 @@ theorem rename_correct:
   shows "denotes_init M' = denotes_init M" "denotes_step M' = lts_rename (new_event R) (denotes_step M)" "denotes_term M' = denotes_term M"
 proof -
   let ?h = "\<lambda>e. e\<lparr>e_pattern := rename_event R (e_pattern e)\<rparr>"
-  let ?C = "remdups (map (\<lambda>(c, t). (new_name R c, t)) (m_channels M))"
-  have M': "M' = M\<lparr>m_channels := ?C, m_edges := map ?h (m_edges M)\<rparr>" and ag: "channels_agree ?C ?C"
+  let ?C = "remdups (map (\<lambda>(c, t). (new_name R c, t)) (ir_channels M))"
+  have M': "M' = M\<lparr>ir_channels := ?C, ir_edges := map ?h (ir_edges M)\<rparr>" and ag: "channels_agree ?C ?C"
     using ok unfolding rename_events_def Let_def by (auto split: if_splits)
   have S: "states_of M' = states_of M" by (rule states_cong) (simp add: M')
-  have ch: "(\<exists>t. (new_name R c, t) \<in> set (m_channels M') \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (c, t) \<in> set (m_channels M) \<and> v \<in> denotes_type t)"
-    if "c \<in> fst ` set (m_channels M)" for c v
+  have ch: "(\<exists>t. (new_name R c, t) \<in> set (ir_channels M') \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (c, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t)"
+    if "c \<in> fst ` set (ir_channels M)" for c v
   proof -
-    from that obtain u where u: "(c, u) \<in> set (m_channels M)" by auto
-    have in_C: "(new_name R d, t) \<in> set ?C" if "(d, t) \<in> set (m_channels M)" for d t using that by force
+    from that obtain u where u: "(c, u) \<in> set (ir_channels M)" by auto
+    have in_C: "(new_name R d, t) \<in> set ?C" if "(d, t) \<in> set (ir_channels M)" for d t using that by force
     have same: "t = u" if "(new_name R c, t) \<in> set ?C" for t
       using ag that in_C[OF u] unfolding channels_agree_def by fast
-    have C: "m_channels M' = ?C" by (simp add: M')
+    have C: "ir_channels M' = ?C" by (simp add: M')
     show ?thesis unfolding C using same in_C u by blast
   qed
   have E: "(c, m) \<in> events_of M' (rename_event R (e_pattern i)) r \<longleftrightarrow> (\<exists>b. c = map_event (new_event R) b \<and> (b, m) \<in> events_of M (e_pattern i) r)"
-    if "i \<in> set (m_edges M)" for i c m r
+    if "i \<in> set (ir_edges M)" for i c m r
     using rename_events_of[of M R M', OF ch] rd that unfolding receives_declared_def by blast
   show "denotes_init M' = denotes_init M" by (intro ext) (simp add: denotes_init_def S, simp add: M')
   show "denotes_term M' = denotes_term M" by (intro ext) (simp add: denotes_term_def M')
   show "denotes_step M' = lts_rename (new_event R) (denotes_step M)"
   proof (intro ext iffI)
     fix t c t' assume "denotes_step M' t c t'"
-    then obtain i m where i: "i \<in> set (m_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
+    then obtain i m where i: "i \<in> set (ir_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
       "(c, m) \<in> events_of M' (rename_event R (e_pattern i)) (snd t)" "guard_holds (e_guard i) m (snd t)" "denotes_post (e_post i) m (snd t) (snd t')"
       unfolding denotes_step_def S by (auto simp: M')
     from i(5)[unfolded E[OF i(1)]] obtain b where "c = map_event (new_event R) b" "(b, m) \<in> events_of M (e_pattern i) (snd t)" by blast
     thus "lts_rename (new_event R) (denotes_step M) t c t'" unfolding lts_relabel_def denotes_step_def using i by blast
   next
     fix t c t' assume "lts_rename (new_event R) (denotes_step M) t c t'"
-    then obtain b i m where c: "c = map_event (new_event R) b" and i: "i \<in> set (m_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
+    then obtain b i m where c: "c = map_event (new_event R) b" and i: "i \<in> set (ir_edges M)" "t' \<in> states_of M" "e_src i = fst t" "e_dst i = fst t'"
       "(b, m) \<in> events_of M (e_pattern i) (snd t)" "guard_holds (e_guard i) m (snd t)" "denotes_post (e_post i) m (snd t) (snd t')"
       unfolding lts_relabel_def denotes_step_def by blast
     have "(c, m) \<in> events_of M' (rename_event R (e_pattern i)) (snd t)" unfolding E[OF i(1)] using c i(5) by blast
-    moreover have "?h i \<in> set (m_edges M')" using i(1) by (simp add: M')
+    moreover have "?h i \<in> set (ir_edges M')" using i(1) by (simp add: M')
     ultimately show "denotes_step M' t c t'" unfolding denotes_step_def S using i(2-4,6,7) by (intro conjI bexI[of _ "?h i"] exI[of _ m]) simp_all
   qed
 qed
@@ -319,7 +319,7 @@ qed
 
 (* チャネルのリテラルの値は、状態変数の値によらない。 *)
 definition literals_constant :: "ir \<Rightarrow> bool" where
-  "literals_constant M \<longleftrightarrow> (\<forall>i \<in> set (m_edges M). \<forall>c l r. e_pattern i = Chan c l \<longrightarrow> denotes_value l Map.empty r = denotes_literal l)"
+  "literals_constant M \<longleftrightarrow> (\<forall>i \<in> set (ir_edges M). \<forall>c l r. e_pattern i = Chan c l \<longrightarrow> denotes_value l Map.empty r = denotes_literal l)"
 
 lemma simple_events:
   "(c, m) \<in> events_of M (EvName d) r \<longleftrightarrow> c = Visible (d, None) \<and> m = Map.empty"
@@ -342,7 +342,7 @@ lemma map_pattern_tau: "map_pattern ex bd (event_pattern_t.Tau o') = event_patte
 lemma rename_pattern_events:
   assumes r: "\<And>n. r' (n @ x) = r n"
     and ch: "\<And>d y v. recv_of p = Some (d, y) \<Longrightarrow>
-      (\<exists>t. (d, t) \<in> set (m_channels M') \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (m_channels M) \<and> v \<in> denotes_type t)"
+      (\<exists>t. (d, t) \<in> set (ir_channels M') \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t)"
   shows "(\<exists>m'. (c, m') \<in> events_of M' (rename_pattern x p) r' \<and> Q (\<lambda>n. m' (n @ x))) \<longleftrightarrow> (\<exists>m. (c, m) \<in> events_of M p r \<and> Q m)"
   using ch
 proof (induction p arbitrary: c)
@@ -364,7 +364,7 @@ proof (induction p arbitrary: c)
 next
   case (Recv d y)
   have e: "(\<lambda>n. [y @ x \<mapsto> v] (n @ x)) = [y \<mapsto> v]" for v by (rule ext) simp
-  have "(\<exists>t. (d, t) \<in> set (m_channels M') \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (m_channels M) \<and> v \<in> denotes_type t)" for v
+  have "(\<exists>t. (d, t) \<in> set (ir_channels M') \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t)" for v
     by (rule Recv) simp
   note h = this
   have p: "rename_pattern x (Recv d y) = Recv d (y @ x)" by (simp add: rename_pattern_def)
@@ -417,9 +417,9 @@ lemma unify_events:
   assumes u: "unify (rename_pattern ''_1'' pa) (rename_pattern ''_2'' pb) = Some (ev, extra, \<sigma>a, \<sigma>b)"
     and ka: "\<And>d l. pa = Chan d l \<Longrightarrow> denotes_value l Map.empty r1 = denotes_literal l"
     and kb: "\<And>d l. pb = Chan d l \<Longrightarrow> denotes_value l Map.empty r2 = denotes_literal l"
-    and ca: "\<And>d y v. recv_of pa = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (m_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
-    and cb: "\<And>d y v. recv_of pb = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (m_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
-    and cp: "\<And>d v. (\<exists>t. (d, t) \<in> set (m_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
+    and ca: "\<And>d y v. recv_of pa = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
+    and cb: "\<And>d y v. recv_of pb = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
+    and cp: "\<And>d v. (\<exists>t. (d, t) \<in> set (ir_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
     and ta: "\<And>d v m. (Visible (d, Some v), m) \<in> events_of L pa r1 \<Longrightarrow> T d v"
     and tb: "\<And>d v m. (Visible (d, Some v), m) \<in> events_of R pb r2 \<Longrightarrow> T d v"
   shows "(\<exists>m. (c, m) \<in> events_of P ev (join r1 r2) \<and> (\<forall>g \<in> set extra. guard_holds g m (join r1 r2)) \<and>
@@ -502,8 +502,8 @@ proof -
     have ea: "(\<lambda>n. sub [] [x @ ''_1'' \<mapsto> v] ?r (n @ ''_1'')) = [x \<mapsto> v]" for v by (rule ext) (simp add: sub_def)
     have eb: "(\<lambda>n. sub [(y @ ''_2'', RecvVar (x @ ''_1''))] [x @ ''_1'' \<mapsto> v] ?r (n @ ''_2'')) = [y \<mapsto> v]" for v
       by (rule ext) (simp add: sub_def recv_value)
-    have T: "(\<exists>t. (d, t) \<in> set (m_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
-            "(\<exists>t. (d, t) \<in> set (m_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v" for v
+    have T: "(\<exists>t. (d, t) \<in> set (ir_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
+            "(\<exists>t. (d, t) \<in> set (ir_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v" for v
       using ca[of d x v] cb[of d y v] rr by simp_all
     have "(\<exists>m1 m2. (c, m1) \<in> events_of L pa r1 \<and> (c, m2) \<in> events_of R pb r2 \<and> A m1 \<and> B m2) \<longleftrightarrow>
           (\<exists>v. c = Visible (d, Some v) \<and> T d v \<and> A [x \<mapsto> v] \<and> B [y \<mapsto> v])"
@@ -537,7 +537,7 @@ definition fires :: "ir \<Rightarrow> edge \<Rightarrow> state_id \<times> 'v en
   "fires M i t c t' \<longleftrightarrow> e_src i = fst t \<and> e_dst i = fst t' \<and>
      (\<exists>m. (c, m) \<in> events_of M (e_pattern i) (snd t) \<and> guard_holds (e_guard i) m (snd t) \<and> denotes_post (e_post i) m (snd t) (snd t'))"
 
-lemma step_fires: "denotes_step M t c t' \<longleftrightarrow> t' \<in> states_of M \<and> (\<exists>i \<in> set (m_edges M). fires M i t c t')"
+lemma step_fires: "denotes_step M t c t' \<longleftrightarrow> t' \<in> states_of M \<and> (\<exists>i \<in> set (ir_edges M). fires M i t c t')"
   unfolding denotes_step_def fires_def by blast
 
 lemma fires_synced: "fires M i t c t' \<Longrightarrow> synced S i \<longleftrightarrow> (\<exists>a. c = Visible a \<and> a \<in> named S)"
@@ -845,7 +845,7 @@ qed simp
 
 (* 名前の捕獲を避けた内部表現の遷移系は、避ける前の内部表現の遷移系と等しい。 *)
 lemma avoid_capture_correct:
-  assumes N: "N = M\<lparr>m_edges := map (avoid_capture sts) (m_edges M)\<rparr>"
+  assumes N: "N = M\<lparr>ir_edges := map (avoid_capture sts) (ir_edges M)\<rparr>"
   shows "denotes_init N = denotes_init M" "denotes_step N = denotes_step M" "denotes_term N = denotes_term M"
 proof -
   have s: "states_of N = states_of M" unfolding ir_model_base.StateSpace_def N by simp
@@ -867,81 +867,81 @@ locale ist_parallel = ist_builtin denotes_type denotes_literal denotes_send deno
   fixes S :: "chan_name list" and L R P Q :: ir
   assumes product: "P = product S L R"
     and ok: "parallel S L R = Ok Q"
-    and ids: "distinct (map fst (m_states L))" "distinct (map fst (m_states R))"
+    and ids: "distinct (map fst (ir_states L))" "distinct (map fst (ir_states R))"
     and declared: "receives_declared L" "receives_declared R"
     and typed: "ir_typed L" "ir_typed R"
     and literals: "literals_constant L" "literals_constant R"
-    and values_pre: "\<And>i v. i \<in> set (m_edges L) \<union> set (m_edges R) \<Longrightarrow> pattern_value (e_pattern i) = Some v \<Longrightarrow> no_post [v]"
+    and values_pre: "\<And>i v. i \<in> set (ir_edges L) \<union> set (ir_edges R) \<Longrightarrow> pattern_value (e_pattern i) = Some v \<Longrightarrow> no_post [v]"
 begin
 
 lemma P_def:
-  "m_states P = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R]"
-  "m_channels P = merge_channels (m_channels L) (m_channels R)"
-  "s_dst (m_start P) = pair_id (s_dst (m_start L)) (s_dst (m_start R))"
-  "s_post (m_start P) = Conjoin [side ''_1'' (state_vars (m_states L) (s_dst (m_start L))) (s_post (m_start L)),
-                                 side ''_2'' (state_vars (m_states R) (s_dst (m_start R))) (s_post (m_start R))]"
-  "m_edges P = [e. a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (m_states L) (m_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-         @ [left_edge (m_states L) a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
-         @ [right_edge (m_states R) l b. l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b]"
-  "m_ends P = [\<lparr>t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> m_ends L, b \<leftarrow> m_ends R]"
+  "ir_states P = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> ir_states L, b \<leftarrow> ir_states R]"
+  "ir_channels P = merge_channels (ir_channels L) (ir_channels R)"
+  "s_dst (ir_start P) = pair_id (s_dst (ir_start L)) (s_dst (ir_start R))"
+  "s_post (ir_start P) = Conjoin [side ''_1'' (state_vars (ir_states L) (s_dst (ir_start L))) (s_post (ir_start L)),
+                                 side ''_2'' (state_vars (ir_states R) (s_dst (ir_start R))) (s_post (ir_start R))]"
+  "ir_edges P = [e. a \<leftarrow> ir_edges L, b \<leftarrow> ir_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (ir_states L) (ir_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+         @ [left_edge (ir_states L) a r. a \<leftarrow> ir_edges L, \<not> synced S a, r \<leftarrow> ir_states R]
+         @ [right_edge (ir_states R) l b. l \<leftarrow> ir_states L, b \<leftarrow> ir_edges R, \<not> synced S b]"
+  "ir_ends P = [\<lparr>t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> ir_ends L, b \<leftarrow> ir_ends R]"
   unfolding product product_def by simp_all
 
 lemma accepted:
-  "channels_agree (m_channels L) (m_channels R)"
-  "\<not> (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and>
+  "channels_agree (ir_channels L) (ir_channels R)"
+  "\<not> (\<exists>a \<in> set (ir_edges L). \<exists>b \<in> set (ir_edges R). synced S a \<and> synced S b \<and>
         pattern_name (e_pattern a) = pattern_name (e_pattern b) \<and> unify (e_pattern a) (e_pattern b) = None)"
-  "Ok Q = Ok (P\<lparr>m_edges := map (avoid_capture (m_states P)) (m_edges P)\<rparr>)"
+  "Ok Q = Ok (P\<lparr>ir_edges := map (avoid_capture (ir_states P)) (ir_edges P)\<rparr>)"
   using ok[symmetric] unfolding parallel_def Let_def product[symmetric] by (simp_all only: split: if_split_asm) simp_all
 
 lemmas agree = accepted(1)
-lemma unifiable: "a \<in> set (m_edges L) \<Longrightarrow> b \<in> set (m_edges R) \<Longrightarrow> synced S a \<Longrightarrow> synced S b \<Longrightarrow>
+lemma unifiable: "a \<in> set (ir_edges L) \<Longrightarrow> b \<in> set (ir_edges R) \<Longrightarrow> synced S a \<Longrightarrow> synced S b \<Longrightarrow>
     pattern_name (e_pattern a) = pattern_name (e_pattern b) \<Longrightarrow> unify (e_pattern a) (e_pattern b) \<noteq> None"
   using accepted(2) by metis
-lemma Q_def: "Q = P\<lparr>m_edges := map (avoid_capture (m_states P)) (m_edges P)\<rparr>" using accepted(3) by (simp only: result.inject)
+lemma Q_def: "Q = P\<lparr>ir_edges := map (avoid_capture (ir_states P)) (ir_edges P)\<rparr>" using accepted(3) by (simp only: result.inject)
 
-(* v は、合成したモデルのチャネル d の型の値である。 *)
+(* v は、合成した内部表現のチャネル d の型の値である。 *)
 definition T :: "chan_name \<Rightarrow> 'v \<Rightarrow> bool" where
-  "T d v \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (m_channels P) \<and> v \<in> denotes_type t)"
+  "T d v \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels P) \<and> v \<in> denotes_type t)"
 
-lemma T_left: "d \<in> fst ` set (m_channels L) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (m_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
+lemma T_left: "d \<in> fst ` set (ir_channels L) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
   unfolding T_def P_def(2) merge_channels_def by auto
 
-lemma T_right: "d \<in> fst ` set (m_channels R) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (m_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
-proof (cases "d \<in> fst ` set (m_channels L)")
+lemma T_right: "d \<in> fst ` set (ir_channels R) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
+proof (cases "d \<in> fst ` set (ir_channels L)")
   case True
-  assume d: "d \<in> fst ` set (m_channels R)"
-  from True obtain t where t: "(d, t) \<in> set (m_channels L)" by auto
-  from d obtain u where u: "(d, u) \<in> set (m_channels R)" by auto
-  have R: "u' = t" if "(d, u') \<in> set (m_channels R)" for u' using agree t that unfolding channels_agree_def by fast
-  have L: "t' = u" if "(d, t') \<in> set (m_channels L)" for t' using agree u that unfolding channels_agree_def by fast
+  assume d: "d \<in> fst ` set (ir_channels R)"
+  from True obtain t where t: "(d, t) \<in> set (ir_channels L)" by auto
+  from d obtain u where u: "(d, u) \<in> set (ir_channels R)" by auto
+  have R: "u' = t" if "(d, u') \<in> set (ir_channels R)" for u' using agree t that unfolding channels_agree_def by fast
+  have L: "t' = u" if "(d, t') \<in> set (ir_channels L)" for t' using agree u that unfolding channels_agree_def by fast
   have "u = t" by (rule R[OF u])
-  have "(\<exists>t. (d, t) \<in> set (m_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> v \<in> denotes_type t" using R u by blast
-  moreover have "(\<exists>t. (d, t) \<in> set (m_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> v \<in> denotes_type t" using L t \<open>u = t\<close> by blast
+  have "(\<exists>t. (d, t) \<in> set (ir_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> v \<in> denotes_type t" using R u by blast
+  moreover have "(\<exists>t. (d, t) \<in> set (ir_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> v \<in> denotes_type t" using L t \<open>u = t\<close> by blast
   ultimately show ?thesis using T_left[OF True] by simp
 next
   case False
-  hence "(d, t) \<in> set (m_channels P) \<longleftrightarrow> (d, t) \<in> set (m_channels R)" for t
+  hence "(d, t) \<in> set (ir_channels P) \<longleftrightarrow> (d, t) \<in> set (ir_channels R)" for t
     unfolding P_def(2) merge_channels_def by force
   thus ?thesis unfolding T_def by simp
 qed
 
 (* 状態が表すイベントのフィールドの値は、チャネルの型の値である。 *)
 lemma T_typed:
-  assumes ty: "ir_typed M" and M: "\<And>d v. d \<in> fst ` set (m_channels M) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (m_channels M) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
-    and i: "i \<in> set (m_edges M)" "e_src i = fst t" "t \<in> states_of M" and e: "(Visible (d, Some v), m) \<in> events_of M (e_pattern i) (snd t)"
+  assumes ty: "ir_typed M" and M: "\<And>d v. d \<in> fst ` set (ir_channels M) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v"
+    and i: "i \<in> set (ir_edges M)" "e_src i = fst t" "t \<in> states_of M" and e: "(Visible (d, Some v), m) \<in> events_of M (e_pattern i) (snd t)"
   shows "T d v"
 proof -
   have "(e_src i, snd t) \<in> states_of M" using i(2,3) by simp
   with ty i(1) e have "set_event (Visible (d, Some v)) \<subseteq> ir_model_base.Events M denotes_type" unfolding ir_typed_def by blast
-  hence "\<exists>t. (d, t) \<in> set (m_channels M) \<and> v \<in> denotes_type t" unfolding ir_model_base.Events_def by auto
-  moreover from this have "d \<in> fst ` set (m_channels M)" by force
+  hence "\<exists>t. (d, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t" unfolding ir_model_base.Events_def by auto
+  moreover from this have "d \<in> fst ` set (ir_channels M)" by force
   ultimately show ?thesis using M by blast
 qed
 
 lemma states_pair: "t \<in> states_of P \<longleftrightarrow> (\<exists>s. t = pair_of s \<and> fst s \<in> states_of L \<and> snd s \<in> states_of R)"
 proof
   assume "t \<in> states_of P"
-  then obtain a b where a: "a \<in> set (m_states L)" and b: "b \<in> set (m_states R)"
+  then obtain a b where a: "a \<in> set (ir_states L)" and b: "b \<in> set (ir_states R)"
     and t: "fst t = pair_id (fst a) (fst b)"
     and d: "dom (snd t) = fst ` set (st_vars (pair_state (snd a) (snd b)))"
     and v: "\<And>x u. (x, u) \<in> set (st_vars (pair_state (snd a) (snd b))) \<Longrightarrow> \<exists>v \<in> denotes_type u. snd t x = Some v"
@@ -956,7 +956,7 @@ proof
   have "(fst a, ?r1) \<in> states_of L"
     unfolding ir_model_base.StateSpace_def mem_Collect_eq prod.case
   proof (intro exI[of _ "snd a"] conjI ballI)
-    show "(fst a, snd a) \<in> set (m_states L)" using a by simp
+    show "(fst a, snd a) \<in> set (ir_states L)" using a by simp
     show "dom ?r1 = fst ` set (st_vars (snd a))" using dom by (auto simp: dom_def)
     fix y assume y: "y \<in> set (st_vars (snd a))"
     obtain x u where xu: "y = (x, u)" by (cases y)
@@ -966,7 +966,7 @@ proof
   moreover have "(fst b, ?r2) \<in> states_of R"
     unfolding ir_model_base.StateSpace_def mem_Collect_eq prod.case
   proof (intro exI[of _ "snd b"] conjI ballI)
-    show "(fst b, snd b) \<in> set (m_states R)" using b by simp
+    show "(fst b, snd b) \<in> set (ir_states R)" using b by simp
     show "dom ?r2 = fst ` set (st_vars (snd b))" using dom by (auto simp: dom_def)
     fix y assume y: "y \<in> set (st_vars (snd b))"
     obtain x u where xu: "y = (x, u)" by (cases y)
@@ -979,11 +979,11 @@ next
   assume "\<exists>s. t = pair_of s \<and> fst s \<in> states_of L \<and> snd s \<in> states_of R"
   then obtain q1 r1 q2 r2 where t: "t = pair_of ((q1, r1), (q2, r2))" and "(q1, r1) \<in> states_of L" "(q2, r2) \<in> states_of R" by auto
   hence L: "(q1, r1) \<in> states_of L" and R: "(q2, r2) \<in> states_of R" by simp_all
-  have X: "\<exists>st. (q, st) \<in> set (m_states M) \<and> dom f = fst ` set (st_vars st) \<and> (\<forall>x u. (x, u) \<in> set (st_vars st) \<longrightarrow> (\<exists>v \<in> denotes_type u. f x = Some v))"
+  have X: "\<exists>st. (q, st) \<in> set (ir_states M) \<and> dom f = fst ` set (st_vars st) \<and> (\<forall>x u. (x, u) \<in> set (st_vars st) \<longrightarrow> (\<exists>v \<in> denotes_type u. f x = Some v))"
     if "(q, f) \<in> states_of M" for q f and M :: ir using that unfolding ir_model_base.StateSpace_def by auto
-  from X[OF L] obtain a where a: "(q1, a) \<in> set (m_states L)" "dom r1 = fst ` set (st_vars a)" "\<And>x u. (x, u) \<in> set (st_vars a) \<Longrightarrow> \<exists>v \<in> denotes_type u. r1 x = Some v" by blast
-  from X[OF R] obtain b where b: "(q2, b) \<in> set (m_states R)" "dom r2 = fst ` set (st_vars b)" "\<And>x u. (x, u) \<in> set (st_vars b) \<Longrightarrow> \<exists>v \<in> denotes_type u. r2 x = Some v" by blast
-  have "(pair_id q1 q2, pair_state a b) \<in> set (m_states P)" unfolding P_def(1) using a(1) b(1) by force
+  from X[OF L] obtain a where a: "(q1, a) \<in> set (ir_states L)" "dom r1 = fst ` set (st_vars a)" "\<And>x u. (x, u) \<in> set (st_vars a) \<Longrightarrow> \<exists>v \<in> denotes_type u. r1 x = Some v" by blast
+  from X[OF R] obtain b where b: "(q2, b) \<in> set (ir_states R)" "dom r2 = fst ` set (st_vars b)" "\<And>x u. (x, u) \<in> set (st_vars b) \<Longrightarrow> \<exists>v \<in> denotes_type u. r2 x = Some v" by blast
+  have "(pair_id q1 q2, pair_state a b) \<in> set (ir_states P)" unfolding P_def(1) using a(1) b(1) by force
   moreover have "dom (join r1 r2) = fst ` set (st_vars (pair_state a b))"
   proof (intro set_eqI)
     fix n
@@ -1001,15 +1001,15 @@ qed
 
 (* 同じ状態 ID の状態は、宣言したすべての状態変数の値が等しいとき等しい。 *)
 lemma same_state:
-  assumes d: "distinct (map fst (m_states M))" and st: "(q, st) \<in> set (m_states M)" and s: "(q, r) \<in> states_of M" "(q, r') \<in> states_of M"
+  assumes d: "distinct (map fst (ir_states M))" and st: "(q, st) \<in> set (ir_states M)" and s: "(q, r) \<in> states_of M" "(q, r') \<in> states_of M"
     and k: "\<And>v. v \<in> fst ` set (st_vars st) \<Longrightarrow> r' v = r v"
   shows "r' = r"
 proof
   fix n
-  have u: "st' = st" if "(q, st') \<in> set (m_states M)" for st' using d st that by (metis eq_key_imp_eq_value)
+  have u: "st' = st" if "(q, st') \<in> set (ir_states M)" for st' using d st that by (metis eq_key_imp_eq_value)
   have D: "dom f = fst ` set (st_vars st)" if "(q, f) \<in> states_of M" for f
   proof -
-    from that obtain st' where "(q, st') \<in> set (m_states M)" "dom f = fst ` set (st_vars st')"
+    from that obtain st' where "(q, st') \<in> set (ir_states M)" "dom f = fst ` set (st_vars st')"
       unfolding ir_model_base.StateSpace_def by auto
     thus ?thesis using u by simp
   qed
@@ -1022,17 +1022,17 @@ proof
 qed
 
 lemma state_dom:
-  assumes "distinct (map fst (m_states M))" "(q, st) \<in> set (m_states M)" "(q, r) \<in> states_of M"
+  assumes "distinct (map fst (ir_states M))" "(q, st) \<in> set (ir_states M)" "(q, r) \<in> states_of M"
   shows "dom r = fst ` set (st_vars st)"
 proof -
-  from assms(3) obtain st' where "(q, st') \<in> set (m_states M)" "dom r = fst ` set (st_vars st')"
+  from assms(3) obtain st' where "(q, st') \<in> set (ir_states M)" "dom r = fst ` set (st_vars st')"
     unfolding ir_model_base.StateSpace_def by auto
   thus ?thesis using assms(1,2) by (metis eq_key_imp_eq_value)
 qed
 
 lemma left_fires:
-  assumes a: "a \<in> set (m_edges L)" and q: "(q, st) \<in> set (m_states R)" and s: "snd s \<in> states_of R" "snd s' \<in> states_of R"
-  shows "fires P (left_edge (m_states L) a (q, st)) (pair_of s) c (pair_of s') \<longleftrightarrow> fires L a (fst s) c (fst s') \<and> fst (snd s) = q \<and> snd s' = snd s"
+  assumes a: "a \<in> set (ir_edges L)" and q: "(q, st) \<in> set (ir_states R)" and s: "snd s \<in> states_of R" "snd s' \<in> states_of R"
+  shows "fires P (left_edge (ir_states L) a (q, st)) (pair_of s) c (pair_of s') \<longleftrightarrow> fires L a (fst s) c (fst s') \<and> fst (snd s) = q \<and> snd s' = snd s"
 proof -
   obtain q1 r1 q2 r2 where s1: "s = ((q1, r1), (q2, r2))" by (cases s) auto
   obtain q1' r1' q2' r2' where s2: "s' = ((q1', r1'), (q2', r2'))" by (cases s') auto
@@ -1047,7 +1047,7 @@ proof -
     qed
     thus ?thesis by (simp add: case_prod_beta cong: ball_cong)
   qed
-  have rd: "recv_of (e_pattern a) = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (m_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (m_channels L) \<and> v \<in> denotes_type t)" for d y v
+  have rd: "recv_of (e_pattern a) = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels L) \<and> v \<in> denotes_type t)" for d y v
     using declared(1) a T_left[of d v] unfolding receives_declared_def T_def by blast
   have ev: "(\<exists>m'. (c, m') \<in> events_of P (rename_pattern ''_1'' (e_pattern a)) (join r1 r2) \<and> Q (\<lambda>n. m' (n @ ''_1''))) \<longleftrightarrow> (\<exists>m. (c, m) \<in> events_of L (e_pattern a) r1 \<and> Q m)" for Q
     by (rule rename_pattern_events) (simp_all add: join_1 rd)
@@ -1056,7 +1056,7 @@ proof -
     case False thus ?thesis unfolding fires_def s1 s2 pair_of_def left_edge_def by (auto simp: pair_id_inj)
   next
     case same: True
-    have "fires P (left_edge (m_states L) a (q, st)) (pair_of s) c (pair_of s') \<longleftrightarrow>
+    have "fires P (left_edge (ir_states L) a (q, st)) (pair_of s) c (pair_of s') \<longleftrightarrow>
         (e_src a = q1 \<and> q = q2) \<and> (e_dst a = q1' \<and> q = q2') \<and>
         (\<exists>m. (c, m) \<in> events_of L (e_pattern a) r1 \<and> (guard_holds (e_guard a) m r1 \<and> denotes_post (e_post a) m r1 r1')) \<and> (\<forall>v \<in> fst ` set (st_vars st). r2' v = r2 v)"
       unfolding ev[symmetric] by (auto simp: fires_def left_edge_def pair_of_def s1 s2 pair_id_inj suffix_guard side_post post_conjoin keep[OF conjunct1[OF same] conjunct2[OF same], simplified])
@@ -1067,8 +1067,8 @@ proof -
 qed
 
 lemma right_fires:
-  assumes b: "b \<in> set (m_edges R)" and q: "(q, st) \<in> set (m_states L)" and s: "fst s \<in> states_of L" "fst s' \<in> states_of L"
-  shows "fires P (right_edge (m_states R) (q, st) b) (pair_of s) c (pair_of s') \<longleftrightarrow> fires R b (snd s) c (snd s') \<and> fst (fst s) = q \<and> fst s' = fst s"
+  assumes b: "b \<in> set (ir_edges R)" and q: "(q, st) \<in> set (ir_states L)" and s: "fst s \<in> states_of L" "fst s' \<in> states_of L"
+  shows "fires P (right_edge (ir_states R) (q, st) b) (pair_of s) c (pair_of s') \<longleftrightarrow> fires R b (snd s) c (snd s') \<and> fst (fst s) = q \<and> fst s' = fst s"
 proof -
   obtain q1 r1 q2 r2 where s1: "s = ((q1, r1), (q2, r2))" by (cases s) auto
   obtain q1' r1' q2' r2' where s2: "s' = ((q1', r1'), (q2', r2'))" by (cases s') auto
@@ -1083,7 +1083,7 @@ proof -
     qed
     thus ?thesis by (simp add: case_prod_beta cong: ball_cong)
   qed
-  have rd: "recv_of (e_pattern b) = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (m_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (m_channels R) \<and> v \<in> denotes_type t)" for d y v
+  have rd: "recv_of (e_pattern b) = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels R) \<and> v \<in> denotes_type t)" for d y v
     using declared(2) b T_right[of d v] unfolding receives_declared_def T_def by blast
   have ev: "(\<exists>m'. (c, m') \<in> events_of P (rename_pattern ''_2'' (e_pattern b)) (join r1 r2) \<and> Q (\<lambda>n. m' (n @ ''_2''))) \<longleftrightarrow> (\<exists>m. (c, m) \<in> events_of R (e_pattern b) r2 \<and> Q m)" for Q
     by (rule rename_pattern_events) (simp_all add: join_2 rd)
@@ -1092,7 +1092,7 @@ proof -
     case False thus ?thesis unfolding fires_def s1 s2 pair_of_def right_edge_def by (auto simp: pair_id_inj)
   next
     case same: True
-    have "fires P (right_edge (m_states R) (q, st) b) (pair_of s) c (pair_of s') \<longleftrightarrow>
+    have "fires P (right_edge (ir_states R) (q, st) b) (pair_of s) c (pair_of s') \<longleftrightarrow>
         (e_src b = q2 \<and> q = q1) \<and> (e_dst b = q2' \<and> q = q1') \<and>
         (\<exists>m. (c, m) \<in> events_of R (e_pattern b) r2 \<and> (guard_holds (e_guard b) m r2 \<and> denotes_post (e_post b) m r2 r2')) \<and> (\<forall>v \<in> fst ` set (st_vars st). r1' v = r1 v)"
       unfolding ev[symmetric] by (auto simp: fires_def right_edge_def pair_of_def s1 s2 pair_id_inj suffix_guard side_post post_conjoin keep[OF conjunct1[OF same] conjunct2[OF same], simplified])
@@ -1103,7 +1103,7 @@ proof -
 qed
 
 lemma sync_fires:
-  assumes a: "a \<in> set (m_edges L)" and b: "b \<in> set (m_edges R)" and i: "sync_edge (m_states L) (m_states R) a b = Some i"
+  assumes a: "a \<in> set (ir_edges L)" and b: "b \<in> set (ir_edges R)" and i: "sync_edge (ir_states L) (ir_states R) a b = Some i"
     and s: "fst s \<in> states_of L" "snd s \<in> states_of R"
   shows "fires P i (pair_of s) c (pair_of s') \<longleftrightarrow> fires L a (fst s) c (fst s') \<and> fires R b (snd s) c (snd s')"
 proof -
@@ -1114,8 +1114,8 @@ proof -
     unfolding sync_edge_def by (auto split: option.splits)
   have I: "e_src i = pair_id (e_src a) (e_src b)" "e_dst i = pair_id (e_dst a) (e_dst b)" "e_pattern i = ev"
     "e_guard i = Conj ([substs \<sigma>a (rename ''_1'' (e_guard a)), substs \<sigma>b (rename ''_2'' (e_guard b))] @ extra)"
-    "e_post i = Conjoin [substs \<sigma>a (side ''_1'' (state_vars (m_states L) (e_dst a)) (e_post a)),
-                         substs \<sigma>b (side ''_2'' (state_vars (m_states R) (e_dst b)) (e_post b))]"
+    "e_post i = Conjoin [substs \<sigma>a (side ''_1'' (state_vars (ir_states L) (e_dst a)) (e_post a)),
+                         substs \<sigma>b (side ''_2'' (state_vars (ir_states R) (e_dst b)) (e_post b))]"
     using i unfolding sync_edge_def u conj_def by auto
   have np: "no_post (map snd \<sigma>a)" "no_post (map snd \<sigma>b)" using unify_no_post[OF u] values_pre a b by auto
   show ?thesis
@@ -1133,11 +1133,11 @@ proof -
         using literals(1) a that unfolding literals_constant_def by blast
       show "denotes_value l Map.empty r2 = denotes_literal l" if "e_pattern b = Chan d l" for d l
         using literals(2) b that unfolding literals_constant_def by blast
-      show "(\<exists>t. (d, t) \<in> set (m_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v" if "recv_of (e_pattern a) = Some (d, y)" for d y v
+      show "(\<exists>t. (d, t) \<in> set (ir_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v" if "recv_of (e_pattern a) = Some (d, y)" for d y v
         using declared(1) a that T_left[of d v] unfolding receives_declared_def by blast
-      show "(\<exists>t. (d, t) \<in> set (m_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v" if "recv_of (e_pattern b) = Some (d, y)" for d y v
+      show "(\<exists>t. (d, t) \<in> set (ir_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v" if "recv_of (e_pattern b) = Some (d, y)" for d y v
         using declared(2) b that T_right[of d v] unfolding receives_declared_def by blast
-      show "(\<exists>t. (d, t) \<in> set (m_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v" for d v unfolding T_def ..
+      show "(\<exists>t. (d, t) \<in> set (ir_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> T d v" for d v unfolding T_def ..
       show "T d v" if "(Visible (d, Some v), m) \<in> events_of L (e_pattern a) r1" for d v m
         by (rule T_typed[OF typed(1) T_left a, of "fst s"]) (use src s that s1 in simp_all)
       show "T d v" if "(Visible (d, Some v), m) \<in> events_of R (e_pattern b) r2" for d v m
@@ -1167,10 +1167,10 @@ lemma mem_left: "i \<in> set [g a r. a \<leftarrow> A, \<not> p a, r \<leftarrow
 lemma mem_right: "i \<in> set [h l b. l \<leftarrow> C, b \<leftarrow> B, \<not> q b] \<longleftrightarrow> (\<exists>b \<in> set B. \<exists>l \<in> set C. \<not> q b \<and> i = h l b)" by auto
 
 lemma edges_P:
-  "i \<in> set (m_edges P) \<longleftrightarrow>
-     (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and> sync_edge (m_states L) (m_states R) a b = Some i)
-   \<or> (\<exists>a \<in> set (m_edges L). \<exists>r \<in> set (m_states R). \<not> synced S a \<and> i = left_edge (m_states L) a r)
-   \<or> (\<exists>b \<in> set (m_edges R). \<exists>l \<in> set (m_states L). \<not> synced S b \<and> i = right_edge (m_states R) l b)"
+  "i \<in> set (ir_edges P) \<longleftrightarrow>
+     (\<exists>a \<in> set (ir_edges L). \<exists>b \<in> set (ir_edges R). synced S a \<and> synced S b \<and> sync_edge (ir_states L) (ir_states R) a b = Some i)
+   \<or> (\<exists>a \<in> set (ir_edges L). \<exists>r \<in> set (ir_states R). \<not> synced S a \<and> i = left_edge (ir_states L) a r)
+   \<or> (\<exists>b \<in> set (ir_edges R). \<exists>l \<in> set (ir_states L). \<not> synced S b \<and> i = right_edge (ir_states R) l b)"
   unfolding P_def(5) set_append Un_iff mem_synced mem_left mem_right by blast
 
 (* 積の状態の遷移は、並行合成の遷移である。 *)
@@ -1179,28 +1179,28 @@ lemma par_step:
   shows "denotes_step P (pair_of s) c (pair_of s') \<longleftrightarrow> lts_par (named S) (denotes_step L) (denotes_step R) s c s'"
 proof -
   have P: "pair_of s' \<in> states_of P" unfolding states_pair using s' by blast
-  have in_R: "\<exists>st. (fst (snd s), st) \<in> set (m_states R)" using s(2) unfolding ir_model_base.StateSpace_def by auto
-  have in_L: "\<exists>st. (fst (fst s), st) \<in> set (m_states L)" using s(1) unfolding ir_model_base.StateSpace_def by auto
+  have in_R: "\<exists>st. (fst (snd s), st) \<in> set (ir_states R)" using s(2) unfolding ir_model_base.StateSpace_def by auto
+  have in_L: "\<exists>st. (fst (fst s), st) \<in> set (ir_states L)" using s(1) unfolding ir_model_base.StateSpace_def by auto
   show ?thesis
   proof
     assume "denotes_step P (pair_of s) c (pair_of s')"
-    then obtain i where i: "i \<in> set (m_edges P)" and f: "fires P i (pair_of s) c (pair_of s')" unfolding step_fires by blast
+    then obtain i where i: "i \<in> set (ir_edges P)" and f: "fires P i (pair_of s) c (pair_of s')" unfolding step_fires by blast
     from i[unfolded edges_P] show "lts_par (named S) (denotes_step L) (denotes_step R) s c s'"
     proof (elim disjE bexE conjE)
-      fix a b assume a: "a \<in> set (m_edges L)" "b \<in> set (m_edges R)" "synced S a" and e: "sync_edge (m_states L) (m_states R) a b = Some i"
+      fix a b assume a: "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" "synced S a" and e: "sync_edge (ir_states L) (ir_states R) a b = Some i"
       from f have g: "fires L a (fst s) c (fst s')" "fires R b (snd s) c (snd s')" unfolding sync_fires[OF a(1,2) e s] by simp_all
       from fires_synced[OF g(1), of S] a(3) obtain x where "c = Visible x" "x \<in> named S" by blast
       moreover have "denotes_step L (fst s) c (fst s')" "denotes_step R (snd s) c (snd s')" unfolding step_fires using g a s' by blast+
       ultimately show ?thesis unfolding lts_par_def by blast
     next
-      fix a r assume a: "a \<in> set (m_edges L)" "r \<in> set (m_states R)" "\<not> synced S a" and i: "i = left_edge (m_states L) a r"
+      fix a r assume a: "a \<in> set (ir_edges L)" "r \<in> set (ir_states R)" "\<not> synced S a" and i: "i = left_edge (ir_states L) a r"
       from f have g: "fires L a (fst s) c (fst s')" "snd s' = snd s"
         unfolding i using left_fires[of a "fst r" "snd r" s s' c] a s s' by simp_all
       from fires_synced[OF g(1), of S] a(3) have "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" by blast
       moreover have "denotes_step L (fst s) c (fst s')" unfolding step_fires using g a s' by blast
       ultimately show ?thesis unfolding lts_par_def using g(2) by blast
     next
-      fix b l assume b: "b \<in> set (m_edges R)" "l \<in> set (m_states L)" "\<not> synced S b" and i: "i = right_edge (m_states R) l b"
+      fix b l assume b: "b \<in> set (ir_edges R)" "l \<in> set (ir_states L)" "\<not> synced S b" and i: "i = right_edge (ir_states R) l b"
       from f have g: "fires R b (snd s) c (snd s')" "fst s' = fst s"
         unfolding i using right_fires[of b "fst l" "snd l" s s' c] b s s' by simp_all
       from fires_synced[OF g(1), of S] b(3) have "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" by blast
@@ -1213,34 +1213,34 @@ proof -
       | (left) "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" "denotes_step L (fst s) c (fst s')" "snd s' = snd s"
       | (right) "\<forall>x. c = Visible x \<longrightarrow> x \<notin> named S" "denotes_step R (snd s) c (snd s')" "fst s' = fst s"
       unfolding lts_par_def by blast
-    then obtain i where "i \<in> set (m_edges P)" "fires P i (pair_of s) c (pair_of s')"
+    then obtain i where "i \<in> set (ir_edges P)" "fires P i (pair_of s) c (pair_of s')"
     proof cases
       case sync
-      from sync(3,4) obtain a b where a: "a \<in> set (m_edges L)" "b \<in> set (m_edges R)" and f: "fires L a (fst s) c (fst s')" "fires R b (snd s) c (snd s')"
+      from sync(3,4) obtain a b where a: "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" and f: "fires L a (fst s) c (fst s')" "fires R b (snd s) c (snd s')"
         unfolding step_fires by blast
       have sy: "synced S a" "synced S b" using fires_synced[OF f(1), of S] fires_synced[OF f(2), of S] sync(1,2) by blast+
       have "pattern_name (e_pattern a) = pattern_name (e_pattern b)" using f event_name unfolding fires_def sync(1) by metis
       from unifiable[OF a sy this] have "unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b)) \<noteq> None" unfolding unify_rename .
-      then obtain i where i: "sync_edge (m_states L) (m_states R) a b = Some i" unfolding sync_edge_def by (auto split: option.splits)
-      have "i \<in> set (m_edges P)" unfolding edges_P using a sy i by blast
+      then obtain i where i: "sync_edge (ir_states L) (ir_states R) a b = Some i" unfolding sync_edge_def by (auto split: option.splits)
+      have "i \<in> set (ir_edges P)" unfolding edges_P using a sy i by blast
       moreover have "fires P i (pair_of s) c (pair_of s')" unfolding sync_fires[OF a i s] using f by blast
       ultimately show ?thesis by (rule that)
     next
       case left
-      from left(2) obtain a where a: "a \<in> set (m_edges L)" and f: "fires L a (fst s) c (fst s')" unfolding step_fires by blast
-      from in_R obtain st where st: "(fst (snd s), st) \<in> set (m_states R)" by blast
+      from left(2) obtain a where a: "a \<in> set (ir_edges L)" and f: "fires L a (fst s) c (fst s')" unfolding step_fires by blast
+      from in_R obtain st where st: "(fst (snd s), st) \<in> set (ir_states R)" by blast
       have "\<not> synced S a" using fires_synced[OF f, of S] left(1) by blast
-      hence "left_edge (m_states L) a (fst (snd s), st) \<in> set (m_edges P)" unfolding edges_P using a st by blast
-      moreover have "fires P (left_edge (m_states L) a (fst (snd s), st)) (pair_of s) c (pair_of s')"
+      hence "left_edge (ir_states L) a (fst (snd s), st) \<in> set (ir_edges P)" unfolding edges_P using a st by blast
+      moreover have "fires P (left_edge (ir_states L) a (fst (snd s), st)) (pair_of s) c (pair_of s')"
         unfolding left_fires[OF a st s(2) s'(2)] using f left(3) by simp
       ultimately show ?thesis by (rule that)
     next
       case right
-      from right(2) obtain b where b: "b \<in> set (m_edges R)" and f: "fires R b (snd s) c (snd s')" unfolding step_fires by blast
-      from in_L obtain st where st: "(fst (fst s), st) \<in> set (m_states L)" by blast
+      from right(2) obtain b where b: "b \<in> set (ir_edges R)" and f: "fires R b (snd s) c (snd s')" unfolding step_fires by blast
+      from in_L obtain st where st: "(fst (fst s), st) \<in> set (ir_states L)" by blast
       have "\<not> synced S b" using fires_synced[OF f, of S] right(1) by blast
-      hence "right_edge (m_states R) (fst (fst s), st) b \<in> set (m_edges P)" unfolding edges_P using b st by blast
-      moreover have "fires P (right_edge (m_states R) (fst (fst s), st) b) (pair_of s) c (pair_of s')"
+      hence "right_edge (ir_states R) (fst (fst s), st) b \<in> set (ir_edges P)" unfolding edges_P using b st by blast
+      moreover have "fires P (right_edge (ir_states R) (fst (fst s), st) b) (pair_of s) c (pair_of s')"
         unfolding right_fires[OF b st s(1) s'(1)] using f right(3) by simp
       ultimately show ?thesis by (rule that)
     qed

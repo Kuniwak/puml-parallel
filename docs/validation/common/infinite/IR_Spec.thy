@@ -120,22 +120,22 @@ and 't promote_t = Promote
   (p_id_param: string)
   (p_id_type: ty)
   (p_item_type: ty)
-  (p_model: "'t local_ir_t option")
+  (p_ir: "'t local_ir_t option")
   (p_constrains: "('t constrain_form_t \<times> 't) list")
 type_synonym local_ir = "ist local_ir_t"
 type_synonym promote = "ist promote_t"
 
 record 't ir_t =
-  m_states :: "(state_id \<times> state) list"
-  m_channels :: "(chan_name \<times> ty) list"
-  m_start :: "'t start_edge_t"
-  m_edges :: "'t edge_t list"
-  m_ends :: "end_edge list"
-  m_promotes :: "(state_id \<times> 't promote_t) list"
-  m_syncs :: "sync list"
+  ir_states :: "(state_id \<times> state) list"
+  ir_channels :: "(chan_name \<times> ty) list"
+  ir_start :: "'t start_edge_t"
+  ir_edges :: "'t edge_t list"
+  ir_ends :: "end_edge list"
+  ir_promotes :: "(state_id \<times> 't promote_t) list"
+  ir_syncs :: "sync list"
 type_synonym ir = "ist ir_t"
 
-(* 演算の結果：合成したモデルか、エラーの理由。 *)
+(* 演算の結果：合成した内部表現か、エラーの理由。 *)
 datatype 'a result = Ok 'a | Err string
 
 end

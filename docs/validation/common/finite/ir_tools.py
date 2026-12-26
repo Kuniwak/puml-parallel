@@ -3,7 +3,7 @@ import copy
 
 from builtin_json import canonical
 from csdf_text import Writer, event_text, refusal, start_line
-from invariants import models, edges
+from invariants import irs, edges
 
 
 def name(e):
@@ -14,7 +14,7 @@ def name(e):
 def sort(m):
     """csdfirsort: the IR m with its declarations in the order IR_COMMANDS_ja.md#csdfirsort fixes."""
     m = copy.deepcopy(m)
-    for b in models(m):
+    for b in irs(m):
         for k in ("states", "promotes", "channels"):
             b[k] = dict(sorted(b[k].items(), key=lambda x: x[0]))
         b["edges"].sort(key=lambda e: (e["src"], e["dst"], name(e)))
@@ -32,7 +32,7 @@ def pattern_name(ev):
 
 def names(m):
     """The names of the IR m: pattern_name of the event of each edge of its models."""
-    return {x for b in models(m) for e in edges(b) if "pattern" in e for x in [pattern_name(e["pattern"])] if x is not None}
+    return {x for b in irs(m) for e in edges(b) if "pattern" in e for x in [pattern_name(e["pattern"])] if x is not None}
 
 
 def events(ms, only_common=False):

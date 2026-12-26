@@ -332,7 +332,7 @@ emit とユーザーは、健全性条件を満たす構成要素を定義する
 
 | 引数 | 意味 | 定めるもの |
 |:---:|:---:|:---:|
-| `M` | 内部表現の `Model` の `Repr` の位置を、1つの表現の文字列を読んだ式に替えたものである。 | 図 |
+| `M` | 型 `IR` の値の `Repr` の位置を、1つの表現の文字列を読んだ式に替えたものである。 | 図 |
 | `denotes_type t` | 型 `t`（[型](#型)）の値の集合である。 | 対象言語と DEFS |
 | `denotes_literal l` | リテラル `l` の値である。 | 対象言語 |
 | `denotes_send x r` | 送る式 `x` の値である。 | 対象言語と DEFS |
@@ -390,7 +390,7 @@ fun recv_of :: "'exp event_pattern_t ⇒ (chan_name × string) option" where
 (* 内部表現の1つの表現 M と、M の言語と、言語グルーが選ぶデータの表し方。
    'exp は M の言語の式の型、denotes_ で始まる引数は意味関数であり、state_view・event_view・edge_of は言語グルーが選ぶ。 *)
 locale ir_model_base =
-  fixes M               :: "'exp ir_t"                   (* 内部表現の1つの表現 *)
+  fixes M               :: "'exp ir_t"                      (* 内部表現の1つの表現 *)
     and denotes_type    :: "ty ⇒ 'v set"                    (* 型の意味関数：型の値の集合 *)
     and denotes_literal :: "'exp ⇒ 'v"                      (* リテラルの意味関数 *)
     and denotes_send    :: "'exp ⇒ 'v env ⇒ 'v"             (* 送る式の意味関数：事前の状態変数の値を受ける *)
@@ -407,7 +407,7 @@ abbreviation vars :: "'s ⇒ 'v env" where "vars s ≡ snd (state_view s)"
 
 (* 状態空間：M の状態宣言ごとの、状態 ID と、宣言した状態変数のすべてに宣言した型の値を与える写像の組。 *)
 definition StateSpace :: "(state_id × 'v env) set" where
-  "StateSpace = {(q, r). ∃st. (q, st) ∈ set (m_states M) ∧ dom r = fst ` set (st_vars st) ∧
+  "StateSpace = {(q, r). ∃st. (q, st) ∈ set (ir_states M) ∧ dom r = fst ` set (st_vars st) ∧
                          (∀(x, t) ∈ set (st_vars st). ∃v ∈ denotes_type t. r x = Some v)}"
 
 (* 状態の型の値のうち、StateSpace の要素を表すものの集合。未束縛の事後状態は、この集合の要素でない。 *)
@@ -415,11 +415,11 @@ definition States :: "'s set" where "States = {s. state_view s ∈ StateSpace}"
 
 (* M の可視イベントの全体（CSPm の Events）：フィールドをもたないイベントの名前と、チャネルの名前とフィールドの型の値の組。 *)
 definition Events :: "(chan_name × 'v option) set" where
-  "Events = {(c, None) |c. ∃i ∈ set (m_edges M). c ∈ plain_of (e_pattern i)} ∪
-            {(c, Some v) |c v. ∃t. (c, t) ∈ set (m_channels M) ∧ v ∈ denotes_type t}"
+  "Events = {(c, None) |c. ∃i ∈ set (ir_edges M). c ∈ plain_of (e_pattern i)} ∪
+            {(c, Some v) |c v. ∃t. (c, t) ∈ set (ir_channels M) ∧ v ∈ denotes_type t}"
 
 (* 開始の辺でない辺の集合。 *)
-definition Edges :: "'exp ir_edge set" where "Edges = EdgeE ` set (m_edges M) ∪ EndE ` set (m_ends M)"
+definition Edges :: "'exp ir_edge set" where "Edges = EdgeE ` set (ir_edges M) ∪ EndE ` set (ir_ends M)"
 
 (* イベントパターンの意味関数：イベントパターンと事前の状態変数の値から、それが表すイベントと受信変数の値の組の集合を決める。
    この集合のイベントは、可視イベントを、名前とフィールドの値の組で書く。 *)
@@ -427,7 +427,7 @@ fun denotes_event_pattern :: "'exp event_pattern_t ⇒ 'v env ⇒ ((chan_name ×
   "denotes_event_pattern (EvName c) r = {(Visible (c, None), Map.empty)}"
 | "denotes_event_pattern (Chan c l) r = {(Visible (c, Some (denotes_literal l)), Map.empty)}"
 | "denotes_event_pattern (Send c x) r = {(Visible (c, Some (denotes_send x r)), Map.empty)}"
-| "denotes_event_pattern (Recv c x) r = {(Visible (c, Some v), [x ↦ v]) |v. ∃t. (c, t) ∈ set (m_channels M) ∧ v ∈ denotes_type t}"
+| "denotes_event_pattern (Recv c x) r = {(Visible (c, Some v), [x ↦ v]) |v. ∃t. (c, t) ∈ set (ir_channels M) ∧ v ∈ denotes_type t}"
 | "denotes_event_pattern (event_pattern_t.Tau None) r = {(event.Tau None, Map.empty)}"
 | "denotes_event_pattern (event_pattern_t.Tau (Some p)) r = {(event.Tau (Some a), m) |a m. (Visible a, m) ∈ denotes_event_pattern p r}"
 | "denotes_event_pattern event_pattern_t.Tick r = {(event.Tick, Map.empty)}"
@@ -459,10 +459,10 @@ definition sound_edges :: "(state_id × 'edge_id × state_id option) list ⇒ bo
                    (λ(p, e, q). (Some p, edge_of e, q)) ` set y = (λi. (src_of i, i, dst_of i)) ` Edges"
 
 (* 開始の辺 *)
-definition sound_start_edge :: "'edge_id ⇒ bool" where "sound_start_edge y ⟷ edge_of y = StartE (m_start M)"
+definition sound_start_edge :: "'edge_id ⇒ bool" where "sound_start_edge y ⟷ edge_of y = StartE (ir_start M)"
 
 (* 辺命名子 *)
-definition pre_edge_name :: "'edge_id ⇒ bool" where "pre_edge_name e ⟷ edge_of e ∈ insert (StartE (m_start M)) Edges"
+definition pre_edge_name :: "'edge_id ⇒ bool" where "pre_edge_name e ⟷ edge_of e ∈ insert (StartE (ir_start M)) Edges"
 definition post_edge_name :: "'edge_id ⇒ edge_name ⇒ bool" where "post_edge_name e y ⟷ y = name_text (ir_name_of (edge_of e))"
 
 (* イベント判定子 *)
@@ -504,7 +504,7 @@ definition post_writes_finite :: "'edge_id ⇒ var_name list ⇒ bool" where "po
 
 (* 初期化子 *)
 definition sound_init_finite :: "'s list ⇒ bool" where
-  "sound_init_finite y ⟷ map state_view y = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
+  "sound_init_finite y ⟷ map state_view y = map (Pair (s_dst (ir_start M))) (denotes_post_finite (s_post (ir_start M)) Map.empty Map.empty)"
 
 (* イベント列挙子 *)
 definition pre_events_finite :: "'edge_id ⇒ 's ⇒ bool" where "pre_events_finite e s ⟷ s ∈ States ∧ outgoing e s"
@@ -536,7 +536,7 @@ begin
 (* 初期化子 *)
 definition pre_init_infinite :: "'s ⇒ bool" where "pre_init_infinite s ⟷ True"
 definition post_init_infinite :: "'s ⇒ bool ⇒ bool" where
-  "post_init_infinite s y ⟷ y = (fst (state_view s) = s_dst (m_start M) ∧ denotes_post_infinite (s_post (m_start M)) Map.empty Map.empty (vars s))"
+  "post_init_infinite s y ⟷ y = (fst (state_view s) = s_dst (ir_start M) ∧ denotes_post_infinite (s_post (ir_start M)) Map.empty Map.empty (vars s))"
 
 (* 遷移子 *)
 definition pre_trans_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool" where "pre_trans_infinite e s b s' ⟷ enabled e s b"
@@ -555,8 +555,8 @@ locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal deno
     and start_edge :: "'edge_id"
     and edge_name  :: "'edge_id ⇒ edge_name"
     and is_event   :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool"
-  assumes ir_names:   "distinct (map name_text (s_name (m_start M) # map e_name (m_edges M) @ map t_name (m_ends M)))"
-    and ir_no_tick:   "i ∈ set (m_edges M) ⟹ e_pattern i ≠ event_pattern_t.Tick"
+  assumes ir_names:   "distinct (map name_text (s_name (ir_start M) # map e_name (ir_edges M) @ map t_name (ir_ends M)))"
+    and ir_no_tick:   "i ∈ set (ir_edges M) ⟹ e_pattern i ≠ event_pattern_t.Tick"
     and state_view_ok:   "inj state_view" "StateSpace ⊆ range state_view"
     and event_view_ok:   "inj event_view" "Events ⊆ range event_view"
     and state_id_ok:  "pre_state_id s ⟹ post_state_id s (state_id s)"
@@ -619,8 +619,8 @@ locale model_both_steps_of_ir =
     and state_id edges start_edge edge_name is_event denotes_post_finite input
     guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite
     denotes_post_infinite init_infinite guard_infinite trans_infinite +
-  assumes init_post_sound: "r' ∈ set (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty) ⟹
-       denotes_post_infinite (s_post (m_start M)) Map.empty Map.empty r'"
+  assumes init_post_sound: "r' ∈ set (denotes_post_finite (s_post (ir_start M)) Map.empty Map.empty) ⟹
+       denotes_post_infinite (s_post (ir_start M)) Map.empty Map.empty r'"
     and trans_post_sound: "lts_reach init_infinite (step_of state_id edges is_event guard_infinite trans_infinite) s ⟹
        fin.outgoing e s ⟹ fin.occurs e s b m ⟹ fin.holds e s m ⟹ edge_of e = EdgeE i ⟹
        r' ∈ set (denotes_post_finite (e_post i) m (fin.vars s)) ⟹ denotes_post_infinite (e_post i) m (fin.vars s) r'"

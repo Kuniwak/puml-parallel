@@ -7,12 +7,12 @@ import re
 EVENT_TEXTS = {"CHAN": "literal", "RECV": "free_ident", "SEND": "expr"}
 
 
-def models(m):
-    """The model m and the local models its promotes nest, outermost first."""
+def irs(m):
+    """The IR m and the local IRs its promotes nest, outermost first."""
     yield m
     for p in m["promotes"].values():
         if p["model"] is not None:
-            yield from models(p["model"])
+            yield from irs(p["model"])
 
 
 def edges(m):
@@ -99,7 +99,7 @@ def distinct(xs):
 
 def violations(j):
     """The numbers of the invariants that the IR JSON j breaks, in order."""
-    ms = list(models(j))
+    ms = list(irs(j))
     reprs = [r for m in ms for r in list(label_reprs(m)) + list(other_reprs(m))]
     es = [e for m in ms for e in edges(m)]
     broken = {

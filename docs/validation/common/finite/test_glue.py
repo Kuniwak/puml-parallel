@@ -114,11 +114,11 @@ class ScopeTest(unittest.TestCase):
                                      for p in o[1]))
 
     def post_kinds(self, m):
-        """The kinds of the identifiers in the posts of the model m and of its local models."""
+        """The kinds of the identifiers in the posts of the IR m and of its local IRs."""
         found = []
-        ir.map_ident(lambda i: found.append(i.tag) or i, C("Conj", [m.m_start.s_post] + [e.e_post for e in m.m_edges] +
-                                                            [s.ls_post for _, p in m.m_promotes if p.p_model
-                                                             for s in p.p_model.l_starts]))
+        ir.map_ident(lambda i: found.append(i.tag) or i, C("Conj", [m.ir_start.s_post] + [e.e_post for e in m.ir_edges] +
+                                                            [s.ls_post for _, p in m.ir_promotes if p.p_ir
+                                                             for s in p.p_ir.l_starts]))
         return set(found)
 
     def test_a_finite_mode_post_refers_to_no_post_state_variable(self):

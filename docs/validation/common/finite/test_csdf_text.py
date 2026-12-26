@@ -17,7 +17,7 @@ kept = csdf_text.event_text
 kept_event_of = csdf_text.event_of
 import ir
 from csdf_text import read, write, WriteError, ReadError
-from glue import model_json, parse as ex
+from glue import ir_json, parse as ex
 from invariants import violations
 from ir import C, State
 from ir_examples import (VALIDATION, TRUE, constrained, dn, edge, enclosed, nat, model, promoting, start, receipts, shelves,
@@ -101,7 +101,7 @@ def twofold(m, lang):
 def writable():
     j = example("parallel", "input")
     return ([j["operands"][0], j["operands"][1], example("parallel", "output"), hinted(j["operands"][0])] +
-            [model_json(m) for m in promoting()] + [tupled(), built_in_typed()])
+            [ir_json(m) for m in promoting()] + [tupled(), built_in_typed()])
 
 
 def built_in_typed():
@@ -120,7 +120,7 @@ def twin_receives():
                  [edge([], "p", "p", "c?" + x, C("Recv", "c", x), ex(x + " > 0", prm=[x]), TRUE) for x in ("x", "y")], [])
     right = model([("r", State("R", None, []))], [("c", nat())], start("r", TRUE),
                   [edge([], "r", "r", "c!1", C("Send", "c", ex("1")), TRUE, TRUE)], [])
-    return model_json(ir.parallel(["c"], left, right)[1])
+    return ir_json(ir.parallel(["c"], left, right)[1])
 
 
 class RoundTripTest(unittest.TestCase):
@@ -211,34 +211,34 @@ class RoundTripTest(unittest.TestCase):
 class PromoteTest(unittest.TestCase):
     def test_the_examples_with_promotes_are_promotions(self):
         for m in promoting():
-            with self.subTest(states=[i for i, s in m.m_states]):
+            with self.subTest(states=[i for i, s in m.ir_states]):
                 self.assertEqual(ir.promote(m).tag, "Ok")
 
     def test_only_the_block_that_holds_the_local_diagram_has_a_body(self):
-        text = write(model_json(two_blocks()))
+        text = write(ir_json(two_blocks()))
         self.assertIn('state "receipts" as runningReceipts <<promote>> {\n', text)
         self.assertIn('state "receipts" as pausedReceipts <<promote>>\n', text)
 
     def test_the_syncs_and_the_constrains_are_written_as_their_notes(self):
-        text = write(model_json(enclosed(synced())))
+        text = write(ir_json(enclosed(synced())))
         self.assertIn("sync isabelle: accept : receipts, audits\n", text)
         self.assertIn("note bottom of runningReceipts\n    constrain isabelle: arrive?q ; q mod 10 = 0\n", text)
 
     def test_a_constrain_of_each_form_is_written_as_its_event(self):
-        text = write(model_json(constrained()))
+        text = write(ir_json(constrained()))
         self.assertIn("note bottom of pausedReceipts\nconstrain isabelle: accept ; True\nconstrain isabelle: tau ; True\n"
                       "constrain isabelle: report!q ; q > 0\nconstrain isabelle: report.7 ; True\nend note\n", text)
 
     def test_counterexample_a_writer_that_drops_the_body_of_a_promote_loses_its_local_diagram(self):
         with mock.patch.object(csdf_text, "local_of", lambda p: None):
-            for m in map(model_json, promoting()):
+            for m in map(ir_json, promoting()):
                 with self.subTest(states=list(m["states"])):
                     self.assertNotEqual(without_names(read(write(m))), without_names(m))
 
     def test_counterexample_a_writer_that_writes_the_dictionaries_of_a_sync_out_of_order_swaps_them(self):
         backwards = lambda s: ", ".join(reversed(s["dicts"]))
         with mock.patch.object(csdf_text, "sync_dicts", backwards):
-            for m in (model_json(synced()), model_json(enclosed(synced()))):
+            for m in (ir_json(synced()), ir_json(enclosed(synced()))):
                 with self.subTest(states=list(m["states"])):
                     self.assertNotEqual(without_names(read(write(m))), without_names(m))
 
@@ -323,7 +323,7 @@ def without_line(text, i):
 
 def twofold_promoting():
     """The diagrams of promoting() of two representations, isabelle and python: the local diagrams are written inline."""
-    return [write(twofold(model_json(m), "python")) for m in promoting()]
+    return [write(twofold(ir_json(m), "python")) for m in promoting()]
 
 
 class DefinitionTest(unittest.TestCase):
@@ -364,7 +364,7 @@ class SyncAgreementTest(unittest.TestCase):
     LINE = "sync python: accept : receipts, audits\n"
 
     def text(self):
-        text = write(twofold(model_json(synced()), "python"))
+        text = write(twofold(ir_json(synced()), "python"))
         self.assertIn(self.LINE, text)
         return text
 
@@ -388,7 +388,7 @@ class NameAgreementTest(unittest.TestCase):
                ("pending : isabelle: amount ; nat\n", "pending : isabelle: total ; nat\n"))
 
     def text(self):
-        text = write(twofold(model_json(synced()), "python"))
+        text = write(twofold(ir_json(synced()), "python"))
         for line, _ in self.RENAMES:
             self.assertIn(line, text)
         return text
@@ -429,7 +429,7 @@ UNSOUND = {
 
 
 def unsound(old, new):
-    text = write(model_json(receipts()))
+    text = write(ir_json(receipts()))
     if "AGAIN" in new:
         i = text.index('  state "receipts" as runningReceipts')
         return text[:i] + '  state "receipts" as again <<promote>>\n  again : isabelle: k ; ReceiptId ; Receipt\n' + text[i:]
@@ -453,13 +453,13 @@ class SemanticConditionTest(unittest.TestCase):
                         self.assertEqual(violations(read(unsound(old, new))), broken)
 
     def test_the_reader_refuses_a_state_variable_of_a_promote(self):
-        text = write(model_json(receipts())).replace("  runningReceipts : isabelle: k ;",
+        text = write(ir_json(receipts())).replace("  runningReceipts : isabelle: k ;",
                                                      "  runningReceipts : isabelle: x ; nat\n  runningReceipts : isabelle: k ;")
         with self.assertRaises(ReadError):
             read(text)
 
     def test_the_reader_refuses_a_channel_without_a_type_and_a_channel_or_a_dictionary_named_tau(self):
-        text = write(model_json(receipts()))
+        text = write(ir_json(receipts()))
         for old, new in (("channel isabelle: arrive : nat", "channel isabelle: arrive"),
                          ("channel isabelle: arrive : nat", "channel isabelle: arrive : nat\n    channel isabelle: tau : nat"),
                          ('"receipts" as', '"tau" as')):
@@ -511,16 +511,16 @@ def local_of_receipts(m):
 def startless():
     """The receipts whose local diagram has no start edge."""
     m = receipts()
-    i, p = m.m_promotes[0]
-    return model_json(replace(m, m_promotes=[(i, replace(p, p_model=replace(p.p_model, l_starts=[])))]))
+    i, p = m.ir_promotes[0]
+    return ir_json(replace(m, ir_promotes=[(i, replace(p, p_ir=replace(p.p_ir, l_starts=[])))]))
 
 
 def tupled():
     """The receipts whose local diagram receives a tuple on arrive."""
     m = receipts()
-    i, p = m.m_promotes[0]
+    i, p = m.ir_promotes[0]
     chans = [("arrive", C("TyTuple", nat(), nat()))]
-    return model_json(replace(m, m_promotes=[(i, replace(p, p_model=replace(p.p_model, l_channels=chans)))]))
+    return ir_json(replace(m, ir_promotes=[(i, replace(p, p_ir=replace(p.p_ir, l_channels=chans)))]))
 
 
 def shapes_apart():
@@ -599,7 +599,7 @@ class RefusalTest(unittest.TestCase):
                         ("an empty state name", lambda m: m["states"]["running"].update(name="")),
                         ("an empty field", lambda m: local_of_receipts(m)["start_edges"][0]["pattern"].update(free_ident=[""])),
                         ("a state ID of two diagrams", lambda m: local_of_receipts(m)["states"].update(running=m["states"]["running"]))):
-            m = model_json(receipts())
+            m = ir_json(receipts())
             f(m)
             with self.subTest(name), self.assertRaises(WriteError):
                 write(m)
@@ -665,12 +665,12 @@ class RefusalTest(unittest.TestCase):
         self.assertTrue(any(e["dst"] not in m["states"] for e in m["edges"]))
 
     def test_the_reader_refuses_a_constrain_on_a_state_that_is_no_promote(self):
-        text = write(model_json(constrained())).replace("note bottom of pausedReceipts", "note bottom of paused")
+        text = write(ir_json(constrained())).replace("note bottom of pausedReceipts", "note bottom of paused")
         with self.assertRaises(ReadError):
             read(text)
 
     def test_the_reader_refuses_a_promote_without_the_declaration_of_its_parameters(self):
-        text = write(model_json(constrained()))
+        text = write(ir_json(constrained()))
         line = next(x for x in text.splitlines() if x.strip().startswith("pausedReceipts : "))
         with self.assertRaises(ReadError):
             read(text.replace(line + "\n", ""))

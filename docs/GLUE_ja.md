@@ -283,8 +283,8 @@ type EmitRequest = {
 };
 
 type EmitModel = {
-  "model": Model; // モデルの内部表現。
-  "lang_index": number; // 出力する表現の番号。Model の langs の添字（0 始まり）。
+  "model": IR; // モデルの内部表現。
+  "lang_index": number; // 出力する表現の番号。IR の langs の添字（0 始まり）。
 };
 ```
 
@@ -458,8 +458,8 @@ lint がどこまで検査するか（構文解析をするか否か）は各言
 type LintRequest = {
   "method": "LINT";
   "protocol": 4;
-  "model": Model; // 検査したいモデルの内部表現。
-  "lang_index": number; // 検査する表現の番号。Model の langs の添字（0 始まり）。
+  "model": IR; // 検査したいモデルの内部表現。
+  "lang_index": number; // 検査する表現の番号。IR の langs の添字（0 始まり）。
 };
 ```
 

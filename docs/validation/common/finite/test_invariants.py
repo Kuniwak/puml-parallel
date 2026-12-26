@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from invariants import violations
 import ir
-from glue import model_json
+from glue import ir_json
 from ir import C
 from ir_examples import (VALIDATION, TRUE, edge, meter_py, promoting, tally_py)
 
@@ -33,7 +33,7 @@ def broken(d, f):
 
 
 def shelves(m):
-    """The local model of the shelves of the nested example."""
+    """The local IR of the shelves of the nested example."""
     return m["promotes"]["runningShelves"]["model"]
 
 
@@ -43,7 +43,7 @@ def event_edge(m):
 
 
 def boxes(m):
-    """The local model of the boxes, nested in the shelves."""
+    """The local IR of the boxes, nested in the shelves."""
     return shelves(m)["promotes"]["openBoxes"]["model"]
 
 
@@ -57,23 +57,23 @@ class InvariantTest(unittest.TestCase):
     def test_the_operations_keep_the_invariants(self):
         for k, m in enumerate(promoting()):
             with self.subTest(promoting=k):
-                self.assertEqual(violations(model_json(m)), [])
+                self.assertEqual(violations(ir_json(m)), [])
                 r = ir.promote(m)
-                self.assertEqual((r.tag, violations(model_json(r[1]))), ("Ok", []))
+                self.assertEqual((r.tag, violations(ir_json(r[1]))), ("Ok", []))
         for sync in ([], ["coin"]):
             with self.subTest(sync=sync):
                 r = ir.parallels(sync, tally_py(), [meter_py()])
-                self.assertEqual((r.tag, violations(model_json(r[1]))), ("Ok", []))
+                self.assertEqual((r.tag, violations(ir_json(r[1]))), ("Ok", []))
                 h = ir.hide(["coin"], r[1])
-                self.assertEqual((h.tag, violations(model_json(h[1]))), ("Ok", []))
+                self.assertEqual((h.tag, violations(ir_json(h[1]))), ("Ok", []))
                 n = ir.rename_events([("coin", "money"), ("reset", "clear")], h[1])
-                self.assertEqual((n.tag, violations(model_json(n[1]))), ("Ok", []))
+                self.assertEqual((n.tag, violations(ir_json(n[1]))), ("Ok", []))
 
     def test_counterexample_an_edge_to_a_promote_state_promotes_to_an_edge_to_no_state(self):
         m = promoting()[0]
-        to = replace(m, m_edges=[edge([], "running", "runningReceipts", "go", C("EvName", "go"), TRUE, TRUE)])
-        self.assertEqual(violations(model_json(to)), [3])
-        self.assertEqual(violations(model_json(ir.promote(to)[1])), [3])
+        to = replace(m, ir_edges=[edge([], "running", "runningReceipts", "go", C("EvName", "go"), TRUE, TRUE)])
+        self.assertEqual(violations(ir_json(to)), [3])
+        self.assertEqual(violations(ir_json(ir.promote(to)[1])), [3])
 
     def test_counterexample_a_repr_with_more_values_than_langs(self):
         m = broken("hide", lambda m: m["edges"][0]["guard"].append("True"))
@@ -105,7 +105,7 @@ class InvariantTest(unittest.TestCase):
             es[1]["name"] = copy.deepcopy(es[0]["name"])
         self.assertEqual(violations(broken("promotion-single", twin)), [5])
 
-    def test_counterexample_two_edges_of_one_id_in_two_local_models(self):
+    def test_counterexample_two_edges_of_one_id_in_two_local_irs(self):
         m = broken("promotion-nested", lambda m: boxes(m)["start_edges"][0].update(id=shelves(m)["start_edges"][0]["id"]))
         self.assertEqual(violations(m), [5])
 

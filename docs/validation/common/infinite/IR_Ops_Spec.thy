@@ -186,7 +186,7 @@ definition names_of :: "event_pattern list \<Rightarrow> chan_name list" where
 
 (* 図の辺のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
 definition plain_names :: "ir \<Rightarrow> chan_name list" where
-  "plain_names m = names_of (map e_pattern (m_edges m))"
+  "plain_names m = names_of (map e_pattern (ir_edges m))"
 
 (* tau の元のイベントパターンをたどった、イベントパターンの中身。 *)
 fun inner_pattern :: "event_pattern \<Rightarrow> event_pattern" where
@@ -195,17 +195,17 @@ fun inner_pattern :: "event_pattern \<Rightarrow> event_pattern" where
 
 (* 図の辺のイベントパターンとその元のイベントパターンのうち、フィールドをもたないイベントパターンの名前。 *)
 definition event_names :: "ir \<Rightarrow> chan_name list" where
-  "event_names m = names_of (map (inner_pattern \<circ> e_pattern) (m_edges m))"
+  "event_names m = names_of (map (inner_pattern \<circ> e_pattern) (ir_edges m))"
 
 (* 同期集合と隠蔽集合の名前を照合する、図の名前：フィールドをもたないイベントパターンの名前と、チャネルの名前。 *)
 definition known_names :: "ir \<Rightarrow> chan_name list" where
-  "known_names m = plain_names m @ map fst (m_channels m)"
+  "known_names m = plain_names m @ map fst (ir_channels m)"
 
 (* 一方の図のフィールドをもたないイベントパターン（元のイベントパターンを含む）と、他方の図のチャネルとが、名前を共有するとき真。
    同期するか否かによらない。合成した図で、1つの名前がイベントパターンとチャネルの両方を指すからである。 *)
 definition names_clash :: "ir \<Rightarrow> ir \<Rightarrow> bool" where
-  "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (event_names L). n \<in> fst ` set (m_channels R)) \<or>
-                         (\<exists>n \<in> set (event_names R). n \<in> fst ` set (m_channels L))"
+  "names_clash L R \<longleftrightarrow> (\<exists>n \<in> set (event_names L). n \<in> fst ` set (ir_channels R)) \<or>
+                         (\<exists>n \<in> set (event_names R). n \<in> fst ` set (ir_channels L))"
 
 section \<open>名前の捕獲\<close>
 
@@ -274,32 +274,32 @@ section \<open>並行合成した図\<close>
 
 (* 2つの図の並行合成の、名前の捕獲を避ける前の図。 *)
 definition product :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Rightarrow> ir" where
-  "product S L R = \<lparr>m_states = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> m_states L, b \<leftarrow> m_states R],
-    m_channels = merge_channels (m_channels L) (m_channels R),
-    m_start = \<lparr>s_name = GeneralisedParallelSync (s_name (m_start L)) (s_name (m_start R)),
-      s_dst = pair_id (s_dst (m_start L)) (s_dst (m_start R)),
-      s_post = Conjoin [side ''_1'' (state_vars (m_states L) (s_dst (m_start L))) (s_post (m_start L)),
-                        side ''_2'' (state_vars (m_states R) (s_dst (m_start R))) (s_post (m_start R))]\<rparr>,
-    m_edges = [e. a \<leftarrow> m_edges L, b \<leftarrow> m_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (m_states L) (m_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-      @ [left_edge (m_states L) a r. a \<leftarrow> m_edges L, \<not> synced S a, r \<leftarrow> m_states R]
-      @ [right_edge (m_states R) l b. l \<leftarrow> m_states L, b \<leftarrow> m_edges R, \<not> synced S b],
-    m_ends = [\<lparr>t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> m_ends L, b \<leftarrow> m_ends R],
-    m_promotes = [],
-    m_syncs = m_syncs L @ m_syncs R\<rparr>"
+  "product S L R = \<lparr>ir_states = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> ir_states L, b \<leftarrow> ir_states R],
+    ir_channels = merge_channels (ir_channels L) (ir_channels R),
+    ir_start = \<lparr>s_name = GeneralisedParallelSync (s_name (ir_start L)) (s_name (ir_start R)),
+      s_dst = pair_id (s_dst (ir_start L)) (s_dst (ir_start R)),
+      s_post = Conjoin [side ''_1'' (state_vars (ir_states L) (s_dst (ir_start L))) (s_post (ir_start L)),
+                        side ''_2'' (state_vars (ir_states R) (s_dst (ir_start R))) (s_post (ir_start R))]\<rparr>,
+    ir_edges = [e. a \<leftarrow> ir_edges L, b \<leftarrow> ir_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (ir_states L) (ir_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+      @ [left_edge (ir_states L) a r. a \<leftarrow> ir_edges L, \<not> synced S a, r \<leftarrow> ir_states R]
+      @ [right_edge (ir_states R) l b. l \<leftarrow> ir_states L, b \<leftarrow> ir_edges R, \<not> synced S b],
+    ir_ends = [\<lparr>t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> ir_ends L, b \<leftarrow> ir_ends R],
+    ir_promotes = [],
+    ir_syncs = ir_syncs L @ ir_syncs R\<rparr>"
 
 definition parallel :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Rightarrow> ir result" where
   "parallel S L R = (
      let P = product S L R in
-     if m_promotes L \<noteq> [] \<or> m_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
-     else if \<not> channels_agree (m_channels L) (m_channels R) then Err ''channel type mismatch''
+     if ir_promotes L \<noteq> [] \<or> ir_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
+     else if \<not> channels_agree (ir_channels L) (ir_channels R) then Err ''channel type mismatch''
      else if names_clash L R then Err ''an event and a channel share a name''
-     else if (\<exists>a \<in> set (m_edges L). \<exists>b \<in> set (m_edges R). synced S a \<and> synced S b \<and>
+     else if (\<exists>a \<in> set (ir_edges L). \<exists>b \<in> set (ir_edges R). synced S a \<and> synced S b \<and>
                 pattern_name (e_pattern a) = pattern_name (e_pattern b) \<and> unify (e_pattern a) (e_pattern b) = None)
        then Err ''an event and a channel share a name''
-     else if captured (state_vars (m_states P) (s_dst (m_start P))) (names (s_post (m_start P))) \<or>
-             list_ex (\<lambda>e. captured (edge_vars (m_states P) e) (edge_names e)) (m_edges P)
+     else if captured (state_vars (ir_states P) (s_dst (ir_start P))) (names (s_post (ir_start P))) \<or>
+             list_ex (\<lambda>e. captured (edge_vars (ir_states P) e) (edge_names e)) (ir_edges P)
        then Err ''a name is captured''
-     else Ok (P\<lparr>m_edges := map (avoid_capture (m_states P)) (m_edges P)\<rparr>))"
+     else Ok (P\<lparr>ir_edges := map (avoid_capture (ir_states P)) (ir_edges P)\<rparr>))"
 
 (* 1つ以上の図の並行合成：同じ同期集合で左から順に畳み込む。
    parallels は、同期集合のどれかの名前が、どの図の known_names にもないとき、Err を返す。畳み込む途中の2つの図が名前をもたなくてもよい。 *)
@@ -317,9 +317,9 @@ definition hide_pattern :: "chan_name list \<Rightarrow> event_pattern \<Rightar
   "hide_pattern H e = (case pattern_name e of Some n \<Rightarrow> if n \<in> set H then Tau (Some e) else e | None \<Rightarrow> e)"
 
 definition hide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" where
-  "hide H m = (if m_promotes m \<noteq> [] then Err ''Promotion before hiding''
+  "hide H m = (if ir_promotes m \<noteq> [] then Err ''Promotion before hiding''
      else if \<not> list_all (\<lambda>n. n \<in> set (known_names m)) H then Err ''a hidden name is neither an event nor a channel''
-     else Ok (m\<lparr>m_edges := map (\<lambda>e. e\<lparr>e_pattern := hide_pattern H (e_pattern e)\<rparr>) (m_edges m)\<rparr>))"
+     else Ok (m\<lparr>ir_edges := map (\<lambda>e. e\<lparr>e_pattern := hide_pattern H (e_pattern e)\<rparr>) (ir_edges m)\<rparr>))"
 
 section \<open>改名\<close>
 
@@ -343,11 +343,11 @@ fun rename_event :: "(chan_name \<times> chan_name) list \<Rightarrow> event_pat
 (* イベントとチャネルの名前を、R の組のとおりに一斉に変える。 *)
 definition rename_events :: "(chan_name \<times> chan_name) list \<Rightarrow> ir \<Rightarrow> ir result" where
   "rename_events R m = (
-     let chs = remdups (map (\<lambda>(c, t). (new_name R c, t)) (m_channels m));
-         m' = m\<lparr>m_channels := chs, m_edges := map (\<lambda>e. e\<lparr>e_pattern := rename_event R (e_pattern e)\<rparr>) (m_edges m)\<rparr> in
-     if m_promotes m \<noteq> [] then Err ''Promotion before renaming''
+     let chs = remdups (map (\<lambda>(c, t). (new_name R c, t)) (ir_channels m));
+         m' = m\<lparr>ir_channels := chs, ir_edges := map (\<lambda>e. e\<lparr>e_pattern := rename_event R (e_pattern e)\<rparr>) (ir_edges m)\<rparr> in
+     if ir_promotes m \<noteq> [] then Err ''Promotion before renaming''
      else if \<not> distinct (map fst R) then Err ''a name is renamed twice''
-     else if \<not> list_all (\<lambda>(a, b). a \<in> set (event_names m) \<union> fst ` set (m_channels m)) R
+     else if \<not> list_all (\<lambda>(a, b). a \<in> set (event_names m) \<union> fst ` set (ir_channels m)) R
        then Err ''a renamed name is neither an event nor a channel''
      else if \<not> list_all (\<lambda>(a, b). is_name b) R then Err ''a new name is not a name''
      else if \<not> channels_agree chs chs then Err ''channel type mismatch''
@@ -533,9 +533,9 @@ definition finish :: "(state_id \<times> state) list \<Rightarrow> var_name list
      let ks = map keep_var (filter (\<lambda>v. v \<notin> set ds) (state_vars sts (e_src e))) in
      e\<lparr>e_post := (case e_post e of Conjoin fs \<Rightarrow> Conjoin (fs @ ks) | f \<Rightarrow> Conjoin (f # ks))\<rparr>)"
 
-(* 辞書の局所の図：その辞書の promote の状態のうち、局所の図をもつただ1つのもののモデル。 *)
-definition dict_model :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> local_ir option" where
-  "dict_model ps d = (case concat [(case p_model p of Some L \<Rightarrow> [L] | None \<Rightarrow> []). (i, p) \<leftarrow> ps, p_dict p = d] of
+(* 辞書の局所の図：その辞書の promote の状態のうち、局所の図をもつただ1つのものの、局所の内部表現。 *)
+definition dict_ir :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> local_ir option" where
+  "dict_ir ps d = (case concat [(case p_ir p of Some L \<Rightarrow> [L] | None \<Rightarrow> []). (i, p) \<leftarrow> ps, p_dict p = d] of
      [L] \<Rightarrow> Some L | ls \<Rightarrow> None)"
 
 (* promote p と同じ親の状態で動くほかの辞書と、それを動かす promote の ID の引数名。 *)
@@ -568,7 +568,7 @@ fun lift_channel :: "dict_name \<Rightarrow> ty \<Rightarrow> (chan_name \<times
 
 (* 辞書 d の局所の図から持ち上げる辺のチャネル。in_sync が真を返す名前のイベントパターンは sync で組み合わせるので、ここに含めない。 *)
 definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> (chan_name \<Rightarrow> bool) \<Rightarrow> dict_name \<Rightarrow> (chan_name \<times> ty) list" where
-  "dict_channels ps in_sync d = (case dict_model ps d of None \<Rightarrow> [] | Some L \<Rightarrow>
+  "dict_channels ps in_sync d = (case dict_ir ps d of None \<Rightarrow> [] | Some L \<Rightarrow>
      remdups (concat [lift_channel d (dict_key_ty ps d) (l_channels L) ev.
                         ev \<leftarrow> local_patterns L, case pattern_name ev of Some c \<Rightarrow> \<not> in_sync c | None \<Rightarrow> True]))"
 
@@ -576,15 +576,15 @@ definition dict_channels :: "(state_id \<times> promote) list \<Rightarrow> (cha
 definition sync_channel :: "(state_id \<times> promote) list \<Rightarrow> sync \<Rightarrow> chan_name \<times> ty" where
   "sync_channel ps s = (case s of (c, ds) \<Rightarrow>
      let ks = map (dict_key_ty ps) ds;
-         v = (case ds of d # _ \<Rightarrow> (case dict_model ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None) | [] \<Rightarrow> None) in
+         v = (case ds of d # _ \<Rightarrow> (case dict_ir ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None) | [] \<Rightarrow> None) in
      (c, case v of Some t \<Rightarrow> foldr TyTuple ks t | None \<Rightarrow> foldr TyTuple (butlast ks) (last ks)))"
 
 (* sync が組み合わせる辺がないか、組み合わせた辺が意味をもたないときの理由。promote_core はそれを Err で返す。 *)
 definition sync_error :: "(state_id \<times> promote) list \<Rightarrow> sync list \<Rightarrow> string option" where
   "sync_error ps syncs = (
      let dicts = remdups (map (p_dict \<circ> snd) ps);
-         has = (\<lambda>d c. case dict_model ps d of Some L \<Rightarrow> c \<in> set (concat (map (\<lambda>ev. case pattern_name ev of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) | None \<Rightarrow> False);
-         local_ty = (\<lambda>d c. case dict_model ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None);
+         has = (\<lambda>d c. case dict_ir ps d of Some L \<Rightarrow> c \<in> set (concat (map (\<lambda>ev. case pattern_name ev of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) | None \<Rightarrow> False);
+         local_ty = (\<lambda>d c. case dict_ir ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None);
          parents = (\<lambda>d. [p_parent p. (i, p) \<leftarrow> ps, p_dict p = d]) in
      if list_ex (\<lambda>(c, ds). c = ''tau'') syncs then Some ''tau cannot be synced''
      else if list_ex (\<lambda>(c, ds). ds = []) syncs then Some ''a sync needs a dictionary''
@@ -605,19 +605,19 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
      let dicts = remdups (map (p_dict \<circ> snd) ps);
          synced_by = (\<lambda>d c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds);
          local_names = (\<lambda>L. map fst (l_channels L) @ concat (map (\<lambda>ev. case pattern_name (inner_pattern ev) of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) in
-     if list_ex (\<lambda>d. dict_model ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
+     if list_ex (\<lambda>d. dict_ir ps d = None) dicts then Err ''a dictionary needs exactly one local diagram''
      else if list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_id_type q \<noteq> p_id_type p) ps) ps
        then Err ''the blocks of a dictionary disagree on the key type''
      else if list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_item_type q \<noteq> p_item_type p) ps) ps
        then Err ''the blocks of a dictionary disagree on the item type''
-     else if list_ex (\<lambda>d. case dict_model ps d of Some L \<Rightarrow> Tick \<in> set (local_patterns L) | None \<Rightarrow> False) dicts
+     else if list_ex (\<lambda>d. case dict_ir ps d of Some L \<Rightarrow> Tick \<in> set (local_patterns L) | None \<Rightarrow> False) dicts
        then Err ''a local diagram has no tick''
-     else if list_ex (\<lambda>d. d \<in> fst ` set chs \<or> list_ex (\<lambda>d'. case dict_model ps d' of Some L \<Rightarrow> d \<in> set (local_names L) | None \<Rightarrow> False) dicts) dicts
+     else if list_ex (\<lambda>d. d \<in> fst ` set chs \<or> list_ex (\<lambda>d'. case dict_ir ps d' of Some L \<Rightarrow> d \<in> set (local_names L) | None \<Rightarrow> False) dicts) dicts
        then Err ''a dictionary and a channel share a name''
      else (case sync_error ps syncs of Some e \<Rightarrow> Err e | None \<Rightarrow>
      let chans = concat [dict_channels ps (synced_by d) d. d \<leftarrow> dicts] @ map (sync_channel ps) syncs in
      if list_ex (\<lambda>d. list_ex (\<lambda>(a, xs, f, g). \<not> list_ex (\<lambda>ev. constrain_guard id [] f g ev \<noteq> None)
-                    (case dict_model ps d of Some L \<Rightarrow> local_patterns L | None \<Rightarrow> [])) (dict_constrains ps d)) dicts
+                    (case dict_ir ps d of Some L \<Rightarrow> local_patterns L | None \<Rightarrow> [])) (dict_constrains ps d)) dicts
        then Err ''a constrain matches no edge''
      else if list_ex (\<lambda>d. list_ex (key_unclear syncs d) (dict_constrains ps d)) dicts
        then Err ''a constrain reads a key that two other dictionaries name alike''
@@ -627,7 +627,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
      else if list_ex (\<lambda>n. n \<in> fst ` set chans) pl then Err ''an event and a channel share a name''
      else let
          gens = map (\<lambda>d. (d, concat [lift_local i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d,
-                                         L \<leftarrow> (case dict_model ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts;
+                                         L \<leftarrow> (case dict_ir ps d of Some L \<Rightarrow> [L] | None \<Rightarrow> [])])) dicts;
          plain = [([g_dict g], lift_plain g). (d, gs) \<leftarrow> gens, g \<leftarrow> gs,
                     case pattern_name (g_local g) of Some c \<Rightarrow> \<not> synced_by d c | None \<Rightarrow> True];
          combined = concat (map (apply_sync gens) syncs);
@@ -636,13 +636,13 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
        else Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
          map (avoid_capture sts) es)))"
 
-definition with_model :: "promote \<Rightarrow> local_ir option \<Rightarrow> promote" where
-  "with_model p L = Promote (p_parent p) (p_dict p) (p_id_param p) (p_id_type p) (p_item_type p) L (p_constrains p)"
+definition with_ir :: "promote \<Rightarrow> local_ir option \<Rightarrow> promote" where
+  "with_ir p L = Promote (p_parent p) (p_dict p) (p_id_param p) (p_id_type p) (p_item_type p) L (p_constrains p)"
 
 lemma inner_smaller:
-  "(i, p) \<in> set ps \<Longrightarrow> p_model p = Some L \<Longrightarrow> size L < Suc (n + size_list (size_prod (\<lambda>x. 0) size) ps)"
+  "(i, p) \<in> set ps \<Longrightarrow> p_ir p = Some L \<Longrightarrow> size L < Suc (n + size_list (size_prod (\<lambda>x. 0) size) ps)"
 proof -
-  assume m: "(i, p) \<in> set ps" and l: "p_model p = Some L"
+  assume m: "(i, p) \<in> set ps" and l: "p_ir p = Some L"
   from l have "size L < size p" by (cases p) auto
   also have "size p \<le> size_prod (\<lambda>x. 0) size (i, p)" by simp
   also from m have "\<dots> \<le> size_list (size_prod (\<lambda>x. 0) size) ps" by (rule size_list_estimation') simp
@@ -653,9 +653,9 @@ qed
    内側の Promotion が Err を返すとき、最初の Err を返す。 *)
 function (sequential) flatten :: "local_ir \<Rightarrow> local_ir result" where
   "flatten (Local sts chs ss es ts ps sy) = (
-     let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
+     let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
-     let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
+     let ps' = map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
      (case promote_core sts chs (names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))) ps' sy of
        Err e \<Rightarrow> Err e
      | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [] []))))"
@@ -666,13 +666,13 @@ termination
 (* 1つの図の中で同じ名前の辞書は、複数の状態で動かす1つの辞書である。 *)
 definition promote :: "ir \<Rightarrow> ir result" where
   "promote m = (
-     let ps = m_promotes m;
-         inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_model p))) ps in
+     let ps = ir_promotes m;
+         inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
-     let ps' = map (\<lambda>(i, p, r). (i, with_model p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core (m_states m) (m_channels m) (event_names m) ps' (m_syncs m) of
+     let ps' = map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
+     (case promote_core (ir_states m) (ir_channels m) (event_names m) ps' (ir_syncs m) of
        Err e \<Rightarrow> Err e
-     | Ok (sts, chs, es) \<Rightarrow> Ok (m\<lparr>m_states := sts, m_channels := chs, m_edges := m_edges m @ es,
-                                   m_promotes := [], m_syncs := []\<rparr>))))"
+     | Ok (sts, chs, es) \<Rightarrow> Ok (m\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges m @ es,
+                                   ir_promotes := [], ir_syncs := []\<rparr>))))"
 
 end

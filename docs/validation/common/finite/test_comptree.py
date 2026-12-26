@@ -28,7 +28,7 @@ def pipeline(events, sync):
 def kinded(t, refer):
     """The counterexample: elements {"type": "EVENT" | "CHANNEL", "name": n}, a name of the other kind refused."""
     def kind_ok(m, x):
-        channels = {c for c, _ in m.m_channels}
+        channels = {c for c, _ in m.ir_channels}
         return (x["name"] in channels) == (x["type"] == "CHANNEL")
     if t["op"] == "REFER":
         return ir.ok(refer(t["path"]))
@@ -57,7 +57,7 @@ class CompositionTreeTest(unittest.TestCase):
         a = MODELS["A.puml"]
         self.assertEqual(evaluate(both, MODELS.get),
                          ir.parallels([], a, [ir.rename_events([("coin", "coin_b"), ("vend", "vend_b")], a)[1]]))
-        self.assertEqual([c for c, _ in evaluate(both, MODELS.get)[1].m_channels], ["coin", "coin_b"])
+        self.assertEqual([c for c, _ in evaluate(both, MODELS.get)[1].ir_channels], ["coin", "coin_b"])
 
     def test_counterexample_a_tree_that_states_kinds_refuses_a_name_the_pipeline_accepts(self):
         wrong = tree([{"type": "EVENT", "name": "coin"}], [{"type": "CHANNEL", "name": "coin"}])

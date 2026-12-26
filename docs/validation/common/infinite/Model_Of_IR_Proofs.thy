@@ -42,11 +42,11 @@ lemma event: "s \<in> States \<Longrightarrow> (state_id s, e, q) \<in> set edge
 lemma not_tick: "p \<noteq> event_pattern_t.Tick \<Longrightarrow> (event.Tick, m) \<notin> denotes_event_pattern p r"
   by (cases "(p, r)" rule: denotes_event_pattern.cases) auto
 
-lemma names: "distinct (map (name_text \<circ> ir_name_of) (StartE (m_start M) # map EdgeE (m_edges M) @ map EndE (m_ends M)))"
+lemma names: "distinct (map (name_text \<circ> ir_name_of) (StartE (ir_start M) # map EdgeE (ir_edges M) @ map EndE (ir_ends M)))"
 proof -
-  have q: "map ir_name_of (StartE (m_start M) # map EdgeE (m_edges M) @ map EndE (m_ends M)) = s_name (m_start M) # map e_name (m_edges M) @ map t_name (m_ends M)"
+  have q: "map ir_name_of (StartE (ir_start M) # map EdgeE (ir_edges M) @ map EndE (ir_ends M)) = s_name (ir_start M) # map e_name (ir_edges M) @ map t_name (ir_ends M)"
     by (simp add: comp_def)
-  have "distinct (map name_text (map ir_name_of (StartE (m_start M) # map EdgeE (m_edges M) @ map EndE (m_ends M))))" unfolding q by (rule ir_names)
+  have "distinct (map name_text (map ir_name_of (StartE (ir_start M) # map EdgeE (ir_edges M) @ map EndE (ir_ends M))))" unfolding q by (rule ir_names)
   thus ?thesis by (simp only: map_map)
 qed
 
@@ -57,9 +57,9 @@ proof unfold_locales
   thus "distinct (map (\<lambda>(_, e, _). e) edges)" using distinct_map by blast
   show "(p, start_edge, q) \<notin> set edges" for p q
     using edge_in(1) start_ok by (fastforce simp: sound_start_edge_def Edges_def)
-  have i: "inj_on (name_text \<circ> ir_name_of) (insert (StartE (m_start M)) Edges)"
+  have i: "inj_on (name_text \<circ> ir_name_of) (insert (StartE (ir_start M)) Edges)"
     using names unfolding distinct_map Edges_def by (simp only: list.set set_append set_map)
-  have n: "edge_name e = (name_text \<circ> ir_name_of) (edge_of e)" if "edge_of e \<in> insert (StartE (m_start M)) Edges" for e
+  have n: "edge_name e = (name_text \<circ> ir_name_of) (edge_of e)" if "edge_of e \<in> insert (StartE (ir_start M)) Edges" for e
     using name_ok that by (simp add: pre_edge_name_def post_edge_name_def)
   have E: "edge_of ` set (map (\<lambda>(_, e, _). e) edges) \<subseteq> Edges"
   proof (intro subsetI, elim imageE)
@@ -67,19 +67,19 @@ proof unfold_locales
     then obtain p q where "(p, e, q) \<in> set edges" by auto
     thus "i \<in> Edges" unfolding i by (rule edge_in(1))
   qed
-  have s: "edge_of start_edge = StartE (m_start M)" using start_ok by (simp add: sound_start_edge_def)
+  have s: "edge_of start_edge = StartE (ir_start M)" using start_ok by (simp add: sound_start_edge_def)
   have "distinct (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges))"
     using d E s by (auto simp: comp_def case_prod_unfold Edges_def)
-  moreover have "set (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) = insert (StartE (m_start M)) (edge_of ` set (map (\<lambda>(_, e, _). e) edges))"
+  moreover have "set (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) = insert (StartE (ir_start M)) (edge_of ` set (map (\<lambda>(_, e, _). e) edges))"
     by (simp only: set_map list.set image_insert s)
-  hence "set (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) \<subseteq> insert (StartE (m_start M)) Edges" using E by blast
+  hence "set (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) \<subseteq> insert (StartE (ir_start M)) Edges" using E by blast
   ultimately have "distinct (map (name_text \<circ> ir_name_of) (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)))"
     unfolding distinct_map[of "name_text \<circ> ir_name_of"] using inj_on_subset[OF i] by blast
   also have "map (name_text \<circ> ir_name_of) (map edge_of (start_edge # map (\<lambda>(_, e, _). e) edges)) = map edge_name (start_edge # map (\<lambda>(_, e, _). e) edges)"
     unfolding map_map
   proof (rule map_cong[OF refl])
     fix e assume "e \<in> set (start_edge # map (\<lambda>(_, e, _). e) edges)"
-    hence "edge_of e \<in> insert (StartE (m_start M)) Edges" using E s by (auto simp del: set_map)
+    hence "edge_of e \<in> insert (StartE (ir_start M)) Edges" using E s by (auto simp del: set_map)
     thus "((name_text \<circ> ir_name_of) \<circ> edge_of) e = edge_name e" using n by simp
   qed
   finally show "distinct (edge_name start_edge # map (\<lambda>(_, e, _). edge_name e) edges)" by (simp add: comp_def case_prod_unfold)
@@ -168,11 +168,11 @@ sublocale model_both_steps state_id edges start_edge edge_name is_event guard_tr
     init_finite events_finite guard_finite leaves_finite trans_finite init_infinite guard_infinite trans_infinite
 proof (intro model_both_steps.intro[OF fin.model_finite_steps_axioms[unfolded inf.States_UNIV] inf.model_infinite_steps_axioms] model_both_steps_axioms.intro)
   fix s assume s: "s \<in> set init_finite"
-  have "map state_view init_finite = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
+  have "map state_view init_finite = map (Pair (s_dst (ir_start M))) (denotes_post_finite (s_post (ir_start M)) Map.empty Map.empty)"
     using fin.init_ok by (simp add: fin.sound_init_finite_def)
   moreover have "state_view s \<in> set (map state_view init_finite)" using s by simp
-  ultimately obtain r' where v: "state_view s = (s_dst (m_start M), r')"
-    and r': "r' \<in> set (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)" by auto
+  ultimately obtain r' where v: "state_view s = (s_dst (ir_start M), r')"
+    and r': "r' \<in> set (denotes_post_finite (s_post (ir_start M)) Map.empty Map.empty)" by auto
   have "inf.post_init_infinite s (init_infinite s)" using inf.init_ok by (simp add: inf.pre_init_infinite_def)
   thus "init_infinite s" using v init_post_sound[OF r'] by (simp add: inf.post_init_infinite_def)
 next
@@ -219,24 +219,24 @@ definition guard_holds :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Righ
   "guard_holds g m r \<longleftrightarrow> denotes_guard_tree (tree_of g) (\<lambda>l. denotes_leaf l m r)"
 
 definition denotes_init :: "'exp ir_t \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
-  "denotes_init M t \<longleftrightarrow> t \<in> states_of M \<and> fst t = s_dst (m_start M) \<and> denotes_post (s_post (m_start M)) Map.empty Map.empty (snd t)"
+  "denotes_init M t \<longleftrightarrow> t \<in> states_of M \<and> fst t = s_dst (ir_start M) \<and> denotes_post (s_post (ir_start M)) Map.empty Map.empty (snd t)"
 
 definition denotes_step :: "'exp ir_t \<Rightarrow> (state_id \<times> 'v env, chan_name \<times> 'v option) step" where
-  "denotes_step M t b t' \<longleftrightarrow> t' \<in> states_of M \<and> (\<exists>i \<in> set (m_edges M). \<exists>m. e_src i = fst t \<and> e_dst i = fst t' \<and>
+  "denotes_step M t b t' \<longleftrightarrow> t' \<in> states_of M \<and> (\<exists>i \<in> set (ir_edges M). \<exists>m. e_src i = fst t \<and> e_dst i = fst t' \<and>
      (b, m) \<in> events_of M (e_pattern i) (snd t) \<and> guard_holds (e_guard i) m (snd t) \<and> denotes_post (e_post i) m (snd t) (snd t'))"
 
 (* M のリテラルと送る式の値は、チャネルの型の値である：M の辺が状態空間の状態で表すイベントの可視イベントは、どれも M の可視イベントである。 *)
 definition ir_typed :: "'exp ir_t \<Rightarrow> bool" where
-  "ir_typed M \<longleftrightarrow> (\<forall>i \<in> set (m_edges M). \<forall>r b m. (e_src i, r) \<in> states_of M \<longrightarrow> (b, m) \<in> events_of M (e_pattern i) r \<longrightarrow>
+  "ir_typed M \<longleftrightarrow> (\<forall>i \<in> set (ir_edges M). \<forall>r b m. (e_src i, r) \<in> states_of M \<longrightarrow> (b, m) \<in> events_of M (e_pattern i) r \<longrightarrow>
      set_event b \<subseteq> ir_model_base.Events M denotes_type)"
 
 definition denotes_term :: "'exp ir_t \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
-  "denotes_term M t \<longleftrightarrow> (\<exists>i \<in> set (m_ends M). t_src i = fst t)"
+  "denotes_term M t \<longleftrightarrow> (\<exists>i \<in> set (ir_ends M). t_src i = fst t)"
 
 (* INTERNAL_REPRESENTATION_ja.md の不変条件10の一部：終端の辺が出る状態から、終端の辺でない辺は出ない。
    この条件を満たす内部表現の遷移系では、終了しうる状態は遷移をもたない。 *)
 definition ends_apart :: "'exp ir_t \<Rightarrow> bool" where
-  "ends_apart M \<longleftrightarrow> t_src ` set (m_ends M) \<inter> e_src ` set (m_edges M) = {}"
+  "ends_apart M \<longleftrightarrow> t_src ` set (ir_ends M) \<inter> e_src ` set (ir_edges M) = {}"
 
 lemma ir_ends_alone: "ends_apart M \<Longrightarrow> ends_alone (denotes_step M) (denotes_term M)"
   unfolding ends_apart_def ends_alone_def denotes_step_def denotes_term_def by (metis (no_types) disjoint_iff image_eqI)
@@ -264,7 +264,7 @@ sublocale meaning: ir_meaning denotes_type denotes_literal denotes_send denotes_
 
 (* M の辺のイベントパターンが表すイベントは、どれも、生成したモデルのイベントが表す。 *)
 lemma event_named:
-  assumes "meaning.ir_typed M" "j \<in> set (m_edges M)" "e_src j = fst (state_view s)" "(c, m) \<in> denotes_event_pattern (e_pattern j) (vars s)"
+  assumes "meaning.ir_typed M" "j \<in> set (ir_edges M)" "e_src j = fst (state_view s)" "(c, m) \<in> denotes_event_pattern (e_pattern j) (vars s)"
   shows "\<exists>b. c = map_event event_view b"
 proof -
   have "(e_src j, vars s) \<in> StateSpace" using state_view_onto unfolding assms(3) by auto
@@ -298,7 +298,7 @@ proof
   then obtain b e t where c: "c = map_event event_view b" and o: "(state_id s, e, Some t) \<in> set edges"
     and i: "is_event e s b" and g: "guard_infinite e s b" and tr: "trans_infinite e s b s'" unfolding step_of_def by blast
   obtain j where j: "edge_of e = EdgeE j" "e_dst j = t" by (rule edge_lands[OF o])
-  have J: "j \<in> set (m_edges M)" "e_src j = fst (state_view s)"
+  have J: "j \<in> set (ir_edges M)" "e_src j = fst (state_view s)"
     using edge_in(1,2)[OF o] unfolding j(1) Edges_def state_id_view by auto
   from i event[OF states o] obtain m where m: "occurs e s b m" by blast
   have h: "holds e s m" using guard_ok[of e s b] g m states out[OF o] unfolding pre_guard_def event_at_def post_guard_def by blast
@@ -311,7 +311,7 @@ proof
   ultimately show "meaning.denotes_step M (state_view s) c (state_view s')" unfolding meaning.denotes_step_def using J p by auto
 next
   assume "meaning.denotes_step M (state_view s) c (state_view s')"
-  then obtain j m where J: "j \<in> set (m_edges M)" "e_src j = fst (state_view s)" "e_dst j = fst (state_view s')"
+  then obtain j m where J: "j \<in> set (ir_edges M)" "e_src j = fst (state_view s)" "e_dst j = fst (state_view s')"
     and c: "(c, m) \<in> denotes_event_pattern (e_pattern j) (vars s)" and g: "meaning.guard_holds (e_guard j) m (vars s)"
     and p: "denotes_post_infinite (e_post j) m (vars s) (vars s')" unfolding meaning.denotes_step_def by blast
   have "EdgeE j \<in> Edges" "src_of (EdgeE j) = Some (fst (state_view s))" using J by (simp_all add: Edges_def)
@@ -331,12 +331,12 @@ lemma view_term: "terminates s \<longleftrightarrow> meaning.denotes_term M (sta
 proof
   assume "terminates s"
   then obtain e where o: "(state_id s, e, None) \<in> set edges" unfolding terminates_def by blast
-  from edge_in[OF o] obtain j where "edge_of e = EndE j" "j \<in> set (m_ends M)" "t_src j = state_id s"
+  from edge_in[OF o] obtain j where "edge_of e = EndE j" "j \<in> set (ir_ends M)" "t_src j = state_id s"
     by (cases "edge_of e") (auto simp: Edges_def)
   thus "meaning.denotes_term M (state_view s)" unfolding meaning.denotes_term_def state_id_view by blast
 next
   assume "meaning.denotes_term M (state_view s)"
-  then obtain j where j: "j \<in> set (m_ends M)" "t_src j = fst (state_view s)" unfolding meaning.denotes_term_def by blast
+  then obtain j where j: "j \<in> set (ir_ends M)" "t_src j = fst (state_view s)" unfolding meaning.denotes_term_def by blast
   let ?i = "EndE j :: 'exp ir_edge"
   have "?i \<in> Edges" "src_of ?i = Some (fst (state_view s))" using j by (simp_all add: Edges_def)
   then obtain e where o: "(state_id s, e, dst_of ?i) \<in> set edges" and e: "edge_of e = ?i" by (rule edge_ex)

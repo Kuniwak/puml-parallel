@@ -17,8 +17,8 @@ import os
 from dataclasses import replace
 
 import ir
-from ir import C, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model
-from glue import model_json, isabelle_term, parse as ex
+from ir import C, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, IR
+from glue import ir_json, isabelle_term, parse as ex
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VALIDATION = os.path.join(HERE, "..", "..")
@@ -41,7 +41,7 @@ def edge(scope, src, dst, label, event, guard, post, writes=None):
 
 
 def model(states, channels, start, edges, ends, promotes=(), syncs=()):
-    return ir.with_hints(Model(states, channels, start, edges, ends, list(promotes), list(syncs)))
+    return ir.with_hints(IR(states, channels, start, edges, ends, list(promotes), list(syncs)))
 
 
 def start(dst, post):
@@ -122,11 +122,11 @@ def synced():
     """The receipts of ../../promotion-single and their audits, moved in one state, the audit of a key made and removed
     with its receipt by the syncs of accept and remove."""
     m = receipts()
-    running = replace(m.m_states[0][1], st_vars=m.m_states[0][1].st_vars + [("audits", nat("(AuditId, Audit) map"))])
-    return replace(m, m_states=[("running", running), m.m_states[1], ("runningAudits", State("audits", "running", []))],
-                   m_promotes=m.m_promotes + [("runningAudits", Promote("running", "audits", "j", nat("AuditId"),
+    running = replace(m.ir_states[0][1], st_vars=m.ir_states[0][1].st_vars + [("audits", nat("(AuditId, Audit) map"))])
+    return replace(m, ir_states=[("running", running), m.ir_states[1], ("runningAudits", State("audits", "running", []))],
+                   ir_promotes=m.ir_promotes + [("runningAudits", Promote("running", "audits", "j", nat("AuditId"),
                                                                        nat("Audit"), audits(["runningAudits"])))],
-                   m_syncs=[(c, ["receipts", "audits"]) for c in ("accept", "remove")])
+                   ir_syncs=[(c, ["receipts", "audits"]) for c in ("accept", "remove")])
 
 
 # The operation of each example of ../../: (directory, operation, Isabelle call, its arguments for JSON, operands).
@@ -150,11 +150,11 @@ def files():
         assert r.tag == "Ok", (d, r)
         inp = {"operation": op, **args}
         if len(operands) == 1:
-            inp["operand"] = model_json(operands[0])
+            inp["operand"] = ir_json(operands[0])
         else:
-            inp["operands"] = [model_json(m) for m in operands]
+            inp["operands"] = [ir_json(m) for m in operands]
         out[os.path.join(VALIDATION, d, "input.json")] = json.dumps(inp, ensure_ascii=False, indent=2) + "\n"
-        out[os.path.join(VALIDATION, d, "output.json")] = json.dumps(model_json(r[1]), ensure_ascii=False, indent=2) + "\n"
+        out[os.path.join(VALIDATION, d, "output.json")] = json.dumps(ir_json(r[1]), ensure_ascii=False, indent=2) + "\n"
         lemmas.append("(* ../../%s *)\nlemma \"%s =\n  %s\"\n  by eval\n" % (
             d, call % tuple(isabelle_term(m) for m in operands), isabelle_term(r)))
         if d == "hide":
@@ -281,8 +281,8 @@ def two_blocks():
     m = receipts()
     paused = [("paused", State("Paused", None, [("receipts", nat("(ReceiptId, Receipt) map"))])),
               ("pausedReceipts", State("receipts", "paused", []))]
-    return replace(m, m_states=m.m_states + paused,
-                   m_promotes=m.m_promotes + [("pausedReceipts", Promote("paused", "receipts", "k", nat("ReceiptId"),
+    return replace(m, ir_states=m.ir_states + paused,
+                   ir_promotes=m.ir_promotes + [("pausedReceipts", Promote("paused", "receipts", "k", nat("ReceiptId"),
                                                                         nat("Receipt")))])
 
 
@@ -290,21 +290,21 @@ def constrained():
     """The receipts of two_blocks with a constrain of each form but the receive one on the block in paused: on the
     event accept, on tau, on the send report!q and on the literal 7 of report."""
     m = two_blocks()
-    (i, p), (j, q) = m.m_promotes
-    local = replace(p.p_model, l_channels=p.p_model.l_channels + [("report", nat())],
-                    l_edges=p.p_model.l_edges + [edge(["runningReceipts"], "accepted", "accepted", "report!amount",
+    (i, p), (j, q) = m.ir_promotes
+    local = replace(p.p_ir, l_channels=p.p_ir.l_channels + [("report", nat())],
+                    l_edges=p.p_ir.l_edges + [edge(["runningReceipts"], "accepted", "accepted", "report!amount",
                                                       C("Send", "report", ex("amount", pre=["amount"])), TRUE, TRUE)])
     cs = [(C("CEvent", "accept"), ex("True")), (C("CTau"), ex("True")), (C("CSend", "report", "q"), ex("q > 0", prm=["q"])),
           (C("CLit", "report", ex("7")), ex("True"))]
-    return ir.with_hints(replace(m, m_promotes=[(i, replace(p, p_model=local)), (j, replace(q, p_constrains=cs))]))
+    return ir.with_hints(replace(m, ir_promotes=[(i, replace(p, p_ir=local)), (j, replace(q, p_constrains=cs))]))
 
 
 def enclosed(m):
     """The diagram m as the local diagram of the dictionary areas, an area made by open and removed by close."""
-    s = m.m_start
-    local = Local(m.m_states, m.m_channels, [LocalStartEdge(s.s_name, s.s_dst, C("EvName", "open"), TRUE, s.s_post)],
-                  m.m_edges, [LocalEndEdge(t.t_name, t.t_src, C("EvName", "close"), TRUE) for t in m.m_ends],
-                  m.m_promotes, m.m_syncs)
+    s = m.ir_start
+    local = Local(m.ir_states, m.ir_channels, [LocalStartEdge(s.s_name, s.s_dst, C("EvName", "open"), TRUE, s.s_post)],
+                  m.ir_edges, [LocalEndEdge(t.t_name, t.t_src, C("EvName", "close"), TRUE) for t in m.ir_ends],
+                  m.ir_promotes, m.ir_syncs)
     states = [("site", State("Site", None, [("areas", nat("(AreaId, Area) map"))])),
               ("siteAreas", State("areas", "site", []))]
     return model(states, [], start("site", ex("areas' = Map.empty", post=["areas"])), [], [],

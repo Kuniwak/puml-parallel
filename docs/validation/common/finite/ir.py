@@ -109,19 +109,19 @@ class Promote:
     p_id_param: str
     p_id_type: C
     p_item_type: C
-    p_model: Local = field(default=None, metadata={"option": True})
+    p_ir: Local = field(default=None, metadata={"option": True})
     p_constrains: list = field(default_factory=list)
 
 
 @dataclass(frozen=True)
-class Model:
-    m_states: list
-    m_channels: list
-    m_start: StartEdge
-    m_edges: list
-    m_ends: list
-    m_promotes: list
-    m_syncs: list
+class IR:
+    ir_states: list
+    ir_channels: list
+    ir_start: StartEdge
+    ir_edges: list
+    ir_ends: list
+    ir_promotes: list
+    ir_syncs: list
 
 
 @dataclass(frozen=True)
@@ -315,8 +315,8 @@ def all_hints(sts, e):
 
 
 def with_hints(m, hints_of=all_hints):
-    """The model or the local model m, each edge given the hints that its declaration makes of hints_of(states, edge)."""
-    k = "l_" if isinstance(m, Local) else "m_"
+    """The IR or the local IR m, each edge given the hints that its declaration makes of hints_of(states, edge)."""
+    k = "l_" if isinstance(m, Local) else "ir_"
     sts = getattr(m, k + "states")
 
     def hinted(e):
@@ -324,7 +324,7 @@ def with_hints(m, hints_of=all_hints):
         return replace(e, e_reads=r, e_writes=w)
 
     return replace(m, **{k + "edges": [hinted(e) for e in getattr(m, k + "edges")],
-                         k + "promotes": [(i, p if p.p_model is None else replace(p, p_model=with_hints(p.p_model, hints_of)))
+                         k + "promotes": [(i, p if p.p_ir is None else replace(p, p_ir=with_hints(p.p_ir, hints_of)))
                                           for i, p in getattr(m, k + "promotes")]})
 
 
@@ -378,7 +378,7 @@ def names_of(evs):
 
 
 def plain_names(m):
-    return names_of([e.e_pattern for e in m.m_edges])
+    return names_of([e.e_pattern for e in m.ir_edges])
 
 
 def inner_pattern(e):
@@ -386,16 +386,16 @@ def inner_pattern(e):
 
 
 def event_names(m):
-    return names_of([inner_pattern(e.e_pattern) for e in m.m_edges])
+    return names_of([inner_pattern(e.e_pattern) for e in m.ir_edges])
 
 
 def known_names(m):
-    return plain_names(m) + [c for c, _ in m.m_channels]
+    return plain_names(m) + [c for c, _ in m.ir_channels]
 
 
 def names_clash(L, R):
-    return (any(n in [c for c, _ in R.m_channels] for n in event_names(L))
-            or any(n in [c for c, _ in L.m_channels] for n in event_names(R)))
+    return (any(n in [c for c, _ in R.ir_channels] for n in event_names(L))
+            or any(n in [c for c, _ in L.ir_channels] for n in event_names(R)))
 
 
 # 名前の捕獲
@@ -466,36 +466,36 @@ def avoid_capture(sts, e):
 # 並行合成した図
 
 def product(S, L, R):
-    sts = [(pair_id(a[0], b[0]), pair_state(a[1], b[1])) for a in L.m_states for b in R.m_states]
-    ls, rs = L.m_start, R.m_start
-    return Model(
-        sts, merge_channels(L.m_channels, R.m_channels),
+    sts = [(pair_id(a[0], b[0]), pair_state(a[1], b[1])) for a in L.ir_states for b in R.ir_states]
+    ls, rs = L.ir_start, R.ir_start
+    return IR(
+        sts, merge_channels(L.ir_channels, R.ir_channels),
         StartEdge(C("GeneralisedParallelSync", ls.s_name, rs.s_name), pair_id(ls.s_dst, rs.s_dst),
-                  C("Conjoin", [side("_1", state_vars(L.m_states, ls.s_dst), ls.s_post),
-                                side("_2", state_vars(R.m_states, rs.s_dst), rs.s_post)])),
-        [e for a in L.m_edges for b in R.m_edges if synced(S, a) and synced(S, b)
-         for e in [sync_edge(L.m_states, R.m_states, a, b)] if e is not None]
-        + [left_edge(L.m_states, a, r) for a in L.m_edges if not synced(S, a) for r in R.m_states]
-        + [right_edge(R.m_states, l, b) for l in L.m_states for b in R.m_edges if not synced(S, b)],
-        [EndEdge(C("GeneralisedParallelSync", a.t_name, b.t_name), pair_id(a.t_src, b.t_src)) for a in L.m_ends for b in R.m_ends],
-        [], L.m_syncs + R.m_syncs)
+                  C("Conjoin", [side("_1", state_vars(L.ir_states, ls.s_dst), ls.s_post),
+                                side("_2", state_vars(R.ir_states, rs.s_dst), rs.s_post)])),
+        [e for a in L.ir_edges for b in R.ir_edges if synced(S, a) and synced(S, b)
+         for e in [sync_edge(L.ir_states, R.ir_states, a, b)] if e is not None]
+        + [left_edge(L.ir_states, a, r) for a in L.ir_edges if not synced(S, a) for r in R.ir_states]
+        + [right_edge(R.ir_states, l, b) for l in L.ir_states for b in R.ir_edges if not synced(S, b)],
+        [EndEdge(C("GeneralisedParallelSync", a.t_name, b.t_name), pair_id(a.t_src, b.t_src)) for a in L.ir_ends for b in R.ir_ends],
+        [], L.ir_syncs + R.ir_syncs)
 
 
 def parallel(S, L, R):
     P = product(S, L, R)
-    if L.m_promotes or R.m_promotes:
+    if L.ir_promotes or R.ir_promotes:
         return err("Promotion before parallel composition")
-    if not channels_agree(L.m_channels, R.m_channels):
+    if not channels_agree(L.ir_channels, R.ir_channels):
         return err("channel type mismatch")
     if names_clash(L, R):
         return err("an event and a channel share a name")
     if any(synced(S, a) and synced(S, b) and pattern_name(a.e_pattern) == pattern_name(b.e_pattern) and unify(a.e_pattern, b.e_pattern) is None
-           for a in L.m_edges for b in R.m_edges):
+           for a in L.ir_edges for b in R.ir_edges):
         return err("an event and a channel share a name")
-    if captured(state_vars(P.m_states, P.m_start.s_dst), names(P.m_start.s_post)) or any(
-            captured(edge_vars(P.m_states, e), edge_names(e)) for e in P.m_edges):
+    if captured(state_vars(P.ir_states, P.ir_start.s_dst), names(P.ir_start.s_post)) or any(
+            captured(edge_vars(P.ir_states, e), edge_names(e)) for e in P.ir_edges):
         return err("a name is captured")
-    return ok(replace(P, m_edges=[avoid_capture(P.m_states, e) for e in P.m_edges]))
+    return ok(replace(P, ir_edges=[avoid_capture(P.ir_states, e) for e in P.ir_edges]))
 
 
 def parallel_fold(S, m, rs):
@@ -519,11 +519,11 @@ def hide_pattern(H, e):
 
 
 def hide(H, m):
-    if m.m_promotes:
+    if m.ir_promotes:
         return err("Promotion before hiding")
     if not all(n in known_names(m) for n in H):
         return err("a hidden name is neither an event nor a channel")
-    return ok(replace(m, m_edges=[replace(e, e_pattern=hide_pattern(H, e.e_pattern)) for e in m.m_edges]))
+    return ok(replace(m, ir_edges=[replace(e, e_pattern=hide_pattern(H, e.e_pattern)) for e in m.ir_edges]))
 
 
 # 改名
@@ -546,13 +546,13 @@ def rename_event(R, e):
 
 
 def rename_events(R, m):
-    chs = remdups([(new_name(R, c), t) for c, t in m.m_channels])
-    m2 = replace(m, m_channels=chs, m_edges=[replace(e, e_pattern=rename_event(R, e.e_pattern)) for e in m.m_edges])
-    if m.m_promotes:
+    chs = remdups([(new_name(R, c), t) for c, t in m.ir_channels])
+    m2 = replace(m, ir_channels=chs, ir_edges=[replace(e, e_pattern=rename_event(R, e.e_pattern)) for e in m.ir_edges])
+    if m.ir_promotes:
         return err("Promotion before renaming")
     if not distinct([a for a, b in R]):
         return err("a name is renamed twice")
-    if not all(a in event_names(m) + [c for c, t in m.m_channels] for a, b in R):
+    if not all(a in event_names(m) + [c for c, t in m.ir_channels] for a, b in R):
         return err("a renamed name is neither an event nor a channel")
     if not all(is_name(b) for a, b in R):
         return err("a new name is not a name")
@@ -729,8 +729,8 @@ def finish(sts, r):
     return replace(e, e_post=C("Conjoin", post[1] + ks) if post.tag == "Conjoin" else C("Conjoin", [post] + ks))
 
 
-def dict_model(ps, d):
-    ls = [p.p_model for i, p in ps if p.p_dict == d and p.p_model is not None]
+def dict_ir(ps, d):
+    ls = [p.p_ir for i, p in ps if p.p_dict == d and p.p_ir is not None]
     return ls[0] if len(ls) == 1 else None
 
 
@@ -780,7 +780,7 @@ def lift_channel(d, t, cs, e):
 
 
 def dict_channels(ps, in_sync, d):
-    L = dict_model(ps, d)
+    L = dict_ir(ps, d)
     if L is None:
         return []
     k = dict_key_ty(ps, d)
@@ -797,7 +797,7 @@ def _foldr_tuple(ks, t):
 def sync_channel(ps, s):
     c, ds = s
     ks = [dict_key_ty(ps, d) for d in ds]
-    L = dict_model(ps, ds[0]) if ds else None
+    L = dict_ir(ps, ds[0]) if ds else None
     v = map_of(L.l_channels, c) if L is not None else None
     return c, (_foldr_tuple(ks, v) if v is not None else _foldr_tuple(ks[:-1], ks[-1]))
 
@@ -806,11 +806,11 @@ def sync_error(ps, syncs):
     dicts = remdups([p.p_dict for i, p in ps])
 
     def has(d, c):
-        L = dict_model(ps, d)
+        L = dict_ir(ps, d)
         return L is not None and c in _names(local_patterns(L))
 
     def local_ty(d, c):
-        L = dict_model(ps, d)
+        L = dict_ir(ps, d)
         return None if L is None else map_of(L.l_channels, c)
 
     def parents(d):
@@ -844,21 +844,21 @@ def promote_core(sts, chs, pl, ps, syncs):
     def local_names(L):
         return [c for c, t in L.l_channels] + _names([inner_pattern(ev) for ev in local_patterns(L)])
 
-    if any(dict_model(ps, d) is None for d in dicts):
+    if any(dict_ir(ps, d) is None for d in dicts):
         return err("a dictionary needs exactly one local diagram")
     if any(q.p_dict == p.p_dict and q.p_id_type != p.p_id_type for i, p in ps for j, q in ps):
         return err("the blocks of a dictionary disagree on the key type")
     if any(q.p_dict == p.p_dict and q.p_item_type != p.p_item_type for i, p in ps for j, q in ps):
         return err("the blocks of a dictionary disagree on the item type")
-    if any(C("Tick") in local_patterns(dict_model(ps, d)) for d in dicts):
+    if any(C("Tick") in local_patterns(dict_ir(ps, d)) for d in dicts):
         return err("a local diagram has no tick")
-    if any(d in [c for c, t in chs] or any(d in local_names(dict_model(ps, d2)) for d2 in dicts) for d in dicts):
+    if any(d in [c for c, t in chs] or any(d in local_names(dict_ir(ps, d2)) for d2 in dicts) for d in dicts):
         return err("a dictionary and a channel share a name")
     e = sync_error(ps, syncs)
     if e is not None:
         return err(e)
     chans = [x for d in dicts for x in dict_channels(ps, lambda c, d=d: synced_by(d, c), d)] + [sync_channel(ps, s) for s in syncs]
-    if any(not any(constrain_guard(lambda v: v, [], f, g, ev) is not None for ev in local_patterns(dict_model(ps, d)))
+    if any(not any(constrain_guard(lambda v: v, [], f, g, ev) is not None for ev in local_patterns(dict_ir(ps, d)))
            for d in dicts for a, others, f, g in dict_constrains(ps, d)):
         return err("a constrain matches no edge")
     if any(key_unclear(syncs, d, h) for d in dicts for h in dict_constrains(ps, d)):
@@ -869,7 +869,7 @@ def promote_core(sts, chs, pl, ps, syncs):
         return err("channel type clash with the enclosing diagram")
     if any(n in [c for c, t in chans] for n in pl):
         return err("an event and a channel share a name")
-    gens = [(d, [g for i, p in ps if p.p_dict == d for g in lift_local(i, p, dict_constrains(ps, d), dict_model(ps, d))])
+    gens = [(d, [g for i, p in ps if p.p_dict == d for g in lift_local(i, p, dict_constrains(ps, d), dict_ir(ps, d))])
             for d in dicts]
     plain = [([g.g_dict], lift_plain(g)) for d, gs in gens for g in gs
              if pattern_name(g.g_local) is None or not synced_by(d, pattern_name(g.g_local))]
@@ -882,12 +882,12 @@ def promote_core(sts, chs, pl, ps, syncs):
                [avoid_capture(sts, e) for e in es]))
 
 
-def with_model(p, L):
-    return replace(p, p_model=L)
+def with_ir(p, L):
+    return replace(p, p_ir=L)
 
 
 def _inner(ps):
-    return [(i, p, None if p.p_model is None else flatten(p.p_model)) for i, p in ps]
+    return [(i, p, None if p.p_ir is None else flatten(p.p_ir)) for i, p in ps]
 
 
 def _first_error(inner):
@@ -895,7 +895,7 @@ def _first_error(inner):
 
 
 def _with_inner(inner):
-    return [(i, with_model(p, r[1] if r is not None and r.tag == "Ok" else None)) for i, p, r in inner]
+    return [(i, with_ir(p, r[1] if r is not None and r.tag == "Ok" else None)) for i, p, r in inner]
 
 
 def flatten(L):
@@ -911,12 +911,12 @@ def flatten(L):
 
 
 def promote(m):
-    inner = _inner(m.m_promotes)
+    inner = _inner(m.ir_promotes)
     e = _first_error(inner)
     if e is not None:
         return err(e)
-    r = promote_core(m.m_states, m.m_channels, event_names(m), _with_inner(inner), m.m_syncs)
+    r = promote_core(m.ir_states, m.ir_channels, event_names(m), _with_inner(inner), m.ir_syncs)
     if r.tag == "Err":
         return r
     sts, chs, es = r[1]
-    return ok(replace(m, m_states=sts, m_channels=chs, m_edges=m.m_edges + es, m_promotes=[], m_syncs=[]))
+    return ok(replace(m, ir_states=sts, ir_channels=chs, ir_edges=m.ir_edges + es, ir_promotes=[], ir_syncs=[]))

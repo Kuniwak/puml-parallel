@@ -11,7 +11,7 @@ The builtins of BUILTIN_ja.md have one definition per rendering below.
 import re
 from dataclasses import fields
 
-from ir import C, recv_vars_of, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, Model as IR
+from ir import C, recv_vars_of, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, IR
 from model import Model, TAU, TICK, Hidden, Leaf
 
 
@@ -334,11 +334,11 @@ def _constrain_json(f, g):
 
 
 def _promotes_json(ps, scope=""):
-    """The promotes ps; the IDs of the edges of a local model start with the IDs of the promote states that hold it,
+    """The promotes ps; the IDs of the edges of a local IR start with the IDs of the promote states that hold it,
     so that no two edges of the IR share an ID."""
     return {i: {"parent": p.p_parent, "dict": p.p_dict, "id_param": [p.p_id_param], "id_type": ty_json(p.p_id_type),
                 "item_type": ty_json(p.p_item_type),
-                "model": None if p.p_model is None else local_json(p.p_model, scope + i + "."),
+                "model": None if p.p_ir is None else local_json(p.p_ir, scope + i + "."),
                 "constrains": [_constrain_json(f, g) for f, g in p.p_constrains]}
             for i, p in ps}
 
@@ -358,15 +358,15 @@ def local_json(L, scope):
             "promotes": _promotes_json(L.l_promotes, scope), "syncs": _syncs_json(L.l_syncs)}
 
 
-def model_json(m):
-    return {"version": "1.0.0", "langs": ["isabelle"], "states": _states_json(m.m_states),
-            "channels": {c: {"name": c, "field_type": ty_json(t)} for c, t in m.m_channels},
-            "start_edge": {"type": "START_EDGE", "id": "s0", "name": name_json(m.m_start.s_name), "dst": m.m_start.s_dst,
-                           "post": [render_isabelle(m.m_start.s_post)]},
-            "edges": [_edge_json(e, i) for i, e in enumerate(m.m_edges)],
+def ir_json(m):
+    return {"version": "1.0.0", "langs": ["isabelle"], "states": _states_json(m.ir_states),
+            "channels": {c: {"name": c, "field_type": ty_json(t)} for c, t in m.ir_channels},
+            "start_edge": {"type": "START_EDGE", "id": "s0", "name": name_json(m.ir_start.s_name), "dst": m.ir_start.s_dst,
+                           "post": [render_isabelle(m.ir_start.s_post)]},
+            "edges": [_edge_json(e, i) for i, e in enumerate(m.ir_edges)],
             "end_edges": [{"type": "END_EDGE", "id": "t" + str(i), "name": name_json(t.t_name), "src": t.t_src,
-                           "pattern": {"type": "TICK"}} for i, t in enumerate(m.m_ends)],
-            "promotes": _promotes_json(m.m_promotes), "syncs": _syncs_json(m.m_syncs), "raw": ""}
+                           "pattern": {"type": "TICK"}} for i, t in enumerate(m.ir_ends)],
+            "promotes": _promotes_json(m.ir_promotes), "syncs": _syncs_json(m.ir_syncs), "raw": ""}
 
 
 # Reading the IR JSON back, with the isabelle glue's parse and the names each text may refer to
@@ -482,8 +482,8 @@ def _local(j):
                  [_edge(e, sts) for e in j["edges"]], ends, _promotes(j["promotes"], sts, j["syncs"]), _syncs(j["syncs"]))
 
 
-def load_model(j):
-    """The IR of the IR JSON j (model_json's inverse on the examples)."""
+def load_ir(j):
+    """The IR of the IR JSON j (ir_json's inverse on the examples)."""
     sts, s = j["states"], j["start_edge"]
     return IR(_states(sts), [(c, _ty(x["field_type"])) for c, x in j["channels"].items()],
                  StartEdge(_name(s["name"]), s["dst"], parse(s["post"][0], post=_vars(sts, s["dst"]))),
@@ -570,7 +570,7 @@ def send_expr(e):
 
 def interpret(m, inputs):
     """The finite-mode model of the IR m, whose guards, posts and sends are Python."""
-    names = {i: [v for v, _ in s.st_vars] for i, s in m.m_states}
+    names = {i: [v for v, _ in s.st_vars] for i, s in m.ir_states}
 
     def mk(i, d):
         return (i,) + tuple(d[v] for v in names[i])
@@ -578,26 +578,26 @@ def interpret(m, inputs):
     def env(s, e, b):
         return {**var_of(s), **binding(e.e_pattern, b)}
 
-    edges = [(e.e_src, i, e.e_dst) for i, e in enumerate(m.m_edges)] + [(t.t_src, ("end", j), None) for j, t in enumerate(m.m_ends)]
+    edges = [(e.e_src, i, e.e_dst) for i, e in enumerate(m.ir_edges)] + [(t.t_src, ("end", j), None) for j, t in enumerate(m.ir_ends)]
     value = lambda x: evaluate(x, {})
 
     def name(i):
         if i == "start":
-            return repr(m.m_start.s_name)
-        return repr(m.m_ends[i[1]].t_name) if isinstance(i, tuple) else repr(m.m_edges[i].e_name)
+            return repr(m.ir_start.s_name)
+        return repr(m.ir_ends[i[1]].t_name) if isinstance(i, tuple) else repr(m.ir_edges[i].e_name)
 
     def pattern(i):
-        return TICK if isinstance(i, tuple) else unbound(m.m_edges[i].e_pattern, value)
+        return TICK if isinstance(i, tuple) else unbound(m.ir_edges[i].e_pattern, value)
 
     def guard(i, s, b):
-        return isinstance(i, tuple) or evaluate(m.m_edges[i].e_guard, env(s, m.m_edges[i], b))
+        return isinstance(i, tuple) or evaluate(m.ir_edges[i].e_guard, env(s, m.ir_edges[i], b))
 
     def trans(i, s, b):
-        e = m.m_edges[i]
+        e = m.ir_edges[i]
         return [mk(e.e_dst, d) for d in evaluate(e.e_post, env(s, e, b))]
 
     def send(i, s):
-        return evaluate(send_expr(m.m_edges[i].e_pattern), var_of(s))
+        return evaluate(send_expr(m.ir_edges[i].e_pattern), var_of(s))
 
     def var_of(s):
         return dict(zip(names[s[0]], s[1:]))
@@ -614,7 +614,7 @@ def interpret(m, inputs):
         return None if d is None else mk(s[0], {**var_of(s), x: fdict({**{j: z for j, z in d.items() if j != k}, **({} if y is None else {k: y})})})
 
     return Model(var_of=var_of, dict_of=dict_of, local_id=local_id, put_entry=put_entry,
-                 init=lambda: [mk(m.m_start.s_dst, d) for d in evaluate(m.m_start.s_post, {})],
+                 init=lambda: [mk(m.ir_start.s_dst, d) for d in evaluate(m.ir_start.s_post, {})],
                  state_id=lambda s: s[0],
                  edges=edges, name=name, pattern=pattern, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],
                  guard_tree=lambda i: Leaf(0), trans=trans, send=send, start_edge="start")

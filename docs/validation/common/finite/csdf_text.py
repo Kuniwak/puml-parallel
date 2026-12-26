@@ -8,7 +8,7 @@ import json
 import re
 
 from hints import every, override
-from invariants import (EVENT_TEXTS, distinct, edges, ended, event_names, events, fielded, identifier, label_reprs, models, other_names,
+from invariants import (EVENT_TEXTS, distinct, edges, ended, event_names, events, fielded, identifier, label_reprs, irs, other_names,
                         other_reprs, plain)
 
 VERSION = "1.0.0"
@@ -441,7 +441,7 @@ def read(text):
     if not b["start_edge"]["post"]:
         b["start_edge"]["post"] = [""] * len(langs)  # the post a start edge without a label omits
     m = {"version": VERSION, **({"name": title} if title else {}), "langs": langs, **b, "raw": text}
-    for x in sorted(set().union(*(event_names(x) | other_names(x) for x in models(m)))):
+    for x in sorted(set().union(*(event_names(x) | other_names(x) for x in irs(m)))):
         if not identifier(x):
             raise ReadError(x + " is no name of SYNTAX_ja.md")
     return m

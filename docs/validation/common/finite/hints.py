@@ -6,7 +6,7 @@ from each state variable of the destination to its value. csdfirhints is the com
 import ast
 import copy
 
-from invariants import models
+from invariants import irs
 
 
 def override(declared, hints):
@@ -67,7 +67,7 @@ def csdfirhints(m, methods):
     """The IR m, the hints of the k-th representation of each edge those its declaration makes of what methods[k], the
     method HINTS of the glue of its language, answers; as they are where methods[k] is None."""
     m = copy.deepcopy(m)
-    for b in models(m):
+    for b in irs(m):
         for e in b["edges"]:
             src, dst = ([v["name"] for v in b["states"][e[k]]["vars"]] for k in ("src", "dst"))
             recv, send = _recv(e["pattern"])
