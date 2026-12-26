@@ -5,7 +5,7 @@
    同期する辞書は、それぞれ1つのキーのインスタンスで、同じイベント e を起こす。
    sync のない辞書が起こすイベントと、内部イベントは、1つのインスタンスだけが起こす。
 
-   この理論が述べるのは、辞書を1つの親の状態で動かす Promotion である。
+   この理論が述べるのは、辞書を動かす親の状態の1つの中での遷移である。
    内部表現の promote がこの演算子に一致すること（層2）は、IR_Promotion_Sync_Proofs が証明する。 *)
 theory Promotion_Sync_Proofs imports Promotion_Proofs begin
 
