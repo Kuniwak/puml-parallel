@@ -860,7 +860,8 @@ end
 
 (* 並行合成の2つの対象と結果。対象は、内部表現の不変条件のうち、状態 ID が互いに異なることと、受信するチャネルが宣言されていることを満たす。
    リテラルと送る式の値はチャネルの型の値であり、リテラルの値は状態変数の値によらない。
-   リテラルと送る式は、事後の状態変数を読まない（INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。 *)
+   リテラルと送る式は、事後の状態変数を読まない（INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。
+   仮定を満たす図の例は、IR_Parallel_Examples が与える。 *)
 locale ist_parallel = ist_builtin denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
     denotes is_true pair state_value field lookup
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
