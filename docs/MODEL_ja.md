@@ -30,13 +30,12 @@
 
 表の「説明」は構成要素の役割の要約である。
 構成要素の[事前条件と事後条件（DbC）](GLOSSARY_ja.md#事前条件と事後条件dbc)は、[内部表現のモデル](#内部表現のモデル)の理論の、表の「事前条件」と「事後条件（DbC）」の名前の定義が定める。
-関数でない構成要素は事前条件をもたない。
 
 | 構成要素 | 理論の名前 | 有限モードの型 | 無限モードの型 | 説明 | 事前条件 | 事後条件（DbC） |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | 状態 ID 子 | `state_id` | `'s ⇒ state_id` | `'s ⇒ state_id` | 状態の状態 ID を返す。 | `pre_state_id` | `post_state_id` |
-| 辺列挙子 | `edges` | `(state_id × 'edge_id × state_id option) list` | `(state_id × 'edge_id × state_id option) list` | 開始の辺でない辺ごとの、遷移元の状態 ID・辺の ID・遷移先の状態 ID（終端の辺では `None`）の組のリストである。 | — | `post_edges` |
-| 開始の辺 | `start_edge` | `'edge_id` | `'edge_id` | 開始の辺の ID である。 | — | `post_start_edge` |
+| 辺列挙子 | `edges` | `(state_id × 'edge_id × state_id option) list` | `(state_id × 'edge_id × state_id option) list` | 開始の辺でない辺ごとの、遷移元の状態 ID・辺の ID・遷移先の状態 ID（終端の辺では `None`）の組のリストである。 | `pre_edges` | `post_edges` |
+| 開始の辺 | `start_edge` | `'edge_id` | `'edge_id` | 開始の辺の ID である。 | `pre_start_edge` | `post_start_edge` |
 | 辺命名子 | `edge_name` | `'edge_id ⇒ edge_name` | `'edge_id ⇒ edge_name` | 辺の名前を返す。 | `pre_edge_name` | `post_edge_name` |
 | イベント判定子 | `is_event` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | イベントが、事前状態で辺のイベントパターンが表すイベントであるか否かを返す。 | `pre_is_event` | `post_is_event` |
 | 変数取得子 | `var_of` | `'s ⇒ var_name ⇒ 'v option` | `'s ⇒ var_name ⇒ 'v option` | 状態の状態変数の値を返す。状態がその状態変数をもたないときは `None` を返す。 | `pre_var_of` | `post_var_of` |
@@ -46,12 +45,12 @@
 | キー列挙子 | `keys_finite` | `'v ⇒ 'v list` | — | 辞書のキーのリストを返す。 | `pre_keys_finite` | `post_keys_finite` |
 | 要素設定子 | `put_entry_finite` | `var_name ⇒ 'v ⇒ 'v option ⇒ 's ⇒ 's option` | — | 状態変数の辞書の、1つのキーの要素だけを、与えた値に替えた状態（`None` を与えたときは、要素を除いた状態）を返す。そのような状態がないときは `None` を返す。 | `pre_put_entry_finite` | `post_put_entry_finite` |
 | ガード構造子 | `guard_tree_finite` | `'edge_id ⇒ gtree` | — | 辺の[ガードの構文木](#ガードの構文木)の葉の式を、左から順に 0, 1, 2, … の番号に替えた木を返す。 | `pre_guard_tree_finite` | `post_guard_tree_finite` |
-| 辺のヒント | `reads_finite`・`writes_finite` | `'edge_id ⇒ var_name list` | — | 内部表現がもつ[辺のヒント](INTERNAL_REPRESENTATION_ja.md#辺のヒント)の `reads` と `writes` の状態変数の名前のリストを返す。 | `pre_hints_finite` | `post_reads_finite`・`post_writes_finite` |
-| 初期化子 | `init_finite`・`init_infinite` | `'s list` | `'s ⇒ bool` | 有限モードでは初期状態のリストであり、無限モードでは状態が初期状態であるか否かを返す。 | 有限モードは —、無限モードは `pre_init_infinite` | `post_init_finite`・`post_init_infinite` |
+| 辺のヒント | `reads_finite`・`writes_finite` | `'edge_id ⇒ var_name list` | — | 内部表現がもつ[辺のヒント](INTERNAL_REPRESENTATION_ja.md#辺のヒント)の `reads` と `writes` の状態変数の名前のリストを返す。 | `pre_reads_finite`・`pre_writes_finite` | `post_reads_finite`・`post_writes_finite` |
+| 初期化子 | `init_finite`・`init_infinite` | `'s list` | `'s ⇒ bool` | 有限モードでは初期状態のリストであり、無限モードでは状態が初期状態であるか否かを返す。 | `pre_init_finite`・`pre_init_infinite` | `post_init_finite`・`post_init_infinite` |
 | イベント列挙子 | `events_finite` | `'edge_id ⇒ 's ⇒ 'a event list` | — | 事前状態での辺のイベントのうち、有限モードで試すもののリストを返す。受信フィールドをもつ辺では、チャネルの[入力子](DEFS_ja.md)の値 `v` ごとに、`v` を受信するイベントを1つずつ、同じ順に並べる。ほかの辺では、ただ1つのイベントを返す。 | `pre_events_finite` | `post_events_finite` |
 | ガード評価子 | `guard_finite`・`guard_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool` | 事前状態とイベントについての、辺のガードの真偽値を返す。 | `pre_guard` | `post_guard` |
-| ガード解析子 | `leaves_finite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool list` | — | 事前状態とイベントについての、ガードの構文木の葉の真偽値を、葉の番号の順に並べたリストを返す。 | `pre_guard` | `post_leaves_finite` |
-| 遷移子 | `trans_finite`・`trans_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's list` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool` | 有限モードでは、辺の事後条件が事前状態とイベントについて許す事後状態のリストを返し、無限モードでは、状態がそのような事後状態であるか否かを返す。 | `pre_trans` | `post_trans_finite`・`post_trans_infinite` |
+| ガード解析子 | `leaves_finite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ bool list` | — | 事前状態とイベントについての、ガードの構文木の葉の真偽値を、葉の番号の順に並べたリストを返す。 | `pre_leaves_finite` | `post_leaves_finite` |
+| 遷移子 | `trans_finite`・`trans_infinite` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's list` | `'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool` | 有限モードでは、辺の事後条件が事前状態とイベントについて許す事後状態のリストを返し、無限モードでは、状態がそのような事後状態であるか否かを返す。 | `pre_trans_finite`・`pre_trans_infinite` | `post_trans_finite`・`post_trans_infinite` |
 | 置換子 | `perms_finite` | `'s ⇒ (('s ⇒ 's) × ('a ⇒ 'a)) list` | — | 状態を移すのに使ってよい[対称変換](#状態空間の削減のための情報)のリストを返す。 | 真 | 返すリストの要素は、DEFS が定める[対称変換の集合](DEFS_ja.md#対称判定子)の要素である。 |
 
 
@@ -428,10 +427,12 @@ fun denotes_event_pattern :: "'exp event_pattern_t ⇒ 'v env ⇒ ((chan_name ×
 definition outgoing :: "'edge_id ⇒ 's ⇒ bool" where
   "outgoing e s ⟷ edge_of e ∈ Edges ∧ src_of (edge_of e) = Some (fst (state_view s))"
 (* b は e の s でのイベントであり、そのとき受信変数の値は m である。
-   map_event event_view b は、b の可視イベントを、それが表す名前とフィールドの値の組で書いたイベントである。
-   受信の値はチャネルの型のすべての値にわたるので、b が e のイベントであるか否かは、DEFS の入力子によらない。 *)
+   map_event event_view b は、b の可視イベントを、それが表す名前とフィールドの値の組で書いたイベントである。 *)
 definition occurs :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 'v env ⇒ bool" where
   "occurs e s b m ⟷ (map_event event_view b, m) ∈ denotes_event_pattern (pattern_of (edge_of e)) (vars s)"
+(* b は e の s でのイベントである。
+   例えば、イベントパターンが vend の辺では vend だけが、c?x の辺ではチャネル c の型のすべての値 v についての c.v がイベントであり、DEFS の入力子によらない。 *)
+definition event_at :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "event_at e s b ⟷ (∃m. occurs e s b m)"
 (* 辺のガードの、葉の式を葉とする構文木。終端の辺のガードは空である。 *)
 definition guard_of :: "'edge_id ⇒ 'exp tree" where
   "guard_of e = (case edge_of e of EdgeE i ⇒ tree_of (e_guard i) | _ ⇒ Op (list_all id) [])"
@@ -444,11 +445,13 @@ definition pre_state_id :: "'s ⇒ bool" where "pre_state_id s ⟷ True"
 definition post_state_id :: "'s ⇒ state_id ⇒ bool" where "post_state_id s y ⟷ y = fst (state_view s)"
 
 (* 辺列挙子 *)
+definition pre_edges :: bool where "pre_edges ⟷ True"
 definition post_edges :: "(state_id × 'edge_id × state_id option) list ⇒ bool" where
   "post_edges y ⟷ distinct (map (λ(_, e, _). edge_of e) y) ∧
                    (λ(p, e, q). (Some p, edge_of e, q)) ` set y = (λi. (src_of i, i, dst_of i)) ` Edges"
 
 (* 開始の辺 *)
+definition pre_start_edge :: bool where "pre_start_edge ⟷ True"
 definition post_start_edge :: "'edge_id ⇒ bool" where "post_start_edge y ⟷ edge_of y = StartE (m_start M)"
 
 (* 辺命名子 *)
@@ -457,16 +460,17 @@ definition post_edge_name :: "'edge_id ⇒ edge_name ⇒ bool" where "post_edge_
 
 (* イベント判定子 *)
 definition pre_is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_is_event e s b ⟷ outgoing e s"
-definition post_is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool ⇒ bool" where "post_is_event e s b y ⟷ y = (∃m. occurs e s b m)"
+definition post_is_event :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool ⇒ bool" where "post_is_event e s b y ⟷ y = event_at e s b"
 
-(* ガード評価子：両モードに共通である。 *)
-definition pre_guard :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_guard e s b ⟷ outgoing e s ∧ (∃m. occurs e s b m)"
+(* ガード評価子：両モードに共通である。
+   事前条件の event_at e s b は、e のイベントでない b を除く（例：イベントパターンが vend の辺では coin.3 を除く）。 *)
+definition pre_guard :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_guard e s b ⟷ outgoing e s ∧ event_at e s b"
 definition post_guard :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool ⇒ bool" where
   "post_guard e s b y ⟷ (∀m. occurs e s b m ⟶ y = holds e s m)"
 
-(* 遷移子の事前条件：両モードに共通である。 *)
-definition pre_trans :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where
-  "pre_trans e s b ⟷ outgoing e s ∧ dst_of (edge_of e) ≠ None ∧ (∃m. occurs e s b m ∧ holds e s m)"
+(* e は s から出る、終端の辺でない辺であり、b は、e のガードが真である、e の s でのイベントである。 *)
+definition enabled :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where
+  "enabled e s b ⟷ outgoing e s ∧ dst_of (edge_of e) ≠ None ∧ (∃m. occurs e s b m ∧ holds e s m)"
 
 end
 
@@ -486,11 +490,13 @@ definition post_guard_tree_finite :: "'edge_id ⇒ gtree ⇒ bool" where
                                 map_tree (λi. leaves_of (guard_of e) ! i) y = guard_of e"
 
 (* 辺のヒント *)
-definition pre_hints_finite :: "'edge_id ⇒ bool" where "pre_hints_finite e ⟷ edge_of e ∈ Edges ∧ (∀i. edge_of e ≠ StartE i)"
+definition pre_reads_finite :: "'edge_id ⇒ bool" where "pre_reads_finite e ⟷ edge_of e ∈ Edges"
 definition post_reads_finite :: "'edge_id ⇒ var_name list ⇒ bool" where "post_reads_finite e y ⟷ y = reads_of (edge_of e)"
+definition pre_writes_finite :: "'edge_id ⇒ bool" where "pre_writes_finite e ⟷ edge_of e ∈ Edges"
 definition post_writes_finite :: "'edge_id ⇒ var_name list ⇒ bool" where "post_writes_finite e y ⟷ y = writes_of (edge_of e)"
 
 (* 初期化子 *)
+definition pre_init_finite :: bool where "pre_init_finite ⟷ True"
 definition post_init_finite :: "'s list ⇒ bool" where
   "post_init_finite y ⟷ map state_view y = map (Pair (s_dst (m_start M))) (denotes_post_finite (s_post (m_start M)) Map.empty Map.empty)"
 
@@ -501,11 +507,13 @@ definition post_events_finite :: "'edge_id ⇒ 's ⇒ 'a event list ⇒ bool" wh
        Some (c, x) ⇒ list_all2 (λv b. occurs e s b [x ↦ v]) (input c) y
      | None ⇒ (∃b. y = [b] ∧ occurs e s b Map.empty))"
 
-(* ガード解析子：事前条件はガード評価子と同じである。 *)
+(* ガード解析子 *)
+definition pre_leaves_finite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_leaves_finite e s b ⟷ outgoing e s ∧ event_at e s b"
 definition post_leaves_finite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool list ⇒ bool" where
   "post_leaves_finite e s b y ⟷ (∀m. occurs e s b m ⟶ y = map (λl. denotes_leaf l m (vars s)) (leaves_of (guard_of e)))"
 
 (* 遷移子 *)
+definition pre_trans_finite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool" where "pre_trans_finite e s b ⟷ enabled e s b"
 definition post_trans_finite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's list ⇒ bool" where
   "post_trans_finite e s b y ⟷ (∀i m. edge_of e = EdgeE i ⟶ occurs e s b m ⟶
      map state_view y = map (Pair (e_dst i)) (denotes_post_finite (e_post i) m (vars s)))"
@@ -525,6 +533,7 @@ definition post_init_infinite :: "'s ⇒ bool ⇒ bool" where
   "post_init_infinite s y ⟷ y = (fst (state_view s) = s_dst (m_start M) ∧ denotes_post_infinite (s_post (m_start M)) Map.empty Map.empty (vars s))"
 
 (* 遷移子 *)
+definition pre_trans_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool" where "pre_trans_infinite e s b s' ⟷ enabled e s b"
 definition post_trans_infinite :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's ⇒ bool ⇒ bool" where
   "post_trans_infinite e s b s' y ⟷ (∀i m. edge_of e = EdgeE i ⟶ occurs e s b m ⟶
      y = (fst (state_view s') = e_dst i ∧ denotes_post_infinite (e_post i) m (vars s) (vars s')))"
@@ -545,8 +554,8 @@ locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal deno
     and state_view_ok:   "inj state_view" "StateSpace ⊆ range state_view"
     and event_view_ok:   "inj event_view" "Events ⊆ range event_view"
     and state_id_ok:  "pre_state_id s ⟹ post_state_id s (state_id s)"
-    and edges_ok:     "post_edges edges"
-    and start_ok:     "post_start_edge start_edge"
+    and edges_ok:     "pre_edges ⟹ post_edges edges"
+    and start_ok:     "pre_start_edge ⟹ post_start_edge start_edge"
     and name_ok:      "pre_edge_name e ⟹ post_edge_name e (edge_name e)"
     and is_event_ok:  "pre_is_event e s b ⟹ post_is_event e s b (is_event e s b)"
 
@@ -566,13 +575,13 @@ locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_l
     and leaves_finite     :: "'edge_id ⇒ 's ⇒ 'a event ⇒ bool list"
     and trans_finite      :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's list"
   assumes tree_ok:    "pre_guard_tree_finite e ⟹ post_guard_tree_finite e (guard_tree_finite e)"
-    and reads_ok:   "pre_hints_finite e ⟹ post_reads_finite e (reads_finite e)"
-    and writes_ok:  "pre_hints_finite e ⟹ post_writes_finite e (writes_finite e)"
-    and init_ok:    "post_init_finite init_finite"
+    and reads_ok:   "pre_reads_finite e ⟹ post_reads_finite e (reads_finite e)"
+    and writes_ok:  "pre_writes_finite e ⟹ post_writes_finite e (writes_finite e)"
+    and init_ok:    "pre_init_finite ⟹ post_init_finite init_finite"
     and events_ok:  "pre_events_finite e s ⟹ post_events_finite e s (events_finite e s)"
     and guard_ok:   "pre_guard e s b ⟹ post_guard e s b (guard_finite e s b)"
-    and leaves_ok:  "pre_guard e s b ⟹ post_leaves_finite e s b (leaves_finite e s b)"
-    and trans_ok:   "pre_trans e s b ⟹ post_trans_finite e s b (trans_finite e s b)"
+    and leaves_ok:  "pre_leaves_finite e s b ⟹ post_leaves_finite e s b (leaves_finite e s b)"
+    and trans_ok:   "pre_trans_finite e s b ⟹ post_trans_finite e s b (trans_finite e s b)"
 
 (* 内部表現 M から生成した無限モードのモデルの、遷移。 *)
 locale model_infinite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
@@ -587,7 +596,7 @@ locale model_infinite_steps_of_ir = model_structure_of_ir M denotes_type denotes
   assumes state_view_onto: "range state_view = StateSpace"
     and init_ok:    "pre_init_infinite s ⟹ post_init_infinite s (init_infinite s)"
     and guard_ok:   "pre_guard e s b ⟹ post_guard e s b (guard_infinite e s b)"
-    and trans_ok:   "pre_trans e s b ⟹ post_trans_infinite e s b s' (trans_infinite e s b s')"
+    and trans_ok:   "pre_trans_infinite e s b s' ⟹ post_trans_infinite e s b s' (trans_infinite e s b s')"
 
 (* 内部表現 M から生成し、両モードを与えるモデルの、遷移。両モードは、モードによらない構成要素を共有する。
    有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' に対して真を返す。
@@ -626,7 +635,7 @@ definition entry_put :: "var_name ⇒ 'v ⇒ 'v option ⇒ state_id × 'v env �
   "entry_put x k y t1 t2 ⟷ (∃d1 d2 f. snd t1 x = Some d1 ∧ dict_view d1 = Some f ∧ dict_view d2 = Some (f(k := y)) ∧ t2 = (fst t1, (snd t1)(x ↦ d2)))"
 
 (* 変数取得子 *)
-definition pre_var_of :: "'s ⇒ bool" where "pre_var_of s ⟷ True"
+definition pre_var_of :: "'s ⇒ var_name ⇒ bool" where "pre_var_of s x ⟷ True"
 definition post_var_of :: "'s ⇒ var_name ⇒ 'w option ⇒ bool" where "post_var_of s x y ⟷ map_option value_view y = snd (state_view s) x"
 
 (* 辞書取得子 *)
@@ -649,7 +658,7 @@ definition post_keys_finite :: "'w ⇒ 'w list ⇒ bool" where
   "post_keys_finite d y ⟷ distinct y ∧ (∀f. dict_view (value_view d) = Some f ⟶ value_view ` set y = dom f)"
 
 (* 要素設定子 *)
-definition pre_put_entry_finite :: "'s ⇒ bool" where "pre_put_entry_finite s ⟷ True"
+definition pre_put_entry_finite :: "var_name ⇒ 'w ⇒ 'w option ⇒ 's ⇒ bool" where "pre_put_entry_finite x k y s ⟷ True"
 definition post_put_entry_finite :: "var_name ⇒ 'w ⇒ 'w option ⇒ 's ⇒ 's option ⇒ bool" where
   "post_put_entry_finite x k y s r ⟷
      (∀s'. r = Some s' ⟷ entry_put x (value_view k) (map_option value_view y) (state_view s) (state_view s'))"
@@ -664,7 +673,7 @@ locale model_vars_of_ir = ir_model_vars state_view dict_view local_view value_vi
     and local_id :: "'w ⇒ state_id option"
   assumes view_ok:     "inj state_view" "inj value_view"
     and dict_view_ok:  "dict_view d1 = Some f ⟹ dict_view d2 = Some f ⟹ d1 = d2"
-    and var_of_ok:     "pre_var_of s ⟹ post_var_of s x (var_of s x)"
+    and var_of_ok:     "pre_var_of s x ⟹ post_var_of s x (var_of s x)"
     and dict_of_ok:    "pre_dict_of d ⟹ post_dict_of d (dict_of d)"
     and local_id_ok:   "pre_local_id v ⟹ post_local_id v (local_id v)"
 
@@ -676,7 +685,7 @@ locale model_finite_vars_of_ir = model_vars_of_ir state_view dict_view local_vie
     and put_entry_finite :: "var_name ⇒ 'w ⇒ 'w option ⇒ 's ⇒ 's option"
   assumes vars_ok:      "pre_vars_finite s ⟹ post_vars_finite s (vars_finite s)"
     and keys_ok:      "pre_keys_finite d ⟹ post_keys_finite d (keys_finite d)"
-    and put_entry_ok: "pre_put_entry_finite s ⟹ post_put_entry_finite x k y s (put_entry_finite x k y s)"
+    and put_entry_ok: "pre_put_entry_finite x k y s ⟹ post_put_entry_finite x k y s (put_entry_finite x k y s)"
 
 end
 ```

@@ -154,12 +154,12 @@ proof unfold_locales
   show "cb.StateSpace \<subseteq> range CState" unfolding cb_views ..
   show "inj event_view" by (rule event_view_ok)
   show "cb.Events \<subseteq> range event_view" by (rule cb_events_view)
-  show "cb.post_state_id s (cb_state_id s)" for s unfolding cb.post_state_id_def CState_def by simp
-  show "cb.post_edges cb_edges" unfolding cb.post_edges_def cb_Edges cb_edges_def using cb_neq by (simp add: cb_edge)
-  show "cb.post_start_edge EStart" unfolding cb.post_start_edge_def CB by simp
-  show "cb.post_edge_name e (cb_name e)" for e unfolding cb.post_edge_name_def by (cases e) (simp_all add: cb_edge)
+  show "cb.post_state_id s (cb_state_id s)" if "cb.pre_state_id s" for s unfolding cb.post_state_id_def CState_def by simp
+  show "cb.post_edges cb_edges" if "cb.pre_edges" unfolding cb.post_edges_def cb_Edges cb_edges_def using cb_neq by (simp add: cb_edge)
+  show "cb.post_start_edge EStart" if "cb.pre_start_edge" unfolding cb.post_start_edge_def CB by simp
+  show "cb.post_edge_name e (cb_name e)" if "cb.pre_edge_name e" for e unfolding cb.post_edge_name_def by (cases e) (simp_all add: cb_edge)
   show "cb.post_is_event e s b (cb_is_event e s b)" if "cb.pre_is_event e s b" for e s b
-    using that unfolding cb.post_is_event_def cb.pre_is_event_def cb_outgoing by (cases e) (simp_all add: cb_happens)
+    using that unfolding cb.post_is_event_def cb.event_at_def cb.pre_is_event_def cb_outgoing by (cases e) (simp_all add: cb_happens)
 qed
 
 interpretation cb_finite: model_finite_steps_of_ir CB denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text CState event_view CEdge
@@ -168,18 +168,20 @@ interpretation cb_finite: model_finite_steps_of_ir CB denotes_type denotes_liter
 proof unfold_locales
   show "cb.post_guard_tree_finite e (cb_tree e)" if "cb.pre_guard_tree_finite e" for e
     using that unfolding cb.post_guard_tree_finite_def cb.pre_guard_tree_finite_def cb_Edges by (cases e) (simp_all add: cb_guard_of cb_edge upt_rec)
-  show "cb.post_reads_finite e (cb_ir_reads e)" "cb.post_writes_finite e (cb_ir_reads e)" if "cb.pre_hints_finite e" for e
-    using that unfolding cb.post_reads_finite_def cb.post_writes_finite_def cb.pre_hints_finite_def cb_Edges by (cases e; simp add: cb_ir_reads_def cb_edge)+
-  show "cb.post_init_finite cb_init_finite" unfolding cb.post_init_finite_def CB by (simp add: cb_init_finite_def CState_def cb_state_id_def cb_edge)
+  show "cb.post_reads_finite e (cb_ir_reads e)" if "cb.pre_reads_finite e" for e
+    using that unfolding cb.post_reads_finite_def cb.pre_reads_finite_def cb_Edges by (cases e; simp add: cb_ir_reads_def cb_edge)
+  show "cb.post_writes_finite e (cb_ir_reads e)" if "cb.pre_writes_finite e" for e
+    using that unfolding cb.post_writes_finite_def cb.pre_writes_finite_def cb_Edges by (cases e; simp add: cb_ir_reads_def cb_edge)
+  show "cb.post_init_finite cb_init_finite" if "cb.pre_init_finite" unfolding cb.post_init_finite_def CB by (simp add: cb_init_finite_def CState_def cb_state_id_def cb_edge)
   show "cb.post_events_finite e s (cb_events e s)" if "cb.pre_events_finite e s" for e s
     using that unfolding cb.post_events_finite_def cb.pre_events_finite_def cb_outgoing
     by (cases e) (simp_all add: cb_edge cb_occurs)
   show "cb.post_guard e s b (cb_guard e s b)" if "cb.pre_guard e s b" for e s b
-    using that unfolding cb.post_guard_def cb.pre_guard_def cb_outgoing by (cases e) (auto simp: cb_occurs cb_holds)
-  show "cb.post_leaves_finite e s b (cb_leaves e s b)" if "cb.pre_guard e s b" for e s b
-    using that unfolding cb.post_leaves_finite_def cb.pre_guard_def cb_outgoing by (cases e) (auto simp: cb_occurs cb_guard_of cb_edge CState_def)
-  show "cb.post_trans_finite e s b (cb_trans_finite e s b)" if "cb.pre_trans e s b" for e s b
-    using that unfolding cb.post_trans_finite_def cb.pre_trans_def cb_outgoing
+    using that unfolding cb.post_guard_def cb.pre_guard_def cb.event_at_def cb_outgoing by (cases e) (auto simp: cb_occurs cb_holds)
+  show "cb.post_leaves_finite e s b (cb_leaves e s b)" if "cb.pre_leaves_finite e s b" for e s b
+    using that unfolding cb.post_leaves_finite_def cb.pre_leaves_finite_def cb.event_at_def cb_outgoing by (cases e) (auto simp: cb_occurs cb_guard_of cb_edge CState_def)
+  show "cb.post_trans_finite e s b (cb_trans_finite e s b)" if "cb.pre_trans_finite e s b" for e s b
+    using that unfolding cb.post_trans_finite_def cb.pre_trans_finite_def cb.enabled_def cb_outgoing
     by (cases e) (auto simp: cb_occurs cb_edge CState_def cb_state_id_def)
 qed
 
@@ -200,15 +202,15 @@ lemma "model_both_steps cb_state_id cb_edges EStart cb_name receives_inputs cb_t
 lemma "cb.pre_is_event ECoin (Idle, 0) (Visible (coin 3))"
   "\<not> cb.post_is_event ECoin (Idle, 0) (Visible (coin 3)) (receives_nothing ECoin (Idle, 0) (Visible (coin 3)))"
   "\<not> cb.post_is_event ECoin (Idle, 0) (Visible (coin 3)) (receives_inputs ECoin (Idle, 0) (Visible (coin 3)))"
-  unfolding cb.pre_is_event_def cb_outgoing cb.post_is_event_def cb_happens by (simp_all add: receives_nothing_def receives_inputs_def)
+  unfolding cb.pre_is_event_def cb_outgoing cb.post_is_event_def cb.event_at_def cb_happens by (simp_all add: receives_nothing_def receives_inputs_def)
 (* An event enumerator that leaves out a value of the input function. *)
 lemma "\<not> cb.post_events_finite ECoin (Idle, 0) [Visible (coin 1)]" unfolding cb.post_events_finite_def by (simp add: cb_edge)
 (* A guard evaluator, a guard analyser and a transition function of another guard and another post. *)
 lemma "cb.pre_guard ECoin (Idle, 0) (Visible (coin 3))" "\<not> cb.post_guard ECoin (Idle, 0) (Visible (coin 3)) False"
   "\<not> cb.post_leaves_finite ECoin (Idle, 0) (Visible (coin 3)) [True]"
-  "cb.pre_trans ECoin (Idle, 0) (Visible (coin 3))" "\<not> cb.post_trans_finite ECoin (Idle, 0) (Visible (coin 3)) [(Idle, 2)]"
+  "cb.pre_trans_finite ECoin (Idle, 0) (Visible (coin 3))" "\<not> cb.post_trans_finite ECoin (Idle, 0) (Visible (coin 3)) [(Idle, 2)]"
   "\<not> cb.post_trans_finite ECoin (Idle, 0) (Visible (coin 3)) []"
-  unfolding cb.pre_guard_def cb.post_guard_def cb.post_leaves_finite_def cb.pre_trans_def cb.post_trans_finite_def cb_outgoing
+  unfolding cb.pre_guard_def cb.event_at_def cb.post_guard_def cb.post_leaves_finite_def cb.pre_trans_finite_def cb.enabled_def cb.post_trans_finite_def cb_outgoing
   by (auto simp: cb_occurs cb_holds cb_guard_of cb_edge CState_def cb_state_id_def)
 (* Guard trees of another operator, of another order of the numbers, and without a leaf. *)
 lemma "\<not> cb.post_guard_tree_finite ECoin (Op (list_ex id) [Leaf 0, Leaf 1])" "\<not> cb.post_guard_tree_finite ECoin (Op (list_all id) [Leaf 1, Leaf 0])"
@@ -220,8 +222,8 @@ proof -
     unfolding cb.post_guard_tree_finite_def by (simp_all add: cb_guard_of cb_edge upt_rec)
 qed
 (* The precondition leaves the value of an edge that does not leave the state free. *)
-lemma "\<not> cb.pre_is_event ECoin (Done, 0) b" "\<not> cb.pre_trans EEnd (Done, 0) b"
-  unfolding cb.pre_is_event_def cb.pre_trans_def cb_outgoing by simp_all
+lemma "\<not> cb.pre_is_event ECoin (Done, 0) b" "\<not> cb.pre_trans_finite EEnd (Done, 0) b"
+  unfolding cb.pre_is_event_def cb.pre_trans_finite_def cb.enabled_def cb_outgoing by simp_all
 
 (* A literal is read with no variable, and a sent expression with the state variables of the pre-state. *)
 lemma "cb.denotes_event_pattern (Chan ''coin'' (Num 1)) [''n'' \<mapsto> N 2] = {(Visible (''coin'', Some (N 1)), Map.empty)}"
@@ -307,12 +309,12 @@ proof unfold_locales
   show "pn.StateSpace \<subseteq> range PState" unfolding pn_views ..
   show "inj event_view" by (rule event_view_ok)
   show "pn.Events \<subseteq> range event_view" by (rule pn_events_view)
-  show "pn.post_state_id s (pn_state_id s)" for s unfolding pn.post_state_id_def by (cases s) simp_all
-  show "pn.post_edges pn_edges" unfolding pn.post_edges_def pn_Edges pn_edges_def by (simp add: pn_edge)
-  show "pn.post_start_edge PStart" unfolding pn.post_start_edge_def PN by simp
-  show "pn.post_edge_name e (pn_name e)" for e unfolding pn.post_edge_name_def by (cases e) (simp_all add: pn_edge)
+  show "pn.post_state_id s (pn_state_id s)" if "pn.pre_state_id s" for s unfolding pn.post_state_id_def by (cases s) simp_all
+  show "pn.post_edges pn_edges" if "pn.pre_edges" unfolding pn.post_edges_def pn_Edges pn_edges_def by (simp add: pn_edge)
+  show "pn.post_start_edge PStart" if "pn.pre_start_edge" unfolding pn.post_start_edge_def PN by simp
+  show "pn.post_edge_name e (pn_name e)" if "pn.pre_edge_name e" for e unfolding pn.post_edge_name_def by (cases e) (simp_all add: pn_edge)
   show "pn.post_is_event e s b (pn_is_event e s b)" if "pn.pre_is_event e s b" for e s b
-    using that unfolding pn.post_is_event_def pn.pre_is_event_def pn_outgoing by (elim disjE conjE exE) (simp_all add: pn_happens pn_is_event_def)
+    using that unfolding pn.post_is_event_def pn.event_at_def pn.pre_is_event_def pn_outgoing by (elim disjE conjE exE) (simp_all add: pn_happens pn_is_event_def)
 qed
 
 interpretation pn_finite: model_finite_steps_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
@@ -321,17 +323,19 @@ interpretation pn_finite: model_finite_steps_of_ir PN denotes_type denotes_liter
 proof unfold_locales
   show "pn.post_guard_tree_finite e (pn_tree e)" if "pn.pre_guard_tree_finite e" for e
     using that unfolding pn.post_guard_tree_finite_def pn.pre_guard_tree_finite_def pn_Edges by (cases e) (simp_all add: pn_guard_of pn_edge pn_tree_def upt_rec)
-  show "pn.post_reads_finite e (pn_reads e)" "pn.post_writes_finite e (pn_writes e)" if "pn.pre_hints_finite e" for e
-    using that unfolding pn.post_reads_finite_def pn.post_writes_finite_def pn.pre_hints_finite_def pn_Edges by (cases e; simp add: pn_edge pn_reads_def pn_writes_def pn_lamp_def pn_coin_def)+
-  show "pn.post_init_finite [Off 1]" unfolding pn.post_init_finite_def PN by (simp add: pn_edge)
+  show "pn.post_reads_finite e (pn_reads e)" if "pn.pre_reads_finite e" for e
+    using that unfolding pn.post_reads_finite_def pn.pre_reads_finite_def pn_Edges by (cases e; simp add: pn_edge pn_reads_def pn_writes_def pn_lamp_def pn_coin_def)
+  show "pn.post_writes_finite e (pn_writes e)" if "pn.pre_writes_finite e" for e
+    using that unfolding pn.post_writes_finite_def pn.pre_writes_finite_def pn_Edges by (cases e; simp add: pn_edge pn_reads_def pn_writes_def pn_lamp_def pn_coin_def)
+  show "pn.post_init_finite [Off 1]" if "pn.pre_init_finite" unfolding pn.post_init_finite_def PN by (simp add: pn_edge)
   show "pn.post_events_finite e s (pn_events e s)" if "pn.pre_events_finite e s" for e s
     using that unfolding pn.post_events_finite_def pn.pre_events_finite_def pn_outgoing by (elim disjE conjE exE) (auto simp: pn_edge pn_occurs pn_events_def)
   show "pn.post_guard e s b (pn_guard e s b)" if "pn.pre_guard e s b" for e s b
-    using that unfolding pn.post_guard_def pn.pre_guard_def pn_outgoing by (auto simp: pn_occurs pn_holds pn_guard_def)
-  show "pn.post_leaves_finite e s b (pn_leaves e s b)" if "pn.pre_guard e s b" for e s b
-    using that unfolding pn.post_leaves_finite_def pn.pre_guard_def pn_outgoing by (auto simp: pn_occurs pn_guard_of pn_edge pn_leaves_def)
-  show "pn.post_trans_finite e s b (pn_trans e s b)" if "pn.pre_trans e s b" for e s b
-    using that unfolding pn.post_trans_finite_def pn.pre_trans_def pn_outgoing by (auto simp: pn_occurs pn_edge pn_trans_def)
+    using that unfolding pn.post_guard_def pn.pre_guard_def pn.event_at_def pn_outgoing by (auto simp: pn_occurs pn_holds pn_guard_def)
+  show "pn.post_leaves_finite e s b (pn_leaves e s b)" if "pn.pre_leaves_finite e s b" for e s b
+    using that unfolding pn.post_leaves_finite_def pn.pre_leaves_finite_def pn.event_at_def pn_outgoing by (auto simp: pn_occurs pn_guard_of pn_edge pn_leaves_def)
+  show "pn.post_trans_finite e s b (pn_trans e s b)" if "pn.pre_trans_finite e s b" for e s b
+    using that unfolding pn.post_trans_finite_def pn.pre_trans_finite_def pn.enabled_def pn_outgoing by (auto simp: pn_occurs pn_edge pn_trans_def)
 qed
 
 interpretation pn_infinite: model_infinite_steps_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
@@ -341,12 +345,12 @@ proof unfold_locales
   show "range PState = pn.StateSpace" by (rule pn_views[symmetric])
   have v: "(PState s = (q, r)) \<longleftrightarrow> (fst (PState s) = q \<and> snd (PState s) = r)" for s q r by (cases "PState s") simp
   have i: "PState s = PState t \<longleftrightarrow> s = t" for s t using pn_inj by (auto dest: injD)
-  show "pni.post_init_infinite s (s = Off 1)" for s unfolding pni.post_init_infinite_def PN
+  show "pni.post_init_infinite s (s = Off 1)" if "pni.pre_init_infinite s" for s unfolding pni.post_init_infinite_def PN
     using i[of s "Off 1"] v[of s "''off''" "[''k'' \<mapsto> N 1]"] by (simp add: pn_edge denotes_post_infinite_def)
   show "pn.post_guard e s b (pn_guard e s b)" if "pn.pre_guard e s b" for e s b
-    using that unfolding pn.post_guard_def pn.pre_guard_def pn_outgoing by (auto simp: pn_occurs pn_holds pn_guard_def)
-  show "pni.post_trans_infinite e s b s' (s' \<in> set (pn_trans e s b))" if "pn.pre_trans e s b" for e s b s'
-    using that unfolding pni.post_trans_infinite_def pn.pre_trans_def pn_outgoing
+    using that unfolding pn.post_guard_def pn.pre_guard_def pn.event_at_def pn_outgoing by (auto simp: pn_occurs pn_holds pn_guard_def)
+  show "pni.post_trans_infinite e s b s' (s' \<in> set (pn_trans e s b))" if "pni.pre_trans_infinite e s b s'" for e s b s'
+    using that unfolding pni.post_trans_infinite_def pni.pre_trans_infinite_def pn.enabled_def pn_outgoing
     using i[of s' "On _"] i[of s' "Off _"] v[of s' "''off''"] v[of s' "''on''"] by (auto simp: pn_occurs pn_edge pn_trans_def denotes_post_infinite_def)
 qed
 
@@ -370,10 +374,13 @@ proof unfold_locales
   proof (rule injI)
     fix a b assume "pn_value_view a = pn_value_view b" thus "a = b" by (cases a; cases b) simp_all
   qed
-  show "v.post_var_of s x (pn_var_of s x)" for s x unfolding v.post_var_of_def by (cases s) simp_all
-  show "v.post_vars_finite s (pn_vars s)" for s unfolding v.post_vars_finite_def by (cases s) simp_all
-  show "v.post_put_entry_finite x k y s None" for x k y s unfolding v.post_put_entry_finite_def v.entry_put_def by simp
-qed (simp_all add: ir_model_vars.post_dict_of_def ir_model_vars.post_local_id_def ir_model_vars.pre_keys_finite_def)
+  show "v.post_var_of s x (pn_var_of s x)" if "v.pre_var_of s x" for s x unfolding v.post_var_of_def by (cases s) simp_all
+  show "v.post_dict_of d None" if "v.pre_dict_of d" for d unfolding v.post_dict_of_def by (auto simp: option.map_id split: option.splits)
+  show "v.post_local_id e None" if "v.pre_local_id e" for e unfolding v.post_local_id_def by simp
+  show "v.post_vars_finite s (pn_vars s)" if "v.pre_vars_finite s" for s unfolding v.post_vars_finite_def by (cases s) simp_all
+  show "v.post_put_entry_finite x k y s None" if "v.pre_put_entry_finite x k y s" for x k y s unfolding v.post_put_entry_finite_def v.entry_put_def by simp
+  show "v.post_keys_finite d []" if "v.pre_keys_finite d" for d using that unfolding v.pre_keys_finite_def by simp
+qed simp
 
 (* The panel generated from its internal representation meets every condition of a finite-mode model. *)
 lemma "model_finite pn_state_id pn_edges PStart pn_name pn_is_event pn_var_of (\<lambda>_. None)
@@ -388,20 +395,27 @@ proof unfold_locales
   interpret v: ir_model_vars "\<lambda>s. (''shelf'', sh_var_of s)" sh_dict_of sh_local_id "id :: shvalue \<Rightarrow> shvalue" .
   show "inj (\<lambda>s. (''shelf'', sh_var_of s))" using model_vars.vars_determine[OF sh_vars] by (intro injI) simp
   show "d1 = d2" if "sh_dict_of d1 = Some f" "sh_dict_of d2 = Some f" for d1 d2 f using that by (rule model_vars.dicts_determine[OF sh_vars])
-  show "v.post_vars_finite s [''items'']" for s unfolding v.post_vars_finite_def by (simp add: sh_var_of_def)
+  show "v.post_var_of s x (sh_var_of s x)" if "v.pre_var_of s x" for s x unfolding v.post_var_of_def by (simp add: option.map_id)
+  show "v.post_dict_of d (sh_dict_of d)" if "v.pre_dict_of d" for d unfolding v.post_dict_of_def by (auto simp: option.map_id split: option.splits)
+  show "v.post_local_id e (sh_local_id e)" if "v.pre_local_id e" for e unfolding v.post_local_id_def by simp
+  show "v.post_vars_finite s [''items'']" if "v.pre_vars_finite s" for s unfolding v.post_vars_finite_def by (simp add: sh_var_of_def)
   show "v.post_keys_finite d (sh_keys d)" if "v.pre_keys_finite d" for d
     using that model_finite_vars.keys_all[OF sh_finite_vars, of d] unfolding v.post_keys_finite_def v.pre_keys_finite_def by auto
-  show "v.post_put_entry_finite x k y s (sh_put x k y s)" for x k y s
+  show "v.post_put_entry_finite x k y s (sh_put x k y s)" if "v.pre_put_entry_finite x k y s" for x k y s
   proof (cases "x = ''items''")
     case True thus ?thesis unfolding v.post_put_entry_finite_def v.entry_put_def
       using sh_replaced[of "fst t" "snd t" "fst s" "snd s" k y for t] by (auto simp: sh_var_of_def option.map_id)
   next
     case False thus ?thesis unfolding v.post_put_entry_finite_def v.entry_put_def sh_put_other[OF False] by (simp add: sh_var_of_def)
   qed
-qed (auto simp: ir_model_vars.post_var_of_def ir_model_vars.post_dict_of_def ir_model_vars.post_local_id_def option.map_id split: option.splits)
+qed simp
 
+(* The precondition of the guard evaluator leaves out an event that is not one of the edge: the lamp's edge has no event of the coin's
+   channel. *)
+lemma "pn.outgoing PLamp (Off 1)" "\<not> pn.pre_guard PLamp (Off 1) (Visible (coin 1))"
+  unfolding pn.pre_guard_def pn.event_at_def pn_outgoing pn_happens by simp_all
 (* A counterexample: the event of another channel, with a value of the channel's own type, is no event of the edge. *)
-lemma "\<not> pn.post_is_event PLamp (Off 1) (Visible (coin 1)) True" unfolding pn.post_is_event_def pn_happens by simp
+lemma "\<not> pn.post_is_event PLamp (Off 1) (Visible (coin 1)) True" unfolding pn.post_is_event_def pn.event_at_def pn_happens by simp
 (* A counterexample: the hidden event is not the visible one. *)
-lemma "\<not> pn.post_is_event PCoin (On True) (Visible (coin 1)) True" unfolding pn.post_is_event_def pn_happens by simp
+lemma "\<not> pn.post_is_event PCoin (On True) (Visible (coin 1)) True" unfolding pn.post_is_event_def pn.event_at_def pn_happens by simp
 end
