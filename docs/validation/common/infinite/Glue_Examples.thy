@@ -107,4 +107,10 @@ interpretation example: glue_meaning "\<lambda>e m r s. ev m r s e" true type_va
   id "\<lambda>e m r. ev m r Map.empty e" "\<lambda>g m r. true (ev m r Map.empty g)" "\<lambda>p m r r'. true (ev m r r' p)"
   by unfold_locales simp_all
 
+(* The meanings of the expressions of a representation that ev gives. *)
+abbreviation val_literal :: "ist \<Rightarrow> val" where "val_literal l \<equiv> ev Map.empty Map.empty Map.empty l"
+abbreviation val_send :: "ist \<Rightarrow> val env \<Rightarrow> val" where "val_send e r \<equiv> ev Map.empty r Map.empty e"
+abbreviation val_leaf :: "ist \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> bool" where "val_leaf g m r \<equiv> true (ev m r Map.empty g)"
+abbreviation val_post :: "ist \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> bool" where "val_post p m r r' \<equiv> true (ev m r r' p)"
+
 end

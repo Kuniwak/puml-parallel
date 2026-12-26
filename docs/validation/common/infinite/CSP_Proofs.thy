@@ -11,6 +11,8 @@
      Promotion の演算子とその性質は、Promotion_Proofs と、sync をもつ場合の Promotion_Sync_Proofs が述べる。
    層2（IR_Ops_Proofs と IR_Promotion_Proofs。Model_Of_IR_Proofs の上）：IR の演算 op について、op(M) から生成した無限モードのモデルの遷移系は、
      M から生成したモデルの遷移系に層1の演算子を施したものと強双模倣である。
+     演算は IST をもつ内部表現の上の関数であり、emit は、その各 IST を render した内部表現からモデルを生成する。
+     この2つの内部表現の遷移系は、名前の捕獲がないとき強双模倣である（Glue_Proofs）。
    層1と層2から、IR の上の代数的性質が得られる。例：parallel S M1 M2 と parallel S M2 M1 は、トレースと安定失敗が等しい。
 
    ✓ について。モデルの ✓ は、終端の辺をもつ状態の性質であり、事後状態をもたない（Model_Proofs）。

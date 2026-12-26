@@ -1,6 +1,6 @@
 (* The assumptions of ist_promote and ist_syncs can be met: a diagram of receipts, whose local diagram creates, reports, changes and removes
    a receipt, with a constrain on its creation, under the meaning of Glue_Examples. *)
-theory IR_Promotion_Examples imports IR_Promotion_Sync_Proofs Glue_Examples begin
+theory IR_Promotion_Examples imports IR_Promotion_Sync_Proofs Glue_Proofs Glue_Examples begin
 
 abbreviation nat_type :: ty where "nat_type \<equiv> TyName ''nat''"
 abbreviation dict_ty :: ty where "dict_ty \<equiv> TyDict nat_type (TyTuple (TyName ''StateID'') (TyName ''Record''))"
@@ -44,13 +44,11 @@ proof -
   thus ?thesis unfolding promoted_def by (simp split: result.splits)
 qed
 
-abbreviation val_literal :: "ist \<Rightarrow> val" where "val_literal l \<equiv> ev Map.empty Map.empty Map.empty l"
-abbreviation val_send :: "ist \<Rightarrow> val env \<Rightarrow> val" where "val_send e r \<equiv> ev Map.empty r Map.empty e"
-abbreviation val_leaf :: "ist \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> bool" where "val_leaf g m r \<equiv> true (ev m r Map.empty g)"
-abbreviation val_post :: "ist \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> bool" where "val_post p m r r' \<equiv> true (ev m r r' p)"
-
 interpretation shop: ist_builtin type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
   by unfold_locales (simp_all add: ir_meaning.guard_holds_def)
+
+(* The result of the Promotion meets the premise of render_correct (Glue_Proofs). *)
+lemma "ir_capture_free promoted \<and> distinct (map fst (ir_states promoted))" by eval
 
 lemma receipt_parts: "l_states receipt = [(''pending'', \<lparr>st_name = ''Pending'', st_parent = None, st_vars = [(''amount'', nat_type)]\<rparr>),
       (''accepted'', \<lparr>st_name = ''Accepted'', st_parent = None, st_vars = [(''amount'', nat_type)]\<rparr>)]"

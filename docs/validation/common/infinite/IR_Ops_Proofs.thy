@@ -4,7 +4,8 @@
    内部表現から生成したモデルの遷移系は、これと強双模倣なので（ir_bisimilar）、生成したモデルについても同じことが成り立つ。
 
    演算は、IST を式の位置にもつ内部表現の上で定めてある。したがって、この理論の意味関数は、IST の意味を決める：
-   IST に名前の捕獲がないとき、それは、言語グルーの render が書いた式の意味に等しい（Glue_Spec の glue_meaning）。 *)
+   IST に名前の捕獲がないとき、それは、言語グルーの render が書いた式の意味に等しい（Glue_Spec の glue_meaning）。
+   したがって、IST の内部表現の遷移系と、各 IST を render した内部表現の遷移系は、強双模倣である（Glue_Proofs の render_correct）。 *)
 theory IR_Ops_Proofs imports Glue_Spec IR_Ops_Spec Model_Of_IR_Proofs begin
 
 (* 名前 n をもつ可視イベント（名前とフィールドの値の組）の集合。 *)
