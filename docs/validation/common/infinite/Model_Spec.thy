@@ -19,10 +19,10 @@ fun leaves_of :: "'l tree \<Rightarrow> 'l list" where
   "leaves_of (Leaf l) = [l]"
 | "leaves_of (Op f ts) = concat (map leaves_of ts)"
 
-(* 葉 l の真偽値を v l とするときの、構文木の真偽値。 *)
-fun evaluate :: "('l \<Rightarrow> bool) \<Rightarrow> 'l tree \<Rightarrow> bool" where
-  "evaluate v (Leaf l) = v l"
-| "evaluate v (Op f ts) = f (map (evaluate v) ts)"
+(* ガードの構文木の意味関数：葉 l の真偽値を v l とするときの、構文木の真偽値。 *)
+fun denotes_guard_tree :: "'l tree \<Rightarrow> ('l \<Rightarrow> bool) \<Rightarrow> bool" where
+  "denotes_guard_tree (Leaf l) v = v l"
+| "denotes_guard_tree (Op f ts) v = f (map (\<lambda>t. denotes_guard_tree t v) ts)"
 
 (* 図の構造：モードによらない構成要素のうち、辺とイベントについてのもの。's は図の状態の型（glue が与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
@@ -78,7 +78,7 @@ locale model_finite_steps = model_structure state_id edges start_edge edge_name 
     and trans_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"    (* 遷移子 *)
   assumes events_sound:   "(state_id s, e, q) \<in> set edges \<Longrightarrow> b \<in> set (events_finite e s) \<Longrightarrow> is_event e s b"
     and leaves_numbered:  "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> leaves_of (guard_tree_finite e) = [0..<length (leaves_finite e s b)]"
-    and leaves_sound:     "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b = evaluate ((!) (leaves_finite e s b)) (guard_tree_finite e)"
+    and leaves_sound:     "(state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b = denotes_guard_tree (guard_tree_finite e) ((!) (leaves_finite e s b))"
     and trans_finite_lands:
       "(state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 
@@ -95,7 +95,7 @@ locale model_finite_vars = model_vars state_id var_of dict_of local_id
 (* 辺のヒント。開始の辺には何も課さない。
    writes_finite：遷移で writes_finite にない状態変数の値は変わらない。
    reads_finite：reads_finite の状態変数の値が等しい、同じ状態の2つの事前状態では、その辺のイベント、ガードの値、ガードの葉の真偽値が等しく、
-   一方の事後状態ごとに、writes_finite の状態変数の値が等しい事後状態が他方にある。 *)
+   事後状態のリストに現れる、writes_finite の状態変数の値の並びの集合が等しい。 *)
 locale model_finite_hints = model_finite_steps state_id edges start_edge edge_name is_event
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
@@ -118,8 +118,8 @@ locale model_finite_hints = model_finite_steps state_id edges start_edge edge_na
        is_event e s1 b \<Longrightarrow> leaves_finite e s1 b = leaves_finite e s2 b"
     and reads_trans:
       "(state_id s1, e, Some t) \<in> set edges \<Longrightarrow> state_id s1 = state_id s2 \<Longrightarrow> (\<And>x. x \<in> set (reads_finite e) \<Longrightarrow> var_of s1 x = var_of s2 x) \<Longrightarrow>
-       is_event e s1 b \<Longrightarrow> guard_finite e s1 b \<Longrightarrow> s1' \<in> set (trans_finite e s1 b) \<Longrightarrow>
-       \<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes_finite e). var_of s1' x = var_of s2' x"
+       is_event e s1 b \<Longrightarrow> guard_finite e s1 b \<Longrightarrow>
+       (\<lambda>s'. map (var_of s') (writes_finite e)) ` set (trans_finite e s1 b) = (\<lambda>s'. map (var_of s') (writes_finite e)) ` set (trans_finite e s2 b)"
 
 (* 対称性：対称変換の集合 syms についての条件。
    対称変換は、状態の写像 f と可視イベントの写像 g の組 (f, g) であり、イベントには map_event g を施す。
@@ -136,7 +136,7 @@ locale model_finite_symmetry = model_finite_steps state_id edges start_edge edge
     and perms_finite :: "'s \<Rightarrow> (('s \<Rightarrow> 's) \<times> ('a \<Rightarrow> 'a)) list"         (* 置換子 *)
   assumes syms_id:     "(id, id) \<in> syms"
     and syms_comp:     "(f, g) \<in> syms \<Longrightarrow> (f', g') \<in> syms \<Longrightarrow> (f \<circ> f', g \<circ> g') \<in> syms"
-    and syms_inv:      "(f, g) \<in> syms \<Longrightarrow> \<exists>(f', g') \<in> syms. f' \<circ> f = id \<and> f \<circ> f' = id \<and> g' \<circ> g = id \<and> g \<circ> g' = id"
+    and syms_inv:      "(f, g) \<in> syms \<Longrightarrow> bij f \<and> bij g \<and> (inv f, inv g) \<in> syms"
     and perms_sound:   "set (perms_finite s) \<subseteq> syms"
     and state_id_perm: "(f, g) \<in> syms \<Longrightarrow> state_id (f s) = state_id s"
     and init_perm:     "(f, g) \<in> syms \<Longrightarrow> f ` set init_finite = set init_finite"

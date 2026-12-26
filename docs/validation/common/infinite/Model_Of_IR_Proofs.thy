@@ -4,15 +4,15 @@
    states, events and edges. *)
 theory Model_Of_IR_Proofs imports Model_Of_IR_Spec Model_Proofs CSP_Proofs begin
 
-lemma evaluate_map: "evaluate f (map_tree g T) = evaluate (f \<circ> g) T"
+lemma denotes_guard_tree_map: "denotes_guard_tree (map_tree g T) f = denotes_guard_tree T (f \<circ> g)"
 proof (induction T)
-  case (Op h ts) hence "map (evaluate f \<circ> map_tree g) ts = map (evaluate (f \<circ> g)) ts" by (simp add: comp_def)
+  case (Op h ts) hence "map ((\<lambda>t. denotes_guard_tree t f) \<circ> map_tree g) ts = map (\<lambda>t. denotes_guard_tree t (f \<circ> g)) ts" by (simp add: comp_def)
   thus ?case by (simp add: comp_def del: map_eq_conv)
 qed simp
 
-lemma evaluate_leaves: "(\<And>l. l \<in> set (leaves_of T) \<Longrightarrow> f l = g l) \<Longrightarrow> evaluate f T = evaluate g T"
+lemma denotes_guard_tree_leaves: "(\<And>l. l \<in> set (leaves_of T) \<Longrightarrow> f l = g l) \<Longrightarrow> denotes_guard_tree T f = denotes_guard_tree T g"
 proof (induction T)
-  case (Op h ts) hence "map (evaluate f) ts = map (evaluate g) ts" by auto
+  case (Op h ts) hence "map (\<lambda>t. denotes_guard_tree t f) ts = map (\<lambda>t. denotes_guard_tree t g) ts" by auto
   thus ?case by (simp del: map_eq_conv)
 qed simp
 
@@ -139,11 +139,11 @@ proof unfold_locales
   have n: "leaves_of (guard_tree_finite e) = [0..<length (leaves_of (guard_of e))]" "map_tree (\<lambda>i. leaves_of (guard_of e) ! i) (guard_tree_finite e) = guard_of e"
     using tree_ok[OF p] by (simp_all add: post_guard_tree_finite_def)
   show "leaves_of (guard_tree_finite e) = [0..<length (leaves_finite e s b)]" using l n(1) by simp
-  have "guard_finite e s b = evaluate (\<lambda>l. denotes_leaf l m (vars s)) (guard_of e)" using guard_ok[OF pg] m by (simp add: post_guard_def holds_def)
-  also have "\<dots> = evaluate (\<lambda>l. denotes_leaf l m (vars s)) (map_tree (\<lambda>i. leaves_of (guard_of e) ! i) (guard_tree_finite e))" unfolding n(2) ..
-  also have "\<dots> = evaluate ((!) (leaves_finite e s b)) (guard_tree_finite e)"
-    unfolding evaluate_map by (rule evaluate_leaves) (simp add: n(1) l)
-  finally show "guard_finite e s b = evaluate ((!) (leaves_finite e s b)) (guard_tree_finite e)" .
+  have "guard_finite e s b = denotes_guard_tree (guard_of e) (\<lambda>l. denotes_leaf l m (vars s))" using guard_ok[OF pg] m by (simp add: post_guard_def holds_def)
+  also have "\<dots> = denotes_guard_tree (map_tree (\<lambda>i. leaves_of (guard_of e) ! i) (guard_tree_finite e)) (\<lambda>l. denotes_leaf l m (vars s))" unfolding n(2) ..
+  also have "\<dots> = denotes_guard_tree (guard_tree_finite e) ((!) (leaves_finite e s b))"
+    unfolding denotes_guard_tree_map by (rule denotes_guard_tree_leaves) (simp add: n(1) l)
+  finally show "guard_finite e s b = denotes_guard_tree (guard_tree_finite e) ((!) (leaves_finite e s b))" .
 next
   fix s e t b s'
   assume a: "(state_id s, e, Some t) \<in> set edges" and b: "is_event e s b" and g: "guard_finite e s b" and t: "s' \<in> set (trans_finite e s b)"
@@ -212,7 +212,7 @@ abbreviation events_of :: "'exp model_t \<Rightarrow> 'exp event_pattern_t \<Rig
   "events_of M \<equiv> ir_model_base.denotes_event_pattern M denotes_type denotes_literal denotes_send"
 
 definition guard_holds :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool" where
-  "guard_holds g m r \<longleftrightarrow> evaluate (\<lambda>l. denotes_leaf l m r) (tree_of g)"
+  "guard_holds g m r \<longleftrightarrow> denotes_guard_tree (tree_of g) (\<lambda>l. denotes_leaf l m r)"
 
 definition ir_init :: "'exp model_t \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
   "ir_init M t \<longleftrightarrow> t \<in> states_of M \<and> fst t = s_dst (m_start M) \<and> denotes_post (s_post (m_start M)) Map.empty Map.empty (snd t)"

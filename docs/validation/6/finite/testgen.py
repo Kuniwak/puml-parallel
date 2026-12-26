@@ -23,7 +23,7 @@ from typing import NamedTuple
 from operator import and_
 from model import TICK, internal, out_edges
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "3", "finite"))
-from guard import evaluate, leaf_ids  # noqa: E402
+from guard import denotes_guard_tree, leaf_ids  # noqa: E402
 
 OBSERVE = "observe"
 
@@ -197,7 +197,7 @@ def _covered_leaves(guard_tree, evaluations):
         for v in vs:
             for w in vs:
                 diff = [i for i in range(len(v)) if v[i] != w[i]]
-                if len(diff) == 1 and evaluate(tree, list(v)) != evaluate(tree, list(w)):
+                if len(diff) == 1 and denotes_guard_tree(tree, list(v)) != denotes_guard_tree(tree, list(w)):
                     covered.add((e, diff[0]))
     return frozenset(covered)
 

@@ -10,7 +10,7 @@ import load  # noqa: F401  (the import path)
 import testgen
 from builtin_json import canonical
 from failures import initials, stable
-from guard import evaluate
+from guard import denotes_guard_tree
 from model import TICK, internal, out_edges
 from step import step, terminates
 from traces import tau_closure
@@ -177,7 +177,7 @@ def guard_coverage_lines(t, defs, lines, match="all"):
             status = status or NO
             continue
         edges = [{"edge": t.model.name(e),
-                  "evaluations": [{"leaves": list(v), "guard": evaluate(tree, list(v))} for v in vs]}
+                  "evaluations": [{"leaves": list(v), "guard": denotes_guard_tree(tree, list(v))} for v in vs]}
                  for e, (tree, vs) in got.items()]
         edges.sort(key=lambda ej: ej["edge"])
         out.append(json.dumps({"version": 1, "edges": edges}))

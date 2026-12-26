@@ -89,10 +89,10 @@ fun leaves_of :: "'l tree ⇒ 'l list" where
   "leaves_of (Leaf l) = [l]"
 | "leaves_of (Op f ts) = concat (map leaves_of ts)"
 
-(* 葉 l の真偽値を v l とするときの、構文木の真偽値。 *)
-fun evaluate :: "('l ⇒ bool) ⇒ 'l tree ⇒ bool" where
-  "evaluate v (Leaf l) = v l"
-| "evaluate v (Op f ts) = f (map (evaluate v) ts)"
+(* ガードの構文木の意味関数：葉 l の真偽値を v l とするときの、構文木の真偽値。 *)
+fun denotes_guard_tree :: "'l tree ⇒ ('l ⇒ bool) ⇒ bool" where
+  "denotes_guard_tree (Leaf l) v = v l"
+| "denotes_guard_tree (Op f ts) v = f (map (λt. denotes_guard_tree t v) ts)"
 
 (* 図の構造：モードによらない構成要素のうち、辺とイベントについてのもの。's は図の状態の型（glue が与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
@@ -148,7 +148,7 @@ locale model_finite_steps = model_structure state_id edges start_edge edge_name 
     and trans_finite      :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 's list"    (* 遷移子 *)
   assumes events_sound:   "(state_id s, e, q) ∈ set edges ⟹ b ∈ set (events_finite e s) ⟹ is_event e s b"
     and leaves_numbered:  "(state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ leaves_of (guard_tree_finite e) = [0..<length (leaves_finite e s b)]"
-    and leaves_sound:     "(state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b = evaluate ((!) (leaves_finite e s b)) (guard_tree_finite e)"
+    and leaves_sound:     "(state_id s, e, q) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b = denotes_guard_tree (guard_tree_finite e) ((!) (leaves_finite e s b))"
     and trans_finite_lands:
       "(state_id s, e, Some t) ∈ set edges ⟹ is_event e s b ⟹ guard_finite e s b ⟹ s' ∈ set (trans_finite e s b) ⟹ state_id s' = t"
 
@@ -165,7 +165,7 @@ locale model_finite_vars = model_vars state_id var_of dict_of local_id
 (* 辺のヒント。開始の辺には何も課さない。
    writes_finite：遷移で writes_finite にない状態変数の値は変わらない。
    reads_finite：reads_finite の状態変数の値が等しい、同じ状態の2つの事前状態では、その辺のイベント、ガードの値、ガードの葉の真偽値が等しく、
-   一方の事後状態ごとに、writes_finite の状態変数の値が等しい事後状態が他方にある。 *)
+   事後状態のリストに現れる、writes_finite の状態変数の値の並びの集合が等しい。 *)
 locale model_finite_hints = model_finite_steps state_id edges start_edge edge_name is_event
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
   for state_id :: "'s ⇒ state_id" and edges :: "(state_id × 'edge_id × state_id option) list" and start_edge edge_name
@@ -188,8 +188,8 @@ locale model_finite_hints = model_finite_steps state_id edges start_edge edge_na
        is_event e s1 b ⟹ leaves_finite e s1 b = leaves_finite e s2 b"
     and reads_trans:
       "(state_id s1, e, Some t) ∈ set edges ⟹ state_id s1 = state_id s2 ⟹ (⋀x. x ∈ set (reads_finite e) ⟹ var_of s1 x = var_of s2 x) ⟹
-       is_event e s1 b ⟹ guard_finite e s1 b ⟹ s1' ∈ set (trans_finite e s1 b) ⟹
-       ∃s2' ∈ set (trans_finite e s2 b). ∀x ∈ set (writes_finite e). var_of s1' x = var_of s2' x"
+       is_event e s1 b ⟹ guard_finite e s1 b ⟹
+       (λs'. map (var_of s') (writes_finite e)) ` set (trans_finite e s1 b) = (λs'. map (var_of s') (writes_finite e)) ` set (trans_finite e s2 b)"
 
 (* 対称性：対称変換の集合 syms についての条件。
    対称変換は、状態の写像 f と可視イベントの写像 g の組 (f, g) であり、イベントには map_event g を施す。
@@ -206,7 +206,7 @@ locale model_finite_symmetry = model_finite_steps state_id edges start_edge edge
     and perms_finite :: "'s ⇒ (('s ⇒ 's) × ('a ⇒ 'a)) list"         (* 置換子 *)
   assumes syms_id:     "(id, id) ∈ syms"
     and syms_comp:     "(f, g) ∈ syms ⟹ (f', g') ∈ syms ⟹ (f ∘ f', g ∘ g') ∈ syms"
-    and syms_inv:      "(f, g) ∈ syms ⟹ ∃(f', g') ∈ syms. f' ∘ f = id ∧ f ∘ f' = id ∧ g' ∘ g = id ∧ g ∘ g' = id"
+    and syms_inv:      "(f, g) ∈ syms ⟹ bij f ∧ bij g ∧ (inv f, inv g) ∈ syms"
     and perms_sound:   "set (perms_finite s) ⊆ syms"
     and state_id_perm: "(f, g) ∈ syms ⟹ state_id (f s) = state_id s"
     and init_perm:     "(f, g) ∈ syms ⟹ f ` set init_finite = set init_finite"
@@ -428,7 +428,8 @@ fun denotes_event_pattern :: "'exp event_pattern_t ⇒ 'v env ⇒ ((chan_name ×
 definition outgoing :: "'edge_id ⇒ 's ⇒ bool" where
   "outgoing e s ⟷ edge_of e ∈ Edges ∧ src_of (edge_of e) = Some (fst (state_view s))"
 (* b は e の s でのイベントであり、そのとき受信変数の値は m である。
-   map_event event_view b は、b の可視イベントを、それが表す名前とフィールドの値の組で書いたイベントである。 *)
+   map_event event_view b は、b の可視イベントを、それが表す名前とフィールドの値の組で書いたイベントである。
+   受信の値はチャネルの型のすべての値にわたるので、b が e のイベントであるか否かは、DEFS の入力子によらない。 *)
 definition occurs :: "'edge_id ⇒ 's ⇒ 'a event ⇒ 'v env ⇒ bool" where
   "occurs e s b m ⟷ (map_event event_view b, m) ∈ denotes_event_pattern (pattern_of (edge_of e)) (vars s)"
 (* 辺のガードの、葉の式を葉とする構文木。終端の辺のガードは空である。 *)
@@ -436,7 +437,7 @@ definition guard_of :: "'edge_id ⇒ 'exp tree" where
   "guard_of e = (case edge_of e of EdgeE i ⇒ tree_of (e_guard i) | _ ⇒ Op (list_all id) [])"
 (* 受信変数の値が m であるときの、e の s でのガードの真偽値。 *)
 definition holds :: "'edge_id ⇒ 's ⇒ 'v env ⇒ bool" where
-  "holds e s m ⟷ evaluate (λl. denotes_leaf l m (vars s)) (guard_of e)"
+  "holds e s m ⟷ denotes_guard_tree (guard_of e) (λl. denotes_leaf l m (vars s))"
 
 (* 状態 ID 子 *)
 definition pre_state_id :: "'s ⇒ bool" where "pre_state_id s ⟷ True"

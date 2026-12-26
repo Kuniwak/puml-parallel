@@ -130,11 +130,10 @@ next
   have "e = EEnd \<or> s1 = s2" using a(2,3) by (rule cb_reads_same)
   then show "cb_guard e s1 b = cb_guard e s2 b" "cb_leaves e s1 b = cb_leaves e s2 b" by auto
 next
-  fix s1 s2 e t b s1'
+  fix s1 s2 e t b
   assume a: "(cb_state_id s1, e, Some t) \<in> set cb_edges" "cb_state_id s1 = cb_state_id s2" "\<And>x. x \<in> set (cb_reads e) \<Longrightarrow> cb_var_of s1 x = cb_var_of s2 x"
-    and s: "s1' \<in> set (cb_trans_finite e s1 b)"
   have "s1 = s2" using cb_reads_same[OF a(2,3)] a(1) by (auto simp: cb_out)
-  then show "\<exists>s2'\<in>set (cb_trans_finite e s2 b). \<forall>x \<in> set (cb_writes e). cb_var_of s1' x = cb_var_of s2' x" using s by blast
+  then show "(\<lambda>s'. map (cb_var_of s') (cb_writes e)) ` set (cb_trans_finite e s1 b) = (\<lambda>s'. map (cb_var_of s') (cb_writes e)) ` set (cb_trans_finite e s2 b)" by simp
 qed
 
 (* コインボックスは対称判定子をもたないので、対称変換は恒等だけで、置換子は空のリストを返す。 *)
@@ -219,7 +218,7 @@ lemma "leaves_of (Op (list_all id) [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_le
   by (simp add: upt_rec)
 
 (* 論理積のほかの論理結合子の節：a ≠ b の値は、葉 a と b の真偽値から節の関数で決まる。 *)
-lemma "evaluate ((!) [a, b]) (Op (\<lambda>bs. bs ! 0 \<noteq> bs ! 1) [Leaf 0, Op (\<lambda>bs. \<not> bs ! 0) [Leaf 1]]) = (a \<noteq> (\<not> b))"
+lemma "denotes_guard_tree (Op (\<lambda>bs. bs ! 0 \<noteq> bs ! 1) [Leaf 0, Op (\<lambda>bs. \<not> bs ! 0) [Leaf 1]]) ((!) [a, b]) = (a \<noteq> (\<not> b))"
   by simp
 
 (* A counterexample: a finite post-state the infinite predicate does not allow breaks trans_sound. *)
@@ -520,7 +519,7 @@ proof unfold_locales
   then obtain k where "b = sh_event e k" by (auto simp: sh_is_event_def)
   then have l: "length (sh_leaves e s b) = 1" using e by (cases e) simp_all
   show "leaves_of (Leaf 0) = [0..<length (sh_leaves e s b)]" by (simp add: l)
-  show "sh_guard e s b = evaluate ((!) (sh_leaves e s b)) (Leaf 0)" using l by (cases "sh_leaves e s b") (simp_all add: sh_guard_def)
+  show "sh_guard e s b = denotes_guard_tree (Leaf 0) ((!) (sh_leaves e s b))" using l by (cases "sh_leaves e s b") (simp_all add: sh_guard_def)
 qed (auto simp: sh_edges_def sh_is_event_def)
 
 interpretation shelf: model_finite
@@ -651,9 +650,10 @@ next
   then obtain \<pi> where p: "f = lk_perm_state \<pi>" "g = lk_perm_ev \<pi>" "admissible lk_sym \<pi>" by (auto simp: lk_syms_def)
   have i: "inv \<pi> \<circ> \<pi> = id" "\<pi> \<circ> inv \<pi> = id" using p(3) by (simp_all add: admissible_def bij_is_inj bij_is_surj[THEN surj_iff[THEN iffD1]])
   have "(lk_perm_state (inv \<pi>), lk_perm_ev (inv \<pi>)) \<in> lk_syms" using admissible_inv[OF lk_sym_equivp p(3)] by (auto simp: lk_syms_def)
-  moreover have "lk_perm_state (inv \<pi>) \<circ> f = id" "f \<circ> lk_perm_state (inv \<pi>) = id" "lk_perm_ev (inv \<pi>) \<circ> g = id" "g \<circ> lk_perm_ev (inv \<pi>) = id"
+  moreover have c: "lk_perm_state (inv \<pi>) \<circ> f = id" "f \<circ> lk_perm_state (inv \<pi>) = id" "lk_perm_ev (inv \<pi>) \<circ> g = id" "g \<circ> lk_perm_ev (inv \<pi>) = id"
     unfolding p(1,2) lk_perm_comp[symmetric] i by (rule lk_perm_id)+
-  ultimately show "\<exists>(f', g')\<in>lk_syms. f' \<circ> f = id \<and> f \<circ> f' = id \<and> g' \<circ> g = id \<and> g \<circ> g' = id" by blast
+  ultimately show "bij f \<and> bij g \<and> (inv f, inv g) \<in> lk_syms"
+    using o_bij[OF c(1,2)] o_bij[OF c(3,4)] inv_unique_comp[OF c(2,1)] inv_unique_comp[OF c(4,3)] by simp
 next
   show "set [(lk_perm_state id, lk_perm_ev id), (lk_perm_state swap01, lk_perm_ev swap01)] \<subseteq> lk_syms"
     by (simp add: lk_symsI lk_swap01 admissible_id[OF lk_sym_equivp])

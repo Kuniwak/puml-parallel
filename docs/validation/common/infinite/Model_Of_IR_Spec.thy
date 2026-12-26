@@ -78,7 +78,8 @@ fun denotes_event_pattern :: "'exp event_pattern_t \<Rightarrow> 'v env \<Righta
 definition outgoing :: "'edge_id \<Rightarrow> 's \<Rightarrow> bool" where
   "outgoing e s \<longleftrightarrow> edge_of e \<in> Edges \<and> src_of (edge_of e) = Some (fst (state_view s))"
 (* b は e の s でのイベントであり、そのとき受信変数の値は m である。
-   map_event event_view b は、b の可視イベントを、それが表す名前とフィールドの値の組で書いたイベントである。 *)
+   map_event event_view b は、b の可視イベントを、それが表す名前とフィールドの値の組で書いたイベントである。
+   受信の値はチャネルの型のすべての値にわたるので、b が e のイベントであるか否かは、DEFS の入力子によらない。 *)
 definition occurs :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 'v env \<Rightarrow> bool" where
   "occurs e s b m \<longleftrightarrow> (map_event event_view b, m) \<in> denotes_event_pattern (pattern_of (edge_of e)) (vars s)"
 (* 辺のガードの、葉の式を葉とする構文木。終端の辺のガードは空である。 *)
@@ -86,7 +87,7 @@ definition guard_of :: "'edge_id \<Rightarrow> 'exp tree" where
   "guard_of e = (case edge_of e of EdgeE i \<Rightarrow> tree_of (e_guard i) | _ \<Rightarrow> Op (list_all id) [])"
 (* 受信変数の値が m であるときの、e の s でのガードの真偽値。 *)
 definition holds :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'v env \<Rightarrow> bool" where
-  "holds e s m \<longleftrightarrow> evaluate (\<lambda>l. denotes_leaf l m (vars s)) (guard_of e)"
+  "holds e s m \<longleftrightarrow> denotes_guard_tree (guard_of e) (\<lambda>l. denotes_leaf l m (vars s))"
 
 (* 状態 ID 子 *)
 definition pre_state_id :: "'s \<Rightarrow> bool" where "pre_state_id s \<longleftrightarrow> True"

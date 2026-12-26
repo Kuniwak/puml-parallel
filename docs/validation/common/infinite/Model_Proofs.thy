@@ -79,6 +79,22 @@ locale hints_override =
   fixes R W :: "'edge_id \<Rightarrow> var_name list"
   assumes r: "R e = reads e \<or> R e = reads' e" and w: "set (W e) = set (writes e) \<inter> set (writes' e)"
 
+lemma image_eq_iff: "f ` A = f ` B \<longleftrightarrow> (\<forall>s \<in> A. \<exists>s' \<in> B. f s = f s') \<and> (\<forall>s \<in> B. \<exists>s' \<in> A. f s = f s')"
+proof
+  assume e: "f ` A = f ` B"
+  have "\<exists>s' \<in> B. f s = f s'" if "s \<in> A" for s using imageI[OF that, of f] unfolding e by blast
+  moreover have "\<exists>s' \<in> A. f s = f s'" if "s \<in> B" for s using imageI[OF that, of f] unfolding e[symmetric] by blast
+  ultimately show "(\<forall>s \<in> A. \<exists>s' \<in> B. f s = f s') \<and> (\<forall>s \<in> B. \<exists>s' \<in> A. f s = f s')" by blast
+qed (force simp: image_iff)
+
+lemma image_map_eq_iff: "(\<lambda>s. map (v s) xs) ` A = (\<lambda>s. map (v s) xs) ` B \<longleftrightarrow>
+  (\<forall>s \<in> A. \<exists>s' \<in> B. \<forall>x \<in> set xs. v s x = v s' x) \<and> (\<forall>s \<in> B. \<exists>s' \<in> A. \<forall>x \<in> set xs. v s x = v s' x)"
+  unfolding image_eq_iff map_eq_conv ..
+
+lemma image_map_eq_mono: "(\<lambda>s. map (v s) xs) ` A = (\<lambda>s. map (v s) xs) ` B \<Longrightarrow> set ys \<subseteq> set xs \<Longrightarrow>
+    (\<lambda>s. map (v s) ys) ` A = (\<lambda>s. map (v s) ys) ` B"
+  unfolding image_map_eq_iff by (meson subsetD)
+
 sublocale hints_override \<subseteq> model_finite_hints state_id edges start_edge edge_name is_event
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of R W
 proof unfold_locales
@@ -98,12 +114,16 @@ next
   show "leaves_finite e s1 b = leaves_finite e s2 b"
     using r[of e] a.reads_leaves[OF h(1,2) _ h(4)] b.reads_leaves[OF h(1,2) _ h(4)] h(3) by metis
 next
-  fix s1 s2 e t b s1'
+  fix s1 s2 e t b
   assume h: "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" "is_event e s1 b"
-    "guard_finite e s1 b" "s1' \<in> set (trans_finite e s1 b)"
-  have "(\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes e). var_of s1' x = var_of s2' x) \<or> (\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (writes' e). var_of s1' x = var_of s2' x)"
-    using r[of e] a.reads_trans[OF h(1,2) _ h(4,5,6)] b.reads_trans[OF h(1,2) _ h(4,5,6)] h(3) by metis
-  then show "\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (W e). var_of s1' x = var_of s2' x" using w[of e] by blast
+    "guard_finite e s1 b"
+  have W: "set (W e) \<subseteq> set (writes e)" "set (W e) \<subseteq> set (writes' e)" using w[of e] by blast+
+  from r[of e] show "(\<lambda>s'. map (var_of s') (W e)) ` set (trans_finite e s1 b) = (\<lambda>s'. map (var_of s') (W e)) ` set (trans_finite e s2 b)"
+  proof
+    assume "R e = reads e" with h(3) show ?thesis by (intro image_map_eq_mono[OF a.reads_trans[OF h(1,2) _ h(4,5)] W(1)]) simp
+  next
+    assume "R e = reads' e" with h(3) show ?thesis by (intro image_map_eq_mono[OF b.reads_trans[OF h(1,2) _ h(4,5)] W(2)]) simp
+  qed
 qed
 
 (* 自明なヒントと自明な対称変換：ヒントを絞らず、対称判定子をもたない図のモデルも、有限モードのモデルの条件を満たす。 *)
@@ -138,9 +158,9 @@ proof (intro model_finite_hints.intro[OF steps] model_finite_hints_axioms.intro)
   show "leaves_finite e s1 b = leaves_finite e s2 b"
     if "(state_id s1, e, q) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" for s1 s2 e q b
     using same[OF that] by simp
-  show "\<exists>s2' \<in> set (trans_finite e s2 b). \<forall>x \<in> set (W e). var_of s1' x = var_of s2' x"
-    if "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x" "s1' \<in> set (trans_finite e s1 b)"
-    for s1 s2 e t b s1' using same[OF that(1-3)] that(4) by blast
+  show "(\<lambda>s'. map (var_of s') (W e)) ` set (trans_finite e s1 b) = (\<lambda>s'. map (var_of s') (W e)) ` set (trans_finite e s2 b)"
+    if "(state_id s1, e, Some t) \<in> set edges" "state_id s1 = state_id s2" "\<And>x. x \<in> set (R e) \<Longrightarrow> var_of s1 x = var_of s2 x"
+    for s1 s2 e t b using same[OF that] by simp
 qed
 
 theorem no_symmetry:
