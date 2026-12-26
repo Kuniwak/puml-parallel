@@ -15,7 +15,8 @@
      この2つの内部表現の遷移系は、名前の捕獲がないとき強双模倣である（Glue_Proofs）。
      並行合成と Promotion の結果には、名前の捕獲がない（Glue_Proofs の parallel_capture_free、Glue_Promotion_Proofs の promote_capture_free）。
    層1と層2から、IR の上の代数的性質が得られる。例：parallel S M1 M2 と parallel S M2 M1 は、強双模倣である（IR_Operand_Proofs の parallel_comm）。
-     並行合成・隠蔽・改名の結果は、次の演算の対象の条件を満たすので、演算を重ねて適用した結果にも層2の定理を使える（IR_Operand_Proofs）。
+     並行合成・隠蔽・改名・Promotion の結果は、次の演算の対象の条件を満たす（IR_Operand_Proofs と IR_Promotion_Operand_Proofs）。
+     したがって、演算を重ねて適用した結果にも、並行合成・隠蔽・改名の層2の定理を使える。
 
    ✓ について。モデルの ✓ は、終端の辺をもつ状態の性質であり、事後状態をもたない（Model_Proofs）。
    並行合成は、両側がともに終了しうる状態の組を、終了しうる状態とする（IR_Ops_Spec の parallel の終端の辺に同じ）。

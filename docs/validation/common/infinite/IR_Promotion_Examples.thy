@@ -1,6 +1,6 @@
 (* The assumptions of ist_promote and ist_syncs can be met: a diagram of receipts, whose local diagram creates, reports, changes and removes
    a receipt, with a constrain on its creation, under the meaning of Glue_Examples. *)
-theory IR_Promotion_Examples imports IR_Promotion_Sync_Proofs Glue_Promotion_Proofs Glue_Examples begin
+theory IR_Promotion_Examples imports IR_Promotion_Operand_Proofs Glue_Examples begin
 
 abbreviation nat_type :: ty where "nat_type \<equiv> TyName ''nat''"
 abbreviation dict_ty :: ty where "dict_ty \<equiv> TyDict nat_type (TyTuple (TyName ''StateID'') (TyName ''Record''))"
@@ -51,6 +51,11 @@ interpretation shop: ist_builtin type_values val_literal val_send val_leaf Leaf 
 lemma shop_scoped: "ir_locals_scoped shop"
   by (simp add: ir_locals_scoped_def shop_def receipts_def receipt_def reads_own_def pattern_reads_def constrain_reads_def recv_eqs recv_keep)
 lemma "distinct (map fst (ir_states shop)) \<and> ir_capture_free shop" by eval
+
+(* The shop meets operand (IR_Operand_Proofs), and so does the result of its promote: a further operation can take it. *)
+lemma shop_operand: "shop.operand shop"
+  by (simp add: shop.operand_def shop.typed_iff shop.receives_declared_def shop.literals_constant_def ir_scoped_def scoped_exprs recv_names_simps recv_keep shop.simple_events shop_def)
+lemma "shop.operand promoted" by (rule shop.promote_operand[OF shop_operand shop_scoped promote_shop])
 
 lemma receipt_parts: "l_states receipt = [(''pending'', \<lparr>st_name = ''Pending'', st_parent = None, st_vars = [(''amount'', nat_type)]\<rparr>),
       (''accepted'', \<lparr>st_name = ''Accepted'', st_parent = None, st_vars = [(''amount'', nat_type)]\<rparr>)]"
@@ -191,9 +196,12 @@ qed
 lemma traded_channel: "(''arrive'', TyTuple nat_type (TyTuple nat_type nat_type)) \<in> set (ir_channels traded)" by eval
 
 (* The constrain of sold, which reads the key of the synced dictionary, meets the premise of promote_render_correct. *)
-lemma "ir_locals_scoped market"
+lemma market_scoped: "ir_locals_scoped market"
   by (simp add: ir_locals_scoped_def market_def ledgers_def receipt_def reads_own_def pattern_reads_def constrain_reads_def sync_keys_def other_keys_def recv_eqs recv_keep)
 lemma "distinct (map fst (ir_states market)) \<and> ir_capture_free market" by eval
+lemma market_operand: "shop.operand market"
+  by (simp add: shop.operand_def shop.typed_iff shop.receives_declared_def shop.literals_constant_def ir_scoped_def recv_names_simps market_def ledger_block_def)
+lemma "shop.operand traded" by (rule shop.promote_operand[OF market_operand market_scoped promote_market])
 
 interpretation market: ist_syncs type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
   ledgers "\<lambda>_. receipt" "\<lambda>_. TyName ''StateID''" "\<lambda>_. TyName ''Record''" trading ledger_block "''running''" "[''sold'', ''bought'']" market traded
