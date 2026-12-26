@@ -4,27 +4,13 @@
 問い合わせと回答は1行に1つの JSON である。
 
 ```typescript
-type Query = TraceQuery | FailureQuery;
-
-type TraceQuery = {
-  "version": 1;
-  "type": "TRACE";
-  "events": VisibleEvent[]; // 実装のトレース（可視イベントの列）。
-};
-
-type FailureQuery = {
-  "version": 1;
-  "type": "FAILURE";
-  "events": VisibleEvent[]; // 実装のトレース（可視イベントの列）。
-  "refusals": VisibleEvent[]; // そのトレースの後の安定状態で実装が拒否した可視イベントの集合。順序は意味をもたない。
-};
+type Query = Trace | Failure; // refusals をもつ問い合わせが Failure である。
 
 type Answer = {
   "version": 1;
-  "member": boolean; // TRACE ならモデルのトレース集合に、FAILURE ならモデルの失敗集合に含まれるか。
-};
+  "member": boolean; // Trace ならモデルのトレース集合に、Failure ならモデルの失敗集合に含まれるか。
+} | ErrorResponse; // 問い合わせを読めないとき。
 ```
 
-`VisibleEvent` は [GUARD_JUDGE_JSON_ja.md](GUARD_JUDGE_JSON_ja.md) で定める。
-`refusals` に ✓ を含めるときは `{"end": true}` と書く。
-ドライバーは知らないバージョン番号と知らないフィールドを拒否する。
+`Trace`・`Failure`・`ErrorResponse` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
+ドライバーは、知らないバージョン番号か知らないフィールドをもつ問い合わせに、`ErrorResponse` を返す。

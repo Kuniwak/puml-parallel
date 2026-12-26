@@ -1,19 +1,24 @@
-# ガード網羅判定ドライバーのトレース JSON
+# ガード網羅判定ドライバーの JSON
 
-ガード網羅判定ドライバーに与えるトレースの形式を定める。
-1つのファイルは1つのトレースである。
+[ガード網羅判定ドライバー](DRIVER_ja.md#ガード網羅判定ドライバー)の判定の形式を定める。
+ドライバーに与えるステップの列は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) の `StepSequence` であり、`ErrorResponse` も同じ文書が定める。
+ステップの列と判定は1行に1つの JSON である。
 
 ```typescript
-type Trace = {
-  "version": 1; // この形式のバージョン番号。
-  "events": VisibleEvent[]; // トレース（可視イベントの列）。空のトレースは空の配列。✓ はあるとすれば最後の要素。
+type Judgement = {
+  "version": 1;
+  "edges": EdgeJudgement[] | null; // 判定の評価の集合の辺ごとに1つ。edge の文字列の順に並べる。ステップの列に合う辺の列がないとき null。
+} | ErrorResponse; // ステップの列を読めないとき。
+
+type EdgeJudgement = {
+  "edge": string; // 辺の名前（辺命名子が返す文字列）。
+  "evaluations": Evaluation[]; // 判定の評価の集合のこの辺の評価。順序は意味をもたない。
 };
 
-type VisibleEvent = PlainEvent | ChannelEvent | Tick;
-type PlainEvent = {"event": EventID}; // 値を運ばないイベント。
-type ChannelEvent = {"channel": ChannelID; "value": unknown}; // 値を運ぶイベント。value はモデル上の値を JSON に serialize したもの。
-type Tick = {"end": true}; // ✓。
+type Evaluation = {
+  "leaves": boolean[]; // ガードの葉の真偽値のリスト。葉の番号の順に並べる。
+  "guard": boolean; // ガードの真偽値。
+};
 ```
 
-イベント `c.v`・`c?x`・`c!n` は、どれも通信した値 `v` を使って `{"channel": "c", "value": v}` と書く。
-ドライバーは知らないバージョン番号と知らないフィールドを拒否する。
+ドライバーは、知らないバージョン番号か知らないフィールドをもつステップの列に、`ErrorResponse` を返す。

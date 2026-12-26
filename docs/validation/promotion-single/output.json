@@ -1,0 +1,286 @@
+{
+  "version": "1.0.0",
+  "langs": [
+    "isabelle"
+  ],
+  "states": {
+    "running": {
+      "name": "Running",
+      "parent": null,
+      "vars": [
+        {
+          "name": "receipts",
+          "type": {
+            "type": "NAME",
+            "name": [
+              "(ReceiptId, Receipt) map"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "channels": {
+    "arrive": {
+      "name": "arrive",
+      "field_type": {
+        "type": "TUPLE",
+        "fst": {
+          "type": "NAME",
+          "name": [
+            "ReceiptId"
+          ]
+        },
+        "snd": {
+          "type": "NAME",
+          "name": [
+            "nat"
+          ]
+        }
+      }
+    },
+    "accept": {
+      "name": "accept",
+      "field_type": {
+        "type": "NAME",
+        "name": [
+          "ReceiptId"
+        ]
+      }
+    },
+    "receipts": {
+      "name": "receipts",
+      "field_type": {
+        "type": "NAME",
+        "name": [
+          "ReceiptId"
+        ]
+      }
+    },
+    "remove": {
+      "name": "remove",
+      "field_type": {
+        "type": "NAME",
+        "name": [
+          "ReceiptId"
+        ]
+      }
+    }
+  },
+  "start_edge": {
+    "type": "START_EDGE",
+    "id": "s0",
+    "name": {
+      "type": "WRITTEN",
+      "scope": [],
+      "src": "[*]",
+      "labels": [],
+      "dst": "running"
+    },
+    "dst": "running",
+    "post": [
+      "receipts' = Map.empty"
+    ]
+  },
+  "edges": [
+    {
+      "type": "EDGE",
+      "id": "e0",
+      "name": {
+        "type": "PROMOTION_LIFTED",
+        "promote": "runningReceipts",
+        "local": {
+          "type": "WRITTEN",
+          "scope": [
+            "runningReceipts"
+          ],
+          "src": "[*]",
+          "labels": [
+            "arrive?v"
+          ],
+          "dst": "pending"
+        }
+      },
+      "src": "running",
+      "dst": "running",
+      "pattern": {
+        "type": "RECV",
+        "name": "arrive",
+        "free_ident": [
+          "k"
+        ]
+      },
+      "guard": [
+        "(absent receipts (fst k)) \\<and> 0 < (snd k) \\<and> (snd k) mod 10 = 0"
+      ],
+      "post": [
+        "(putvars receipts' receipts (fst k) ''pending'' ((amount (snd (the (receipts' (fst k))))) = (snd k)))"
+      ],
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "receipts"
+          ],
+          "writes": [
+            "receipts"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "EDGE",
+      "id": "e1",
+      "name": {
+        "type": "PROMOTION_LIFTED",
+        "promote": "runningReceipts",
+        "local": {
+          "type": "WRITTEN",
+          "scope": [
+            "runningReceipts"
+          ],
+          "src": "pending",
+          "labels": [
+            "accept"
+          ],
+          "dst": "accepted"
+        }
+      },
+      "src": "running",
+      "dst": "running",
+      "pattern": {
+        "type": "RECV",
+        "name": "accept",
+        "free_ident": [
+          "k"
+        ]
+      },
+      "guard": [
+        "(at receipts k ''pending'') \\<and> True"
+      ],
+      "post": [
+        "(putvars receipts' receipts k ''accepted'' ((amount (snd (the (receipts' k)))) = (amount (snd (the (receipts k))))))"
+      ],
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "receipts"
+          ],
+          "writes": [
+            "receipts"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "EDGE",
+      "id": "e2",
+      "name": {
+        "type": "PROMOTION_LIFTED",
+        "promote": "runningReceipts",
+        "local": {
+          "type": "WRITTEN",
+          "scope": [
+            "runningReceipts"
+          ],
+          "src": "pending",
+          "labels": [
+            "tau"
+          ],
+          "dst": "pending"
+        }
+      },
+      "src": "running",
+      "dst": "running",
+      "pattern": {
+        "type": "TAU",
+        "original": {
+          "type": "RECV",
+          "name": "receipts",
+          "free_ident": [
+            "k"
+          ]
+        }
+      },
+      "guard": [
+        "(at receipts k ''pending'') \\<and> 100 < (amount (snd (the (receipts k))))"
+      ],
+      "post": [
+        "(putvars receipts' receipts k ''pending'' ((amount (snd (the (receipts' k)))) = 100))"
+      ],
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "receipts"
+          ],
+          "writes": [
+            "receipts"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "EDGE",
+      "id": "e3",
+      "name": {
+        "type": "PROMOTION_LIFTED",
+        "promote": "runningReceipts",
+        "local": {
+          "type": "WRITTEN",
+          "scope": [
+            "runningReceipts"
+          ],
+          "src": "accepted",
+          "labels": [
+            "remove"
+          ],
+          "dst": "[*]"
+        }
+      },
+      "src": "running",
+      "dst": "running",
+      "pattern": {
+        "type": "RECV",
+        "name": "remove",
+        "free_ident": [
+          "k"
+        ]
+      },
+      "guard": [
+        "(at receipts k ''accepted'') \\<and> True"
+      ],
+      "post": [
+        "(removevars receipts' receipts k)"
+      ],
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "receipts"
+          ],
+          "writes": [
+            "receipts"
+          ]
+        }
+      ]
+    }
+  ],
+  "end_edges": [],
+  "promotes": {},
+  "syncs": [],
+  "raw": ""
+}

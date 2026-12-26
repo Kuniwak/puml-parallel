@@ -1,0 +1,309 @@
+{
+  "version": "1.0.0",
+  "langs": [
+    "isabelle"
+  ],
+  "states": {
+    "running": {
+      "name": "Running",
+      "parent": null,
+      "vars": [
+        {
+          "name": "shelves",
+          "type": {
+            "type": "NAME",
+            "name": [
+              "(ShelfId, Shelf) map"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "channels": {
+    "install": {
+      "name": "install",
+      "field_type": {
+        "type": "NAME",
+        "name": [
+          "ShelfId"
+        ]
+      }
+    },
+    "store": {
+      "name": "store",
+      "field_type": {
+        "type": "TUPLE",
+        "fst": {
+          "type": "NAME",
+          "name": [
+            "ShelfId"
+          ]
+        },
+        "snd": {
+          "type": "TUPLE",
+          "fst": {
+            "type": "NAME",
+            "name": [
+              "BoxId"
+            ]
+          },
+          "snd": {
+            "type": "NAME",
+            "name": [
+              "nat"
+            ]
+          }
+        }
+      }
+    },
+    "take": {
+      "name": "take",
+      "field_type": {
+        "type": "TUPLE",
+        "fst": {
+          "type": "NAME",
+          "name": [
+            "ShelfId"
+          ]
+        },
+        "snd": {
+          "type": "NAME",
+          "name": [
+            "BoxId"
+          ]
+        }
+      }
+    },
+    "retire": {
+      "name": "retire",
+      "field_type": {
+        "type": "NAME",
+        "name": [
+          "ShelfId"
+        ]
+      }
+    }
+  },
+  "start_edge": {
+    "type": "START_EDGE",
+    "id": "s0",
+    "name": {
+      "type": "WRITTEN",
+      "scope": [],
+      "src": "[*]",
+      "labels": [],
+      "dst": "running"
+    },
+    "dst": "running",
+    "post": [
+      "shelves' = Map.empty"
+    ]
+  },
+  "edges": [
+    {
+      "type": "EDGE",
+      "id": "e0",
+      "name": {
+        "type": "PROMOTION_LIFTED",
+        "promote": "runningShelves",
+        "local": {
+          "type": "WRITTEN",
+          "scope": [
+            "runningShelves"
+          ],
+          "src": "[*]",
+          "labels": [
+            "install"
+          ],
+          "dst": "open"
+        }
+      },
+      "src": "running",
+      "dst": "running",
+      "pattern": {
+        "type": "RECV",
+        "name": "install",
+        "free_ident": [
+          "s"
+        ]
+      },
+      "guard": [
+        "(absent shelves s) \\<and> True"
+      ],
+      "post": [
+        "(putvars shelves' shelves s ''open'' ((boxes (snd (the (shelves' s)))) = Map.empty))"
+      ],
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "shelves"
+          ],
+          "writes": [
+            "shelves"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "EDGE",
+      "id": "e1",
+      "name": {
+        "type": "PROMOTION_LIFTED",
+        "promote": "runningShelves",
+        "local": {
+          "type": "PROMOTION_LIFTED",
+          "promote": "openBoxes",
+          "local": {
+            "type": "WRITTEN",
+            "scope": [
+              "openBoxes"
+            ],
+            "src": "[*]",
+            "labels": [
+              "store?w"
+            ],
+            "dst": "stored"
+          }
+        }
+      },
+      "src": "running",
+      "dst": "running",
+      "pattern": {
+        "type": "RECV",
+        "name": "store",
+        "free_ident": [
+          "s"
+        ]
+      },
+      "guard": [
+        "(at shelves (fst s) ''open'') \\<and> ((absent (boxes (snd (the (shelves (fst s))))) (fst (snd s))) \\<and> 0 < (snd (snd s)))"
+      ],
+      "post": [
+        "(putvars shelves' shelves (fst s) ''open'' ((putvars (boxes (snd (the (shelves' (fst s))))) (boxes (snd (the (shelves (fst s))))) (fst (snd s)) ''stored'' ((weight (snd (the ((boxes (snd (the (shelves' (fst s))))) (fst (snd s)))))) = (snd (snd s))))))"
+      ],
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "shelves"
+          ],
+          "writes": [
+            "shelves"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "EDGE",
+      "id": "e2",
+      "name": {
+        "type": "PROMOTION_LIFTED",
+        "promote": "runningShelves",
+        "local": {
+          "type": "PROMOTION_LIFTED",
+          "promote": "openBoxes",
+          "local": {
+            "type": "WRITTEN",
+            "scope": [
+              "openBoxes"
+            ],
+            "src": "stored",
+            "labels": [
+              "take"
+            ],
+            "dst": "[*]"
+          }
+        }
+      },
+      "src": "running",
+      "dst": "running",
+      "pattern": {
+        "type": "RECV",
+        "name": "take",
+        "free_ident": [
+          "s"
+        ]
+      },
+      "guard": [
+        "(at shelves (fst s) ''open'') \\<and> ((at (boxes (snd (the (shelves (fst s))))) (snd s) ''stored'') \\<and> True)"
+      ],
+      "post": [
+        "(putvars shelves' shelves (fst s) ''open'' ((removevars (boxes (snd (the (shelves' (fst s))))) (boxes (snd (the (shelves (fst s))))) (snd s))))"
+      ],
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "shelves"
+          ],
+          "writes": [
+            "shelves"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "EDGE",
+      "id": "e3",
+      "name": {
+        "type": "PROMOTION_LIFTED",
+        "promote": "runningShelves",
+        "local": {
+          "type": "WRITTEN",
+          "scope": [
+            "runningShelves"
+          ],
+          "src": "open",
+          "labels": [
+            "retire"
+          ],
+          "dst": "[*]"
+        }
+      },
+      "src": "running",
+      "dst": "running",
+      "pattern": {
+        "type": "RECV",
+        "name": "retire",
+        "free_ident": [
+          "s"
+        ]
+      },
+      "guard": [
+        "(at shelves s ''open'') \\<and> (boxes (snd (the (shelves s)))) = Map.empty"
+      ],
+      "post": [
+        "(removevars shelves' shelves s)"
+      ],
+      "declared_hints": {
+        "reads": null,
+        "writes": null
+      },
+      "hints": [
+        {
+          "reads": [
+            "shelves"
+          ],
+          "writes": [
+            "shelves"
+          ]
+        }
+      ]
+    }
+  ],
+  "end_edges": [],
+  "promotes": {},
+  "syncs": [],
+  "raw": ""
+}

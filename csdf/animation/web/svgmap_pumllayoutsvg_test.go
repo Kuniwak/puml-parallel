@@ -22,7 +22,7 @@ import (
 func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 	for _, file := range []string{
 		"../../../examples/csdfparallel/vending_machine.puml",
-		"../../../docs/tutorial/ja/diagrams/7_composed.puml",
+		"testdata/client_server.puml",
 		"../../../examples/csdfpromote/OPENCLOSE.puml",
 		"../../../examples/csdfpromote/RECEIPTS.puml",
 		"../../../csdf/testdata/promote/MODES.puml",

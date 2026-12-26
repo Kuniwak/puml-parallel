@@ -7,6 +7,20 @@ CSDF ツールの文書に出現する一般的でない用語の意味を定義
 ## CSDF ツール
 
 puml-parallel が提供する CLI ツールの総称。
+CSDF ツールの名前は、入力の形式の名前と目的をこの順に並べたものである（例：図を入力とし lint を行う `csdflint`、図を入力とし内部表現を作る `csdfir`、内部表現を入力とし Promotion を行う `csdfirpromote`）。
+入力の形式の名前は、図が `csdf`、内部表現が `csdfir`、アニメーションドライバーの実行ファイルが `anim`、WASM アニメーションドライバーが `wanim` である。
+CSDF ツールの引数と終了ステータスの規約は、[`COMMAND_LINE_ja.md`](COMMAND_LINE_ja.md) が定める。
+言語グルー（`csdfglue-<lang>`）と、モデルとリンクしてビルドした実装ドライバー（`csdfimpl`）は、この規則によらない名前をもつ。
+
+
+
+## CSP の用語
+
+CSP の用語（イベント・トレース・拒否集合・安定失敗・発散・詳細化・隠蔽・改名・外部選択・内部選択・一般化並行合成など）は、[FDR の手引き](https://cocotec.io/fdr/manual/)と Roscoe の *The Theory and Practice of Concurrency* に従う。
+CSDF の文書は、これらの用語を独自に定義しない。
+ただし、CSP の文献の間で呼び方が一致しない概念には、CSDF の文書が名前を定める。
+その名前は、ほかの用語と取り違えにくく、意味を思い出しやすいものを選ぶ（例：辺のラベルに書く `c`・`c.1`・`c?x`・`c!y` の形を、文献は construct・prefix・event などと呼び分けないので、CSDF の文書はイベントパターンと呼ぶ）。
+イベントは、値をすべて与えたもの（`c`・`c.1`・`tau`・✓）だけを指す（[`MODEL_ja.md`](MODEL_ja.md)）。
 
 
 ## IST
@@ -16,7 +30,12 @@ Inner Syntax Tree のこと。[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.m
 
 ## モデル
 
-CSDF で扱うイベント・ガード・事後条件の3つ組をラベルとするラベル付き状態遷移モデルのこと。[`MODEL_ja.md`](MODEL_ja.md) を参照。
+CSDF で扱うイベントパターン・ガード・事後条件の3つ組をラベルとするラベル付き状態遷移モデルのこと。[`MODEL_ja.md`](MODEL_ja.md) を参照。
+
+
+## 内部表現のコマンド
+
+内部表現を作り、合成の演算を行い、図に書き出し、言語グルーの emit に渡す CSDF ツール。[`IR_COMMANDS_ja.md`](IR_COMMANDS_ja.md) を参照。
 
 
 ## ドライバー
@@ -45,9 +64,37 @@ ASCII の英小文字と数字だけで表記する。
 ## ユーザー拡張ファイル（DEFS）
 
 ユーザー定義型およびユーザー定義定数（関数を含む）を提供するファイル。
-詳細は [`MODEL_ja.md`](MODEL_ja.md#ユーザー拡張ファイル（DEFS）) を参照。
+詳細は [`DEFS_ja.md`](DEFS_ja.md) を参照。
+
+
+## モデル拡張ファイル（MODEL_DEFS）
+
+emit が生成した1つのモデルの型を使うユーザーの定義（例：モニター、目的関数）を提供するファイル。
+詳細は [`MODEL_DEFS_ja.md`](MODEL_DEFS_ja.md) を参照。
+
+
+## 事前条件と事後条件（DbC）
+
+契約による設計（Design by Contract; DbC）で振る舞い（ドライバー・コマンド・グルーメソッド・関数）を定める条件。
+振る舞いの事前条件は、振る舞いへの入力（ドライバーでは、リンクするモデルと DEFS を含む）が満たす条件である。
+振る舞いの事後条件（DbC）は、事前条件を満たす入力について振る舞いが満たす条件である。
+事前条件を満たさない入力についての振る舞いは定めない。
+文書は、辺のラベルの事後条件と区別するため、DbC の事後条件を「事後条件（DbC）」と書く。
 
 
 ## 組み込み
 
 CSDF がすべての言語で提供する型と関数。[`BUILTIN_ja.md`](BUILTIN_ja.md) を参照。
+
+
+## 文字列の順
+
+文字列を Unicode のコードポイントの列として辞書式に比べた順。
+UTF-8 のバイト列を辞書式に比べた順と等しい（例：Go の `strings.Compare`、Python の文字列の `<`、`LC_ALL=C` での `sort`）。
+CSDF ツールは文字列や JSON を並べるとき、どれもこの順を使う。
+[RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) の正規形の中のオブジェクトのメンバーは、この順でなく、RFC 8785 が定める UTF-16 のコード単位の順に並ぶ。
+
+
+## 理論の表記
+
+CSDF の文書は、Isabelle の理論を、理論のファイルの記号（例：`\<Rightarrow>`）を Isabelle が表示する文字（例：`⇒`）に置き換えて載せる。
