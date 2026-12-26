@@ -33,7 +33,7 @@ def example(d, key):
 
 def bodies(b):
     """The diagram b and the local diagrams of its promotes, nested ones included."""
-    return [b] + [x for p in b["promotes"].values() if p["model"] is not None for x in bodies(p["model"])]
+    return [b] + [x for p in b["promotes"].values() if p["ir"] is not None for x in bodies(p["ir"])]
 
 
 def edges_of(b):
@@ -505,7 +505,7 @@ class NestingTest(unittest.TestCase):
 
 
 def local_of_receipts(m):
-    return m["promotes"]["runningReceipts"]["model"]
+    return m["promotes"]["runningReceipts"]["ir"]
 
 
 def startless():

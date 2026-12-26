@@ -34,17 +34,17 @@ def broken(d, f):
 
 def shelves(m):
     """The local IR of the shelves of the nested example."""
-    return m["promotes"]["runningShelves"]["model"]
+    return m["promotes"]["runningShelves"]["ir"]
 
 
 def event_edge(m):
     """The first edge of the local diagram of the receipts."""
-    return m["promotes"]["runningReceipts"]["model"]["edges"][0]
+    return m["promotes"]["runningReceipts"]["ir"]["edges"][0]
 
 
 def boxes(m):
     """The local IR of the boxes, nested in the shelves."""
-    return shelves(m)["promotes"]["openBoxes"]["model"]
+    return shelves(m)["promotes"]["openBoxes"]["ir"]
 
 
 class InvariantTest(unittest.TestCase):
@@ -101,7 +101,7 @@ class InvariantTest(unittest.TestCase):
 
     def test_counterexample_two_edges_of_one_name(self):
         def twin(m):
-            es = m["promotes"]["runningReceipts"]["model"]["edges"]
+            es = m["promotes"]["runningReceipts"]["ir"]["edges"]
             es[1]["name"] = copy.deepcopy(es[0]["name"])
         self.assertEqual(violations(broken("promotion-single", twin)), [5])
 
@@ -140,7 +140,7 @@ class InvariantTest(unittest.TestCase):
                 self.assertEqual(violations(broken("promotion-single", lambda m: event_edge(m).update(pattern=p))), [7])
 
         def shared(m):
-            L = m["promotes"]["runningReceipts"]["model"]
+            L = m["promotes"]["runningReceipts"]["ir"]
             L["channels"]["e"] = {"name": "e", "field_type": {"type": "NAME", "name": ["nat"]}}
             event_edge(m).update(pattern={"type": "EVENT", "name": "e"})
         self.assertEqual(violations(broken("promotion-single", shared)), [7])
@@ -166,7 +166,7 @@ class InvariantTest(unittest.TestCase):
     def test_counterexample_two_promotes_of_one_dictionary_in_one_state(self):
         def twin(m):
             m["states"]["again"] = copy.deepcopy(m["states"]["runningReceipts"])
-            m["promotes"]["again"] = {**m["promotes"]["runningReceipts"], "model": None, "constrains": []}
+            m["promotes"]["again"] = {**m["promotes"]["runningReceipts"], "ir": None, "constrains": []}
         self.assertEqual(violations(broken("promotion-single", twin)), [9])
 
     def test_counterexample_an_end_edge_of_a_state_with_another_edge_or_a_promote(self):

@@ -283,16 +283,16 @@ type EmitRequest = {
 };
 
 type EmitModel = {
-  "model": IR; // モデルの内部表現。
+  "ir": IR; // モデルの内部表現。
   "lang_index": number; // 出力する表現の番号。IR の langs の添字（0 始まり）。
 };
 ```
 
 モデルの名前は、次のように決まる。
 
-1. `model` が `name` をもつとき、モデルの名前は `name` である。
-2. `model` が `name` をもたず、`models` の要素が1つのとき、モデルの名前は `Model` である。
-3. `model` が `name` をもたず、`models` の要素が2つ以上のとき、モデルの名前は、`Model` の後に、`models` の中の位置（1 始まり）の十進数を続けた文字列である（例：2番目の要素では `Model2`）。
+1. `ir` が `name` をもつとき、モデルの名前は `name` である。
+2. `ir` が `name` をもたず、`models` の要素が1つのとき、モデルの名前は `Model` である。
+3. `ir` が `name` をもたず、`models` の要素が2つ以上のとき、モデルの名前は、`Model` の後に、`models` の中の位置（1 始まり）の十進数を続けた文字列である（例：2番目の要素では `Model2`）。
 
 
 #### 出力
@@ -303,11 +303,11 @@ emit は、次のエラーの条件のいずれかに当たるときに限り、
 2. `models` が空である。
 3. 出力の書き出しが失敗する（入出力のエラー）。
 4. `models` のどれかの要素が、次のどれかに当たる。
-    1. `lang_index` が `model` の `langs` の添字の範囲外である。
-    2. `model` の `langs` の `lang_index` 番目の言語を、言語グルーが扱わない。
-    3. `model` の `version` のメジャーバージョンに、言語グルーが対応しない。
-    4. `model` が、その `version` の内部表現の型か[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)を満たさない。
-    5. `model` の `promotes` か `syncs` が空でない。
+    1. `lang_index` が `ir` の `langs` の添字の範囲外である。
+    2. `ir` の `langs` の `lang_index` 番目の言語を、言語グルーが扱わない。
+    3. `ir` の `version` のメジャーバージョンに、言語グルーが対応しない。
+    4. `ir` が、その `version` の内部表現の型か[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)を満たさない。
+    5. `ir` の `promotes` か `syncs` が空でない。
 5. `models` の2つの要素のモデルの名前が、または1つの要素のモデルの名前と、言語グルーが可視イベントの型か DEFS のモジュールに付ける名前が、英字の大文字と小文字を区別しないとき等しい。
 6. 同じ名前のチャネルが `models` の2つの要素にあり、その2つのフィールドの型の、`lang_index` 番目の表現が異なる。
 7. `models` のどれかの要素のチャネルの名前が、`models` のどれかの要素（同じ要素を含む）の、フィールドをもたないイベントの名前に等しい。フィールドをもたないイベントの名前とは、辺のイベントパターンとその `original` のうち `type` が `EVENT` のものの `name` である。
@@ -327,13 +327,13 @@ type EmitResponse = {
 
 書き出したファイルは、可視イベントの型を1つと、`models` の要素ごとのモデルをもつ。
 可視イベントの型の値は、`models` のどれかの要素の、フィールドをもたないイベントの名前（エラーの条件7）ごとのイベントと、`channels` のチャネルごとの、`field_type` の `lang_index` 番目の表現の型の値をフィールドの値とするイベントである。
-`models` の各要素のモデルの構成要素（[`MODEL_ja.md`](MODEL_ja.md)）とメタデータは、その要素の `model` とその `lang_index` 番目の表現について、次のモデルの条件を満たす。
+`models` の各要素のモデルの構成要素（[`MODEL_ja.md`](MODEL_ja.md)）とメタデータは、その要素の `ir` とその `lang_index` 番目の表現について、次のモデルの条件を満たす。
 
 1. 有限モードを与えるモデルは [`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `model_finite_steps_of_ir` と `model_finite_vars_of_ir` を、無限モードを与えるモデルは `model_infinite_steps_of_ir` と `model_vars_of_ir` を満たす。
-   理論の引数 `M` は、`model` の `Repr` を `lang_index` 番目の文字列に置き換えたものである。
+   理論の引数 `M` は、`ir` の `Repr` を `lang_index` 番目の文字列に置き換えたものである。
 2. `models` のどれかの要素が受信するチャネルの入力子が DEFS にないとき、その要素の有限モードのモデルのビルドが失敗する。
-3. モデルは、内部表現の `version`、`model` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、および `lang_index` を埋め込んでもつ。
-4. `model` の状態変数かフィールドの型に現れる `DICT` の `key` の型が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
+3. モデルは、内部表現の `version`、`ir` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、および `lang_index` を埋め込んでもつ。
+4. `ir` の状態変数かフィールドの型に現れる `DICT` の `key` の型が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
 5. 置換子は、[`DEFS_ja.md`](DEFS_ja.md#対称判定子) の対称変換の集合の要素からなるリストを返す。
 6. 書き出したファイルは、可視イベントとその `VisibleEvent`（[`DRIVER_JSON_ja.md`](DRIVER_JSON_ja.md)）の JSON を互いに写す関数と、モデルの状態と、状態 ID と状態変数の名前ごとの値の JSON の組を互いに写す関数をもつ。
    これらの関数は、フィールドの値と状態変数の値を、それぞれに宣言した型の serialize と deserialize（[`DEFS_ja.md`](DEFS_ja.md#serialize-と-deserialize)）で写す。
@@ -458,7 +458,7 @@ lint がどこまで検査するか（構文解析をするか否か）は各言
 type LintRequest = {
   "method": "LINT";
   "protocol": 4;
-  "model": IR; // 検査したいモデルの内部表現。
+  "ir": IR; // 検査したいモデルの内部表現。
   "lang_index": number; // 検査する表現の番号。IR の langs の添字（0 始まり）。
 };
 ```

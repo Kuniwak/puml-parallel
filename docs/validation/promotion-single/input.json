@@ -64,7 +64,7 @@
             "Receipt"
           ]
         },
-        "model": {
+        "ir": {
           "states": {
             "pending": {
               "name": "Pending",

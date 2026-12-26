@@ -338,7 +338,7 @@ def _promotes_json(ps, scope=""):
     so that no two edges of the IR share an ID."""
     return {i: {"parent": p.p_parent, "dict": p.p_dict, "id_param": [p.p_id_param], "id_type": ty_json(p.p_id_type),
                 "item_type": ty_json(p.p_item_type),
-                "model": None if p.p_ir is None else local_json(p.p_ir, scope + i + "."),
+                "ir": None if p.p_ir is None else local_json(p.p_ir, scope + i + "."),
                 "constrains": [_constrain_json(f, g) for f, g in p.p_constrains]}
             for i, p in ps}
 
@@ -455,7 +455,7 @@ def _promotes(j, states, syncs):
                                     if q["parent"] == p["parent"] and q["dict"] != p["dict"] and q["dict"] in ds]
 
     return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], _ty(p["id_type"]), _ty(p["item_type"]),
-                        None if p["model"] is None else _local(p["model"]),
+                        None if p["ir"] is None else _local(p["ir"]),
                         [(form(c), parse(c["guard"][0], pre=common(p["dict"]),
                                          prm=(c["arg"][:1] if c["form"] in ("RECV", "SEND") else []) + keys(p, c)))
                          for c in p["constrains"]]))

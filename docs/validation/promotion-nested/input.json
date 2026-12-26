@@ -64,7 +64,7 @@
             "Shelf"
           ]
         },
-        "model": {
+        "ir": {
           "states": {
             "open": {
               "name": "Open",
@@ -161,7 +161,7 @@
                   "Box"
                 ]
               },
-              "model": {
+              "ir": {
                 "states": {
                   "stored": {
                     "name": "Stored",

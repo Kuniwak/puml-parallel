@@ -11,8 +11,8 @@ def irs(m):
     """The IR m and the local IRs its promotes nest, outermost first."""
     yield m
     for p in m["promotes"].values():
-        if p["model"] is not None:
-            yield from irs(p["model"])
+        if p["ir"] is not None:
+            yield from irs(p["ir"])
 
 
 def edges(m):

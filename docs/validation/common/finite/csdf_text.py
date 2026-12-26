@@ -166,7 +166,7 @@ class ReadError(Exception):
 
 def bodies(b):
     """The diagram b and the local diagrams of its promotes, nested ones included."""
-    return [b] + [x for p in b["promotes"].values() if p["model"] is not None for x in bodies(p["model"])]
+    return [b] + [x for p in b["promotes"].values() if p["ir"] is not None for x in bodies(p["ir"])]
 
 
 def undeclared(b):
@@ -282,7 +282,7 @@ def note_name(kind, scope):
 def local_of(p):
     """The local diagram the <<promote>> state of the promote p holds in its body: its model, None for a state
     without body."""
-    return p["model"]
+    return p["ir"]
 
 
 def sync_dicts(s):
@@ -516,7 +516,7 @@ class Reader:
                     raise ReadError("a dictionary named tau (condition 1 of the syntax of SYNTAX_ja.md)")
                 if promote:
                     b["promotes"][i] = {"parent": parents[-1], "dict": name, "id_param": [], "id_type": [],
-                                        "item_type": [], "model": self.body(scope + [i]) if block else None,
+                                        "item_type": [], "ir": self.body(scope + [i]) if block else None,
                                         "constrains": []}
                 elif block:
                     parents.append(i)

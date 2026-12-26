@@ -124,7 +124,7 @@ type Promote = {
   "id_param": Repr<string>; // 要素の ID を書く引数の名前
   "id_type": Ty;
   "item_type": Ty;
-  "model": LocalIR | undefined; // 局所の内部表現。本体をもたない promote の状態では undefined
+  "ir": LocalIR | undefined; // 局所の内部表現。本体をもたない promote の状態では undefined
   "constrains": Constrain[]; // 書かれた順
 };
 

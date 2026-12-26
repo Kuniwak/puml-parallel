@@ -165,7 +165,7 @@ csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`AN
 `parent` をもつ状態は、`parent` の状態の宣言の本体に書く。
 状態の `vars` は、並べた順に状態変数の宣言に書く。
 `promotes` の各 promote は、その状態 ID の `<<promote>>` の複合状態と、その直後の promote の引数の宣言に書く（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `promoteDecl`）。
-`model` をもつ promote の `<<promote>>` の複合状態は、本体に `model` の局所の図を展開して書き、`model` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
+`ir` をもつ promote の `<<promote>>` の複合状態は、本体に `ir` の局所の図を展開して書き、`ir` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
 `syncs` は `sync` の注記（`syncNote`）に書き、promote の `constrains` は、その `<<promote>>` の複合状態に付けた `constrain` の注記（`constrainNote`）に書く。
 局所の内部表現の各値は、展開して書いた本体の中に同じく書く。
 辺の `declared_hints` は、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
@@ -474,7 +474,7 @@ csdfiremit は、引数 `-lang-index` の番号の表現の言語グルーを起
 csdfiremit は、1つ以上の内部表現を読む。
 引数 `-lang-index` は[表現の番号](#表現の番号)であり、読むすべての内部表現に共通である。
 内部表現ごとに違う番号の表現を使うとき、ユーザーは、先に csdfirswitch で内部表現ごとに表現を1つ選ぶ。
-csdfiremit は、内部表現を並べた順に、内部表現を `model`、`-lang-index` の番号を `lang_index` とする emit のリクエストの `models` の要素を作る。
+csdfiremit は、内部表現を並べた順に、内部表現を `ir`、`-lang-index` の番号を `lang_index` とする emit のリクエストの `models` の要素を作る。
 csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_dir` にする。
 
 
