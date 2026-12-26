@@ -16,8 +16,9 @@ from step import step, terminates
 from traces import tau_closure
 from typed import any_event_json, any_event_of, event_json, event_of, serializer, state_json, state_of, type_names, unbound
 
-# The exit statuses (COMMAND_LINE_ja.md). NOT_OFFERED and STUCK are those of the implementation driver.
-YES, FAILED, UNBOUND, NO, NOT_OFFERED, STUCK = 0, 4, 5, 6, 7, 8
+# The exit statuses (COMMAND_LINE_ja.md). NOT_OFFERED and STUCK are those of the implementation driver,
+# and UNDECIDED that of a check stopped at a bound.
+YES, FAILED, UNBOUND, NO, NOT_OFFERED, STUCK, UNDECIDED = 0, 4, 5, 6, 7, 8, 9
 
 
 def after(m, trace):
@@ -59,54 +60,78 @@ def hint_checked(t):
 # 有界モデル検査ドライバー
 
 def bmc(t, defs, *args, **options):
+    """(exit status, the lines of the standard output) of bmc_run."""
+    return bmc_run(t, defs, *args, **options)[:2]
+
+
+def bmc_run(t, defs, *args, **options):
     """search, or the exit status 4 when a transition it takes breaks the hints."""
     try:
         return search(t, defs, *args, **options)
-    except HintError:
-        return FAILED, []
+    except HintError as e:
+        return FAILED, [], [repr(e.args)]
 
 
-def search(t, defs, check_unbound=False, visited=lambda s, g: (s, g)):
-    """(exit status, lines written). Breadth first from the initial states, the monitor of MODEL_DEFS (csdf_monitor_init, csdf_monitor)
-    reading each trace with its auxiliary state; a state with the auxiliary state the monitor reached it with is
-    visited once. A counterexample is written as a trace (DRIVER_JSON_ja.md's Trace), an unbound post-state as
-    {"version": 1, "edges": the edge names from an initial state to it, "unbound": its unbound state variables}. visited, for the
-    counterexample, is what the search records as visited."""
-    if defs.has("csdf_monitor_reads"):  # the reductions may use the hints; this search is a full one
+def search(t, defs, check_unbound=False, max_states=None, visited=lambda s, g: (s, g), reductions=(), order=lambda ts: ts):
+    """(exit status, lines of the standard output, lines of the standard error). Breadth first from the initial states, the
+    monitor of MODEL_DEFS (csdf_monitor_init, csdf_monitor) reading each run with its auxiliary state; a search state is a state
+    with the auxiliary state the monitor reached it with, and is visited once. A counterexample is written as a trace
+    (DRIVER_JSON_ja.md's Trace), an unbound post-state as {"version": 1, "edges": the edge names from an initial state
+    to it, "unbound": its unbound state variables}. The last line of the standard error is the statistics.
+    visited is what the search records of a search state, by which the reductions named merge states, and order is the
+    order in which it takes the transitions of a state."""
+    if defs.has("csdf_monitor_reads"):
         t = hint_checked(t)
     m = t.model
     monitor_init, monitor = defs("csdf_monitor_init"), defs("csdf_monitor")
     types = set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}
     for name in sorted(set().union(*map(type_names, types))):
         defs("is_symmetric_" + name)
+    level, seen, transitions, depth = [], set(), 0, 0
+
+    def end(status, out, *reason):
+        return status, out, list(reason) + [json.dumps({"version": 1, "states": len(seen), "transitions": transitions,
+                                                        "depth": depth, "reductions": list(reductions)})]
 
     def counterexample(events):
-        return NO, [json.dumps({"version": 1, "events": [event_json(t, defs, b) for b in events]})]
+        return end(NO, [json.dumps({"version": 1, "events": [event_json(t, defs, b) for b in events]})], "a counterexample")
 
-    level, seen = [], set()
+    def left_out(s, g):
+        """Whether the search state is new and the bound leaves it out."""
+        return visited(s, g) not in seen and len(seen) == max_states
+
     for s in m.init():
         holds, g = monitor_init(s)
         if not holds:
             return counterexample(())
+        if left_out(s, g):
+            return end(UNDECIDED, [], "the bound on the states is met")
         if visited(s, g) not in seen:
             seen.add(visited(s, g))
             level.append((s, g, (), ()))
+    distance = 0
     while level:
-        nxt = []
+        distance, nxt = distance + 1, []
         for s, g, events, names in level:
-            for e, b, s2 in step(m, s):
+            taken = set()
+            for e, b, s2 in order(step(m, s)):
                 path = names + (m.name(e),)
+                transitions += (b, s2) not in taken
+                taken.add((b, s2))
                 if check_unbound and unbound(t, s2):
-                    return UNBOUND, [json.dumps({"version": 1, "edges": list(path), "unbound": unbound(t, s2)})]
+                    return end(UNBOUND, [json.dumps({"version": 1, "edges": list(path), "unbound": unbound(t, s2)})], "an unbound post-state")
                 holds, g2 = monitor(g, b, s2)
                 events2 = events if internal(b) else events + (b,)
                 if not holds:
                     return counterexample(events2)
+                if left_out(s2, g2):
+                    return end(UNDECIDED, [], "the bound on the states is met")
                 if visited(s2, g2) not in seen:
                     seen.add(visited(s2, g2))
+                    depth = distance
                     nxt.append((s2, g2, events2, path))
         level = nxt
-    return YES, []
+    return end(YES, [])
 
 
 # ガード網羅判定ドライバー
