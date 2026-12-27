@@ -7,6 +7,8 @@ of that edge alone. It does so only when they all lead to states the search has 
 cycle of such edges for ever, and never take the other edges.
 
 Relevant variables: of the states with one state ID that differ only in variables outside relevant, the search visits one.
+
+../infinite/Reduction_Proofs.thy proves that a search of this form keeps the verdict of the unreduced one.
 """
 from step import step
 

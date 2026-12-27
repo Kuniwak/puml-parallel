@@ -5,6 +5,7 @@ import unittest
 import load  # noqa: F401  (the import path)
 from model import Model, And
 from por import reachable, reduced_step, relevant, representatives
+from step import step
 
 # Two counters x and y, each raised once by its own edge, in either order; a state is ("S", x, y).
 LABELS = {"incx": ("S --> S : incx", ("incx",)), "incy": ("S --> S : incy", ("incy",))}
@@ -145,6 +146,19 @@ class RelevantTest(unittest.TestCase):
         m = noisy()
         alone = representatives(m, lambda s: s[:2])
         self.assertLess(max(s[1] for s in alone), max(s[1] for s in reachable(m)))
+
+    def test_counterexample_a_monitor_that_reads_an_undeclared_variable_misses_the_bad_state_though_the_runs_hide_it(self):
+        """y tells which of a and b ran last, as the values of x before do: over the runs of the model alone, the values of
+        the declared x decide the monitor, which reads y."""
+        m = machine(("S", 0, 0), {
+            "a": ("S", lambda x, y: x == 0, lambda x, y: [(1, 0)], "S", (["x"], ["x", "y"])),
+            "b": ("S", lambda x, y: x == 0, lambda x, y: [(2, 1)], "S", (["x"], ["x", "y"])),
+            "reset": ("S", lambda x, y: x in (1, 2), lambda x, y: [(0, y)], "S", (["x"], ["x"])),
+            "stop": ("S", lambda x, y: x == 0, lambda x, y: [(3, y)], "S", (["x"], ["x"]))})
+        vs, visited = self.visited(m, ["x"])
+        self.assertEqual(vs, {"x"})
+        self.assertIn(("S", 3, 1), reachable(m))
+        self.assertNotIn(("S", 3, 1), {t for s in visited for _, _, t in step(m, s)})
 
 
 if __name__ == "__main__":
