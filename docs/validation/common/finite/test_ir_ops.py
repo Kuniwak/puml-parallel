@@ -501,7 +501,7 @@ class ConstrainTest(unittest.TestCase):
         return [(e.e_src, e.e_guard[1][-1]) for e in ok(ir.promote(m)).ir_edges if e.e_pattern == C("Recv", name, "k")]
 
     def test_a_constrain_on_the_block_without_body_holds_in_every_state_of_the_dictionary(self):
-        m = self.receipts_in_two_states([(C("CRecv", "arrive", "q"), glue.parse("q > 0", prm=["q"]))])
+        m = self.receipts_in_two_states([(C("CBind", "arrive", "q"), glue.parse("q > 0", prm=["q"]))])
         held = C("Opaque", [C("Sub", C("Snd", C("RecvVar", "k"))), C("Text", " > 0")])
         self.assertEqual(self.guards(m, "arrive"), [("running", held), ("paused", held)])
 
@@ -556,9 +556,20 @@ class ConstrainTest(unittest.TestCase):
         self.assertEqual(got[0][2][1][0][1], C("RecvVar", "j"))
 
     def test_a_receive_constrain_whose_argument_is_named_as_the_key_reads_the_received_value(self):
-        m = self.receipts_in_two_states([(C("CRecv", "arrive", "k"), glue.parse("k > 0", prm=["k"]))])
+        m = self.receipts_in_two_states([(C("CBind", "arrive", "k"), glue.parse("k > 0", prm=["k"]))])
         held = C("Opaque", [C("Sub", C("Snd", C("RecvVar", "k"))), C("Text", " > 0")])
         self.assertEqual(self.guards(m, "arrive"), [("running", held), ("paused", held)])
+
+    def test_a_constrain_with_an_identifier_holds_on_the_edges_of_every_pattern_with_a_value(self):
+        kappa, g, loc = [], glue.parse("q > 0", prm=["q"]), lambda v: v
+        f = C("CBind", "e", "q")
+        for pattern, value in ((C("Recv", "e", "x"), C("RecvVar", "x")), (C("Send", "e", glue.parse("n", pre=["n"])), glue.parse("n", pre=["n"])),
+                               (C("Chan", "e", glue.parse("7")), glue.parse("7"))):
+            with self.subTest(pattern=pattern.tag):
+                self.assertEqual(ir.constrain_guard(loc, kappa, f, g, pattern), ir.substs([("q", value)], g))
+        for pattern in (C("Recv", "d", "x"), C("EvName", "e"), C("Tau", C("Some", C("Recv", "e", "x")))):
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(ir.constrain_guard(loc, kappa, f, g, pattern))
 
     def test_counterexample_a_constrain_on_an_event_without_a_value_matches_no_receive(self):
         m = self.receipts_in_two_states([(C("CEvent", "arrive"), glue.parse("cond"))])
@@ -777,7 +788,7 @@ class SyncedConstrainTest(unittest.TestCase):
             return load_ir(ir_json(m)).ir_promotes[0][1].p_constrains[0][1]
         both = glue.parse("k == j", prm=["k", "j"])
         self.assertEqual(read(C("CEvent", "accept")), both)
-        self.assertEqual(read(C("CRecv", "arrive", "v")), glue.parse("k == j", prm=["k"]))  # arrive moves a receipt alone
+        self.assertEqual(read(C("CBind", "arrive", "v")), glue.parse("k == j", prm=["k"]))  # arrive moves a receipt alone
         self.assertEqual(read(C("CTau")), glue.parse("k == j", prm=["k"]))
 
     def test_a_name_the_promote_shares_with_another_is_its_own_key(self):
@@ -792,10 +803,10 @@ class SyncedConstrainTest(unittest.TestCase):
         self.assertTrue(unclear("j > 0", ["a", "b", "c"]))
         self.assertFalse(unclear("k > 0", ["a", "b", "c"]))
         self.assertFalse(unclear("j > 0", ["a", "b"]))
-        self.assertFalse(unclear("j > 0", ["a", "b", "c"], C("CRecv", "e", "j")))
+        self.assertFalse(unclear("j > 0", ["a", "b", "c"], C("CBind", "e", "j")))
 
     def test_counterexample_on_an_event_of_one_dictionary_the_names_may_be_alike(self):
-        self.assertEqual(ir.promote(self.constrained(C("CRecv", "arrive", "v"), "k > 0", ["k"], names=("k", "k"))).tag, "Ok")
+        self.assertEqual(ir.promote(self.constrained(C("CBind", "arrive", "v"), "k > 0", ["k"], names=("k", "k"))).tag, "Ok")
 
     def test_the_other_key_is_the_one_named_in_the_state_of_the_constrain(self):
         # The audits are named j in running and h in paused; the constrain of the receipts of paused reads h.

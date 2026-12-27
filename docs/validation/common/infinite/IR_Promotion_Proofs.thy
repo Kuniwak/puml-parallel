@@ -331,8 +331,7 @@ section \<open>constrain の意味\<close>
 (* constrain (f, g) が、ガードが読める ID の引数名ごとのキー M、大局の事前の状態変数の値 r のもとで、
    イベントパターン ev の局所の図の辺が、フィールドの値 vo のイベントで遷移することを許すとき真。 *)
 fun allows :: "'v env \<Rightarrow> 'v env \<Rightarrow> constrain_form \<Rightarrow> ist \<Rightarrow> event_pattern \<Rightarrow> 'v option \<Rightarrow> bool" where
-  "allows M r (CRecv c q) g (Recv d y) vo \<longleftrightarrow> (c = d \<longrightarrow> guard_holds g (M(q \<mapsto> the vo)) r)"
-| "allows M r (CSend c q) g (Send d e) vo \<longleftrightarrow> (c = d \<longrightarrow> guard_holds g (M(q \<mapsto> the vo)) r)"
+  "allows M r (CBind c q) g ev vo \<longleftrightarrow> (pattern_name ev = Some c \<longrightarrow> vo \<noteq> None \<longrightarrow> guard_holds g (M(q \<mapsto> the vo)) r)"
 | "allows M r (CLit c l) g ev vo \<longleftrightarrow> (pattern_name ev = Some c \<longrightarrow> vo = Some (denotes_literal l) \<longrightarrow> guard_holds g M r)"
 | "allows M r (CEvent c) g (EvName d) vo \<longleftrightarrow> (c = d \<longrightarrow> guard_holds g M r)"
 | "allows M r CTau g (event_pattern_t.Tau o') vo \<longleftrightarrow> guard_holds g M r"
@@ -418,13 +417,16 @@ next
       show ?thesis unfolding CLit using Some e by (auto simp: v split: option.split)
     qed
   next
-    case (CRecv c q)
-    have g: "scoped (q # xs) ws [] g" using sc by (simp add: CRecv constrain_scoped_def)
-    show ?thesis unfolding CRecv using two[OF g] val by (cases ev) auto
-  next
-    case (CSend c q)
-    have g: "scoped (q # xs) ws [] g" using sc by (simp add: CSend constrain_scoped_def)
-    show ?thesis unfolding CSend using two[OF g] val by (cases ev) auto
+    case (CBind c q)
+    have g: "scoped (q # xs) ws [] g" using sc by (simp add: CBind constrain_scoped_def)
+    show ?thesis
+    proof (cases "pattern_value ev")
+      case None
+      thus ?thesis unfolding CBind using f by (cases ev) (auto simp: fits_def)
+    next
+      case (Some w)
+      show ?thesis unfolding CBind using Some val[OF Some] two[OF g, of "loc w" "the vo"] by (auto split: option.split)
+    qed
   next
     case (CEvent c)
     have g: "scoped xs ws [] g" using sc by (simp add: CEvent constrain_scoped_def)
@@ -553,6 +555,30 @@ lemma local_step_mono: "local_step L C g a g' \<Longrightarrow> local_step L (\<
 
 lemma field_of_shape: "fits cs ev vo \<Longrightarrow> field_of (shape ev vo) = vo"
   by (cases "(ev, vo)" rule: shape.cases) (auto simp: fits_def)
+
+(* constrain (f, g) が、イベント a を許すとき真。w は、ガードが読める ID の引数名ごとのキー（allows の M）である。 *)
+fun allows_event :: "'v env \<Rightarrow> 'v env \<Rightarrow> constrain_form \<Rightarrow> ist \<Rightarrow> (chan_name \<times> 'v option) event \<Rightarrow> bool" where
+  "allows_event w r (CBind c q) g (Visible (d, Some v)) \<longleftrightarrow> (c = d \<longrightarrow> guard_holds g (w(q \<mapsto> v)) r)"
+| "allows_event w r (CLit c l) g (Visible (d, Some v)) \<longleftrightarrow> (c = d \<longrightarrow> v = denotes_literal l \<longrightarrow> guard_holds g w r)"
+| "allows_event w r (CEvent c) g (Visible (d, None)) \<longleftrightarrow> (c = d \<longrightarrow> guard_holds g w r)"
+| "allows_event w r CTau g (event.Tau x) \<longleftrightarrow> guard_holds g w r"
+| "allows_event w r f g a \<longleftrightarrow> True"
+
+lemma allows_by_event:
+  assumes "(a, m) \<in> events_of D ev u"
+  shows "allows w r f g ev (field_of a) \<longleftrightarrow> allows_event w r f g a"
+proof (cases ev)
+  case (Tau o') thus ?thesis using assms by (cases o'; cases f) (auto simp: tau_events simple_events)
+qed (use assms in \<open>cases f; auto simp: simple_events recv_events\<close>)+
+
+lemma local_step_event:
+  assumes "\<And>ev m u. (a, m) \<in> events_of (diagram L') ev u \<Longrightarrow> P ev (field_of a) \<longleftrightarrow> c"
+  shows "local_step L' P g a g' \<longleftrightarrow> c \<and> local_step L' (\<lambda>_ _. True) g a g'"
+proof (cases g)
+  case None thus ?thesis by (cases g') (use assms in \<open>simp, simp only: local_step.simps, blast\<close>)
+next
+  case (Some s) thus ?thesis by (cases g') (use assms in \<open>simp only: local_step.simps, blast\<close>)+
+qed
 
 section \<open>辞書のインスタンス\<close>
 
@@ -1308,65 +1334,49 @@ proof -
   thus ?thesis using r' unfolding lift_at_key by blast
 qed
 
-(* constrain の代数的性質。constrain は、局所の図の辺のイベントパターンに掛かる。
-   局所の図のどの辺についても、constrain が許すか否かが、辺が表すイベント a、キー k、大局の状態変数の値 r だけの条件 C r k a であるとき、
-   promote が加える遷移は、constrain がないときの遷移のうち、C を満たすものである。
-   受信する辺だけに掛かる constrain（CRecv）と、同じチャネルに送信する辺とがあるときは、この条件 C はない場合がある。同じイベントでも、辺によって許すか否かが異なるからである。 *)
-lemma local_step_event:
-  assumes "\<And>ev m u. ev \<in> set (local_patterns L') \<Longrightarrow> (a, m) \<in> events_of (diagram L') ev u \<Longrightarrow> P ev (field_of a) \<longleftrightarrow> c"
-  shows "local_step L' P g a g' \<longleftrightarrow> c \<and> local_step L' (\<lambda>_ _. True) g a g'"
-proof -
-  have pats: "i \<in> set (l_starts L') \<Longrightarrow> ls_pattern i \<in> set (local_patterns L')" "j \<in> set (l_edges L') \<Longrightarrow> e_pattern j \<in> set (local_patterns L')"
-    "e \<in> set (l_ends L') \<Longrightarrow> le_pattern e \<in> set (local_patterns L')" for i j e unfolding local_patterns_def by auto
-  show ?thesis
-  proof (cases g)
-    case None thus ?thesis by (cases g') (use assms pats(1) in \<open>simp, simp only: local_step.simps, blast\<close>)
-  next
-    case (Some s) thus ?thesis by (cases g') (use assms pats(2,3) in \<open>simp only: local_step.simps, blast\<close>)+
-  qed
-qed
+(* constrain の代数的性質。constrain が許すか否かは、局所の図の辺のイベントパターンの形によらず、辺が表すイベント a だけで決まる。
+   したがって、promote が加える遷移は、constrain がないときの遷移のうち、イベント・キー・大局の状態変数の値についての条件を満たすものである。 *)
+
+(* 辞書のすべての constrain が、キー k のインスタンスのイベント a を許すとき真。 *)
+definition permits_event :: "'v env \<Rightarrow> 'v \<Rightarrow> (chan_name \<times> 'v option) event \<Rightarrow> bool" where
+  "permits_event r k a \<longleftrightarrow> (\<forall>(a', ys, f, g) \<in> set cons. allows_event ((map_of (key_names ys []))(a' \<mapsto> k)) r f g a)"
+
+lemma permits_by_event: "(a, m) \<in> events_of D ev u \<Longrightarrow> permits [] r k ev (field_of a) \<longleftrightarrow> permits_event r k a"
+  unfolding permits_def permits_event_def by (simp add: allows_by_event)
 
 theorem promote_constrained:
   assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N"
-    and C: "\<And>k a ev m u. ev \<in> set (local_patterns L) \<Longrightarrow> (a, m) \<in> events_of (diagram L) ev u \<Longrightarrow> permits [] r k ev (field_of a) \<longleftrightarrow> C r k a"
   shows "denotes_step N (q, r) c (q', r') \<longleftrightarrow> denotes_step M (q, r) c (q', r') \<or>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k a. a \<noteq> event.Tick \<and> c = lift_event d k a \<and> frame r r' k \<and>
-      C r k a \<and> local_step L (\<lambda>_ _. True) (instances r k) a (instances r' k))"
+      permits_event r k a \<and> local_step L (\<lambda>_ _. True) (instances r k) a (instances r' k))"
 proof -
-  have "local_step L (permits [] r k) g a g' \<longleftrightarrow> C r k a \<and> local_step L (\<lambda>_ _. True) g a g'" for k a g g'
-    by (rule local_step_event) (rule C)
+  have "local_step L (permits [] r k) g a g' \<longleftrightarrow> permits_event r k a \<and> local_step L (\<lambda>_ _. True) g a g'" for k a g g'
+    by (rule local_step_event) (rule permits_by_event)
   thus ?thesis unfolding promote_step[OF t] instances_def by simp
 qed
 
-(* ガードがつねに真の constrain は、constrain がないことと同じである。 *)
+(* すべてのイベントを許す constrain は、constrain がないことと同じである。ガードがつねに真の constrain は、すべてのイベントを許す。 *)
 corollary promote_true:
   assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N" and g: "\<And>a ys f g m. (a, ys, f, g) \<in> set cons \<Longrightarrow> guard_holds g m r"
   shows "denotes_step N (q, r) c (q', r') \<longleftrightarrow> denotes_step M (q, r) c (q', r') \<or>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k a. a \<noteq> event.Tick \<and> c = lift_event d k a \<and> frame r r' k \<and>
       local_step L (\<lambda>_ _. True) (instances r k) a (instances r' k))"
 proof -
-  have "allows m r f g ev vo" if "\<And>m. guard_holds g m r" for m f g ev vo using that by (cases "(m, r, f, g, ev, vo)" rule: allows.cases) simp_all
-  hence "permits [] r k ev vo" for k ev vo unfolding permits_def using g by blast
-  thus ?thesis using promote_constrained[OF t, of "\<lambda>_ _ _. True"] by simp
+  have "allows_event m r f g a" if "\<And>m. guard_holds g m r" for m f g a using that by (cases "(m, r, f, g, a)" rule: allows_event.cases) simp_all
+  hence "permits_event r k a" for k a unfolding permits_event_def using g by blast
+  thus ?thesis unfolding promote_constrained[OF t] by simp
 qed
 
-(* 局所の図のどの辺のイベントも許さない constrain があるとき、promote は、もとの図に遷移を加えない。 *)
+(* どのイベントも許さない constrain があるとき、promote は、もとの図に遷移を加えない。 *)
 corollary promote_false:
   assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N"
-    and f: "\<And>ev k vo. ev \<in> set (local_patterns L) \<Longrightarrow> \<not> permits [] r k ev vo"
+    and f: "\<And>k a s s'. local_step L (\<lambda>_ _. True) s a s' \<Longrightarrow> \<not> permits_event r k a"
   shows "denotes_step N (q, r) c (q', r') \<longleftrightarrow> denotes_step M (q, r) c (q', r')"
-  using promote_constrained[OF t, of "\<lambda>_ _ _. False"] f by simp
+  unfolding promote_constrained[OF t] using f by blast
 
-(* ガードがつねに偽の constrain が、局所の図のどの辺のイベントパターンにも掛かるとき、その仮定が成り立つ。
-   リテラルを書いた constrain（CLit）は、フィールドの値がリテラルに等しいイベントにだけ掛かるので、ここでは除く。 *)
-lemma never_permits:
-  assumes "(a, ys, f, g) \<in> set cons" "\<And>m. \<not> guard_holds g m r"
-    and "(\<exists>c n x. f = CRecv c n \<and> ev = Recv c x) \<or> (\<exists>c n e. f = CSend c n \<and> ev = Send c e) \<or> (\<exists>c. f = CEvent c \<and> ev = EvName c) \<or> (\<exists>o'. f = CTau \<and> ev = event_pattern_t.Tau o')"
-  shows "\<not> permits [] r k ev vo"
-proof -
-  have "\<not> allows M' r f g ev vo" for M' using assms(2,3) by auto
-  thus ?thesis unfolding permits_def using assms(1) by blast
-qed
+(* ガードがつねに偽の CBind は、そのチャネルのどのイベントも許さない。 *)
+lemma never_permits: "(a, ys, CBind c q, g) \<in> set cons \<Longrightarrow> (\<And>m. \<not> guard_holds g m r) \<Longrightarrow> \<not> permits_event r k (Visible (c, Some v))"
+  unfolding permits_event_def by fastforce
 
 (* constrain のない Promotion では、Promotion の演算子の遷移は、どれも大局の図で起こせる。 *)
 corollary promote_complete_free:

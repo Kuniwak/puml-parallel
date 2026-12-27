@@ -114,7 +114,7 @@ type LocalEndEdge = { // 局所の図のインスタンスを消す辺
 
 type CSDFText = string;
 
-type Constrain = {"form": "RECV" | "SEND" | "CHAN"; "name": ChannelID; "arg": Repr<string>; "guard": Repr<string>}
+type Constrain = {"form": "BIND" | "CHAN"; "name": ChannelID; "arg": Repr<string>; "guard": Repr<string>}
                | {"form": "EVENT"; "name": EventID; "guard": Repr<string>}
                | {"form": "TAU"; "guard": Repr<string>};
 
@@ -236,7 +236,7 @@ DEFS の定数はどの文字列も指しうるので、表に含めない。
 | ほかのイベントパターン | なし                                                 |
 
 `constrains` の `guard` について、表の名前は次のとおりである。
-受信変数は、`form` が `RECV`・`SEND` のときの `arg` と、次の promote の `id_param` である。
+受信変数は、`form` が `BIND` のときの `arg` と、次の promote の `id_param` である。
 
 - その `constrains` をもつ promote
 - 同時に動く promote、すなわち、その `constrains` をもつ promote と `parent` が同じ promote のうち、constrain のイベントを組み合わせる sync が、両方の promote の `dict` を `dicts` に含むもの
@@ -438,8 +438,9 @@ type_synonym local_end_edge = "ist local_end_edge_t"
 (* sync：チャネル名と、組み合わせる辞書の名前を書かれた順に並べたもの。 *)
 type_synonym sync = "chan_name × dict_name list"
 
-(* constrain の対象：書かれた形ごとに、局所の図の辺のイベントパターンと照合する。 *)
-datatype 't constrain_form_t = CRecv chan_name string | CSend chan_name string | CLit chan_name 't | CEvent chan_name | CTau
+(* constrain の対象。CBind c q は、チャネル c のどの値のイベントも対象とし、その値を q で指す（c?q と c!q のどちらもこの形である）。
+   CLit c l は、チャネル c のイベントのうち、値が l に等しいものを対象とする。CEvent は値をもたないイベントを、CTau は内部イベントを対象とする。 *)
+datatype 't constrain_form_t = CBind chan_name string | CLit chan_name 't | CEvent chan_name | CTau
 type_synonym constrain_form = "ist constrain_form_t"
 
 datatype 't local_ir_t = Local
@@ -879,14 +880,15 @@ fun lift_value :: "(ist ⇒ ist) ⇒ ist ⇒ event_pattern ⇒ (string × ist) l
 | "lift_value loc w e = ([], [])"
 
 (* constrain の照合：局所の図のイベントパターン e に constrain (f, g) が掛かるとき、持ち上げた辺に加えるガードを返す。
-   ? と ! はチャネルと向きで照合し、識別子を受信した値または送る値に置き換える。
-   リテラルはチャネルで照合し、辺の値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。
+   照合はイベントだけで決まる。同じイベントを表す辺には、受信・送信・リテラルのどの形のイベントパターンをもつかによらず、同じ条件を課す。
+   CBind はチャネルで照合し、識別子を、辺のイベントパターンの値（受信した値・送る値・リテラル）に置き換える。
+   CLit はチャネルで照合し、辺の値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。
    値をもたないイベントパターンの名前はその名前のイベントパターンに、tau は内部イベントに照合する。
    κ は、ガードが読める promote の ID の引数名を、それぞれの辞書のキーの式に置き換える。
-   ? と ! の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
+   CBind の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
 fun constrain_guard :: "(ist ⇒ ist) ⇒ (string × ist) list ⇒ constrain_form ⇒ ist ⇒ event_pattern ⇒ ist option" where
-  "constrain_guard loc κ (CRecv c q) g (Recv d x) = (if c = d then Some (substs ((q, loc (RecvVar x)) # κ) g) else None)"
-| "constrain_guard loc κ (CSend c q) g (Send d v) = (if c = d then Some (substs ((q, loc v) # κ) g) else None)"
+  "constrain_guard loc κ (CBind c q) g e = (case (pattern_name e, pattern_value e) of
+     (Some d, Some w) ⇒ if c = d then Some (substs ((q, loc w) # κ) g) else None | _ ⇒ None)"
 | "constrain_guard loc κ (CLit c l) g e = (case (pattern_name e, pattern_value e) of
      (Some d, Some w) ⇒ if c = d then Some (Implies (Equal (loc w) l) (substs κ g)) else None | _ ⇒ None)"
 | "constrain_guard loc κ (CEvent c) g (EvName d) = (if c = d then Some (substs κ g) else None)"
@@ -895,15 +897,13 @@ fun constrain_guard :: "(ist ⇒ ist) ⇒ (string × ist) list ⇒ constrain_for
 
 (* constrain の形 f が照合するイベントの名前と、f が値に付ける識別子。tau は、名前をもたない。 *)
 fun form_name :: "constrain_form ⇒ chan_name option" where
-  "form_name (CRecv c q) = Some c"
-| "form_name (CSend c q) = Some c"
+  "form_name (CBind c q) = Some c"
 | "form_name (CLit c l) = Some c"
 | "form_name (CEvent c) = Some c"
 | "form_name CTau = None"
 
 fun form_arg :: "constrain_form ⇒ string list" where
-  "form_arg (CRecv c q) = [q]"
-| "form_arg (CSend c q) = [q]"
+  "form_arg (CBind c q) = [q]"
 | "form_arg f = []"
 
 (* 辞書ごとの ID の引数名 xs を、辞書ごとのキー ks に対応させる。ks にキーが含まれない辞書の引数名は除く。 *)
@@ -1292,7 +1292,9 @@ note bottom of runningReceipts
 end note
 ```
 
-`constrain lang: e?q ; c`・`constrain lang: e!q ; c`・`constrain lang: e.v ; c`・`constrain lang: e ; c`・`constrain lang: tau ; c` は、それぞれ内部表現の `p_constrains` の要素 `(CRecv e q, c)`・`(CSend e q, c)`・`(CLit e v, c)`・`(CEvent e, c)`・`(CTau, c)` になる。
+`constrain lang: e?q ; c` と `constrain lang: e!q ; c` は、どちらも内部表現の `p_constrains` の要素 `(CBind e q, c)` になる。
+`constrain lang: e.v ; c`・`constrain lang: e ; c`・`constrain lang: tau ; c` は、それぞれ `(CLit e v, c)`・`(CEvent e, c)`・`(CTau, c)` になる。
+constrain がイベントを許すかどうかは、イベント・キー・事前の状態変数の値だけで決まり、辺が受信・送信・リテラルのどの形でそのイベントを表すかによらない（`constrain_guard`）。
 constrain は、注記を付けた `<<promote>>` の複合状態の辞書に掛かる（`dict_constrains`）。
 すなわち、constrain は、その辞書の局所の図から生成したすべての辺に、大局の図のどの状態でも掛かる。
 注記を付ける複合状態は辞書を指すためのものであり、constrain が掛かる大局の図の状態を絞り込まない。

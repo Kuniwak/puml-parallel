@@ -102,8 +102,9 @@ type_synonym local_end_edge = "ist local_end_edge_t"
 (* sync：チャネル名と、組み合わせる辞書の名前を書かれた順に並べたもの。 *)
 type_synonym sync = "chan_name \<times> dict_name list"
 
-(* constrain の対象：書かれた形ごとに、局所の図の辺のイベントパターンと照合する。 *)
-datatype 't constrain_form_t = CRecv chan_name string | CSend chan_name string | CLit chan_name 't | CEvent chan_name | CTau
+(* constrain の対象。CBind c q は、チャネル c のどの値のイベントも対象とし、その値を q で指す（c?q と c!q のどちらもこの形である）。
+   CLit c l は、チャネル c のイベントのうち、値が l に等しいものを対象とする。CEvent は値をもたないイベントを、CTau は内部イベントを対象とする。 *)
+datatype 't constrain_form_t = CBind chan_name string | CLit chan_name 't | CEvent chan_name | CTau
 type_synonym constrain_form = "ist constrain_form_t"
 
 datatype 't local_ir_t = Local

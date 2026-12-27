@@ -253,7 +253,7 @@
         },
         "constrains": [
           {
-            "form": "RECV",
+            "form": "BIND",
             "name": "arrive",
             "arg": [
               "q"

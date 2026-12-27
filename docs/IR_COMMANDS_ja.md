@@ -167,6 +167,7 @@ csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`AN
 `promotes` の各 promote は、その状態 ID の `<<promote>>` の複合状態と、その直後の promote の引数の宣言に書く（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `promoteDecl`）。
 `ir` をもつ promote の `<<promote>>` の複合状態は、本体に `ir` の局所の図を展開して書き、`ir` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
 `syncs` は `sync` の注記（`syncNote`）に書き、promote の `constrains` は、その `<<promote>>` の複合状態に付けた `constrain` の注記（`constrainNote`）に書く。
+`form` が `BIND` の `constrains` は、イベントパターンを `?` で書く。
 局所の内部表現の各値は、展開して書いた本体の中に同じく書く。
 辺の `declared_hints` は、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
 csdfir は、辺の `hints` を図に書かない。

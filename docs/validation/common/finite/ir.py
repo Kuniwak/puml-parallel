@@ -609,15 +609,13 @@ def lift_value(loc, w, e):
 
 
 def constrain_guard(loc, kappa, f, g, e):
-    if f.tag == "CRecv" and e.tag == "Recv":
-        return substs([(f[2], loc(C("RecvVar", e[2])))] + kappa, g) if f[1] == e[1] else None
-    if f.tag == "CSend" and e.tag == "Send":
-        return substs([(f[2], loc(e[2]))] + kappa, g) if f[1] == e[1] else None
-    if f.tag == "CLit":
-        d, w = pattern_name(e), pattern_value(e)
-        if d is not None and w is not None:
-            return C("Implies", C("Equal", loc(w), f[2]), substs(kappa, g)) if f[1] == d else None
-        return None
+    if f.tag in ("CBind", "CLit"):
+        w = pattern_value(e)
+        if w is None or f[1] != pattern_name(e):
+            return None
+        if f.tag == "CBind":
+            return substs([(f[2], loc(w))] + kappa, g)
+        return C("Implies", C("Equal", loc(w), f[2]), substs(kappa, g))
     if f.tag == "CEvent" and e.tag == "EvName":
         return substs(kappa, g) if f[1] == e[1] else None
     if f.tag == "CTau" and e.tag == "Tau":
@@ -747,7 +745,7 @@ def form_name(f):
 
 
 def form_arg(f):
-    return [f[2]] if f.tag in ("CRecv", "CSend") else []
+    return [f[2]] if f.tag == "CBind" else []
 
 
 def key_unclear(syncs, d, h):

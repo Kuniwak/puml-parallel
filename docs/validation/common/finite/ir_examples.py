@@ -87,7 +87,7 @@ def receipts():
                   ("runningReceipts", State("receipts", "running", []))], [],
                  start("running", ex("receipts' = Map.empty", post=["receipts"])), [], [],
                  [("runningReceipts", Promote("running", "receipts", "k", rid, nat("Receipt"), local,
-                                              [(C("CRecv", "arrive", "q"), ex("q mod 10 = 0", prm=["q"]))]))])
+                                              [(C("CBind", "arrive", "q"), ex("q mod 10 = 0", prm=["q"]))]))])
 
 
 def shelves():
@@ -287,14 +287,14 @@ def two_blocks():
 
 
 def constrained():
-    """The receipts of two_blocks with a constrain of each form but the receive one on the block in paused: on the
-    event accept, on tau, on the send report!q and on the literal 7 of report."""
+    """The receipts of two_blocks with a constrain of each form on the block in paused: on the event accept, on
+    tau, on every value q of report and on the literal 7 of report."""
     m = two_blocks()
     (i, p), (j, q) = m.ir_promotes
     local = replace(p.p_ir, l_channels=p.p_ir.l_channels + [("report", nat())],
                     l_edges=p.p_ir.l_edges + [edge(["runningReceipts"], "accepted", "accepted", "report!amount",
                                                       C("Send", "report", ex("amount", pre=["amount"])), TRUE, TRUE)])
-    cs = [(C("CEvent", "accept"), ex("True")), (C("CTau"), ex("True")), (C("CSend", "report", "q"), ex("q > 0", prm=["q"])),
+    cs = [(C("CEvent", "accept"), ex("True")), (C("CTau"), ex("True")), (C("CBind", "report", "q"), ex("q > 0", prm=["q"])),
           (C("CLit", "report", ex("7")), ex("True"))]
     return ir.with_hints(replace(m, ir_promotes=[(i, replace(p, p_ir=local)), (j, replace(q, p_constrains=cs))]))
 

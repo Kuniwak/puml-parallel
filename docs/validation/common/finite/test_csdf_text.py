@@ -227,7 +227,12 @@ class PromoteTest(unittest.TestCase):
     def test_a_constrain_of_each_form_is_written_as_its_event(self):
         text = write(ir_json(constrained()))
         self.assertIn("note bottom of pausedReceipts\nconstrain isabelle: accept ; True\nconstrain isabelle: tau ; True\n"
-                      "constrain isabelle: report!q ; q > 0\nconstrain isabelle: report.7 ; True\nend note\n", text)
+                      "constrain isabelle: report?q ; q > 0\nconstrain isabelle: report.7 ; True\nend note\n", text)
+
+    def test_a_constrain_reads_the_same_with_either_mark(self):
+        text = write(ir_json(constrained()))
+        self.assertIn("report?q", text)
+        self.assertEqual(without_names(read(text.replace("report?q", "report!q"))), without_names(read(text)))
 
     def test_counterexample_a_writer_that_drops_the_body_of_a_promote_loses_its_local_diagram(self):
         with mock.patch.object(csdf_text, "local_of", lambda p: None):

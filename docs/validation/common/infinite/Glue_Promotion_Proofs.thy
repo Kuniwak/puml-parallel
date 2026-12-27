@@ -183,9 +183,12 @@ proof -
     by (rule recv_substs_into) (use assms(3)[OF that(2)] assms(4,5) that(1) in auto)
   show ?thesis
   proof (cases f)
-    case (CRecv c y) thus ?thesis using assms(1) q[of y "RecvVar _"] by (cases p) (simp_all add: recv_eqs split: if_splits)
-  next
-    case (CSend c y) thus ?thesis using assms(1,2) q[of y] by (cases p) (auto simp: pattern_reads_def split: if_splits)
+    case (CBind c y)
+    have "g' = substs ((y, loc w) # \<kappa>) g \<and> recv_names w \<subseteq> set (recv_vars_of p)" if "pattern_value p = Some w" for w
+      using assms(1,2) that unfolding CBind by (cases p) (auto simp: pattern_reads_def recv_eqs split: if_splits)
+    moreover have "pattern_value p \<noteq> None" using assms(1) unfolding CBind by (auto split: option.splits)
+    ultimately obtain w where "g' = substs ((y, loc w) # \<kappa>) g" "recv_names w \<subseteq> set (recv_vars_of p)" by blast
+    thus ?thesis using q[of y w] unfolding CBind by simp
   next
     case (CLit c l)
     have "g' = Implies (Equal (loc w) l) (substs \<kappa> g) \<and> recv_names w \<subseteq> set (recv_vars_of p)" if "pattern_value p = Some w" for w

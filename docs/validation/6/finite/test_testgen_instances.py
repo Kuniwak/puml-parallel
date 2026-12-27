@@ -33,7 +33,7 @@ def logged(constrain="DAY[v] == c"):
                    edge(cs, "open", "fixed", "tau", TAU, TRUE, ex('[{"total": total}]', pre=["total"], post=["total"]))],
                   [LocalEndEdge(dn(cs, "fixed", "report!total", "[*]"), "fixed", C("Send", "report", ex("total", pre=["total"])), TRUE)], [], [])
     # The constrain reads the value v that both take, the key c of the tally and the key r of the receipt.
-    cons = [(C("CRecv", "log", "v"), ex(constrain, prm=["v", "c", "r"]))] if constrain else []
+    cons = [(C("CBind", "log", "v"), ex(constrain, prm=["v", "c", "r"]))] if constrain else []
     return model([("G", State("G", None, [("rs", nat("dict")), ("cs", nat("dict"))])), ("Grs", State("rs", "G", [])), ("Gcs", State("cs", "G", []))],
                  [], start("G", ex('[{"rs": fdict(), "cs": fdict()}]', post=["rs", "cs"])), [], [],
                  [("Grs", Promote("G", "rs", "r", nat("Id"), nat("Receipt"), receipt, [])),

@@ -329,7 +329,7 @@ def _constrain_json(f, g):
         return {"form": "TAU", "guard": [render_isabelle(g)]}
     if t == "CEvent":
         return {"form": "EVENT", "name": f[1], "guard": [render_isabelle(g)]}
-    return {"form": {"CRecv": "RECV", "CSend": "SEND", "CLit": "CHAN"}[t], "name": f[1],
+    return {"form": {"CBind": "BIND", "CLit": "CHAN"}[t], "name": f[1],
             "arg": [f[2] if t != "CLit" else render_isabelle(f[2])], "guard": [render_isabelle(g)]}
 
 
@@ -439,7 +439,7 @@ def _promotes(j, states, syncs):
             return C("CTau")
         if c["form"] == "EVENT":
             return C("CEvent", c["name"])
-        f = {"RECV": "CRecv", "SEND": "CSend", "CHAN": "CLit"}[c["form"]]
+        f = {"BIND": "CBind", "CHAN": "CLit"}[c["form"]]
         return C(f, c["name"], c["arg"][0] if f != "CLit" else parse(c["arg"][0]))
 
     def common(d):
@@ -457,7 +457,7 @@ def _promotes(j, states, syncs):
     return [(i, Promote(p["parent"], p["dict"], p["id_param"][0], _ty(p["id_type"]), _ty(p["item_type"]),
                         None if p["ir"] is None else _local(p["ir"]),
                         [(form(c), parse(c["guard"][0], pre=common(p["dict"]),
-                                         prm=(c["arg"][:1] if c["form"] in ("RECV", "SEND") else []) + keys(p, c)))
+                                         prm=(c["arg"][:1] if c["form"] == "BIND" else []) + keys(p, c)))
                          for c in p["constrains"]]))
             for i, p in j.items()]
 

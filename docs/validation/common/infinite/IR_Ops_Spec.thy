@@ -397,14 +397,15 @@ fun lift_value :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> event
 | "lift_value loc w e = ([], [])"
 
 (* constrain の照合：局所の図のイベントパターン e に constrain (f, g) が掛かるとき、持ち上げた辺に加えるガードを返す。
-   ? と ! はチャネルと向きで照合し、識別子を受信した値または送る値に置き換える。
-   リテラルはチャネルで照合し、辺の値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。
+   照合はイベントだけで決まる。同じイベントを表す辺には、受信・送信・リテラルのどの形のイベントパターンをもつかによらず、同じ条件を課す。
+   CBind はチャネルで照合し、識別子を、辺のイベントパターンの値（受信した値・送る値・リテラル）に置き換える。
+   CLit はチャネルで照合し、辺の値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。
    値をもたないイベントパターンの名前はその名前のイベントパターンに、tau は内部イベントに照合する。
    \<kappa> は、ガードが読める promote の ID の引数名を、それぞれの辞書のキーの式に置き換える。
-   ? と ! の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
+   CBind の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
 fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<times> ist) list \<Rightarrow> constrain_form \<Rightarrow> ist \<Rightarrow> event_pattern \<Rightarrow> ist option" where
-  "constrain_guard loc \<kappa> (CRecv c q) g (Recv d x) = (if c = d then Some (substs ((q, loc (RecvVar x)) # \<kappa>) g) else None)"
-| "constrain_guard loc \<kappa> (CSend c q) g (Send d v) = (if c = d then Some (substs ((q, loc v) # \<kappa>) g) else None)"
+  "constrain_guard loc \<kappa> (CBind c q) g e = (case (pattern_name e, pattern_value e) of
+     (Some d, Some w) \<Rightarrow> if c = d then Some (substs ((q, loc w) # \<kappa>) g) else None | _ \<Rightarrow> None)"
 | "constrain_guard loc \<kappa> (CLit c l) g e = (case (pattern_name e, pattern_value e) of
      (Some d, Some w) \<Rightarrow> if c = d then Some (Implies (Equal (loc w) l) (substs \<kappa> g)) else None | _ \<Rightarrow> None)"
 | "constrain_guard loc \<kappa> (CEvent c) g (EvName d) = (if c = d then Some (substs \<kappa> g) else None)"
@@ -413,15 +414,13 @@ fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<times> i
 
 (* constrain の形 f が照合するイベントの名前と、f が値に付ける識別子。tau は、名前をもたない。 *)
 fun form_name :: "constrain_form \<Rightarrow> chan_name option" where
-  "form_name (CRecv c q) = Some c"
-| "form_name (CSend c q) = Some c"
+  "form_name (CBind c q) = Some c"
 | "form_name (CLit c l) = Some c"
 | "form_name (CEvent c) = Some c"
 | "form_name CTau = None"
 
 fun form_arg :: "constrain_form \<Rightarrow> string list" where
-  "form_arg (CRecv c q) = [q]"
-| "form_arg (CSend c q) = [q]"
+  "form_arg (CBind c q) = [q]"
 | "form_arg f = []"
 
 (* 辞書ごとの ID の引数名 xs を、辞書ごとのキー ks に対応させる。ks にキーが含まれない辞書の引数名は除く。 *)

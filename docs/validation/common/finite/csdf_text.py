@@ -12,8 +12,8 @@ from invariants import (EVENT_TEXTS, distinct, edges, ended, event_names, events
                         other_reprs, plain)
 
 VERSION = "1.0.0"
-FORMS = {"?": "RECV", "!": "SEND", ".": "CHAN"}  # the form of a constrain by the mark of its event
-MARKS = {form: mark for mark, form in FORMS.items()}
+FORMS = {"?": "BIND", "!": "BIND", ".": "CHAN"}  # the form of a constrain by the mark of its event
+MARKS = {"BIND": "?", "CHAN": "."}  # the mark written for each form
 PARAMS = ("id_param", "id_type", "item_type")  # the parameters of a promote, in the order of their declaration
 TYPED = ("id_type", "item_type")  # the parameters of a promote that are types
 BUILTINS = {"tuple": ("TUPLE", "fst", "snd"), "dict": ("DICT", "key", "value")}  # SYNTAX_ja.md's builtinType

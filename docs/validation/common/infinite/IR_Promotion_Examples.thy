@@ -26,7 +26,7 @@ definition receipt :: local_ir where
 (* The constrain lets a receipt arrive only with an amount that equals its key. *)
 definition receipts :: promote where
   "receipts = Promote ''running'' ''receipts'' ''k'' nat_type (TyName ''Record'') (Some receipt)
-     [(CRecv ''arrive'' ''q'', Equal (RecvVar ''q'') (RecvVar ''k''))]"
+     [(CBind ''arrive'' ''q'', Equal (RecvVar ''q'') (RecvVar ''k''))]"
 
 definition running :: state where "running = \<lparr>st_name = ''Running'', st_parent = None, st_vars = [(''receipts'', dict_ty)]\<rparr>"
 
@@ -184,7 +184,7 @@ section \<open>sync をもつ図\<close>
    arrives at the same time with the same amount. The constrain on sold reads the key of bought too: the two keys are equal. *)
 definition ledgers :: "dict_name \<Rightarrow> promote" where
   "ledgers d = Promote ''running'' d (if d = ''sold'' then ''k'' else ''b'') nat_type (TyName ''Record'') (Some receipt)
-     (if d = ''sold'' then [(CRecv ''arrive'' ''q'', Equal (RecvVar ''k'') (RecvVar ''b''))] else [])"
+     (if d = ''sold'' then [(CBind ''arrive'' ''q'', Equal (RecvVar ''k'') (RecvVar ''b''))] else [])"
 
 definition ledger_block :: "dict_name \<Rightarrow> state_id" where "ledger_block d = ''lifted_'' @ d"
 
@@ -231,7 +231,7 @@ section \<open>同じ辞書を2つの親の状態で動かす図\<close>
 definition sold_running :: promote where
   "sold_running = Promote ''running'' ''sold'' ''k'' nat_type (TyName ''Record'') (Some receipt) []"
 definition sold_closing :: promote where
-  "sold_closing = Promote ''closing'' ''sold'' ''j'' nat_type (TyName ''Record'') None [(CRecv ''arrive'' ''q'', Equal (RecvVar ''q'') (RecvVar ''j''))]"
+  "sold_closing = Promote ''closing'' ''sold'' ''j'' nat_type (TyName ''Record'') None [(CBind ''arrive'' ''q'', Equal (RecvVar ''q'') (RecvVar ''j''))]"
 
 definition selling :: "string \<Rightarrow> state" where "selling n = \<lparr>st_name = n, st_parent = None, st_vars = [(''sold'', dict_ty)]\<rparr>"
 

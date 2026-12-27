@@ -471,17 +471,24 @@ lemma "promote rc_apart = Err ''the dictionaries of a sync never move in one sta
 lemma "promote (rc_with [report\<lparr>e_pattern := Tick\<rparr>] []) = Err ''a local diagram has no tick''"
   by eval
 
-(* constrain e?q matches the local receive edges on e only, and binds q to the local received value Snd k. *)
-lemma "(case promote (rc_with [] [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])
+(* constrain e?q (CBind) matches the local edges on e that carry a value, and binds q to the value of the edge: here the received value Snd k. *)
+lemma "(case promote (rc_with [] [(CBind ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])
         of Ok m \<Rightarrow> map (\<lambda>e. e_guard e) (ir_edges m) | Err e \<Rightarrow> []) ! 0 =
   Conj [Absent (PreVar ''receipts'') (Fst rk), Opaque [T ''0 < '', Sub (Snd rk)], Opaque [Sub (Snd rk), T '' ok'']]"
   by eval
 
-(* constrain e!q binds q to the instance's sent value. *)
-lemma "(case promote (rc_with [report] [(CSend ''report'' ''q'', Opaque [prm ''q'', T '' ok''])])
+(* On an edge that sends, q is bound to the instance's sent value. *)
+lemma "(case promote (rc_with [report] [(CBind ''report'' ''q'', Opaque [prm ''q'', T '' ok''])])
         of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> ir_edges m, pattern_name (e_pattern e) = Some ''report''] | Err e \<Rightarrow> []) =
   [Conj [AtLocal (PreVar ''receipts'') (Fst rk) ''accepted'', Opaque [T ''True''], Equal (Snd rk) (Opaque [Sub amount_k]),
          Opaque [Sub (Opaque [Sub amount_k]), T '' ok'']]]"
+  by eval
+
+(* On an edge with a literal, q is bound to the literal. *)
+lemma "(case promote (rc_with [report\<lparr>e_pattern := Chan ''report'' (Opaque [T ''7''])\<rparr>] [(CBind ''report'' ''q'', Opaque [prm ''q'', T '' ok''])])
+        of Ok m \<Rightarrow> [e_guard e. e \<leftarrow> ir_edges m, pattern_name (e_pattern e) = Some ''report''] | Err e \<Rightarrow> []) =
+  [Conj [AtLocal (PreVar ''receipts'') (Fst rk) ''accepted'', Opaque [T ''True''], Equal (Snd rk) (Opaque [T ''7'']),
+         Opaque [Sub (Opaque [T ''7'']), T '' ok'']]]"
   by eval
 
 (* constrain e.l matches by value: its condition holds on every edge on e whose value equals l, whatever its form. *)
@@ -491,8 +498,8 @@ lemma "(case promote (rc_with [report] [(CLit ''report'' (Opaque [T ''7'']), Opa
          Implies (Equal (Opaque [Sub amount_k]) (Opaque [T ''7''])) (Opaque [T ''cond''])]]"
   by eval
 
-(* Counterexamples: a constrain in the wrong direction, or on an event without a value, matches no edge and gives Err. *)
-lemma "promote (rc_with [] [(CSend ''arrive'' ''q'', Opaque [prm ''q''])]) = Err ''a constrain matches no edge''"
+(* Counterexamples: a constrain with a value on an event without one matches no edge and gives Err. *)
+lemma "promote (rc_with [] [(CBind ''accept'' ''q'', Opaque [prm ''q''])]) = Err ''a constrain matches no edge''"
       "promote (rc_with [] [(CLit ''accept'' (Opaque [T ''7'']), Opaque [T ''cond''])]) = Err ''a constrain matches no edge''"
   by eval+
 
@@ -596,7 +603,7 @@ lemma "hints (promote (rc_with [ping] [])) =
   by eval
 
 (* The guard of a constrain reads the state variables it names, so an edge it applies to reads them too. *)
-lemma "hints (promote (rc_with [] [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' < '', pre ''limit''])])) =
+lemma "hints (promote (rc_with [] [(CBind ''arrive'' ''q'', Opaque [prm ''q'', T '' < '', pre ''limit''])])) =
   [([''receipts'', ''limit''], [''receipts'']), ([''receipts''], [''receipts'']),
    ([''receipts''], [''receipts'']), ([''receipts''], [''receipts''])]"
   by eval
@@ -759,7 +766,7 @@ lemma "promote (rc3\<lparr>ir_promotes := ir_promotes rc @ [(''pausedReceipts'',
 (* A constrain belongs to the dictionary: written on the block in paused, which has no body, it holds on the
    dictionary's edges in every state, those in running included. *)
 lemma "(case promote (rc3\<lparr>ir_promotes := ir_promotes rc @ [(''pausedReceipts'', Promote ''paused'' ''receipts'' ''k''
-             (TyName ''ReceiptId'') (TyName ''Receipt'') None [(CRecv ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])]\<rparr>)
+             (TyName ''ReceiptId'') (TyName ''Receipt'') None [(CBind ''arrive'' ''q'', Opaque [prm ''q'', T '' ok''])])]\<rparr>)
         of Ok m \<Rightarrow> [(e_src e, e_guard e). e \<leftarrow> ir_edges m, pattern_name (e_pattern e) = Some ''arrive''] | Err e \<Rightarrow> []) =
   [(''running'', Conj [Absent (PreVar ''receipts'') (Fst rk), Opaque [T ''0 < '', Sub (Snd rk)], Opaque [Sub (Snd rk), T '' ok'']]),
    (''paused'', Conj [Absent (PreVar ''receipts'') (Fst rk), Opaque [T ''0 < '', Sub (Snd rk)], Opaque [Sub (Snd rk), T '' ok'']])]"
