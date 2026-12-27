@@ -66,6 +66,41 @@ def machine(init, edges):
 BOUND = 4
 
 
+class LaterEdgesTest(unittest.TestCase):
+    """The hints are true and the monitor, whether the state is Bad, reads no state variable."""
+    def visited(self, edges):
+        m = machine(("S", 0, 0), edges)
+        return reachable(m), reachable(m, {e: m.hints(e) for e in edges}, [])
+
+    def test_the_reduced_search_finds_the_bad_state(self):
+        incx = ("S", lambda x, y: x == 0, lambda x, y: [(1, y)], "S", (["x"], ["x"]))
+        for name, edges in (
+            ("incx blocks bad, which sety enables", {
+                "incx": incx,
+                "sety": ("S", lambda x, y: y == 0, lambda x, y: [(x, 1)], "S", (["y"], ["y"])),
+                "bad": ("S", lambda x, y: (x, y) == (0, 1), lambda x, y: [(x, y)], "Bad", (["x", "y"], []))}),
+            ("incx blocks bad, an edge of the state go enters", {
+                "incx": incx,
+                "go": ("S", lambda x, y: True, lambda x, y: [(x, y)], "T", ([], [])),
+                "bad": ("T", lambda x, y: x == 0, lambda x, y: [(x, y)], "Bad", (["x"], []))}),
+            ("the second post-state of setx enables bad", {
+                "setx": ("S", lambda x, y: x == 0, lambda x, y: [(1, y), (2, y)], "S", (["x"], ["x"])),
+                "bad": ("S", lambda x, y: x == 2, lambda x, y: [(x, y)], "Bad", (["x"], []))}),
+        ):
+            with self.subTest(name):
+                full, reduced = self.visited(edges)
+                self.assertIn("Bad", {s[0] for s in full})
+                self.assertIn("Bad", {s[0] for s in reduced})
+
+    def test_an_edge_that_no_edge_enables_leaves_the_reduction_as_it_is(self):
+        """never writes x and y, but its guard is false and no edge writes the z it reads."""
+        full, reduced = self.visited({
+            "incx": ("S", lambda x, y: x < BOUND, lambda x, y: [(x + 1, y)], "S", (["x"], ["x"])),
+            "incy": ("S", lambda x, y: y < BOUND, lambda x, y: [(x, y + 1)], "S", (["y"], ["y"])),
+            "never": ("S", lambda x, y: False, lambda x, y: [(0, 0)], "S", (["z"], ["x", "y"]))})
+        self.assertEqual((len(full), len(reduced)), ((BOUND + 1) ** 2, 2 * BOUND + 1))
+
+
 def noisy(jump=False):
     """x is raised while y holds; y is set once; z only grows. With jump, z at its bound moves to another state."""
     return machine(("S", 0, 0, 0), {

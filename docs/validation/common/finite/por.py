@@ -1,9 +1,9 @@
 """The reductions DRIVER_ja.md lets a bounded model checker make of the edges' hints, for a monitor that declares the state
 variables it reads.
 
-Partial order: at a state, when an enabled transition's edge stays in its state, writes nothing the monitor reads and is
-independent of every other enabled edge (neither writes what the other reads or writes), the search takes that
-transition alone. The models here are acyclic, so the search needs no cycle proviso.
+Partial order: at a state, when an enabled edge stays in its state, writes nothing the monitor reads and is independent of
+every other edge that may run before it (neither writes what the other reads or writes), the search takes the transitions
+of that edge alone. The models here are acyclic, so the search needs no cycle proviso.
 
 Relevant variables: of the states with one state ID that differ only in variables outside relevant, the search visits one.
 """
@@ -37,15 +37,38 @@ def representatives(m, key):
     return set(seen.values())
 
 
+def may_run_before(m, s, enabled, e, hints):
+    """The edges that may run from s before e does: the enabled ones, and those that these may enable, by moving to the
+    source of an edge or by writing a variable it reads. None when one of them has no hints."""
+    out, todo = set(), [f for f in enabled if f != e]
+    while todo:
+        f = todo.pop()
+        if hints.get(f) is None:
+            return None
+        if f in out:
+            continue
+        out.add(f)
+        targets = {dst for src, g, dst in m.edges if g == f and src != dst}
+        here = {m.state_id(s)} | {dst for _, g, dst in m.edges if g in out}
+        todo += [g for src, g, _ in m.edges if g != e and g not in out and src in here
+                 and (src in targets or hints.get(g) is None or set(hints[f][1]) & set(hints[g][0]))]
+    return out
+
+
 def reduced_step(m, s, hints, monitor_reads):
-    """The transitions from s that the search takes: one invisible independent transition when there is one."""
+    """The transitions from s that the search takes: those of one invisible edge independent of every edge that may run
+    before it, when there is one."""
     ts = step(m, s)
-    if monitor_reads is None or any(hints.get(e) is None for e, _, _ in ts):
+    enabled = list(dict.fromkeys(e for e, _, _ in ts))
+    if monitor_reads is None or any(hints.get(e) is None for e in enabled):
         return ts
-    for t in ts:
-        e = t[0]
-        if m.state_id(t[2]) == m.state_id(s) and not set(hints[e][1]) & set(monitor_reads) and all(independent(hints, e, f) for f, _, _ in ts if f != e):
-            return [t]
+    for e in enabled:
+        own = [t for t in ts if t[0] == e]
+        if any(m.state_id(q) != m.state_id(s) for _, _, q in own) or set(hints[e][1]) & set(monitor_reads):
+            continue
+        before = may_run_before(m, s, enabled, e, hints)
+        if before is not None and all(independent(hints, e, f) for f in before):
+            return own
     return ts
 
 
