@@ -136,6 +136,22 @@ class ScopeTest(unittest.TestCase):
             self.assertIn(post("n"), parse("x = ''n''", pre=["n"], post=["n"])[1])
 
 
+class VariableNameTest(unittest.TestCase):
+    """The composition renames the identifiers of a variable alone, so the value of an expression must not depend on the
+    names of the variables it reads (DRIVER_ja.md, the preconditions of a driver)."""
+    def values(self, text):
+        """The value of text at n = 1, and that of text with n renamed to n_1 at n_1 = 1."""
+        renamed = render_python(ir.rename("_1", parse(text, pre=["n"])))
+        return eval(text, {}, {"n": 1}), eval(renamed, {}, {"n_1": 1})
+
+    def test_a_renamed_variable_keeps_the_value_of_an_expression_that_refers_to_it_by_an_identifier(self):
+        self.assertEqual(self.values("n + 1"), (2, 2))
+
+    def test_counterexample_an_expression_that_refers_to_a_variable_by_a_string_has_no_value_once_it_is_renamed(self):
+        with self.assertRaises(KeyError):
+            self.values('locals()["n"]')
+
+
 class BuiltinTest(unittest.TestCase):
     def test_conjoin_lists_the_choices_in_the_lexicographic_order_of_the_operands_the_first_one_first(self):
         a1, a2, b1, b2 = {"a": 1}, {"a": 2}, {"b": 1}, {"b": 2}

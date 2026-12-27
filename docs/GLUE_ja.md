@@ -75,7 +75,7 @@ emit をもつ言語グルーは、render が書く式に、IST の意味を与�
 `legible` は、式が次の4つをすべて満たすことを表す。
 
 - 式の `opaque` は、[parse](#parse) が返す `opaque` か、その `Ident` の部品を別の IST に置き換えたものである。
-  `parsed` は、parse が返す `opaque` の部品の並びの集合であり、`shapes` は、式の `opaque` の部品の並びの集合である。
+  `parsed` は、値が変数の名前によらない式（[ドライバーの事前条件](DRIVER_ja.md#ドライバーの事前条件)の条件4）について parse が返す、`opaque` の部品の並びの集合であり、`shapes` は、式の `opaque` の部品の並びの集合である。
 - 式が現れる場所の受信変数と状態変数の名前は、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出できる（`is_name`）。
 - 式は、その場所の[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の変数だけを指す（`scoped`）。
 - 式に[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)がない（`capture_free`）。
@@ -183,7 +183,7 @@ fun shapes :: "ist ⇒ part list set" and part_shapes :: "part ⇒ part list set
 | "part_shapes (BoundText s n) = {}"
 
 (* 式 e は、受信変数 xs・事前の状態変数 vs・事後の状態変数 ws を読める場所にあり、emit が render する式である。
-   parsed は、parse が返す IST の Opaque の部品の並びの集合である。
+   parsed は、値が変数の名前によらない式について parse が返す、IST の Opaque の部品の並びの集合である。
    e は parsed の並びだけからなり、どの変数の名前も図の名前であり、e は読める変数だけを読み、e に名前の捕獲がない。 *)
 definition legible :: "part list set ⇒ string list ⇒ var_name list ⇒ var_name list ⇒ ist ⇒ bool" where
   "legible parsed xs vs ws e ⟷ shapes e ⊆ parsed ∧ (∀n ∈ set (xs @ vs @ ws). is_name n) ∧ scoped xs vs ws e ∧ capture_free xs (vs @ ws) e"

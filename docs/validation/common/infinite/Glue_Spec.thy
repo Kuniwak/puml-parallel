@@ -98,7 +98,7 @@ fun shapes :: "ist \<Rightarrow> part list set" and part_shapes :: "part \<Right
 | "part_shapes (BoundText s n) = {}"
 
 (* 式 e は、受信変数 xs・事前の状態変数 vs・事後の状態変数 ws を読める場所にあり、emit が render する式である。
-   parsed は、parse が返す IST の Opaque の部品の並びの集合である。
+   parsed は、値が変数の名前によらない式について parse が返す、IST の Opaque の部品の並びの集合である。
    e は parsed の並びだけからなり、どの変数の名前も図の名前であり、e は読める変数だけを読み、e に名前の捕獲がない。 *)
 definition legible :: "part list set \<Rightarrow> string list \<Rightarrow> var_name list \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> bool" where
   "legible parsed xs vs ws e \<longleftrightarrow> shapes e \<subseteq> parsed \<and> (\<forall>n \<in> set (xs @ vs @ ws). is_name n) \<and> scoped xs vs ws e \<and> capture_free xs (vs @ ws) e"
