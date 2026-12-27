@@ -8,7 +8,8 @@ cycle of such edges for ever, and never take the other edges.
 
 Relevant variables: of the states with one state ID that differ only in variables outside relevant, the search visits one.
 
-../infinite/Reduction_Proofs.thy proves that a search of this form keeps the verdict of the unreduced one.
+../infinite/Reduction_Proofs.thy proves that a search of this form keeps the verdict of the unreduced one, when
+the monitor's declaration holds of every sequence of states and events, and not of the runs of the model alone.
 """
 from step import step
 

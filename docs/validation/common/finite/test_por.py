@@ -1,5 +1,6 @@
 """por.py keeps DRIVER_ja.md's promise: with true hints and a monitor that reads only what it declares, the reduced
-search finds a bad state exactly when the full one does. The counterexamples break each premise."""
+search finds a bad state exactly when the full one does. The counterexamples break each premise, and one shows that the
+premise on the monitor must speak of every sequence of states, not of the runs of the model alone as DRIVER_ja.md does."""
 import unittest
 
 import load  # noqa: F401  (the import path)
@@ -87,20 +88,13 @@ class LaterEdgesTest(unittest.TestCase):
             ("the second post-state of setx enables bad", {
                 "setx": ("S", lambda x, y: x == 0, lambda x, y: [(1, y), (2, y)], "S", (["x"], ["x"])),
                 "bad": ("S", lambda x, y: x == 2, lambda x, y: [(x, y)], "Bad", (["x"], []))}),
-        ):
-            with self.subTest(name):
-                full, reduced = self.visited(edges)
-                self.assertIn("Bad", {s[0] for s in full})
-                self.assertIn("Bad", {s[0] for s in reduced})
-
-    def test_the_reduced_search_finds_the_bad_state_beside_a_cycle(self):
-        """The edges alone on the cycle must not be taken alone in every state of it: bad would never run."""
-        bad = ("S", lambda x, y: True, lambda x, y: [(x, y)], "Bad", ([], []))
-        for name, edges in (
-            ("an edge back to its own state", {
-                "stay": ("S", lambda x, y: True, lambda x, y: [(x, y)], "S", ([], [])), "bad": bad}),
-            ("an edge back to a state met before", {
-                "flip": ("S", lambda x, y: True, lambda x, y: [(1 - x, y)], "S", (["x"], ["x"])), "bad": bad}),
+            # An edge taken alone in every state of a cycle would keep bad from ever running.
+            ("stay leads back to its own state", {
+                "stay": ("S", lambda x, y: True, lambda x, y: [(x, y)], "S", ([], [])),
+                "bad": ("S", lambda x, y: True, lambda x, y: [(x, y)], "Bad", ([], []))}),
+            ("flip leads back to a state met before", {
+                "flip": ("S", lambda x, y: True, lambda x, y: [(1 - x, y)], "S", (["x"], ["x"])),
+                "bad": ("S", lambda x, y: True, lambda x, y: [(x, y)], "Bad", ([], []))}),
         ):
             with self.subTest(name):
                 full, reduced = self.visited(edges)
@@ -155,10 +149,12 @@ class RelevantTest(unittest.TestCase):
             "b": ("S", lambda x, y: x == 0, lambda x, y: [(2, 1)], "S", (["x"], ["x", "y"])),
             "reset": ("S", lambda x, y: x in (1, 2), lambda x, y: [(0, y)], "S", (["x"], ["x"])),
             "stop": ("S", lambda x, y: x == 0, lambda x, y: [(3, y)], "S", (["x"], ["x"]))})
+        bad = ("S", 3, 1)
+
         vs, visited = self.visited(m, ["x"])
-        self.assertEqual(vs, {"x"})
-        self.assertIn(("S", 3, 1), reachable(m))
-        self.assertNotIn(("S", 3, 1), {t for s in visited for _, _, t in step(m, s)})
+        full, reduced = reachable(m), {t for s in visited for _, _, t in step(m, s)}
+
+        self.assertEqual((vs, bad in full, bad in reduced), ({"x"}, True, False))
 
 
 if __name__ == "__main__":
