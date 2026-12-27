@@ -55,19 +55,24 @@ class PorTest(unittest.TestCase):
         self.assertFalse(found({"incy": HINTS["incy"], "incx": HINTS["incx"]}))
 
 
+def machine(init, edges):
+    """The model whose edge e is edges[e] = (source, guard, the values after it, target, hints), over the values of a state."""
+    return Model(init=lambda: [init], state_id=lambda s: s[0],
+                 edges=[(src, e, dst) for e, (src, _, _, dst, _) in edges.items()], name=lambda e: e, pattern=lambda e: (e,), inputs={},
+                 guard=lambda e, s, b: edges[e][1](*s[1:]), leaves=lambda e, s, b: [], guard_tree=lambda e: And(()),
+                 trans=lambda e, s, b: [(edges[e][3], *vs) for vs in edges[e][2](*s[1:])], hints=lambda e: edges[e][4])
+
+
 BOUND = 4
 
 
 def noisy(jump=False):
     """x is raised while y holds; y is set once; z only grows. With jump, z at its bound moves to another state."""
-    edges = {"incx": (lambda x, y, z: y == 1 and x < 2, lambda x, y, z: (x + 1, y, z), (["x", "y"], ["x"])),
-             "sety": (lambda x, y, z: y == 0, lambda x, y, z: (x, 1, z), (["y"], ["y"])),
-             "incz": (lambda x, y, z: z < BOUND, lambda x, y, z: (x, y, z + 1), (["z"], ["z"])),
-             **({"jump": (lambda x, y, z: z == BOUND, lambda x, y, z: (x, y, z), (["z"], []))} if jump else {})}
-    return Model(init=lambda: [("S", 0, 0, 0)], state_id=lambda s: s[0],
-                 edges=[("S", e, "E" if e == "jump" else "S") for e in edges], name=lambda e: e, pattern=lambda e: (e,), inputs={},
-                 guard=lambda e, s, b: edges[e][0](*s[1:]), leaves=lambda e, s, b: [], guard_tree=lambda e: And(()),
-                 trans=lambda e, s, b: [("E" if e == "jump" else "S", *edges[e][1](*s[1:]))], hints=lambda e: edges[e][2])
+    return machine(("S", 0, 0, 0), {
+        "incx": ("S", lambda x, y, z: y == 1 and x < 2, lambda x, y, z: [(x + 1, y, z)], "S", (["x", "y"], ["x"])),
+        "sety": ("S", lambda x, y, z: y == 0, lambda x, y, z: [(x, 1, z)], "S", (["y"], ["y"])),
+        "incz": ("S", lambda x, y, z: z < BOUND, lambda x, y, z: [(x, y, z + 1)], "S", (["z"], ["z"])),
+        **({"jump": ("S", lambda x, y, z: z == BOUND, lambda x, y, z: [(x, y, z)], "E", (["z"], []))} if jump else {})})
 
 
 class RelevantTest(unittest.TestCase):
