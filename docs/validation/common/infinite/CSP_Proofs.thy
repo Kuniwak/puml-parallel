@@ -9,11 +9,14 @@
      弱双模倣は発散を区別しないので、安定失敗を保たない。
      代数的性質は、この層で一度だけ証明する。例：並行合成の交換則（par_comm）。
      Promotion の演算子とその性質は、Promotion_Proofs と、sync をもつ場合の Promotion_Sync_Proofs が述べる。
+     演算子を施した結果のトレースと安定失敗は、文献がトレースと安定失敗の集合の上に定める関数の値に等しい（CSP_Denotation_Proofs）。
+     対象は、並行合成・隠蔽・改名と、sync と constrain をもたない Promotion である。
    層2（IR_Ops_Proofs と、IR_Promotion_Proofs・IR_Promotion_Sync_Proofs・IR_Promotion_Nested_Proofs。Model_Of_IR_Proofs の上）：IR の演算 op について、op(M) から生成した無限モードのモデルの遷移系は、
      M から生成したモデルの遷移系に層1の演算子を施したものと強双模倣である。
      演算は IST をもつ内部表現の上の関数であり、emit は、その各 IST を render した内部表現からモデルを生成する。
      この2つの内部表現の遷移系は、名前の捕獲がないとき強双模倣である（Glue_Proofs）。
      並行合成と Promotion の結果には、名前の捕獲がない（Glue_Proofs の parallel_capture_free、Glue_Promotion_Proofs の promote_capture_free）。
+   層1と層2から、並行合成・隠蔽・改名について、演算の結果の内部表現のトレースと安定失敗が、文献の関数の値に等しいことが得られる（IR_Denotation_Proofs）。
    層1と層2から、IR の上の代数的性質が得られる。例：parallel S M1 M2 と parallel S M2 M1 は、強双模倣である（IR_Operand_Proofs の parallel_comm）。
      並行合成・隠蔽・改名・Promotion の結果は、次の演算の対象の条件を満たす（IR_Operand_Proofs と IR_Promotion_Operand_Proofs）。
      したがって、演算を重ねて適用した結果にも、並行合成・隠蔽・改名の層2の定理を使える。
