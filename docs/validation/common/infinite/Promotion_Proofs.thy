@@ -230,6 +230,29 @@ definition lts_constrain :: "('s \<Rightarrow> 'a event \<Rightarrow> bool) \<Ri
 theorem constrain_conj: "lts_constrain C (lts_constrain D step) = lts_constrain (\<lambda>s b. C s b \<and> D s b) step"
   unfolding lts_constrain_def by (intro ext) blast
 
+(* つねに真の constrain は、何も変えない。つねに偽の constrain は、すべての遷移を除くので、結果は STOP である。 *)
+theorem constrain_true: "lts_constrain (\<lambda>_ _. True) step = step"
+  unfolding lts_constrain_def by simp
+
+theorem constrain_false: "lts_constrain (\<lambda>_ _. False) step = (\<lambda>_ _ _. False)"
+  unfolding lts_constrain_def by simp
+
+corollary constrain_false_stop:
+  assumes "init s0"
+  shows "lts_bisimilar init (lts_constrain (\<lambda>_ _. False) step) (\<lambda>_. False) (\<lambda>_::unit. True) (\<lambda>_ _ _. False) (\<lambda>_. False)"
+  unfolding constrain_false lts_bisimilar_def lts_bisim_def using assms by (intro exI[of _ "\<lambda>_ _. True"]) auto
+
+(* この2つの性質に、「遷移の有無は、その状態とイベントでの条件の真偽だけで決まる」という性質を加えると、演算子は1つに定まる。
+   したがって、この3つの性質は、lts_constrain の定義と同値である。 *)
+theorem constrain_unique:
+  assumes "F (\<lambda>_ _. True) = step" "F (\<lambda>_ _. False) = (\<lambda>_ _ _. False)"
+    and pointwise: "\<And>C D s b s'. C s b = D s b \<Longrightarrow> F C s b s' = F D s b s'"
+  shows "F C = lts_constrain C step"
+proof (intro ext)
+  fix s b s' show "F C s b s' = lts_constrain C step s b s'"
+    using pointwise[of C s b "\<lambda>_ _. C s b" s'] assms(1,2) by (cases "C s b") (simp_all add: lts_constrain_def)
+qed
+
 (* constrain は、トレースと到達可能な状態を増やさない。 *)
 theorem constrain_traces: "lts_traces init (lts_constrain C step) term \<subseteq> lts_traces init step term"
   by (rule lts_traces_mono) (simp_all add: lts_constrain_def)
@@ -243,6 +266,18 @@ corollary constrained_promote_invariant:
     and "lts_reach (lts_each init) (lts_constrain C (lts_promote step)) G"
   shows "I (G k)"
   by (rule promote_invariant[OF assms(1) constrain_reach[OF assms(2)]])
+
+(* 反例：真と偽の性質と、連言の性質だけでは、演算子は定まらない。条件がつねに真でないとき、すべての遷移を除く演算子 all_or_none も、
+   この3つの性質を満たすが、lts_constrain と異なる。 *)
+definition all_or_none :: "('s \<Rightarrow> 'a event \<Rightarrow> bool) \<Rightarrow> ('s, 'a) step \<Rightarrow> ('s, 'a) step" where
+  "all_or_none C step s b s' \<longleftrightarrow> (\<forall>u c. C u c) \<and> step s b s'"
+
+lemma "all_or_none (\<lambda>_ _. True) step = step" "all_or_none (\<lambda>_ _. False) step = (\<lambda>_ _ _. False)"
+  "all_or_none C (all_or_none D step) = all_or_none (\<lambda>s b. C s b \<and> D s b) step"
+  unfolding all_or_none_def by (auto intro!: ext)
+
+lemma "lts_constrain (\<lambda>s _. s) (\<lambda>_ _ _. True) True Tick True" "\<not> all_or_none (\<lambda>s _. s) (\<lambda>_ _ _. True) True Tick True"
+  unfolding lts_constrain_def all_or_none_def by auto
 
 (* 反例：constrain は、フレーム則と違って、インスタンスどうしの独立を保たない。
    ほかのインスタンスが存在しないときだけ作れるという constrain を付けると、2つのキーのインスタンスは、どちらも単独では作れるが、
