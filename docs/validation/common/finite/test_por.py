@@ -50,7 +50,7 @@ class PorTest(unittest.TestCase):
         """The monitor finds x raised by the first step: the values of x decide it, but not once equal neighbours are one."""
         def found(hints):
             m = counters()
-            return any(t[1] == 1 for s in m.init() for _, _, t in reduced_step(m, s, hints, ["x"]))
+            return any(t[1] == 1 for s in m.init() for _, _, t in reduced_step(m, s, hints, ["x"], {s}))
         self.assertTrue(found({"incx": (["x"], ["x"]), "incy": (["y"], ["x", "y"])}))
         self.assertFalse(found({"incy": HINTS["incy"], "incx": HINTS["incx"]}))
 
@@ -86,6 +86,20 @@ class LaterEdgesTest(unittest.TestCase):
             ("the second post-state of setx enables bad", {
                 "setx": ("S", lambda x, y: x == 0, lambda x, y: [(1, y), (2, y)], "S", (["x"], ["x"])),
                 "bad": ("S", lambda x, y: x == 2, lambda x, y: [(x, y)], "Bad", (["x"], []))}),
+        ):
+            with self.subTest(name):
+                full, reduced = self.visited(edges)
+                self.assertIn("Bad", {s[0] for s in full})
+                self.assertIn("Bad", {s[0] for s in reduced})
+
+    def test_the_reduced_search_finds_the_bad_state_beside_a_cycle(self):
+        """The edges alone on the cycle must not be taken alone in every state of it: bad would never run."""
+        bad = ("S", lambda x, y: True, lambda x, y: [(x, y)], "Bad", ([], []))
+        for name, edges in (
+            ("an edge back to its own state", {
+                "stay": ("S", lambda x, y: True, lambda x, y: [(x, y)], "S", ([], [])), "bad": bad}),
+            ("an edge back to a state met before", {
+                "flip": ("S", lambda x, y: True, lambda x, y: [(1 - x, y)], "S", (["x"], ["x"])), "bad": bad}),
         ):
             with self.subTest(name):
                 full, reduced = self.visited(edges)
