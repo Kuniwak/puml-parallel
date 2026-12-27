@@ -1,7 +1,7 @@
 (* 演算の結果の内部表現が、次の演算の対象になれること。
 
    演算の正しさの定理（IR_Ops_Proofs）と書き出しの正しさの定理（Glue_Proofs）は、演算の対象の内部表現について条件を仮定する。
-   この理論は、その条件をまとめた述語 operand を定義し、並行合成・隠蔽・改名の結果が operand を満たすことを証明する。
+   この理論は、ir_legible（Glue_Operand_Proofs が扱う）のほかの条件をまとめた述語 operand を定義し、並行合成・隠蔽・改名の結果が operand を満たすことを証明する。
    したがって、もとの図が operand を満たせば、これらの演算をどの順に何回適用しても、それぞれの定理を使える。
    例：並行合成の結合則は、内部表現の上でも成り立つ（parallel_assoc）。 *)
 theory IR_Operand_Proofs imports Glue_Proofs begin

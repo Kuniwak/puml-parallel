@@ -1,4 +1,4 @@
-(* promote の結果に名前の捕獲がないこと：promote の結果は、render_correct（Glue_Proofs）の仮定を満たす（promote_capture_free）。
+(* promote の結果に名前の捕獲がないこと：promote の結果は、render_correct（Glue_Proofs）の仮定 ir_capture_free を満たす（promote_capture_free）。
 
    promote は、生成した辺ごとに検査 captured をしてから、受信変数の名前を改める（avoid_capture）。
    検査に通った辺に名前の捕獲がないこと（avoid_edge_capture_free）は、辺の式が、その辺の受信変数だけを読むことを仮定する。

@@ -2,7 +2,7 @@
 
    演算の正しさは、IST を式の位置にもつ内部表現の遷移系について述べ、IST の意味関数 denotes で式を解釈する。
    生成したモデルの正しさは、言語の式をもつ内部表現の遷移系について述べ、言語の式の意味関数（text_ で始まる引数）で式を解釈する。
-   この理論は、名前の捕獲がない内部表現について、2つの遷移系が強双模倣であることを、言語グルーの条件（Glue_Spec の glue_meaning）から証明する。 *)
+   この理論は、式が parse の返す部品の並びからなり、読める変数だけを読み（ir_legible）、名前の捕獲がない（ir_capture_free）内部表現について、2つの遷移系が強双模倣であることを、言語グルーの条件（Glue_Spec の glue_meaning）から証明する。 *)
 theory Glue_Proofs imports IR_Ops_Proofs begin
 
 section \<open>書き出した内部表現\<close>
