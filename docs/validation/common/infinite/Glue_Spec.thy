@@ -59,7 +59,51 @@ definition scoped :: "string list \<Rightarrow> var_name list \<Rightarrow> var_
   "scoped xs vs ws e \<longleftrightarrow> (\<forall>n c. ((NRecv, n, c) \<in> set (names e) \<longrightarrow> n \<in> set xs) \<and> ((NPre, n, c) \<in> set (names e) \<longrightarrow> n \<in> set vs) \<and>
                                ((NPost, n, c) \<in> set (names e) \<longrightarrow> n \<in> set ws))"
 
-(* 言語グルーの条件：emit がモデルに書く式の意味関数（text_ で始まる引数）は、捕獲のない IST を render した式に、IST の意味を与える。
+(* 文字列 n が図の名前（SYNTAX_ja.md の文法規則 name）であるとき真。 *)
+definition name_char :: "char \<Rightarrow> bool" where
+  "name_char c \<longleftrightarrow> (let k = of_char c :: nat in 48 \<le> k \<and> k \<le> 57 \<or> 65 \<le> k \<and> k \<le> 90 \<or> 97 \<le> k \<and> k \<le> 122 \<or> k = 95)"
+
+definition is_name :: "string \<Rightarrow> bool" where
+  "is_name n \<longleftrightarrow> n \<noteq> [] \<and> 57 < (of_char (hd n) :: nat) \<and> (\<forall>c \<in> set n. name_char c)"
+
+(* 式 e の Opaque ごとの部品の並びの集合。識別子などの式の部品の位置は、空の連言で埋めて区別しない。
+   図の合成は、Opaque の式の部品だけを置き換えるので、合成した図の式の並びは、元の図の式の並びのどれかである。 *)
+fun hole :: "part \<Rightarrow> part" where
+  "hole (Sub e) = Sub (Conj [])"
+| "hole p = p"
+
+fun shapes :: "ist \<Rightarrow> part list set" and part_shapes :: "part \<Rightarrow> part list set" where
+  "shapes (Opaque ps) = insert (map hole ps) (\<Union>p \<in> set ps. part_shapes p)"
+| "shapes (Conj gs) = (\<Union>g \<in> set gs. shapes g)"
+| "shapes (RecvVar n) = {}"
+| "shapes (PreVar n) = {}"
+| "shapes (PostVar n) = {}"
+| "shapes (Member e n) = shapes e"
+| "shapes (Subscript a b) = shapes a \<union> shapes b"
+| "shapes (Fst e) = shapes e"
+| "shapes (Snd e) = shapes e"
+| "shapes (Tuple a b) = shapes a \<union> shapes b"
+| "shapes (AtLocal a b i) = shapes a \<union> shapes b"
+| "shapes (Equal a b) = shapes a \<union> shapes b"
+| "shapes (Implies a b) = shapes a \<union> shapes b"
+| "shapes (Absent a b) = shapes a \<union> shapes b"
+| "shapes (Conjoin ps) = (\<Union>p \<in> set ps. shapes p)"
+| "shapes (RenameVars p vs) = shapes p"
+| "shapes (KeepVars x a b) = shapes a \<union> shapes b"
+| "shapes (PutVars x a b k i p) = shapes a \<union> shapes b \<union> shapes k \<union> shapes p"
+| "shapes (RemoveVars x a b k) = shapes a \<union> shapes b \<union> shapes k"
+| "part_shapes (Sub e) = shapes e"
+| "part_shapes (Text s) = {}"
+| "part_shapes (ConstText s n) = {}"
+| "part_shapes (BoundText s n) = {}"
+
+(* 式 e は、受信変数 xs・事前の状態変数 vs・事後の状態変数 ws を読める場所にあり、emit が render する式である。
+   parsed は、parse が返す IST の Opaque の部品の並びの集合である。
+   e は parsed の並びだけからなり、どの変数の名前も図の名前であり、e は読める変数だけを読み、e に名前の捕獲がない。 *)
+definition legible :: "part list set \<Rightarrow> string list \<Rightarrow> var_name list \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> bool" where
+  "legible parsed xs vs ws e \<longleftrightarrow> shapes e \<subseteq> parsed \<and> (\<forall>n \<in> set (xs @ vs @ ws). is_name n) \<and> scoped xs vs ws e \<and> capture_free xs (vs @ ws) e"
+
+(* 言語グルーの条件：emit がモデルに書く式の意味関数（text_ で始まる引数）は、emit が render した式に、IST の意味を与える。
    'exp は言語の式の型である。値の式とガードは、事後の状態変数を読まない。 *)
 locale glue_meaning = ist_denotation denotes is_true denotes_type pair state_value field lookup
   for denotes :: "ist \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v" and is_true denotes_type pair state_value field lookup +
@@ -67,9 +111,10 @@ locale glue_meaning = ist_denotation denotes is_true denotes_type pair state_val
     and text_value :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v"
     and text_guard :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool"
     and text_post  :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool"
-  assumes render_value: "capture_free xs vs e \<Longrightarrow> dom m \<subseteq> set xs \<Longrightarrow> dom r \<subseteq> set vs \<Longrightarrow> text_value (render e) m r = denotes e m r Map.empty"
-    and render_guard: "capture_free xs vs g \<Longrightarrow> dom m \<subseteq> set xs \<Longrightarrow> dom r \<subseteq> set vs \<Longrightarrow> text_guard (render g) m r = is_true (denotes g m r Map.empty)"
-    and render_post:  "capture_free xs vs p \<Longrightarrow> dom m \<subseteq> set xs \<Longrightarrow> dom r \<subseteq> set vs \<Longrightarrow> dom r' \<subseteq> set vs \<Longrightarrow>
+    and parsed     :: "part list set"
+  assumes render_value: "legible parsed xs vs [] e \<Longrightarrow> dom m = set xs \<Longrightarrow> dom r = set vs \<Longrightarrow> text_value (render e) m r = denotes e m r Map.empty"
+    and render_guard: "legible parsed xs vs [] g \<Longrightarrow> dom m = set xs \<Longrightarrow> dom r = set vs \<Longrightarrow> text_guard (render g) m r = is_true (denotes g m r Map.empty)"
+    and render_post:  "legible parsed xs vs ws p \<Longrightarrow> dom m = set xs \<Longrightarrow> dom r = set vs \<Longrightarrow> dom r' = set ws \<Longrightarrow>
                        text_post (render p) m r r' = is_true (denotes p m r r')"
 
 end

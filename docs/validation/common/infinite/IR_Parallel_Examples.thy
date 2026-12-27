@@ -1,4 +1,4 @@
-(* The assumptions of ist_parallel (IR_Ops_Proofs) and of parallel_render_correct (Glue_Proofs) can be met: a sender and a receiver that are
+(* The assumptions of ist_parallel (IR_Ops_Proofs) and of parallel_render_correct (Glue_Operand_Proofs) can be met: a sender and a receiver that are
    synced on one channel, and that each have an event of their own, under the meaning of Glue_Examples. *)
 theory IR_Parallel_Examples imports Glue_Render_Examples begin
 
@@ -76,9 +76,17 @@ proof -
   ultimately show ?thesis using exchange.parallel_correct unfolding lts_bisimilar_def lts_bisim_def by meson
 qed
 
-(* The expressions of both read only the receive variables of their edges: the premises of parallel_render_correct hold. *)
+(* The expressions of both read only the variables of their places, and hold no string but what parse returns:
+   the premises of parallel_render_correct hold for the language that writes strings. *)
 lemma both_scoped: "ir_scoped sender" "ir_scoped receiver"
   by (simp_all add: ir_scoped_def edge_scoped_def edge_exprs_def recv_names_simps sender_def receiver_def)
+
+lemma both_legible: "ir_legible word_parts sender" "ir_legible word_parts receiver"
+  by (simp_all add: legible_defs sender_def receiver_def)
+
+lemma "lts_bisimilar (words.lang.denotes_init (render_ir spell exchange)) (words.lang.denotes_step (render_ir spell exchange))
+                     (words.lang.denotes_term (render_ir spell exchange)) (vals.denotes_init exchange) (vals.denotes_step exchange) (vals.denotes_term exchange)"
+  by (rule words.parallel_render_correct[OF parallel_exchange both_scoped exchange.ids both_legible])
 
 (* Both meet operand (IR_Operand_Proofs), and so does their composition: a further operation can take it. *)
 lemma both_operands: "vals.operand sender" "vals.operand receiver"

@@ -71,8 +71,16 @@ emit をもつ言語グルーは、render が書く式に、IST の意味を与�
 有限モードの式の意味と無限モードの式の意味との関係は、[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) が定める。
 自然言語の式は意味が1つに定まらないので、この条件は自然言語のグルーに課さない。
 
-`capture_free` は、式に[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)がないことを表す。
-図の合成は、合成した図のガードと事後条件に名前の捕獲がないことを保証する。
+`glue_meaning` は、emit が render する式の範囲を `legible` で定め、その範囲の式だけに条件を課す。
+`legible` は、式が次の4つをすべて満たすことを表す。
+
+- 式の `opaque` は、[parse](#parse) が返す `opaque` か、その `Ident` の部品を別の IST に置き換えたものである。
+  `parsed` は、parse が返す `opaque` の部品の並びの集合であり、`shapes` は、式の `opaque` の部品の並びの集合である。
+- 式が現れる場所の受信変数と状態変数の名前は、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出できる（`is_name`）。
+- 式は、その場所の[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の変数だけを指す（`scoped`）。
+- 式に[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)がない（`capture_free`）。
+
+元の図の式がこの範囲にあるとき、図の合成は、合成した図の式もこの範囲にあることを保証する。
 
 ```isabelle
 theory Glue_Spec imports IR_Ops_Spec Model_Of_IR_Spec begin
@@ -136,7 +144,51 @@ definition scoped :: "string list ⇒ var_name list ⇒ var_name list ⇒ ist �
   "scoped xs vs ws e ⟷ (∀n c. ((NRecv, n, c) ∈ set (names e) ⟶ n ∈ set xs) ∧ ((NPre, n, c) ∈ set (names e) ⟶ n ∈ set vs) ∧
                                ((NPost, n, c) ∈ set (names e) ⟶ n ∈ set ws))"
 
-(* 言語グルーの条件：emit がモデルに書く式の意味関数（text_ で始まる引数）は、捕獲のない IST を render した式に、IST の意味を与える。
+(* 文字列 n が図の名前（SYNTAX_ja.md の文法規則 name）であるとき真。 *)
+definition name_char :: "char ⇒ bool" where
+  "name_char c ⟷ (let k = of_char c :: nat in 48 ≤ k ∧ k ≤ 57 ∨ 65 ≤ k ∧ k ≤ 90 ∨ 97 ≤ k ∧ k ≤ 122 ∨ k = 95)"
+
+definition is_name :: "string ⇒ bool" where
+  "is_name n ⟷ n ≠ [] ∧ 57 < (of_char (hd n) :: nat) ∧ (∀c ∈ set n. name_char c)"
+
+(* 式 e の Opaque ごとの部品の並びの集合。識別子などの式の部品の位置は、空の連言で埋めて区別しない。
+   図の合成は、Opaque の式の部品だけを置き換えるので、合成した図の式の並びは、元の図の式の並びのどれかである。 *)
+fun hole :: "part ⇒ part" where
+  "hole (Sub e) = Sub (Conj [])"
+| "hole p = p"
+
+fun shapes :: "ist ⇒ part list set" and part_shapes :: "part ⇒ part list set" where
+  "shapes (Opaque ps) = insert (map hole ps) (⋃p ∈ set ps. part_shapes p)"
+| "shapes (Conj gs) = (⋃g ∈ set gs. shapes g)"
+| "shapes (RecvVar n) = {}"
+| "shapes (PreVar n) = {}"
+| "shapes (PostVar n) = {}"
+| "shapes (Member e n) = shapes e"
+| "shapes (Subscript a b) = shapes a ∪ shapes b"
+| "shapes (Fst e) = shapes e"
+| "shapes (Snd e) = shapes e"
+| "shapes (Tuple a b) = shapes a ∪ shapes b"
+| "shapes (AtLocal a b i) = shapes a ∪ shapes b"
+| "shapes (Equal a b) = shapes a ∪ shapes b"
+| "shapes (Implies a b) = shapes a ∪ shapes b"
+| "shapes (Absent a b) = shapes a ∪ shapes b"
+| "shapes (Conjoin ps) = (⋃p ∈ set ps. shapes p)"
+| "shapes (RenameVars p vs) = shapes p"
+| "shapes (KeepVars x a b) = shapes a ∪ shapes b"
+| "shapes (PutVars x a b k i p) = shapes a ∪ shapes b ∪ shapes k ∪ shapes p"
+| "shapes (RemoveVars x a b k) = shapes a ∪ shapes b ∪ shapes k"
+| "part_shapes (Sub e) = shapes e"
+| "part_shapes (Text s) = {}"
+| "part_shapes (ConstText s n) = {}"
+| "part_shapes (BoundText s n) = {}"
+
+(* 式 e は、受信変数 xs・事前の状態変数 vs・事後の状態変数 ws を読める場所にあり、emit が render する式である。
+   parsed は、parse が返す IST の Opaque の部品の並びの集合である。
+   e は parsed の並びだけからなり、どの変数の名前も図の名前であり、e は読める変数だけを読み、e に名前の捕獲がない。 *)
+definition legible :: "part list set ⇒ string list ⇒ var_name list ⇒ var_name list ⇒ ist ⇒ bool" where
+  "legible parsed xs vs ws e ⟷ shapes e ⊆ parsed ∧ (∀n ∈ set (xs @ vs @ ws). is_name n) ∧ scoped xs vs ws e ∧ capture_free xs (vs @ ws) e"
+
+(* 言語グルーの条件：emit がモデルに書く式の意味関数（text_ で始まる引数）は、emit が render した式に、IST の意味を与える。
    'exp は言語の式の型である。値の式とガードは、事後の状態変数を読まない。 *)
 locale glue_meaning = ist_denotation denotes is_true denotes_type pair state_value field lookup
   for denotes :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ 'v" and is_true denotes_type pair state_value field lookup +
@@ -144,9 +196,10 @@ locale glue_meaning = ist_denotation denotes is_true denotes_type pair state_val
     and text_value :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v"
     and text_guard :: "'exp ⇒ 'v env ⇒ 'v env ⇒ bool"
     and text_post  :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ bool"
-  assumes render_value: "capture_free xs vs e ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ text_value (render e) m r = denotes e m r Map.empty"
-    and render_guard: "capture_free xs vs g ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ text_guard (render g) m r = is_true (denotes g m r Map.empty)"
-    and render_post:  "capture_free xs vs p ⟹ dom m ⊆ set xs ⟹ dom r ⊆ set vs ⟹ dom r' ⊆ set vs ⟹
+    and parsed     :: "part list set"
+  assumes render_value: "legible parsed xs vs [] e ⟹ dom m = set xs ⟹ dom r = set vs ⟹ text_value (render e) m r = denotes e m r Map.empty"
+    and render_guard: "legible parsed xs vs [] g ⟹ dom m = set xs ⟹ dom r = set vs ⟹ text_guard (render g) m r = is_true (denotes g m r Map.empty)"
+    and render_post:  "legible parsed xs vs ws p ⟹ dom m = set xs ⟹ dom r = set vs ⟹ dom r' = set ws ⟹
                        text_post (render p) m r r' = is_true (denotes p m r r')"
 
 end
@@ -391,6 +444,7 @@ parse は、`texts` の各要素の `text` の文字列 `s` について、`vali
 出現が名前を指すか否かは各言語の構文で決まるので、この文書はそれを `valid lang s` と同じく述語として扱い、中身を定めない（例：文字列リテラルの中の名前はどの名前も指さない）。
 名前を指さない出現は、`Ident` にならない。
 名前を指さない出現のうち、いずれかの変数の[綴り](#識別子の綴り)と同じ文字列であるものは、定数を指すとき `OPAQUE_CONST` の、束縛変数の束縛か参照であるとき `OPAQUE_BOUND` の部品になり、その `name` は、その文字列を綴りとする変数の名前である（例：`recv_vars` が `x` をもつとき、Python の `any(k > x for k in range(LIMIT))` では、`k` の2つの出現が `OPAQUE_BOUND` に、`any`・`range`・`LIMIT` が `OPAQUE_CONST` になる）。
+ここでいう変数は、リクエストが指定する変数に限らず、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出できる任意の名前の変数である（例：`LIMIT` という名前の変数が図になくても、定数 `LIMIT` は `OPAQUE_CONST` になる）。
 変数の綴りと同じ文字列であっても、定数も束縛変数も指さない出現（例：メンバーの名前、文字列リテラルの中の名前、予約語）は、`OPAQUE_TEXT` の部品の文字列の一部になる。
 構文だけでは定数を指すか否かが決まらない出現は、`OPAQUE_CONST` の部品にする（例：Go の `T{n: 3}` の `n` は、`T` が構造体の型ならフィールドの名前であり、マップの型なら定数である）。
 残りの文字列は、`OPAQUE_TEXT` の部品になる。

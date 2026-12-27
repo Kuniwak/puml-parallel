@@ -39,6 +39,39 @@ definition ir_capture_free :: "ir \<Rightarrow> bool" where
   "ir_capture_free M \<longleftrightarrow> capture_free [] (state_vars (ir_states M) (s_dst (ir_start M))) (s_post (ir_start M)) \<and>
      (\<forall>e \<in> set (ir_edges M). edge_capture_free (ir_states M) e)"
 
+(* 内部表現の辺と開始の辺の式の、Opaque の部品の並びの集合。 *)
+definition edge_shapes :: "edge \<Rightarrow> part list set" where "edge_shapes e = (\<Union>g \<in> set (edge_exprs e). shapes g)"
+definition ir_shapes :: "ir \<Rightarrow> part list set" where
+  "ir_shapes M = shapes (s_post (ir_start M)) \<union> (\<Union>e \<in> set (ir_edges M). edge_shapes e)"
+
+lemma edge_shapes_iff:
+  "edge_shapes e \<subseteq> A \<longleftrightarrow> shapes (e_guard e) \<subseteq> A \<and> shapes (e_post e) \<subseteq> A \<and> (\<forall>v. pattern_value (inner_pattern (e_pattern e)) = Some v \<longrightarrow> shapes v \<subseteq> A)"
+  unfolding edge_shapes_def edge_exprs_def by (cases "pattern_value (inner_pattern (e_pattern e))") auto
+
+lemma ir_shapes_iff: "ir_shapes M \<subseteq> A \<longleftrightarrow> shapes (s_post (ir_start M)) \<subseteq> A \<and> (\<forall>e \<in> set (ir_edges M). edge_shapes e \<subseteq> A)"
+  unfolding ir_shapes_def by blast
+
+(* 内部表現 M の状態変数と受信変数の名前は、どれも図の名前である。 *)
+definition ir_named :: "ir \<Rightarrow> bool" where
+  "ir_named M \<longleftrightarrow> (\<forall>(q, st) \<in> set (ir_states M). \<forall>v \<in> fst ` set (st_vars st). is_name v) \<and>
+     (\<forall>e \<in> set (ir_edges M). \<forall>x \<in> set (recv_vars_of (e_pattern e)). is_name x)"
+
+(* 内部表現 M の式は、その場所で読める変数だけを読む（INTERNAL_REPRESENTATION_ja.md の「文字列が指しうる名前」）。
+   両端の状態が M にない辺は、遷移を起こさないので、条件を課さない。 *)
+definition ir_in_scope :: "ir \<Rightarrow> bool" where
+  "ir_in_scope M \<longleftrightarrow> (let ids = fst ` set (ir_states M); vars = state_vars (ir_states M) in
+     (s_dst (ir_start M) \<in> ids \<longrightarrow> scoped [] [] (vars (s_dst (ir_start M))) (s_post (ir_start M))) \<and>
+     (\<forall>e \<in> set (ir_edges M). e_src e \<in> ids \<longrightarrow> pattern_scoped (vars (e_src e)) (e_pattern e) \<and>
+        (e_dst e \<in> ids \<longrightarrow> scoped (recv_vars_of (e_pattern e)) (vars (e_src e)) [] (e_guard e) \<and>
+           scoped (recv_vars_of (e_pattern e)) (vars (e_src e)) (vars (e_dst e)) (e_post e))))"
+
+(* 内部表現 M の式は、parse が返す部品の並び A だけからなり、読める変数だけを読む。 *)
+definition ir_legible :: "part list set \<Rightarrow> ir \<Rightarrow> bool" where
+  "ir_legible A M \<longleftrightarrow> ir_shapes M \<subseteq> A \<and> ir_named M \<and> ir_in_scope M"
+
+lemmas legible_defs = ir_legible_def ir_shapes_def edge_shapes_def edge_exprs_def ir_named_def is_name_def name_char_def ir_in_scope_def Let_def
+  state_vars_def pattern_scoped_def scoped_def
+
 lemma recv_value_of: "recv_vars_of p = x # xs \<Longrightarrow> pattern_value (inner_pattern p) = Some (RecvVar x)"
   by (induction p rule: recv_vars_of.induct) auto
 
@@ -293,36 +326,38 @@ section \<open>書き出した内部表現の遷移系\<close>
    text_literal・text_send・text_leaf・text_tree は、Model_Of_IR_Spec の denotes_literal・denotes_send・denotes_leaf・tree_of に渡すものである。 *)
 locale ist_render = ist_builtin denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
     denotes is_true pair state_value field lookup +
-  glue_meaning denotes is_true denotes_type pair state_value field lookup render text_value text_guard text_post +
+  glue_meaning denotes is_true denotes_type pair state_value field lookup render text_value text_guard text_post parsed +
   lang: ir_meaning denotes_type text_literal text_send text_leaf text_tree text_post
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
     and denotes is_true pair state_value field lookup
-    and render :: "ist \<Rightarrow> 'exp" and text_value text_guard text_post text_literal text_send text_leaf text_tree +
+    and render :: "ist \<Rightarrow> 'exp" and text_value text_guard text_post parsed text_literal text_send text_leaf text_tree +
   assumes text_literal: "text_literal x = text_value x Map.empty Map.empty"
     and text_send: "text_send x r = text_value x Map.empty r"
     and text_guard: "ir_meaning.guard_holds text_leaf text_tree x m r = text_guard x m r"
 begin
 
-lemma events_dom: "(b, m) \<in> events_of M p r \<Longrightarrow> dom m \<subseteq> set (recv_vars_of p)"
+lemma events_dom: "(b, m) \<in> events_of M p r \<Longrightarrow> dom m = set (recv_vars_of p)"
 proof (induction p arbitrary: b)
   case (Tau o') thus ?case by (cases o') (auto simp: ir_model_base.denotes_event_pattern.simps)
 qed (auto simp: ir_model_base.denotes_event_pattern.simps split: if_splits)
 
 lemma render_events:
-  assumes "\<And>v. pattern_value (inner_pattern p) = Some v \<Longrightarrow> capture_free (recv_vars_of p) vs v" "dom r \<subseteq> set vs"
+  assumes "\<And>v. pattern_value (inner_pattern p) = Some v \<Longrightarrow> shapes v \<subseteq> parsed \<and> capture_free (recv_vars_of p) vs v"
+    and "pattern_scoped vs p" "\<forall>n \<in> set vs. is_name n" "dom r = set vs"
   shows "lang.events_of (render_ir render M) (map_event_pattern_t render p) r = events_of M p r"
   using assms
 proof (induction p)
-  case (Tau o') thus ?case by (cases o') (auto simp: ir_model_base.denotes_event_pattern.simps)
+  case (Tau o') thus ?case by (cases o') (auto simp: ir_model_base.denotes_event_pattern.simps pattern_scoped_def)
 next
   case (Chan c l)
   hence "capture_free [] vs l" by simp
+  hence "legible parsed [] [] [] l" using Chan capture_free_mono[of "[]" vs l "[]"] by (simp add: legible_def pattern_scoped_def)
   from render_value[OF this, of Map.empty Map.empty] show ?case
     by (simp add: ir_model_base.denotes_event_pattern.simps text_literal literal_value)
 next
   case (Send c x)
-  hence "capture_free [] vs x" by simp
-  from render_value[OF this, of Map.empty r] Send.prems(2) show ?case
+  hence "legible parsed [] vs [] x" by (simp add: legible_def pattern_scoped_def)
+  from render_value[OF this, of Map.empty r] Send.prems(4) show ?case
     by (simp add: ir_model_base.denotes_event_pattern.simps text_send send_value)
 qed (simp_all add: ir_model_base.denotes_event_pattern.simps render_ir_def)
 
@@ -335,9 +370,20 @@ proof -
   thus ?thesis unfolding state_vars_def st(2) by simp
 qed
 
-(* 名前の捕獲がない内部表現 M の遷移系と、M の各 IST を render した内部表現の遷移系は、強双模倣である。 *)
+lemma state_id: "(q, r) \<in> states_of M \<Longrightarrow> q \<in> fst ` set (ir_states M)"
+  unfolding ir_model_base.StateSpace_def by force
+
+lemma named_vars:
+  assumes "ir_named M" "n \<in> set (state_vars (ir_states M) q)" shows "is_name n"
+proof -
+  from assms(2) obtain st where st: "map_of (ir_states M) q = Some st" "n \<in> fst ` set (st_vars st)"
+    unfolding state_vars_def by (cases "map_of (ir_states M) q") simp_all
+  from map_of_SomeD[OF st(1)] assms(1) st(2) show ?thesis unfolding ir_named_def by blast
+qed
+
+(* 式が parse の返す並びからなり、読める変数だけを読み、名前の捕獲がない内部表現 M の遷移系と、M の各 IST を render した内部表現の遷移系は、強双模倣である。 *)
 theorem render_correct:
-  assumes d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M"
+  assumes d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and read: "ir_legible parsed M"
   shows "lts_bisimilar (lang.denotes_init (render_ir render M)) (lang.denotes_step (render_ir render M)) (lang.denotes_term (render_ir render M))
                        (denotes_init M) (denotes_step M) (denotes_term M)"
 proof -
@@ -345,8 +391,12 @@ proof -
   have S: "lang.states_of ?N = states_of M" unfolding ir_model_base.StateSpace_def render_ir_def by simp
   have post0: "text_post (render (s_post (ir_start M))) Map.empty Map.empty r' = denotes_post (s_post (ir_start M)) Map.empty Map.empty r'"
     if "(s_dst (ir_start M), r') \<in> states_of M" for r'
-    using render_post[of "[]" "state_vars (ir_states M) (s_dst (ir_start M))" "s_post (ir_start M)" Map.empty Map.empty r'] free state_dom[OF d that]
-    unfolding ir_capture_free_def post_value by simp
+  proof -
+    have "legible parsed [] [] (state_vars (ir_states M) (s_dst (ir_start M))) (s_post (ir_start M))"
+      using free read state_id[OF that] named_vars[of M]
+      unfolding legible_def ir_legible_def ir_shapes_iff ir_in_scope_def Let_def ir_capture_free_def by simp
+    from render_post[OF this, of Map.empty Map.empty r'] show ?thesis using state_dom[OF d that] unfolding post_value by simp
+  qed
   have init: "lang.denotes_init ?N t = denotes_init M t" for t
     unfolding lang.denotes_init_def denotes_init_def S using post0 by (cases t) (auto simp: render_ir_def)
   have edge: "(\<exists>m. (b, m) \<in> lang.events_of ?N (e_pattern (render_edge render e)) r \<and> lang.guard_holds (e_guard (render_edge render e)) m r \<and>
@@ -354,16 +404,30 @@ proof -
       (\<exists>m. (b, m) \<in> events_of M (e_pattern e) r \<and> guard_holds (e_guard e) m r \<and> denotes_post (e_post e) m r r')"
     if e: "e \<in> set (ir_edges M)" and s: "(e_src e, r) \<in> states_of M" "(e_dst e, r') \<in> states_of M" for e b r r'
   proof -
-    let ?xs = "recv_vars_of (e_pattern e)" and ?vs = "edge_vars (ir_states M) e"
-    have f: "capture_free ?xs ?vs g" if "g \<in> set (edge_exprs e)" for g
-      using free e that unfolding ir_capture_free_def edge_capture_free_def by blast
-    have r: "dom r \<subseteq> set ?vs" "dom r' \<subseteq> set ?vs" using state_dom[OF d s(1)] state_dom[OF d s(2)] unfolding edge_vars_def by auto
+    note r = state_dom[OF d s(1)] state_dom[OF d s(2)]
+    let ?xs = "recv_vars_of (e_pattern e)" and ?vs = "state_vars (ir_states M) (e_src e)" and ?ws = "state_vars (ir_states M) (e_dst e)"
+    have f: "capture_free ?xs (?vs @ ?ws) g" if "g \<in> set (edge_exprs e)" for g
+      using free e that unfolding ir_capture_free_def edge_capture_free_def edge_vars_def by blast
+    have h: "shapes g \<subseteq> parsed" if "g \<in> set (edge_exprs e)" for g
+      using read e that unfolding ir_legible_def ir_shapes_iff edge_shapes_def by blast
+    have n: "\<forall>n \<in> set (?xs @ ?vs @ ?ws). is_name n"
+    proof -
+      have nm: "ir_named M" using read unfolding ir_legible_def by blast
+      hence "\<forall>x \<in> set ?xs. is_name x" using e unfolding ir_named_def by blast
+      thus ?thesis using named_vars[OF nm] unfolding set_append ball_Un by blast
+    qed
+    have s: "pattern_scoped ?vs (e_pattern e)" "scoped ?xs ?vs [] (e_guard e)" "scoped ?xs ?vs ?ws (e_post e)"
+      using bspec[OF read[unfolded ir_legible_def ir_in_scope_def Let_def, THEN conjunct2, THEN conjunct2, THEN conjunct2] e] state_id[OF s(1)] state_id[OF s(2)] by simp_all
     have ev: "lang.events_of ?N (map_event_pattern_t render (e_pattern e)) r = events_of M (e_pattern e) r"
-      by (rule render_events[OF _ r(1)]) (rule f, simp add: edge_exprs_def)
-    have g: "lang.guard_holds (render (e_guard e)) m r = guard_holds (e_guard e) m r" if "dom m \<subseteq> set ?xs" for m
-      unfolding text_guard guard_value by (rule render_guard[OF f that r(1)]) (simp add: edge_exprs_def)
-    have p: "text_post (render (e_post e)) m r r' = denotes_post (e_post e) m r r'" if "dom m \<subseteq> set ?xs" for m
-      unfolding post_value by (rule render_post[OF f that r]) (simp add: edge_exprs_def)
+      by (rule render_events[OF _ s(1) _ r(1)]) (use h f n capture_free_mono[of _ "?vs @ ?ws" _ ?vs] in \<open>auto simp: edge_exprs_def\<close>)
+    have "legible parsed ?xs ?vs [] (e_guard e)"
+      unfolding legible_def using h[of "e_guard e"] f[of "e_guard e"] n s(2) capture_free_mono[of ?xs "?vs @ ?ws" "e_guard e" ?vs] by (simp add: edge_exprs_def ball_Un)
+    from render_guard[OF this _ r(1)] have g: "lang.guard_holds (render (e_guard e)) m r = guard_holds (e_guard e) m r" if "dom m = set ?xs" for m
+      unfolding text_guard guard_value using that .
+    have "legible parsed ?xs ?vs ?ws (e_post e)"
+      unfolding legible_def using h[of "e_post e"] f[of "e_post e"] n s(3) by (simp add: edge_exprs_def ball_Un)
+    from render_post[OF this _ r] have p: "text_post (render (e_post e)) m r r' = denotes_post (e_post e) m r r'" if "dom m = set ?xs" for m
+      unfolding post_value using that .
     show ?thesis unfolding render_edge_def edge_t.simps ev using g p events_dom by blast
   qed
   have ends: "e_src (render_edge render e) = e_src e" "e_dst (render_edge render e) = e_dst e" for e by (simp_all add: render_edge_def)
@@ -391,15 +455,8 @@ proof -
   ultimately show ?thesis unfolding lts_bisimilar_def init by (intro exI[of _ ?R]) blast
 qed
 
-(* 並行合成の結果の各 IST を render した内部表現の遷移系は、2つの内部表現の並行合成 Q の遷移系と強双模倣である。 *)
-corollary parallel_render_correct:
-  assumes ok: "parallel S L R = Ok Q" and scoped: "ir_scoped L" "ir_scoped R" and d: "distinct (map fst (ir_states L))" "distinct (map fst (ir_states R))"
-  shows "lts_bisimilar (lang.denotes_init (render_ir render Q)) (lang.denotes_step (render_ir render Q)) (lang.denotes_term (render_ir render Q))
-                       (denotes_init Q) (denotes_step Q) (denotes_term Q)"
-  by (rule render_correct[OF parallel_distinct[OF ok d] parallel_capture_free[OF ok scoped]])
-
 lemma render_typed:
-  assumes d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and ty: "ir_typed M"
+  assumes d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and read: "ir_legible parsed M" and ty: "ir_typed M"
   shows "lang.ir_typed (render_ir render M)"
 proof -
   let ?N = "render_ir render M"
@@ -409,10 +466,17 @@ proof -
   have "lang.events_of ?N (e_pattern (render_edge render i)) r = events_of M (e_pattern i) r"
     if i: "i \<in> set (ir_edges M)" and s: "(e_src i, r) \<in> states_of M" for i r
   proof -
-    have "dom r \<subseteq> set (edge_vars (ir_states M) i)" using state_dom[OF d s] unfolding edge_vars_def by simp
-    moreover have "capture_free (recv_vars_of (e_pattern i)) (edge_vars (ir_states M) i) v" if "pattern_value (inner_pattern (e_pattern i)) = Some v" for v
-      using free i that unfolding ir_capture_free_def edge_capture_free_def edge_exprs_def by auto
-    ultimately show ?thesis unfolding render_edge_def edge_t.simps by (rule render_events[rotated])
+    let ?vs = "state_vars (ir_states M) (e_src i)"
+    have "shapes v \<subseteq> parsed \<and> capture_free (recv_vars_of (e_pattern i)) ?vs v" if v: "pattern_value (inner_pattern (e_pattern i)) = Some v" for v
+    proof -
+      have "v \<in> set (edge_exprs i)" using v unfolding edge_exprs_def by simp
+      hence "shapes v \<subseteq> parsed" "capture_free (recv_vars_of (e_pattern i)) (?vs @ state_vars (ir_states M) (e_dst i)) v"
+        using free read i unfolding ir_legible_def ir_shapes_iff edge_shapes_def ir_capture_free_def edge_capture_free_def edge_vars_def by blast+
+      thus ?thesis by (auto intro: capture_free_mono)
+    qed
+    moreover have "pattern_scoped ?vs (e_pattern i)" using read i state_id[OF s] unfolding ir_legible_def ir_in_scope_def Let_def by blast
+    moreover have "\<forall>n \<in> set ?vs. is_name n" using read named_vars unfolding ir_legible_def by blast
+    ultimately show ?thesis unfolding render_edge_def edge_t.simps using state_dom[OF d s] by (rule render_events)
   qed
   thus ?thesis using ty unfolding lang.ir_typed_def ir_typed_def S E by (simp add: render_ir_def) (metis edge_t.select_convs(2) render_edge_def)
 qed
@@ -420,10 +484,10 @@ qed
 (* M の各 IST を render した内部表現から生成したモデルの遷移系は、M の遷移系と強双模倣である。 *)
 theorem emit_correct:
   assumes A: "model_infinite_steps_of_ir (render_ir render M) denotes_type text_literal text_send text_leaf text_tree nt sv ev eo si es se en ie text_post ii gi ti"
-    and d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and ty: "ir_typed M"
+    and d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and read: "ir_legible parsed M" and ty: "ir_typed M"
   shows "lts_bisimilar ii (lts_relabel (map_event ev) (step_of si es ie gi ti)) (model_infinite_steps.terminates si es gi)
                        (denotes_init M) (denotes_step M) (denotes_term M)"
-  by (rule bisimilar_trans[OF model_infinite_steps_of_ir.ir_bisimilar[OF A render_typed[OF d free ty]] render_correct[OF d free]])
+  by (rule bisimilar_trans[OF model_infinite_steps_of_ir.ir_bisimilar[OF A render_typed[OF d free read ty]] render_correct[OF d free read]])
 
 end
 

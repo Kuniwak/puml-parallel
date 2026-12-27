@@ -6,7 +6,7 @@ CHARACTERS = {"inter": "∩",
     "And": "⋀", "Longrightarrow": "⟹", "Rightarrow": "⇒", "and": "∧", "circ": "∘", "close": "›", "dots": "…", "equiv": "≡",
     "exists": "∃", "forall": "∀", "in": "∈", "kappa": "κ", "lambda": "λ", "le": "≤", "leftarrow": "←",
     "longleftrightarrow": "⟷", "longrightarrow": "⟶", "lparr": "⦇", "mapsto": "↦", "not": "¬", "noteq": "≠", "notin": "∉",
-    "open": "‹", "or": "∨", "rparr": "⦈", "sigma": "σ", "subseteq": "⊆", "tau": "τ", "times": "×", "union": "∪",
+    "open": "‹", "or": "∨", "rparr": "⦈", "sigma": "σ", "subseteq": "⊆", "tau": "τ", "times": "×", "union": "∪", "Union": "⋃",
 }
 
 

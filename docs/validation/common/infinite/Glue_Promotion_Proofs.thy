@@ -621,11 +621,4 @@ qed
 
 end
 
-(* Promotion の結果 N の遷移系と、N の各 IST を render した内部表現の遷移系は、強双模倣である。 *)
-corollary (in ist_render) promote_render_correct:
-  assumes ok: "promote M = Ok N" and d: "distinct (map fst (ir_states M))" and own: "ir_capture_free M" and locals: "ir_locals_scoped M"
-  shows "lts_bisimilar (lang.denotes_init (render_ir render N)) (lang.denotes_step (render_ir render N)) (lang.denotes_term (render_ir render N))
-                       (denotes_init N) (denotes_step N) (denotes_term N)"
-  by (rule render_correct[OF promote_distinct[OF ok d] promote_capture_free[OF ok d own locals]])
-
 end
