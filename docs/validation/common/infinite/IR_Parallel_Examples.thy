@@ -77,7 +77,7 @@ proof -
 qed
 
 (* The expressions of both read only the variables of their places, and hold no string but what parse returns:
-   the premises of parallel_render_correct hold for the language that writes strings. *)
+   the premises of parallel_render_correct hold for the language that writes names as they are spelled. *)
 lemma both_scoped: "ir_scoped sender" "ir_scoped receiver"
   by (simp_all add: ir_scoped_def edge_scoped_def edge_exprs_def recv_names_simps sender_def receiver_def)
 

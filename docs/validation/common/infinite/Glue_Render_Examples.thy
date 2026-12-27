@@ -1,11 +1,12 @@
-(* The assumptions of render_correct (Glue_Proofs) can be met by a language that writes strings, and its premise that no name is captured
-   is needed. *)
+(* The assumptions of render_correct (Glue_Proofs) can be met by a language that writes names as they are spelled, and its premise that
+   no name is captured is needed. *)
 theory Glue_Render_Examples imports Glue_Operand_Proofs Glue_Examples begin
 
 interpretation vals: ist_builtin type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
   by unfold_locales (simp_all add: ir_meaning.guard_holds_def)
 
-(* The language of Glue_Examples that writes strings: it writes a receive variable, a pre-state variable and a constant of one name alike. *)
+(* The language of Glue_Examples that writes names as they are spelled: it writes a receive variable,
+   a pre-state variable and a constant of one name alike. *)
 interpretation words: ist_render type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
   spell "\<lambda>e m r. read_word e m r Map.empty" "\<lambda>g m r. true (read_word g m r Map.empty)" "\<lambda>p m r r'. true (read_word p m r r')" word_parts
   "\<lambda>e. read_word e Map.empty Map.empty Map.empty" "\<lambda>e r. read_word e Map.empty r Map.empty" "\<lambda>g m r. true (read_word g m r Map.empty)" Leaf

@@ -375,7 +375,7 @@ next
   case (6 i p L) thus ?case using flatten_plain[OF flatten_stall] by (auto simp: flat_mall with_ir_simps)
 qed (auto simp: flat_mall mall_parts mall_block_def trade_def dict_ir_def with_ir_def vals.receives_declared_def split: if_splits)
 
-section \<open>The results written as strings\<close>
+section \<open>The results with names written as they are spelled\<close>
 
 lemmas locals_legible_defs = vals.ir_locals_legible_def ir_locals_within_def flat_within_def pattern_within_def constrain_within_def vars_eqs keep_var_def
 
@@ -383,7 +383,7 @@ lemma receipt_ok: "vals.nested_ok receipt"
   using vals.local_local_ok[OF depot_local] unfolding receipt_def by simp
 
 (* The shop, whose constrain reads the key, and the mall, whose local diagram has a promote of its own, meet the premises of promote_render_correct
-   for the language of Glue_Examples that writes strings. *)
+   for the language of Glue_Examples that writes names as they are spelled. *)
 lemma shop_legible: "ir_legible word_parts shop" "vals.ir_locals_legible word_parts shop"
   using receipt_ok by (simp_all add: legible_defs locals_legible_defs shop_def running_def receipts_def receipt_def)
 

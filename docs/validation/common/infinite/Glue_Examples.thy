@@ -133,14 +133,16 @@ proof -
   thus ?thesis unfolding x .
 qed
 
-section \<open>A language that writes strings\<close>
+section \<open>A language that writes names as they are spelled\<close>
 
 (* The spelling of a variable: the receive variable n and the pre-state variable n are written n, and the post-state variable n is written n'.
    Lemmas on word say which strings a reader of the language takes for a name. *)
 definition post_word :: "string \<Rightarrow> string" where "post_word n = n @ [char_of (39 :: nat)]"
 definition is_word :: "string \<Rightarrow> bool" where "is_word s \<longleftrightarrow> is_name s \<or> (\<exists>n. is_name n \<and> s = post_word n)"
 
-(* What a reader of the written string sees: RecvVar s stands for the word s, whether it came from a variable, a constant or a text. *)
+(* What a reader of the language sees: RecvVar s stands for the word s, whether it came from a variable, a constant or a text.
+   The language forgets the kind of a name, as a string does. It keeps the tree of the expression: how a string is parsed back to a tree,
+   for example by brackets, is left to each language. *)
 fun spell :: "ist \<Rightarrow> ist" and spell_part :: "part \<Rightarrow> part" where
   "spell (Opaque ps) = Opaque (map spell_part ps)"
 | "spell (Conj gs) = Conj (map spell gs)"
@@ -237,7 +239,7 @@ lemma legible_reads:
   using assms unfolding legible_def scoped_def capture_free_def reads_def by (auto split: name_kind.split)
 
 (* The glue of this language, which tells neither a receive variable from a pre-state variable nor a variable from a constant, keeps the meaning:
-   the conditions of glue_meaning can be met by a glue that writes strings. *)
+   the conditions of glue_meaning can be met by a glue that writes names as they are spelled. *)
 interpretation words: glue_meaning "\<lambda>e m r s. ev m r s e" true type_values Pair State record_field dict_lookup
   spell "\<lambda>e m r. read_word e m r Map.empty" "\<lambda>g m r. true (read_word g m r Map.empty)" "\<lambda>p m r r'. true (read_word p m r r')" word_parts
 proof (unfold_locales, goal_cases)
