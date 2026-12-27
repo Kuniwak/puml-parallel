@@ -577,9 +577,6 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   show ?case unfolding L' flat_scoped_def using S e by auto
 qed
 
-lemma capture_free_mono: "capture_free xs vs g \<Longrightarrow> set ws \<subseteq> set vs \<Longrightarrow> capture_free xs ws g"
-  unfolding capture_free_def by fastforce
-
 (* Promotion の結果 N の、どの式にも名前の捕獲がない。 *)
 theorem promote_capture_free:
   assumes ok: "promote M = Ok N" and d: "distinct (map fst (ir_states M))" and own: "ir_capture_free M" and locals: "ir_locals_scoped M"

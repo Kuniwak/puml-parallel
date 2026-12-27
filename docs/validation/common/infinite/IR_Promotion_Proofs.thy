@@ -17,12 +17,6 @@ lemma map_ident_comp:
 lemma flatten_flat: "l_promotes L = [] \<Longrightarrow> l_syncs L = [] \<Longrightarrow> flatten L = Ok L"
   by (cases L) (simp add: promote_core_def sync_error_def channels_agree_def merge_channels_def Let_def list_ex_iff)
 
-(* 式 e が指す受信変数・事前の状態変数・事後の状態変数は、それぞれ xs・vs・ws のどれかである
-   （INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。 *)
-definition scoped :: "string list \<Rightarrow> var_name list \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> bool" where
-  "scoped xs vs ws e \<longleftrightarrow> (\<forall>n c. ((NRecv, n, c) \<in> set (names e) \<longrightarrow> n \<in> set xs) \<and> ((NPre, n, c) \<in> set (names e) \<longrightarrow> n \<in> set vs) \<and>
-                               ((NPost, n, c) \<in> set (names e) \<longrightarrow> n \<in> set ws))"
-
 section \<open>持ち上げたイベント\<close>
 
 (* 局所の図の辺のイベントパターン：✓ でなく、元のイベントパターンは名前をもつ。 *)
@@ -357,10 +351,6 @@ lemma knows_nil: "knows xs [] [] [] m r" by (simp add: knows_def)
 definition knows_all :: "(string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist) list \<Rightarrow> ((dict_name \<times> string) list \<Rightarrow> string list) \<Rightarrow>
     (dict_name \<times> 'v) list \<Rightarrow> (dict_name \<times> ist) list \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool" where
   "knows_all cons ok ks os m r \<longleftrightarrow> (\<forall>(a, ys, h) \<in> set cons. knows ys (ok ys) ks os m r)"
-
-(* イベントパターンの式が指す変数は、遷移元の状態の状態変数 vs であり、リテラルは変数を指さない。 *)
-definition pattern_scoped :: "var_name list \<Rightarrow> event_pattern \<Rightarrow> bool" where
-  "pattern_scoped vs ev \<longleftrightarrow> (case inner_pattern ev of Send c e \<Rightarrow> scoped [] vs [] e | Chan c l \<Rightarrow> scoped [] [] [] l | _ \<Rightarrow> True)"
 
 lemma closed_value: "scoped [] [] [] l \<Longrightarrow> denotes l m r s = denotes_literal l"
   unfolding literal_value by (rule value_frame) (auto simp: scoped_def)

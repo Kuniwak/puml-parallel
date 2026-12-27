@@ -28,6 +28,9 @@ section \<open>名前の捕獲がない内部表現\<close>
 definition edge_exprs :: "edge \<Rightarrow> ist list" where
   "edge_exprs e = e_guard e # e_post e # (case pattern_value (inner_pattern (e_pattern e)) of Some v \<Rightarrow> [v] | None \<Rightarrow> [])"
 
+lemma capture_free_mono: "capture_free xs vs g \<Longrightarrow> set ws \<subseteq> set vs \<Longrightarrow> capture_free xs ws g"
+  unfolding capture_free_def by fastforce
+
 definition edge_capture_free :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> bool" where
   "edge_capture_free sts e \<longleftrightarrow> (\<forall>g \<in> set (edge_exprs e). capture_free (recv_vars_of (e_pattern e)) (edge_vars sts e) g)"
 

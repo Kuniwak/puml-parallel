@@ -27,6 +27,10 @@ proof (induction p)
   case (Tau o') thus ?case by (cases o') (simp_all add: ir_model_base.denotes_event_pattern.simps)
 qed (simp_all add: ir_model_base.denotes_event_pattern.simps)
 
+(* イベントパターンの式が指す変数は、遷移元の状態の状態変数 vs であり、リテラルは変数を指さない。 *)
+definition pattern_scoped :: "var_name list \<Rightarrow> event_pattern \<Rightarrow> bool" where
+  "pattern_scoped vs ev \<longleftrightarrow> (case inner_pattern ev of Send c e \<Rightarrow> scoped [] vs [] e | Chan c l \<Rightarrow> scoped [] [] [] l | _ \<Rightarrow> True)"
+
 (* 演算の対象は、IST を式の位置にもつ内部表現である。 *)
 locale ist_meaning = ir_meaning denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal :: "ist \<Rightarrow> 'v" and denotes_send denotes_leaf tree_of denotes_post
@@ -617,7 +621,7 @@ qed
 
 lemma digits_inj: "digits m = digits n \<Longrightarrow> m = n" using digits_value by metis
 
-lemma fresh_new: "fresh used x \<notin> set used"
+lemma fresh_some: "filter (\<lambda>y. y \<notin> set used) (map (\<lambda>i. x @ ''_'' @ digits i) [1..<length used + 2]) \<noteq> []"
 proof -
   let ?f = "\<lambda>i. x @ ''_'' @ digits i" and ?I = "[1..<length used + 2]"
   have inj: "inj_on ?f (set ?I)" by (rule inj_onI) (simp add: digits_inj)
@@ -626,10 +630,11 @@ proof -
   finally have "card (?f ` set ?I) = length used + 1" .
   moreover have "card (set used) \<le> length used" by (rule card_length)
   ultimately have "\<not> ?f ` set ?I \<subseteq> set used" using card_mono[OF finite_set, of "?f ` set ?I" used] by linarith
-  hence "filter (\<lambda>y. y \<notin> set used) (map ?f ?I) \<noteq> []" by (auto simp: filter_empty_conv)
-  from hd_in_set[OF this] have "fresh used x \<in> set (filter (\<lambda>y. y \<notin> set used) (map ?f ?I))" unfolding fresh_def .
-  thus ?thesis unfolding set_filter by blast
+  thus ?thesis by (auto simp: filter_empty_conv)
 qed
+
+lemma fresh_new: "fresh used x \<notin> set used"
+  using hd_in_set[OF fresh_some[of used x]] unfolding fresh_def[symmetric] set_filter by blast
 
 (* 受信変数 x を y に改めた式の名前 u は、もとの式の名前の集合 A の、x でない名前か、y である。y が捕獲されるのは、もとの式が y を束縛するときに限る。 *)
 definition renamed_name :: "string \<Rightarrow> string \<Rightarrow> (name_kind \<times> string \<times> bool) set \<Rightarrow> name_kind \<times> string \<times> bool \<Rightarrow> bool" where

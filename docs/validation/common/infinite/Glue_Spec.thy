@@ -53,6 +53,12 @@ definition capture_free :: "string list \<Rightarrow> var_name list \<Rightarrow
   "capture_free xs vs e \<longleftrightarrow> set (xs @ vs) \<inter> set builtin_names = {} \<and>
      (\<forall>(k, n, c) \<in> set (names e). \<not> c \<and> (k = NConst \<longrightarrow> n \<notin> set (xs @ vs)) \<and> (k = NPre \<longrightarrow> n \<notin> set xs))"
 
+(* 式 e が指す受信変数・事前の状態変数・事後の状態変数は、それぞれ xs・vs・ws のどれかである
+   （INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。 *)
+definition scoped :: "string list \<Rightarrow> var_name list \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> bool" where
+  "scoped xs vs ws e \<longleftrightarrow> (\<forall>n c. ((NRecv, n, c) \<in> set (names e) \<longrightarrow> n \<in> set xs) \<and> ((NPre, n, c) \<in> set (names e) \<longrightarrow> n \<in> set vs) \<and>
+                               ((NPost, n, c) \<in> set (names e) \<longrightarrow> n \<in> set ws))"
+
 (* 言語グルーの条件：emit がモデルに書く式の意味関数（text_ で始まる引数）は、捕獲のない IST を render した式に、IST の意味を与える。
    'exp は言語の式の型である。値の式とガードは、事後の状態変数を読まない。 *)
 locale glue_meaning = ist_denotation denotes is_true denotes_type pair state_value field lookup

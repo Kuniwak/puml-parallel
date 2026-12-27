@@ -130,6 +130,12 @@ definition capture_free :: "string list ⇒ var_name list ⇒ ist ⇒ bool" wher
   "capture_free xs vs e ⟷ set (xs @ vs) ∩ set builtin_names = {} ∧
      (∀(k, n, c) ∈ set (names e). ¬ c ∧ (k = NConst ⟶ n ∉ set (xs @ vs)) ∧ (k = NPre ⟶ n ∉ set xs))"
 
+(* 式 e が指す受信変数・事前の状態変数・事後の状態変数は、それぞれ xs・vs・ws のどれかである
+   （INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。 *)
+definition scoped :: "string list ⇒ var_name list ⇒ var_name list ⇒ ist ⇒ bool" where
+  "scoped xs vs ws e ⟷ (∀n c. ((NRecv, n, c) ∈ set (names e) ⟶ n ∈ set xs) ∧ ((NPre, n, c) ∈ set (names e) ⟶ n ∈ set vs) ∧
+                               ((NPost, n, c) ∈ set (names e) ⟶ n ∈ set ws))"
+
 (* 言語グルーの条件：emit がモデルに書く式の意味関数（text_ で始まる引数）は、捕獲のない IST を render した式に、IST の意味を与える。
    'exp は言語の式の型である。値の式とガードは、事後の状態変数を読まない。 *)
 locale glue_meaning = ist_denotation denotes is_true denotes_type pair state_value field lookup

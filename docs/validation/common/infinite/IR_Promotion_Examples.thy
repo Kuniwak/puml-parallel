@@ -154,18 +154,18 @@ next
 next
   case (6 ev) thus ?case unfolding receipt_patterns by (auto simp: proper_def)
 next
-  case (7 i) show ?case unfolding receipt_start[OF 7] receipt_ids by (simp add: shop.pattern_scoped_def scoped_def amount)
+  case (7 i) show ?case unfolding receipt_start[OF 7] receipt_ids by (simp add: pattern_scoped_def scoped_def amount)
 next
   case (8 i)
   note e = receipt_edge[OF 8]
   have "scoped xs [''amount''] [''amount''] (e_post i)" for xs using e(4) by (auto simp: scoped_def keep_var_def)
-  moreover have "shop.pattern_scoped [''amount''] (e_pattern i)" using e(5) by (auto simp: shop.pattern_scoped_def scoped_def)
+  moreover have "pattern_scoped [''amount''] (e_pattern i)" using e(5) by (auto simp: pattern_scoped_def scoped_def)
   moreover have "\<forall>\<rho> vo. (e_src i, \<rho>) \<in> shop.states_of (diagram receipt) \<longrightarrow> shop.sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow>
       recv_vars_of (e_pattern i) = [] \<longrightarrow> shop.fits (l_channels receipt) (e_pattern i) vo"
     using e(5) sent_amount[of "e_src i"] by (elim insertE emptyE) simp_all
   ultimately show ?case unfolding receipt_ids amount[OF e(1)] amount[OF e(2)] e(3) using e(1,2) by (simp add: scoped_def)
 next
-  case (9 i) show ?case unfolding receipt_end[OF 9] receipt_ids by (simp add: shop.pattern_scoped_def scoped_def)
+  case (9 i) show ?case unfolding receipt_end[OF 9] receipt_ids by (simp add: pattern_scoped_def scoped_def)
 next
   case (10 a ys f g) thus ?case by (rule assms)
 qed (simp_all add: receipt_def subset_iff)
@@ -325,7 +325,7 @@ proof -
   have r: "shop.local_ok receipt" by (rule shop.local_local_ok[OF depot_local])
   hence n: "shop.nested_ok receipt" unfolding receipt_def by simp
   have "shop.local_ok stall"
-    by (auto simp: shop.local_ok_def mall_defs local_patterns_def proper_def shop.pattern_scoped_def scoped_def state_vars_def keep_var_def)
+    by (auto simp: shop.local_ok_def mall_defs local_patterns_def proper_def pattern_scoped_def scoped_def state_vars_def keep_var_def)
   thus ?thesis using n by (auto simp: mall_defs state_vars_def vars_eqs)
 qed
 
