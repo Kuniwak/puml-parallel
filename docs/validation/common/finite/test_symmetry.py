@@ -25,11 +25,16 @@ def permute(r, s):
     return (s[0], r.get(s[1], s[1]))
 
 
+def permute_event(r, b):
+    """The renaming r applied to the field of the lock's visible event b, if it has one."""
+    return b[:1] + tuple(r.get(v, v) for v in b[1:])
+
+
 def bad(states):
     return any(s[0] == "Error" for s in states)
 
 
-SAME = permuter(["a", "b"], lambda v, w: True, permute)
+SAME = permuter(["a", "b"], lambda v, w: True, permute, permute_event)
 
 
 class SymmetryTest(unittest.TestCase):
