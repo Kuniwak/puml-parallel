@@ -98,8 +98,8 @@ def dictionary_variables(m, p):
 
 
 def dictionary_type(t, p):
-    """Whether t is the type of the dictionary of the promote p: dict id_type (tuple T item_type), T the type of the
-    local state IDs."""
+    """Whether t is the type of the dictionary of the promote p: dict id_type (tuple T item_type), T any type:
+    the name of the type of the local state IDs differs from representation to representation."""
     return (t["type"] == "DICT" and t["key"] == p["id_type"]
             and t["value"]["type"] == "TUPLE" and t["value"]["snd"] == p["item_type"])
 
