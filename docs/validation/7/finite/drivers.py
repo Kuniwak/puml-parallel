@@ -7,6 +7,7 @@ import random
 from dataclasses import replace
 
 import load  # noqa: F401  (the import path)
+import symmetry
 import testgen
 from builtin_json import canonical
 from failures import initials, stable
@@ -107,6 +108,18 @@ def bmc_run(t, defs, *args, **options):
         return search(t, defs, *args, **options)
     except (HintError, EqualityError) as e:
         return FAILED, [], [repr(e.args)]
+
+
+def symmetry_reduction(defs, perms):
+    """The options of search that make the symmetry reduction by the permuter perms: it records one search state of those a
+    symmetry maps onto each other, the auxiliary state mapped by csdf_monitor_permute; none without that definition."""
+    if not defs.has("csdf_monitor_permute"):
+        return {}
+    permute = defs("csdf_monitor_permute")
+
+    def visited(s, g):
+        return symmetry.canonical((s, g), [lambda x, f=f, e=e: (f(x[0]), permute(f, e, x[1])) for f, e in perms(s)])
+    return {"visited": visited, "reductions": ("SYMMETRY",)}
 
 
 def search(t, defs, check_unbound=False, check_equality=False, max_states=None, visited=lambda s, g: (s, g), reductions=(),

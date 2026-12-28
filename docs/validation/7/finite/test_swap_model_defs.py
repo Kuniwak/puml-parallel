@@ -70,8 +70,8 @@ class MonitorSwapTest(unittest.TestCase):
                                  {"csdf_monitor_init", "csdf_monitor", "csdf_monitor_reads"})
 
     def test_the_fixed_names_are_those_of_the_name_table(self):
-        self.assertEqual(fixed_names(), {"csdf_monitor_init", "csdf_monitor", "csdf_monitor_reads", "csdf_objective",
-                                         "csdf_items", "csdf_covers", "csdf_item_json"})
+        self.assertEqual(fixed_names(), {"csdf_monitor_init", "csdf_monitor", "csdf_monitor_reads", "csdf_monitor_permute",
+                                         "csdf_objective", "csdf_items", "csdf_covers", "csdf_item_json"})
 
     def test_counterexample_a_search_that_records_the_states_alone_misses_the_auxiliary_states_counterexample(self):
         by_state = drivers.bmc(COIN_BOX, Defs(load_defs("pays_at_most_3")), visited=lambda s, g: s)

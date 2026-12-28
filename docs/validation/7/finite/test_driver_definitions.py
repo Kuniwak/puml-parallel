@@ -60,7 +60,8 @@ def listed(rows, t):
 
 def names_of(definition, t):
     """The names of the definition a row lists."""
-    for phrase, name in (("モニターが読む状態変数の宣言", "csdf_monitor_reads"), ("モニターの初期化子", "csdf_monitor_init"),
+    for phrase, name in (("モニターが読む状態変数の宣言", "csdf_monitor_reads"),
+                         ("補助の状態の変換子", "csdf_monitor_permute"), ("モニターの初期化子", "csdf_monitor_init"),
                          ("モニターの更新子", "csdf_monitor"), ("目的関数", "csdf_objective"), ("項目列挙子", "csdf_items"),
                          ("網羅判定子", "csdf_covers"), ("項目の serialize", "csdf_item_json")):
         if phrase in definition:
@@ -85,7 +86,7 @@ STEPS = [json.dumps({"version": 1, "steps": [drivers.perform(COIN2)]})]
 SCENARIOS = {
     "アニメーションドライバー": animation,
     "WASM アニメーションドライバー": animation,
-    "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs),
+    "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs, **drivers.symmetry_reduction(defs, lambda s: [])),
     "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage_lines(COIN_BOX, defs, STEPS),
     "差分テストドライバー": lambda defs: [drivers.difftest(COIN_BOX, defs, r) for r in
                                   [{"version": 1, "method": "INIT"},
