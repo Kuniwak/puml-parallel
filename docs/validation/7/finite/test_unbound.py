@@ -1,4 +1,4 @@
-"""Unbound post-states (MODEL_ja.md#意味論, DRIVER_ja.md, E33): the BMC driver given its option and the test driver
+"""Unbound post-states (MODEL_ja.md#意味論, DRIVER_ja.md, E33): the BMC driver built with its check check-unbound and the test driver
 stop at a transition to one, write (the test driver: record) one JSON line {"edges": [...], "unbound": [...]} of the
 edge names to it and the state variables without a value (the test driver: with π as "events"), and exit with status 5.
 
@@ -31,11 +31,11 @@ class UnboundTest(unittest.TestCase):
 
 
 class BmcTest(unittest.TestCase):
-    def test_given_the_option_the_bmc_writes_the_edge_names_and_the_unbound_variables_and_exits_with_5(self):
+    def test_built_with_the_check_the_bmc_writes_the_edge_names_and_the_unbound_variables_and_exits_with_5(self):
         self.assertEqual(drivers.bmc(UNBOUND_COIN_BOX, Defs(NEVER_LINKED), check_unbound=True),
                          (5, [json.dumps({"version": 1, "edges": [COIN, VEND], "unbound": ["n"]})]))
 
-    def test_given_the_option_the_bmc_finds_nothing_on_a_model_without_an_unbound_post_state(self):
+    def test_built_with_the_check_the_bmc_finds_nothing_on_a_model_without_an_unbound_post_state(self):
         self.assertEqual(drivers.bmc(COIN_BOX, Defs(NEVER_LINKED), check_unbound=True), (0, []))
 
     def test_counterexample_a_bmc_that_does_not_check_ends_with_another_status(self):
