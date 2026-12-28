@@ -32,8 +32,9 @@ HEAD = ["定義", "ファイル", "必須"]  # of the table of the definitions a
 # The third cell of a definition that a driver needs only when it is built with a reduction, with a run of that driver.
 WHEN_BUILT_WITH = {
     "`symmetry` を有効にするとき": lambda defs: drivers.bmc(COIN_BOX, defs, **drivers.symmetry_reduction(defs, lambda s: [])),
-    "`hints` を有効にするとき": lambda defs: drivers.bmc(COIN_BOX, defs, use_hints=True),
+    "`hints` を有効にするとき": lambda defs: drivers.bmc(drivers.with_hints(COIN_BOX, defs), defs),
 }
+NEEDED = {"はい": True, **{when: when for when in WHEN_BUILT_WITH}}  # what the third cell says
 FILES = {"DEFS": DEFS, "モデル拡張ファイル": MODEL_DEFS}
 
 
@@ -53,7 +54,7 @@ def tables():
             elif inside and not line.startswith("|"):
                 inside = False
             elif inside and not cells[0].startswith(":"):
-                out[title].append((cells[0], cells[1], cells[2] == "はい" or cells[2]))
+                out[title].append((cells[0], cells[1], NEEDED[cells[2]]))
     return out
 
 

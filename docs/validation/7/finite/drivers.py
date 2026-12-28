@@ -136,20 +136,23 @@ def symmetry_reduction(defs, perms):
     return {"visited": visited, "reductions": ("SYMMETRY",)}
 
 
-def search(t, defs, check_unbound=False, check_equality=False, use_hints=False, max_states=None, visited=lambda s, g: (s, g), reductions=(),
+def with_hints(t, defs):
+    """The typed model t for the search of a driver built with the reductions that use the hints: the search checks the
+    hints as it goes (HintError), and the driver needs the state variables the monitor reads. No reduction is made here."""
+    defs("csdf_monitor_reads")
+    return hint_checked(t)
+
+
+def search(t, defs, check_unbound=False, check_equality=False, max_states=None, visited=lambda s, g: (s, g), reductions=(),
            order=lambda ts: ts):
     """(exit status, lines of the standard output, lines of the standard error). Breadth first from the initial states, the
     monitor of MODEL_DEFS (csdf_monitor_init, csdf_monitor) reading each run with its auxiliary state; a search state is a state
     with the auxiliary state the monitor reached it with, and is visited once. A counterexample is written as a trace
     (DRIVER_JSON_ja.md's Trace), an unbound post-state as {"version": 1, "edges": the edge names from an initial state
     to it, "unbound": its unbound state variables}. The last line of the standard error is the statistics.
-    check_unbound and check_equality are the checks the driver is built with, no arguments of its executable; use_hints is
-    whether it is built with the reductions that use the hints, which this search checks the hints for but does not make.
+    check_unbound and check_equality are the checks the driver is built with, no arguments of its executable.
     visited is what the search records of a search state, by which the reductions named merge states, and order is the
     order in which it takes the transitions of a state."""
-    if use_hints:
-        defs("csdf_monitor_reads")
-        t = hint_checked(t)
     m = t.model
     monitor_init, monitor = defs("csdf_monitor_init"), defs("csdf_monitor")
     types = set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}
