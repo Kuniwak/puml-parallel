@@ -313,16 +313,16 @@ class TypedValuesTest(unittest.TestCase):
         [e] = out["edges"]
         return out, e
 
-    def test_a_value_put_for_a_receive_identifier_has_the_type_of_its_channel(self):
-        for tag, value in (("Send", "expr"), ("Chan", "literal")):
-            with self.subTest(tag):
-                _, e = self.composed(self.sender(tag), self.receiver())
-                self.assertIn(self.GUARD, e["guard"][0])
+    def test_a_value_put_into_a_guard_has_the_type_of_its_channel_and_the_event_keeps_the_text(self):
+        both = "(1 - 2 :: int) = (1 - 2 :: int)"
+        for name, left, right, guard, value in (
+                ("send and receive", self.sender("Send"), self.receiver(), self.GUARD, "expr"),
+                ("literal and receive", self.sender("Chan"), self.receiver(), self.GUARD, "literal"),
+                ("send and literal", self.sender("Send"), self.sender("Chan"), both, "literal")):
+            with self.subTest(name):
+                _, e = self.composed(left, right)
+                self.assertIn(guard, e["guard"][0])
                 self.assertEqual(e["pattern"][value], ["1 - 2"])
-
-    def test_two_values_compared_have_the_type_of_their_channel(self):
-        _, e = self.composed(self.sender("Send"), self.sender("Chan"))
-        self.assertIn("(1 - 2 :: int) = (1 - 2 :: int)", e["guard"][0])
 
     def test_a_composition_read_back_has_the_type_written_once(self):
         out, _ = self.composed(self.sender("Send"), self.receiver())
@@ -331,8 +331,8 @@ class TypedValuesTest(unittest.TestCase):
         self.assertEqual(e["guard"][0].count("::"), 2)
 
     def test_a_promoted_send_has_the_type_of_the_local_channel(self):
-        local = ir.Local([("a", ir.State("A"))], [("big", C("TyName", "int"))], [],
-                         self.diagram("a", C("Send", "big", glue.parse("1 - 2")), "True").ir_edges, [], [], [])
+        d = self.sender("Send")
+        local = ir.Local(d.ir_states, d.ir_channels, [], d.ir_edges, [], [], [])
         m = ir_examples.model([("p", ir.State("P", None, [("d", ir_examples.dictionary("K", "I"))])), ("pd", ir.State("d", "p"))], [],
                               ir_examples.start("p", ir_examples.TRUE), [], [],
                               [("pd", ir.Promote("p", "d", "k", C("TyName", "K"), C("TyName", "I"), local))])
@@ -348,6 +348,18 @@ class TypedValuesTest(unittest.TestCase):
         self.assertEqual(glue.render_python(C("Equal", value, C("RecvVar", "x"))), "((n - 1) == x)")
         self.assertEqual(glue.render_isabelle(value), "(n - 1 :: int)")
         self.assertEqual(nl_glue.render(value), "$n - 1")
+
+    def test_the_type_of_a_binder_is_written_of_the_whole_function(self):
+        for text in ("\\<lambda>x. x", "P \\<longrightarrow> \\<forall>x. Q x"):
+            with self.subTest(text):
+                value = C("Typed", glue.parse(text), C("TyName", "t"))
+                self.assertEqual(glue.render_isabelle(value), "((" + text + ") :: t)")
+
+    def test_a_component_of_a_type_keeps_its_own_operators(self):
+        function, nat = C("TyName", "nat \\<Rightarrow> nat"), C("TyName", "nat")
+        self.assertEqual(glue.type_isabelle(C("TyTuple", function, nat)), "((nat \\<Rightarrow> nat) \\<times> nat)")
+        self.assertEqual(glue.type_isabelle(C("TyDict", nat, function)), "(nat \\<rightharpoonup> (nat \\<Rightarrow> nat))")
+        self.assertEqual(glue.type_isabelle(function), "nat \\<Rightarrow> nat")
 
 
 class DictionaryBlocksTest(unittest.TestCase):

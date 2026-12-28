@@ -242,6 +242,7 @@ csdfirhints を使わないときも、宣言が正しければ、内部表現�
 有限モードの事後条件はどの事後の状態変数も指さないので、有限モードの言語グルーの parse が返す IST は `post_state_vars` によらない。
 演算のコマンドは、parse した IST を関数に渡す前に、イベントパターン（`original` を含む）の `literal` と `expr` を、チャネルの `field_type` を `value_type` とする `typed`（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）で包む。
 この手順は、理論の `typed_command` が定める。
+イベントパターンのチャネルは、内部表現の[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)の条件7により、必ず `channels` にある。
 局所の図の辺では、その局所の図の `channels` が宣言する `field_type` を使う。
 constrain のイベントパターンの `literal` は包まない。
 その `literal` は、型の決まった値と等しいかどうかの判定にだけ使われるからである。

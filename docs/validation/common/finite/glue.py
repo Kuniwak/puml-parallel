@@ -122,11 +122,19 @@ def _atomic(e):
     return False
 
 
+# A type name that needs no parentheses beside a type operator.
+_WORD = re.compile(r"[\w.']+")
+
+
 def type_isabelle(t):
     """The type t in Isabelle's text: the pairs and the partial maps that render_isabelle writes."""
+    def component(u):
+        text = type_isabelle(u)
+        return "(" + text + ")" if u.tag == "TyName" and not _WORD.fullmatch(text) else text
+
     if t.tag == "TyName":
         return t[1]
-    return "(" + type_isabelle(t[1]) + {"TyTuple": " \\<times> ", "TyDict": " \\<rightharpoonup> "}[t.tag] + type_isabelle(t[2]) + ")"
+    return "(" + component(t[1]) + {"TyTuple": " \\<times> ", "TyDict": " \\<rightharpoonup> "}[t.tag] + component(t[2]) + ")"
 
 
 def render_isabelle(e):
@@ -153,7 +161,10 @@ def render_isabelle(e):
     if t == "Tuple":
         return "(" + r(e[1]) + ", " + r(e[2]) + ")"
     if t == "Typed":
-        return "(" + r(e[1]) + " :: " + type_isabelle(e[2]) + ")"
+        text = r(e[1])
+        # A binder, if, let or case would take the type into its body.
+        value = "(" + text + ")" if any(m.group(0) in _SCOPES for m in _TOKEN.finditer(text)) else text
+        return "(" + value + " :: " + type_isabelle(e[2]) + ")"
     if t == "AtLocal":
         return "at " + a(e[1]) + " " + a(e[2]) + " ''" + e[3] + "''"
     if t in ("Equal", "KeepVars"):
