@@ -27,14 +27,14 @@ jobs:
         persist-credentials: false
       
     - name: Set up Go
-      uses: actions/setup-go@v7.0.0
+      uses: actions/setup-go@v7.1.0
       with:
         go-version-file: go.mod
 
     # The tools draw by render.ts, run by node (-js-cmd), which runs
     # TypeScript from 23.6 on.
     - name: Set up Node
-      uses: actions/setup-node@v7.1.0
+      uses: actions/setup-node@v7.2.0
       with:
         node-version: '26'
 
@@ -92,12 +92,12 @@ jobs:
 
     # The tests build csdfreplweb and its engine from the work tree.
     - name: Set up Go
-      uses: actions/setup-go@v7.0.0
+      uses: actions/setup-go@v7.1.0
       with:
         go-version-file: go.mod
 
     - name: Set up Node
-      uses: actions/setup-node@v7.1.0
+      uses: actions/setup-node@v7.2.0
       with:
         node-version: '26'
 

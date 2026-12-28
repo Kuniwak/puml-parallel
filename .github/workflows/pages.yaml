@@ -23,19 +23,19 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4.2.2
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5.5.0
+        uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
 
       # pumllayoutsvg draws by render.ts, run by node (-js-cmd), which runs
       # TypeScript from 23.6 on.
       - name: Set up Node
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: '26'
 
@@ -49,7 +49,7 @@ jobs:
         run: .github/pages/build.sh site
 
       - name: Upload the pages
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: site
 
