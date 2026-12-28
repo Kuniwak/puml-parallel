@@ -39,4 +39,5 @@ session CSDF_Validation = HOL +
     "common/infinite/IR_Promotion_Nested_Proofs"
     "common/infinite/Glue_Operand_Proofs"
     "common/infinite/IR_Promotion_Examples"
+    "common/infinite/IR_Promotion_Generated_Examples"
     "common/infinite/Model_Of_IR_Examples"

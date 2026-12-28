@@ -6,7 +6,8 @@
    外側の Promotion の正しさは、同じ定理が、局所の図を L' に置き換えた図（flat_inner）について述べる。この置き換えは promote の結果を変えない（promote_flat_inner）。
    L' が外側の定理の仮定を満たすことは、L についての条件（nested_ok と local_scoped）から導く（flatten_local）。
    ただし、L' の状態 ID とレコードが型の値として読めること（local_ok_local の仮定）は、言語グルーの型の意味によるので、L' について仮定する。
-   仮定を満たす図の例は、IR_Promotion_Examples が与える。 *)
+   promote を1つもつ図が外側の定理の仮定を満たすことは、promote_applies が、図から確かめられる条件から導く。
+   仮定を満たす図の例は、IR_Promotion_Examples と IR_Promotion_Generated_Examples が与える。 *)
 theory IR_Promotion_Nested_Proofs imports IR_Promotion_Operand_Proofs begin
 
 section \<open>平らにした局所の図\<close>
@@ -831,6 +832,27 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   qed
   show ?case unfolding local_ok_def using dist pats starts edges ends by (simp add: L')
 qed
+
+(* promote を1つもつ図 M の Promotion の定理（ist_promote）の仮定を、図から確かめられる条件にまとめる。
+   局所の図 L は promote をもっていてもよい。結論は、M の局所の図を、L を平らにした図 L' に置き換えた図について述べる。
+   言語グルーの型の意味には、状態 ID の型 Q の値が状態 ID の値にちょうど等しいこと（state_ids）と、
+   要素の型の値が、L' のどの状態でも、状態変数の値の組とちょうど対応すること（items）だけを求める。 *)
+theorem promote_applies:
+  assumes ok: "promote M = Ok N" and one: "ir_promotes M = [(j, p)]" "ir_syncs M = []" "p_ir p = Some L"
+    and L: "nested_ok L" "local_scoped L" "flatten L = Ok L'"
+    and ids: "distinct (map fst (ir_states M))" "p_parent p \<noteq> j" "(p_parent p, st0) \<in> set (ir_states M)" "distinct (map fst (l_states L'))"
+    and vars0: "distinct (map fst (st_vars st0))" "(p_dict p, TyDict (p_id_type p) (TyTuple Q (p_item_type p))) \<in> set (st_vars st0)"
+    and hand: "receives_declared M"
+    and restrict: "\<And>f g. (f, g) \<in> set (p_constrains p) \<Longrightarrow> constrain_scoped [p_id_param p] (map fst (st_vars st0)) (f, g)"
+    and state_ids: "denotes_type Q = range state_value"
+    and items: "\<And>q. q \<in> fst ` set (l_states L') \<Longrightarrow> inst_vars L' q ` denotes_type (p_item_type p) = {\<rho>. (q, \<rho>) \<in> states_of (diagram L')}"
+  shows "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
+    (with_ir p (Some L')) L' Q (p_item_type p) st0 (M\<lparr>ir_promotes := flat_inner (ir_promotes M)\<rparr>) N j"
+proof (rule ist_promote.intro[OF local_ok_local[OF flatten_local[OF L]] ist_promote_axioms.intro], goal_cases)
+  case 5 show ?case by (rule promote_flat_inner[OF ok])
+next
+  case 6 show ?case by (simp add: one flat_inner_def L(3))
+qed (use one ids vars0 hand restrict state_ids items flatten_plain[OF L(3)] in \<open>auto simp: with_ir_def receives_declared_def\<close>)
 
 end
 
