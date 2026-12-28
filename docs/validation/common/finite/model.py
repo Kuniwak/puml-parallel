@@ -3,6 +3,7 @@
 A model gives parts only; the drivers in ../../<n>/finite assemble them.
 A state is a tuple whose first element is its state ID here; a model says so by state_id.
 """
+import copy
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Callable, Hashable
@@ -131,6 +132,19 @@ def tried_events(u, inputs, send) -> list:
     if u[1] == "?":
         return [(u[0], v) for v in inputs[u[0]]]
     return [(u[0], send() if len(u) == 2 else u[2])]
+
+
+def trying(m, given):
+    """The model m whose event enumerator gives the given events too, each at the edges and the pre-states where the event
+    judge says it is an event of the edge. The finite mode with them stays within the infinite mode
+    (Model_Proofs.thy: trying_within_infinite)."""
+    out, given = copy.copy(m), list(dict.fromkeys(given))
+
+    def events(e, s):
+        tried = m.events(e, s)
+        return tried + [b for b in given if b not in tried and m.is_event(e, s, b)]
+    out.events = events
+    return out
 
 
 COMPONENTS = ("init", "state_id", "edges", "start_edge", "name", "is_event", "events", "guard", "leaves", "guard_tree",

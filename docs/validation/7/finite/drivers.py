@@ -12,7 +12,7 @@ import testgen
 from builtin_json import canonical
 from failures import stable
 from guard import denotes_guard_tree
-from model import TICK, internal, out_edges
+from model import TICK, internal, out_edges, trying
 from step import step, terminates
 from traces import tau_closure
 from typed import any_event_json, any_event_of, event_json, event_of, serializer, state_json, state_of, type_names, unbound
@@ -219,11 +219,13 @@ def perform(event):
 
 def guard_coverage(t, defs, sequence, mode="all", tau_bound=4, after_last=True):
     """For a StepSequence, each edge's guard tree with the leaves' values the edge sequences matching it evaluate: at each
-    state a sequence passes, the guards of the edges out of it for the internal events and for the trace's next
-    event, and at the state of an observation those for every event. A sequence may go on with internal events after the trace's last event; after_last=False, which the spec
-    rules out, ends it there. "all" keeps the values every sequence evaluates, "some" those some sequence does."""
-    m = t.model
+    state a sequence passes, the guards of the edges out of it for the internal events and for the trace's next event,
+    and at the state of an observation those for every event. The events of the sequence are tried besides those of the
+    event enumerator. A sequence may go on with internal events after the trace's last event; after_last=False, which
+    the spec rules out, ends it there. "all" keeps the values every sequence evaluates, "some" those some sequence
+    does."""
     events = [testgen.OBSERVE if j == OBSERVED else event_of(t, defs, j["event"]) for j in sequence["steps"]]
+    m = trying(t.model, [b for b in events if b != testgen.OBSERVE])
     runs = []
 
     def evaluations(s, i, observed=False):
@@ -441,8 +443,9 @@ def testgen_driver(t, defs, max_events, max_places, max_items, lines=()):
         except (KeyError, TypeError, ValueError):
             given.append([])
             errors.append((n, "not a StepSequence"))
+    m = trying(hint_checked(t).model, [st.event for steps in given for st in steps if st != testgen.OBSERVE])
     try:
-        new, (report, more) = testgen.generate(hint_checked(t).model, objective, max_events, max_places, max_items, given, its)
+        new, (report, more) = testgen.generate(m, objective, max_events, max_places, max_items, given, its)
     except HintError as e:
         return FAILED, [], ["the hints of %s leave out the writes %s" % (e.args[0], " ".join(e.args[1]))]
     except testgen.NotReplayable as e:
