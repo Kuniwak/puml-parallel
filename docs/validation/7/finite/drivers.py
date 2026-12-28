@@ -57,6 +57,43 @@ def hint_checked(t):
     return replace(t, model=m)
 
 
+# 等しい値を区別する式の検査
+
+class EqualityError(Exception):
+    """An edge tells two equal states apart."""
+
+
+def reordered(m, s):
+    """The state equal to s whose state variables that are dictionaries have their entries added in the reverse order."""
+    for x in m.vars(s):
+        d = m.var_of(s)[x]
+        entries = m.dict_of(d)
+        if entries is None:
+            continue
+        keys = m.keys(d)
+        for k in keys:
+            s = m.put_entry(x, k, None, s)
+        for k in reversed(keys):
+            s = m.put_entry(x, k, entries[k], s)
+    return s
+
+
+def answers(m, e, s):
+    """What the edge e gives at the state s: for each event, the guard, its leaves and the set of the post-states."""
+    def of(b):
+        holds = m.guard(e, s, b)
+        return holds, m.leaves(e, s, b), frozenset(m.trans(e, s, b)) if holds and b != TICK else None
+    return {b: of(b) for b in m.events(e, s)}
+
+
+def check_reordered(m, s):
+    """Raises EqualityError when an edge out of s tells s from reordered(m, s)."""
+    s2 = reordered(m, s)
+    for e in out_edges(m, s):
+        if answers(m, e, s) != answers(m, e, s2):
+            raise EqualityError(m.name(e), s, s2)
+
+
 # 有界モデル検査ドライバー
 
 def bmc(t, defs, *args, **options):
@@ -65,19 +102,21 @@ def bmc(t, defs, *args, **options):
 
 
 def bmc_run(t, defs, *args, **options):
-    """search, or the exit status 4 when a transition it takes breaks the hints."""
+    """search, or the exit status 4 when a transition it takes breaks the hints or an edge tells equal states apart."""
     try:
         return search(t, defs, *args, **options)
-    except HintError as e:
+    except (HintError, EqualityError) as e:
         return FAILED, [], [repr(e.args)]
 
 
-def search(t, defs, check_unbound=False, max_states=None, visited=lambda s, g: (s, g), reductions=(), order=lambda ts: ts):
+def search(t, defs, check_unbound=False, check_equality=False, max_states=None, visited=lambda s, g: (s, g), reductions=(),
+           order=lambda ts: ts):
     """(exit status, lines of the standard output, lines of the standard error). Breadth first from the initial states, the
     monitor of MODEL_DEFS (csdf_monitor_init, csdf_monitor) reading each run with its auxiliary state; a search state is a state
     with the auxiliary state the monitor reached it with, and is visited once. A counterexample is written as a trace
     (DRIVER_JSON_ja.md's Trace), an unbound post-state as {"version": 1, "edges": the edge names from an initial state
     to it, "unbound": its unbound state variables}. The last line of the standard error is the statistics.
+    check_unbound and check_equality are the checks the driver is built with, no arguments of its executable.
     visited is what the search records of a search state, by which the reductions named merge states, and order is the
     order in which it takes the transitions of a state."""
     if defs.has("csdf_monitor_reads"):
@@ -114,6 +153,8 @@ def search(t, defs, check_unbound=False, max_states=None, visited=lambda s, g: (
         distance, nxt = distance + 1, []
         for s, g, events, names in level:
             taken = set()
+            if check_equality:
+                check_reordered(m, s)
             for e, b, s2 in order(step(m, s)):
                 path = names + (m.name(e),)
                 transitions += (b, s2) not in taken
