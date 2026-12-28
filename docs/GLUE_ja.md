@@ -86,6 +86,9 @@ emit をもつ言語グルーは、render が書く式に、IST の意味を与�
 すなわち、emit が無限モードのモデルに書く式の意味関数（[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `denotes_` で始まる引数）に対して、Isabelle の[理論](GLOSSARY_ja.md#理論の表記) [`validation/common/infinite/Glue_Spec.thy`](validation/common/infinite/Glue_Spec.thy) の `glue_meaning` を満たす IST の意味関数がある。
 図の合成は、IST の識別子を別の識別子か式に置き換え、組み込み関数の適用を加える。
 この条件により、合成した図の式の意味は、元の図の式の意味から定まる。
+emit が有限モードのモデルに書く式の意味関数に対しても、この理論の `glue_meaning_finite` を満たす IST の意味関数がある。
+したがって、emit が書いた事後条件が返す事後状態のリストは、IST が表す事後状態のリストに等しい（例：`x' = 1` と `y' = 2` の両方を表す IST から、`x' = 1` だけを書いてはならない）。
+有限モードのモデルだけを書く言語グルーでは、`glue_meaning_finite` の引数 `text_post`（無限モードの事後条件の意味関数）を、IST の意味から定める。この関数はモデルには現れない。
 有限モードの式の意味と無限モードの式の意味との関係は、[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) が定める。
 自然言語の式は意味が1つに定まらないので、この条件は自然言語のグルーに課さない。
 
