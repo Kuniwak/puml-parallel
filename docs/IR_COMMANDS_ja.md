@@ -240,7 +240,17 @@ csdfirhints を使わないときも、宣言が正しければ、内部表現�
 演算のコマンドは、内部表現の表現ごとに、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の表の文字列を、その表現の言語グルーの parse で IST にする。
 演算のコマンドは、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める受信変数・事前の状態変数・事後の状態変数（無限モード）の名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
 有限モードの事後条件はどの事後の状態変数も指さないので、有限モードの言語グルーの parse が返す IST は `post_state_vars` によらない。
+演算のコマンドは、parse した IST を関数に渡す前に、イベントパターン（`original` を含む）の `literal` と `expr` を、チャネルの `field_type` を `value_type` とする `typed`（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）で包む。
+この手順は、理論の `typed_command` が定める。
+イベントパターンのチャネルは、内部表現の[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)の条件7により、必ず `channels` にある。
+局所の図の辺では、その局所の図の `channels` が宣言する `field_type` を使う。
+constrain のイベントパターンの `literal` は包まない。
+その `literal` は、型の決まった値と等しいかどうかの判定にだけ使われるからである。
 演算のコマンドは、関数の値の IST を、その表現の言語グルーの render で文字列にする。
+ただし、演算のコマンドは、関数の値を render に渡す前に、イベントパターンの `literal` と `expr` から、最も外側の `typed` を取り除く。
+したがって、出力のイベントパターンの文字列は、図に書いた式の文字列のままである。
+型は、合成によってその式が入ったガードと事後条件にだけ現れる。
+たとえば、チャネル `big` の型が `int` であり、イベントパターンが `big!(1 - 2)` の辺と、イベントパターンが `big?x` でガードが `x < 0` の辺を同期するとき、出力の辺のイベントパターンは `big!(1 - 2)` であり、ガードは `(1 - 2 :: int) < 0` を含む。
 演算のコマンドは、次のときエラーを返す。
 
 1. `langs` のどれかの言語のグルーが、parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。

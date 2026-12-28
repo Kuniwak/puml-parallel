@@ -5,7 +5,7 @@
 ツールは言語固有の表現に依存しない。
 
 ```typescript
-type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | AtLocal | Eq | Implies | Absent |
+type IST = Opaque | Conjunction | Ident | MemberAccess | Subscript | Fst | Snd | Tuple | Typed | AtLocal | Eq | Implies | Absent |
            Conjoin | RenameVars | KeepVars | PutVars | RemoveVars;
 
 type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
@@ -23,6 +23,10 @@ type Subscript = {"type": "SUBSCRIPT"; "expr": IST; "index": IST};
 type Fst = {"type": "FST"; "expr": IST}; // fst expr
 type Snd = {"type": "SND"; "expr": IST}; // snd expr
 type Tuple = {"type": "TUPLE"; "fst": IST; "snd": IST}; // tuple fst snd
+type Typed = {"type": "TYPED"; "expr": IST; "value_type": ValueType}; // 式 expr に、その値の型 value_type を付けた式
+type ValueType = {"type": "NAME"; "name": string} | // その表現の言語の型の名前
+                 {"type": "TUPLE"; "fst": ValueType; "snd": ValueType} |
+                 {"type": "DICT"; "key": ValueType; "value": ValueType};
 type AtLocal = {"type": "ATLOCAL"; "dict": IST; "key": IST; "state": StateID}; // atlocal dict key state
 type Eq = {"type": "EQ"; "lhs": IST; "rhs": IST}; // eq lhs rhs
 type Implies = {"type": "IMPLIES"; "premise": IST; "conclusion": IST}; // implies premise conclusion
@@ -45,6 +49,7 @@ type RemoveVars = {"type": "REMOVEVARS"; "var_name": string; "post": IST; "pre":
 | `fst`           | `Fst`          |       | v      | [組み込み関数](BUILTIN_ja.md#組み込み関数) `fst` の適用。          |
 | `snd`           | `Snd`          |       | v      | 組み込み関数 `snd` の適用。                                      |
 | `tuple`         | `Tuple`        |       | v      | 組み込み関数 `tuple` の適用。                                    |
+| `typed`         | `Typed`        |       | v      | 値の型を付けた式。                                                |
 | `atlocal`       | `AtLocal`      |       | v      | 組み込み関数 `atlocal` の適用。                                  |
 | `eq`            | `Eq`           |       | v      | 組み込み関数 `eq` の適用。                                       |
 | `implies`       | `Implies`      |       | v      | 組み込み関数 `implies` の適用。                                  |
@@ -63,7 +68,13 @@ parse が返す IST は、最上位の連言だけを解析する。
 parse は、名前を指さない出現のうち、いずれかの変数の[綴り](GLUE_ja.md#識別子の綴り)と同じ文字列であるものを、`OPAQUE_CONST` か `OPAQUE_BOUND` の部品にする。
 この2つの部品は、図の合成が[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)を検査するためにあり、render は `text` をそのまま書く。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
-IST は値の型をもたない構文木であり、有限モードの言語グルーの render と無限モードの言語グルーの render は、同じ IST をそれぞれのモードの式に書く。
+`typed` は、式の文字列だけでは式の値が決まらないことがある言語のためのものである。
+たとえば、Isabelle の `1 - 2` の値は、型が `nat` のとき `0` であり、型が `int` のとき `-1` である。
+図のリテラルと送る式の型は、チャネルの型である。
+演算のコマンドは、合成の前に、リテラルと送る式をチャネルの型の `typed` で包む（[`IR_COMMANDS_ja.md`](IR_COMMANDS_ja.md#演算のコマンド)）。
+したがって、合成した図では、ガードや事後条件に入ったこれらの式の値が、元の図での値と変わらない。
+`typed` 以外の IST は、値の型をもたない。
+有限モードの言語グルーの render と無限モードの言語グルーの render は、同じ IST をそれぞれのモードの式に書く。
 組み込み関数のモードごとの型と、有限モードの render が書かない引数は、[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み関数) が定める。
 
 合成のとき、ツールは `opaque` の `Ident` の部品を別の IST に置き換えてよい（例：Promotion で局所の変数をインスタンスの変数に置き換える）。

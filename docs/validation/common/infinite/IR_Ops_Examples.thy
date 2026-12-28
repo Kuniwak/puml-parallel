@@ -809,4 +809,16 @@ lemma "map_option fst (composed (one (Recv ''c'' ''x'') (Opaque [prm ''x'', T ''
       (one (Recv ''c'' ''y'') (Conj []))) = Some (Recv ''c'' ''x_1_2'')"
   by eval+
 
+(* An operation command types the value 1 - 2 that is sent: the guard of the receiver keeps the type nat of the channel c, so its value does not
+   depend on the variable it is compared with, and the event pattern keeps the string that the diagram has. Without the types, the guard loses it. *)
+definition sent_value :: ist where "sent_value = Opaque [T ''1 - 2'']"
+
+definition compared :: ist where "compared = Opaque [prm ''x'', T '' < 1'']"
+
+lemma "(case typed_command (\<lambda>ms. parallel [''c''] (ms ! 0) (ms ! 1)) [one (Send ''c'' sent_value) (Conj []), one (Recv ''c'' ''x'') compared] of
+      Ok m \<Rightarrow> Some (e_pattern (hd (ir_edges m)), e_guard (hd (ir_edges m))) | Err e \<Rightarrow> None) =
+    Some (Send ''c'' sent_value, Conj [Conj [], Opaque [Sub (Typed sent_value nat_ty), T '' < 1'']])"
+  "composed (one (Send ''c'' sent_value) (Conj [])) (one (Recv ''c'' ''x'') compared) = Some (Send ''c'' sent_value, Conj [Conj [], Opaque [Sub sent_value, T '' < 1'']])"
+  by eval+
+
 end

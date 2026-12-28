@@ -137,7 +137,7 @@ lemma scoped_vars: "scoped xs vs ws e \<longleftrightarrow> recv_names e \<subse
 lemma vars_eqs:
   "vars_in A B (Conj gs) \<longleftrightarrow> (\<forall>g \<in> set gs. vars_in A B g)" "vars_in A B (Conjoin gs) \<longleftrightarrow> (\<forall>g \<in> set gs. vars_in A B g)"
   "vars_in A B (RecvVar n)" "vars_in A B (PreVar n) \<longleftrightarrow> n \<in> A" "vars_in A B (PostVar n) \<longleftrightarrow> n \<in> B"
-  "vars_in A B (Member a n) \<longleftrightarrow> vars_in A B a" "vars_in A B (Subscript a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b"
+  "vars_in A B (Typed a t) \<longleftrightarrow> vars_in A B a" "vars_in A B (Member a n) \<longleftrightarrow> vars_in A B a" "vars_in A B (Subscript a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b"
   "vars_in A B (Fst a) \<longleftrightarrow> vars_in A B a" "vars_in A B (Snd a) \<longleftrightarrow> vars_in A B a"
   "vars_in A B (Equal a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b" "vars_in A B (Implies a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b"
   "vars_in A B (Absent a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b" "vars_in A B (AtLocal a b i) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b"
@@ -406,12 +406,13 @@ qed
 
 section \<open>promote が生成する辺\<close>
 
-(* promote_core が生成する辺は、1本の局所の辺を持ち上げた辺か、同じ親の状態で持ち上げた辺の列を組み合わせた辺である。 *)
-lemma promote_core_edges:
+(* promote_core が生成する辺は、1本の局所の辺を持ち上げた辺か、同じ親の状態で持ち上げた辺の列を組み合わせた辺である。
+   ds は、辺が書き換える辞書の列であり、互いに異なる。 *)
+lemma promote_core_edges_dicts:
   assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
   defines "gen G \<equiv> \<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)"
-  obtains ds y where "e = avoid_capture sts (finish sts (ds, y))"
-    "(\<exists>G. gen G \<and> y = lift_plain G) \<or> (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_src G = g_src (hd gs)))"
+  obtains ds y where "e = avoid_capture sts (finish sts (ds, y))" "distinct ds"
+    "(\<exists>G. gen G \<and> ds = [g_dict G] \<and> y = lift_plain G) \<or> (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_src G = g_src (hd gs)))"
 proof -
   let ?dicts = "remdups (map (p_dict \<circ> snd) ps)"
   let ?s = "\<lambda>d c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds"
@@ -427,24 +428,29 @@ proof -
   have chain: "(if A then Some x else E) = None \<longleftrightarrow> \<not> A \<and> E = None" for A :: bool and x :: string and E by simp
   note S = K(1)[unfolded sync_error_def Let_def chain]
   have ne: "\<not> list_ex (\<lambda>(c, ds). ds = []) syncs" using S by (elim conjE)
+  have di: "\<not> list_ex (\<lambda>(c, ds). \<not> distinct ds) syncs" using S by (elim conjE)
   have G: "gen G" if g: "G \<in> set (?of d)" for G d
   proof -
     from g obtain i p L where "(i, p) \<in> set ps" "p_dict p = d" "dict_ir ps d = Some L" "G \<in> set (lift_local i p (dict_constrains ps d) L)"
       by (auto split: option.splits if_splits) metis
     thus ?thesis unfolding gen_def by blast
   qed
+  have dict: "g_dict G = d" if g: "G \<in> set (?of d)" for G d
+    using g unfolding lift_local_def lift_one_def Let_def by (auto split: option.splits if_splits)
   from e obtain x where x: "x \<in> set ?es" "e = avoid_capture sts x" unfolding K(2)[symmetric] set_map[of "avoid_capture sts"] by (elim imageE)
   have split: "z \<in> set (A @ concat (map f zs)) \<Longrightarrow> z \<in> set A \<or> (\<exists>s \<in> set zs. z \<in> set (f s))"
     for z :: "var_name list \<times> edge" and A and f :: "sync \<Rightarrow> (var_name list \<times> edge) list" and zs by auto
   from x(1) obtain z where z: "x = finish sts z" "z \<in> set (?plain @ concat (map (apply_sync ?gens) syncs))" unfolding set_map[of "finish sts"] by (rule imageE)
   obtain ds y where p: "z = (ds, y)" by (rule prod.exhaust)
-  from split[OF z(2)[unfolded p]] have "(\<exists>G. gen G \<and> y = lift_plain G) \<or> (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_src G = g_src (hd gs)))"
+  from split[OF z(2)[unfolded p]] have "distinct ds \<and> ((\<exists>G. gen G \<and> ds = [g_dict G] \<and> y = lift_plain G) \<or> (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_src G = g_src (hd gs))))"
   proof
     assume m: "(ds, y) \<in> set ?plain"
-    have pick: "\<exists>d g. g \<in> set (F d) \<and> y = lift_plain g"
+    have pick: "\<exists>d g. g \<in> set (F d) \<and> ds = [g_dict g] \<and> y = lift_plain g"
       if "(ds, y) \<in> set [([g_dict g], lift_plain g). (d, gs) \<leftarrow> map (\<lambda>d. (d, F d)) xs, g \<leftarrow> gs, A d g]" for F A and xs :: "dict_name list"
       using that by (auto split: if_splits)
-    from pick[OF m] show ?thesis using G by blast
+    from pick[OF m] obtain d g where g: "g \<in> set (?of d)" and d: "ds = [g_dict g]" and y: "y = lift_plain g" by (elim exE conjE)
+    have "distinct ds" unfolding d by simp
+    thus ?thesis using G[OF g] d y by blast
   next
     assume "\<exists>s \<in> set syncs. (ds, y) \<in> set (apply_sync ?gens s)"
     then obtain s where s: "s \<in> set syncs" "(ds, y) \<in> set (apply_sync ?gens s)" by blast
@@ -454,7 +460,7 @@ proof -
       unfolding apply_sync_def Let_def s' prod.case concat_if by (auto split: option.splits)
     from gs(1) have l: "length gs = length es" and i: "\<And>i. i < length es \<Longrightarrow> gs ! i \<in> set (?at (es ! i))"
       unfolding choices_all2 list_all2_conv_all_nth by auto
-    have g: "gen (gs ! i)" if n: "i < length es" for i
+    have g: "gen (gs ! i) \<and> g_dict (gs ! i) = es ! i" if n: "i < length es" for i
     proof -
       have pick: "\<exists>gs. m = Some gs \<and> g \<in> set gs" if "g \<in> set (filter A (case m of Some gs \<Rightarrow> gs | None \<Rightarrow> []))"
         for m :: "gen_edge list option" and g A using that by (cases m) auto
@@ -462,14 +468,32 @@ proof -
       have "gs' = f d" if "map_of (map (\<lambda>d. (d, f d)) xs) d = Some gs'" for f :: "dict_name \<Rightarrow> gen_edge list" and xs d
         using map_of_SomeD[OF that] by auto
       from this[OF m(1)] have "gs' = ?of (es ! i)" .
-      with m(2) show ?thesis using G by blast
+      with m(2) show ?thesis using G dict by blast
     qed
     have "es \<noteq> []" using ne s(1) unfolding s' list_ex_iff by auto
     hence "gs \<noteq> []" using l by auto
     moreover have "gen G \<and> g_src G = g_src (hd gs)" if "G \<in> set gs" for G using that g gs(2) l by (auto simp: in_set_conv_nth list_all_iff)
+    moreover have "ds = es"
+    proof -
+      have "ds = map g_dict gs" by (rule combine_shape[OF gs(3)])
+      thus ?thesis using g l by (auto intro: nth_equalityI)
+    qed
+    hence "distinct ds" using di s(1) unfolding s' list_ex_iff by auto
     ultimately show ?thesis using gs(3) by blast
   qed
-  thus thesis by (rule that[OF x(2)[unfolded z(1) p]])
+  thus thesis using that[OF x(2)[unfolded z(1) p]] by blast
+qed
+
+lemma promote_core_edges:
+  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
+  defines "gen G \<equiv> \<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)"
+  obtains ds y where "e = avoid_capture sts (finish sts (ds, y))"
+    "(\<exists>G. gen G \<and> y = lift_plain G) \<or> (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_src G = g_src (hd gs)))"
+proof (rule promote_core_edges_dicts[OF core e])
+  fix ds y assume a: "e = avoid_capture sts (finish sts (ds, y))"
+    and b: "(\<exists>G. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)) \<and> ds = [g_dict G] \<and> y = lift_plain G) \<or>
+      (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)) \<and> g_src G = g_src (hd gs)))"
+  show thesis by (rule that[OF a], unfold gen_def, rule disj_forward[OF b]) (iprover, assumption)
 qed
 
 (* 生成した辺は、promote をもつ親の状態の中の辺であり、その式は、親の状態の状態変数だけを指す。 *)

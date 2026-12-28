@@ -166,10 +166,10 @@
         ]
       },
       "guard": [
-        "(0 < 3 \\<and> n_1 + 3 <= 3) \\<and> True"
+        "(0 < (3 :: nat) \\<and> n_1 + (3 :: nat) <= 3) \\<and> True"
       ],
       "post": [
-        "(n_1' = n_1 + 3) \\<and> True"
+        "(n_1' = n_1 + (3 :: nat)) \\<and> True"
       ],
       "declared_hints": {
         "reads": null,

@@ -45,7 +45,7 @@ lemma recv_more:
   "recv_names (AtLocal a b i) = recv_names a \<union> recv_names b" "recv_names (Implies a b) = recv_names a \<union> recv_names b"
   "recv_names (PutVars d a b k i q) = recv_names a \<union> recv_names b \<union> recv_names k \<union> recv_names q"
   "recv_names (RemoveVars d a b k) = recv_names a \<union> recv_names b \<union> recv_names k"
-  "recv_names (Member a n) = recv_names a" "recv_names (Subscript a b) = recv_names a \<union> recv_names b"
+  "recv_names (Typed a t) = recv_names a" "recv_names (Member a n) = recv_names a" "recv_names (Subscript a b) = recv_names a \<union> recv_names b"
   unfolding recv_names_def by auto
 
 lemmas recv_eqs = recv_names_simps recv_more
