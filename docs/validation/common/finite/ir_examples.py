@@ -32,6 +32,11 @@ def nat(name="nat"):
     return C("TyName", name)
 
 
+def dictionary(key, item):
+    """The type of the dictionary of a promote with the key type and the item type of these names."""
+    return C("TyDict", nat(key), C("TyTuple", nat("state_id"), nat(item)))
+
+
 def dn(scope, src, label, dst):
     return C("Written", scope, src, [label] if label else [], dst)
 
@@ -83,7 +88,7 @@ def receipts():
                    edge(sc, "pending", "pending", "tau", TAU, p("100 < amount"), p("amount' = 100"))],
                   [LocalEndEdge(dn(sc, "accepted", "remove", "[*]"), "accepted", C("EvName", "remove"), TRUE)], [], [])
     rid = nat("ReceiptId")
-    return model([("running", State("Running", None, [("receipts", nat("(ReceiptId, Receipt) map"))])),
+    return model([("running", State("Running", None, [("receipts", dictionary("ReceiptId", "Receipt"))])),
                   ("runningReceipts", State("receipts", "running", []))], [],
                  start("running", ex("receipts' = Map.empty", post=["receipts"])), [], [],
                  [("runningReceipts", Promote("running", "receipts", "k", rid, nat("Receipt"), local,
@@ -97,13 +102,13 @@ def shelves():
                                 ex("0 < w", prm=["w"]), ex("weight' = w", post=["weight"], prm=["w"]))],
                 [], [LocalEndEdge(dn(box_sc, "stored", "take", "[*]"), "stored", C("EvName", "take"), TRUE)], [], [])
     bid, sid = nat("BoxId"), nat("ShelfId")
-    shelf = Local([("open", State("Open", None, [("boxes", nat("(BoxId, Box) map"))])), ("openBoxes", State("boxes", "open", []))],
+    shelf = Local([("open", State("Open", None, [("boxes", dictionary("BoxId", "Box"))])), ("openBoxes", State("boxes", "open", []))],
                   [], [LocalStartEdge(dn(shelf_sc, "[*]", "install", "open"), "open", C("EvName", "install"), TRUE,
                                       ex("boxes' = Map.empty", post=["boxes"]))],
                   [], [LocalEndEdge(dn(shelf_sc, "open", "retire", "[*]"), "open", C("EvName", "retire"),
                                     ex("boxes = Map.empty", pre=["boxes"]))],
                   [("openBoxes", Promote("open", "boxes", "b", bid, nat("Box"), box, []))], [])
-    return model([("running", State("Running", None, [("shelves", nat("(ShelfId, Shelf) map"))])),
+    return model([("running", State("Running", None, [("shelves", dictionary("ShelfId", "Shelf"))])),
                   ("runningShelves", State("shelves", "running", []))], [],
                  start("running", ex("shelves' = Map.empty", post=["shelves"])), [], [],
                  [("runningShelves", Promote("running", "shelves", "s", sid, nat("Shelf"), shelf, []))])
@@ -122,7 +127,7 @@ def synced():
     """The receipts of ../../promotion-single and their audits, moved in one state, the audit of a key made and removed
     with its receipt by the syncs of accept and remove."""
     m = receipts()
-    running = replace(m.ir_states[0][1], st_vars=m.ir_states[0][1].st_vars + [("audits", nat("(AuditId, Audit) map"))])
+    running = replace(m.ir_states[0][1], st_vars=m.ir_states[0][1].st_vars + [("audits", dictionary("AuditId", "Audit"))])
     return replace(m, ir_states=[("running", running), m.ir_states[1], ("runningAudits", State("audits", "running", []))],
                    ir_promotes=m.ir_promotes + [("runningAudits", Promote("running", "audits", "j", nat("AuditId"),
                                                                        nat("Audit"), audits(["runningAudits"])))],
@@ -155,8 +160,15 @@ def files():
             inp["operands"] = [ir_json(m) for m in operands]
         out[os.path.join(VALIDATION, d, "input.json")] = json.dumps(inp, ensure_ascii=False, indent=2) + "\n"
         out[os.path.join(VALIDATION, d, "output.json")] = json.dumps(ir_json(r[1]), ensure_ascii=False, indent=2) + "\n"
-        lemmas.append("(* ../../%s *)\nlemma \"%s =\n  %s\"\n  by eval\n" % (
-            d, call % tuple(isabelle_term(m) for m in operands), isabelle_term(r)))
+        if op == "promote":
+            name = d.replace("-", "_")
+            lemmas.append("(* ../../%s *)\n%s\nlemma %s: \"%s = Ok %s_output\"\n  by eval\n" % (
+                d, "\n".join("definition %s :: ir where\n  \"%s = %s\"" % (n, n, isabelle_term(m))
+                             for n, m in ((name, operands[0]), (name + "_output", r[1]))),
+                name + "_promoted", call % name, name))
+        else:
+            lemmas.append("(* ../../%s *)\nlemma \"%s =\n  %s\"\n  by eval\n" % (
+                d, call % tuple(isabelle_term(m) for m in operands), isabelle_term(r)))
         if d == "hide":
             lemmas.append("(* Counterexample: the model with nothing hidden is not the output. *)\nlemma \"%s \\<noteq>\n  %s\"\n"
                           "  by eval\n" % (call % tuple(isabelle_term(m) for m in operands), isabelle_term(ir.ok(operands[0]))))
@@ -279,7 +291,7 @@ def meter_py():
 def two_blocks():
     """The receipts moved in two states, running and paused, whose block has no body."""
     m = receipts()
-    paused = [("paused", State("Paused", None, [("receipts", nat("(ReceiptId, Receipt) map"))])),
+    paused = [("paused", State("Paused", None, [("receipts", dictionary("ReceiptId", "Receipt"))])),
               ("pausedReceipts", State("receipts", "paused", []))]
     return replace(m, ir_states=m.ir_states + paused,
                    ir_promotes=m.ir_promotes + [("pausedReceipts", Promote("paused", "receipts", "k", nat("ReceiptId"),
@@ -305,7 +317,7 @@ def enclosed(m):
     local = Local(m.ir_states, m.ir_channels, [LocalStartEdge(s.s_name, s.s_dst, C("EvName", "open"), TRUE, s.s_post)],
                   m.ir_edges, [LocalEndEdge(t.t_name, t.t_src, C("EvName", "close"), TRUE) for t in m.ir_ends],
                   m.ir_promotes, m.ir_syncs)
-    states = [("site", State("Site", None, [("areas", nat("(AreaId, Area) map"))])),
+    states = [("site", State("Site", None, [("areas", dictionary("AreaId", "Area"))])),
               ("siteAreas", State("areas", "site", []))]
     return model(states, [], start("site", ex("areas' = Map.empty", post=["areas"])), [], [],
                  [("siteAreas", Promote("site", "areas", "a", nat("AreaId"), nat("Area"), local))])

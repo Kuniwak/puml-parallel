@@ -351,7 +351,8 @@ class DefinitionTest(unittest.TestCase):
 
     def test_counterexample_a_reader_that_takes_a_declaration_without_a_definition_drops_or_mixes_it(self):
         with mock.patch.object(csdf_text, "undefined", lambda b, n, pending: None), \
-                mock.patch.object(csdf_text, "out_of_order", lambda langs, lang, done: None):
+                mock.patch.object(csdf_text, "out_of_order", lambda langs, lang, done: None), \
+                mock.patch.object(csdf_text, "unsound", lambda b: None):
             for text in twofold_promoting():
                 lines = text.splitlines()
                 last = max(i for i, line in enumerate(lines) if line.startswith("  ") and "python: " in line)
@@ -413,6 +414,7 @@ class NameAgreementTest(unittest.TestCase):
 
 START = "[*] --> running : isabelle: receipts' = Map.empty\n"
 GO = " : isabelle: go\n"
+RECEIPTS = "running : isabelle: receipts ; dict ReceiptId (tuple state_id Receipt)\n"
 # Changes of the diagram of the receipts that break a condition of the semantic analysis of SYNTAX_ja.md, with the
 # invariants of the IR that the IR read without the condition breaks.
 UNSOUND = {
@@ -421,13 +423,17 @@ UNSOUND = {
     "an edge to a promote": (START, START + "running --> runningReceipts" + GO, [3]),
     "an edge from a promote": (START, START + "runningReceipts --> running" + GO, [3]),
     "a start edge to a promote": (START, START.replace("--> running", "--> runningReceipts"), [3]),
-    "two state variables of one name": ("running : isabelle: receipts ; (ReceiptId, Receipt) map\n",
-                                        "running : isabelle: receipts ; (ReceiptId, Receipt) map\n" * 2, None),
+    "two state variables of one name": (RECEIPTS,
+                                        RECEIPTS * 2, None),
     "two channels of one name": ("channel isabelle: arrive : nat\n", "channel isabelle: arrive : nat\n" * 2, None),
     "a channel not declared": ("    note as channels_runningReceipts\n    channel isabelle: arrive : nat\n    end note\n", "", [7]),
     "an event named as a channel": ("isabelle: accept ;", "isabelle: arrive ;", [7]),
     "a hidden event named as a channel": ("isabelle: accept ;", "isabelle: tau(arrive) ;", [7]),
     "a parent without the dictionary": ("running : isabelle: receipts ; ", "running : isabelle: others ; ", [9]),
+    "a dictionary that is no dict": (RECEIPTS, "running : isabelle: receipts ; (ReceiptId, Receipt) map\n", [9]),
+    "a dictionary of another key type": (RECEIPTS, RECEIPTS.replace("ReceiptId", "nat"), [9]),
+    "a dictionary of another item type": (RECEIPTS, RECEIPTS.replace(" Receipt)", " nat)"), [9]),
+    "a dictionary without the local state ID": (RECEIPTS, RECEIPTS.replace("(tuple state_id Receipt)", "Receipt"), [9]),
     "two promotes of one dictionary in one state": (
         "running : isabelle: receipts", 'AGAIN\nrunning : isabelle: receipts', [9]),
 }

@@ -13,10 +13,28 @@
           {
             "name": "shelves",
             "type": {
-              "type": "NAME",
-              "name": [
-                "(ShelfId, Shelf) map"
-              ]
+              "type": "DICT",
+              "key": {
+                "type": "NAME",
+                "name": [
+                  "ShelfId"
+                ]
+              },
+              "value": {
+                "type": "TUPLE",
+                "fst": {
+                  "type": "NAME",
+                  "name": [
+                    "state_id"
+                  ]
+                },
+                "snd": {
+                  "type": "NAME",
+                  "name": [
+                    "Shelf"
+                  ]
+                }
+              }
             }
           }
         ]
@@ -73,10 +91,28 @@
                 {
                   "name": "boxes",
                   "type": {
-                    "type": "NAME",
-                    "name": [
-                      "(BoxId, Box) map"
-                    ]
+                    "type": "DICT",
+                    "key": {
+                      "type": "NAME",
+                      "name": [
+                        "BoxId"
+                      ]
+                    },
+                    "value": {
+                      "type": "TUPLE",
+                      "fst": {
+                        "type": "NAME",
+                        "name": [
+                          "state_id"
+                        ]
+                      },
+                      "snd": {
+                        "type": "NAME",
+                        "name": [
+                          "Box"
+                        ]
+                      }
+                    }
                   }
                 }
               ]

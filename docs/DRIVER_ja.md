@@ -138,7 +138,7 @@ state "待ち受け中" as listening {
     ended --> [*] : ja: close
   }
 }
-listening : ja: sessions ; セッションの ID から、セッションの状態と道筋への辞書
+listening : ja: sessions ; dict (セッションの ID) (tuple (状態の ID) 道筋)
 listening_sessions : ja: id ; セッションの ID ; 道筋
 
 [*] --> listening : ja: sessions' は空の辞書である
