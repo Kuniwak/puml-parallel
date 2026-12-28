@@ -46,6 +46,16 @@ def renamings(cs):
         yield {v: w for c, p in zip(cs, perms) for v, w in zip(c, p)}
 
 
+def rename_state(r, s):
+    """The state s, a pair of a state ID and the value of its one state variable, with the renaming r applied."""
+    return (s[0], r.get(s[1], s[1]))
+
+
+def rename_event(r, b):
+    """The visible event b with the renaming r applied to its field, if it has one."""
+    return b[:1] + tuple(r.get(v, v) for v in b[1:])
+
+
 def permuter(values, is_symmetric, permute_state, permute_event):
     """The permuter (perms_finite of Model_Spec) a glue gives a model whose symmetric type has the values: every
     permutation within the classes, the identity among them, as the pair of a map of states and a map of visible events.

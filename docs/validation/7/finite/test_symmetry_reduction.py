@@ -9,7 +9,7 @@ import unittest
 import load  # noqa: F401  (the import path)
 import drivers
 from model import And, Model
-from symmetry import canonical, permuter
+from symmetry import canonical, permuter, rename_event, rename_state
 from typed import Defs, Typed
 
 # Free --take?x--> Held(x) --use--> Used(x) --rel--> Free, whose keys a and b the model does not tell apart.
@@ -21,8 +21,7 @@ LOCKER = Typed(
                 trans=lambda e, s, b: {"take": lambda: [("Held", b[1])], "use": lambda: [("Used", s[1])],
                                        "rel": lambda: [("Free", None)]}[e]()),
     channel_types={"take": "Key"}, var_types={"Free": {}, "Held": {"x": "Key"}, "Used": {"x": "Key"}}, make_state=None)
-PERMS = permuter(["a", "b"], lambda v, w: True, lambda r, s: (s[0], r.get(s[1], s[1])),
-                 lambda r, b: b[:1] + tuple(r.get(v, v) for v in b[1:]))
+PERMS = permuter(["a", "b"], lambda v, w: True, rename_state, rename_event)
 DEFS = {"to_json_Key": lambda v: v, "is_symmetric_Key": lambda v, w: True}
 
 
