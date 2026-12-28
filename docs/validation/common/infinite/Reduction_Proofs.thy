@@ -1,6 +1,7 @@
 (* The bounded model checker's two reductions of the edges' hints (DRIVER_ja.md, PARTIAL_ORDER and IRRELEVANT_VARIABLES) keep
    the verdict: when a search that makes them ends without finding a violation of the monitor, no run of the model violates it.
-   The monitor's declaration is assumed of every sequence of states and events (decided), more than DRIVER_ja.md asks.
+   Beside what DRIVER_ja.md asks of the monitor's declaration (decided), the proof assumes that the monitor's update reads no
+   state variable but the declared ones (reads_only).
    The other direction needs no proof: the search only takes transitions of the model, so a violation it finds is one.
    ../finite/por.py is an executable search of this form. *)
 theory Reduction_Proofs imports Model_Proofs begin
@@ -308,10 +309,10 @@ end
 section \<open>削減をした探索\<close>
 
 (* モニターとその宣言 Mon、および削減をした探索。
-   decided は、状態とイベントの列ごとに、モニターが返す真偽値が、状態 ID と Mon の状態変数の値の組の列から隣り合う等しい組を
-   まとめた列だけで決まることである。DRIVER_ja.md のモニターが読む状態変数の宣言の条件より強く、列はモデルの実行に限らない。
-   モデルの実行に限ると、関係しない状態変数の値をモニターが宣言せずに読めるので、探索は反例を見逃しうる
-   （../finite/test_por.py の反例）。
+   decided は、DRIVER_ja.md のモニターが読む状態変数の宣言の条件である：モニターがモデルの実行について返す真偽値は、
+   状態 ID と Mon の状態変数の値の組の列から隣り合う等しい組をまとめた列だけで決まる。
+   reads_only は、モニターの更新子が、引数の状態については、状態 ID と Mon の状態変数だけを読むことである。
+   reads_only がないと、探索は反例を見逃しうる（../finite/test_por.py の反例）。
    nodes は、探索が記録した、状態とモニターの補助の状態の値の組の集合であり、order は記録した順の番号である。
    探索は、状態 ID と Rel の状態変数の値と補助の状態の値が等しい組のうち、1つだけを記録する（meets）。
    alone は、記録した組から、探索が1本の辺の遷移だけを調べるときのその辺である。 *)
@@ -329,9 +330,10 @@ locale reduced_search =
     and nodes :: "('s \<times> 'g) set"
     and order :: "'s \<times> 'g \<Rightarrow> nat"
     and alone :: "'s \<times> 'g \<Rightarrow> 'edge_id option"
-  assumes decided: "s \<in> states \<Longrightarrow> s' \<in> states \<Longrightarrow> snd ` set w \<subseteq> states \<Longrightarrow> snd ` set w' \<subseteq> states \<Longrightarrow>
+  assumes decided: "s \<in> set init_finite \<Longrightarrow> s' \<in> set init_finite \<Longrightarrow> run s w \<Longrightarrow> run s' w' \<Longrightarrow>
       remdups_adj (view Mon s # views Mon w) = remdups_adj (view Mon s' # views Mon w') \<Longrightarrow>
       fst (feed upd (minit s) w) = fst (feed upd (minit s') w')"
+    and reads_only: "s \<in> states \<Longrightarrow> s' \<in> states \<Longrightarrow> view Mon s = view Mon s' \<Longrightarrow> upd g b s = upd g b s'"
     (* 関係する状態変数：モニターが読むものと、状態 ID か関係する状態変数を変えうる辺が読むもの。 *)
     and rel_mon: "set Mon \<subseteq> Rel"
     and rel_edges: "(p, e, Some q) \<in> set edges \<Longrightarrow> p \<noteq> q \<or> W e \<inter> Rel \<noteq> {} \<Longrightarrow> R e \<subseteq> Rel"
@@ -352,31 +354,92 @@ begin
 
 lemma init_reach: "s \<in> set init_finite \<Longrightarrow> reach_finite s" by (rule lts_reach.start)
 
-lemma nodes_reach: "(t, g) \<in> nodes \<Longrightarrow> reach_finite t"
-  using nodes_run run_reach[OF init_reach] by blast
+(* 反例でないモデルの実行のうち、状態 s に至り、補助の状態の値が g になるものがある。 *)
+definition reached :: "'s \<Rightarrow> 'g \<Rightarrow> bool" where
+  "reached s g \<longleftrightarrow> (\<exists>s0 h. s0 \<in> set init_finite \<and> run s0 h \<and> end_of s0 h = s \<and> feed upd (minit s0) h = (True, g))"
 
-(* 記録した組から読み進めたモニターの真偽値は、モニターが見る値だけで決まる。 *)
+lemma nodes_reached: "(t, g) \<in> nodes \<Longrightarrow> reached t g"
+  using nodes_run unfolding reached_def by blast
+
+lemma reached_reach: "reached s g \<Longrightarrow> reach_finite s"
+  unfolding reached_def using run_reach[OF init_reach] by blast
+
+lemma reached_step:
+  assumes "reached s g" "takes s (e, b) q" "fst (upd g b q)"
+  shows "reached q (snd (upd g b q))"
+proof -
+  from assms(1) obtain s0 h where h: "s0 \<in> set init_finite" "run s0 h" "end_of s0 h = s" "feed upd (minit s0) h = (True, g)"
+    unfolding reached_def by blast
+  have "upd g b q = (True, snd (upd g b q))" using assms(3) by (metis prod.collapse)
+  thus ?thesis unfolding reached_def using h assms(2)
+    by (intro exI[of _ s0] exI[of _ "h @ [((e, b), q)]"]) (simp add: run_append feed_append)
+qed
+
+(* 同じ状態と補助の状態の値から読み進めたモニターの真偽値は、モニターが見る値だけで決まる。 *)
 lemma continue:
-  assumes n: "(t, g) \<in> nodes" and w: "snd ` set w \<subseteq> states" "snd ` set w' \<subseteq> states"
-    and v: "remdups_adj (view Mon t # views Mon w) = remdups_adj (view Mon t # views Mon w')"
+  assumes n: "reached s g" and w: "run s w" "run s w'"
+    and v: "remdups_adj (view Mon s # views Mon w) = remdups_adj (view Mon s # views Mon w')"
   shows "fst (feed upd (True, g) w) = fst (feed upd (True, g) w')"
 proof -
-  from nodes_run[OF n] obtain s h where s: "s \<in> set init_finite" and h: "run s h" "end_of s h = t" "feed upd (minit s) h = (True, g)" by blast
-  have S: "s \<in> states" by (rule bound[OF init_reach[OF s]])
-  have H: "snd ` set h \<subseteq> states" by (rule run_states[OF init_reach[OF s] h(1)])
-  obtain ys where ys: "view Mon s # views Mon h = ys @ [view Mon t]"
-    using view_end[of Mon s h] h(2) by (metis append_butlast_last_id list.distinct(1))
-  have "remdups_adj ((view Mon s # views Mon h) @ views Mon w) = remdups_adj ((view Mon s # views Mon h) @ views Mon w')"
+  from n obtain s0 h where s: "s0 \<in> set init_finite" and h: "run s0 h" "end_of s0 h = s" "feed upd (minit s0) h = (True, g)"
+    unfolding reached_def by blast
+  obtain ys where ys: "view Mon s0 # views Mon h = ys @ [view Mon s]"
+    using view_end[of Mon s0 h] h(2) by (metis append_butlast_last_id list.distinct(1))
+  have "remdups_adj ((view Mon s0 # views Mon h) @ views Mon w) = remdups_adj ((view Mon s0 # views Mon h) @ views Mon w')"
     unfolding ys using remdups_adj_prefix_cong[OF v, of ys] by simp
-  hence "fst (feed upd (minit s) (h @ w)) = fst (feed upd (minit s) (h @ w'))"
-    using H w by (intro decided[OF S S]) auto
+  hence "fst (feed upd (minit s0) (h @ w)) = fst (feed upd (minit s0) (h @ w'))"
+    using h(1,2) w by (intro decided[OF s s]) (simp_all add: run_append)
   thus ?thesis unfolding feed_append h(3) .
 qed
 
-(* 関係しない状態変数だけが異なる状態からの実行は、モニターが見る値を変えずに、記録した状態からの実行に写せる。 *)
+(* 関係する状態変数だけを読む辺は、関係しない状態変数だけが異なる状態からも、同じラベルで起こせる。 *)
+lemma relevant_step:
+  assumes h: "takes s (e, b) s'" and s: "reach_finite s" and t: "reach_finite t" and m: "same Rel s t" and r: "R e \<subseteq> Rel"
+  shows "\<exists>t'. takes t (e, b) t' \<and> same Rel s' t'"
+proof -
+  from takes_transfer[OF h s t same_mono[OF m r]] obtain t' where t': "takes t (e, b) t'" "same (W e) s' t'" by blast
+  have "var_of s' x = var_of t' x" if "x \<in> Rel" for x
+    using t'(2) takes_frame[OF h s, of x] takes_frame[OF t'(1) t, of x] m that by (cases "x \<in> W e") (auto simp: same_def)
+  thus ?thesis using t' by (auto simp: same_def)
+qed
+
+lemma relevant_run:
+  assumes "run s w" "reach_finite s" "reach_finite t" "same Rel s t" "\<forall>e \<in> edges_in w. R e \<subseteq> Rel"
+  shows "\<exists>w'. run t w' \<and> list_all2 (\<lambda>a b. fst a = fst b \<and> same Rel (snd a) (snd b)) w w'"
+  using assms
+proof (induction w arbitrary: s t)
+  case Nil thus ?case by (intro exI[of _ "[]"]) simp
+next
+  case (Cons a w)
+  obtain e b s' where a: "a = ((e, b), s')" by (metis prod.collapse)
+  have h: "takes s (e, b) s'" and r: "run s' w" and e: "R e \<subseteq> Rel" using Cons.prems(1,5) by (auto simp: a)
+  from relevant_step[OF h Cons.prems(2-4) e] obtain t' where t': "takes t (e, b) t'" "same Rel s' t'" by blast
+  have "\<forall>e \<in> edges_in w. R e \<subseteq> Rel" using Cons.prems(5) by auto
+  from Cons.IH[OF r takes_reach[OF Cons.prems(2) h] takes_reach[OF Cons.prems(3) t'(1)] t'(2) this] obtain w' where
+    "run t' w'" "list_all2 (\<lambda>a b. fst a = fst b \<and> same Rel (snd a) (snd b)) w w'" by blast
+  thus ?case using t' by (intro exI[of _ "((e, b), t') # w'"]) (simp add: a)
+qed
+
+(* 更新子は、関係しない状態変数だけが異なる列を、同じ値に読み進める。 *)
+lemma feed_same:
+  assumes "list_all2 (\<lambda>a b. fst a = fst b \<and> same Rel (snd a) (snd b)) w w'" "snd ` set w \<subseteq> states" "snd ` set w' \<subseteq> states"
+  shows "feed upd m w = feed upd m w'"
+  using assms
+proof (induction arbitrary: m rule: list_all2_induct)
+  case (Cons a w a' w')
+  obtain e b s where a: "a = ((e, b), s)" by (metis prod.collapse)
+  obtain s' where a': "a' = ((e, b), s')" using Cons.hyps(1) by (metis a fst_conv prod.collapse)
+  have "view Mon s = view Mon s'" using Cons.hyps(1) by (intro view_same[OF _ rel_mon]) (simp add: a a')
+  hence "upd (snd m) b s = upd (snd m) b s'" using Cons.prems by (intro reads_only) (simp_all add: a a')
+  thus ?case using Cons.IH Cons.prems by (simp add: a a')
+qed simp
+
+(* 関係しない状態変数だけが異なる状態からの実行は、モニターが見る値を変えずに、記録した状態からの、
+   関係する状態変数だけを読む辺の実行に写せる。 *)
 lemma project:
   assumes "run s w" "reach_finite s" "reach_finite t" "same Rel s t"
-  shows "\<exists>w'. run t w' \<and> length w' \<le> length w \<and> remdups_adj (view Mon t # views Mon w) = remdups_adj (view Mon t # views Mon w')"
+  shows "\<exists>w'. run t w' \<and> length w' \<le> length w \<and> (\<forall>e \<in> edges_in w'. R e \<subseteq> Rel)
+    \<and> remdups_adj (view Mon t # views Mon w) = remdups_adj (view Mon t # views Mon w')"
   using assms
 proof (induction w arbitrary: s t)
   case Nil thus ?case by (intro exI[of _ "[]"]) simp
@@ -389,23 +452,19 @@ next
   show ?case
   proof (cases "state_id s \<noteq> state_id s' \<or> W e \<inter> Rel \<noteq> {}")
     case True
-    have "same (R e) s t" by (rule same_mono[OF Cons.prems(4) rel_edges[OF o True]])
-    from takes_transfer[OF h Cons.prems(2,3) this] obtain t' where t': "takes t (e, b) t'" "same (W e) s' t'" by blast
-    have "var_of s' x = var_of t' x" if "x \<in> Rel" for x
-      using t'(2) takes_frame[OF h Cons.prems(2), of x] takes_frame[OF t'(1) Cons.prems(3), of x] Cons.prems(4) that
-      by (cases "x \<in> W e") (auto simp: same_def)
-    hence m: "same Rel s' t'" using t'(2) by (simp add: same_def)
-    from Cons.IH[OF r s' takes_reach[OF Cons.prems(3) t'(1)] m] obtain w' where w': "run t' w'" "length w' \<le> length w"
-      "remdups_adj (view Mon t' # views Mon w) = remdups_adj (view Mon t' # views Mon w')" by blast
+    note e = rel_edges[OF o True]
+    from relevant_step[OF h Cons.prems(2-4) e] obtain t' where t': "takes t (e, b) t'" and m: "same Rel s' t'" by blast
+    from Cons.IH[OF r s' takes_reach[OF Cons.prems(3) t'] m] obtain w' where w': "run t' w'" "length w' \<le> length w"
+      "\<forall>e \<in> edges_in w'. R e \<subseteq> Rel" "remdups_adj (view Mon t' # views Mon w) = remdups_adj (view Mon t' # views Mon w')" by blast
     have "view Mon s' = view Mon t'" by (rule view_same[OF m rel_mon])
-    thus ?thesis using t'(1) w' remdups_adj_Cons_cong[OF w'(3), of "view Mon t"]
+    thus ?thesis using t' w' e remdups_adj_Cons_cong[OF w'(4), of "view Mon t"]
       by (intro exI[of _ "((e, b), t') # w'"]) (simp add: a del: remdups_adj.simps)
   next
     case False
     have "same Rel s' s" using False takes_frame[OF h Cons.prems(2)] by (auto simp: same_def)
     hence m: "same Rel s' t" by (rule same_trans[OF _ Cons.prems(4)])
     from Cons.IH[OF r s' Cons.prems(3) m] obtain w' where w': "run t w'" "length w' \<le> length w"
-      "remdups_adj (view Mon t # views Mon w) = remdups_adj (view Mon t # views Mon w')" by blast
+      "\<forall>e \<in> edges_in w'. R e \<subseteq> Rel" "remdups_adj (view Mon t # views Mon w) = remdups_adj (view Mon t # views Mon w')" by blast
     have "view Mon s' = view Mon t" by (rule view_same[OF m rel_mon])
     thus ?thesis using w' by (intro exI[of _ w']) (simp add: a)
   qed
@@ -413,7 +472,7 @@ qed
 
 (* 記録した組から先の、どの実行も反例でない。実行の長さと、記録した順の番号の残りについての、辞書式の帰納法による。 *)
 lemma no_violation_from:
-  assumes "(t, g) \<in> nodes" "reach_finite s" "same Rel s t" "run s w" "length w \<le> n"
+  assumes "(t, g) \<in> nodes" "reached s g" "same Rel s t" "run s w" "length w \<le> n"
   shows "fst (feed upd (True, g) w)"
   using assms
 proof (induction n arbitrary: t g s w)
@@ -427,9 +486,12 @@ next
   proof (induction "N - order (t, g)" arbitrary: t g s w rule: less_induct)
     case less
     note node = less.prems(1)
-    note t = nodes_reach[OF node]
-    from project[OF less.prems(4,2) t less.prems(3)] obtain w0 where w0: "run t w0" "length w0 \<le> length w"
-      "remdups_adj (view Mon t # views Mon w) = remdups_adj (view Mon t # views Mon w0)" by blast
+    note tg = nodes_reached[OF node]
+    note t = reached_reach[OF tg] and sr = reached_reach[OF less.prems(2)]
+    from project[OF less.prems(4) sr t less.prems(3)] obtain w0 where w0: "run t w0" "length w0 \<le> length w"
+      "\<forall>e \<in> edges_in w0. R e \<subseteq> Rel" "remdups_adj (view Mon t # views Mon w) = remdups_adj (view Mon t # views Mon w0)" by blast
+    from relevant_run[OF w0(1) t sr same_sym[OF less.prems(3)] w0(3)] obtain w1 where w1: "run s w1"
+      "list_all2 (\<lambda>a b. fst a = fst b \<and> same Rel (snd a) (snd b)) w0 w1" by blast
     have len: "length w0 \<le> Suc n" using w0(2) less.prems(5) by simp
     (* 記録した組から、探索が調べた遷移で始まる、短い実行は、反例でない。 *)
     have short: "fst (feed upd (True, g) (((e, b), q) # z))"
@@ -437,7 +499,7 @@ next
     proof -
       from meets[OF node q] obtain r where ok: "fst (upd g b q)" and r: "(r, snd (upd g b q)) \<in> nodes" "same Rel q r" by blast
       have "upd g b q = (True, snd (upd g b q))" using ok by (metis prod.collapse)
-      moreover have "fst (feed upd (True, snd (upd g b q)) z)" by (rule Suc.IH[OF r(1) takes_reach[OF t q(1)] r(2) z])
+      moreover have "fst (feed upd (True, snd (upd g b q)) z)" by (rule Suc.IH[OF r(1) reached_step[OF tg q(1) ok] r(2) z])
       ultimately show ?thesis by simp
     qed
     have "fst (feed upd (True, g) w0)"
@@ -470,7 +532,7 @@ next
         have "fst (feed upd (True, g) (((e, c), q') # w'))"
           by (rule short) (use q' len Some in \<open>simp_all add: s(1)\<close>)
         moreover have "fst (feed upd (True, g) w0) = fst (feed upd (True, g) (((e, c), q') # w'))"
-          by (rule continue[OF node run_states[OF t w0(1)] run_states[OF t]]) (use q' in simp_all)
+          by (rule continue[OF tg w0(1)]) (use q' in simp_all)
         ultimately show ?thesis by simp
       next
         case False
@@ -485,16 +547,19 @@ next
         from meets[OF node q] Some obtain r where ok: "fst (upd g b q)" and r: "(r, snd (upd g b q)) \<in> nodes" "same Rel q r"
           "order (t, g) < order (r, snd (upd g b q))" by blast
         have "N - order (r, snd (upd g b q)) < N - order (t, g)" using r(3) N[OF node] by simp
-        from less.hyps[OF this r(1) qr r(2) w'(1)] have "fst (feed upd (True, snd (upd g b q)) w')" using w'(2) len by simp
+        from less.hyps[OF this r(1) reached_step[OF tg q ok] r(2) w'(1)] have "fst (feed upd (True, snd (upd g b q)) w')" using w'(2) len by simp
         moreover have "upd g b q = (True, snd (upd g b q))" using ok by (metis prod.collapse)
         ultimately have "fst (feed upd (True, g) (((e, b), q) # w'))" by simp
         moreover have "fst (feed upd (True, g) w0) = fst (feed upd (True, g) (((e, b), q) # w'))"
-          by (rule continue[OF node run_states[OF t w0(1)] run_states[OF t] v]) (use q w'(1) in simp)
+          by (rule continue[OF tg w0(1) _ v]) (use q w'(1) in simp)
         ultimately show ?thesis by simp
       qed
     qed
-    moreover have "fst (feed upd (True, g) w) = fst (feed upd (True, g) w0)"
-      by (rule continue[OF node run_states[OF less.prems(2,4)] run_states[OF t w0(1)] w0(3)])
+    moreover have "fst (feed upd (True, g) w) = fst (feed upd (True, g) w1)"
+      by (rule continue[OF less.prems(2,4) w1(1)])
+         (use w0(4) views_shift[OF w1(2) rel_mon] view_same[OF less.prems(3) rel_mon] in simp)
+    moreover have "feed upd (True, g) w0 = feed upd (True, g) w1"
+      by (rule feed_same[OF w1(2) run_states[OF t w0(1)] run_states[OF sr w1(1)]])
     ultimately show ?case by simp
   qed
 qed
@@ -505,9 +570,10 @@ theorem reductions_keep_the_verdict:
   shows "fst (feed upd (minit s) w)"
 proof -
   from starts[OF s] obtain r where ok: "fst (minit s)" and r: "(r, snd (minit s)) \<in> nodes" "same Rel s r" by blast
-  have "minit s = (True, snd (minit s))" using ok by (metis prod.collapse)
-  moreover have "fst (feed upd (True, snd (minit s)) w)" by (rule no_violation_from[OF r(1) init_reach[OF s] r(2) w order_refl])
-  ultimately show ?thesis by simp
+  have m: "minit s = (True, snd (minit s))" using ok by (metis prod.collapse)
+  hence "reached s (snd (minit s))" unfolding reached_def using s by (intro exI[of _ s] exI[of _ "[]"]) simp
+  from no_violation_from[OF r(1) this r(2) w order_refl] have "fst (feed upd (True, snd (minit s)) w)" .
+  with m show ?thesis by simp
 qed
 
 end

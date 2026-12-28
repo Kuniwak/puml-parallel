@@ -115,7 +115,7 @@ proof unfold_locales
       case 3 thus ?thesis using h by (simp add: sw_takes)
     qed
   qed
-qed simp
+qed simp_all
 
 (* 探索が記録しない状態にも、モデルは到達する。 *)
 lemma "sw_hinted.run (False, False) [((SetX, Visible set_x), (True, False))]" "((True, False), ()) \<notin> sw_nodes"

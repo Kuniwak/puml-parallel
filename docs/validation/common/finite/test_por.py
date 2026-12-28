@@ -1,6 +1,6 @@
 """por.py keeps DRIVER_ja.md's promise: with true hints and a monitor that reads only what it declares, the reduced
-search finds a bad state exactly when the full one does. The counterexamples break each premise, and one shows that the
-premise on the monitor must speak of every sequence of states, not of the runs of the model alone as DRIVER_ja.md does."""
+search finds a bad state exactly when the full one does. The counterexamples break each premise, and one shows that
+what DRIVER_ja.md asks of the monitor's declaration does not keep the monitor from reading other state variables."""
 import unittest
 
 import load  # noqa: F401  (the import path)
@@ -149,12 +149,12 @@ class RelevantTest(unittest.TestCase):
             "b": ("S", lambda x, y: x == 0, lambda x, y: [(2, 1)], "S", (["x"], ["x", "y"])),
             "reset": ("S", lambda x, y: x in (1, 2), lambda x, y: [(0, y)], "S", (["x"], ["x"])),
             "stop": ("S", lambda x, y: x == 0, lambda x, y: [(3, y)], "S", (["x"], ["x"]))})
-        bad = ("S", 3, 1)
+        missed = ("S", 3, 1)
 
         vs, visited = self.visited(m, ["x"])
         full, reduced = reachable(m), {t for s in visited for _, _, t in step(m, s)}
 
-        self.assertEqual((vs, bad in full, bad in reduced), ({"x"}, True, False))
+        self.assertEqual((vs, missed in full, missed in reduced), ({"x"}, True, False))
 
 
 if __name__ == "__main__":
