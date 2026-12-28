@@ -18,7 +18,7 @@ class Swapped(drivers.ModelAdapter):
     """The box, which after its n-th event is in the state given, whatever it did."""
 
     def __init__(self, n, state):
-        super().__init__(COIN_BOX, ALPHABET)
+        super().__init__(COIN_BOX, DEFS, ALPHABET)
         self.n, self.state = n, state
 
     def reset(self):

@@ -10,7 +10,7 @@ import load  # noqa: F401  (the import path)
 import symmetry
 import testgen
 from builtin_json import canonical
-from failures import initials, stable
+from failures import stable
 from guard import denotes_guard_tree
 from model import TICK, internal, out_edges
 from step import step, terminates
@@ -515,11 +515,11 @@ class ModelAdapter:
     """A test adapter over an implementation given as a typed model: it takes its internal transitions before it
     answers, so it is always stable when asked."""
 
-    def __init__(self, t, alphabet):
-        self.t, self.alphabet, self.s = t, alphabet, None
+    def __init__(self, t, defs, alphabet):
+        self.t, self.defs, self.alphabet, self.s = t, defs, alphabet, None
 
     def _json(self, b):
-        return event_json(self.t, lambda name: (lambda v: v), b)
+        return event_json(self.t, self.defs, b)
 
     def reset(self):
         self.s = self.t.model.init()[0]
@@ -533,13 +533,14 @@ class ModelAdapter:
 
     def query(self):
         self._settle()
-        can = initials(self.t.model, self.s)
-        return {"stable": True, "refusals": [self._json(b) for b in self.alphabet if b not in can]}
+        return {"stable": True, "refusals": [self._json(b) for b in self.alphabet if not offers(self.t.model, self.s, b)]}
 
     def fire(self, j):
         self._settle()
-        for _, b, s2 in step(self.t.model, self.s):
-            if self._json(b) == j:
-                self.s = s2
-                return True
-        return j["type"] == "TICK" and terminates(self.t.model, self.s)
+        b = event_of(self.t, self.defs, j)
+        if b == TICK:
+            return terminates(self.t.model, self.s)
+        posts = [s2 for _, s2 in takes(self.t.model, self.s, b)]
+        if posts:
+            self.s = posts[0]
+        return bool(posts)

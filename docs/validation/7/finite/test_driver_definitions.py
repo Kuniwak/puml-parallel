@@ -100,7 +100,7 @@ SCENARIOS = {
     "拒否集合ドライバー": lambda defs: drivers.refusals(COIN_BOX, defs, [[], [COIN2]], ALPHABET),
     "実装ドライバー": lambda defs: drivers.impl(COIN_BOX, defs, ['{"type": "CHANNEL", "name": "coin", "value": 2}', '{"type": "EVENT", "name": "vend"}']),
     "テスト生成ドライバー": lambda defs: drivers.testgen_driver(COIN_BOX, defs, 6, 100, 100, STEPS),
-    "テストドライバー": lambda defs: drivers.test_driver(COIN_BOX, defs, drivers.ModelAdapter(LAX_COIN_BOX, ALPHABET),
+    "テストドライバー": lambda defs: drivers.test_driver(COIN_BOX, defs, drivers.ModelAdapter(LAX_COIN_BOX, defs, ALPHABET),
                                                 STEPS, ALPHABET),
 }
 
