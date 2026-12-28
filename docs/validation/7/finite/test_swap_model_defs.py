@@ -67,7 +67,7 @@ class MonitorSwapTest(unittest.TestCase):
                 d = Defs(load_defs(name))
                 drivers.bmc(COIN_BOX, d)
                 self.assertEqual({n for n in d.used if not n.startswith(("to_json_", "is_symmetric_"))},
-                                 {"csdf_monitor_init", "csdf_monitor", "csdf_monitor_reads"})
+                                 {"csdf_monitor_init", "csdf_monitor"})
 
     def test_the_fixed_names_are_those_of_the_name_table(self):
         self.assertEqual(fixed_names(), {"csdf_monitor_init", "csdf_monitor", "csdf_monitor_reads", "csdf_monitor_permute",

@@ -32,11 +32,6 @@ class Defs:
             raise Missing(name)
         return self.table[name]
 
-    def has(self, name):
-        """Whether an optional definition is there; asking counts as using its name."""
-        self.used.add(name)
-        return name in self.table
-
 
 @dataclass
 class Typed:

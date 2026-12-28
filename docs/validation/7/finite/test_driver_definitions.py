@@ -29,11 +29,17 @@ IDLE0 = {"state_id": "Idle", "vars": {"n": 0}}
 
 NONE = "このドライバーは、DEFS とモデル拡張ファイルの定義を要しない。"
 HEAD = ["定義", "ファイル", "必須"]  # of the table of the definitions a driver needs
+# The third cell of a definition that a driver needs only when it is built with a reduction, with a run of that driver.
+WHEN_BUILT_WITH = {
+    "`symmetry` を有効にするとき": lambda defs: drivers.bmc(COIN_BOX, defs, **drivers.symmetry_reduction(defs, lambda s: [])),
+    "`hints` を有効にするとき": lambda defs: drivers.bmc(COIN_BOX, defs, use_hints=True),
+}
 FILES = {"DEFS": DEFS, "モデル拡張ファイル": MODEL_DEFS}
 
 
 def tables():
-    """{section title: [(definition, file, whether the driver needs it)]}, [] for the section that says it needs none."""
+    """{section title: [(definition, file, when the driver needs it: True for always, or a key of WHEN_BUILT_WITH)]}, [] for
+    the section that says it needs none."""
     out, title, inside = {}, None, False
     with open(DRIVER, encoding="utf-8") as f:
         for line in f:
@@ -47,15 +53,18 @@ def tables():
             elif inside and not line.startswith("|"):
                 inside = False
             elif inside and not cells[0].startswith(":"):
-                out[title].append((cells[0], cells[1], {"はい": True, "いいえ": False}[cells[2]]))
+                out[title].append((cells[0], cells[1], cells[2] == "はい" or cells[2]))
     return out
 
 
 def listed(rows, t):
-    """(required names, optional names) the rows list, for the typed model t. A name its row's file does not define is
-    lost, so that the prototype misses it."""
-    return tuple(set().union(*(names_of(d, t) & set(FILES[f]) for d, f, needed in rows if needed == want))
-                 for want in (True, False))
+    """The names the rows list for the typed model t, that the driver always needs. A name its row's file does not define
+    is lost, so that the prototype misses it."""
+    return listed_when(True, rows, t)
+
+
+def listed_when(when, rows, t):
+    return set().union(*(names_of(d, t) & set(FILES[f]) for d, f, needed in rows if needed == when))
 
 
 def names_of(definition, t):
@@ -86,7 +95,7 @@ STEPS = [json.dumps({"version": 1, "steps": [drivers.perform(COIN2)]})]
 SCENARIOS = {
     "アニメーションドライバー": animation,
     "WASM アニメーションドライバー": animation,
-    "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs, **drivers.symmetry_reduction(defs, lambda s: [])),
+    "有界モデル検査ドライバー": lambda defs: drivers.bmc(COIN_BOX, defs),
     "ガード網羅判定ドライバー": lambda defs: drivers.guard_coverage_lines(COIN_BOX, defs, STEPS),
     "差分テストドライバー": lambda defs: [drivers.difftest(COIN_BOX, defs, r) for r in
                                   [{"version": 1, "method": "INIT"},
@@ -116,38 +125,42 @@ class DriverDefinitionsTest(unittest.TestCase):
     def test_the_prototype_asks_for_no_name_its_table_does_not_list(self):
         for title, run in SCENARIOS.items():
             with self.subTest(title):
-                required, optional = listed(tables()[title], COIN_BOX)
-                d = only(required | optional)
+                required = listed(tables()[title], COIN_BOX)
+                d = only(required)
                 run(d)
-                self.assertLessEqual(d.used, required | optional)
+                self.assertLessEqual(d.used, required)
 
     def test_without_any_one_required_name_the_prototype_cannot_give_its_output(self):
         for title, run in SCENARIOS.items():
-            required, optional = listed(tables()[title], COIN_BOX)
+            required = listed(tables()[title], COIN_BOX)
             for name in sorted(required):
                 with self.subTest(title, missing=name):
                     with self.assertRaises(Missing):
-                        run(only((required | optional) - {name}))
+                        run(only(required - {name}))
 
-    def test_without_the_optional_names_the_prototype_gives_the_same_output(self):
-        for title, run in SCENARIOS.items():
-            required, optional = listed(tables()[title], COIN_BOX)
-            with self.subTest(title):
-                self.assertEqual(run(only(required)), run(only(required | optional)))
+    def test_a_driver_built_with_a_reduction_needs_the_name_listed_for_it_and_no_other(self):
+        rows = tables()["有界モデル検査ドライバー"]
+        self.assertEqual({needed for _, _, needed in rows} - {True}, set(WHEN_BUILT_WITH))
+        for when, run in WHEN_BUILT_WITH.items():
+            with self.subTest(when):
+                required, more = listed(rows, COIN_BOX), listed_when(when, rows, COIN_BOX)
+                run(only(required | more))
+                with self.assertRaises(Missing):
+                    run(only(required))
 
     def test_counterexample_a_table_without_a_name_the_prototype_needs_fails_the_check(self):
-        required, optional = listed([("フィールドの型の serialize", "DEFS", True)], COIN_BOX)
+        required = listed([("フィールドの型の serialize", "DEFS", True)], COIN_BOX)
         d = only(required)
         with self.assertRaises(Missing):
             drivers.refusals(COIN_BOX, d, [[COIN2]], ALPHABET)
 
     def test_counterexample_a_monitor_in_defs_fails_the_check(self):
-        required, _ = listed([(d, "DEFS", n) for d, _, n in tables()["有界モデル検査ドライバー"]], COIN_BOX)
+        required = listed([(d, "DEFS", n) for d, _, n in tables()["有界モデル検査ドライバー"]], COIN_BOX)
         with self.assertRaises(Missing):
             drivers.bmc(COIN_BOX, only(required))
 
     def test_counterexample_a_table_with_a_name_the_prototype_does_not_need_fails_the_check(self):
-        required, _ = listed([("フィールドの型の serialize", "DEFS", True), ("フィールドの型の deserialize", "DEFS", True)], COIN_BOX)
+        required = listed([("フィールドの型の serialize", "DEFS", True), ("フィールドの型の deserialize", "DEFS", True)], COIN_BOX)
         d = only(required)
         drivers.tracesamp(COIN_BOX, d, 2)
         self.assertNotEqual(d.used, required)

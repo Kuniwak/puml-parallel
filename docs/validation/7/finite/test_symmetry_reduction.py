@@ -1,5 +1,5 @@
 """The symmetry reduction of the bounded model checker (DRIVER_ja.md#有界モデル検査ドライバー) maps the monitor's auxiliary
-state along with the model's state, by the map the model extension file defines, and is not made without that definition.
+state along with the model's state, by the map the model extension file defines. A checker built with the reduction needs that map.
 
 Counterexample: a search that maps the model's state alone merges two search states whose auxiliary states tell them
 apart, and misses the only counterexample."""
@@ -10,7 +10,7 @@ import load  # noqa: F401  (the import path)
 import drivers
 from model import And, Model
 from symmetry import canonical, permuter, rename_event, rename_state
-from typed import Defs, Typed
+from typed import Defs, Missing, Typed
 
 # Free --take?x--> Held(x) --use--> Used(x) --rel--> Free, whose keys a and b the model does not tell apart.
 EDGES = [("Free", "take", "Held"), ("Held", "use", "Used"), ("Used", "rel", "Free")]
@@ -57,8 +57,9 @@ class SymmetryReductionTest(unittest.TestCase):
                 self.assertEqual(less[2]["reductions"], ["SYMMETRY"])
                 self.assertLess(less[2]["states"], full[2]["states"])
 
-    def test_the_reduction_is_not_made_when_the_model_extension_file_does_not_map_the_auxiliary_state(self):
-        self.assertEqual(reduced(FIRST_TAKEN), run(FIRST_TAKEN))
+    def test_the_reduction_needs_the_map_of_the_auxiliary_state(self):
+        with self.assertRaises(Missing):
+            reduced(FIRST_TAKEN)
 
     def test_counterexample_a_search_that_maps_the_models_state_alone_misses_the_counterexample(self):
         state_alone = lambda s, g: (canonical(s, [f for f, _ in PERMS(s)]), g)
