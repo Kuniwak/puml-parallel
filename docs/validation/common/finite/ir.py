@@ -156,8 +156,8 @@ def map_ident(f, e):
         return C(t, [map_ident(f, g) for g in e[1]])
     if t in ("RecvVar", "PreVar", "PostVar"):
         return f(e)
-    if t == "Member":
-        return C("Member", map_ident(f, e[1]), e[2])
+    if t in ("Member", "Typed"):
+        return C(t, map_ident(f, e[1]), e[2])
     if t == "AtLocal":
         return C("AtLocal", map_ident(f, e[1]), map_ident(f, e[2]), e[3])
     if t == "RenameVars":
@@ -409,6 +409,8 @@ def names(e):
         return [x for g in e[1] for x in names(g)]
     if t in ("RecvVar", "PreVar", "PostVar"):
         return [({"RecvVar": "NRecv", "PreVar": "NPre", "PostVar": "NPost"}[t], e[1], False)]
+    if t == "Typed":
+        return names(e[1])
     # Of the other constructors, the arguments that are ISTs, in order (a name, a state ID or a renaming is no IST).
     return [x for a in e.args if isinstance(a, C) for x in names(a)]
 
@@ -918,3 +920,47 @@ def promote(m):
         return r
     sts, chs, es = r[1]
     return ok(replace(m, ir_states=sts, ir_channels=chs, ir_edges=m.ir_edges + es, ir_promotes=[], ir_syncs=[]))
+
+
+# 値の型
+
+def map_values(f, chs, e):
+    """The event pattern e, whose value v on the channel c is f of the type chs gives c (None without one) and v."""
+    if e.tag == "Tau" and e[1].tag == "Some":
+        return C("Tau", C("Some", map_values(f, chs, e[1][1])))
+    return C(e.tag, e[1], f(map_of(chs, e[1]), e[2])) if e.tag in ("Chan", "Send") else e
+
+
+def map_ir_values(f, m):
+    """The IR m with map_values applied to its event patterns, those of its local diagrams included."""
+    def edges(chs, es):
+        return [replace(e, e_pattern=map_values(f, chs, e.e_pattern)) for e in es]
+
+    def promotes(ps):
+        return [(i, with_ir(p, None if p.p_ir is None else local(p.p_ir))) for i, p in ps]
+
+    def local(L):
+        chs = L.l_channels
+        return replace(L, l_starts=[replace(s, ls_pattern=map_values(f, chs, s.ls_pattern)) for s in L.l_starts],
+                       l_edges=edges(chs, L.l_edges),
+                       l_ends=[replace(t, le_pattern=map_values(f, chs, t.le_pattern)) for t in L.l_ends],
+                       l_promotes=promotes(L.l_promotes))
+
+    return replace(m, ir_edges=edges(m.ir_channels, m.ir_edges), ir_promotes=promotes(m.ir_promotes))
+
+
+def typed_values(m):
+    """The IR m, each literal and send value of whose event patterns has the type of its channel."""
+    return map_ir_values(lambda t, v: v if t is None else C("Typed", v, t), m)
+
+
+def bare_values(m):
+    """The IR m, each literal and send value of whose event patterns is without its outermost type."""
+    return map_ir_values(lambda t, v: v[1] if v.tag == "Typed" else v, m)
+
+
+def typed_command(f, ms):
+    """What a command that applies the function f makes of the ISTs parse gives, ms, before render (IR_Commands_Spec's
+    each_repr)."""
+    r = f([typed_values(m) for m in ms])
+    return ok(bare_values(r[1])) if r.tag == "Ok" else r

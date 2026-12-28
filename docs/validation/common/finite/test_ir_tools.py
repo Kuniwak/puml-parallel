@@ -160,7 +160,7 @@ class DecorateTest(unittest.TestCase):
 
     def test_a_clause_a_composing_command_generated_is_a_line_as_render_wrote_it(self):
         out = decorate(example("parallel", "output"), **ISABELLE)
-        self.assertIn(r"\nthen: (n_1' = n_1 + 3)\nthen: True", out)
+        self.assertIn(r"\nthen: (n_1' = n_1 + (3 :: nat))\nthen: True", out)
 
     def test_the_title_is_kept(self):
         self.assertTrue(decorate({**coin_box(), "name": "BOX"}, **ISABELLE)

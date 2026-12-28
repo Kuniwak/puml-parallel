@@ -285,6 +285,8 @@ type EmitResponse = {
 
 1. 有限モードを与えるモデルは [`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `model_finite_steps_of_ir` と `model_finite_vars_of_ir` を、無限モードを与えるモデルは `model_infinite_steps_of_ir` と `model_vars_of_ir` を満たす。
    理論の引数 `M` は、`ir` の `Repr` を `lang_index` 番目の文字列に置き換えたものである。
+   ただし、イベントパターンの `literal` と `expr` は、次の手順で作る文字列に置き換える：文字列を parse し、得た IST をチャネルの型の `typed`（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）で包み、render する。
+   同じ文字列の式でも、チャネルの型が違えば値が違うことがあるからである（例：Isabelle の `1 - 2`）。
 2. `models` のどれかの要素が受信するチャネルの入力子が DEFS にないとき、その要素の有限モードのモデルのビルドが失敗する。
 3. モデルは、内部表現の `version`、`ir` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、および `lang_index` を埋め込んでもつ。
 4. `ir` の状態変数かフィールドの型に現れる `DICT` の `key` の型が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
@@ -367,6 +369,8 @@ type ParseResponse = {
 
 render は IST から各言語の表現へ変換する。
 render は、`Ident` を、その種類と `name` の[識別子の綴り](#識別子の綴り)で書く（例：Isabelle の glue は、事後の状態変数 `n_1` を `n_1'` と書く）。
+render は、`typed` を、値の型が `value_type` に決まる式として書く（例：Isabelle の glue は、`1 - 2` に型 `int` を付けた `typed` を `(1 - 2 :: int)` と書く）。
+式の値が文脈の型に左右されない言語のグルーと、自然言語のグルーは、`typed` の `expr` だけを書く（例：Python の glue は、同じ `typed` を `(1 - 2)` と書く）。
 
 #### 入力
 

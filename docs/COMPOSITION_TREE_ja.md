@@ -72,4 +72,5 @@ CSDF ツールは、パスが空の `REFER` をエラーにする。
 したがって、合成木は、同じ名前を与えたコマンドのパイプライン（csdfirhide の `-events`、csdfirrename の `-map`、csdfirparallel の `-sync`）と同じ入力を受け付け、同じ値になる。
 
 合成木の式は、CSDF ツールのモデルの内部表現の上で評価され、新たな内部表現を作る。
+`HIDE`・`RENAME`・`GENERALISED_PARALLEL` の評価では、[演算のコマンド](IR_COMMANDS_ja.md#演算のコマンド)と同じく、リテラルと送る式にチャネルの型を付けた内部表現に、それぞれの関数を適用する。
 glue はこれを emit する（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) を参照）。

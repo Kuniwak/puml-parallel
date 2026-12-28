@@ -34,6 +34,9 @@ locale ist_denotation =
     and fst:        "denotes e m r r' = pair u v \<Longrightarrow> denotes (Fst e) m r r' = u"
     and snd:        "denotes e m r r' = pair u v \<Longrightarrow> denotes (Snd e) m r r' = v"
     and tuple:      "denotes (Tuple a b) m r r' = pair (denotes a m r r') (denotes b m r r')"
+    (* 型を添えた式の値は、式の値がその型の値であるとき、もとの式の値に等しい。
+       式の値がその型の値でないとき（例：型を添えると値が変わる Isabelle の 1 - 2）の値は定めない。 *)
+    and typed:      "denotes e m r r' \<in> denotes_type t \<Longrightarrow> denotes (Typed e t) m r r' = denotes e m r r'"
     and conj:       "is_true (denotes (Conj gs) m r r') \<longleftrightarrow> (\<forall>g \<in> set gs. is_true (denotes g m r r'))"
     and equal:      "is_true (denotes (Equal a b) m r r') \<longleftrightarrow> denotes a m r r' = denotes b m r r'"
     and implies:    "is_true (denotes (Implies a b) m r r') \<longleftrightarrow> (is_true (denotes a m r r') \<longrightarrow> is_true (denotes b m r r'))"
@@ -84,6 +87,7 @@ fun shapes :: "ist \<Rightarrow> part list set" and part_shapes :: "part \<Right
 | "shapes (Fst e) = shapes e"
 | "shapes (Snd e) = shapes e"
 | "shapes (Tuple a b) = shapes a \<union> shapes b"
+| "shapes (Typed e t) = shapes e"
 | "shapes (AtLocal a b i) = shapes a \<union> shapes b"
 | "shapes (Equal a b) = shapes a \<union> shapes b"
 | "shapes (Implies a b) = shapes a \<union> shapes b"

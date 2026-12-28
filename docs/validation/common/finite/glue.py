@@ -110,7 +110,7 @@ def _conjunct(text, last) -> bool:
 # Rendering.
 
 def _atomic(e):
-    if e.tag in ("RecvVar", "PreVar", "PostVar", "Tuple"):
+    if e.tag in ("RecvVar", "PreVar", "PostVar", "Tuple", "Typed"):
         return True
     if e.tag == "RenameVars":
         return _atomic(e[1])
@@ -120,6 +120,13 @@ def _atomic(e):
         p = e[1][0]
         return (p.tag != "Sub" and " " not in p[1].strip()) or (p.tag == "Sub" and _atomic(p[1]))
     return False
+
+
+def type_isabelle(t):
+    """The type t in Isabelle's text: the pairs and the partial maps that render_isabelle writes."""
+    if t.tag == "TyName":
+        return t[1]
+    return "(" + type_isabelle(t[1]) + {"TyTuple": " \\<times> ", "TyDict": " \\<rightharpoonup> "}[t.tag] + type_isabelle(t[2]) + ")"
 
 
 def render_isabelle(e):
@@ -145,6 +152,8 @@ def render_isabelle(e):
         return t.lower() + " " + a(e[1])
     if t == "Tuple":
         return "(" + r(e[1]) + ", " + r(e[2]) + ")"
+    if t == "Typed":
+        return "(" + r(e[1]) + " :: " + type_isabelle(e[2]) + ")"
     if t == "AtLocal":
         return "at " + a(e[1]) + " " + a(e[2]) + " ''" + e[3] + "''"
     if t in ("Equal", "KeepVars"):
@@ -189,6 +198,8 @@ def render_python(e, predicate=False):
         return a(e[1]) + ("[0]" if t == "Fst" else "[1]")
     if t == "Tuple":
         return "(" + r(e[1]) + ", " + r(e[2]) + ")"
+    if t == "Typed":
+        return a(e[1])
     if t == "AtLocal":
         return "atlocal(" + r(e[1]) + ", " + r(e[2]) + ", " + repr(e[3]) + ")"
     if t == "Equal" or (predicate and t == "KeepVars"):

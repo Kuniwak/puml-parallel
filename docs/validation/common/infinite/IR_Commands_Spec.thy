@@ -24,12 +24,12 @@ locale ir_commands =
     and render :: "string \<Rightarrow> ir \<Rightarrow> text_ir"
 begin
 
-(* 表現 i ごとに、各内部表現の表現 i の文字列の内部表現を言語 l で parse し、関数 f を施し、言語 l で render する。
+(* 表現 i ごとに、各内部表現の表現 i の文字列の内部表現を言語 l で parse し、関数 f を typed_command で施し、言語 l で render する。
    出力は、その値を表現の順に並べたものである。 *)
 definition each_repr :: "(ir list \<Rightarrow> ir result) \<Rightarrow> string \<Rightarrow> text_ir list \<Rightarrow> text_ir option" where
   "each_repr f l ts = (case those (map (parse l) ts) of
      None \<Rightarrow> None
-   | Some ms \<Rightarrow> (case f ms of Ok m \<Rightarrow> Some (render l m) | Err e \<Rightarrow> None))"
+   | Some ms \<Rightarrow> (case typed_command f ms of Ok m \<Rightarrow> Some (render l m) | Err e \<Rightarrow> None))"
 
 definition run :: "(ir list \<Rightarrow> ir result) \<Rightarrow> json_ir list \<Rightarrow> json_ir result" where
   "run f Ms = (case Ms of [] \<Rightarrow> Err ''no IR''

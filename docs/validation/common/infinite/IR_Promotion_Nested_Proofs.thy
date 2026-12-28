@@ -137,7 +137,7 @@ lemma scoped_vars: "scoped xs vs ws e \<longleftrightarrow> recv_names e \<subse
 lemma vars_eqs:
   "vars_in A B (Conj gs) \<longleftrightarrow> (\<forall>g \<in> set gs. vars_in A B g)" "vars_in A B (Conjoin gs) \<longleftrightarrow> (\<forall>g \<in> set gs. vars_in A B g)"
   "vars_in A B (RecvVar n)" "vars_in A B (PreVar n) \<longleftrightarrow> n \<in> A" "vars_in A B (PostVar n) \<longleftrightarrow> n \<in> B"
-  "vars_in A B (Member a n) \<longleftrightarrow> vars_in A B a" "vars_in A B (Subscript a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b"
+  "vars_in A B (Typed a t) \<longleftrightarrow> vars_in A B a" "vars_in A B (Member a n) \<longleftrightarrow> vars_in A B a" "vars_in A B (Subscript a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b"
   "vars_in A B (Fst a) \<longleftrightarrow> vars_in A B a" "vars_in A B (Snd a) \<longleftrightarrow> vars_in A B a"
   "vars_in A B (Equal a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b" "vars_in A B (Implies a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b"
   "vars_in A B (Absent a b) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b" "vars_in A B (AtLocal a b i) \<longleftrightarrow> vars_in A B a \<and> vars_in A B b"
