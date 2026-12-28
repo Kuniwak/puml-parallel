@@ -1,10 +1,12 @@
 """por.py keeps DRIVER_ja.md's promise: with true hints and a monitor that reads only what it declares, the reduced
-search finds a bad state exactly when the full one does. The counterexamples break each premise."""
+search finds a bad state exactly when the full one does. The counterexamples break each premise, and one shows why
+DRIVER_ja.md asks that the monitor read the declared state variables alone, beside its condition on the runs."""
 import unittest
 
 import load  # noqa: F401  (the import path)
 from model import Model, And
 from por import reachable, reduced_step, relevant, representatives
+from step import step
 
 # Two counters x and y, each raised once by its own edge, in either order; a state is ("S", x, y).
 LABELS = {"incx": ("S --> S : incx", ("incx",)), "incy": ("S --> S : incy", ("incy",))}
@@ -50,7 +52,7 @@ class PorTest(unittest.TestCase):
         """The monitor finds x raised by the first step: the values of x decide it, but not once equal neighbours are one."""
         def found(hints):
             m = counters()
-            return any(t[1] == 1 for s in m.init() for _, _, t in reduced_step(m, s, hints, ["x"]))
+            return any(t[1] == 1 for s in m.init() for _, _, t in reduced_step(m, s, hints, ["x"], {s}))
         self.assertTrue(found({"incx": (["x"], ["x"]), "incy": (["y"], ["x", "y"])}))
         self.assertFalse(found({"incy": HINTS["incy"], "incx": HINTS["incx"]}))
 
@@ -86,6 +88,13 @@ class LaterEdgesTest(unittest.TestCase):
             ("the second post-state of setx enables bad", {
                 "setx": ("S", lambda x, y: x == 0, lambda x, y: [(1, y), (2, y)], "S", (["x"], ["x"])),
                 "bad": ("S", lambda x, y: x == 2, lambda x, y: [(x, y)], "Bad", (["x"], []))}),
+            # An edge taken alone in every state of a cycle would keep bad from ever running.
+            ("stay leads back to its own state", {
+                "stay": ("S", lambda x, y: True, lambda x, y: [(x, y)], "S", ([], [])),
+                "bad": ("S", lambda x, y: True, lambda x, y: [(x, y)], "Bad", ([], []))}),
+            ("flip leads back to a state met before", {
+                "flip": ("S", lambda x, y: True, lambda x, y: [(1 - x, y)], "S", (["x"], ["x"])),
+                "bad": ("S", lambda x, y: True, lambda x, y: [(x, y)], "Bad", ([], []))}),
         ):
             with self.subTest(name):
                 full, reduced = self.visited(edges)
@@ -131,6 +140,21 @@ class RelevantTest(unittest.TestCase):
         m = noisy()
         alone = representatives(m, lambda s: s[:2])
         self.assertLess(max(s[1] for s in alone), max(s[1] for s in reachable(m)))
+
+    def test_counterexample_a_monitor_that_reads_an_undeclared_variable_misses_the_bad_state_though_the_runs_hide_it(self):
+        """y tells which of a and b ran last, as the values of x before do: over the runs of the model alone, the values of
+        the declared x decide the monitor, which reads y."""
+        m = machine(("S", 0, 0), {
+            "a": ("S", lambda x, y: x == 0, lambda x, y: [(1, 0)], "S", (["x"], ["x", "y"])),
+            "b": ("S", lambda x, y: x == 0, lambda x, y: [(2, 1)], "S", (["x"], ["x", "y"])),
+            "reset": ("S", lambda x, y: x in (1, 2), lambda x, y: [(0, y)], "S", (["x"], ["x"])),
+            "stop": ("S", lambda x, y: x == 0, lambda x, y: [(3, y)], "S", (["x"], ["x"]))})
+        missed = ("S", 3, 1)
+
+        vs, visited = self.visited(m, ["x"])
+        full, reduced = reachable(m), {t for s in visited for _, _, t in step(m, s)}
+
+        self.assertEqual((vs, missed in full, missed in reduced), ({"x"}, True, False))
 
 
 if __name__ == "__main__":

@@ -12,6 +12,8 @@ session CSDF_Validation = HOL +
     "common/infinite/Model_Spec"
     "common/infinite/Model_Proofs"
     "common/infinite/Model_Examples"
+    "common/infinite/Reduction_Proofs"
+    "common/infinite/Reduction_Examples"
     "common/infinite/IR_Spec"
     "common/infinite/IR_Ops_Spec"
     "common/infinite/IR_Ops_Examples"

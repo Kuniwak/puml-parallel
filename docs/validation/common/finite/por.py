@@ -3,9 +3,13 @@ variables it reads.
 
 Partial order: at a state, when an enabled edge stays in its state, writes nothing the monitor reads and is independent of
 every other edge that may run before it (neither writes what the other reads or writes), the search takes the transitions
-of that edge alone. The models here are acyclic, so the search needs no cycle proviso.
+of that edge alone. It does so only when they all lead to states the search has not met yet: otherwise it could go round a
+cycle of such edges for ever, and never take the other edges.
 
 Relevant variables: of the states with one state ID that differ only in variables outside relevant, the search visits one.
+
+../infinite/Reduction_Proofs.thy proves that a search of this form keeps the verdict of the unreduced one, when the
+monitor meets DRIVER_ja.md's conditions on the state variables it declares to read.
 """
 from step import step
 
@@ -55,16 +59,16 @@ def may_run_before(m, s, enabled, e, hints):
     return out
 
 
-def reduced_step(m, s, hints, monitor_reads):
-    """The transitions from s that the search takes: those of one invisible edge independent of every edge that may run
-    before it, when there is one."""
+def reduced_step(m, s, hints, monitor_reads, met):
+    """The transitions from s that the search takes, having met the states met: those of one invisible edge that leads to
+    states not met yet and is independent of every edge that may run before it, when there is one."""
     ts = step(m, s)
     enabled = list(dict.fromkeys(e for e, _, _ in ts))
     if monitor_reads is None or any(hints.get(e) is None for e in enabled):
         return ts
     for e in enabled:
         own = [t for t in ts if t[0] == e]
-        if any(m.state_id(q) != m.state_id(s) for _, _, q in own) or set(hints[e][1]) & set(monitor_reads):
+        if any(q in met or m.state_id(q) != m.state_id(s) for _, _, q in own) or set(hints[e][1]) & set(monitor_reads):
             continue
         before = may_run_before(m, s, enabled, e, hints)
         if before is not None and all(independent(hints, e, f) for f in before):
@@ -77,7 +81,7 @@ def reachable(m, hints=None, monitor_reads=None):
     seen, todo = set(m.init()), list(m.init())
     while todo:
         s = todo.pop()
-        for _, _, t in (reduced_step(m, s, hints, monitor_reads) if hints else step(m, s)):
+        for _, _, t in (reduced_step(m, s, hints, monitor_reads, seen) if hints else step(m, s)):
             if t not in seen:
                 seen.add(t)
                 todo.append(t)
