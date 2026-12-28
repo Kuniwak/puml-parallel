@@ -1,6 +1,6 @@
 """por.py keeps DRIVER_ja.md's promise: with true hints and a monitor that reads only what it declares, the reduced
-search finds a bad state exactly when the full one does. The counterexamples break each premise, and one shows that
-what DRIVER_ja.md asks of the monitor's declaration does not keep the monitor from reading other state variables."""
+search finds a bad state exactly when the full one does. The counterexamples break each premise, and one shows why
+DRIVER_ja.md asks that the monitor read the declared state variables alone, beside its condition on the runs."""
 import unittest
 
 import load  # noqa: F401  (the import path)

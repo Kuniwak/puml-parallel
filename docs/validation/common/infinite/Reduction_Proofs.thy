@@ -1,7 +1,6 @@
 (* The bounded model checker's two reductions of the edges' hints (DRIVER_ja.md, PARTIAL_ORDER and IRRELEVANT_VARIABLES) keep
    the verdict: when a search that makes them ends without finding a violation of the monitor, no run of the model violates it.
-   Beside what DRIVER_ja.md asks of the monitor's declaration (decided), the proof assumes that the monitor's update reads no
-   state variable but the declared ones (reads_only).
+   Of the monitor, the proof assumes the two conditions of DRIVER_ja.md on the state variables it reads (decided, reads_only).
    The other direction needs no proof: the search only takes transitions of the model, so a violation it finds is one.
    ../finite/por.py is an executable search of this form. *)
 theory Reduction_Proofs imports Model_Proofs begin
@@ -309,9 +308,11 @@ end
 section \<open>削減をした探索\<close>
 
 (* モニターとその宣言 Mon、および削減をした探索。
-   decided は、DRIVER_ja.md のモニターが読む状態変数の宣言の条件である：モニターがモデルの実行について返す真偽値は、
+   decided と reads_only は、DRIVER_ja.md のモニターが読む状態変数の宣言の条件である。
+   decided は、次の条件である：モニターがモデルの実行について返す真偽値は、
    状態 ID と Mon の状態変数の値の組の列から隣り合う等しい組をまとめた列だけで決まる。
-   reads_only は、モニターの更新子が、引数の状態については、状態 ID と Mon の状態変数だけを読むことである。
+   reads_only は、モニターの更新子が返す値が、引数の状態については、その状態 ID と Mon の状態変数の値だけで決まることである。
+   DRIVER_ja.md はこれをモニターの初期化子にも求めるが、証明には要らない。
    reads_only がないと、探索は反例を見逃しうる（../finite/test_por.py の反例）。
    nodes は、探索が記録した、状態とモニターの補助の状態の値の組の集合であり、order は記録した順の番号である。
    探索は、状態 ID と Rel の状態変数の値と補助の状態の値が等しい組のうち、1つだけを記録する（meets）。
