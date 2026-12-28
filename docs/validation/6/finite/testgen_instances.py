@@ -46,7 +46,7 @@ class Instances:
             raise ValueError(out[1])
         self.dicts = list(dict.fromkeys(p.p_dict for _, p in m.ir_promotes))  # what the IR has to keep after promote
         dict_of = {i: p.p_dict for i, p in m.ir_promotes}
-        with_value = {repr(ir.C("PromotionLifted", i, n)): ir.pattern_value(ir.inner_pattern(ev)) is not None
+        with_value = {repr(ir.C("PromotionLifted", i, n)): ir.pattern_field(ir.inner_pattern(ev)) is not None
                       for i, p in m.ir_promotes if p.p_ir
                       for n, ev in [(e.ls_name, e.ls_pattern) for e in p.p_ir.l_starts]
                       + [(e.e_name, e.e_pattern) for e in p.p_ir.l_edges] + [(e.le_name, e.le_pattern) for e in p.p_ir.l_ends]}

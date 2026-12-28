@@ -157,7 +157,7 @@ next
   note e = receipt_edge[OF 8]
   have "scoped xs [''amount''] [''amount''] (e_post i)" for xs using e(4) by (auto simp: scoped_def keep_var_def)
   moreover have "pattern_scoped [''amount''] (e_pattern i)" using e(5) by (auto simp: pattern_scoped_def scoped_def)
-  moreover have "\<forall>\<rho> vo. (e_src i, \<rho>) \<in> vals.states_of (diagram receipt) \<longrightarrow> vals.sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow>
+  moreover have "\<forall>\<rho> vo. (e_src i, \<rho>) \<in> vals.states_of (diagram receipt) \<longrightarrow> vals.sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow>
       recv_vars_of (e_pattern i) = [] \<longrightarrow> vals.fits (l_channels receipt) (e_pattern i) vo"
     using e(5) sent_amount[of "e_src i"] by (elim insertE emptyE) simp_all
   ultimately show ?case unfolding receipt_ids amount[OF e(1)] amount[OF e(2)] e(3) using e(1,2) by (simp add: scoped_def)

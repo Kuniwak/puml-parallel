@@ -335,13 +335,13 @@ emit は、合成し終わった内部表現から1つのモデルを生成す�
 例えば、`Send c v` の `v` は送る値の式の構文木であり、送る値は、emit したモデルが辺と事前状態ごとにその式を評価して求める（[`MODEL_ja.md`](MODEL_ja.md)）。
 
 並行合成の同期は CSP の一般化並行合成に従い、同期の集合にない名前のイベントパターンの辺は片側だけが動き、終端は両側が終端するときに限る（分散終端）。
-並行合成は、左右の図の受信変数と状態変数に接尾辞 `_1`・`_2` を付けて分ける（`rename`）。
+並行合成は、左右の図の受信変数と状態変数に接尾辞 `_1`・`_2` を付けて分ける（`add_suffix`）。
 Promotion の sync は、組み合わせる i 番目の辺の受信変数に、大局の値を受信する識別子 `k` を含む接尾辞 `_k_i` を付けて分ける（`combine`）。
 これにより、各図の式は、その図のキーと受信の識別子だけを読む。
 演算は、生成した辺の事後条件を組み込み関数 `conjoin`・`renamevars`・`keepvars`・`putvars`・`removevars`（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み関数)）で組み立てる。
 `renamevars` は、有限モードの事後条件が返す状態変数の名前を、合成した図の状態変数の名前に改める。
-有限モードの事後条件は状態変数の名前を `Ident` でなく文字列として書くので、`rename` はその名前を改めないからである。
-`left_edge`・`right_edge` は他方の図の状態変数に、`finish` は親の状態の辞書でない状態変数に、`keepvars` を加える。
+有限モードの事後条件は状態変数の名前を `Ident` でなく文字列として書くので、`add_suffix` はその名前を改めないからである。
+`parallel_left_edge`・`parallel_right_edge` は他方の図の状態変数に、`finish` は親の状態の辞書でない状態変数に、`keepvars` を加える。
 片側の図の事後条件は、無限モードでは他方の図の状態変数を書かず（書かない事後の状態変数の値は [`MODEL_ja.md`](MODEL_ja.md#意味論) が定める）、有限モードでは他方の図の状態変数の値を返さないからである。
 `lift_one` は、局所の図の事後条件を `putvars` で辞書のキーのインスタンスに施し、インスタンスを消す辺の事後条件を `removevars` にする。
 
@@ -365,11 +365,11 @@ Promotion は、局所の図のイベントパターンを、promote の ID の�
 
 持ち上げたイベントパターンのチャネルの型は、大局の値の型である（`lift_channel`）。
 したがって、辞書の名前のチャネルの型はキーの型である。
-辞書の名前が、大局の図のチャネルの名前か、局所の図のチャネルかイベントの名前に等しいとき、Promotion はエラーを返す（`promote_core`）。
+辞書の名前が、大局の図のチャネルの名前か、局所の図のチャネルかイベントの名前に等しいとき、Promotion はエラーを返す（`promote_one_level`）。
 同じく、持ち上げたイベントパターンのチャネルの名前が、大局の図のフィールドをもたないイベント（隠したイベントを含む）の名前に等しいとき、Promotion はエラーを返す。
 入れ子の Promotion は、内側の Promotion が持ち上げたイベントパターンを同じ規則でもう一度持ち上げるので、外側のキー `k₁` と内側のキー `k₂` の大局の値は `(k₁, (k₂, v))` である。
 `constrain` をもたない Promotion は Z の free promotion に、`constrain` をもつ Promotion は Z の constrained promotion に従う。
-演算は、生成した辺の `reads`・`writes` を元の辺の宣言から導く（`sync_edge`・`left_edge`・`right_edge`・`lift_one`・`combine`）。
+演算は、生成した辺の `reads`・`writes` を元の辺の宣言から導く（`parallel_sync_edge`・`parallel_left_edge`・`parallel_right_edge`・`lift_one`・`combine`）。
 元の辺の宣言が [`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes) の意味で正しければ、導いた宣言も正しい。
 
 

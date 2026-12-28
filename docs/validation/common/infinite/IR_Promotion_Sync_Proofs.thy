@@ -58,7 +58,7 @@ lemma unify_admits:
   assumes u: "unify p p' = Some (u, gs, \<sigma>, \<tau>)" and s: "settled p" "settled p'" and n: "q \<notin> set (recv_vars_of p) \<union> set (recv_vars_of p')"
   shows "M q = Some w \<Longrightarrow> admits p \<and> admits p' \<longleftrightarrow> admits u \<and> (\<forall>g \<in> set gs. guard_holds g M r)"
     "admits p \<Longrightarrow> admits p' \<Longrightarrow> gives u \<sigma> p \<and> gives u \<tau> p'"
-    "settled u \<and> set (recv_vars_of u) \<subseteq> set (recv_vars_of p) \<union> set (recv_vars_of p') \<and> (pattern_value u = None \<longleftrightarrow> pattern_value p = None)"
+    "settled u \<and> set (recv_vars_of u) \<subseteq> set (recv_vars_of p) \<union> set (recv_vars_of p') \<and> (pattern_field u = None \<longleftrightarrow> pattern_field p = None)"
 proof -
   have give: "gives u' [(y, t)] (Recv c y)" if "y \<noteq> q" "fixed t v" for u' y t c
     using that unfolding gives_def fixed_def by simp
@@ -71,9 +71,9 @@ proof -
   have none: "gives u' [] p" if "recv_vars_of p = []" for u' p using that unfolding gives_def by simp
   have R: "((M q = Some w \<longrightarrow> (admits p \<and> admits p' \<longleftrightarrow> admits u \<and> (\<forall>g \<in> set gs. guard_holds g M r))) \<and>
     (admits p \<longrightarrow> admits p' \<longrightarrow> gives u \<sigma> p \<and> gives u \<tau> p')) \<and>
-    (settled u \<and> set (recv_vars_of u) \<subseteq> set (recv_vars_of p) \<union> set (recv_vars_of p') \<and> (pattern_value u = None \<longleftrightarrow> pattern_value p = None))"
+    (settled u \<and> set (recv_vars_of u) \<subseteq> set (recv_vars_of p) \<union> set (recv_vars_of p') \<and> (pattern_field u = None \<longleftrightarrow> pattern_field p = None))"
   proof -
-    have k: "recv_vars_of p = [] \<and> pattern_value p \<noteq> None" if "sends p = Some e" for p e using that by (cases p) simp_all
+    have k: "recv_vars_of p = [] \<and> pattern_field p \<noteq> None" if "sends p = Some e" for p e using that by (cases p) simp_all
     consider (ev) d where "p = EvName d" "p' = EvName d" "u = EvName d" "gs = []" "\<sigma> = []" "\<tau> = []"
       | (ss) a b where "sends p = Some a" "sends p' = Some b" "sends u = Some a \<or> sends u = Some b" "gs = [Equal a b]" "\<sigma> = []" "\<tau> = []"
       | (rs) d x where "p = Recv d x" "p' = u" "sends u \<noteq> None" "gs = []" "\<sigma> = [(x, the (sends u))]" "\<tau> = []"
@@ -86,7 +86,7 @@ proof -
     next
       case ss
       obtain x y where f: "fixed a x" "fixed b y" using s ss(1,2) unfolding settled_def by auto
-      have ku: "recv_vars_of u = [] \<and> pattern_value u \<noteq> None" using ss(3) k by blast
+      have ku: "recv_vars_of u = [] \<and> pattern_field u \<noteq> None" using ss(3) k by blast
       have "settled u" using ss(3) f by (auto simp: settled_def)
       moreover have "admits p \<and> admits p' \<longleftrightarrow> admits u \<and> (\<forall>g \<in> set gs. guard_holds g M r)" if M: "M q = Some w"
         using ss(1-3) fixed_eq[OF f(1), of v] fixed_eq[OF f(2), of v] fixed_guard[where M = M, OF f M] unfolding admits_def ss(4) by auto
@@ -94,12 +94,12 @@ proof -
     next
       case rs
       obtain e where e: "sends u = Some e" using rs(3) by blast
-      have k: "recv_vars_of u = []" "pattern_value u \<noteq> None" using k[OF e] by blast+
+      have k: "recv_vars_of u = []" "pattern_field u \<noteq> None" using k[OF e] by blast+
       show ?thesis using give[of x e] none[OF k(1)] n s k unfolding rs by (simp add: admits_def e)
     next
       case sr
       obtain e where e: "sends u = Some e" using sr(3) by blast
-      have k: "recv_vars_of u = []" "pattern_value u \<noteq> None" using k[OF e] by blast+
+      have k: "recv_vars_of u = []" "pattern_field u \<noteq> None" using k[OF e] by blast+
       show ?thesis using give[of x e] none[OF k(1)] n s k unfolding sr by (simp add: admits_def e)
     next
       case rr
@@ -109,7 +109,7 @@ proof -
   qed
   show "M q = Some w \<Longrightarrow> admits p \<and> admits p' \<longleftrightarrow> admits u \<and> (\<forall>g \<in> set gs. guard_holds g M r)" by (rule mp[OF conjunct1[OF conjunct1[OF R]]])
   show "admits p \<Longrightarrow> admits p' \<Longrightarrow> gives u \<sigma> p \<and> gives u \<tau> p'" by (rule mp[OF mp[OF conjunct2[OF conjunct1[OF R]]]])
-  show "settled u \<and> set (recv_vars_of u) \<subseteq> set (recv_vars_of p) \<union> set (recv_vars_of p') \<and> (pattern_value u = None \<longleftrightarrow> pattern_value p = None)" by (rule conjunct2[OF R])
+  show "settled u \<and> set (recv_vars_of u) \<subseteq> set (recv_vars_of p) \<union> set (recv_vars_of p') \<and> (pattern_field u = None \<longleftrightarrow> pattern_field p = None)" by (rule conjunct2[OF R])
 qed
 
 (* 置き換え \<sigma> を施した式の、受信変数の値が m のときの値は、受信変数の値が put \<sigma> m のときの、もとの式の値である。 *)
@@ -191,7 +191,7 @@ theorem unify_all_admits:
   assumes "unify_all ps = Some (u, gs, \<sigma>s)" and "\<And>p. p \<in> set ps \<Longrightarrow> settled p \<and> q \<notin> set (recv_vars_of p)"
   shows "(\<forall>M. M q = Some w \<longrightarrow> ((\<forall>p \<in> set ps. admits p) \<longleftrightarrow> admits u \<and> (\<forall>g \<in> set gs. guard_holds g M r))) \<and>
          ((\<forall>p \<in> set ps. admits p) \<longrightarrow> list_all2 (gives u) \<sigma>s ps) \<and>
-         settled u \<and> q \<notin> set (recv_vars_of u) \<and> (pattern_value u = None \<longleftrightarrow> pattern_value (hd ps) = None)"
+         settled u \<and> q \<notin> set (recv_vars_of u) \<and> (pattern_field u = None \<longleftrightarrow> pattern_field (hd ps) = None)"
   using assms
 proof (induction ps arbitrary: u gs \<sigma>s rule: unify_all.induct)
   case (2 e)
@@ -212,7 +212,7 @@ next
   have ps: "settled p \<and> q \<notin> set (recv_vars_of p)" if "p \<in> set ?ps" for p by (rule 3(3)[OF list.set_intros(2)[OF that]])
   have i: "(\<forall>M. M q = Some w \<longrightarrow> ((\<forall>p \<in> set ?ps. admits p) \<longleftrightarrow> admits u0 \<and> (\<forall>g \<in> set gs0. guard_holds g M r))) \<and>
          ((\<forall>p \<in> set ?ps. admits p) \<longrightarrow> list_all2 (gives u0) \<sigma>0 ?ps) \<and>
-         settled u0 \<and> q \<notin> set (recv_vars_of u0) \<and> (pattern_value u0 = None \<longleftrightarrow> pattern_value (hd ?ps) = None)"
+         settled u0 \<and> q \<notin> set (recv_vars_of u0) \<and> (pattern_field u0 = None \<longleftrightarrow> pattern_field (hd ?ps) = None)"
     by (rule 3(1)[OF a]) (rule ps)
   have IH: "(\<forall>p \<in> set ?ps. admits p) \<longleftrightarrow> admits u0 \<and> (\<forall>g \<in> set gs0. guard_holds g M r)" if "M q = Some w" for M
     using conjunct1[OF i] that by blast
@@ -246,7 +246,7 @@ next
     have "list_all2 (\<lambda>\<sigma>. gives u (then_substs \<sigma> \<sigma>b)) \<sigma>0 ?ps" by (rule list_all2_mono[OF IH2[OF r]]) (rule gives_then[OF _ G(2)])
     thus ?thesis unfolding s using G(1) by (simp add: list_all2_map1)
   qed
-  have "settled u" "q \<notin> set (recv_vars_of u)" "pattern_value u = None \<longleftrightarrow> pattern_value (hd (e # ?ps)) = None" using U(3) n by (simp_all) blast
+  have "settled u" "q \<notin> set (recv_vars_of u)" "pattern_field u = None \<longleftrightarrow> pattern_field (hd (e # ?ps)) = None" using U(3) n by (simp_all) blast
   thus ?case using G L by blast
 qed simp
 
@@ -301,8 +301,8 @@ qed
 (* 局所の図の式の受信変数の名前を改めてから、インスタンスの式にした式の値。 *)
 lemma renamed_value:
   assumes k: "\<And>r s. denotes \<kappa> m r s = k" and s: "scoped [] vs [] e" and pre: "holds_inst (the (r d)) k \<rho> (set vs)"
-  shows "denotes (localize d \<kappa> (rename_recv_vars x e)) m r r' = denotes e Map.empty \<rho> Map.empty"
-  unfolding localize_def rename_recv_vars_def map_ident_comp
+  shows "denotes (localize d \<kappa> (add_suffix_to_recv_vars x e)) m r r' = denotes e Map.empty \<rho> Map.empty"
+  unfolding localize_def add_suffix_to_recv_vars_def map_ident_comp
 proof (rule replace, goal_cases)
   case (2 n c)
   hence "n \<in> set vs" using s unfolding scoped_def by blast
@@ -332,7 +332,7 @@ definition keys_at :: "gen_edge list \<Rightarrow> (dict_name \<times> ist) list
 definition edge_at :: "gen_edge list \<Rightarrow> nat \<Rightarrow> edge" where
   "edge_at gs i = g_at (gs ! i) (keys_at gs) (key_at gs i) (recv_at gs i) []"
 definition pattern_at :: "gen_edge list \<Rightarrow> nat \<Rightarrow> event_pattern" where
-  "pattern_at gs i = localize_pattern (g_dict (gs ! i)) (key_at gs i) (rename_recv_vars_pattern (suffix_at gs i) (g_local (gs ! i)))"
+  "pattern_at gs i = localize_pattern (g_dict (gs ! i)) (key_at gs i) (add_suffix_to_pattern_recv_vars (suffix_at gs i) (g_local (gs ! i)))"
 
 (* 組み合わせた辺の構成。 *)
 lemma combine_eq:
@@ -356,7 +356,7 @@ proof -
   have ka: "zip (map g_dict gs) (map \<kappa> ?I) = keys_at gs" by (simp add: keys_at_def \<kappa>_def n_def)
   have es: "map (\<lambda>(g, \<kappa>, x). g_at g (keys_at gs) \<kappa> (map (\<lambda>y. (y, RecvVar (y @ x))) (recv_vars_of (g_local g))) []) (map (\<lambda>i. (gs ! i, \<kappa> i, x i)) ?I) = map (edge_at gs) ?I"
     by (simp add: edge_at_def recv_at_def \<kappa>_def x_def)
-  have pl: "map (\<lambda>(g, \<kappa>, x). localize_pattern (g_dict g) \<kappa> (rename_recv_vars_pattern x (g_local g))) (map (\<lambda>i. (gs ! i, \<kappa> i, x i)) ?I) = map (pattern_at gs) ?I"
+  have pl: "map (\<lambda>(g, \<kappa>, x). localize_pattern (g_dict g) \<kappa> (add_suffix_to_pattern_recv_vars x (g_local g))) (map (\<lambda>i. (gs ! i, \<kappa> i, x i)) ?I) = map (pattern_at gs) ?I"
     by (simp add: pattern_at_def \<kappa>_def x_def)
   show ?thesis unfolding combine_def Let_def prod.case q_def[symmetric] n_def[symmetric] kx ka z es pl conj_def ..
 qed
@@ -392,7 +392,7 @@ proof -
   have i: "i < n" using i by (simp add: n_def)
   have ks0: "ks \<noteq> []" "length ks = n" using i len by (auto simp: n_def)
   have sn: "denotes (snds i (RecvVar q)) M a b = sync_value (drop i ks) vo" by (rule snds_value[OF at]) (simp add: ks0(2) i)
-  have F: "pattern_value ev = None \<longleftrightarrow> vo = None" and nt: "inner_pattern ev = ev"
+  have F: "pattern_field ev = None \<longleftrightarrow> vo = None" and nt: "inner_pattern ev = ev"
     using fit name unfolding ev_def by (cases "g_local (gs ! i)"; auto simp: fits_def)+
   show ?thesis
   proof (cases "Suc i < n")
@@ -411,7 +411,7 @@ proof -
     next
       case (Some a')
       have p: "denotes (snds i (RecvVar q)) M a b = pair (ks ! i) a'" using g by (simp add: Some global_value_def)
-      have pv: "pattern_value ev \<noteq> None" using F Some by simp
+      have pv: "pattern_field ev \<noteq> None" using F Some by simp
       show ?thesis unfolding kd if_not_P[OF pv] by (rule fst[OF p])
     qed
   qed
@@ -451,7 +451,7 @@ proof -
   have key: "denotes (\<kappa> i) M a b = ks ! i" if "M q = Some w" "i < n" for M a b i
     unfolding \<kappa>_def by (rule key_at_value[OF len _ _ fit]) (use that name in \<open>simp_all add: n_def q_def w_def\<close>)
   have ks0: "ks \<noteq> []" "length ks = n" using ne len by (auto simp: n_def)
-  have F: "pattern_value (ev i) = None \<longleftrightarrow> vo = None" and nt: "inner_pattern (ev i) = ev i" "\<And>o'. ev i \<noteq> event_pattern_t.Tau o'" if "i < n" for i
+  have F: "pattern_field (ev i) = None \<longleftrightarrow> vo = None" and nt: "inner_pattern (ev i) = ev i" "\<And>o'. ev i \<noteq> event_pattern_t.Tau o'" if "i < n" for i
     using fit[OF that[unfolded n_def]] name[OF that[unfolded n_def]] unfolding ev_def by (cases "g_local (gs ! i)"; auto simp: fits_def)+
   have at: "denotes (RecvVar q) M a b = sync_value ks vo" if "M q = Some w" for M a b using that by (simp add: recv_var w_def)
   have sn: "denotes (snds i (RecvVar q)) M a b = sync_value (drop i ks) vo" if "M q = Some w" "i < n" for M a b i
@@ -461,16 +461,16 @@ proof -
     show "denotes (snds (n - 1) (RecvVar q)) M a b = pair (ks ! (n - 1)) v"
       using sn[where M = M and i = "n - 1" and a = a and b = b, OF that(1)] last_value[OF ks0(1), of vo] n0 that(2) unfolding ks0(2) by (auto simp: global_value_def v_def)
   qed
-  have sd: "sends (P i) = map_option (\<lambda>e. localize (dn i) (\<kappa> i) (rename_recv_vars (x i) e)) (sends (ev i))"
-    "recv_vars_of (P i) = map (\<lambda>y. y @ x i) (recv_vars_of (ev i))" "pattern_value (P i) = None \<longleftrightarrow> pattern_value (ev i) = None" if "i < n" for i
-    using nt(2)[OF that] unfolding P_def pattern_at_def dn_def[symmetric] \<kappa>_def[symmetric] x_def[symmetric] ev_def[symmetric] localize_pattern_def rename_recv_vars_pattern_def by (cases "ev i"; simp)+
+  have sd: "sends (P i) = map_option (\<lambda>e. localize (dn i) (\<kappa> i) (add_suffix_to_recv_vars (x i) e)) (sends (ev i))"
+    "recv_vars_of (P i) = map (\<lambda>y. y @ x i) (recv_vars_of (ev i))" "pattern_field (P i) = None \<longleftrightarrow> pattern_field (ev i) = None" if "i < n" for i
+    using nt(2)[OF that] unfolding P_def pattern_at_def dn_def[symmetric] \<kappa>_def[symmetric] x_def[symmetric] ev_def[symmetric] localize_pattern_def add_suffix_to_pattern_recv_vars_def by (cases "ev i"; simp)+
   have se: "scoped [] (vs i) [] a" if "i < n" "sends (ev i) = Some a" for i a
     using ps[OF that(1)[unfolded n_def]] that(2) nt(1)[OF that(1)] unfolding ev_def[symmetric] pattern_scoped_def by (cases "ev i") (auto simp: scoped_def)
-  have fx: "fixed q w r (localize (dn i) (\<kappa> i) (rename_recv_vars (x i) a)) (denotes a Map.empty (\<rho> i) Map.empty)" if "i < n" "sends (ev i) = Some a" for i a
+  have fx: "fixed q w r (localize (dn i) (\<kappa> i) (add_suffix_to_recv_vars (x i) a)) (denotes a Map.empty (\<rho> i) Map.empty)" if "i < n" "sends (ev i) = Some a" for i a
     unfolding fixed_def
   proof (intro allI impI)
     fix M s assume M: "M q = Some w"
-    show "denotes (localize (dn i) (\<kappa> i) (rename_recv_vars (x i) a)) M r s = denotes a Map.empty (\<rho> i) Map.empty"
+    show "denotes (localize (dn i) (\<kappa> i) (add_suffix_to_recv_vars (x i) a)) M r s = denotes a Map.empty (\<rho> i) Map.empty"
       by (rule renamed_value[where r = r and d = "dn i" and m = M and k = "ks ! i" and \<kappa> = "\<kappa> i", OF key[where M = M, OF M that(1)] se[OF that] pre[OF that(1)[unfolded n_def], folded dn_def]])
   qed
   have ad: "admits q w r v (P i) \<longleftrightarrow> sent (ev i) (\<rho> i) vo" if i: "i < n" for i
@@ -499,18 +499,18 @@ proof -
   qed
   have A: "(\<forall>M. M q = Some w \<longrightarrow> ((\<forall>p \<in> set (map P ?I). admits q w r v p) \<longleftrightarrow> admits q w r v u \<and> (\<forall>g \<in> set extra. guard_holds g M r))) \<and>
          ((\<forall>p \<in> set (map P ?I). admits q w r v p) \<longrightarrow> list_all2 (gives q w r v u) \<sigma>s (map P ?I)) \<and>
-         settled q w r u \<and> q \<notin> set (recv_vars_of u) \<and> (pattern_value u = None \<longleftrightarrow> pattern_value (hd (map P ?I)) = None)"
+         settled q w r u \<and> q \<notin> set (recv_vars_of u) \<and> (pattern_field u = None \<longleftrightarrow> pattern_field (hd (map P ?I)) = None)"
     by (rule unify_all_admits[OF U]) (rule all)
   have mq: "m q = Some w" by (simp add: m_def q_def w_def)
   have ag: "(\<forall>p \<in> set (map P ?I). admits q w r v p) \<longleftrightarrow> agreed" unfolding agreed_def using ad by (auto simp: n_def ev_def)
-  have hd: "pattern_value u = None \<longleftrightarrow> vo = None"
+  have hd: "pattern_field u = None \<longleftrightarrow> vo = None"
   proof -
     have "hd (map P ?I) = P 0" using n0 by (simp add: hd_map)
     thus ?thesis using A F[OF n0] sd(3)[OF n0] by simp
   qed
   have u: "settled q w r u" "q \<notin> set (recv_vars_of u)" using A by blast+
   have "pattern_name u = Some c" using unify_all_name[OF U] name[of 0] n0 F[OF n0] nt(1)[OF n0]
-    by (simp add: hd_map P_def pattern_at_def localize_pattern_def rename_recv_vars_pattern_def n_def ev_def) (cases "g_local (gs ! 0)"; simp)
+    by (simp add: hd_map P_def pattern_at_def localize_pattern_def add_suffix_to_pattern_recv_vars_def n_def ev_def) (cases "g_local (gs ! 0)"; simp)
   note un = this
   have "gives q w r v (EvName []) \<tau> u \<and> ((\<forall>g \<in> set lgs. guard_holds g m r) \<longleftrightarrow> admits q w r v u)"
   proof (cases "sends u")
@@ -528,7 +528,7 @@ proof -
     qed
   next
     case (Some a)
-    have l: "\<tau> = []" "lgs = [Equal (Snd (snds (n - 1) (RecvVar q))) a]" "recv_vars_of u = []" "pattern_value u \<noteq> None" using L Some by (cases u; auto)+
+    have l: "\<tau> = []" "lgs = [Equal (Snd (snds (n - 1) (RecvVar q))) a]" "recv_vars_of u = []" "pattern_field u \<noteq> None" using L Some by (cases u; auto)+
     from u(1) Some obtain a' where a': "fixed q w r a a'" unfolding settled_def by blast
     have "vo \<noteq> None" using hd l(4) by blast
     hence f: "fixed q w r (Snd (snds (n - 1) (RecvVar q))) v" unfolding fixed_def using val by blast
@@ -588,16 +588,16 @@ qed
 
 (* 名前が等しく、フィールドの有無もそろったイベントパターンは、単一化できる。 *)
 lemma unify_all_some:
-  assumes "ps \<noteq> []" and "\<And>p. p \<in> set ps \<Longrightarrow> pattern_name p = Some c \<and> (pattern_value p = None \<longleftrightarrow> b)"
-  shows "\<exists>u gs \<sigma>s. unify_all ps = Some (u, gs, \<sigma>s) \<and> pattern_name u = Some c \<and> (pattern_value u = None \<longleftrightarrow> b)"
+  assumes "ps \<noteq> []" and "\<And>p. p \<in> set ps \<Longrightarrow> pattern_name p = Some c \<and> (pattern_field p = None \<longleftrightarrow> b)"
+  shows "\<exists>u gs \<sigma>s. unify_all ps = Some (u, gs, \<sigma>s) \<and> pattern_name u = Some c \<and> (pattern_field u = None \<longleftrightarrow> b)"
   using assms
 proof (induction ps rule: unify_all.induct)
   case (3 e e' es)
-  have "\<exists>u gs \<sigma>s. unify_all (e' # es) = Some (u, gs, \<sigma>s) \<and> pattern_name u = Some c \<and> (pattern_value u = None \<longleftrightarrow> b)"
+  have "\<exists>u gs \<sigma>s. unify_all (e' # es) = Some (u, gs, \<sigma>s) \<and> pattern_name u = Some c \<and> (pattern_field u = None \<longleftrightarrow> b)"
     by (rule 3(1)) (simp_all add: 3(3))
-  then obtain u gs \<sigma>s where u: "unify_all (e' # es) = Some (u, gs, \<sigma>s)" "pattern_name u = Some c" "pattern_value u = None \<longleftrightarrow> b" by blast
-  have e: "pattern_name e = Some c" "pattern_value e = None \<longleftrightarrow> b" using 3(3)[of e] by simp_all
-  have "\<exists>u' gs' \<sigma>a \<sigma>b. unify e u = Some (u', gs', \<sigma>a, \<sigma>b) \<and> pattern_name u' = Some c \<and> (pattern_value u' = None \<longleftrightarrow> b)"
+  then obtain u gs \<sigma>s where u: "unify_all (e' # es) = Some (u, gs, \<sigma>s)" "pattern_name u = Some c" "pattern_field u = None \<longleftrightarrow> b" by blast
+  have e: "pattern_name e = Some c" "pattern_field e = None \<longleftrightarrow> b" using 3(3)[of e] by simp_all
+  have "\<exists>u' gs' \<sigma>a \<sigma>b. unify e u = Some (u', gs', \<sigma>a, \<sigma>b) \<and> pattern_name u' = Some c \<and> (pattern_field u' = None \<longleftrightarrow> b)"
     using u(2,3) e by (cases e; cases u) auto
   thus ?case using u(1) by auto
 qed simp_all
@@ -608,12 +608,12 @@ lemma combine_some:
   shows "\<exists>ds' e. combine (c, ds) gs = Some (ds', e)"
 proof -
   let ?P = "map (pattern_at gs) [0..<length gs]"
-  have "\<exists>u gs' \<sigma>s. unify_all ?P = Some (u, gs', \<sigma>s) \<and> pattern_name u = Some c \<and> (pattern_value u = None \<longleftrightarrow> vo = None)"
+  have "\<exists>u gs' \<sigma>s. unify_all ?P = Some (u, gs', \<sigma>s) \<and> pattern_name u = Some c \<and> (pattern_field u = None \<longleftrightarrow> vo = None)"
   proof (rule unify_all_some)
     fix p assume "p \<in> set ?P"
     then obtain i where i: "i < length gs" "p = pattern_at gs i" by auto
-    show "pattern_name p = Some c \<and> (pattern_value p = None \<longleftrightarrow> vo = None)"
-      using name[OF i(1)] fit[OF i(1)] unfolding i(2) pattern_at_def localize_pattern_def rename_recv_vars_pattern_def
+    show "pattern_name p = Some c \<and> (pattern_field p = None \<longleftrightarrow> vo = None)"
+      using name[OF i(1)] fit[OF i(1)] unfolding i(2) pattern_at_def localize_pattern_def add_suffix_to_pattern_recv_vars_def
       by (cases "g_local (gs ! i)") (auto simp: fits_def)
   qed (use ne in simp)
   thus ?thesis unfolding combine_eq Let_def by (auto split: prod.split)
@@ -675,7 +675,7 @@ proof -
     assume "?q \<in> ?R"
     then obtain j where j: "j < length gs" "?q \<in> set (recv_vars_of (pattern_at gs j))" by auto
     have "recv_vars_of (pattern_at gs j) = map (\<lambda>y. y @ suffix_at gs j) (recv_vars_of (g_local (gs ! j)))"
-      using name[OF j(1)] unfolding pattern_at_def localize_pattern_def rename_recv_vars_pattern_def by (cases "g_local (gs ! j)") simp_all
+      using name[OF j(1)] unfolding pattern_at_def localize_pattern_def add_suffix_to_pattern_recv_vars_def by (cases "g_local (gs ! j)") simp_all
     with j(2) obtain y where "?q = y @ suffix_at gs j" by auto
     thus False unfolding suffix_at_def using longer by metis
   qed
@@ -851,7 +851,7 @@ proof -
     if i: "i \<in> set (l_starts L)" and n: "lookup D k = None" for i B
   proof (rule acts_fits)
     show "ls_pattern i \<in> set (local_patterns L)" using i by (simp add: local_patterns_def)
-    show "fits cs (ls_pattern i) vo" if "sent (ls_pattern i) (now D k) vo" "pattern_value (inner_pattern (ls_pattern i)) \<noteq> None" "recv_vars_of (ls_pattern i) = []" for vo
+    show "fits cs (ls_pattern i) vo" if "sent (ls_pattern i) (now D k) vo" "pattern_field (inner_pattern (ls_pattern i)) \<noteq> None" "recv_vars_of (ls_pattern i) = []" for vo
       using starts[OF i] that unfolding inst_here(3)[OF n] by blast
   qed
   have e: "acts ks r k (e_pattern i) (now D k) (e_guard i) ((=) a) B \<longleftrightarrow> (\<exists>vo. fits cs (e_pattern i) vo \<and> sent (e_pattern i) (now D k) vo \<and> a = shape (e_pattern i) vo \<and>
@@ -859,7 +859,7 @@ proof -
     if i: "i \<in> set (l_edges L)" and n: "\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)" for i B
   proof (rule acts_fits)
     show "e_pattern i \<in> set (local_patterns L)" using i by (simp add: local_patterns_def)
-    show "fits cs (e_pattern i) vo" if "sent (e_pattern i) (now D k) vo" "pattern_value (inner_pattern (e_pattern i)) \<noteq> None" "recv_vars_of (e_pattern i) = []" for vo
+    show "fits cs (e_pattern i) vo" if "sent (e_pattern i) (now D k) vo" "pattern_field (inner_pattern (e_pattern i)) \<noteq> None" "recv_vars_of (e_pattern i) = []" for vo
       using edges[OF i] that inst_here(4)[OF n] by blast
   qed
   have t: "acts ks r k (le_pattern i) (now D k) (le_guard i) ((=) a) B \<longleftrightarrow> (\<exists>vo. fits cs (le_pattern i) vo \<and> sent (le_pattern i) (now D k) vo \<and> a = shape (le_pattern i) vo \<and>
@@ -867,7 +867,7 @@ proof -
     if i: "i \<in> set (l_ends L)" and n: "\<exists>u. lookup D k = Some (pair (state_value (le_src i)) u)" for i B
   proof (rule acts_fits)
     show "le_pattern i \<in> set (local_patterns L)" using i by (simp add: local_patterns_def)
-    show "fits cs (le_pattern i) vo" if "sent (le_pattern i) (now D k) vo" "pattern_value (inner_pattern (le_pattern i)) \<noteq> None" "recv_vars_of (le_pattern i) = []" for vo
+    show "fits cs (le_pattern i) vo" if "sent (le_pattern i) (now D k) vo" "pattern_field (inner_pattern (le_pattern i)) \<noteq> None" "recv_vars_of (le_pattern i) = []" for vo
       using ends[OF i] that inst_here(4)[OF n] by blast
   qed
   have "inst_step k a \<longleftrightarrow> (\<exists>b. b \<noteq> event.Tick \<and> a = b \<and> local_step L (permits ks r k) (inst L D k) b (inst L D' k) \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i))"
@@ -1036,7 +1036,7 @@ proof (intro ballI impI)
   fix ev' assume e': "ev' \<in> set (local_patterns (LL d))" "pattern_name ev' = Some c"
   have i: "inner_pattern ev = ev" "inner_pattern ev' = ev'"
     using e(2) apply (cases ev; simp) using e'(2) by (cases ev'; simp)
-  have "pattern_value ev \<noteq> None \<longleftrightarrow> pattern_value ev' \<noteq> None"
+  have "pattern_field ev \<noteq> None \<longleftrightarrow> pattern_field ev' \<noteq> None"
     using L.channels(2)[OF e(1), unfolded i, OF e(2)] L.channels(2)[OF e'(1), unfolded i, OF e'(2)] by blast
   thus "fits (l_channels (LL d)) ev' vo" using e(2,3) e'(2) unfolding fits_def i by auto
 qed
@@ -1405,7 +1405,7 @@ proof -
   have inner: "map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) ps = ?in ps" using fl by auto
   have errs: "[e. (i, p, Some (Err e)) \<leftarrow> ?in xs] = []" for xs :: "(state_id \<times> promote) list" by (induction xs) (auto split: option.split)
   have again: "map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) (?in ps) = ps" by (rule map_idI[THEN trans[rotated]]) (use wm in auto)
-  from ok obtain sts' chs es where core: "promote_core sts (ir_channels M) (event_names M) ps syncs = Ok (sts', chs, es)"
+  from ok obtain sts' chs es where core: "promote_one_level sts (ir_channels M) (event_names M) ps syncs = Ok (sts', chs, es)"
     and N: "N = M\<lparr>ir_states := sts', ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>"
     unfolding promote_def Let_def inner errs again by (auto split: result.splits)
   let ?s = "\<lambda>d c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds"
@@ -1414,9 +1414,9 @@ proof -
   have f: "sync_error ps syncs = None \<and> sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts \<and> chs = merge_channels (ir_channels M) (remdups ?CH) \<and>
       es = map (avoid_capture sts) (map (finish sts) (?plain gens_all @ concat (map (apply_sync gens_all) syncs))) \<and>
       channels_agree (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
-    using core[unfolded promote_core_def Let_def] by (simp split: if_split_asm option.splits)
+    using core[unfolded promote_one_level_def Let_def] by (simp split: if_split_asm option.splits)
   have "\<not> list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_id_type q \<noteq> p_id_type p) ps) ps"
-    using core[unfolded promote_core_def Let_def] by (simp split: if_split_asm)
+    using core[unfolded promote_one_level_def Let_def] by (simp split: if_split_asm)
   hence kt: "p_id_type q = p_id_type p" if "(i, p) \<in> set ps" "(j, q) \<in> set ps" "p_dict q = p_dict p" for i j p q using that unfolding list_ex_iff by blast
   show K: "dict_key_ty ps d = p_id_type (P d)" if d: "d \<in> set dicts" for d
   proof -
@@ -1540,16 +1540,16 @@ proof -
     if ev: "ev \<in> set (local_patterns (LL d))" "pattern_name ev = Some c" for ev
   proof -
     have i: "inner_pattern ev = ev" using ev(2) by (cases ev) simp_all
-    have c: "pattern_value ev \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels (LL d))" using L.channels(2)[OF ev(1), of c] ev(2) unfolding i by blast
+    have c: "pattern_field ev \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels (LL d))" using L.channels(2)[OF ev(1), of c] ev(2) unfolding i by blast
     show ?thesis
     proof (cases "map_of (l_channels (LL d)) c")
       case None
-      hence "pattern_value ev = None" using c by (simp add: map_of_eq_None_iff)
+      hence "pattern_field ev = None" using c by (simp add: map_of_eq_None_iff)
       thus ?thesis unfolding fits_def i None by simp
     next
       case (Some t)
       hence m: "(c, t) \<in> set (l_channels (LL d))" by (rule map_of_SomeD)
-      hence "pattern_value ev \<noteq> None" using c by force
+      hence "pattern_field ev \<noteq> None" using c by force
       moreover have "carries (l_channels (LL d)) c u \<longleftrightarrow> u \<in> denotes_type t" for u
         unfolding carries_def using m L.channels(1) by (metis Some map_of_is_SomeI option.inject)
       ultimately show ?thesis unfolding fits_def i Some ev(2) by auto

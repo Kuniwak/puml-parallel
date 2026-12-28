@@ -21,27 +21,27 @@ proof (induction e and p)
   with Opaque show ?case by (simp only: map_ident.simps shapes.simps insert_subset map_map set_map image_image UN_subset_iff) simp
 qed (simp_all add: f UN_subset_iff)
 
-lemma shapes_rename: "shapes e \<subseteq> A \<Longrightarrow> shapes (rename x e) \<subseteq> A"
-  unfolding rename_def by (rule shapes_map_ident(1)) simp_all
+lemma shapes_add_suffix: "shapes e \<subseteq> A \<Longrightarrow> shapes (add_suffix x e) \<subseteq> A"
+  unfolding add_suffix_def by (rule shapes_map_ident(1)) simp_all
 
 lemma shapes_substs: "shapes e \<subseteq> A \<Longrightarrow> (\<And>t. t \<in> snd ` set \<sigma> \<Longrightarrow> shapes t \<subseteq> A) \<Longrightarrow> shapes (substs \<sigma> e) \<subseteq> A"
   unfolding substs_def by (rule shapes_map_ident(1)) (auto split: option.split dest!: map_of_SomeD, force)
 
 section \<open>並行合成・隠蔽・改名の結果の部品の並び\<close>
 
-lemma shapes_side: "shapes q \<subseteq> A \<Longrightarrow> shapes (side x vs q) \<subseteq> A" unfolding side_def by (simp add: shapes_rename)
+lemma shapes_side: "shapes q \<subseteq> A \<Longrightarrow> shapes (side x vs q) \<subseteq> A" unfolding side_def by (simp add: shapes_add_suffix)
 
 lemma shapes_keep: "shapes (keep_var v) = {}" unfolding keep_var_def by simp
 
-lemma value_map_pattern: "pattern_value (inner_pattern (map_pattern s b p)) = Some v \<Longrightarrow>
-    (\<exists>w. pattern_value (inner_pattern p) = Some w \<and> v = s w) \<or> (\<exists>n. v = RecvVar n)"
+lemma value_map_pattern: "pattern_field (inner_pattern (map_pattern s b p)) = Some v \<Longrightarrow>
+    (\<exists>w. pattern_field (inner_pattern p) = Some w \<and> v = s w) \<or> (\<exists>n. v = RecvVar n)"
   by (induction p rule: recv_vars_of.induct) auto
 
 lemma value_shapes:
-  assumes "\<forall>v. pattern_value (inner_pattern p) = Some v \<longrightarrow> shapes v \<subseteq> A" "\<And>g. shapes g \<subseteq> A \<Longrightarrow> shapes (s g) \<subseteq> A"
-  shows "\<forall>v. pattern_value (inner_pattern (map_pattern s b p)) = Some v \<longrightarrow> shapes v \<subseteq> A"
+  assumes "\<forall>v. pattern_field (inner_pattern p) = Some v \<longrightarrow> shapes v \<subseteq> A" "\<And>g. shapes g \<subseteq> A \<Longrightarrow> shapes (s g) \<subseteq> A"
+  shows "\<forall>v. pattern_field (inner_pattern (map_pattern s b p)) = Some v \<longrightarrow> shapes v \<subseteq> A"
 proof (intro allI impI)
-  fix v assume "pattern_value (inner_pattern (map_pattern s b p)) = Some v"
+  fix v assume "pattern_field (inner_pattern (map_pattern s b p)) = Some v"
   from value_map_pattern[OF this] show "shapes v \<subseteq> A" using assms by (elim disjE exE conjE) simp_all
 qed
 
@@ -60,27 +60,27 @@ proof -
 qed
 
 lemma unify_shapes:
-  assumes "unify p q = Some (ev, extra, \<sigma>, \<tau>)" "\<forall>v. pattern_value (inner_pattern p) = Some v \<longrightarrow> shapes v \<subseteq> A" "\<forall>v. pattern_value (inner_pattern q) = Some v \<longrightarrow> shapes v \<subseteq> A"
-  shows "(\<forall>v. pattern_value (inner_pattern ev) = Some v \<longrightarrow> shapes v \<subseteq> A) \<and> (\<forall>t \<in> set extra \<union> snd ` set \<sigma> \<union> snd ` set \<tau>. shapes t \<subseteq> A)"
+  assumes "unify p q = Some (ev, extra, \<sigma>, \<tau>)" "\<forall>v. pattern_field (inner_pattern p) = Some v \<longrightarrow> shapes v \<subseteq> A" "\<forall>v. pattern_field (inner_pattern q) = Some v \<longrightarrow> shapes v \<subseteq> A"
+  shows "(\<forall>v. pattern_field (inner_pattern ev) = Some v \<longrightarrow> shapes v \<subseteq> A) \<and> (\<forall>t \<in> set extra \<union> snd ` set \<sigma> \<union> snd ` set \<tau>. shapes t \<subseteq> A)"
   using assms by (cases p; cases q; auto split: if_splits)
 
-lemma value_rename_shapes:
-  "\<forall>v. pattern_value (inner_pattern p) = Some v \<longrightarrow> shapes v \<subseteq> A \<Longrightarrow> \<forall>v. pattern_value (inner_pattern (rename_pattern x p)) = Some v \<longrightarrow> shapes v \<subseteq> A"
-  unfolding rename_pattern_def by (rule value_shapes, assumption, rule shapes_rename)
+lemma value_add_suffix_shapes:
+  "\<forall>v. pattern_field (inner_pattern p) = Some v \<longrightarrow> shapes v \<subseteq> A \<Longrightarrow> \<forall>v. pattern_field (inner_pattern (add_suffix_to_pattern x p)) = Some v \<longrightarrow> shapes v \<subseteq> A"
+  unfolding add_suffix_to_pattern_def by (rule value_shapes, assumption, rule shapes_add_suffix)
 
 lemma sync_shapes:
-  assumes a: "edge_shapes a \<subseteq> A" and b: "edge_shapes b \<subseteq> A" and e: "sync_edge sl sr a b = Some e"
+  assumes a: "edge_shapes a \<subseteq> A" and b: "edge_shapes b \<subseteq> A" and e: "parallel_sync_edge sl sr a b = Some e"
   shows "edge_shapes e \<subseteq> A"
 proof -
-  obtain ev extra \<sigma> \<tau> where u: "unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
-    using e unfolding sync_edge_def by (cases "unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b))") auto
-  note E = e[unfolded sync_edge_def u option.case prod.case option.inject, symmetric]
+  obtain ev extra \<sigma> \<tau> where u: "unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
+    using e unfolding parallel_sync_edge_def by (cases "unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b))") auto
+  note E = e[unfolded parallel_sync_edge_def u option.case prod.case option.inject, symmetric]
   note X = a[unfolded edge_shapes_iff] and Y = b[unfolded edge_shapes_iff]
-  note U = unify_shapes[OF u value_rename_shapes value_rename_shapes, of A, OF X[THEN conjunct2, THEN conjunct2] Y[THEN conjunct2, THEN conjunct2]]
+  note U = unify_shapes[OF u value_add_suffix_shapes value_add_suffix_shapes, of A, OF X[THEN conjunct2, THEN conjunct2] Y[THEN conjunct2, THEN conjunct2]]
   have l: "shapes (substs \<sigma> h) \<subseteq> A" "shapes (substs \<tau> h) \<subseteq> A" if "shapes h \<subseteq> A" for h
     by (rule shapes_substs[OF that], use U in blast)+
   show ?thesis unfolding edge_shapes_iff E edge_t.simps conj_def
-    using U X Y by (simp add: UN_subset_iff l shapes_rename shapes_side ball_Un)
+    using U X Y by (simp add: UN_subset_iff l shapes_add_suffix shapes_side ball_Un)
 qed
 
 (* 並行合成の結果の式の部品の並びは、2つの図の式の並びのどれかである。 *)
@@ -88,27 +88,27 @@ theorem parallel_shapes:
   assumes ok: "parallel S L R = Ok Q" and L: "ir_shapes L \<subseteq> A" and R: "ir_shapes R \<subseteq> A"
   shows "ir_shapes Q \<subseteq> A"
 proof -
-  let ?P = "product S L R"
+  let ?P = "parallel_unsafe S L R"
   have Q: "Q = ?P\<lparr>ir_edges := map (avoid_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using ok unfolding parallel_def Let_def by (auto split: if_splits)
-  have l: "edge_shapes (left_edge sl a w) \<subseteq> A" if "edge_shapes a \<subseteq> A" for sl a w
+  have l: "edge_shapes (parallel_left_edge sl a w) \<subseteq> A" if "edge_shapes a \<subseteq> A" for sl a w
   proof -
     note X = that[unfolded edge_shapes_iff]
-    note v = value_rename_shapes[OF X[THEN conjunct2, THEN conjunct2], of "''_1''"]
-    show ?thesis unfolding edge_shapes_iff left_edge_def edge_t.simps
-      by (intro conjI v) (simp_all add: X shapes_rename shapes_side shapes_keep UN_subset_iff case_prod_beta)
+    note v = value_add_suffix_shapes[OF X[THEN conjunct2, THEN conjunct2], of "''_1''"]
+    show ?thesis unfolding edge_shapes_iff parallel_left_edge_def edge_t.simps
+      by (intro conjI v) (simp_all add: X shapes_add_suffix shapes_side shapes_keep UN_subset_iff case_prod_beta)
   qed
-  have r: "edge_shapes (right_edge sr w b) \<subseteq> A" if "edge_shapes b \<subseteq> A" for sr w b
+  have r: "edge_shapes (parallel_right_edge sr w b) \<subseteq> A" if "edge_shapes b \<subseteq> A" for sr w b
   proof -
     note X = that[unfolded edge_shapes_iff]
-    note v = value_rename_shapes[OF X[THEN conjunct2, THEN conjunct2], of "''_2''"]
-    show ?thesis unfolding edge_shapes_iff right_edge_def edge_t.simps
-      by (intro conjI v) (simp_all add: X shapes_rename shapes_side shapes_keep UN_subset_iff case_prod_beta)
+    note v = value_add_suffix_shapes[OF X[THEN conjunct2, THEN conjunct2], of "''_2''"]
+    show ?thesis unfolding edge_shapes_iff parallel_right_edge_def edge_t.simps
+      by (intro conjI v) (simp_all add: X shapes_add_suffix shapes_side shapes_keep UN_subset_iff case_prod_beta)
   qed
   have "edge_shapes e \<subseteq> A" if "e \<in> set (ir_edges ?P)" for e
   proof -
-    from that consider a b where "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" "sync_edge (ir_states L) (ir_states R) a b = Some e"
-      | a w where "a \<in> set (ir_edges L)" "e = left_edge (ir_states L) a w" | b w where "b \<in> set (ir_edges R)" "e = right_edge (ir_states R) w b"
-      unfolding product_def by (auto split: option.splits if_splits)
+    from that consider a b where "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" "parallel_sync_edge (ir_states L) (ir_states R) a b = Some e"
+      | a w where "a \<in> set (ir_edges L)" "e = parallel_left_edge (ir_states L) a w" | b w where "b \<in> set (ir_edges R)" "e = parallel_right_edge (ir_states R) w b"
+      unfolding parallel_unsafe_def by (auto split: option.splits if_splits)
     thus ?thesis
     proof cases
       case 1 show ?thesis by (rule sync_shapes[OF _ _ 1(3)]) (use L R 1(1,2) in \<open>unfold ir_shapes_iff, blast\<close>)+
@@ -118,13 +118,13 @@ proof -
       case 3 show ?thesis unfolding 3(2) by (rule r) (use R 3(1) in \<open>unfold ir_shapes_iff, blast\<close>)
     qed
   qed
-  moreover have "shapes (s_post (ir_start ?P)) \<subseteq> A" using L R unfolding product_def ir_shapes_iff by (simp add: shapes_side)
+  moreover have "shapes (s_post (ir_start ?P)) \<subseteq> A" using L R unfolding parallel_unsafe_def ir_shapes_iff by (simp add: shapes_side)
   ultimately show ?thesis unfolding Q ir_shapes_iff by (simp add: avoid_shapes)
 qed
 
 lemma same_exprs_shapes:
   assumes "ir_start N = ir_start M" "ir_edges N = map (\<lambda>e. e\<lparr>e_pattern := f (e_pattern e)\<rparr>) (ir_edges M)"
-    and "\<And>p. pattern_value (inner_pattern (f p)) = pattern_value (inner_pattern p)"
+    and "\<And>p. pattern_field (inner_pattern (f p)) = pattern_field (inner_pattern p)"
   shows "ir_shapes N = ir_shapes M"
   unfolding ir_shapes_def edge_shapes_def edge_exprs_def assms(1,2) by (simp add: assms(3))
 
@@ -138,7 +138,7 @@ section \<open>promote の結果の式の部品の並び\<close>
 
 (* 局所の図 L と constrain の式の、Opaque の部品の並びは、どれも A の要素である。入れ子の局所の図も同じである。 *)
 definition pattern_within :: "part list set \<Rightarrow> event_pattern \<Rightarrow> bool" where
-  "pattern_within A p \<longleftrightarrow> (\<forall>v. pattern_value (inner_pattern p) = Some v \<longrightarrow> shapes v \<subseteq> A)"
+  "pattern_within A p \<longleftrightarrow> (\<forall>v. pattern_field (inner_pattern p) = Some v \<longrightarrow> shapes v \<subseteq> A)"
 
 definition constrain_within :: "part list set \<Rightarrow> constrain_form \<times> ist \<Rightarrow> bool" where
   "constrain_within A h \<longleftrightarrow> (case h of (f, g) \<Rightarrow> shapes g \<subseteq> A \<and> (\<forall>c l. f = CLit c l \<longrightarrow> shapes l \<subseteq> A))"
@@ -162,8 +162,8 @@ definition ir_locals_within :: "part list set \<Rightarrow> ir \<Rightarrow> boo
 lemma shapes_localize: "shapes e \<subseteq> A \<Longrightarrow> shapes \<kappa> \<subseteq> A \<Longrightarrow> shapes (localize d \<kappa> e) \<subseteq> A"
   unfolding localize_def by (rule shapes_map_ident(1)) simp_all
 
-lemma shapes_rename_recv: "shapes e \<subseteq> A \<Longrightarrow> shapes (rename_recv_vars x e) \<subseteq> A"
-  unfolding rename_recv_vars_def by (rule shapes_map_ident(1)) simp_all
+lemma shapes_add_suffix_recv: "shapes e \<subseteq> A \<Longrightarrow> shapes (add_suffix_to_recv_vars x e) \<subseteq> A"
+  unfolding add_suffix_to_recv_vars_def by (rule shapes_map_ident(1)) simp_all
 
 lemma shapes_snds: "shapes (snds i w) = shapes w" by (induction i arbitrary: w) simp_all
 
@@ -201,7 +201,7 @@ lemma lift_value_shapes:
 proof -
   have i: "lift_value loc w p = lift_value loc w (inner_pattern p)" "inner_pattern p \<noteq> event_pattern_t.Tau (Some e)" for e
     by (induction p rule: inner_pattern.induct) simp_all
-  have v: "shapes (loc v) \<subseteq> A" if "pattern_value (inner_pattern p) = Some v" for v
+  have v: "shapes (loc v) \<subseteq> A" if "pattern_field (inner_pattern p) = Some v" for v
     by (rule assms(4)) (use assms(2) that in \<open>unfold pattern_within_def, blast\<close>)
   show ?thesis
   proof (cases "inner_pattern p")
@@ -216,9 +216,9 @@ lemma constrain_guard_shapes:
 proof -
   have g: "shapes g \<subseteq> A" using h unfolding constrain_within_def by simp
   have s: "shapes (substs \<kappa> g) \<subseteq> A" by (rule shapes_substs[OF g]) (use \<kappa> in blast)
-  have v: "shapes (loc w) \<subseteq> A" if "pattern_value p = Some w" for w
+  have v: "shapes (loc w) \<subseteq> A" if "pattern_field p = Some w" for w
     by (rule loc) (use p that in \<open>cases p; simp add: pattern_within_def\<close>)
-  have q: "shapes (substs ((y, loc w) # \<kappa>) g) \<subseteq> A" if "pattern_value p = Some w" for y w
+  have q: "shapes (substs ((y, loc w) # \<kappa>) g) \<subseteq> A" if "pattern_field p = Some w" for y w
     by (rule shapes_substs[OF g]) (use \<kappa> v[OF that] in auto)
   show ?thesis
   proof (cases f)
@@ -325,8 +325,8 @@ proof -
   have pat: "pattern_within A (pattern_at gs i)" if i: "i < length gs" for i
   proof -
     have "pattern_within A (g_local (gs ! i))" using gs[OF nth_mem[OF i]] unfolding gen_within_def by blast
-    thus ?thesis unfolding pattern_within_def pattern_at_def localize_pattern_def rename_recv_vars_pattern_def
-      by (intro value_shapes) (simp_all add: shapes_localize shapes_rename_recv \<kappa>)
+    thus ?thesis unfolding pattern_within_def pattern_at_def localize_pattern_def add_suffix_to_pattern_recv_vars_def
+      by (intro value_shapes) (simp_all add: shapes_localize shapes_add_suffix_recv \<kappa>)
   qed
   have R: "pattern_within A u \<and> (\<forall>g \<in> set extra. shapes g \<subseteq> A) \<and> (\<forall>\<sigma> \<in> set \<sigma>s. \<forall>t \<in> snd ` set \<sigma>. shapes t \<subseteq> A)"
     by (rule unify_all_shapes[OF U]) (use pat in auto)
@@ -369,9 +369,9 @@ lemma set_choices: "gs \<in> set (choices xss) \<Longrightarrow> g \<in> set gs 
 
 context ist_builtin begin
 
-(* promote_core が生成する辺の式の並びは、局所の図と constrain の式の並びのどれかである。 *)
-lemma promote_core_shapes:
-  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')"
+(* promote_one_level が生成する辺の式の並びは、局所の図と constrain の式の並びのどれかである。 *)
+lemma promote_one_level_shapes:
+  assumes core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')"
     and cons: "\<And>j p h. (j, p) \<in> set ps \<Longrightarrow> h \<in> set (p_constrains p) \<Longrightarrow> constrain_within A h"
     and locals: "\<And>j p L. (j, p) \<in> set ps \<Longrightarrow> p_ir p = Some L \<Longrightarrow> flat_within A L"
     and e: "e \<in> set es'"
@@ -386,7 +386,7 @@ proof -
   have err: "((if c then Err m else x) = Ok y) = (\<not> c \<and> x = Ok y)" for c m x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list" by simp
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
-  note K = core[unfolded promote_core_def Let_def err opt result.inject prod.inject]
+  note K = core[unfolded promote_one_level_def Let_def err opt result.inject prod.inject]
   have K: "map (avoid_capture sts) ?es = es'" using K by - (elim conjE, assumption)+
   have G: "gen_within A G" if g: "G \<in> set (?of d)" for G d
   proof -
@@ -453,13 +453,13 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   let ?ps = "map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) ?inner"
   let ?pl = "names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))"
   note S = 1(2)[unfolded local_within.simps]
-  from 1(3) obtain sts' chs' es' where core: "promote_core sts chs ?pl ?ps sy = Ok (sts', chs', es')" and L': "L' = Local sts' chs' ss (es @ es') ts [] []"
+  from 1(3) obtain sts' chs' es' where core: "promote_one_level sts chs ?pl ?ps sy = Ok (sts', chs', es')" and L': "L' = Local sts' chs' ss (es @ es') ts [] []"
     unfolding flatten.simps Let_def by (auto split: list.splits result.splits)
   have c: "constrain_within A h" if "(j, p) \<in> set ps" "h \<in> set (p_constrains p)" for j p h using S that by blast
   have l: "flat_within A L''" if "(j, p) \<in> set ps" "p_ir p = Some L" "flatten L = Ok L''" for j p L L''
     by (rule 1(1)[OF that(1) refl _ _ that(3)]) (use S that in auto)
   have e: "edge_shapes e \<subseteq> A" if "e \<in> set es'" for e
-    by (rule promote_core_shapes[OF core again_within(1)[OF c l] again_within(2)[OF c l] that])
+    by (rule promote_one_level_shapes[OF core again_within(1)[OF c l] again_within(2)[OF c l] that])
   have F: "flat_within A (Local sts chs ss es ts ps sy)" using S by blast
   show ?case using F e unfolding L' flat_within_def edge_shapes_iff pattern_within_def by (simp add: ball_Un)
 qed
@@ -471,7 +471,7 @@ theorem promote_shapes:
 proof -
   let ?inner = "map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) (ir_promotes M)"
   let ?ps = "map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) ?inner"
-  from ok obtain sts chs es where core: "promote_core (ir_states M) (ir_channels M) (event_names M) ?ps (ir_syncs M) = Ok (sts, chs, es)"
+  from ok obtain sts chs es where core: "promote_one_level (ir_states M) (ir_channels M) (event_names M) ?ps (ir_syncs M) = Ok (sts, chs, es)"
     and N: "N = M\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>"
     unfolding promote_def Let_def by (auto split: list.splits result.splits)
   have c: "constrain_within A h" if "(j, p) \<in> set (ir_promotes M)" "h \<in> set (p_constrains p)" for j p h
@@ -479,7 +479,7 @@ proof -
   have l: "flat_within A L'" if "(j, p) \<in> set (ir_promotes M)" "p_ir p = Some L" "flatten L = Ok L'" for j p L L'
     by (rule flatten_shapes[OF _ that(3)]) (use locals that in \<open>unfold ir_locals_within_def, blast\<close>)
   have "edge_shapes e \<subseteq> A" if "e \<in> set es" for e
-    by (rule promote_core_shapes[OF core again_within(1)[OF c l] again_within(2)[OF c l] that])
+    by (rule promote_one_level_shapes[OF core again_within(1)[OF c l] again_within(2)[OF c l] that])
   thus ?thesis using own unfolding N ir_shapes_iff by auto
 qed
 
@@ -532,8 +532,8 @@ lemma in_scope_iff: "ir_in_scope M \<longleftrightarrow>
     (\<forall>e \<in> set (ir_edges M). edge_in_scope (ir_states M) e)"
   unfolding ir_in_scope_def edge_in_scope_def Let_def ..
 
-lemma vars_suffix: "vars_in A B e \<Longrightarrow> vars_in ((\<lambda>n. n @ x) ` A) ((\<lambda>n. n @ x) ` B) (rename x e)"
-  unfolding rename_def by (rule vars_map_ident(1)) (auto simp: maps_in_def vars_eqs vars_in_def split: name_kind.split)
+lemma vars_suffix: "vars_in A B e \<Longrightarrow> vars_in ((\<lambda>n. n @ x) ` A) ((\<lambda>n. n @ x) ` B) (add_suffix x e)"
+  unfolding add_suffix_def by (rule vars_map_ident(1)) (auto simp: maps_in_def vars_eqs vars_in_def split: name_kind.split)
 
 lemma vars_side: "vars_in A B e \<Longrightarrow> vars_in ((\<lambda>n. n @ x) ` A) ((\<lambda>n. n @ x) ` B) (side x vs e)"
   unfolding side_def vars_eqs by (rule vars_suffix)
@@ -541,14 +541,14 @@ lemma vars_side: "vars_in A B e \<Longrightarrow> vars_in ((\<lambda>n. n @ x) `
 lemma scoped_pattern_vars: "pattern_scoped vs p \<Longrightarrow> pattern_vars (set vs) p"
   unfolding pattern_scoped_def pattern_vars_def by (cases "inner_pattern p") (auto simp: scoped_vars vars_eqs intro: vars_mono)
 
-lemma pattern_scoped_rename:
-  assumes p: "pattern_scoped vs p" and u: "(\<lambda>n. n @ x) ` set vs \<subseteq> set us" shows "pattern_scoped us (rename_pattern x p)"
+lemma pattern_scoped_add_suffix:
+  assumes p: "pattern_scoped vs p" and u: "(\<lambda>n. n @ x) ` set vs \<subseteq> set us" shows "pattern_scoped us (add_suffix_to_pattern x p)"
 proof -
-  have r: "scoped [] us [] (rename x e)" if "scoped [] vs [] e" for e
-    using that vars_mono[OF vars_suffix[of "set vs" "{}" e x], of "set us" "{}"] u recv_rename_empty[of e x] unfolding scoped_vars by simp
-  have l: "scoped [] [] [] (rename x e)" if "scoped [] [] [] e" for e
-    using that vars_suffix[of "{}" "{}" e x] recv_rename_empty[of e x] unfolding scoped_vars by simp
-  show ?thesis using p unfolding rename_pattern_def pattern_scoped_def by (induction p rule: inner_pattern.induct) (simp_all add: r l)
+  have r: "scoped [] us [] (add_suffix x e)" if "scoped [] vs [] e" for e
+    using that vars_mono[OF vars_suffix[of "set vs" "{}" e x], of "set us" "{}"] u recv_add_suffix_empty[of e x] unfolding scoped_vars by simp
+  have l: "scoped [] [] [] (add_suffix x e)" if "scoped [] [] [] e" for e
+    using that vars_suffix[of "{}" "{}" e x] recv_add_suffix_empty[of e x] unfolding scoped_vars by simp
+  show ?thesis using p unfolding add_suffix_to_pattern_def pattern_scoped_def by (induction p rule: inner_pattern.induct) (simp_all add: r l)
 qed
 
 lemma recv_inner: "recv_vars_of p = [x] \<Longrightarrow> \<exists>c. inner_pattern p = Recv c x"
@@ -585,47 +585,47 @@ qed
 
 section \<open>並行合成\<close>
 
-lemma product_cases:
-  assumes "e \<in> set (ir_edges (product S L R))"
-  obtains a b where "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" "sync_edge (ir_states L) (ir_states R) a b = Some e"
-  | a w where "a \<in> set (ir_edges L)" "w \<in> set (ir_states R)" "e = left_edge (ir_states L) a w"
-  | b w where "b \<in> set (ir_edges R)" "w \<in> set (ir_states L)" "e = right_edge (ir_states R) w b"
-  using assms unfolding product_def by (auto split: option.splits if_splits)
+lemma parallel_unsafe_cases:
+  assumes "e \<in> set (ir_edges (parallel_unsafe S L R))"
+  obtains a b where "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" "parallel_sync_edge (ir_states L) (ir_states R) a b = Some e"
+  | a w where "a \<in> set (ir_edges L)" "w \<in> set (ir_states R)" "e = parallel_left_edge (ir_states L) a w"
+  | b w where "b \<in> set (ir_edges R)" "w \<in> set (ir_states L)" "e = parallel_right_edge (ir_states R) w b"
+  using assms unfolding parallel_unsafe_def by (auto split: option.splits if_splits)
 
-lemma product_ids: "pair_id a b \<in> fst ` set (ir_states (product S L R)) \<longleftrightarrow> a \<in> fst ` set (ir_states L) \<and> b \<in> fst ` set (ir_states R)"
-  unfolding product_def by (force simp: pair_id_inj image_iff)
+lemma parallel_unsafe_ids: "pair_id a b \<in> fst ` set (ir_states (parallel_unsafe S L R)) \<longleftrightarrow> a \<in> fst ` set (ir_states L) \<and> b \<in> fst ` set (ir_states R)"
+  unfolding parallel_unsafe_def by (force simp: pair_id_inj image_iff)
 
-lemma product_vars:
-  assumes d: "distinct (map fst (ir_states (product S L R)))" "distinct (map fst (ir_states L))" "distinct (map fst (ir_states R))"
+lemma parallel_unsafe_vars:
+  assumes d: "distinct (map fst (ir_states (parallel_unsafe S L R)))" "distinct (map fst (ir_states L))" "distinct (map fst (ir_states R))"
     and a: "a \<in> fst ` set (ir_states L)" and b: "b \<in> fst ` set (ir_states R)"
-  shows "set (state_vars (ir_states (product S L R)) (pair_id a b)) =
+  shows "set (state_vars (ir_states (parallel_unsafe S L R)) (pair_id a b)) =
     (\<lambda>n. n @ ''_1'') ` set (state_vars (ir_states L) a) \<union> (\<lambda>n. n @ ''_2'') ` set (state_vars (ir_states R) b)"
 proof -
   from a b obtain x y where x: "(a, x) \<in> set (ir_states L)" and y: "(b, y) \<in> set (ir_states R)" by auto
-  have "(pair_id a b, pair_state x y) \<in> set (ir_states (product S L R))" unfolding product_def using x y by force
-  hence "map_of (ir_states (product S L R)) (pair_id a b) = Some (pair_state x y)" using d(1) by simp
+  have "(pair_id a b, pair_state x y) \<in> set (ir_states (parallel_unsafe S L R))" unfolding parallel_unsafe_def using x y by force
+  hence "map_of (ir_states (parallel_unsafe S L R)) (pair_id a b) = Some (pair_state x y)" using d(1) by simp
   thus ?thesis unfolding state_vars_def using x y d(2,3) by (simp add: pair_state_def image_Un image_image case_prod_beta)
 qed
 
-lemma product_in_scope:
+lemma parallel_unsafe_in_scope:
   assumes L: "ir_in_scope L" "ir_scoped L" and R: "ir_in_scope R" "ir_scoped R" and d: "distinct (map fst (ir_states L))" "distinct (map fst (ir_states R))"
-    and dp: "distinct (map fst (ir_states (product S L R)))"
-  shows "ir_in_scope (product S L R)"
+    and dp: "distinct (map fst (ir_states (parallel_unsafe S L R)))"
+  shows "ir_in_scope (parallel_unsafe S L R)"
 proof -
-  let ?P = "product S L R" let ?V = "\<lambda>q. set (state_vars (ir_states ?P) q)"
+  let ?P = "parallel_unsafe S L R" let ?V = "\<lambda>q. set (state_vars (ir_states ?P) q)"
   let ?l = "\<lambda>q. (\<lambda>n. n @ ''_1'') ` set (state_vars (ir_states L) q)" and ?r = "\<lambda>q. (\<lambda>n. n @ ''_2'') ` set (state_vars (ir_states R) q)"
-  note V = product_vars[OF dp d] and I = product_ids[of _ _ S L R]
+  note V = parallel_unsafe_vars[OF dp d] and I = parallel_unsafe_ids[of _ _ S L R]
   have P: "recv_names (s_post (ir_start ?P)) = {}" "\<And>e. e \<in> set (ir_edges ?P) \<Longrightarrow> edge_scoped e"
-    using product_scoped[OF L(2) R(2), of S] unfolding ir_scoped_def by simp_all
+    using parallel_unsafe_scoped[OF L(2) R(2), of S] unfolding ir_scoped_def by simp_all
   have start: "scoped [] [] (state_vars (ir_states ?P) (s_dst (ir_start ?P))) (s_post (ir_start ?P))" if s: "s_dst (ir_start ?P) \<in> fst ` set (ir_states ?P)"
   proof -
     let ?a = "s_dst (ir_start L)" and ?b = "s_dst (ir_start R)"
-    have q: "s_dst (ir_start ?P) = pair_id ?a ?b" by (simp add: product_def)
+    have q: "s_dst (ir_start ?P) = pair_id ?a ?b" by (simp add: parallel_unsafe_def)
     have ab: "?a \<in> fst ` set (ir_states L)" "?b \<in> fst ` set (ir_states R)" using s unfolding q I by simp_all
     have "vars_in {} (set (state_vars (ir_states L) ?a)) (s_post (ir_start L))" "vars_in {} (set (state_vars (ir_states R) ?b)) (s_post (ir_start R))"
       using L(1) R(1) ab unfolding in_scope_iff scoped_vars by simp_all
     from vars_side[OF this(1), of "''_1''"] vars_side[OF this(2), of "''_2''"]
-    have "vars_in {} (?V (pair_id ?a ?b)) (s_post (ir_start ?P))" unfolding V[OF ab] by (auto simp: product_def vars_eqs intro: vars_mono)
+    have "vars_in {} (?V (pair_id ?a ?b)) (s_post (ir_start ?P))" unfolding V[OF ab] by (auto simp: parallel_unsafe_def vars_eqs intro: vars_mono)
     thus ?thesis using P(1) unfolding scoped_vars q by simp
   qed
   have edge: "edge_in_scope (ir_states ?P) e" if e: "e \<in> set (ir_edges ?P)" for e
@@ -650,17 +650,17 @@ proof -
       thus ?thesis unfolding state_vars_def by (simp only: option.case)
     qed
     from e show ?thesis
-    proof (cases rule: product_cases)
+    proof (cases rule: parallel_unsafe_cases)
       case (2 a w)
-      have q: "e_src e = pair_id (e_src a) (fst w)" "e_dst e = pair_id (e_dst a) (fst w)" "e_pattern e = rename_pattern ''_1'' (e_pattern a)"
-        "e_guard e = rename ''_1'' (e_guard a)" "e_post e = Conjoin (side ''_1'' (state_vars (ir_states L) (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars (snd w)))"
-        unfolding 2(3) left_edge_def by simp_all
+      have q: "e_src e = pair_id (e_src a) (fst w)" "e_dst e = pair_id (e_dst a) (fst w)" "e_pattern e = add_suffix_to_pattern ''_1'' (e_pattern a)"
+        "e_guard e = add_suffix ''_1'' (e_guard a)" "e_post e = Conjoin (side ''_1'' (state_vars (ir_states L) (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars (snd w)))"
+        unfolding 2(3) parallel_left_edge_def by simp_all
       show ?thesis
       proof (rule K)
         assume s: "e_src e \<in> fst ` set (ir_states ?P)"
         hence a: "e_src a \<in> fst ` set (ir_states L)" "fst w \<in> fst ` set (ir_states R)" unfolding q I by simp_all
         show "pattern_scoped (state_vars (ir_states ?P) (e_src e)) (e_pattern e)" unfolding q
-          by (rule pattern_scoped_rename[OF EL(1)[OF 2(1) a(1)]]) (simp add: V[OF a])
+          by (rule pattern_scoped_add_suffix[OF EL(1)[OF 2(1) a(1)]]) (simp add: V[OF a])
         assume "e_dst e \<in> fst ` set (ir_states ?P)"
         hence b: "e_dst a \<in> fst ` set (ir_states L)" unfolding q I by simp
         have "vars_in (?V (e_src e)) {} (e_guard e)" unfolding q V[OF a]
@@ -676,15 +676,15 @@ proof -
       qed
     next
       case (3 a w)
-      have q: "e_src e = pair_id (fst w) (e_src a)" "e_dst e = pair_id (fst w) (e_dst a)" "e_pattern e = rename_pattern ''_2'' (e_pattern a)"
-        "e_guard e = rename ''_2'' (e_guard a)" "e_post e = Conjoin (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars (snd w)) @ [side ''_2'' (state_vars (ir_states R) (e_dst a)) (e_post a)])"
-        unfolding 3(3) right_edge_def by simp_all
+      have q: "e_src e = pair_id (fst w) (e_src a)" "e_dst e = pair_id (fst w) (e_dst a)" "e_pattern e = add_suffix_to_pattern ''_2'' (e_pattern a)"
+        "e_guard e = add_suffix ''_2'' (e_guard a)" "e_post e = Conjoin (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars (snd w)) @ [side ''_2'' (state_vars (ir_states R) (e_dst a)) (e_post a)])"
+        unfolding 3(3) parallel_right_edge_def by simp_all
       show ?thesis
       proof (rule K)
         assume s: "e_src e \<in> fst ` set (ir_states ?P)"
         hence a: "fst w \<in> fst ` set (ir_states L)" "e_src a \<in> fst ` set (ir_states R)" unfolding q I by simp_all
         show "pattern_scoped (state_vars (ir_states ?P) (e_src e)) (e_pattern e)" unfolding q
-          by (rule pattern_scoped_rename[OF ER(1)[OF 3(1) a(2)]]) (simp add: V[OF a])
+          by (rule pattern_scoped_add_suffix[OF ER(1)[OF 3(1) a(2)]]) (simp add: V[OF a])
         assume "e_dst e \<in> fst ` set (ir_states ?P)"
         hence b: "e_dst a \<in> fst ` set (ir_states R)" unfolding q I by simp
         have "vars_in (?V (e_src e)) {} (e_guard e)" unfolding q V[OF a]
@@ -700,26 +700,26 @@ proof -
       qed
     next
       case (1 a b)
-      obtain ev extra \<sigma> \<tau> where u: "unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
-        using 1(3) unfolding sync_edge_def by (cases "unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b))") auto
-      note E = 1(3)[unfolded sync_edge_def u option.case prod.case option.inject, symmetric]
+      obtain ev extra \<sigma> \<tau> where u: "unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
+        using 1(3) unfolding parallel_sync_edge_def by (cases "unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b))") auto
+      note E = 1(3)[unfolded parallel_sync_edge_def u option.case prod.case option.inject, symmetric]
       have q: "e_src e = pair_id (e_src a) (e_src b)" "e_dst e = pair_id (e_dst a) (e_dst b)" "e_pattern e = ev"
-        "e_guard e = conj ([substs \<sigma> (rename ''_1'' (e_guard a)), substs \<tau> (rename ''_2'' (e_guard b))] @ extra)"
+        "e_guard e = conj ([substs \<sigma> (add_suffix ''_1'' (e_guard a)), substs \<tau> (add_suffix ''_2'' (e_guard b))] @ extra)"
         "e_post e = Conjoin [substs \<sigma> (side ''_1'' (state_vars (ir_states L) (e_dst a)) (e_post a)), substs \<tau> (side ''_2'' (state_vars (ir_states R) (e_dst b)) (e_post b))]"
         unfolding E by (simp_all only: edge_t.select_convs)
       show ?thesis
       proof (rule K)
         assume s: "e_src e \<in> fst ` set (ir_states ?P)"
         hence a: "e_src a \<in> fst ` set (ir_states L)" "e_src b \<in> fst ` set (ir_states R)" unfolding q I by simp_all
-        have p: "pattern_scoped (state_vars (ir_states ?P) (e_src e)) (rename_pattern ''_1'' (e_pattern a))"
-          "pattern_scoped (state_vars (ir_states ?P) (e_src e)) (rename_pattern ''_2'' (e_pattern b))" unfolding q
-          by (rule pattern_scoped_rename[OF EL(1)[OF 1(1) a(1)]], simp add: V[OF a]) (rule pattern_scoped_rename[OF ER(1)[OF 1(2) a(2)]], simp add: V[OF a])
+        have p: "pattern_scoped (state_vars (ir_states ?P) (e_src e)) (add_suffix_to_pattern ''_1'' (e_pattern a))"
+          "pattern_scoped (state_vars (ir_states ?P) (e_src e)) (add_suffix_to_pattern ''_2'' (e_pattern b))" unfolding q
+          by (rule pattern_scoped_add_suffix[OF EL(1)[OF 1(1) a(1)]], simp add: V[OF a]) (rule pattern_scoped_add_suffix[OF ER(1)[OF 1(2) a(2)]], simp add: V[OF a])
         show "pattern_scoped (state_vars (ir_states ?P) (e_src e)) (e_pattern e)" using unify_either[OF u] p unfolding q(3) by blast
         note U = unify_vars[OF u scoped_pattern_vars[OF p(1)] scoped_pattern_vars[OF p(2)]]
         assume "e_dst e \<in> fst ` set (ir_states ?P)"
         hence b: "e_dst a \<in> fst ` set (ir_states L)" "e_dst b \<in> fst ` set (ir_states R)" unfolding q I by simp_all
         have t: "vars_in (?V (e_src e)) B t" if "t \<in> set extra \<union> snd ` set \<sigma> \<union> snd ` set \<tau>" for t B using U that by (blast intro: vars_mono)
-        have g: "vars_in (?V (e_src e)) {} (rename ''_1'' (e_guard a))" "vars_in (?V (e_src e)) {} (rename ''_2'' (e_guard b))" unfolding q V[OF a]
+        have g: "vars_in (?V (e_src e)) {} (add_suffix ''_1'' (e_guard a))" "vars_in (?V (e_src e)) {} (add_suffix ''_2'' (e_guard b))" unfolding q V[OF a]
           by (rule vars_mono[OF vars_suffix[OF EL(2)[OF 1(1) a(1) b(1)]]], simp_all) (rule vars_mono[OF vars_suffix[OF ER(2)[OF 1(2) a(2) b(2)]]], simp_all)
         have h: "vars_in (?V (e_src e)) (?V (e_dst e)) (side ''_1'' vs (e_post a))" "vars_in (?V (e_src e)) (?V (e_dst e)) (side ''_2'' vs (e_post b))" for vs unfolding q V[OF a] V[OF b]
           by (rule vars_mono[OF vars_side[OF EL(3)[OF 1(1) a(1) b(1)]]], simp_all) (rule vars_mono[OF vars_side[OF ER(3)[OF 1(2) a(2) b(2)]]], simp_all)
@@ -734,31 +734,31 @@ proof -
   show ?thesis unfolding in_scope_iff using start edge by blast
 qed
 
-lemma recv_rename_vars_of: "recv_vars_of (rename_pattern x p) = map (\<lambda>n. n @ x) (recv_vars_of p)"
-  unfolding rename_pattern_def by (induction p rule: recv_vars_of.induct) simp_all
+lemma recv_add_suffix_vars_of: "recv_vars_of (add_suffix_to_pattern x p) = map (\<lambda>n. n @ x) (recv_vars_of p)"
+  unfolding add_suffix_to_pattern_def by (induction p rule: recv_vars_of.induct) simp_all
 
-lemma product_named: assumes L: "ir_named L" and R: "ir_named R" shows "ir_named (product S L R)"
+lemma parallel_unsafe_named: assumes L: "ir_named L" and R: "ir_named R" shows "ir_named (parallel_unsafe S L R)"
 proof -
-  have "is_name v" if "(q, st) \<in> set (ir_states (product S L R))" "v \<in> fst ` set (st_vars st)" for q st v
+  have "is_name v" if "(q, st) \<in> set (ir_states (parallel_unsafe S L R))" "v \<in> fst ` set (st_vars st)" for q st v
   proof -
-    from that(1) obtain a b where ab: "a \<in> set (ir_states L)" "b \<in> set (ir_states R)" "st = pair_state (snd a) (snd b)" unfolding product_def by auto
+    from that(1) obtain a b where ab: "a \<in> set (ir_states L)" "b \<in> set (ir_states R)" "st = pair_state (snd a) (snd b)" unfolding parallel_unsafe_def by auto
     from that(2) consider n where "n \<in> fst ` set (st_vars (snd a))" "v = n @ ''_1''" | n where "n \<in> fst ` set (st_vars (snd b))" "v = n @ ''_2''"
       unfolding ab(3) pair_state_def by force
     thus ?thesis using ab(1,2) L R side_name unfolding ir_named_def by cases (fastforce simp: case_prod_beta)+
   qed
-  moreover have "is_name x" if e: "e \<in> set (ir_edges (product S L R))" and x: "x \<in> set (recv_vars_of (e_pattern e))" for e x
+  moreover have "is_name x" if e: "e \<in> set (ir_edges (parallel_unsafe S L R))" and x: "x \<in> set (recv_vars_of (e_pattern e))" for e x
   proof -
-    have l: "is_name x" if "a \<in> set (ir_edges L)" "e_pattern e = rename_pattern ''_1'' (e_pattern a)" for a
-      using x L that side_name(1) unfolding that(2) recv_rename_vars_of ir_named_def by auto
-    have r: "is_name x" if "a \<in> set (ir_edges R)" "e_pattern e = rename_pattern ''_2'' (e_pattern a)" for a
-      using x R that side_name(2) unfolding that(2) recv_rename_vars_of ir_named_def by auto
+    have l: "is_name x" if "a \<in> set (ir_edges L)" "e_pattern e = add_suffix_to_pattern ''_1'' (e_pattern a)" for a
+      using x L that side_name(1) unfolding that(2) recv_add_suffix_vars_of ir_named_def by auto
+    have r: "is_name x" if "a \<in> set (ir_edges R)" "e_pattern e = add_suffix_to_pattern ''_2'' (e_pattern a)" for a
+      using x R that side_name(2) unfolding that(2) recv_add_suffix_vars_of ir_named_def by auto
     from e show ?thesis
-    proof (cases rule: product_cases)
+    proof (cases rule: parallel_unsafe_cases)
       case (1 a b)
-      then obtain extra \<sigma> \<tau> where "unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b)) = Some (e_pattern e, extra, \<sigma>, \<tau>)"
-        unfolding sync_edge_def by (auto split: option.splits)
+      then obtain extra \<sigma> \<tau> where "unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b)) = Some (e_pattern e, extra, \<sigma>, \<tau>)"
+        unfolding parallel_sync_edge_def by (auto split: option.splits)
       from unify_either[OF this] l[OF 1(1)] r[OF 1(2)] show ?thesis by blast
-    qed (use l r in \<open>auto simp: left_edge_def right_edge_def\<close>)
+    qed (use l r in \<open>auto simp: parallel_left_edge_def parallel_right_edge_def\<close>)
   qed
   ultimately show ?thesis unfolding ir_named_def by blast
 qed
@@ -769,15 +769,15 @@ theorem parallel_legible:
     and L: "ir_legible A L" and R: "ir_legible A R"
   shows "ir_legible A Q"
 proof -
-  let ?P = "product S L R"
+  let ?P = "parallel_unsafe S L R"
   have Q: "Q = ?P\<lparr>ir_edges := map (avoid_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using ok unfolding parallel_def Let_def by (auto split: if_splits)
   note L = L[unfolded ir_legible_def] and R = R[unfolded ir_legible_def]
   have "distinct (map fst (ir_states ?P))" using parallel_distinct[OF ok d] unfolding Q by simp
-  hence "ir_in_scope ?P" using L R s d by (intro product_in_scope) simp_all
+  hence "ir_in_scope ?P" using L R s d by (intro parallel_unsafe_in_scope) simp_all
   hence "ir_in_scope Q" unfolding in_scope_iff Q by (simp add: avoid_in_scope)
   moreover have "ir_named Q"
   proof -
-    have n: "ir_named ?P" using product_named L R by blast
+    have n: "ir_named ?P" using parallel_unsafe_named L R by blast
     have "\<forall>x \<in> set (recv_vars_of (e_pattern (avoid_capture (ir_states ?P) e))). is_name x" if "e \<in> set (ir_edges ?P)" for e
       by (rule avoid_named) (use n that in \<open>unfold ir_named_def, blast\<close>)
     thus ?thesis using n unfolding ir_named_def Q by simp
@@ -822,14 +822,14 @@ lemma recv_lift_pattern: "set (recv_vars_of (lift_pattern d k p)) \<subseteq> {k
 proof (induction d k p rule: lift_pattern.induct)
 qed simp_all
 
-lemma promote_core_named:
-  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'" and k: "\<And>i p. (i, p) \<in> set ps \<Longrightarrow> is_name (p_id_param p)"
+lemma promote_one_level_named:
+  assumes core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'" and k: "\<And>i p. (i, p) \<in> set ps \<Longrightarrow> is_name (p_id_param p)"
   shows "\<forall>x \<in> set (recv_vars_of (e_pattern e)). is_name x"
 proof -
   define gen where "gen G \<longleftrightarrow> (\<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L))" for G
   obtain ds y where y: "e = avoid_capture sts (finish sts (ds, y))"
     "(\<exists>G. gen G \<and> y = lift_plain G) \<or> (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_src G = g_src (hd gs)))"
-    using promote_core_edges[OF core e] unfolding gen_def by blast
+    using promote_one_level_edges[OF core e] unfolding gen_def by blast
   have g: "is_name (g_key G)" if "gen G" for G using that k unfolding gen_def lift_local_def lift_one_def Let_def by auto
   have "\<forall>x \<in> set (recv_vars_of (e_pattern y)). is_name x" using y(2)
   proof (elim disjE exE conjE)
@@ -851,7 +851,7 @@ theorem promote_legible:
   shows "ir_legible A N"
 proof -
   let ?sts = "ir_states M" and ?ps = "ir_promotes M" let ?X = "fst ` set ?ps"
-  from ok obtain sts chs es where core: "promote_core ?sts (ir_channels M) (event_names M) (flat_inner ?ps) (ir_syncs M) = Ok (sts, chs, es)"
+  from ok obtain sts chs es where core: "promote_one_level ?sts (ir_channels M) (event_names M) (flat_inner ?ps) (ir_syncs M) = Ok (sts, chs, es)"
     and N: "N = M\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>" unfolding promote_iff by blast
   note B = locals(2)[unfolded ir_locals_legible_def, THEN conjunct2]
   have same: "\<exists>q. (i, q) \<in> set ?ps \<and> p_parent p = p_parent q \<and> p_dict p = p_dict q \<and> p_constrains p = p_constrains q \<and> p_id_param p = p_id_param q \<and>
@@ -867,14 +867,14 @@ proof -
   have X: "fst ` set (flat_inner ?ps) = ?X" unfolding flat_inner_def by (force simp: image_iff)
   have cr: "constrain_reads (ir_syncs M) (flat_inner ?ps) p h" if "(j, p) \<in> set (flat_inner ?ps)" "h \<in> set (p_constrains p)" for j p h
     using again(1)[of ?ps "ir_syncs M" flatten j p h] locals(1) that flatten_scoped unfolding inner_flat ir_locals_scoped_def by blast
-  have st: "sts = filter (\<lambda>(i, s). i \<notin> ?X) ?sts" using promote_core_scoped(1)[OF core cr fs] unfolding X .
+  have st: "sts = filter (\<lambda>(i, s). i \<notin> ?X) ?sts" using promote_one_level_scoped(1)[OF core cr fs] unfolding X .
   have sv: "state_vars sts q = state_vars ?sts q \<and> q \<in> fst ` set ?sts" if "q \<in> fst ` set sts" for q
     using that state_vars_filter[of q ?X ?sts] unfolding st by force
   have old: "edge_in_scope sts e" if "edge_in_scope ?sts e" for e using that sv unfolding edge_in_scope_def by simp
   have new: "edge_in_scope sts e" if e: "e \<in> set es" for e
   proof -
-    have R: "reads_own (e_pattern e) [e_guard e, e_post e]" by (rule promote_core_scoped(2)[OF core _ _ e, THEN conjunct1]) (erule cr, assumption, erule fs, assumption)
-    from promote_core_channels(2)[OF core _ e] fs obtain c x where c: "recv_of (e_pattern e) = Some (c, x)" by blast
+    have R: "reads_own (e_pattern e) [e_guard e, e_post e]" by (rule promote_one_level_scoped(2)[OF core _ _ e, THEN conjunct1]) (erule cr, assumption, erule fs, assumption)
+    from promote_one_level_channels(2)[OF core _ e] fs obtain c x where c: "recv_of (e_pattern e) = Some (c, x)" by blast
     have "recv_of p = Some (c, x) \<Longrightarrow> pattern_scoped vs p" for p vs unfolding pattern_scoped_def by (induction p rule: inner_pattern.induct) auto
     from this[OF c] have ps: "pattern_scoped vs (e_pattern e)" for vs .
     have d: "p_dict p \<in> set (state_vars ?sts (p_parent p))" if "(i, p) \<in> set (flat_inner ?ps)" for i p
@@ -890,7 +890,7 @@ proof -
       have "\<forall>(j', q) \<in> set ?ps. p_dict q = p_dict p' \<longrightarrow> (\<forall>(f, c) \<in> set (p_constrains q). vars_in (set (state_vars ?sts (p_parent p'))) {} c \<and> (\<forall>n l. f = CLit n l \<longrightarrow> vars_in {} {} l))" using B p(1) by blast
       from bspec[OF this q(1)] that(3,4) show ?thesis unfolding p(2,3) q(2,3) by fastforce
     qed
-    note v = promote_core_vars[OF core e d local_ok_vars[OF okL] cv]
+    note v = promote_one_level_vars[OF core e d local_ok_vars[OF okL] cv]
     have V: "\<exists>(i, p) \<in> set (flat_inner ?ps). e_src e = p_parent p \<and> e_dst e = p_parent p" "vars_in (set (state_vars ?sts (e_src e))) {} (e_guard e)"
       "vars_in (set (state_vars ?sts (e_src e))) (set (state_vars ?sts (e_src e))) (e_post e)" by (rule v; assumption)+
     have "e_dst e = e_src e" using V(1) by auto
@@ -899,7 +899,7 @@ proof -
   note M' = M[unfolded ir_legible_def]
   have "ir_in_scope N" using M' old new sv unfolding in_scope_iff N by auto
   moreover have "is_name (p_id_param p)" if "(i, p) \<in> set (flat_inner ?ps)" for i p using same[OF that] B by fastforce
-  hence "ir_named N" using M' promote_core_named[OF core] unfolding ir_named_def N st by auto
+  hence "ir_named N" using M' promote_one_level_named[OF core] unfolding ir_named_def N st by auto
   moreover have "ir_shapes N \<subseteq> A" by (rule promote_shapes[OF ok]) (use M' locals(2) in \<open>simp_all add: ir_locals_legible_def\<close>)
   ultimately show ?thesis unfolding ir_legible_def by blast
 qed

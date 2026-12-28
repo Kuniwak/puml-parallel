@@ -38,9 +38,9 @@ context ist_builtin begin
 lemma avoid_recv: "map_option fst (recv_of (e_pattern (avoid_capture sts e))) = map_option fst (recv_of (e_pattern e))"
   by (cases rule: avoid_cases[of sts e]) (simp_all add: recv_pattern_map(5))
 
-(* promote_core が生成するどの辺も、宣言したチャネルから受信する。 *)
-lemma promote_core_channels:
-  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')"
+(* promote_one_level が生成するどの辺も、宣言したチャネルから受信する。 *)
+lemma promote_one_level_channels:
+  assumes core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')"
     and locals: "\<And>j p L. (j, p) \<in> set ps \<Longrightarrow> p_ir p = Some L \<Longrightarrow> flat_scoped L"
   shows "set chs \<subseteq> set chs'" "e \<in> set es' \<Longrightarrow> \<exists>c x. recv_of (e_pattern e) = Some (c, x) \<and> c \<in> fst ` set chs'"
 proof -
@@ -54,7 +54,7 @@ proof -
   have err: "((if c then Err m else x) = Ok y) = (\<not> c \<and> x = Ok y)" for c m x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list" by simp
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
-  note K = core[unfolded promote_core_def Let_def err opt result.inject prod.inject]
+  note K = core[unfolded promote_one_level_def Let_def err opt result.inject prod.inject]
   have K: "merge_channels chs (remdups ?CH) = chs'" "map (avoid_capture sts) ?es = es'" using K by - (elim conjE, assumption)+
   show "set chs \<subseteq> set chs'" unfolding K(1)[symmetric] merge_channels_def by simp
   have CH: "c \<in> fst ` set chs'" if "c \<in> fst ` set CH" "merge_channels chs (remdups CH) = chs'" for c CH
@@ -110,7 +110,7 @@ section \<open>受信するイベントパターン\<close>
 
 lemma recv_events_typed:
   assumes "recv_of p = Some (c, x)"
-  shows "p \<noteq> Chan d l" "pattern_value p \<in> {None, Some (RecvVar x)}"
+  shows "p \<noteq> Chan d l" "pattern_field p \<in> {None, Some (RecvVar x)}"
     "(b, m) \<in> events_of N p r \<Longrightarrow> (d, Some v) \<in> set_event b \<Longrightarrow> \<exists>t. (d, t) \<in> set (ir_channels N) \<and> v \<in> denotes_type t"
   using assms by (induction p arbitrary: b rule: recv_vars_of.induct) (auto simp: tau_events recv_events)
 
@@ -127,19 +127,19 @@ proof -
   let ?sts = "ir_states M"
   let ?inner = "map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) (ir_promotes M)"
   let ?ps = "map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) ?inner"
-  from ok obtain sts chs es where core: "promote_core ?sts (ir_channels M) (event_names M) ?ps (ir_syncs M) = Ok (sts, chs, es)"
+  from ok obtain sts chs es where core: "promote_one_level ?sts (ir_channels M) (event_names M) ?ps (ir_syncs M) = Ok (sts, chs, es)"
     and N: "N = M\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>"
     unfolding promote_def Let_def by (auto split: list.splits result.splits)
   have c: "constrain_reads (ir_syncs M) (ir_promotes M) p h" if "(j, p) \<in> set (ir_promotes M)" "h \<in> set (p_constrains p)" for j p h
     using locals that unfolding ir_locals_scoped_def by blast
   have l: "flat_scoped L'" if "(j, p) \<in> set (ir_promotes M)" "p_ir p = Some L" "flatten L = Ok L'" for j p L L'
     by (rule flatten_scoped[OF _ that(3)]) (use locals that in \<open>unfold ir_locals_scoped_def, blast\<close>)
-  have P1: "sts = filter (\<lambda>(i, s). i \<notin> fst ` set ?ps) ?sts" by (rule promote_core_scoped(1)[OF core again(1)[OF c l] again(2)[OF c l]])
+  have P1: "sts = filter (\<lambda>(i, s). i \<notin> fst ` set ?ps) ?sts" by (rule promote_one_level_scoped(1)[OF core again(1)[OF c l] again(2)[OF c l]])
   have P2: "reads_own (e_pattern e) [e_guard e, e_post e]" if "e \<in> set es" for e
-    by (rule promote_core_scoped(2)[OF core again(1)[OF c l] again(2)[OF c l] that, THEN conjunct1])
-  have C1: "set (ir_channels M) \<subseteq> set chs" by (rule promote_core_channels(1)[OF core again(2)[OF c l]])
+    by (rule promote_one_level_scoped(2)[OF core again(1)[OF c l] again(2)[OF c l] that, THEN conjunct1])
+  have C1: "set (ir_channels M) \<subseteq> set chs" by (rule promote_one_level_channels(1)[OF core again(2)[OF c l]])
   have C2: "\<exists>c x. recv_of (e_pattern e) = Some (c, x) \<and> c \<in> fst ` set chs" if "e \<in> set es" for e
-    by (rule promote_core_channels(2)[OF core again(2)[OF c l] that])
+    by (rule promote_one_level_channels(2)[OF core again(2)[OF c l] that])
   note M' = M[unfolded operand_def]
   have S: "states_of N \<subseteq> states_of M"
   proof -
@@ -183,7 +183,7 @@ proof -
     have "i \<in> set (ir_edges M)" using E[OF i] C2[of i] p by auto
     thus "denotes_value l Map.empty r = denotes_literal l" using M' p unfolding literals_constant_def by blast
   qed
-  have np: "no_post [v]" if i: "i \<in> set (ir_edges N)" and v: "pattern_value (e_pattern i) = Some v" for i v
+  have np: "no_post [v]" if i: "i \<in> set (ir_edges N)" and v: "pattern_field (e_pattern i) = Some v" for i v
     using E[OF i]
   proof
     assume "i \<in> set (ir_edges M)" thus ?thesis using M' v by blast

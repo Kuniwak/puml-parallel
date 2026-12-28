@@ -17,13 +17,13 @@ context ist_builtin begin
    リテラルの値が状態変数の値によらず、イベントパターンの式が事後の状態変数を読まず、辺の式がその辺の受信変数だけを読む。 *)
 definition operand :: "ir \<Rightarrow> bool" where
   "operand M \<longleftrightarrow> distinct (map fst (ir_states M)) \<and> receives_declared M \<and> ir_typed M \<and> literals_constant M \<and>
-     (\<forall>i \<in> set (ir_edges M). \<forall>v. pattern_value (e_pattern i) = Some v \<longrightarrow> no_post [v]) \<and> ir_scoped M"
+     (\<forall>i \<in> set (ir_edges M). \<forall>v. pattern_field (e_pattern i) = Some v \<longrightarrow> no_post [v]) \<and> ir_scoped M"
 
 (* 2つの図が operand を満たせば、並行合成の定理の仮定が成り立つ。 *)
 lemma operand_parallel:
   assumes "operand L" "operand R" "parallel S L R = Ok Q"
   shows "ist_parallel denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
-    S L R (product S L R) Q"
+    S L R (parallel_unsafe S L R) Q"
   using assms unfolding operand_def by unfold_locales auto
 
 lemma plain_event: "(b, m) \<in> events_of M p r \<Longrightarrow> (d, None) \<in> set_event b \<Longrightarrow> d \<in> plain_of p"
@@ -72,7 +72,7 @@ lemma avoid_cases:
 proof (cases "avoid_capture sts e = e")
   case False
   then obtain x xs where x: "recv_vars_of (e_pattern e) = x # xs" unfolding avoid_capture_def by (cases "recv_vars_of (e_pattern e)") auto
-  define y where "y = fresh (builtin_names @ map (\<lambda>(k, n, c). n) (edge_names e) @ edge_vars sts e) x"
+  define y where "y = fresh (builtin_names @ map (\<lambda>(k, n, c). n) (edge_names e) @ edge_state_vars sts e) x"
   have "avoid_capture sts e = e\<lparr>e_pattern := map_pattern (substs [(x, RecvVar y)]) (\<lambda>_. y) (e_pattern e),
       e_guard := substs [(x, RecvVar y)] (e_guard e), e_post := substs [(x, RecvVar y)] (e_post e)\<rparr>"
     using False x unfolding avoid_capture_def y_def by (simp add: Let_def split: if_splits)
@@ -81,8 +81,8 @@ qed (rule that(1))
 
 lemma recv_pattern_map:
   assumes "recv_vars_of p = [x]"
-  shows "recv_vars_of (map_pattern f (\<lambda>_. y) p) = [y]" "pattern_value (inner_pattern (map_pattern f (\<lambda>_. y) p)) = Some (RecvVar y)"
-    "pattern_value (map_pattern f (\<lambda>_. y) p) \<in> {None, Some (RecvVar y)}" "map_pattern f (\<lambda>_. y) p \<noteq> Chan c l"
+  shows "recv_vars_of (map_pattern f (\<lambda>_. y) p) = [y]" "pattern_field (inner_pattern (map_pattern f (\<lambda>_. y) p)) = Some (RecvVar y)"
+    "pattern_field (map_pattern f (\<lambda>_. y) p) \<in> {None, Some (RecvVar y)}" "map_pattern f (\<lambda>_. y) p \<noteq> Chan c l"
     "map_option fst (recv_of (map_pattern f (\<lambda>_. y) p)) = map_option fst (recv_of p)"
   using assms by (induction p rule: recv_vars_of.induct) simp_all
 
@@ -137,7 +137,7 @@ proof -
     have "e_pattern e = Chan c l" by (cases rule: avoid_cases[of sts e]) (use c recv_pattern_map(4) in \<open>auto simp: e(2)\<close>)
     thus "denotes_value l Map.empty r = denotes_literal l" using P' e(1) unfolding literals_constant_def by blast
   qed
-  have np: "no_post [v]" if "i \<in> set (ir_edges Q)" and v: "pattern_value (e_pattern i) = Some v" for i v
+  have np: "no_post [v]" if "i \<in> set (ir_edges Q)" and v: "pattern_field (e_pattern i) = Some v" for i v
   proof -
     from that obtain e where e: "e \<in> set (ir_edges P)" "i = avoid_capture sts e" unfolding Q by auto
     show ?thesis
@@ -159,12 +159,12 @@ section \<open>並行合成\<close>
 lemma unify_either: "unify p q = Some (ev, extra, \<sigma>, \<tau>) \<Longrightarrow> ev = p \<or> ev = q"
   by (induction p q rule: unify.induct) (auto split: if_splits)
 
-lemma rename_pattern_inv:
-  "recv_of (rename_pattern x p) = map_option (\<lambda>(c, n). (c, n @ x)) (recv_of p)"
-  "pattern_value (rename_pattern x p) = map_option (rename x) (pattern_value p)"
-  "rename_pattern x p = Chan c l \<longleftrightarrow> (\<exists>k. p = Chan c k \<and> l = rename x k)"
-  unfolding rename_pattern_def
-  by (induction p rule: recv_vars_of.induct) (auto simp: rename_def)
+lemma add_suffix_to_pattern_inv:
+  "recv_of (add_suffix_to_pattern x p) = map_option (\<lambda>(c, n). (c, n @ x)) (recv_of p)"
+  "pattern_field (add_suffix_to_pattern x p) = map_option (add_suffix x) (pattern_field p)"
+  "add_suffix_to_pattern x p = Chan c l \<longleftrightarrow> (\<exists>k. p = Chan c k \<and> l = add_suffix x k)"
+  unfolding add_suffix_to_pattern_def
+  by (induction p rule: recv_vars_of.induct) (auto simp: add_suffix_def)
 
 end
 
@@ -173,23 +173,23 @@ context ist_parallel begin
 (* 積の図の辺のイベントパターンは、どちらかの図の、同じ状態から出る辺のイベントパターンに、接尾辞を付けたものである。 *)
 lemma P_pattern:
   assumes "i \<in> set (ir_edges P)"
-  obtains a q where "a \<in> set (ir_edges L)" "e_src i = pair_id (e_src a) q" "e_pattern i = rename_pattern ''_1'' (e_pattern a)"
-  | b q where "b \<in> set (ir_edges R)" "e_src i = pair_id q (e_src b)" "e_pattern i = rename_pattern ''_2'' (e_pattern b)"
+  obtains a q where "a \<in> set (ir_edges L)" "e_src i = pair_id (e_src a) q" "e_pattern i = add_suffix_to_pattern ''_1'' (e_pattern a)"
+  | b q where "b \<in> set (ir_edges R)" "e_src i = pair_id q (e_src b)" "e_pattern i = add_suffix_to_pattern ''_2'' (e_pattern b)"
   using assms unfolding edges_P
 proof (elim disjE bexE conjE)
-  fix a b assume ab: "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" "sync_edge (ir_states L) (ir_states R) a b = Some i"
-  then obtain ev extra \<sigma> \<tau> where u: "unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
+  fix a b assume ab: "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" "parallel_sync_edge (ir_states L) (ir_states R) a b = Some i"
+  then obtain ev extra \<sigma> \<tau> where u: "unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
     and "e_src i = pair_id (e_src a) (e_src b)" "e_pattern i = ev"
-    unfolding sync_edge_def by (auto split: option.splits)
+    unfolding parallel_sync_edge_def by (auto split: option.splits)
   thus ?thesis using unify_either[OF u] ab that by blast
-qed (use that in \<open>auto simp: left_edge_def right_edge_def\<close>)
+qed (use that in \<open>auto simp: parallel_left_edge_def parallel_right_edge_def\<close>)
 
 lemma pair_state_parts:
   assumes "(pair_id q1 q2, r) \<in> states_of P"
   obtains r1 r2 where "r = join r1 r2" "(q1, r1) \<in> states_of L" "(q2, r2) \<in> states_of R"
   using assms unfolding states_pair pair_of_def by (auto simp: pair_id_inj)
 
-lemma product_operand:
+lemma parallel_unsafe_operand:
   assumes "ir_scoped L" "ir_scoped R" shows "operand P"
 proof -
   have C: "c \<in> fst ` set (ir_channels L) \<union> fst ` set (ir_channels R) \<Longrightarrow> c \<in> fst ` set (ir_channels P)" for c
@@ -202,30 +202,30 @@ proof -
   proof (intro ballI allI impI)
     fix i c x assume i: "i \<in> set (ir_edges P)" and c: "recv_of (e_pattern i) = Some (c, x)"
     show "c \<in> fst ` set (ir_channels P)"
-      by (rule C, rule P_pattern[OF i]) (use c declared in \<open>force simp: receives_declared_def rename_pattern_inv(1)\<close>)+
+      by (rule C, rule P_pattern[OF i]) (use c declared in \<open>force simp: receives_declared_def add_suffix_to_pattern_inv(1)\<close>)+
   qed
   have ty: "ir_typed P" unfolding typed_iff
   proof (intro ballI allI impI)
     fix i r b m d v assume i: "i \<in> set (ir_edges P)" and s: "(e_src i, r) \<in> states_of P" and b: "(b, m) \<in> events_of P (e_pattern i) r" and d: "(d, Some v) \<in> set_event b"
     show "\<exists>t. (d, t) \<in> set (ir_channels P) \<and> v \<in> denotes_type t"
     proof (rule P_pattern[OF i])
-      fix a q assume a: "a \<in> set (ir_edges L)" "e_src i = pair_id (e_src a) q" "e_pattern i = rename_pattern ''_1'' (e_pattern a)"
+      fix a q assume a: "a \<in> set (ir_edges L)" "e_src i = pair_id (e_src a) q" "e_pattern i = add_suffix_to_pattern ''_1'' (e_pattern a)"
       from pair_state_parts[OF s[unfolded a(2)]] obtain r1 r2 where r: "r = join r1 r2" "(e_src a, r1) \<in> states_of L" by metis
       have rd: "recv_of (e_pattern a) = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels L) \<and> v \<in> denotes_type t)" for d y v
         using declared(1) a(1) T_left[of d v] unfolding receives_declared_def T_def by blast
-      have "(\<exists>m'. (b, m') \<in> events_of P (rename_pattern ''_1'' (e_pattern a)) (join r1 r2) \<and> True) \<longleftrightarrow> (\<exists>m. (b, m) \<in> events_of L (e_pattern a) r1 \<and> True)"
-        by (rule rename_pattern_events) (simp add: join_1, rule rd)
+      have "(\<exists>m'. (b, m') \<in> events_of P (add_suffix_to_pattern ''_1'' (e_pattern a)) (join r1 r2) \<and> True) \<longleftrightarrow> (\<exists>m. (b, m) \<in> events_of L (e_pattern a) r1 \<and> True)"
+        by (rule add_suffix_to_pattern_events) (simp add: join_1, rule rd)
       hence "\<exists>m. (b, m) \<in> events_of L (e_pattern a) r1" using b unfolding a(3) r(1) by blast
       hence l: "\<exists>t. (d, t) \<in> set (ir_channels L) \<and> v \<in> denotes_type t" using typed(1) a(1) r(2) d unfolding typed_iff by blast
       hence "d \<in> fst ` set (ir_channels L)" by force
       from T_left[OF this, of v] l show ?thesis unfolding T_def by blast
     next
-      fix a q assume a: "a \<in> set (ir_edges R)" "e_src i = pair_id q (e_src a)" "e_pattern i = rename_pattern ''_2'' (e_pattern a)"
+      fix a q assume a: "a \<in> set (ir_edges R)" "e_src i = pair_id q (e_src a)" "e_pattern i = add_suffix_to_pattern ''_2'' (e_pattern a)"
       from pair_state_parts[OF s[unfolded a(2)]] obtain r1 r2 where r: "r = join r1 r2" "(e_src a, r2) \<in> states_of R" by metis
       have rd: "recv_of (e_pattern a) = Some (d, y) \<Longrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels P) \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (d, t) \<in> set (ir_channels R) \<and> v \<in> denotes_type t)" for d y v
         using declared(2) a(1) T_right[of d v] unfolding receives_declared_def T_def by blast
-      have "(\<exists>m'. (b, m') \<in> events_of P (rename_pattern ''_2'' (e_pattern a)) (join r1 r2) \<and> True) \<longleftrightarrow> (\<exists>m. (b, m) \<in> events_of R (e_pattern a) r2 \<and> True)"
-        by (rule rename_pattern_events) (simp add: join_2, rule rd)
+      have "(\<exists>m'. (b, m') \<in> events_of P (add_suffix_to_pattern ''_2'' (e_pattern a)) (join r1 r2) \<and> True) \<longleftrightarrow> (\<exists>m. (b, m) \<in> events_of R (e_pattern a) r2 \<and> True)"
+        by (rule add_suffix_to_pattern_events) (simp add: join_2, rule rd)
       hence "\<exists>m. (b, m) \<in> events_of R (e_pattern a) r2" using b unfolding a(3) r(1) by blast
       hence l: "\<exists>t. (d, t) \<in> set (ir_channels R) \<and> v \<in> denotes_type t" using typed(2) a(1) r(2) d unfolding typed_iff by blast
       hence "d \<in> fst ` set (ir_channels R)" by force
@@ -235,19 +235,19 @@ proof -
   have lit: "literals_constant P" unfolding literals_constant_def
   proof (intro ballI allI impI)
     fix i c l r assume i: "i \<in> set (ir_edges P)" and c: "e_pattern i = Chan c l"
-    have v: "denotes_value (rename x k) Map.empty r = denotes_literal (rename x k)" if "\<And>r. denotes_value k Map.empty r = denotes_literal k" for x k
-      using value_rename[of Map.empty x Map.empty r "\<lambda>n. r (n @ x)" k] that by (simp add: rename_literal)
+    have v: "denotes_value (add_suffix x k) Map.empty r = denotes_literal (add_suffix x k)" if "\<And>r. denotes_value k Map.empty r = denotes_literal k" for x k
+      using value_add_suffix[of Map.empty x Map.empty r "\<lambda>n. r (n @ x)" k] that by (simp add: add_suffix_literal)
     have w: "denotes_value l Map.empty r = denotes_literal l"
-      if M: "literals_constant M" "a \<in> set (ir_edges M)" and p: "e_pattern i = rename_pattern x (e_pattern a)" for M a x
+      if M: "literals_constant M" "a \<in> set (ir_edges M)" and p: "e_pattern i = add_suffix_to_pattern x (e_pattern a)" for M a x
     proof -
-      obtain k where k: "e_pattern a = Chan c k" "l = rename x k" using p unfolding c by (metis rename_pattern_inv(3))
+      obtain k where k: "e_pattern a = Chan c k" "l = add_suffix x k" using p unfolding c by (metis add_suffix_to_pattern_inv(3))
       show ?thesis unfolding k(2) by (rule v) (use M k(1) in \<open>simp add: literals_constant_def\<close>)
     qed
     show "denotes_value l Map.empty r = denotes_literal l" by (rule P_pattern[OF i]) (erule w[OF literals(1)], assumption, erule w[OF literals(2)], assumption)
   qed
-  have np: "no_post [v]" if i: "i \<in> set (ir_edges P)" and v: "pattern_value (e_pattern i) = Some v" for i v
-    by (rule P_pattern[OF i]) (use v values_pre no_post_rename in \<open>auto simp: rename_pattern_inv(2)\<close>)
-  have "ir_scoped P" unfolding product by (rule product_scoped[OF assms])
+  have np: "no_post [v]" if i: "i \<in> set (ir_edges P)" and v: "pattern_field (e_pattern i) = Some v" for i v
+    by (rule P_pattern[OF i]) (use v values_pre no_post_add_suffix in \<open>auto simp: add_suffix_to_pattern_inv(2)\<close>)
+  have "ir_scoped P" unfolding parallel_unsafe by (rule parallel_unsafe_scoped[OF assms])
   thus ?thesis unfolding operand_def using d rd ty lit np by blast
 qed
 
@@ -270,8 +270,8 @@ theorem parallel_operand:
   shows "operand Q"
 proof -
   interpret ist_parallel denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
-    S L R "product S L R" Q by (rule operand_parallel[OF assms])
-  show ?thesis by (rule avoid_operand[OF product_operand Q_def]) (use assms(1,2) in \<open>simp_all add: operand_def\<close>)
+    S L R "parallel_unsafe S L R" Q by (rule operand_parallel[OF assms])
+  show ?thesis by (rule avoid_operand[OF parallel_unsafe_operand Q_def]) (use assms(1,2) in \<open>simp_all add: operand_def\<close>)
 qed
 
 (* 3つ以上の図の並行合成の結果もそうである。 *)
@@ -295,7 +295,7 @@ proof -
   have h: "hide_pattern H p = p \<or> hide_pattern H p = event_pattern_t.Tau (Some p)" for p unfolding hide_pattern_def by (auto split: option.splits)
   note M' = M[unfolded operand_def]
   have r: "recv_of (hide_pattern H p) = recv_of p" "recv_vars_of (hide_pattern H p) = recv_vars_of p"
-    "pattern_value (inner_pattern (hide_pattern H p)) = pattern_value (inner_pattern p)" for p using h[of p] by auto
+    "pattern_field (inner_pattern (hide_pattern H p)) = pattern_field (inner_pattern p)" for p using h[of p] by auto
   have "receives_declared N" using M' unfolding receives_declared_def N by (simp add: r)
   moreover have "ir_typed N" unfolding typed_iff
   proof (intro ballI allI impI)
@@ -313,10 +313,10 @@ proof -
     have "e_pattern e = Chan c l" using h[of "e_pattern e"] c unfolding e(2) by auto
     thus "denotes_value l Map.empty r = denotes_literal l" using M' e(1) unfolding literals_constant_def by blast
   qed
-  moreover have "no_post [v]" if "i \<in> set (ir_edges N)" and v: "pattern_value (e_pattern i) = Some v" for i v
+  moreover have "no_post [v]" if "i \<in> set (ir_edges N)" and v: "pattern_field (e_pattern i) = Some v" for i v
   proof -
     from that obtain e where e: "e \<in> set (ir_edges M)" "i = ?h e" unfolding N by auto
-    have "pattern_value (e_pattern e) = Some v" using h[of "e_pattern e"] v unfolding e(2) by auto
+    have "pattern_field (e_pattern e) = Some v" using h[of "e_pattern e"] v unfolding e(2) by auto
     thus ?thesis using M' e(1) by blast
   qed
   moreover have "ir_scoped N" using M' unfolding ir_scoped_def scoped_exprs N by (simp add: r)
@@ -325,7 +325,7 @@ qed
 
 lemma rename_event_inv:
   "map_option fst (recv_of (rename_event R p)) = map_option (new_name R \<circ> fst) (recv_of p)"
-  "pattern_value (rename_event R p) = pattern_value p" "rename_event R p = Chan c l \<Longrightarrow> \<exists>d. p = Chan d l"
+  "pattern_field (rename_event R p) = pattern_field p" "rename_event R p = Chan c l \<Longrightarrow> \<exists>d. p = Chan d l"
   by (induction p rule: recv_vars_of.induct) auto
 
 theorem rename_operand:
@@ -379,7 +379,7 @@ proof -
     obtain d where "e_pattern e = Chan d l" using rename_event_inv(3)[of R "e_pattern e" c l] c unfolding e(2) by auto
     thus "denotes_value l Map.empty r = denotes_literal l" using M' e(1) unfolding literals_constant_def by blast
   qed
-  moreover have "\<forall>i \<in> set (ir_edges N). \<forall>v. pattern_value (e_pattern i) = Some v \<longrightarrow> no_post [v]" using M' by (simp add: N rename_event_inv(2))
+  moreover have "\<forall>i \<in> set (ir_edges N). \<forall>v. pattern_field (e_pattern i) = Some v \<longrightarrow> no_post [v]" using M' by (simp add: N rename_event_inv(2))
   moreover have "ir_scoped N" using M' unfolding ir_scoped_def scoped_exprs N by (simp add: rename_pattern_same)
   ultimately show ?thesis unfolding operand_def using M' by (simp add: N)
 qed

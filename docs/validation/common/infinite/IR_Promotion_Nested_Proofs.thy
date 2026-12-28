@@ -39,12 +39,12 @@ lemma errs_ok: "(case es of e # es' \<Rightarrow> Err e | [] \<Rightarrow> x) = 
   by (cases es) simp_all
 
 lemma promote_iff: "promote M = Ok N \<longleftrightarrow> (\<forall>(i, p) \<in> set (ir_promotes M). \<forall>L. p_ir p = Some L \<longrightarrow> (\<exists>L'. flatten L = Ok L')) \<and>
-    (\<exists>sts chs es. promote_core (ir_states M) (ir_channels M) (event_names M) (flat_inner (ir_promotes M)) (ir_syncs M) = Ok (sts, chs, es) \<and>
+    (\<exists>sts chs es. promote_one_level (ir_states M) (ir_channels M) (event_names M) (flat_inner (ir_promotes M)) (ir_syncs M) = Ok (sts, chs, es) \<and>
        N = M\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>)"
   unfolding promote_def Let_def errs_ok inner_errs inner_flat by (auto split: result.splits)
 
 lemma flatten_iff: "flatten (Local sts chs ss es ts ps sy) = Ok L' \<longleftrightarrow> (\<forall>(i, p) \<in> set ps. \<forall>L. p_ir p = Some L \<longrightarrow> (\<exists>L'. flatten L = Ok L')) \<and>
-    (\<exists>sts' chs' es'. promote_core sts chs (names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))) (flat_inner ps) sy = Ok (sts', chs', es') \<and>
+    (\<exists>sts' chs' es'. promote_one_level sts chs (names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))) (flat_inner ps) sy = Ok (sts', chs', es') \<and>
        L' = Local sts' chs' ss (es @ es') ts [] [])"
   unfolding flatten.simps Let_def errs_ok inner_errs inner_flat by (auto split: result.splits)
 
@@ -95,15 +95,15 @@ section \<open>局所の図を1つの図と見る\<close>
 definition opened :: "local_ir \<Rightarrow> ir" where
   "opened L = (diagram L)\<lparr>ir_promotes := l_promotes L, ir_syncs := l_syncs L\<rparr>"
 
-lemma promote_core_names:
-  assumes "promote_core sts chs pl ps sy = Ok z" "set pl' \<subseteq> set pl"
-  shows "promote_core sts chs pl' ps sy = Ok z"
+lemma promote_one_level_names:
+  assumes "promote_one_level sts chs pl ps sy = Ok z" "set pl' \<subseteq> set pl"
+  shows "promote_one_level sts chs pl' ps sy = Ok z"
 proof -
   have err: "((if c then Err m else x) = Ok y) = (\<not> c \<and> x = Ok y)" for c m x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list" by simp
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
   have l: "\<not> list_ex A pl \<Longrightarrow> \<not> list_ex A pl'" for A using assms(2) unfolding list_ex_iff by blast
-  show ?thesis using assms(1) unfolding promote_core_def Let_def err opt by (elim conjE) (intro conjI; (assumption | erule l))
+  show ?thesis using assms(1) unfolding promote_one_level_def Let_def err opt by (elim conjE) (intro conjI; (assumption | erule l))
 qed
 
 (* 局所の図を平らにした結果は、局所の図を1つの図と見て promote した結果である。開始の辺と終了の辺は変わらない。 *)
@@ -113,11 +113,11 @@ theorem flatten_promote:
 proof -
   obtain sts chs ss es ts ps sy where L: "L = Local sts chs ss es ts ps sy" by (cases L)
   note f = assms[unfolded L flatten_iff]
-  from f obtain sts' chs' es' where core: "promote_core sts chs (names_of (map inner_pattern (local_patterns L))) (flat_inner ps) sy = Ok (sts', chs', es')"
+  from f obtain sts' chs' es' where core: "promote_one_level sts chs (names_of (map inner_pattern (local_patterns L))) (flat_inner ps) sy = Ok (sts', chs', es')"
     and L': "L' = Local sts' chs' ss (es @ es') ts [] []" unfolding L by blast
   have "set (event_names (opened L)) \<subseteq> set (names_of (map inner_pattern (local_patterns L)))"
     by (auto simp: L event_names_def names_of_def local_patterns_def opened_def diagram_def)
-  from promote_core_names[OF core this] f show ?thesis unfolding promote_iff by (simp add: L L' opened_def diagram_def)
+  from promote_one_level_names[OF core this] f show ?thesis unfolding promote_iff by (simp add: L L' opened_def diagram_def)
 qed
 
 (* 内側の Promotion の正しさは、この等式を通して、外側と同じ定理が述べる。 *)
@@ -197,8 +197,8 @@ proof -
   thus ?thesis unfolding substs_def by (intro vars_map_ident(1)) (use assms(1) in \<open>auto simp: maps_in_def vars_eqs vars_in_def split: name_kind.split\<close>)
 qed
 
-lemma vars_rename: "vars_in A B e \<Longrightarrow> vars_in A B (rename_recv_vars x e)"
-  unfolding rename_recv_vars_def by (rule vars_map_ident(1)) (auto simp: maps_in_def vars_eqs vars_in_def split: name_kind.split)
+lemma vars_add_suffix: "vars_in A B e \<Longrightarrow> vars_in A B (add_suffix_to_recv_vars x e)"
+  unfolding add_suffix_to_recv_vars_def by (rule vars_map_ident(1)) (auto simp: maps_in_def vars_eqs vars_in_def split: name_kind.split)
 
 (* インスタンスの式は、辞書だけを指す。 *)
 lemma vars_localize: "vars_in UNIV Y e \<Longrightarrow> vars_in A B \<kappa> \<Longrightarrow> d \<in> A \<Longrightarrow> Y = {} \<or> d \<in> B \<Longrightarrow> vars_in A B (localize d \<kappa> e)"
@@ -212,7 +212,7 @@ lemma vars_keep: "vars_in A B (keep_var v) \<longleftrightarrow> v \<in> A \<and
 
 (* イベントパターンの中の式が、事後の状態変数を指さず、A の状態変数だけを指す。 *)
 definition pattern_vars :: "var_name set \<Rightarrow> event_pattern \<Rightarrow> bool" where
-  "pattern_vars A p \<longleftrightarrow> (\<forall>v. pattern_value (inner_pattern p) = Some v \<longrightarrow> vars_in A {} v)"
+  "pattern_vars A p \<longleftrightarrow> (\<forall>v. pattern_field (inner_pattern p) = Some v \<longrightarrow> vars_in A {} v)"
 
 lemma pattern_map_vars: "pattern_vars V p \<Longrightarrow> (\<And>v. vars_in V {} v \<Longrightarrow> vars_in A {} (f (g v))) \<Longrightarrow> pattern_vars A (map_pattern f id (map_pattern g h p))"
   by (induction p rule: inner_pattern.induct) (auto simp: pattern_vars_def vars_eqs)
@@ -357,10 +357,10 @@ proof -
   have p: "pattern_vars U p" if m: "p \<in> set (map (pattern_at gs) ?I)" for p
   proof -
     from m obtain i where i: "i < length gs" "p = pattern_at gs i" by auto
-    have l: "vars_in U {} (localize (g_dict (gs ! i)) (key_at gs i) (rename_recv_vars (suffix_at gs i) v))" if "vars_in UNIV {} v" for v
-      by (rule vars_localize[OF vars_rename[OF that] k]) (use g[OF i(1)] in \<open>simp_all add: gen_vars_def\<close>)
+    have l: "vars_in U {} (localize (g_dict (gs ! i)) (key_at gs i) (add_suffix_to_recv_vars (suffix_at gs i) v))" if "vars_in UNIV {} v" for v
+      by (rule vars_localize[OF vars_add_suffix[OF that] k]) (use g[OF i(1)] in \<open>simp_all add: gen_vars_def\<close>)
     have "pattern_vars UNIV (g_local (gs ! i))" using g[OF i(1)] unfolding gen_vars_def by blast
-    thus ?thesis unfolding i(2) pattern_at_def localize_pattern_def rename_recv_vars_pattern_def by (rule pattern_map_vars) (rule l)
+    thus ?thesis unfolding i(2) pattern_at_def localize_pattern_def add_suffix_to_pattern_recv_vars_def by (rule pattern_map_vars) (rule l)
   qed
   note R = unify_all_vars[OF un p]
   have T: "\<forall>t \<in> snd ` set \<tau> \<union> set lgs. vars_in U {} t"
@@ -406,10 +406,10 @@ qed
 
 section \<open>promote が生成する辺\<close>
 
-(* promote_core が生成する辺は、1本の局所の辺を持ち上げた辺か、同じ親の状態で持ち上げた辺の列を組み合わせた辺である。
+(* promote_one_level が生成する辺は、1本の局所の辺を持ち上げた辺か、同じ親の状態で持ち上げた辺の列を組み合わせた辺である。
    ds は、辺が書き換える辞書の列であり、互いに異なる。 *)
-lemma promote_core_edges_dicts:
-  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
+lemma promote_one_level_edges_dicts:
+  assumes core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
   defines "gen G \<equiv> \<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)"
   obtains ds y where "e = avoid_capture sts (finish sts (ds, y))" "distinct ds"
     "(\<exists>G. gen G \<and> ds = [g_dict G] \<and> y = lift_plain G) \<or> (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_src G = g_src (hd gs)))"
@@ -423,7 +423,7 @@ proof -
   have err: "((if c then Err m else x) = Ok y) = (\<not> c \<and> x = Ok y)" for c m x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list" by simp
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
-  note K = core[unfolded promote_core_def Let_def err opt result.inject prod.inject]
+  note K = core[unfolded promote_one_level_def Let_def err opt result.inject prod.inject]
   have K: "sync_error ps syncs = None" "map (avoid_capture sts) ?es = es'" using K by - (elim conjE, assumption)+
   have chain: "(if A then Some x else E) = None \<longleftrightarrow> \<not> A \<and> E = None" for A :: bool and x :: string and E by simp
   note S = K(1)[unfolded sync_error_def Let_def chain]
@@ -484,12 +484,12 @@ proof -
   thus thesis using that[OF x(2)[unfolded z(1) p]] by blast
 qed
 
-lemma promote_core_edges:
-  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
+lemma promote_one_level_edges:
+  assumes core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
   defines "gen G \<equiv> \<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)"
   obtains ds y where "e = avoid_capture sts (finish sts (ds, y))"
     "(\<exists>G. gen G \<and> y = lift_plain G) \<or> (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_src G = g_src (hd gs)))"
-proof (rule promote_core_edges_dicts[OF core e])
+proof (rule promote_one_level_edges_dicts[OF core e])
   fix ds y assume a: "e = avoid_capture sts (finish sts (ds, y))"
     and b: "(\<exists>G. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)) \<and> ds = [g_dict G] \<and> y = lift_plain G) \<or>
       (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)) \<and> g_src G = g_src (hd gs)))"
@@ -497,8 +497,8 @@ proof (rule promote_core_edges_dicts[OF core e])
 qed
 
 (* 生成した辺は、promote をもつ親の状態の中の辺であり、その式は、親の状態の状態変数だけを指す。 *)
-lemma promote_core_vars:
-  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
+lemma promote_one_level_vars:
+  assumes core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
     and dict: "\<And>i p. (i, p) \<in> set ps \<Longrightarrow> p_dict p \<in> set (state_vars sts (p_parent p))"
     and locals: "\<And>i p L. (i, p) \<in> set ps \<Longrightarrow> p_ir p = Some L \<Longrightarrow> local_vars L"
     and cons: "\<And>i p j q f c. (i, p) \<in> set ps \<Longrightarrow> (j, q) \<in> set ps \<Longrightarrow> p_dict q = p_dict p \<Longrightarrow> (f, c) \<in> set (p_constrains q) \<Longrightarrow>
@@ -510,7 +510,7 @@ proof -
   define gen where "gen G \<longleftrightarrow> (\<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L))" for G
   obtain ds y where y: "e = avoid_capture sts (finish sts (ds, y))"
     "(\<exists>G. gen G \<and> y = lift_plain G) \<or> (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_src G = g_src (hd gs)))"
-    using promote_core_edges[OF core e] unfolding gen_def by blast
+    using promote_one_level_edges[OF core e] unfolding gen_def by blast
   have G: "gen_vars (?U (g_src G)) G \<and> (\<exists>(i, p) \<in> set ps. g_src G = p_parent p) \<and> (\<forall>os \<kappa> \<sigma> gs. e_src (g_at G os \<kappa> \<sigma> gs) = g_src G \<and> e_dst (g_at G os \<kappa> \<sigma> gs) = g_src G)"
     if g: "gen G" for G
   proof -
@@ -554,8 +554,8 @@ proof -
   ultimately show ?thesis by (cases "(d, k, p)" rule: lift_pattern.cases) (auto simp: proper_def)
 qed
 
-lemma promote_core_proper:
-  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
+lemma promote_one_level_proper:
+  assumes core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
     and locals: "\<And>i p L ev. (i, p) \<in> set ps \<Longrightarrow> p_ir p = Some L \<Longrightarrow> ev \<in> set (local_patterns L) \<Longrightarrow> proper ev"
   shows "proper (e_pattern e)"
 proof -
@@ -567,9 +567,9 @@ proof -
   proof (cases q)
     case (Tau x) thus "proper q \<Longrightarrow> ?thesis" by (cases x) (simp_all add: proper_def nm)
   qed (simp_all add: proper_def)
-  from promote_core_edges[OF core e] obtain ds y where y: "e = avoid_capture sts (finish sts (ds, y))"
+  from promote_one_level_edges[OF core e] obtain ds y where y: "e = avoid_capture sts (finish sts (ds, y))"
     "(\<exists>G. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)) \<and> y = lift_plain G) \<or>
-     (\<exists>s gs. combine s gs = Some (ds, y))" by (rule promote_core_edges[OF core e]) blast
+     (\<exists>s gs. combine s gs = Some (ds, y))" by (rule promote_one_level_edges[OF core e]) blast
   have "proper (e_pattern y)" using y(2)
   proof (elim disjE exE conjE)
     fix G i p L assume g: "y = lift_plain G" "dict_ir ps (p_dict p) = Some L" "G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)"
@@ -583,14 +583,14 @@ proof -
   thus ?thesis unfolding y(1) by (cases rule: avoid_cases[of sts "finish sts (ds, y)"]) (simp_all add: finish_pattern m)
 qed
 
-lemma promote_core_merge:
-  assumes "promote_core sts chs pl ps syncs = Ok (sts', chs', es')"
+lemma promote_one_level_merge:
+  assumes "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')"
   obtains CH where "chs' = merge_channels chs (remdups CH)" "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'" "\<forall>n \<in> set pl. n \<notin> fst ` set CH"
 proof -
   have err: "((if c then Err m else x) = Ok y) = (\<not> c \<and> x = Ok y)" for c m x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list" by simp
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
-  note K = assms[unfolded promote_core_def Let_def err opt result.inject prod.inject]
+  note K = assms[unfolded promote_one_level_def Let_def err opt result.inject prod.inject]
   let ?CH = "concat [dict_channels ps (\<lambda>c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds) d. d \<leftarrow> remdups (map (p_dict \<circ> snd) ps)] @ map (sync_channel ps) syncs"
   have K: "merge_channels chs (remdups ?CH) = chs'" "\<not> \<not> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')" "\<not> list_ex (\<lambda>n. n \<in> fst ` set ?CH) pl"
     using K by - (elim conjE, assumption)+
@@ -602,22 +602,22 @@ section \<open>平らにした局所の図についての仮定\<close>
 (* 局所の図 L についての ist_local の仮定のうち、キーの型と要素の型と constrain のほかのもの。 *)
 definition local_ok :: "local_ir \<Rightarrow> bool" where
   "local_ok L \<longleftrightarrow> distinct (map fst (l_channels L)) \<and>
-     (\<forall>ev \<in> set (local_patterns L). proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_value (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels L)))) \<and>
+     (\<forall>ev \<in> set (local_patterns L). proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_field (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels L)))) \<and>
      (\<forall>i \<in> set (l_starts L). ls_dst i \<in> fst ` set (l_states L) \<and> pattern_scoped [] (ls_pattern i) \<and>
          scoped (recv_vars_of (ls_pattern i)) [] [] (ls_guard i) \<and>
          scoped (recv_vars_of (ls_pattern i)) [] (state_vars (l_states L) (ls_dst i)) (ls_post i) \<and>
-         (\<forall>vo. sent (ls_pattern i) Map.empty vo \<longrightarrow> pattern_value (inner_pattern (ls_pattern i)) \<noteq> None \<longrightarrow>
+         (\<forall>vo. sent (ls_pattern i) Map.empty vo \<longrightarrow> pattern_field (inner_pattern (ls_pattern i)) \<noteq> None \<longrightarrow>
             recv_vars_of (ls_pattern i) = [] \<longrightarrow> fits (l_channels L) (ls_pattern i) vo)) \<and>
      (\<forall>i \<in> set (l_edges L). e_src i \<in> fst ` set (l_states L) \<and> e_dst i \<in> fst ` set (l_states L) \<and>
          pattern_scoped (state_vars (l_states L) (e_src i)) (e_pattern i) \<and>
          scoped (recv_vars_of (e_pattern i)) (state_vars (l_states L) (e_src i)) [] (e_guard i) \<and>
          scoped (recv_vars_of (e_pattern i)) (state_vars (l_states L) (e_src i)) (state_vars (l_states L) (e_dst i)) (e_post i) \<and>
-         (\<forall>\<rho> vo. (e_src i, \<rho>) \<in> states_of (diagram L) \<longrightarrow> sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow>
+         (\<forall>\<rho> vo. (e_src i, \<rho>) \<in> states_of (diagram L) \<longrightarrow> sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow>
             recv_vars_of (e_pattern i) = [] \<longrightarrow> fits (l_channels L) (e_pattern i) vo)) \<and>
      (\<forall>i \<in> set (l_ends L). le_src i \<in> fst ` set (l_states L) \<and>
          pattern_scoped (state_vars (l_states L) (le_src i)) (le_pattern i) \<and>
          scoped (recv_vars_of (le_pattern i)) (state_vars (l_states L) (le_src i)) [] (le_guard i) \<and>
-         (\<forall>\<rho> vo. (le_src i, \<rho>) \<in> states_of (diagram L) \<longrightarrow> sent (le_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (le_pattern i)) \<noteq> None \<longrightarrow>
+         (\<forall>\<rho> vo. (le_src i, \<rho>) \<in> states_of (diagram L) \<longrightarrow> sent (le_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (le_pattern i)) \<noteq> None \<longrightarrow>
             recv_vars_of (le_pattern i) = [] \<longrightarrow> fits (l_channels L) (le_pattern i) vo))"
 
 lemma local_ok_local:
@@ -633,9 +633,9 @@ proof -
   case 2 show ?case by (rule assms(3)) next
   case (3 q) thus ?case by (rule assms(4)) next
   case 4 show ?case using L by (elim conjE) next
-  case (5 ev c) from L have "\<forall>ev \<in> set (local_patterns L). proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_value (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels L)))" by (elim conjE)
+  case (5 ev c) from L have "\<forall>ev \<in> set (local_patterns L). proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_field (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels L)))" by (elim conjE)
   from bspec[OF this 5(1)] 5(2) show ?case by simp next
-  case (6 ev) from L have "\<forall>ev \<in> set (local_patterns L). proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_value (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels L)))" by (elim conjE)
+  case (6 ev) from L have "\<forall>ev \<in> set (local_patterns L). proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_field (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels L)))" by (elim conjE)
   from bspec[OF this 6] show ?case by simp next
   case (7 i) show ?case by (rule bspec[OF L[THEN conjunct2, THEN conjunct2, THEN conjunct1] 7]) next
   case (8 i) show ?case by (rule bspec[OF L[THEN conjunct2, THEN conjunct2, THEN conjunct2, THEN conjunct1] 8]) next
@@ -693,7 +693,7 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   have LO: "local_ok ?L" by (rule O[THEN conjunct1])
   have O': "\<forall>i \<in> set ss. ls_dst i \<notin> ?X" "\<forall>i \<in> set es. e_src i \<notin> ?X \<and> e_dst i \<notin> ?X" "\<forall>i \<in> set ts. le_src i \<notin> ?X"
     by (rule O[THEN conjunct2, THEN conjunct1] O[THEN conjunct2, THEN conjunct2, THEN conjunct1] O[THEN conjunct2, THEN conjunct2, THEN conjunct2, THEN conjunct1])+
-  from 1(4) obtain sts' chs' es' where core: "promote_core sts chs (names_of (map inner_pattern (local_patterns ?L))) (flat_inner ps) sy = Ok (sts', chs', es')"
+  from 1(4) obtain sts' chs' es' where core: "promote_one_level sts chs (names_of (map inner_pattern (local_patterns ?L))) (flat_inner ps) sy = Ok (sts', chs', es')"
     and L': "L' = Local sts' chs' ss (es @ es') ts [] []" and fl: "\<forall>(i, p) \<in> set ps. \<forall>L. p_ir p = Some L \<longrightarrow> (\<exists>L'. flatten L = Ok L')"
     unfolding flatten_iff by blast
   have inner: "\<exists>j q M. (j, q) \<in> set ps \<and> p_ir q = Some M \<and> flatten M = Ok K" if "(i, p) \<in> set (flat_inner ps)" "p_ir p = Some K" for i p K
@@ -710,12 +710,12 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   have X: "fst ` set (flat_inner ps) = ?X" unfolding flat_inner_def by (force simp: image_iff)
   have cr: "constrain_reads sy (flat_inner ps) p h" if "(j, p) \<in> set (flat_inner ps)" "h \<in> set (p_constrains p)" for j p h
     using again(1)[of ps sy flatten j p h] S fl that flatten_scoped unfolding inner_flat by blast
-  have st: "sts' = filter (\<lambda>(i, s). i \<notin> ?X) sts" using promote_core_scoped(1)[OF core cr fs] unfolding X .
-  have R: "reads_own (e_pattern e) [e_guard e, e_post e]" if "e \<in> set es'" for e by (rule promote_core_scoped(2)[OF core _ _ that, THEN conjunct1]) (erule cr, assumption, erule fs, assumption)
+  have st: "sts' = filter (\<lambda>(i, s). i \<notin> ?X) sts" using promote_one_level_scoped(1)[OF core cr fs] unfolding X .
+  have R: "reads_own (e_pattern e) [e_guard e, e_post e]" if "e \<in> set es'" for e by (rule promote_one_level_scoped(2)[OF core _ _ that, THEN conjunct1]) (erule cr, assumption, erule fs, assumption)
   have C: "set chs \<subseteq> set chs'" "\<And>e. e \<in> set es' \<Longrightarrow> \<exists>c x. recv_of (e_pattern e) = Some (c, x) \<and> c \<in> fst ` set chs'"
-    by (rule promote_core_channels[OF core], erule fs, assumption) (rule promote_core_channels[OF core], erule fs, assumption+)
+    by (rule promote_one_level_channels[OF core], erule fs, assumption) (rule promote_one_level_channels[OF core], erule fs, assumption+)
   have pr: "proper (e_pattern e)" if "e \<in> set es'" for e
-    by (rule promote_core_proper[OF core that]) (use ok in \<open>unfold local_ok_def, blast\<close>)
+    by (rule promote_one_level_proper[OF core that]) (use ok in \<open>unfold local_ok_def, blast\<close>)
   have B: "p_parent p \<in> fst ` set sts \<and> p_parent p \<notin> ?X \<and> p_dict p \<in> set (state_vars sts (p_parent p)) \<and>
       (\<forall>(j', q) \<in> set ps. p_dict q = p_dict p \<longrightarrow> (\<forall>(f, c) \<in> set (p_constrains q). vars_in (set (state_vars sts (p_parent p))) {} c \<and> (\<forall>n l. f = CLit n l \<longrightarrow> vars_in {} {} l)))"
     if "(j, p) \<in> set ps" for j p
@@ -736,7 +736,7 @@ proof (induction L arbitrary: L' rule: flatten.induct)
       have "\<forall>(j', q) \<in> set ps. p_dict q = p_dict p' \<longrightarrow> (\<forall>(f, c) \<in> set (p_constrains q). vars_in (set (state_vars sts (p_parent p'))) {} c \<and> (\<forall>n l. f = CLit n l \<longrightarrow> vars_in {} {} l))" using B[OF p(1)] by blast
       from bspec[OF this q(1)] that(3,4) show ?thesis unfolding p(2,3) q(2,3) by fastforce
     qed
-    note v = promote_core_vars[OF core e d local_ok_vars[OF ok] c]
+    note v = promote_one_level_vars[OF core e d local_ok_vars[OF ok] c]
     show "\<exists>(i, p) \<in> set (flat_inner ps). e_src e = p_parent p \<and> e_dst e = p_parent p" "vars_in (set (state_vars sts (e_src e))) {} (e_guard e)"
       "vars_in (set (state_vars sts (e_src e))) (set (state_vars sts (e_src e))) (e_post e)" by (rule v; assumption)+
   qed
@@ -751,14 +751,14 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   have so: "(q, \<rho>) \<in> states_of (diagram L') \<Longrightarrow> (q, \<rho>) \<in> states_of (diagram ?L)" for q \<rho>
     unfolding ir_model_base.StateSpace_def by (auto simp: diagram_def L' st)
   have rv: "recv_of p = Some (c, x) \<Longrightarrow> inner_pattern p = Recv c x \<and> recv_vars_of p = [x]" for p c x by (induction p rule: inner_pattern.induct) auto
-  from promote_core_merge[OF core] obtain CH where CH: "chs' = merge_channels chs (remdups CH)" "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'"
+  from promote_one_level_merge[OF core] obtain CH where CH: "chs' = merge_channels chs (remdups CH)" "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'"
     "\<forall>n \<in> set (names_of (map inner_pattern (local_patterns ?L))). n \<notin> fst ` set CH" by blast
-  have own: "proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_value (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set chs'))"
+  have own: "proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_field (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set chs'))"
     if ev: "ev \<in> set (local_patterns ?L)" for ev
   proof -
-    have o: "proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_value (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set chs))"
+    have o: "proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_field (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set chs))"
       using LO ev unfolding local_ok_def by simp
-    have n: "c \<notin> fst ` set CH" if "pattern_name (inner_pattern ev) = Some c" "pattern_value (inner_pattern ev) = None" for c
+    have n: "c \<notin> fst ` set CH" if "pattern_name (inner_pattern ev) = Some c" "pattern_field (inner_pattern ev) = None" for c
     proof -
       have "inner_pattern ev = EvName c" using that by (cases "inner_pattern ev") simp_all
       hence "c \<in> set (names_of (map inner_pattern (local_patterns ?L)))" unfolding names_of_def using ev by force
@@ -779,10 +779,10 @@ proof (induction L arbitrary: L' rule: flatten.induct)
       show "proper ev" using o by blast
       fix c assume c: "pattern_name (inner_pattern ev) = Some c"
       note oc = o[THEN conjunct2, THEN spec, THEN mp, OF c]
-      show "c \<in> fst ` set chs'" if "pattern_value (inner_pattern ev) \<noteq> None" using oc that unfolding m by simp
-      show "pattern_value (inner_pattern ev) \<noteq> None" if "c \<in> fst ` set chs'"
+      show "c \<in> fst ` set chs'" if "pattern_field (inner_pattern ev) \<noteq> None" using oc that unfolding m by simp
+      show "pattern_field (inner_pattern ev) \<noteq> None" if "c \<in> fst ` set chs'"
       proof
-        assume v: "pattern_value (inner_pattern ev) = None"
+        assume v: "pattern_field (inner_pattern ev) = None"
         show False using n[OF c v] oc v that unfolding m by simp
       qed
     qed
@@ -794,7 +794,7 @@ proof (induction L arbitrary: L' rule: flatten.induct)
     hence "distinct (map fst (filter (\<lambda>(d, _). d \<notin> fst ` set chs) (remdups CH)))" by (simp add: distinct_map inj_on_def)
     ultimately show ?thesis unfolding CH(1) merge_channels_def by auto force
   qed
-  have pats: "proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_value (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set chs'))"
+  have pats: "proper ev \<and> (\<forall>c. pattern_name (inner_pattern ev) = Some c \<longrightarrow> (pattern_field (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set chs'))"
     if ev: "ev \<in> set (local_patterns L')" for ev
   proof (cases "ev \<in> set (local_patterns ?L)")
     case False
@@ -804,26 +804,26 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   qed (rule own)
   have starts: "ls_dst i \<in> fst ` set sts' \<and> pattern_scoped [] (ls_pattern i) \<and> scoped (recv_vars_of (ls_pattern i)) [] [] (ls_guard i) \<and>
       scoped (recv_vars_of (ls_pattern i)) [] (state_vars sts' (ls_dst i)) (ls_post i) \<and>
-      (\<forall>vo. sent (ls_pattern i) Map.empty vo \<longrightarrow> pattern_value (inner_pattern (ls_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (ls_pattern i) = [] \<longrightarrow> fits chs' (ls_pattern i) vo)"
+      (\<forall>vo. sent (ls_pattern i) Map.empty vo \<longrightarrow> pattern_field (inner_pattern (ls_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (ls_pattern i) = [] \<longrightarrow> fits chs' (ls_pattern i) vo)"
     if i: "i \<in> set ss" for i
   proof -
     have n: "ls_dst i \<notin> ?X" using O'(1,3) i by simp
     have "i \<in> set (l_starts ?L)" using i by simp
     with LO have o: "ls_dst i \<in> fst ` set sts" "pattern_scoped [] (ls_pattern i)" "scoped (recv_vars_of (ls_pattern i)) [] [] (ls_guard i)"
       "scoped (recv_vars_of (ls_pattern i)) [] (state_vars sts (ls_dst i)) (ls_post i)"
-      "\<forall>vo. sent (ls_pattern i) Map.empty vo \<longrightarrow> pattern_value (inner_pattern (ls_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (ls_pattern i) = [] \<longrightarrow> fits chs (ls_pattern i) vo"
+      "\<forall>vo. sent (ls_pattern i) Map.empty vo \<longrightarrow> pattern_field (inner_pattern (ls_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (ls_pattern i) = [] \<longrightarrow> fits chs (ls_pattern i) vo"
       unfolding local_ok_def by simp_all
     show ?thesis unfolding sv[OF n]
       by (intro conjI allI impI; (rule si[OF o(1) n] o(2-4) | rule fits_more[OF _ C(1)], rule o(5)[rule_format]; assumption))
   qed
   have ends: "le_src i \<in> fst ` set sts' \<and> pattern_scoped (state_vars sts' (le_src i)) (le_pattern i) \<and> scoped (recv_vars_of (le_pattern i)) (state_vars sts' (le_src i)) [] (le_guard i) \<and>
-      (\<forall>\<rho> vo. (le_src i, \<rho>) \<in> states_of (diagram L') \<longrightarrow> sent (le_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (le_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (le_pattern i) = [] \<longrightarrow> fits chs' (le_pattern i) vo)"
+      (\<forall>\<rho> vo. (le_src i, \<rho>) \<in> states_of (diagram L') \<longrightarrow> sent (le_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (le_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (le_pattern i) = [] \<longrightarrow> fits chs' (le_pattern i) vo)"
     if i: "i \<in> set ts" for i
   proof -
     have n: "le_src i \<notin> ?X" using O'(1,3) i by simp
     have "i \<in> set (l_ends ?L)" using i by simp
     with LO have o: "le_src i \<in> fst ` set sts" "pattern_scoped (state_vars sts (le_src i)) (le_pattern i)" "scoped (recv_vars_of (le_pattern i)) (state_vars sts (le_src i)) [] (le_guard i)"
-      "\<forall>\<rho> vo. (le_src i, \<rho>) \<in> states_of (diagram ?L) \<longrightarrow> sent (le_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (le_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (le_pattern i) = [] \<longrightarrow> fits chs (le_pattern i) vo"
+      "\<forall>\<rho> vo. (le_src i, \<rho>) \<in> states_of (diagram ?L) \<longrightarrow> sent (le_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (le_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (le_pattern i) = [] \<longrightarrow> fits chs (le_pattern i) vo"
       unfolding local_ok_def by simp_all
     show ?thesis unfolding sv[OF n]
       by (intro conjI allI impI; (rule si[OF o(1) n] o(2,3) | rule fits_more[OF _ C(1)], rule o(4)[rule_format, OF so]; assumption))
@@ -831,7 +831,7 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   have edges: "e_src i \<in> fst ` set sts' \<and> e_dst i \<in> fst ` set sts' \<and> pattern_scoped (state_vars sts' (e_src i)) (e_pattern i) \<and>
       scoped (recv_vars_of (e_pattern i)) (state_vars sts' (e_src i)) [] (e_guard i) \<and>
       scoped (recv_vars_of (e_pattern i)) (state_vars sts' (e_src i)) (state_vars sts' (e_dst i)) (e_post i) \<and>
-      (\<forall>\<rho> vo. (e_src i, \<rho>) \<in> states_of (diagram L') \<longrightarrow> sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (e_pattern i) = [] \<longrightarrow> fits chs' (e_pattern i) vo)"
+      (\<forall>\<rho> vo. (e_src i, \<rho>) \<in> states_of (diagram L') \<longrightarrow> sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (e_pattern i) = [] \<longrightarrow> fits chs' (e_pattern i) vo)"
     if i: "i \<in> set (es @ es')" for i
   proof (cases "i \<in> set es")
     case True
@@ -839,7 +839,7 @@ proof (induction L arbitrary: L' rule: flatten.induct)
     have "i \<in> set (l_edges ?L)" using True by simp
     with LO have o: "e_src i \<in> fst ` set sts" "e_dst i \<in> fst ` set sts" "pattern_scoped (state_vars sts (e_src i)) (e_pattern i)"
       "scoped (recv_vars_of (e_pattern i)) (state_vars sts (e_src i)) [] (e_guard i)" "scoped (recv_vars_of (e_pattern i)) (state_vars sts (e_src i)) (state_vars sts (e_dst i)) (e_post i)"
-      "\<forall>\<rho> vo. (e_src i, \<rho>) \<in> states_of (diagram ?L) \<longrightarrow> sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (e_pattern i) = [] \<longrightarrow> fits chs (e_pattern i) vo"
+      "\<forall>\<rho> vo. (e_src i, \<rho>) \<in> states_of (diagram ?L) \<longrightarrow> sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow> recv_vars_of (e_pattern i) = [] \<longrightarrow> fits chs (e_pattern i) vo"
       unfolding local_ok_def by simp_all
     show ?thesis unfolding sv[OF n(1)] sv[OF n(2)] 
       by (intro conjI allI impI; (rule si[OF o(1) n(1)] si[OF o(2) n(2)] o(3-5) | rule fits_more[OF _ C(1)], rule o(6)[rule_format, OF so]; assumption))

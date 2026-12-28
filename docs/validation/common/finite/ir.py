@@ -189,11 +189,11 @@ def map_pattern(ex, bd, e):
     return e
 
 
-def rename(x, e):
+def add_suffix(x, e):
     return map_ident(lambda i: C(i.tag, i[1] + x), e)
 
 
-def rename_recv_vars(x, e):
+def add_suffix_to_recv_vars(x, e):
     return map_ident(lambda i: C(i.tag, i[1] + x) if i.tag == "RecvVar" else i, e)
 
 
@@ -214,12 +214,12 @@ def substs_pattern(sigma, e):
     return map_pattern(lambda v: substs(sigma, v), lambda n: n, e)
 
 
-def rename_pattern(x, e):
-    return map_pattern(lambda v: rename(x, v), lambda n: n + x, e)
+def add_suffix_to_pattern(x, e):
+    return map_pattern(lambda v: add_suffix(x, v), lambda n: n + x, e)
 
 
-def rename_recv_vars_pattern(x, e):
-    return map_pattern(lambda v: rename_recv_vars(x, v), lambda n: n + x, e)
+def add_suffix_to_pattern_recv_vars(x, e):
+    return map_pattern(lambda v: add_suffix_to_recv_vars(x, v), lambda n: n + x, e)
 
 
 def recv_vars_of(e):
@@ -261,7 +261,7 @@ def pattern_name(e):
     return None
 
 
-def pattern_value(e):
+def pattern_field(e):
     if e.tag in ("Chan", "Send"):
         return e[2]
     if e.tag == "Recv":
@@ -306,7 +306,7 @@ def pair_state(a, b):
                  [(v + "_1", t) for v, t in a.st_vars] + [(v + "_2", t) for v, t in b.st_vars])
 
 
-def rename_hint(x, h):
+def add_suffix_to_hint(x, h):
     return [v + x for v in h]
 
 
@@ -329,34 +329,34 @@ def with_hints(m, hints_of=all_hints):
 
 
 def side(x, vs, p):
-    return C("RenameVars", rename(x, p), [(v, v + x) for v in vs])
+    return C("RenameVars", add_suffix(x, p), [(v, v + x) for v in vs])
 
 
-def sync_edge(sl, sr, a, b):
-    r = unify(rename_pattern("_1", a.e_pattern), rename_pattern("_2", b.e_pattern))
+def parallel_sync_edge(sl, sr, a, b):
+    r = unify(add_suffix_to_pattern("_1", a.e_pattern), add_suffix_to_pattern("_2", b.e_pattern))
     if r is None:
         return None
     ev, extra, sa, sb = r
     return Edge(C("GeneralisedParallelSync", a.e_name, b.e_name), pair_id(a.e_src, b.e_src), pair_id(a.e_dst, b.e_dst), ev,
-                conj([substs(sa, rename("_1", a.e_guard)), substs(sb, rename("_2", b.e_guard))] + extra),
+                conj([substs(sa, add_suffix("_1", a.e_guard)), substs(sb, add_suffix("_2", b.e_guard))] + extra),
                 C("Conjoin", [substs(sa, side("_1", state_vars(sl, a.e_dst), a.e_post)),
                               substs(sb, side("_2", state_vars(sr, b.e_dst), b.e_post))]),
-                rename_hint("_1", a.e_reads) + rename_hint("_2", b.e_reads),
-                rename_hint("_1", a.e_writes) + rename_hint("_2", b.e_writes))
+                add_suffix_to_hint("_1", a.e_reads) + add_suffix_to_hint("_2", b.e_reads),
+                add_suffix_to_hint("_1", a.e_writes) + add_suffix_to_hint("_2", b.e_writes))
 
 
-def left_edge(sl, a, r):
+def parallel_left_edge(sl, a, r):
     return Edge(C("GeneralisedParallelLeft", a.e_name, r[0]), pair_id(a.e_src, r[0]), pair_id(a.e_dst, r[0]),
-                rename_pattern("_1", a.e_pattern), rename("_1", a.e_guard),
+                add_suffix_to_pattern("_1", a.e_pattern), add_suffix("_1", a.e_guard),
                 C("Conjoin", [side("_1", state_vars(sl, a.e_dst), a.e_post)] + [keep_var(v + "_2") for v, _ in r[1].st_vars]),
-                rename_hint("_1", a.e_reads), rename_hint("_1", a.e_writes))
+                add_suffix_to_hint("_1", a.e_reads), add_suffix_to_hint("_1", a.e_writes))
 
 
-def right_edge(sr, l, b):
+def parallel_right_edge(sr, l, b):
     return Edge(C("GeneralisedParallelRight", l[0], b.e_name), pair_id(l[0], b.e_src), pair_id(l[0], b.e_dst),
-                rename_pattern("_2", b.e_pattern), rename("_2", b.e_guard),
+                add_suffix_to_pattern("_2", b.e_pattern), add_suffix("_2", b.e_guard),
                 C("Conjoin", [keep_var(v + "_1") for v, _ in l[1].st_vars] + [side("_2", state_vars(sr, b.e_dst), b.e_post)]),
-                rename_hint("_2", b.e_reads), rename_hint("_2", b.e_writes))
+                add_suffix_to_hint("_2", b.e_reads), add_suffix_to_hint("_2", b.e_writes))
 
 
 def synced(S, e):
@@ -439,11 +439,11 @@ def captured(vs, us):
 
 
 def edge_names(e):
-    v = pattern_value(inner_pattern(e.e_pattern))
+    v = pattern_field(inner_pattern(e.e_pattern))
     return names(e.e_guard) + names(e.e_post) + ([] if v is None else names(v))
 
 
-def edge_vars(sts, e):
+def edge_state_vars(sts, e):
     return state_vars(sts, e.e_src) + state_vars(sts, e.e_dst)
 
 
@@ -458,7 +458,7 @@ def avoid_capture(sts, e):
     x, us = xs[0], edge_names(e)
     if x not in BUILTIN_NAMES and not any(n == x and (k in ("NConst", "NPre") or c) for k, n, c in us):
         return e
-    y = fresh(BUILTIN_NAMES + [n for k, n, c in us] + edge_vars(sts, e), x)
+    y = fresh(BUILTIN_NAMES + [n for k, n, c in us] + edge_state_vars(sts, e), x)
 
     def s(v):
         return substs([(x, C("RecvVar", y))], v)
@@ -467,7 +467,7 @@ def avoid_capture(sts, e):
 
 # 並行合成した図
 
-def product(S, L, R):
+def parallel_unsafe(S, L, R):
     sts = [(pair_id(a[0], b[0]), pair_state(a[1], b[1])) for a in L.ir_states for b in R.ir_states]
     ls, rs = L.ir_start, R.ir_start
     return IR(
@@ -476,15 +476,15 @@ def product(S, L, R):
                   C("Conjoin", [side("_1", state_vars(L.ir_states, ls.s_dst), ls.s_post),
                                 side("_2", state_vars(R.ir_states, rs.s_dst), rs.s_post)])),
         [e for a in L.ir_edges for b in R.ir_edges if synced(S, a) and synced(S, b)
-         for e in [sync_edge(L.ir_states, R.ir_states, a, b)] if e is not None]
-        + [left_edge(L.ir_states, a, r) for a in L.ir_edges if not synced(S, a) for r in R.ir_states]
-        + [right_edge(R.ir_states, l, b) for l in L.ir_states for b in R.ir_edges if not synced(S, b)],
+         for e in [parallel_sync_edge(L.ir_states, R.ir_states, a, b)] if e is not None]
+        + [parallel_left_edge(L.ir_states, a, r) for a in L.ir_edges if not synced(S, a) for r in R.ir_states]
+        + [parallel_right_edge(R.ir_states, l, b) for l in L.ir_states for b in R.ir_edges if not synced(S, b)],
         [EndEdge(C("GeneralisedParallelSync", a.t_name, b.t_name), pair_id(a.t_src, b.t_src)) for a in L.ir_ends for b in R.ir_ends],
         [], L.ir_syncs + R.ir_syncs)
 
 
 def parallel(S, L, R):
-    P = product(S, L, R)
+    P = parallel_unsafe(S, L, R)
     if L.ir_promotes or R.ir_promotes:
         return err("Promotion before parallel composition")
     if not channels_agree(L.ir_channels, R.ir_channels):
@@ -495,7 +495,7 @@ def parallel(S, L, R):
            for a in L.ir_edges for b in R.ir_edges):
         return err("an event and a channel share a name")
     if captured(state_vars(P.ir_states, P.ir_start.s_dst), names(P.ir_start.s_post)) or any(
-            captured(edge_vars(P.ir_states, e), edge_names(e)) for e in P.ir_edges):
+            captured(edge_state_vars(P.ir_states, e), edge_names(e)) for e in P.ir_edges):
         return err("a name is captured")
     return ok(replace(P, ir_edges=[avoid_capture(P.ir_states, e) for e in P.ir_edges]))
 
@@ -597,7 +597,7 @@ def lift_pattern(d, k, e):
 
 
 def lift_key(w, e):
-    return w if pattern_value(inner_pattern(e)) is None else C("Fst", w)
+    return w if pattern_field(inner_pattern(e)) is None else C("Fst", w)
 
 
 def lift_value(loc, w, e):
@@ -612,7 +612,7 @@ def lift_value(loc, w, e):
 
 def constrain_guard(loc, kappa, f, g, e):
     if f.tag in ("CBind", "CLit"):
-        w = pattern_value(e)
+        w = pattern_field(e)
         if w is None or f[1] != pattern_name(e):
             return None
         if f.tag == "CBind":
@@ -697,7 +697,7 @@ def combine(s, gs):
     keys = [C("Fst", snds(i, w)) if i + 1 < n else lift_key(snds(i, w), g.g_local) for i, g in enumerate(gs)]
     ks = [(g.g_dict, kappa) for g, kappa in zip(gs, keys)]
     es = [g.g_at(ks, kappa, [(y, C("RecvVar", y + x)) for y in recv_vars_of(g.g_local)], []) for g, kappa, x in zip(gs, keys, xs)]
-    r = unify_all([localize_pattern(g.g_dict, kappa, rename_recv_vars_pattern(x, g.g_local)) for g, kappa, x in zip(gs, keys, xs)])
+    r = unify_all([localize_pattern(g.g_dict, kappa, add_suffix_to_pattern_recv_vars(x, g.g_local)) for g, kappa, x in zip(gs, keys, xs)])
     if r is None:
         return None
     u, extra, sigmas = r
@@ -835,7 +835,7 @@ def sync_error(ps, syncs):
     return None
 
 
-def promote_core(sts, chs, pl, ps, syncs):
+def promote_one_level(sts, chs, pl, ps, syncs):
     dicts = remdups([p.p_dict for i, p in ps])
 
     def synced_by(d, c):
@@ -875,7 +875,7 @@ def promote_core(sts, chs, pl, ps, syncs):
              if pattern_name(g.g_local) is None or not synced_by(d, pattern_name(g.g_local))]
     combined = [r for s in syncs for r in apply_sync(gens, s)]
     es = [finish(sts, r) for r in plain + combined]
-    if any(captured(edge_vars(sts, e), edge_names(e)) for e in es):
+    if any(captured(edge_state_vars(sts, e), edge_names(e)) for e in es):
         return err("a name is captured")
     ids = [i for i, p in ps]
     return ok(([(i, s) for i, s in sts if i not in ids], merge_channels(chs, remdups(chans)),
@@ -903,7 +903,7 @@ def flatten(L):
     e = _first_error(inner)
     if e is not None:
         return err(e)
-    r = promote_core(L.l_states, L.l_channels, names_of([inner_pattern(ev) for ev in local_patterns(L)]), _with_inner(inner), L.l_syncs)
+    r = promote_one_level(L.l_states, L.l_channels, names_of([inner_pattern(ev) for ev in local_patterns(L)]), _with_inner(inner), L.l_syncs)
     if r.tag == "Err":
         return r
     sts, chs, es = r[1]
@@ -915,7 +915,7 @@ def promote(m):
     e = _first_error(inner)
     if e is not None:
         return err(e)
-    r = promote_core(m.ir_states, m.ir_channels, event_names(m), _with_inner(inner), m.ir_syncs)
+    r = promote_one_level(m.ir_states, m.ir_channels, event_names(m), _with_inner(inner), m.ir_syncs)
     if r.tag == "Err":
         return r
     sts, chs, es = r[1]

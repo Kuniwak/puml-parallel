@@ -7,7 +7,7 @@ theory IR_Ops_Spec imports IR_Spec begin
 section \<open>IST の書き換え\<close>
 
 (* IST の識別子（受信変数と事前・事後の状態変数）のそれぞれを、f が返す IST に置き換える。
-   事後条件の組み込み関数がもつ状態変数の名前は識別子でないので変えない。 *)
+   定数と束縛変数、および事後条件の組み込み関数がもつ状態変数の名前は、この識別子でないので変えない。 *)
 fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" and map_ident_part :: "(ist \<Rightarrow> ist) \<Rightarrow> part \<Rightarrow> part" where
   "map_ident f (Opaque ps) = Opaque (map (map_ident_part f) ps)"
 | "map_ident f (Conj gs) = Conj (map (map_ident f) gs)"
@@ -43,13 +43,13 @@ fun map_pattern :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<Rightarrow> 
 | "map_pattern ex bd e = e"
 
 (* 状態変数と受信変数の名前に接尾辞を付ける。並行合成は2つの図の識別子をこれで分ける。 *)
-definition rename :: "string \<Rightarrow> ist \<Rightarrow> ist" where
-  "rename x = map_ident (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x)
+definition add_suffix :: "string \<Rightarrow> ist \<Rightarrow> ist" where
+  "add_suffix x = map_ident (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x)
                                       | PreVar n \<Rightarrow> PreVar (n @ x) | PostVar n \<Rightarrow> PostVar (n @ x))"
 
 (* 受信変数の名前に接尾辞を付ける。状態変数は変えない。sync は組み合わせる辺の識別子をこれで分ける。 *)
-definition rename_recv_vars :: "string \<Rightarrow> ist \<Rightarrow> ist" where
-  "rename_recv_vars x = map_ident (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x) | _ \<Rightarrow> i)"
+definition add_suffix_to_recv_vars :: "string \<Rightarrow> ist \<Rightarrow> ist" where
+  "add_suffix_to_recv_vars x = map_ident (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x) | _ \<Rightarrow> i)"
 
 (* 受信変数を、σ がその名前に与える IST に同時に置き換える。 *)
 definition substs :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" where
@@ -63,11 +63,11 @@ definition then_substs :: "(string \<times> ist) list \<Rightarrow> (string \<ti
 definition substs_pattern :: "(string \<times> ist) list \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
   "substs_pattern \<sigma> = map_pattern (substs \<sigma>) id"
 
-definition rename_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
-  "rename_pattern x = map_pattern (rename x) (\<lambda>n. n @ x)"
+definition add_suffix_to_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
+  "add_suffix_to_pattern x = map_pattern (add_suffix x) (\<lambda>n. n @ x)"
 
-definition rename_recv_vars_pattern :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
-  "rename_recv_vars_pattern x = map_pattern (rename_recv_vars x) (\<lambda>n. n @ x)"
+definition add_suffix_to_pattern_recv_vars :: "string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
+  "add_suffix_to_pattern_recv_vars x = map_pattern (add_suffix_to_recv_vars x) (\<lambda>n. n @ x)"
 
 (* イベントパターンの受信変数：受信する識別子。 *)
 fun recv_vars_of :: "event_pattern \<Rightarrow> string list" where
@@ -100,12 +100,12 @@ fun pattern_name :: "event_pattern \<Rightarrow> chan_name option" where
 | "pattern_name (Send c _) = Some c"
 | "pattern_name _ = None"
 
-(* イベントパターンのフィールドの .・!・? の後ろ（リテラル・式・識別子）の IST。 *)
-fun pattern_value :: "event_pattern \<Rightarrow> ist option" where
-  "pattern_value (Chan c l) = Some l"
-| "pattern_value (Send c v) = Some v"
-| "pattern_value (Recv c x) = Some (RecvVar x)"
-| "pattern_value _ = None"
+(* イベントパターンのフィールドの IST：リテラル、送る値の式、または値を受信する受信変数。 *)
+fun pattern_field :: "event_pattern \<Rightarrow> ist option" where
+  "pattern_field (Chan c l) = Some l"
+| "pattern_field (Send c v) = Some v"
+| "pattern_field (Recv c x) = Some (RecvVar x)"
+| "pattern_field _ = None"
 
 (* 同期する2つのイベントパターンの単一化。結果は、イベントパターン、加えるガード、左右の受信変数の置き換えである。
    2つのイベントパターンが束縛する識別子は互いに異なるとする（呼び出す側が接尾辞で分ける）。 *)
@@ -135,41 +135,41 @@ definition pair_state :: "state \<Rightarrow> state \<Rightarrow> state" where
   "pair_state a b = \<lparr>st_name = ''('' @ st_name a @ '', '' @ st_name b @ '')'', st_parent = None,
      st_vars = map (\<lambda>(v, t). (v @ ''_1'', t)) (st_vars a) @ map (\<lambda>(v, t). (v @ ''_2'', t)) (st_vars b)\<rparr>"
 
-definition rename_hint :: "string \<Rightarrow> var_name list \<Rightarrow> var_name list" where
-  "rename_hint x h = map (\<lambda>v. v @ x) h"
+definition add_suffix_to_hint :: "string \<Rightarrow> var_name list \<Rightarrow> var_name list" where
+  "add_suffix_to_hint x h = map (\<lambda>v. v @ x) h"
 
 (* 並行合成の一方の図の事後条件：識別子に接尾辞 x を付け、事後状態の状態変数 vs を積の状態の状態変数に改名する。 *)
 definition side :: "string \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> ist" where
-  "side x vs p = RenameVars (rename x p) [(v, v @ x). v \<leftarrow> vs]"
+  "side x vs p = RenameVars (add_suffix x p) [(v, v @ x). v \<leftarrow> vs]"
 
 (* 同期する2本の辺から1本の辺を作る。sl と sr は左右の図の状態である。 *)
-definition sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> edge \<Rightarrow> edge option" where
-  "sync_edge sl sr a b = (case unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b)) of
+definition parallel_sync_edge :: "(state_id \<times> state) list \<Rightarrow> (state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> edge \<Rightarrow> edge option" where
+  "parallel_sync_edge sl sr a b = (case unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b)) of
      None \<Rightarrow> None
    | Some (ev, extra, \<sigma>a, \<sigma>b) \<Rightarrow> Some \<lparr>e_name = GeneralisedParallelSync (e_name a) (e_name b),
        e_src = pair_id (e_src a) (e_src b), e_dst = pair_id (e_dst a) (e_dst b), e_pattern = ev,
-       e_guard = conj ([substs \<sigma>a (rename ''_1'' (e_guard a)), substs \<sigma>b (rename ''_2'' (e_guard b))] @ extra),
+       e_guard = conj ([substs \<sigma>a (add_suffix ''_1'' (e_guard a)), substs \<sigma>b (add_suffix ''_2'' (e_guard b))] @ extra),
        e_post = Conjoin [substs \<sigma>a (side ''_1'' (state_vars sl (e_dst a)) (e_post a)),
                          substs \<sigma>b (side ''_2'' (state_vars sr (e_dst b)) (e_post b))],
-       e_reads = rename_hint ''_1'' (e_reads a) @ rename_hint ''_2'' (e_reads b),
-       e_writes = rename_hint ''_1'' (e_writes a) @ rename_hint ''_2'' (e_writes b)\<rparr>)"
+       e_reads = add_suffix_to_hint ''_1'' (e_reads a) @ add_suffix_to_hint ''_2'' (e_reads b),
+       e_writes = add_suffix_to_hint ''_1'' (e_writes a) @ add_suffix_to_hint ''_2'' (e_writes b)\<rparr>)"
 
 (* 同期しない左の辺：右の各状態で動き、右の状態変数は変えない。 *)
-definition left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
-  "left_edge sl a r = \<lparr>e_name = GeneralisedParallelLeft (e_name a) (fst r),
+definition parallel_left_edge :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> state_id \<times> state \<Rightarrow> edge" where
+  "parallel_left_edge sl a r = \<lparr>e_name = GeneralisedParallelLeft (e_name a) (fst r),
        e_src = pair_id (e_src a) (fst r), e_dst = pair_id (e_dst a) (fst r),
-       e_pattern = rename_pattern ''_1'' (e_pattern a),
-       e_guard = rename ''_1'' (e_guard a),
+       e_pattern = add_suffix_to_pattern ''_1'' (e_pattern a),
+       e_guard = add_suffix ''_1'' (e_guard a),
        e_post = Conjoin (side ''_1'' (state_vars sl (e_dst a)) (e_post a) # map (\<lambda>(v, _). keep_var (v @ ''_2'')) (st_vars (snd r))),
-       e_reads = rename_hint ''_1'' (e_reads a), e_writes = rename_hint ''_1'' (e_writes a)\<rparr>"
+       e_reads = add_suffix_to_hint ''_1'' (e_reads a), e_writes = add_suffix_to_hint ''_1'' (e_writes a)\<rparr>"
 
-definition right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
-  "right_edge sr l b = \<lparr>e_name = GeneralisedParallelRight (fst l) (e_name b),
+definition parallel_right_edge :: "(state_id \<times> state) list \<Rightarrow> state_id \<times> state \<Rightarrow> edge \<Rightarrow> edge" where
+  "parallel_right_edge sr l b = \<lparr>e_name = GeneralisedParallelRight (fst l) (e_name b),
        e_src = pair_id (fst l) (e_src b), e_dst = pair_id (fst l) (e_dst b),
-       e_pattern = rename_pattern ''_2'' (e_pattern b),
-       e_guard = rename ''_2'' (e_guard b),
+       e_pattern = add_suffix_to_pattern ''_2'' (e_pattern b),
+       e_guard = add_suffix ''_2'' (e_guard b),
        e_post = Conjoin (map (\<lambda>(v, _). keep_var (v @ ''_1'')) (st_vars (snd l)) @ [side ''_2'' (state_vars sr (e_dst b)) (e_post b)]),
-       e_reads = rename_hint ''_2'' (e_reads b), e_writes = rename_hint ''_2'' (e_writes b)\<rparr>"
+       e_reads = add_suffix_to_hint ''_2'' (e_reads b), e_writes = add_suffix_to_hint ''_2'' (e_writes b)\<rparr>"
 
 definition synced :: "chan_name list \<Rightarrow> edge \<Rightarrow> bool" where
   "synced S e \<longleftrightarrow> (case pattern_name (e_pattern e) of Some n \<Rightarrow> n \<in> set S | None \<Rightarrow> False)"
@@ -254,10 +254,10 @@ definition captured :: "var_name list \<Rightarrow> (name_kind \<times> string \
 
 (* 辺の式に現れる名前と、辺の式が読める状態変数。 *)
 definition edge_names :: "edge \<Rightarrow> (name_kind \<times> string \<times> bool) list" where
-  "edge_names e = names (e_guard e) @ names (e_post e) @ (case pattern_value (inner_pattern (e_pattern e)) of Some v \<Rightarrow> names v | None \<Rightarrow> [])"
+  "edge_names e = names (e_guard e) @ names (e_post e) @ (case pattern_field (inner_pattern (e_pattern e)) of Some v \<Rightarrow> names v | None \<Rightarrow> [])"
 
-definition edge_vars :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> var_name list" where
-  "edge_vars sts e = state_vars sts (e_src e) @ state_vars sts (e_dst e)"
+definition edge_state_vars :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> var_name list" where
+  "edge_state_vars sts e = state_vars sts (e_src e) @ state_vars sts (e_dst e)"
 
 (* used にない名前：x_1, x_2, … のうち最初のもの。候補は used の長さより1つ多いので、必ず見つかる。 *)
 definition fresh :: "string list \<Rightarrow> string \<Rightarrow> string" where
@@ -268,30 +268,32 @@ definition avoid_capture :: "(state_id \<times> state) list \<Rightarrow> edge \
   "avoid_capture sts e = (case recv_vars_of (e_pattern e) of [] \<Rightarrow> e | x # _ \<Rightarrow>
      let us = edge_names e in
      if x \<notin> set builtin_names \<and> \<not> list_ex (\<lambda>(k, n, c). n = x \<and> (k = NConst \<or> k = NPre \<or> c)) us then e
-     else let y = fresh (builtin_names @ map (\<lambda>(k, n, c). n) us @ edge_vars sts e) x;
+     else let y = fresh (builtin_names @ map (\<lambda>(k, n, c). n) us @ edge_state_vars sts e) x;
               s = substs [(x, RecvVar y)] in
        e\<lparr>e_pattern := map_pattern s (\<lambda>_. y) (e_pattern e), e_guard := s (e_guard e), e_post := s (e_post e)\<rparr>)"
 
 section \<open>並行合成した図\<close>
 
-(* 2つの図の並行合成の、名前の捕獲を避ける前の図。 *)
-definition product :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Rightarrow> ir" where
-  "product S L R = \<lparr>ir_states = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> ir_states L, b \<leftarrow> ir_states R],
+(* parallel の本体：parallel の検査をせず、名前の捕獲も避けずに作る、2つの図の並行合成。
+   parallel が Err を返す2つの図に対しても図を返すが、その図は並行合成として正しいとは限らない。
+   例えば、同期するイベントパターンの組を単一化できないとき、その組の辺を除いた図を返す。 *)
+definition parallel_unsafe :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Rightarrow> ir" where
+  "parallel_unsafe S L R = \<lparr>ir_states = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> ir_states L, b \<leftarrow> ir_states R],
     ir_channels = merge_channels (ir_channels L) (ir_channels R),
     ir_start = \<lparr>s_name = GeneralisedParallelSync (s_name (ir_start L)) (s_name (ir_start R)),
       s_dst = pair_id (s_dst (ir_start L)) (s_dst (ir_start R)),
       s_post = Conjoin [side ''_1'' (state_vars (ir_states L) (s_dst (ir_start L))) (s_post (ir_start L)),
                         side ''_2'' (state_vars (ir_states R) (s_dst (ir_start R))) (s_post (ir_start R))]\<rparr>,
-    ir_edges = [e. a \<leftarrow> ir_edges L, b \<leftarrow> ir_edges R, synced S a, synced S b, e \<leftarrow> (case sync_edge (ir_states L) (ir_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-      @ [left_edge (ir_states L) a r. a \<leftarrow> ir_edges L, \<not> synced S a, r \<leftarrow> ir_states R]
-      @ [right_edge (ir_states R) l b. l \<leftarrow> ir_states L, b \<leftarrow> ir_edges R, \<not> synced S b],
+    ir_edges = [e. a \<leftarrow> ir_edges L, b \<leftarrow> ir_edges R, synced S a, synced S b, e \<leftarrow> (case parallel_sync_edge (ir_states L) (ir_states R) a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+      @ [parallel_left_edge (ir_states L) a r. a \<leftarrow> ir_edges L, \<not> synced S a, r \<leftarrow> ir_states R]
+      @ [parallel_right_edge (ir_states R) l b. l \<leftarrow> ir_states L, b \<leftarrow> ir_edges R, \<not> synced S b],
     ir_ends = [\<lparr>t_name = GeneralisedParallelSync (t_name a) (t_name b), t_src = pair_id (t_src a) (t_src b)\<rparr>. a \<leftarrow> ir_ends L, b \<leftarrow> ir_ends R],
     ir_promotes = [],
     ir_syncs = ir_syncs L @ ir_syncs R\<rparr>"
 
 definition parallel :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Rightarrow> ir result" where
   "parallel S L R = (
-     let P = product S L R in
+     let P = parallel_unsafe S L R in
      if ir_promotes L \<noteq> [] \<or> ir_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
      else if \<not> channels_agree (ir_channels L) (ir_channels R) then Err ''channel type mismatch''
      else if names_clash L R then Err ''an event and a channel share a name''
@@ -299,7 +301,7 @@ definition parallel :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Right
                 pattern_name (e_pattern a) = pattern_name (e_pattern b) \<and> unify (e_pattern a) (e_pattern b) = None)
        then Err ''an event and a channel share a name''
      else if captured (state_vars (ir_states P) (s_dst (ir_start P))) (names (s_post (ir_start P))) \<or>
-             list_ex (\<lambda>e. captured (edge_vars (ir_states P) e) (edge_names e)) (ir_edges P)
+             list_ex (\<lambda>e. captured (edge_state_vars (ir_states P) e) (edge_names e)) (ir_edges P)
        then Err ''a name is captured''
      else Ok (P\<lparr>ir_edges := map (avoid_capture (ir_states P)) (ir_edges P)\<rparr>))"
 
@@ -379,7 +381,7 @@ definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
 (* 局所の図のイベントパターンを、辞書 d の大局の図のイベントパターンにする。持ち上げたイベントパターンは、識別子 k に大局の値を受信する。
    チャネルは、局所の図のイベントパターンの名前であり、元のイベントパターンをもたない tau では辞書の名前である。
    局所で隠蔽したイベントパターンは、元のイベントパターンを持ち上げたものを元のイベントパターンにもつ tau になる。
-   局所の図は ✓ をもたない（promote_core がエラーにする）。 *)
+   局所の図は ✓ をもたない（promote_one_level がエラーにする）。 *)
 fun lift_pattern :: "dict_name \<Rightarrow> string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
   "lift_pattern d k (Tau None) = Tau (Some (Recv d k))"
 | "lift_pattern d k (Tau (Some e)) = Tau (Some (lift_pattern d k e))"
@@ -387,7 +389,7 @@ fun lift_pattern :: "dict_name \<Rightarrow> string \<Rightarrow> event_pattern 
 
 (* 大局の値 w からキーを読む式。局所の図のイベントパターン e が値をもつとき、大局の値はキーと局所の値の組であり、もたないとき、大局の値はキーである。 *)
 definition lift_key :: "ist \<Rightarrow> event_pattern \<Rightarrow> ist" where
-  "lift_key w e = (if pattern_value (inner_pattern e) = None then w else Fst w)"
+  "lift_key w e = (if pattern_field (inner_pattern e) = None then w else Fst w)"
 
 (* 大局の値 w の第2要素から局所の値を読む、局所の受信変数の置き換えと加えるガード。
    局所の受信変数は第2要素に置き換わり、送る値とリテラルは第2要素に等しいというガードになる。loc は局所の式をインスタンスの式にする。 *)
@@ -406,9 +408,9 @@ fun lift_value :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> event
    \<kappa> は、ガードが読める promote の ID の引数名を、それぞれの辞書のキーの式に置き換える。
    CBind の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
 fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<times> ist) list \<Rightarrow> constrain_form \<Rightarrow> ist \<Rightarrow> event_pattern \<Rightarrow> ist option" where
-  "constrain_guard loc \<kappa> (CBind c q) g e = (case (pattern_name e, pattern_value e) of
+  "constrain_guard loc \<kappa> (CBind c q) g e = (case (pattern_name e, pattern_field e) of
      (Some d, Some w) \<Rightarrow> if c = d then Some (substs ((q, loc w) # \<kappa>) g) else None | _ \<Rightarrow> None)"
-| "constrain_guard loc \<kappa> (CLit c l) g e = (case (pattern_name e, pattern_value e) of
+| "constrain_guard loc \<kappa> (CLit c l) g e = (case (pattern_name e, pattern_field e) of
      (Some d, Some w) \<Rightarrow> if c = d then Some (Implies (Equal (loc w) l) (substs \<kappa> g)) else None | _ \<Rightarrow> None)"
 | "constrain_guard loc \<kappa> (CEvent c) g (EvName d) = (if c = d then Some (substs \<kappa> g) else None)"
 | "constrain_guard loc \<kappa> CTau g (Tau t) = Some (substs \<kappa> g)"
@@ -508,7 +510,7 @@ definition combine :: "sync \<Rightarrow> gen_edge list \<Rightarrow> (var_name 
          keys = [(if Suc i < n then Fst (snds i w) else lift_key (snds i w) (g_local g)). (i, g) \<leftarrow> zip [0..<n] gs];
          ks = zip (map g_dict gs) keys;
          es = [g_at g ks \<kappa> [(y, RecvVar (y @ x)). y \<leftarrow> recv_vars_of (g_local g)] []. (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] in
-     (case unify_all [localize_pattern (g_dict g) \<kappa> (rename_recv_vars_pattern x (g_local g)). (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] of
+     (case unify_all [localize_pattern (g_dict g) \<kappa> (add_suffix_to_pattern_recv_vars x (g_local g)). (g, \<kappa>, x) \<leftarrow> zip gs (zip keys xs)] of
        None \<Rightarrow> None
      | Some (u, extra, \<sigma>s) \<Rightarrow> (case lift_value id (snds (n - 1) w) u of
        (\<tau>, lgs) \<Rightarrow> Some (map g_dict gs, \<lparr>e_name = PromotionSync (map e_name es), e_src = e_src (hd es), e_dst = e_dst (hd es),
@@ -580,7 +582,7 @@ definition sync_channel :: "(state_id \<times> promote) list \<Rightarrow> sync 
          v = (case ds of d # _ \<Rightarrow> (case dict_ir ps d of Some L \<Rightarrow> map_of (l_channels L) c | None \<Rightarrow> None) | [] \<Rightarrow> None) in
      (c, case v of Some t \<Rightarrow> foldr TyTuple ks t | None \<Rightarrow> foldr TyTuple (butlast ks) (last ks)))"
 
-(* sync が組み合わせる辺がないか、組み合わせた辺が意味をもたないときの理由。promote_core はそれを Err で返す。 *)
+(* sync が組み合わせる辺がないか、組み合わせた辺が意味をもたないときの理由。promote_one_level はそれを Err で返す。 *)
 definition sync_error :: "(state_id \<times> promote) list \<Rightarrow> sync list \<Rightarrow> string option" where
   "sync_error ps syncs = (
      let dicts = remdups (map (p_dict \<circ> snd) ps);
@@ -599,10 +601,11 @@ definition sync_error :: "(state_id \<times> promote) list \<Rightarrow> sync li
        then Some ''the dictionaries of a sync never move in one state''
      else None)"
 
-(* Promotion の本体：状態、チャネル、フィールドをもたないイベントパターン（元のイベントパターンを含む）の名前 pl、promote、sync を受けて、promote の状態を除いた状態、チャネル、生成した辺を返す。 *)
-definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> chan_name list \<Rightarrow> (state_id \<times> promote) list \<Rightarrow> sync list
+(* 入れ子の1段分の Promotion。promote は最も外側の段に、flatten は内側の段に、この関数を用いる。
+   状態、チャネル、フィールドをもたないイベントパターン（元のイベントパターンを含む）の名前 pl、promote、sync を受けて、promote の状態を除いた状態、チャネル、生成した辺を返す。 *)
+definition promote_one_level :: "(state_id \<times> state) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> chan_name list \<Rightarrow> (state_id \<times> promote) list \<Rightarrow> sync list
     \<Rightarrow> ((state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list) result" where
-  "promote_core sts chs pl ps syncs = (
+  "promote_one_level sts chs pl ps syncs = (
      let dicts = remdups (map (p_dict \<circ> snd) ps);
          synced_by = (\<lambda>d c. \<exists>(c', ds) \<in> set syncs. c' = c \<and> d \<in> set ds);
          local_names = (\<lambda>L. map fst (l_channels L) @ concat (map (\<lambda>ev. case pattern_name (inner_pattern ev) of Some n \<Rightarrow> [n] | None \<Rightarrow> []) (local_patterns L))) in
@@ -633,7 +636,7 @@ definition promote_core :: "(state_id \<times> state) list \<Rightarrow> (chan_n
                     case pattern_name (g_local g) of Some c \<Rightarrow> \<not> synced_by d c | None \<Rightarrow> True];
          combined = concat (map (apply_sync gens) syncs);
          es = map (finish sts) (plain @ combined) in
-       if list_ex (\<lambda>e. captured (edge_vars sts e) (edge_names e)) es then Err ''a name is captured''
+       if list_ex (\<lambda>e. captured (edge_state_vars sts e) (edge_names e)) es then Err ''a name is captured''
        else Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
          map (avoid_capture sts) es)))"
 
@@ -657,7 +660,7 @@ function (sequential) flatten :: "local_ir \<Rightarrow> local_ir result" where
      let inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core sts chs (names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))) ps' sy of
+     (case promote_one_level sts chs (names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))) ps' sy of
        Err e \<Rightarrow> Err e
      | Ok (sts', chs', es') \<Rightarrow> Ok (Local sts' chs' ss (es @ es') ts [] []))))"
   by pat_completeness auto
@@ -671,7 +674,7 @@ definition promote :: "ir \<Rightarrow> ir result" where
          inner = map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) ps in
      (case [e. (i, p, Some (Err e)) \<leftarrow> inner] of e # _ \<Rightarrow> Err e | [] \<Rightarrow>
      let ps' = map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) inner in
-     (case promote_core (ir_states m) (ir_channels m) (event_names m) ps' (ir_syncs m) of
+     (case promote_one_level (ir_states m) (ir_channels m) (event_names m) ps' (ir_syncs m) of
        Err e \<Rightarrow> Err e
      | Ok (sts, chs, es) \<Rightarrow> Ok (m\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges m @ es,
                                    ir_promotes := [], ir_syncs := []\<rparr>))))"

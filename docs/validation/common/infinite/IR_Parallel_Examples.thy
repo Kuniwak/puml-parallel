@@ -47,7 +47,7 @@ lemma receiver_typed: "vals.ir_typed receiver"
   unfolding vals.ir_typed_def ir_model_base.Events_def by (auto simp: receiver_def ir_model_base.denotes_event_pattern.simps)
 
 interpretation exchange: ist_parallel type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
-  "[''c'']" sender receiver "product [''c''] sender receiver" exchange
+  "[''c'']" sender receiver "parallel_unsafe [''c''] sender receiver" exchange
 proof (unfold_locales, goal_cases)
   case 2 show ?case by (rule parallel_exchange)
 next

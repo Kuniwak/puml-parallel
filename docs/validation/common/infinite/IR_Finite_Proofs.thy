@@ -138,15 +138,15 @@ lemma sound_substs: "sound g p V \<Longrightarrow> \<forall>t \<in> snd ` set \<
 (* 並行合成の一方の図の事後条件。 *)
 lemma sound_side:
   assumes s: "sound g p (set vs)" and d: "distinct vs"
-  shows "sound (rename x g) (side x vs p) ((\<lambda>v. v @ x) ` set vs)"
+  shows "sound (add_suffix x g) (side x vs p) ((\<lambda>v. v @ x) ` set vs)"
 proof (rule soundI)
-  show "post_shaped (side x vs p)" unfolding side_def rename_def by (simp add: shaped_map sound_shaped[OF s])
+  show "post_shaped (side x vs p)" unfolding side_def add_suffix_def by (simp add: shaped_map sound_shaped[OF s])
 next
   define h where "h = (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x) | PreVar n \<Rightarrow> PreVar (n @ x) | PostVar n \<Rightarrow> PostVar (n @ x))"
   let ?vs = "[(v, v @ x). v \<leftarrow> vs]"
-  have r: "rename x = map_ident h" unfolding rename_def h_def ..
+  have r: "add_suffix x = map_ident h" unfolding add_suffix_def h_def ..
   have h: "vars_in UNIV {} (h (RecvVar n))" "vars_in UNIV {} (h (PreVar n))" "h (PostVar n) = PostVar (n @ x)" for n by (simp_all add: h_def vars_eqs)
-  fix m r assume "is_true (denotes (rename x g) m r Map.empty)"
+  fix m r assume "is_true (denotes (add_suffix x g) m r Map.empty)"
   hence "is_true (denotes g (recv_by h m r) (pre_by h m r) Map.empty)"
     unfolding r by (subst (asm) value_by[OF h(1,2), where s = Map.empty]) (simp_all add: h(3) post_var)
   note at = soundD[OF s this, unfolded sound_at_def]
@@ -286,7 +286,7 @@ theorem parallel_sound:
     and L: "ir_sound L" and R: "ir_sound R"
   shows "ir_sound Q"
 proof -
-  let ?P = "product S L R" let ?s = "\<lambda>x. image (\<lambda>v. v @ x)" let ?V = "\<lambda>M q. set (state_vars (ir_states M) q)"
+  let ?P = "parallel_unsafe S L R" let ?s = "\<lambda>x. image (\<lambda>v. v @ x)" let ?V = "\<lambda>M q. set (state_vars (ir_states M) q)"
   have Q: "Q = ?P\<lparr>ir_edges := map (avoid_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using ok unfolding parallel_def Let_def by (auto split: if_splits)
   have dp: "distinct (map fst (ir_states ?P))" using parallel_distinct[OF ok ids] unfolding Q by simp
   note L' = L[unfolded ir_sound_def] and R' = R[unfolded ir_sound_def]
@@ -295,7 +295,7 @@ proof -
     if a: "a \<in> fst ` set (ir_states L)" and b: "b \<in> fst ` set (ir_states R)" for a b
   proof -
     from a b obtain x y where x: "(a, x) \<in> set (ir_states L)" and y: "(b, y) \<in> set (ir_states R)" by auto
-    have p: "(pair_id a b, pair_state x y) \<in> set (ir_states ?P)" unfolding product_def using x y by force
+    have p: "(pair_id a b, pair_state x y) \<in> set (ir_states ?P)" unfolding parallel_unsafe_def using x y by force
     hence "map_of (ir_states ?P) (pair_id a b) = Some (pair_state x y)" using dp by simp
     moreover have "map_of (ir_states L) a = Some x" "map_of (ir_states R) b = Some y" using x y ids by simp_all
     ultimately show ?thesis using p unfolding state_vars_def by (auto simp: pair_state_def image_iff image_Un image_image case_prod_beta intro: rev_bexI)
@@ -313,10 +313,10 @@ proof -
   have start: "sound (Conj []) (s_post (ir_start ?P)) (?V ?P (s_dst (ir_start ?P))) \<and> s_dst (ir_start ?P) \<in> fst ` set (ir_states ?P)"
   proof -
     note d = D[OF L'[THEN conjunct2, THEN conjunct1] R'[THEN conjunct2, THEN conjunct1]]
-    have q: "s_dst (ir_start ?P) = pair_id (s_dst (ir_start L)) (s_dst (ir_start R))" by (simp add: product_def)
+    have q: "s_dst (ir_start ?P) = pair_id (s_dst (ir_start L)) (s_dst (ir_start R))" by (simp add: parallel_unsafe_def)
     have t: "sound (Conj []) (side x vs p) (?s x (set vs))" if "sound (Conj []) p (set vs)" "distinct vs" for x vs p
-      using sound_side[OF that] by (simp add: rename_def)
-    show ?thesis unfolding q d[THEN conjunct1] using d[THEN conjunct2] both[OF t t] L' R' dL dR by (simp add: product_def)
+      using sound_side[OF that] by (simp add: add_suffix_def)
+    show ?thesis unfolding q d[THEN conjunct1] using d[THEN conjunct2] both[OF t t] L' R' dL dR by (simp add: parallel_unsafe_def)
   qed
   have edge: "edge_sound (ir_states ?P) e" if e: "e \<in> set (ir_edges ?P)" for e
   proof -
@@ -324,23 +324,23 @@ proof -
       using L' that unfolding edge_sound_def by blast+
     have ER: "sound (e_guard a) (e_post a) (?V R (e_dst a))" "pattern_vars UNIV (e_pattern a)" "e_dst a \<in> fst ` set (ir_states R)" if "a \<in> set (ir_edges R)" for a
       using R' that unfolding edge_sound_def by blast+
-    have rp: "pattern_vars UNIV (rename_pattern x p)" if "pattern_vars UNIV p" for x p
-      unfolding rename_pattern_def
+    have rp: "pattern_vars UNIV (add_suffix_to_pattern x p)" if "pattern_vars UNIV p" for x p
+      unfolding add_suffix_to_pattern_def
     proof (rule pattern_map[OF that])
-      show "vars_in UNIV {} (rename x v)" if "vars_in UNIV {} v" for v
-        unfolding rename_def by (rule vars_map_ident(1)) (use that in \<open>auto simp: maps_in_def vars_eqs vars_in_def split: name_kind.split\<close>)
+      show "vars_in UNIV {} (add_suffix x v)" if "vars_in UNIV {} v" for v
+        unfolding add_suffix_def by (rule vars_map_ident(1)) (use that in \<open>auto simp: maps_in_def vars_eqs vars_in_def split: name_kind.split\<close>)
     qed
-    from that consider a b where "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" "sync_edge (ir_states L) (ir_states R) a b = Some e"
-      | a w where "a \<in> set (ir_edges L)" "w \<in> set (ir_states R)" "e = left_edge (ir_states L) a w" | b w where "b \<in> set (ir_edges R)" "w \<in> set (ir_states L)" "e = right_edge (ir_states R) w b"
-      unfolding product_def by (auto split: option.splits if_splits)
+    from that consider a b where "a \<in> set (ir_edges L)" "b \<in> set (ir_edges R)" "parallel_sync_edge (ir_states L) (ir_states R) a b = Some e"
+      | a w where "a \<in> set (ir_edges L)" "w \<in> set (ir_states R)" "e = parallel_left_edge (ir_states L) a w" | b w where "b \<in> set (ir_edges R)" "w \<in> set (ir_states L)" "e = parallel_right_edge (ir_states R) w b"
+      unfolding parallel_unsafe_def by (auto split: option.splits if_splits)
     thus ?thesis
     proof cases
       case (1 a b)
-      from 1(3) obtain ev extra \<sigma> \<tau> where u: "unify (rename_pattern ''_1'' (e_pattern a)) (rename_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
+      from 1(3) obtain ev extra \<sigma> \<tau> where u: "unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
         and p: "e_dst e = pair_id (e_dst a) (e_dst b)" "e_pattern e = ev"
-          "e_guard e = Conj ([substs \<sigma> (rename ''_1'' (e_guard a)), substs \<tau> (rename ''_2'' (e_guard b))] @ extra)"
+          "e_guard e = Conj ([substs \<sigma> (add_suffix ''_1'' (e_guard a)), substs \<tau> (add_suffix ''_2'' (e_guard b))] @ extra)"
           "e_post e = Conjoin [substs \<sigma> (side ''_1'' (state_vars (ir_states L) (e_dst a)) (e_post a)), substs \<tau> (side ''_2'' (state_vars (ir_states R) (e_dst b)) (e_post b))]"
-        unfolding sync_edge_def conj_def by (auto split: option.splits)
+        unfolding parallel_sync_edge_def conj_def by (auto split: option.splits)
       note U = unify_vars[OF u rp[OF EL(2)[OF 1(1)]] rp[OF ER(2)[OF 1(2)]]]
       note d = D[OF EL(3)[OF 1(1)] ER(3)[OF 1(2)]]
       have a: "sound (e_guard e) (substs \<sigma> (side ''_1'' (state_vars (ir_states L) (e_dst a)) (e_post a))) (?s ''_1'' (?V L (e_dst a)))"
@@ -354,23 +354,23 @@ proof -
       note d = D[OF EL(3)[OF 2(1)] w(1)]
       have dw: "distinct (map fst (st_vars (snd w)))" using dR[of "fst w"] unfolding w(2) .
       have "sound (e_guard e) (e_post e) (\<Union>(set (?s ''_1'' (?V L (e_dst a)) # map (\<lambda>(v, _). {v @ ''_2''}) (st_vars (snd w)))))"
-        unfolding 2(3) left_edge_def edge_t.simps
+        unfolding 2(3) parallel_left_edge_def edge_t.simps
         by (rule sound_conjoin) (use sound_side[OF EL(1)[OF 2(1)] dL] keeps kd[OF dw] in auto)
-      thus ?thesis unfolding edge_sound_def 2(3) using d rp[OF EL(2)[OF 2(1)]] ks[of "''_2''" "st_vars (snd w)"] by (simp add: left_edge_def w(2))
+      thus ?thesis unfolding edge_sound_def 2(3) using d rp[OF EL(2)[OF 2(1)]] ks[of "''_2''" "st_vars (snd w)"] by (simp add: parallel_left_edge_def w(2))
     next
       case (3 b w)
       have w: "fst w \<in> fst ` set (ir_states L)" "state_vars (ir_states L) (fst w) = map fst (st_vars (snd w))" using 3(2) map_of_is_SomeI[OF ids(1), of "fst w" "snd w"] by (simp_all add: state_vars_def)
       note d = D[OF w(1) ER(3)[OF 3(1)]]
       have dw: "distinct (map fst (st_vars (snd w)))" using dL[of "fst w"] unfolding w(2) .
       have "sound (e_guard e) (e_post e) (\<Union>(set (map (\<lambda>(v, _). {v @ ''_1''}) (st_vars (snd w)) @ [?s ''_2'' (?V R (e_dst b))])))"
-        unfolding 3(3) right_edge_def edge_t.simps
+        unfolding 3(3) parallel_right_edge_def edge_t.simps
         by (rule sound_conjoin) (use sound_side[OF ER(1)[OF 3(1)] dR] keeps kd[OF dw] in \<open>auto simp: sorted_wrt_append intro!: list_all2_appendI\<close>)
-      thus ?thesis unfolding edge_sound_def 3(3) using d rp[OF ER(2)[OF 3(1)]] ks[of "''_1''" "st_vars (snd w)"] by (simp add: right_edge_def w(2) Un_commute)
+      thus ?thesis unfolding edge_sound_def 3(3) using d rp[OF ER(2)[OF 3(1)]] ks[of "''_1''" "st_vars (snd w)"] by (simp add: parallel_right_edge_def w(2) Un_commute)
     qed
   qed
   have "distinct (map fst (st_vars st))" if st: "(q, st) \<in> set (ir_states ?P)" for q st
   proof -
-    from st obtain x y where x: "x \<in> set (ir_states L)" "y \<in> set (ir_states R)" "st = pair_state (snd x) (snd y)" unfolding product_def by auto
+    from st obtain x y where x: "x \<in> set (ir_states L)" "y \<in> set (ir_states R)" "st = pair_state (snd x) (snd y)" unfolding parallel_unsafe_def by auto
     have d: "distinct (map fst (st_vars (snd x)))" "distinct (map fst (st_vars (snd y)))" using L' R' x(1,2) by auto
     have f: "map fst (map (\<lambda>(v, t). (v @ z, t)) V) = map (\<lambda>v. v @ z) (map fst V)" for z and V :: "(var_name \<times> ty) list" by (induction V) auto
     show ?thesis unfolding x(3) pair_state_def state.simps map_append f using d by (auto simp: distinct_map inj_on_def)
@@ -471,10 +471,10 @@ proof -
   have p: "pattern_vars UNIV p" if m: "p \<in> set (map (pattern_at gs) ?I)" for p
   proof -
     from m obtain i where i: "i < length gs" "p = pattern_at gs i" by auto
-    have l: "vars_in UNIV {} (localize (g_dict (gs ! i)) (key_at gs i) (rename_recv_vars (suffix_at gs i) v))" if "vars_in UNIV {} v" for v
-      by (rule vars_localize[OF vars_rename[OF that] k]) simp_all
+    have l: "vars_in UNIV {} (localize (g_dict (gs ! i)) (key_at gs i) (add_suffix_to_recv_vars (suffix_at gs i) v))" if "vars_in UNIV {} v" for v
+      by (rule vars_localize[OF vars_add_suffix[OF that] k]) simp_all
     have "pattern_vars UNIV (g_local (gs ! i))" using gs[OF nth_mem[OF i(1)]] unfolding gen_sound_def by blast
-    thus ?thesis unfolding i(2) pattern_at_def localize_pattern_def rename_recv_vars_pattern_def by (rule pattern_map_vars) (rule l)
+    thus ?thesis unfolding i(2) pattern_at_def localize_pattern_def add_suffix_to_pattern_recv_vars_def by (rule pattern_map_vars) (rule l)
   qed
   note R = unify_all_vars[OF un p]
   have T: "\<forall>t \<in> snd ` set \<tau> \<union> set lgs. vars_in UNIV {} t"
@@ -518,13 +518,13 @@ proof -
   ultimately show ?thesis unfolding p by simp
 qed
 
-lemma promote_core_sound:
-  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
+lemma promote_one_level_sound:
+  assumes core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
     and parent: "\<And>i p. (i, p) \<in> set ps \<Longrightarrow> p_parent p \<in> fst ` set sts \<and> p_dict p \<in> set (state_vars sts (p_parent p))"
     and vars: "\<And>q. distinct (state_vars sts q)"
     and locals: "\<And>i p L. (i, p) \<in> set ps \<Longrightarrow> p_ir p = Some L \<Longrightarrow> local_vars L \<and> local_sound L"
   shows "edge_sound sts e \<and> (\<exists>(i, p) \<in> set ps. e_dst e = p_parent p)"
-proof (rule promote_core_edges_dicts[OF core e])
+proof (rule promote_one_level_edges_dicts[OF core e])
   fix ds y assume y: "e = avoid_capture sts (finish sts (ds, y))" and dd: "distinct ds"
     and b: "(\<exists>G. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)) \<and> ds = [g_dict G] \<and> y = lift_plain G) \<or>
       (\<exists>s gs. combine s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_ir ps (p_dict p) = Some L \<and> G \<in> set (lift_local i p (dict_constrains ps (p_dict p)) L)) \<and> g_src G = g_src (hd gs)))"
@@ -562,13 +562,13 @@ proof (rule promote_core_edges_dicts[OF core e])
   ultimately show ?thesis using Y by auto
 qed
 
-lemma promote_core_states: "promote_core sts chs pl ps syncs = Ok (sts', chs', es') \<Longrightarrow> sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts"
+lemma promote_one_level_states: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es') \<Longrightarrow> sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts"
 proof -
-  assume core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')"
+  assume core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')"
   have err: "((if c then Err m else x) = Ok y) = (\<not> c \<and> x = Ok y)" for c m x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list" by simp
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
-  show ?thesis using core[unfolded promote_core_def Let_def err opt result.inject prod.inject] by (elim conjE) (rule sym)
+  show ?thesis using core[unfolded promote_one_level_def Let_def err opt result.inject prod.inject] by (elim conjE) (rule sym)
 qed
 
 (* 局所の図 L とその内側の局所の図の、手で書いた事後条件の条件。 *)
@@ -602,13 +602,13 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   note O = 1(2)[unfolded nested_ok.simps] and S = 1(3)[unfolded local_scoped.simps] and P = 1(4)[unfolded nested_sound.simps]
   have ends: "\<forall>i \<in> set ss. ls_dst i \<notin> ?X" "\<forall>i \<in> set es. e_dst i \<notin> ?X" using O[THEN conjunct2, THEN conjunct1] O[THEN conjunct2, THEN conjunct2, THEN conjunct1] by simp_all
   have LS: "local_sound (Local sts chs ss es ts ps sy)" by (rule P[THEN conjunct1])
-  from 1(5) obtain sts' chs' es' where core: "promote_core sts chs (names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))) (flat_inner ps) sy = Ok (sts', chs', es')"
+  from 1(5) obtain sts' chs' es' where core: "promote_one_level sts chs (names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))) (flat_inner ps) sy = Ok (sts', chs', es')"
     and L': "L' = Local sts' chs' ss (es @ es') ts [] []" unfolding flatten_iff by blast
-  have st: "sts' = filter (\<lambda>(i, s). i \<notin> ?X) sts" using promote_core_states[OF core] unfolding flat_inner_keys .
+  have st: "sts' = filter (\<lambda>(i, s). i \<notin> ?X) sts" using promote_one_level_states[OF core] unfolding flat_inner_keys .
   have B: "p_parent p \<in> fst ` set sts \<and> p_parent p \<notin> ?X \<and> p_dict p \<in> set (state_vars sts (p_parent p))" if "(j, p) \<in> set ps" for j p
     using bspec[OF O[THEN conjunct2, THEN conjunct2, THEN conjunct2, THEN conjunct2] that, unfolded prod.case] by (elim conjE) (intro conjI; assumption)
   have E: "edge_sound sts e \<and> (\<exists>(i, p) \<in> set (flat_inner ps). e_dst e = p_parent p)" if e: "e \<in> set es'" for e
-  proof (rule promote_core_sound[OF core e])
+  proof (rule promote_one_level_sound[OF core e])
     show "p_parent p \<in> fst ` set sts \<and> p_dict p \<in> set (state_vars sts (p_parent p))" if "(i, p) \<in> set (flat_inner ps)" for i p
       by (rule flat_inner_parent[OF that]) (use B in blast)
     show "distinct (state_vars sts q)" for q by (rule distinct_vars) (use LS in \<open>simp add: local_sound_def\<close>)
@@ -641,12 +641,12 @@ theorem promote_sound:
 proof -
   let ?ps = "ir_promotes M" let ?X = "fst ` set ?ps" and ?sts = "ir_states M"
   note M' = M(1)[unfolded ir_sound_def] and B = M(2)[unfolded promotes_ok_def]
-  from ok obtain sts chs es where core: "promote_core ?sts (ir_channels M) (event_names M) (flat_inner ?ps) (ir_syncs M) = Ok (sts, chs, es)"
+  from ok obtain sts chs es where core: "promote_one_level ?sts (ir_channels M) (event_names M) (flat_inner ?ps) (ir_syncs M) = Ok (sts, chs, es)"
     and N: "N = M\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>" unfolding promote_iff by blast
-  have st: "sts = filter (\<lambda>(i, s). i \<notin> ?X) ?sts" using promote_core_states[OF core] unfolding flat_inner_keys .
+  have st: "sts = filter (\<lambda>(i, s). i \<notin> ?X) ?sts" using promote_one_level_states[OF core] unfolding flat_inner_keys .
   have B': "p_parent p \<in> fst ` set ?sts \<and> p_dict p \<in> set (state_vars ?sts (p_parent p))" if "(i, p) \<in> set ?ps" for i p using B that by blast
   have E: "edge_sound ?sts e \<and> (\<exists>(i, p) \<in> set (flat_inner ?ps). e_dst e = p_parent p)" if e: "e \<in> set es" for e
-  proof (rule promote_core_sound[OF core e])
+  proof (rule promote_one_level_sound[OF core e])
     show "p_parent p \<in> fst ` set ?sts \<and> p_dict p \<in> set (state_vars ?sts (p_parent p))" if "(i, p) \<in> set (flat_inner ?ps)" for i p
       by (rule flat_inner_parent[OF that]) (rule B')
     show "distinct (state_vars ?sts q)" for q by (rule distinct_vars) (use M' in blast)

@@ -141,7 +141,7 @@ class VariableNameTest(unittest.TestCase):
     names of the variables it reads (DRIVER_ja.md, the preconditions of a driver)."""
     def values(self, text):
         """The value of text at n = 1, and that of text with n renamed to n_1 at n_1 = 1."""
-        renamed = render_python(ir.rename("_1", parse(text, pre=["n"])))
+        renamed = render_python(ir.add_suffix("_1", parse(text, pre=["n"])))
         return eval(text, {}, {"n": 1}), eval(renamed, {}, {"n_1": 1})
 
     def test_a_renamed_variable_keeps_the_value_of_an_expression_that_refers_to_it_by_an_identifier(self):
@@ -205,7 +205,7 @@ class SpellingTest(unittest.TestCase):
                          C("Opaque", [C("Sub", generated_post), C("Text", " = "), C("Sub", generated_pre)]))
 
     def test_render_spells_a_renamed_identifier_from_its_name_and_its_kind(self):
-        self.assertEqual(render_isabelle(ir.rename("_1", self.PARSED)), "n_1' = n_1 + x_1")
+        self.assertEqual(render_isabelle(ir.add_suffix("_1", self.PARSED)), "n_1' = n_1 + x_1")
 
     def test_render_writes_the_frame_keep_generates_as_the_post_variable_equal_to_the_pre_variable(self):
         self.assertEqual(render_isabelle(ir.keep_var("n_1")), "n_1' = n_1")

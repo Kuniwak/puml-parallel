@@ -162,7 +162,7 @@ lemma "parallel [''coin''] cb (cu\<lparr>ir_channels := [(''coin'', TyName ''int
   by eval
 
 (* The renaming keeps the two sides apart: a left name never equals a right name. *)
-lemma rename_apart: "v @ ''_1'' \<noteq> w @ ''_2''"
+lemma add_suffix_apart: "v @ ''_1'' \<noteq> w @ ''_2''"
 proof
   assume "v @ ''_1'' = w @ ''_2''"
   then have "last (v @ ''_1'') = last (w @ ''_2'')" by simp
@@ -267,7 +267,7 @@ lemma "(case promote (rc_with [report] []) of Err e \<Rightarrow> [] | Ok m \<Ri
          (case parallel [''report''] m outer_rx of Err e \<Rightarrow> [] | Ok m' \<Rightarrow>
            map (\<lambda>e. (e_pattern e, e_guard e)) (filter (\<lambda>e. pattern_name (e_pattern e) = Some ''report'') (ir_edges m')))) =
   [(Recv ''report'' ''k_1'',
-    Conj [rename ''_1'' (Conj [AtLocal (PreVar ''receipts'') (Fst rk) ''accepted'', Opaque [T ''True''], Equal (Snd rk) (Opaque [Sub amount_k])]),
+    Conj [add_suffix ''_1'' (Conj [AtLocal (PreVar ''receipts'') (Fst rk) ''accepted'', Opaque [T ''True''], Equal (Snd rk) (Opaque [Sub amount_k])]),
           Opaque [prm ''k_1'', T '' ok'']])]"
   by eval
 
@@ -519,12 +519,12 @@ lemma "promote (rc_with [] [(CEvent ''arrive'', Opaque [T ''cond''])]) = Err ''a
 
 section \<open>Renaming\<close>
 
-(* rename suffixes the name of every identifier and rename_recv_vars that of every receive variable, whatever the kind;
+(* add_suffix suffixes the name of every identifier and add_suffix_to_recv_vars that of every receive variable, whatever the kind;
    render spells each identifier from its name and its kind, so that n_1 is a post-state variable spelled n_1'.
    keep_var generates the identifiers of one name, a post-state and a pre-state variable. *)
-lemma "rename ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
+lemma "add_suffix ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
          Opaque [post ''n_1'', T '' = '', pre ''n_1'', T '' + '', prm ''x_1'']"
-      "rename_recv_vars ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
+      "add_suffix_to_recv_vars ''_1'' (Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x'']) =
          Opaque [post ''n'', T '' = '', pre ''n'', T '' + '', prm ''x_1'']"
       "keep_var ''n'' = KeepVars ''n'' (PostVar ''n'') (PreVar ''n'')"
   by eval+
@@ -543,7 +543,7 @@ definition hints :: "ir result \<Rightarrow> (var_name list \<times> var_name li
    neither reads nor writes n_2, so n_2 is in neither. *)
 lemma "(case parallel [] cbh cbh of Ok m \<Rightarrow> (e_reads (hd (ir_edges m)), e_writes (hd (ir_edges m)), e_post (hd (ir_edges m)))
         | Err e \<Rightarrow> ([], [], Conj [])) =
-  ([''n_1''], [''n_1''], Conjoin [RenameVars (rename ''_1'' (e_post cb_e0)) [(''n'', ''n_1'')], keep_var ''n_2''])"
+  ([''n_1''], [''n_1''], Conjoin [RenameVars (add_suffix ''_1'' (e_post cb_e0)) [(''n'', ''n_1'')], keep_var ''n_2''])"
   by eval
 
 (* parallel: a synced edge has the union of the two edges' hints. *)
@@ -587,7 +587,7 @@ lemma "hints (parallel [''coin''] tally meter) = [([''n_1''], [''n_1'', ''m_2'']
    which do not have m_2, would have to decide its value. *)
 lemma "(case parallel [''coin''] tally meter of Ok m \<Rightarrow> (e_post (last (ir_edges m)), e_writes (last (ir_edges m)))
         | Err e \<Rightarrow> (Conj [], [])) =
-  (Conjoin [RenameVars (rename ''_1'' (e_post tl_reset)) [(''n'', ''n_1''), (''t'', ''t_1'')], keep_var ''m_2''], [''n_1'', ''t_1''])"
+  (Conjoin [RenameVars (add_suffix ''_1'' (e_post tl_reset)) [(''n'', ''n_1''), (''t'', ''t_1'')], keep_var ''m_2''], [''n_1'', ''t_1''])"
   by eval
 
 (* hide keeps the hints. *)
@@ -635,29 +635,29 @@ proof -
   ultimately show ?thesis by (simp only: comp2_eq distinct_map)
 qed
 
-lemma sync_edge_name: "sync_edge sl sr a b = Some e \<Longrightarrow> e_name e = GeneralisedParallelSync (e_name a) (e_name b)"
-  by (auto simp: sync_edge_def split: option.splits prod.splits)
+lemma parallel_sync_edge_name: "parallel_sync_edge sl sr a b = Some e \<Longrightarrow> e_name e = GeneralisedParallelSync (e_name a) (e_name b)"
+  by (auto simp: parallel_sync_edge_def split: option.splits prod.splits)
 
 lemma synced_names:
-  "map e_name [e. a \<leftarrow> xs, b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge sl sr a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-   = [GeneralisedParallelSync (e_name a) (e_name b). a \<leftarrow> xs, b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge sl sr a b \<noteq> None]"
+  "map e_name [e. a \<leftarrow> xs, b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case parallel_sync_edge sl sr a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+   = [GeneralisedParallelSync (e_name a) (e_name b). a \<leftarrow> xs, b \<leftarrow> ys, synced S a \<and> synced S b \<and> parallel_sync_edge sl sr a b \<noteq> None]"
 proof (induct xs)
   case Nil then show ?case by simp
 next
   case (Cons a xs)
-  have "map e_name [e. b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case sync_edge sl sr a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
-        = [GeneralisedParallelSync (e_name a) (e_name b). b \<leftarrow> ys, synced S a \<and> synced S b \<and> sync_edge sl sr a b \<noteq> None]"
-    by (induct ys) (auto simp: sync_edge_name split: option.splits cong: if_cong)
+  have "map e_name [e. b \<leftarrow> ys, synced S a, synced S b, e \<leftarrow> (case parallel_sync_edge sl sr a b of Some e \<Rightarrow> [e] | None \<Rightarrow> [])]
+        = [GeneralisedParallelSync (e_name a) (e_name b). b \<leftarrow> ys, synced S a \<and> synced S b \<and> parallel_sync_edge sl sr a b \<noteq> None]"
+    by (induct ys) (auto simp: parallel_sync_edge_name split: option.splits cong: if_cong)
   with Cons show ?case by (simp cong: if_cong)
 qed
 
 lemma left_names:
-  "map e_name [left_edge sl a r. a \<leftarrow> xs, \<not> synced S a, r \<leftarrow> ys] = [GeneralisedParallelLeft (e_name a) (fst r). a \<leftarrow> xs, r \<leftarrow> ys, \<not> synced S a]"
-  by (induct xs) (auto simp: left_edge_def comp1_eq)
+  "map e_name [parallel_left_edge sl a r. a \<leftarrow> xs, \<not> synced S a, r \<leftarrow> ys] = [GeneralisedParallelLeft (e_name a) (fst r). a \<leftarrow> xs, r \<leftarrow> ys, \<not> synced S a]"
+  by (induct xs) (auto simp: parallel_left_edge_def comp1_eq)
 
 lemma right_names:
-  "map e_name [right_edge sr l b. l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b] = [GeneralisedParallelRight (fst l) (e_name b). l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b]"
-  by (induct xs) (auto simp: right_edge_def comp1_eq)
+  "map e_name [parallel_right_edge sr l b. l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b] = [GeneralisedParallelRight (fst l) (e_name b). l \<leftarrow> xs, b \<leftarrow> ys, \<not> synced S b]"
+  by (induct xs) (auto simp: parallel_right_edge_def comp1_eq)
 
 lemma distinct_names: "distinct (map e_name es) \<Longrightarrow> distinct es \<and> inj_on e_name (set es)"
   by (simp add: distinct_map)
@@ -685,7 +685,7 @@ proof -
   then show ?thesis by (auto dest: esc_inj)
 qed
 
-lemma parallel_ok: "parallel S L R = Ok M \<Longrightarrow> M = product S L R\<lparr>ir_edges := map (avoid_capture (ir_states (product S L R))) (ir_edges (product S L R))\<rparr>"
+lemma parallel_ok: "parallel S L R = Ok M \<Longrightarrow> M = parallel_unsafe S L R\<lparr>ir_edges := map (avoid_capture (ir_states (parallel_unsafe S L R))) (ir_edges (parallel_unsafe S L R))\<rparr>"
   unfolding parallel_def Let_def by (simp only: result.inject result.distinct split: if_split_asm)
 
 lemma avoid_name: "e_name (avoid_capture sts e) = e_name e"
@@ -698,7 +698,7 @@ theorem parallel_states_distinct:
   shows "distinct (map fst (ir_states M))"
 proof -
   have "ir_states M = [(pair_id (fst a) (fst b), pair_state (snd a) (snd b)). a \<leftarrow> ir_states L, b \<leftarrow> ir_states R]"
-    unfolding parallel_ok[OF ok] by (simp add: product_def)
+    unfolding parallel_ok[OF ok] by (simp add: parallel_unsafe_def)
   then have "map fst (ir_states M) = [pair_id (fst a) (fst b). a \<leftarrow> ir_states L, b \<leftarrow> ir_states R, True]"
     by (simp add: map_concat comp_def)
   moreover have "distinct [pair_id (fst a) (fst b). a \<leftarrow> ir_states L, b \<leftarrow> ir_states R, True]"
@@ -714,13 +714,13 @@ theorem parallel_names_distinct:
     and sl: "distinct (map fst (ir_states L))" and sr: "distinct (map fst (ir_states R))"
   shows "distinct (map e_name (ir_edges M))"
 proof -
-  let ?A = "[GeneralisedParallelSync (e_name a) (e_name b). a \<leftarrow> ir_edges L, b \<leftarrow> ir_edges R, synced S a \<and> synced S b \<and> sync_edge (ir_states L) (ir_states R) a b \<noteq> None]"
+  let ?A = "[GeneralisedParallelSync (e_name a) (e_name b). a \<leftarrow> ir_edges L, b \<leftarrow> ir_edges R, synced S a \<and> synced S b \<and> parallel_sync_edge (ir_states L) (ir_states R) a b \<noteq> None]"
   let ?B = "[GeneralisedParallelLeft (e_name a) (fst r). a \<leftarrow> ir_edges L, r \<leftarrow> ir_states R, \<not> synced S a]"
   let ?C = "[GeneralisedParallelRight (fst l) (e_name b). l \<leftarrow> ir_states L, b \<leftarrow> ir_edges R, \<not> synced S b]"
-  have "map e_name (ir_edges M) = map e_name (ir_edges (product S L R))"
+  have "map e_name (ir_edges M) = map e_name (ir_edges (parallel_unsafe S L R))"
     unfolding parallel_ok[OF ok] by (simp add: avoid_name)
   also have "\<dots> = ?A @ ?B @ ?C"
-    unfolding product_def by (simp only: ir_t.simps map_append synced_names left_names right_names)
+    unfolding parallel_unsafe_def by (simp only: ir_t.simps map_append synced_names left_names right_names)
   finally have "map e_name (ir_edges M) = ?A @ ?B @ ?C" .
   moreover have "distinct ?A"
     using distinct_names[OF dl] distinct_names[OF dr] by (intro distinct_comp2) (auto simp: inj_on_def)

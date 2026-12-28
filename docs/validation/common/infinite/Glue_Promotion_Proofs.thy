@@ -11,7 +11,7 @@ section \<open>局所の図の受信変数の有効範囲\<close>
 (* イベントパターン p は ✓ でなく、その式が読む受信変数は、K の要素か、p の受信変数である。 *)
 definition pattern_reads :: "string set \<Rightarrow> event_pattern \<Rightarrow> bool" where
   "pattern_reads K p \<longleftrightarrow> inner_pattern p \<noteq> event_pattern_t.Tick \<and>
-     (\<forall>v. pattern_value (inner_pattern p) = Some v \<longrightarrow> recv_names v \<subseteq> K \<union> set (recv_vars_of p))"
+     (\<forall>v. pattern_field (inner_pattern p) = Some v \<longrightarrow> recv_names v \<subseteq> K \<union> set (recv_vars_of p))"
 
 (* 局所の図の辺のイベントパターン p は ✓ でなく、p の式と辺の式 gs は、p の受信変数だけを読む。 *)
 definition reads_own :: "event_pattern \<Rightarrow> ist list \<Rightarrow> bool" where
@@ -62,8 +62,8 @@ qed
 lemma recv_localize: "recv_names (localize d \<kappa> e) \<subseteq> recv_names e \<union> recv_names \<kappa>"
   unfolding localize_def by (rule subsetI, drule recv_map_ident) (simp add: recv_eqs)
 
-lemma recv_rename_vars: "recv_names (rename_recv_vars x e) \<subseteq> (\<lambda>n. n @ x) ` recv_names e"
-  unfolding rename_recv_vars_def by (rule subsetI, drule recv_map_ident) (auto simp: recv_eqs)
+lemma recv_add_suffix_vars: "recv_names (add_suffix_to_recv_vars x e) \<subseteq> (\<lambda>n. n @ x) ` recv_names e"
+  unfolding add_suffix_to_recv_vars_def by (rule subsetI, drule recv_map_ident) (auto simp: recv_eqs)
 
 lemma recv_substs_into:
   assumes "recv_names g - fst ` set \<sigma> \<subseteq> V" "\<And>t. t \<in> snd ` set \<sigma> \<Longrightarrow> recv_names t \<subseteq> V"
@@ -89,7 +89,7 @@ next
   case (Cons x xs)
   assume e: "edge_scoped e"
   have xs: "xs = []" by (rule recv_single[OF Cons])
-  have p: "recv_vars_of (map_pattern s (\<lambda>_. y) q) = [y] \<and> pattern_value (inner_pattern (map_pattern s (\<lambda>_. y) q)) = Some (RecvVar y) \<and>
+  have p: "recv_vars_of (map_pattern s (\<lambda>_. y) q) = [y] \<and> pattern_field (inner_pattern (map_pattern s (\<lambda>_. y) q)) = Some (RecvVar y) \<and>
       inner_pattern (map_pattern s (\<lambda>_. y) q) \<noteq> event_pattern_t.Tick" if "recv_vars_of q = x # xs" for s y and q :: event_pattern
     using that by (induction q rule: recv_vars_of.induct) simp_all
   have s: "recv_names (substs [(x, RecvVar y)] g) \<subseteq> {y}" if "recv_names g \<subseteq> {x}" for g y
@@ -167,7 +167,7 @@ lemma lift_value_reads:
   using assms by (induction loc w p arbitrary: \<sigma> gs rule: lift_value.induct) (auto simp: pattern_reads_def recv_eqs)
 
 lemma lift_pattern_reads:
-  "inner_pattern p \<noteq> event_pattern_t.Tick \<Longrightarrow> recv_vars_of (lift_pattern d k p) = [k] \<and> pattern_value (inner_pattern (lift_pattern d k p)) = Some (RecvVar k) \<and>
+  "inner_pattern p \<noteq> event_pattern_t.Tick \<Longrightarrow> recv_vars_of (lift_pattern d k p) = [k] \<and> pattern_field (inner_pattern (lift_pattern d k p)) = Some (RecvVar k) \<and>
      inner_pattern (lift_pattern d k p) \<noteq> event_pattern_t.Tick"
   by (induction d k p rule: lift_pattern.induct) simp_all
 
@@ -184,16 +184,16 @@ proof -
   show ?thesis
   proof (cases f)
     case (CBind c y)
-    have "g' = substs ((y, loc w) # \<kappa>) g \<and> recv_names w \<subseteq> set (recv_vars_of p)" if "pattern_value p = Some w" for w
+    have "g' = substs ((y, loc w) # \<kappa>) g \<and> recv_names w \<subseteq> set (recv_vars_of p)" if "pattern_field p = Some w" for w
       using assms(1,2) that unfolding CBind by (cases p) (auto simp: pattern_reads_def recv_eqs split: if_splits)
-    moreover have "pattern_value p \<noteq> None" using assms(1) unfolding CBind by (auto split: option.splits)
+    moreover have "pattern_field p \<noteq> None" using assms(1) unfolding CBind by (auto split: option.splits)
     ultimately obtain w where "g' = substs ((y, loc w) # \<kappa>) g" "recv_names w \<subseteq> set (recv_vars_of p)" by blast
     thus ?thesis using q[of y w] unfolding CBind by simp
   next
     case (CLit c l)
-    have "g' = Implies (Equal (loc w) l) (substs \<kappa> g) \<and> recv_names w \<subseteq> set (recv_vars_of p)" if "pattern_value p = Some w" for w
+    have "g' = Implies (Equal (loc w) l) (substs \<kappa> g) \<and> recv_names w \<subseteq> set (recv_vars_of p)" if "pattern_field p = Some w" for w
       using assms(1,2) that unfolding CLit by (cases p) (auto simp: pattern_reads_def recv_eqs split: if_splits)
-    moreover have "pattern_value p \<noteq> None" using assms(1) unfolding CLit by (auto split: option.splits)
+    moreover have "pattern_field p \<noteq> None" using assms(1) unfolding CLit by (auto split: option.splits)
     ultimately obtain w where "g' = Implies (Equal (loc w) l) (substs \<kappa> g)" "recv_names w \<subseteq> set (recv_vars_of p)" by blast
     thus ?thesis using assms(3)[of w] assms(6)[OF CLit] s unfolding CLit by (simp add: recv_eqs)
   next
@@ -354,9 +354,9 @@ proof -
   have \<kappa>: "recv_names (key_at gs i) \<subseteq> {?q}" for i by (simp add: key_at_def Let_def recv_lift_key recv_snds recv_eqs)
   have pat: "pattern_reads {?q} (pattern_at gs i) \<and> recv_vars_of (pattern_at gs i) = map (\<lambda>y. y @ suffix_at gs i) (recv_vars_of (g_local (gs ! i)))" if i: "i < length gs" for i
   proof -
-    have r: "recv_names (localize d (key_at gs i) (rename_recv_vars x v)) \<subseteq> {?q}" if "recv_names v = {}" for d x v
-      using recv_localize[of d "key_at gs i" "rename_recv_vars x v"] recv_rename_vars[of x v] \<kappa>[of i] that by auto
-    show ?thesis using gs[OF i] r unfolding gen_reads_def pattern_at_def localize_pattern_def rename_recv_vars_pattern_def
+    have r: "recv_names (localize d (key_at gs i) (add_suffix_to_recv_vars x v)) \<subseteq> {?q}" if "recv_names v = {}" for d x v
+      using recv_localize[of d "key_at gs i" "add_suffix_to_recv_vars x v"] recv_add_suffix_vars[of x v] \<kappa>[of i] that by auto
+    show ?thesis using gs[OF i] r unfolding gen_reads_def pattern_at_def localize_pattern_def add_suffix_to_pattern_recv_vars_def
       by (cases "g_local (gs ! i)") (auto simp: pattern_reads_def recv_eqs)
   qed
   have "pattern_reads {?q} p" if "p \<in> set (map (pattern_at gs) ?I)" for p using that pat by auto
@@ -443,9 +443,9 @@ proof -
   thus ?thesis by blast
 qed
 
-(* promote_core が生成するどの辺も、辺の受信変数だけを読み、名前の捕獲がない。 *)
-lemma promote_core_scoped:
-  assumes core: "promote_core sts chs pl ps syncs = Ok (sts', chs', es')"
+(* promote_one_level が生成するどの辺も、辺の受信変数だけを読み、名前の捕獲がない。 *)
+lemma promote_one_level_scoped:
+  assumes core: "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')"
     and cons: "\<And>j p h. (j, p) \<in> set ps \<Longrightarrow> h \<in> set (p_constrains p) \<Longrightarrow> constrain_reads syncs ps p h"
     and locals: "\<And>j p L. (j, p) \<in> set ps \<Longrightarrow> p_ir p = Some L \<Longrightarrow> flat_scoped L"
   shows "sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts"
@@ -460,8 +460,8 @@ proof -
   have err: "((if c then Err m else x) = Ok y) = (\<not> c \<and> x = Ok y)" for c m x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list" by simp
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
-  note K = core[unfolded promote_core_def Let_def err opt result.inject prod.inject]
-  have K: "sync_error ps syncs = None" "\<not> list_ex (\<lambda>e. captured (edge_vars sts e) (edge_names e)) ?es"
+  note K = core[unfolded promote_one_level_def Let_def err opt result.inject prod.inject]
+  have K: "sync_error ps syncs = None" "\<not> list_ex (\<lambda>e. captured (edge_state_vars sts e) (edge_names e)) ?es"
     "filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts = sts'" "map (avoid_capture sts) ?es = es'"
     using K by - (elim conjE, assumption)+
   show "sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts" using K(3) by simp
@@ -525,7 +525,7 @@ proof -
   note y = z(1)[unfolded p] split[OF z(2)[unfolded p]]
   have "edge_scoped y \<and> inner_pattern (e_pattern y) \<noteq> event_pattern_t.Tick" using y(2) P C by blast
   hence X: "edge_scoped x \<and> inner_pattern (e_pattern x) \<noteq> event_pattern_t.Tick" unfolding y(1) using recv_finish by metis
-  have "\<not> captured (edge_vars sts x) (edge_names x)" using K(2) x(1) unfolding list_ex_iff by blast
+  have "\<not> captured (edge_state_vars sts x) (edge_names x)" using K(2) x(1) unfolding list_ex_iff by blast
   hence "edge_capture_free sts e" unfolding x(2) by (rule avoid_edge_capture_free) (rule scoped_names[OF X[THEN conjunct1]])
   moreover have "reads_own (e_pattern e) [e_guard e, e_post e]" unfolding reads_scoped x(2) using X recv_avoid by blast
   ultimately show "reads_own (e_pattern e) [e_guard e, e_post e] \<and> edge_capture_free sts e" by blast
@@ -567,13 +567,13 @@ proof (induction L arbitrary: L' rule: flatten.induct)
   let ?ps = "map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) ?inner"
   let ?pl = "names_of (map inner_pattern (local_patterns (Local sts chs ss es ts ps sy)))"
   note S = 1(2)[unfolded local_scoped.simps]
-  from 1(3) obtain sts' chs' es' where core: "promote_core sts chs ?pl ?ps sy = Ok (sts', chs', es')" and L': "L' = Local sts' chs' ss (es @ es') ts [] []"
+  from 1(3) obtain sts' chs' es' where core: "promote_one_level sts chs ?pl ?ps sy = Ok (sts', chs', es')" and L': "L' = Local sts' chs' ss (es @ es') ts [] []"
     unfolding flatten.simps Let_def by (auto split: list.splits result.splits)
   have c: "constrain_reads sy ps p h" if "(j, p) \<in> set ps" "h \<in> set (p_constrains p)" for j p h using S that by blast
   have l: "flat_scoped L''" if "(j, p) \<in> set ps" "p_ir p = Some L" "flatten L = Ok L''" for j p L L''
     by (rule 1(1)[OF that(1) refl _ _ that(3)]) (use S that in auto)
   have e: "reads_own (e_pattern e) [e_guard e, e_post e]" if "e \<in> set es'" for e
-    by (rule promote_core_scoped(2)[OF core again(1)[OF c l] again(2)[OF c l] that, THEN conjunct1])
+    by (rule promote_one_level_scoped(2)[OF core again(1)[OF c l] again(2)[OF c l] that, THEN conjunct1])
   show ?case unfolding L' flat_scoped_def using S e by auto
 qed
 
@@ -585,14 +585,14 @@ proof -
   let ?sts = "ir_states M"
   let ?inner = "map (\<lambda>(i, p). (i, p, map_option flatten (p_ir p))) (ir_promotes M)"
   let ?ps = "map (\<lambda>(i, p, r). (i, with_ir p (case r of Some (Ok L) \<Rightarrow> Some L | _ \<Rightarrow> None))) ?inner"
-  from ok obtain sts chs es where core: "promote_core ?sts (ir_channels M) (event_names M) ?ps (ir_syncs M) = Ok (sts, chs, es)"
+  from ok obtain sts chs es where core: "promote_one_level ?sts (ir_channels M) (event_names M) ?ps (ir_syncs M) = Ok (sts, chs, es)"
     and N: "N = M\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>"
     unfolding promote_def Let_def by (auto split: list.splits result.splits)
   have c: "constrain_reads (ir_syncs M) (ir_promotes M) p h" if "(j, p) \<in> set (ir_promotes M)" "h \<in> set (p_constrains p)" for j p h
     using locals that unfolding ir_locals_scoped_def by blast
   have l: "flat_scoped L'" if "(j, p) \<in> set (ir_promotes M)" "p_ir p = Some L" "flatten L = Ok L'" for j p L L'
     by (rule flatten_scoped[OF _ that(3)]) (use locals that in \<open>unfold ir_locals_scoped_def, blast\<close>)
-  note P = promote_core_scoped[OF core again(1)[OF c l] again(2)[OF c l]]
+  note P = promote_one_level_scoped[OF core again(1)[OF c l] again(2)[OF c l]]
   have sts: "sts = filter (\<lambda>(i, s). i \<notin> fst ` set ?ps) ?sts" by (rule P(1))
   have vs: "set (state_vars sts q) \<subseteq> set (state_vars ?sts q)" for q
   proof (cases "map_of sts q")
@@ -602,7 +602,7 @@ proof -
     thus ?thesis unfolding state_vars_def Some by simp
   qed (simp add: state_vars_def)
   have free: "edge_capture_free sts e" if "edge_capture_free ?sts e" for e
-    using that vs unfolding edge_capture_free_def edge_vars_def by (metis Un_mono capture_free_mono set_append)
+    using that vs unfolding edge_capture_free_def edge_state_vars_def by (metis Un_mono capture_free_mono set_append)
   have "\<forall>e \<in> set (ir_edges N). edge_capture_free sts e" using own P(2) free unfolding N ir_capture_free_def by auto
   moreover have "capture_free [] (state_vars sts (s_dst (ir_start M))) (s_post (ir_start M))"
     using own vs capture_free_mono unfolding ir_capture_free_def by blast
@@ -612,8 +612,8 @@ qed
 lemma promote_distinct:
   assumes "promote M = Ok N" and d: "distinct (map fst (ir_states M))" shows "distinct (map fst (ir_states N))"
 proof -
-  have f: "\<exists>A. sts' = filter A sts" if "promote_core sts chs pl ps syncs = Ok (sts', chs', es')" for sts chs pl ps syncs sts' chs' es'
-    using that unfolding promote_core_def Let_def by (auto split: if_split_asm option.splits)
+  have f: "\<exists>A. sts' = filter A sts" if "promote_one_level sts chs pl ps syncs = Ok (sts', chs', es')" for sts chs pl ps syncs sts' chs' es'
+    using that unfolding promote_one_level_def Let_def by (auto split: if_split_asm option.splits)
   from assms(1) obtain A where "ir_states N = filter A (ir_states M)"
     unfolding promote_def Let_def by (auto split: list.splits result.splits dest!: f)
   thus ?thesis using d by (simp add: distinct_map_filter)

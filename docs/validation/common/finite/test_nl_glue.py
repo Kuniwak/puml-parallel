@@ -106,7 +106,7 @@ class SpellingTest(unittest.TestCase):
                          C("Opaque", [C("Sub", C("PostVar", "n")), C("Text", " は "), C("Sub", cp("x"))]))
 
     def test_render_writes_a_renamed_identifier_as_the_dollar_and_its_name(self):
-        renamed = ir.rename("_1", parse("$n' は $n より $x 大きい", pre=["n"], post=["n"], prm=["x"]))
+        renamed = ir.add_suffix("_1", parse("$n' は $n より $x 大きい", pre=["n"], post=["n"], prm=["x"]))
         self.assertEqual(render(renamed), "$n_1' は $n_1 より $x_1 大きい")
 
 

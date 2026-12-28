@@ -15,7 +15,7 @@ lemma map_ident_comp:
 
 (* promote と sync をもたない局所の図は、平らである。 *)
 lemma flatten_flat: "l_promotes L = [] \<Longrightarrow> l_syncs L = [] \<Longrightarrow> flatten L = Ok L"
-  by (cases L) (simp add: promote_core_def sync_error_def channels_agree_def merge_channels_def Let_def list_ex_iff)
+  by (cases L) (simp add: promote_one_level_def sync_error_def channels_agree_def merge_channels_def Let_def list_ex_iff)
 
 section \<open>持ち上げたイベント\<close>
 
@@ -102,7 +102,7 @@ definition carries :: "(chan_name \<times> ty) list \<Rightarrow> chan_name \<Ri
 
 (* vo は、イベントパターンのフィールドの型の値である。フィールドがないとき None である。 *)
 definition fits :: "(chan_name \<times> ty) list \<Rightarrow> event_pattern \<Rightarrow> 'v option \<Rightarrow> bool" where
-  "fits cs ev vo \<longleftrightarrow> (if pattern_value (inner_pattern ev) = None then vo = None
+  "fits cs ev vo \<longleftrightarrow> (if pattern_field (inner_pattern ev) = None then vo = None
                        else \<exists>v. vo = Some v \<and> carries cs (the (pattern_name (inner_pattern ev))) v)"
 
 (* vo は、リテラルか送る式の値である。r は事前の状態変数の値である。 *)
@@ -110,11 +110,11 @@ definition sent :: "event_pattern \<Rightarrow> 'v env \<Rightarrow> 'v option \
   "sent ev r vo \<longleftrightarrow> (case inner_pattern ev of Chan c l \<Rightarrow> vo = Some (denotes_literal l) | Send c e \<Rightarrow> vo = Some (denotes_send e r) | _ \<Rightarrow> True)"
 
 lemma pattern_events:
-  assumes p: "proper ev" and ty: "\<And>vo. sent ev r vo \<Longrightarrow> pattern_value (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits (ir_channels M) ev vo"
+  assumes p: "proper ev" and ty: "\<And>vo. sent ev r vo \<Longrightarrow> pattern_field (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits (ir_channels M) ev vo"
   shows "(a, m) \<in> events_of M ev r \<longleftrightarrow> (\<exists>vo. fits (ir_channels M) ev vo \<and> sent ev r vo \<and> a = shape ev vo \<and> m = received ev vo)"
 proof -
   have core: "(Visible b, m) \<in> events_of M q r \<longleftrightarrow> (\<exists>vo. fits (ir_channels M) q vo \<and> sent q r vo \<and> b = (the (pattern_name q), vo) \<and> m = received q vo)"
-    if n: "pattern_name q \<noteq> None" and ty: "\<And>vo. sent q r vo \<Longrightarrow> pattern_value (inner_pattern q) \<noteq> None \<Longrightarrow> recv_vars_of q = [] \<Longrightarrow> fits (ir_channels M) q vo" for q b
+    if n: "pattern_name q \<noteq> None" and ty: "\<And>vo. sent q r vo \<Longrightarrow> pattern_field (inner_pattern q) \<noteq> None \<Longrightarrow> recv_vars_of q = [] \<Longrightarrow> fits (ir_channels M) q vo" for q b
   proof (cases q)
     case (Chan c l)
     have "fits (ir_channels M) q (Some (denotes_literal l))" by (rule ty) (simp_all add: Chan sent_def)
@@ -139,7 +139,7 @@ proof -
         unfolding Tau Some by (intro ext; simp add: fits_def sent_def received_def)+
       have n: "pattern_name q \<noteq> None" using p unfolding Tau Some proper_def by blast
       have i: "inner_pattern ev = inner_pattern q" "recv_vars_of ev = recv_vars_of q" unfolding Tau Some by simp_all
-      have ty': "fits (ir_channels M) q vo" if "sent q r vo" "pattern_value (inner_pattern q) \<noteq> None" "recv_vars_of q = []" for vo
+      have ty': "fits (ir_channels M) q vo" if "sent q r vo" "pattern_field (inner_pattern q) \<noteq> None" "recv_vars_of q = []" for vo
         using ty[of vo] that by (simp add: s i)
       have e: "shape ev vo = event.Tau (Some (the (pattern_name q), vo))" for vo unfolding Tau Some by simp
       have "(a, m) \<in> events_of M ev r \<longleftrightarrow> (\<exists>b. a = event.Tau (Some b) \<and> (Visible b, m) \<in> events_of M q r)" unfolding Tau Some by (rule tau_events)
@@ -225,7 +225,7 @@ section \<open>持ち上げた式の値\<close>
 lemma lift_key_value:
   assumes "fits cs ev vo"
   shows "denotes (lift_key (RecvVar x) ev) [x \<mapsto> global_value k vo] r s = k"
-proof (cases "pattern_value (inner_pattern ev) = None")
+proof (cases "pattern_field (inner_pattern ev) = None")
   case True thus ?thesis using assms by (simp add: lift_key_def fits_def global_value_def recv_var)
 next
   case False
@@ -376,7 +376,7 @@ next
     unfolding guard_substs by (rule guard_frame) (use that w in \<open>fastforce simp: scoped_def\<close>)
   have loc: "denotes_value (loc t) m r = denotes t (received ev vo) \<rho> Map.empty" if "scoped (recv_vars_of ev) vs [] t" for t
     unfolding loc_def by (rule instance_value[where r = r and ws = "[]", OF R that pre]) (simp add: holds_inst_def)
-  have val: "denotes_value (loc w) m r = the vo \<and> vo \<noteq> None" if w: "pattern_value ev = Some w" for w
+  have val: "denotes_value (loc w) m r = the vo \<and> vo \<noteq> None" if w: "pattern_field ev = Some w" for w
   proof (cases ev)
     case (Recv c z)
     have "denotes_value (loc w) m r = denotes w (received ev vo) \<rho> Map.empty" by (rule loc) (use w in \<open>auto simp: Recv scoped_def\<close>)
@@ -396,7 +396,7 @@ next
     case (CLit c l)
     have g: "scoped xs ws [] g" and l: "scoped [] [] [] l" using sc by (simp_all add: CLit constrain_scoped_def)
     show ?thesis
-    proof (cases "pattern_value ev")
+    proof (cases "pattern_field ev")
       case None
       thus ?thesis unfolding CLit using f by (cases ev) (auto simp: fits_def)
     next
@@ -410,7 +410,7 @@ next
     case (CBind c q)
     have g: "scoped (q # xs) ws [] g" using sc by (simp add: CBind constrain_scoped_def)
     show ?thesis
-    proof (cases "pattern_value ev")
+    proof (cases "pattern_field ev")
       case None
       thus ?thesis unfolding CBind using f by (cases ev) (auto simp: fits_def)
     next
@@ -430,7 +430,7 @@ qed
 
 section \<open>持ち上げた辺\<close>
 
-(* 局所の図の辺1本を持ち上げ、親の状態のほかの状態変数を変えないとした辺（promote_core が作る、sync のない辺）。 *)
+(* 局所の図の辺1本を持ち上げ、親の状態のほかの状態変数を変えないとした辺（promote_one_level が作る、sync のない辺）。 *)
 definition lifted :: "(state_id \<times> state) list \<Rightarrow> gen_edge \<Rightarrow> edge" where
   "lifted sts g = finish sts ([g_dict g], lift_plain g)"
 
@@ -609,23 +609,23 @@ locale ist_local = ist_builtin denotes_type denotes_literal denotes_send denotes
     and items: "\<And>q. q \<in> fst ` set (l_states L) \<Longrightarrow> inst_vars L q ` denotes_type I = {\<rho>. (q, \<rho>) \<in> states_of (diagram L)}"
     and channels: "distinct (map fst (l_channels L))"
       "\<And>ev c. ev \<in> set (local_patterns L) \<Longrightarrow> pattern_name (inner_pattern ev) = Some c \<Longrightarrow>
-         pattern_value (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels L)"
+         pattern_field (inner_pattern ev) \<noteq> None \<longleftrightarrow> c \<in> fst ` set (l_channels L)"
     and patterns: "\<And>ev. ev \<in> set (local_patterns L) \<Longrightarrow> proper ev"
     and starts: "\<And>i. i \<in> set (l_starts L) \<Longrightarrow> ls_dst i \<in> fst ` set (l_states L) \<and> pattern_scoped [] (ls_pattern i) \<and>
          scoped (recv_vars_of (ls_pattern i)) [] [] (ls_guard i) \<and>
          scoped (recv_vars_of (ls_pattern i)) [] (state_vars (l_states L) (ls_dst i)) (ls_post i) \<and>
-         (\<forall>vo. sent (ls_pattern i) Map.empty vo \<longrightarrow> pattern_value (inner_pattern (ls_pattern i)) \<noteq> None \<longrightarrow>
+         (\<forall>vo. sent (ls_pattern i) Map.empty vo \<longrightarrow> pattern_field (inner_pattern (ls_pattern i)) \<noteq> None \<longrightarrow>
             recv_vars_of (ls_pattern i) = [] \<longrightarrow> fits (l_channels L) (ls_pattern i) vo)"
     and edges: "\<And>i. i \<in> set (l_edges L) \<Longrightarrow> e_src i \<in> fst ` set (l_states L) \<and> e_dst i \<in> fst ` set (l_states L) \<and>
          pattern_scoped (state_vars (l_states L) (e_src i)) (e_pattern i) \<and>
          scoped (recv_vars_of (e_pattern i)) (state_vars (l_states L) (e_src i)) [] (e_guard i) \<and>
          scoped (recv_vars_of (e_pattern i)) (state_vars (l_states L) (e_src i)) (state_vars (l_states L) (e_dst i)) (e_post i) \<and>
-         (\<forall>\<rho> vo. (e_src i, \<rho>) \<in> states_of (diagram L) \<longrightarrow> sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow>
+         (\<forall>\<rho> vo. (e_src i, \<rho>) \<in> states_of (diagram L) \<longrightarrow> sent (e_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (e_pattern i)) \<noteq> None \<longrightarrow>
             recv_vars_of (e_pattern i) = [] \<longrightarrow> fits (l_channels L) (e_pattern i) vo)"
     and ends: "\<And>i. i \<in> set (l_ends L) \<Longrightarrow> le_src i \<in> fst ` set (l_states L) \<and>
          pattern_scoped (state_vars (l_states L) (le_src i)) (le_pattern i) \<and>
          scoped (recv_vars_of (le_pattern i)) (state_vars (l_states L) (le_src i)) [] (le_guard i) \<and>
-         (\<forall>\<rho> vo. (le_src i, \<rho>) \<in> states_of (diagram L) \<longrightarrow> sent (le_pattern i) \<rho> vo \<longrightarrow> pattern_value (inner_pattern (le_pattern i)) \<noteq> None \<longrightarrow>
+         (\<forall>\<rho> vo. (le_src i, \<rho>) \<in> states_of (diagram L) \<longrightarrow> sent (le_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (le_pattern i)) \<noteq> None \<longrightarrow>
             recv_vars_of (le_pattern i) = [] \<longrightarrow> fits (l_channels L) (le_pattern i) vo)"
     and restrict: "\<And>a ys f g. (a, ys, f, g) \<in> set cons \<Longrightarrow> constrain_scoped (a # oks ys (form_name f)) us (f, g)"
 begin
@@ -758,7 +758,7 @@ lemma shape_not_tick: "proper ev \<Longrightarrow> shape ev vo \<noteq> event.Ti
 (* 局所の図のイベントについての量化を、フィールドの値についての量化にする。 *)
 lemma local_events:
   assumes "ev \<in> set (local_patterns L)"
-    and "\<And>vo. sent ev \<rho> vo \<Longrightarrow> pattern_value (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits cs ev vo"
+    and "\<And>vo. sent ev \<rho> vo \<Longrightarrow> pattern_field (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits cs ev vo"
   shows "(\<exists>a m. (a, m) \<in> events_of (diagram L) ev \<rho> \<and> A a m (field_of a)) \<longleftrightarrow> (\<exists>vo. fits cs ev vo \<and> sent ev \<rho> vo \<and> A (shape ev vo) (received ev vo) vo)"
 proof -
   have c: "ir_channels (diagram L) = cs" by (simp add: diagram_def)
@@ -773,7 +773,7 @@ definition acts :: "(dict_name \<times> 'v) list \<Rightarrow> 'v env \<Rightarr
 
 lemma acts_fits:
   assumes "ev \<in> set (local_patterns L)"
-    and "\<And>vo. sent ev \<rho> vo \<Longrightarrow> pattern_value (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits cs ev vo"
+    and "\<And>vo. sent ev \<rho> vo \<Longrightarrow> pattern_field (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits cs ev vo"
   shows "acts ks r k ev \<rho> g A B \<longleftrightarrow> (\<exists>vo. fits cs ev vo \<and> sent ev \<rho> vo \<and> A (shape ev vo) \<and> permits ks r k ev vo \<and>
            guard_holds g (received ev vo) \<rho> \<and> B (received ev vo))"
   unfolding acts_def by (rule local_events[OF assms, where A = "\<lambda>a m vo. A a \<and> permits ks r k ev vo \<and> guard_holds g m \<rho> \<and> B m"])
@@ -817,7 +817,7 @@ lemma lifted_type_values:
 proof -
   have c: "carries CHS (lift_name d ev) w \<longleftrightarrow> w \<in> denotes_type (lifted_type ev)" unfolding carries_def h by (simp only: simp_thms)
   show ?thesis
-  proof (cases "pattern_value (inner_pattern ev)")
+  proof (cases "pattern_field (inner_pattern ev)")
     case None
     have "lifted_type ev = p_id_type p"
     proof (cases "pattern_name (inner_pattern ev)")
@@ -970,7 +970,7 @@ lemma lifted_local:
     and ps: "pattern_scoped vs ev" and g: "scoped (recv_vars_of ev) vs [] gd"
     and post: "\<And>k vo. fits cs ev vo \<Longrightarrow> PRE k \<Longrightarrow>
       denotes_post (post \<kappa> (fst (lift_value (localize d \<kappa>) (RecvVar x) ev))) [x \<mapsto> global_value k vo] r r' \<longleftrightarrow> POST k (received ev vo)"
-    and ty: "\<And>k vo. PRE k \<Longrightarrow> sent ev (\<rho> k) vo \<Longrightarrow> pattern_value (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits cs ev vo"
+    and ty: "\<And>k vo. PRE k \<Longrightarrow> sent ev (\<rho> k) vo \<Longrightarrow> pattern_field (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits cs ev vo"
   shows "fires N (lifted sts (lift_one j p cons n ev gd pre post keeps)) (q, r) c (q', r') \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k \<in> K. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and> PRE k \<and> acts [] r k ev (\<rho> k) gd (\<lambda>a. c = lift_event d k a) (POST k))"
 proof -
@@ -1042,7 +1042,7 @@ proof (rule lifted_local[where vs = "[]", OF _ n dom])
   show "denotes_post (put_inst d (lift_key (RecvVar x) (ls_pattern i)) (ls_dst i) (substs (fst (lift_value (localize d (lift_key (RecvVar x) (ls_pattern i))) (RecvVar x) (ls_pattern i))) (ls_post i)))
       [x \<mapsto> global_value k vo] r r' \<longleftrightarrow> moves D D' k (ls_dst i) (ls_post i) (received (ls_pattern i) vo)" if "fits cs (ls_pattern i) vo" for k vo
     unfolding put_post[where r = r and r' = r', OF plain_reads[OF that] pre s] here(6) D(1) D'(1) option.sel ..
-  show "fits cs (ls_pattern i) vo" if "lookup D k = None" "sent (ls_pattern i) (now D k) vo" "pattern_value (inner_pattern (ls_pattern i)) \<noteq> None"
+  show "fits cs (ls_pattern i) vo" if "lookup D k = None" "sent (ls_pattern i) (now D k) vo" "pattern_field (inner_pattern (ls_pattern i)) \<noteq> None"
     "recv_vars_of (ls_pattern i) = []" for k vo using w that(2-) unfolding here(3)[OF that(1)] by blast
 qed
 
@@ -1067,7 +1067,7 @@ proof (rule lifted_local[where vs = "state_vars (l_states L) (e_src i)", OF _ n 
     if "fits cs (e_pattern i) vo" "\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)" for k vo
     unfolding put_post[where r = r and r' = r', OF plain_reads[OF that(1)] pre[OF that(2)] s] here(6) D(1) D'(1) option.sel ..
   show "fits cs (e_pattern i) vo" if "\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)" "sent (e_pattern i) (now D k) vo"
-    "pattern_value (inner_pattern (e_pattern i)) \<noteq> None" "recv_vars_of (e_pattern i) = []" for k vo
+    "pattern_field (inner_pattern (e_pattern i)) \<noteq> None" "recv_vars_of (e_pattern i) = []" for k vo
     using w that(2-) here(4)[OF that(1)] by blast
 qed
 
@@ -1090,7 +1090,7 @@ proof (rule lifted_local[where vs = "state_vars (l_states L) (le_src i)", OF _ n
       lookup D' k = None \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i)" if "fits cs (le_pattern i) vo" for k vo
     unfolding remove_post[OF plain_reads[OF that]] D(1) D'(1) option.sel ..
   show "fits cs (le_pattern i) vo" if "\<exists>u. lookup D k = Some (pair (state_value (le_src i)) u)" "sent (le_pattern i) (now D k) vo"
-    "pattern_value (inner_pattern (le_pattern i)) \<noteq> None" "recv_vars_of (le_pattern i) = []" for k vo
+    "pattern_field (inner_pattern (le_pattern i)) \<noteq> None" "recv_vars_of (le_pattern i) = []" for k vo
     using w that(2-) here(4)[OF that(1)] by blast
 qed
 
@@ -1187,13 +1187,13 @@ proof -
   have dc: "dict_constrains ?ps d = cons" by (simp add: dict_constrains_def other_keys_def)
   have pl: "concat (map (\<lambda>g. if case pattern_name (g_local g) of None \<Rightarrow> True | Some c \<Rightarrow> \<not> (\<exists>(c', ds) \<in> set []. c' = c \<and> d \<in> set ds) then [f g] else []) gs) = map f gs"
     for f :: "gen_edge \<Rightarrow> 'z" and gs by (induction gs) (simp_all split: option.split)
-  from ok obtain sts chs es where core: "promote_core (ir_states M) (ir_channels M) (event_names M) ?ps [] = Ok (sts, chs, es)"
+  from ok obtain sts chs es where core: "promote_one_level (ir_states M) (ir_channels M) (event_names M) ?ps [] = Ok (sts, chs, es)"
     and N: "N = M\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>"
     unfolding promote_def by (auto simp: one flat w Let_def split: result.splits)
   have "sts = filter (\<lambda>(i, s). i \<noteq> j) (ir_states M) \<and> chs = merge_channels (ir_channels M) (remdups ?CH) \<and>
         es = map (avoid_capture (ir_states M)) (map (finish (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_plain g)) (lift_local j p cons L))) \<and>
         channels_agree (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
-    using core unfolding promote_core_def Let_def
+    using core unfolding promote_one_level_def Let_def
     by (simp add: dm dc one(3) sync_error_def pl split: if_split_asm)
   note f = this
   have e: "map (avoid_capture (ir_states M)) (map (finish (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_plain g)) (lift_local j p cons L))) =
