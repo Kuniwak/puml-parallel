@@ -181,4 +181,22 @@ proof (intro model_finite_vars.intro[OF vars] model_finite_vars_axioms.intro all
     unfolding model_vars.with_entry_def[OF vars] by (simp add: none)
 qed
 
+(* 与えられたイベントのうち、イベント判定子が真を返すものも試すイベント列挙子。 *)
+definition trying :: "('edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool) \<Rightarrow> 'a event list \<Rightarrow> ('edge_id \<Rightarrow> 's \<Rightarrow> 'a event list) \<Rightarrow> 'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list" where
+  "trying is_event given events e s = events e s @ filter (\<lambda>b. b \<notin> set (events e s) \<and> is_event e s b) given"
+
+(* 与えられたイベントも試す有限モードは、無限モードの標本のままである。
+   したがって、model_both_steps の上の定理は、イベント列挙子を trying に替えても成り立つ。 *)
+theorem (in model_both_steps) trying_within_infinite:
+  "model_both_steps state_id edges start_edge edge_name is_event guard_tree_finite init_finite
+     (trying is_event given events_finite) guard_finite leaves_finite trans_finite init_infinite guard_infinite trans_infinite"
+proof (unfold_locales, goal_cases)
+  case (1 s e q b)
+  then show ?case using events_sound[OF UNIV_I] by (auto simp: trying_def)
+qed (rule UNIV_I leaves_numbered leaves_sound guard_sound init_sound trans_sound trans_finite_lands; assumption?)+
+
+(* 与えられたイベントは、辺がそのイベントを起こせるとき、必ず試される。 *)
+lemma trying_iff: "b \<in> set given \<Longrightarrow> b \<in> set (trying is_event given events e s) \<longleftrightarrow> b \<in> set (events e s) \<or> is_event e s b"
+  by (auto simp: trying_def)
+
 end

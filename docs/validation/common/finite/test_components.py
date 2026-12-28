@@ -12,7 +12,7 @@ from dataclasses import replace
 import load  # noqa: F401  (the import path)
 import examples
 from glue import lts
-from model import TAU, TICK, Hidden, Model, components, out_edges
+from model import TAU, TICK, Hidden, Model, components, out_edges, trying
 
 
 def one_edge(pattern, inputs=None, send=None):
@@ -56,6 +56,16 @@ class EventsTest(unittest.TestCase):
         self.assertTrue(m.is_event("e", "s", ("c", 9)))
         self.assertFalse(m.is_event("e", "s", ("d", 1)))
         self.assertFalse(m.is_event("e", "s", Hidden(("c", 1))))
+
+    def test_a_model_trying_given_events_gives_those_the_judge_takes_after_the_enumerated_ones(self):
+        m = one_edge(("c", "?"), {"c": [1]})
+        for name, given, expected in (("no event", [], [("c", 1)]),
+                                      ("an enumerated event", [("c", 1)], [("c", 1)]),
+                                      ("an event not enumerated, twice", [("c", 9), ("c", 9)], [("c", 1), ("c", 9)]),
+                                      ("an event of another channel", [("d", 9)], [("c", 1)])):
+            with self.subTest(name):
+                self.assertEqual(trying(m, given).events("e", "s"), expected)
+                self.assertEqual(m.events("e", "s"), [("c", 1)])
 
     def test_counterexample_a_judge_of_the_enumerated_events_alone_refuses_an_event_given_by_hand(self):
         m = one_edge(("c", "?"), {"c": [1]})
