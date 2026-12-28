@@ -47,7 +47,7 @@ DEFS = {
 # The model extension file of the coin box. The monitor: the box never vends.
 MODEL_DEFS = {
     "csdf_monitor_init": lambda s: (s[0] != "Done", None), "csdf_monitor": lambda g, b, s: (s[0] != "Done", None),
-    "csdf_monitor_reads": [],
+    "csdf_monitor_reads": [], "csdf_monitor_permute": lambda f, e, g: g,
     "csdf_objective": testgen.objective, "csdf_items": testgen.items, "csdf_covers": testgen.covers,
     "csdf_item_json": testgen.item_json,
 }

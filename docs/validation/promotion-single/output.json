@@ -11,10 +11,28 @@
         {
           "name": "receipts",
           "type": {
-            "type": "NAME",
-            "name": [
-              "(ReceiptId, Receipt) map"
-            ]
+            "type": "DICT",
+            "key": {
+              "type": "NAME",
+              "name": [
+                "ReceiptId"
+              ]
+            },
+            "value": {
+              "type": "TUPLE",
+              "fst": {
+                "type": "NAME",
+                "name": [
+                  "state_id"
+                ]
+              },
+              "snd": {
+                "type": "NAME",
+                "name": [
+                  "Receipt"
+                ]
+              }
+            }
           }
         }
       ]

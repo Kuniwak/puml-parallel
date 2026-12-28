@@ -294,7 +294,7 @@ class DictionaryBlocksTest(unittest.TestCase):
 
     def receipts_in_two_states(self, item):
         m = ir_examples.receipts()
-        paused = [("paused", ir.State("Paused", None, [("receipts", C("TyName", "(ReceiptId, Receipt) map"))])),
+        paused = [("paused", ir.State("Paused", None, [("receipts", ir_examples.dictionary("ReceiptId", "Receipt"))])),
                   ("pausedReceipts", ir.State("receipts", "paused", []))]
         block = ("pausedReceipts", ir.Promote("paused", "receipts", "k", C("TyName", "ReceiptId"), C("TyName", item)))
         return replace(m, ir_states=m.ir_states + paused, ir_promotes=m.ir_promotes + [block])
@@ -489,7 +489,7 @@ class ConstrainTest(unittest.TestCase):
 
     def receipts_in_two_states(self, constrains):
         m = ir_examples.receipts()
-        paused = [("paused", ir.State("Paused", None, [("receipts", C("TyName", "(ReceiptId, Receipt) map"))])),
+        paused = [("paused", ir.State("Paused", None, [("receipts", ir_examples.dictionary("ReceiptId", "Receipt"))])),
                   ("pausedReceipts", ir.State("receipts", "paused", []))]
         block = ("pausedReceipts", ir.Promote("paused", "receipts", "k", C("TyName", "ReceiptId"), C("TyName", "Receipt"),
                                               None, constrains))

@@ -183,7 +183,7 @@ type LocalIR = { // 局所の内部表現：Promotion の局所の図（promote 
 6. `IRName`・`StateID`・`StateVarName`・`EventID`・`ChannelID`・`DictName` の文字列は、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出でき、`EventID`・`ChannelID`・`DictName` の文字列は `tau` でない。
 7. `channels` の各値の `name` は、そのキーに等しい。辺のイベントパターンとその `original` のうち、`type` が `CHAN`・`RECV`・`SEND` のものの `name` は、同じ内部表現の `channels` のキーであり、辺のイベントパターンとその `original` のうち、`type` が `EVENT` のものの `name` は、同じ内部表現の `channels` のキーでない。
 8. 1つの状態の `vars` の `name` は互いに異なる。
-9. promote の `parent` の状態は、promote の `dict` に等しい `name` の状態変数をもち、`parent` が同じ promote の `dict` は互いに異なる。
+9. promote の `parent` の状態は、promote の `dict` に等しい `name` の状態変数をもつ。その状態変数の型は `DICT` であり、その `key` は promote の `id_type` に等しく、その `value` は `TUPLE` であり、`value` の `snd` は promote の `item_type` に等しい。`parent` が同じ promote の `dict` は互いに異なる。
 10. 型 `IR` の値の `end_edges` の `src` は互いに異なり、`edges` の `src` でも promote の `parent` でもない。
 
 条件2は、図の状態の宣言の本体が `<<promote>>` の複合状態だけを宣言するからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析) の条件6）。
@@ -191,6 +191,7 @@ type LocalIR = { // 局所の内部表現：Promotion の局所の図（promote 
 条件3が `promotes` の状態 ID を除くのは、Promotion が promote の状態を取り除くからである。
 条件5は、ビルドの外では辺を辺の名前で指し、ビルドの中では辺の一時的な ID で指すからである（[辺の名前](#辺の名前)）。
 条件7・8・9・10は、それぞれ、図が満たす意味解析の条件14・13・15・1に対応する（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析)）。
+条件9が `value` の `fst` に条件を課さないのは、局所の状態 ID の型の名前が、表現によって異なるからである。
 演算（[合成](#合成)）が不変条件を満たす内部表現から作る内部表現は、不変条件を満たす。
 
 ### 等しさと正規形
@@ -405,7 +406,7 @@ state "Running" as running {
     !include local/RECEIPT.puml
   }
 }
-running : isabelle: receipts ; (ReceiptId, Receipt) map
+running : isabelle: receipts ; dict ReceiptId (tuple state_id Receipt)
 runningReceipts : isabelle: receipt_id ; ReceiptId ; Receipt
 
 [*] --> running : isabelle: receipts' = Map.empty
@@ -418,7 +419,9 @@ ID の引数名・ID の型・インスタンスの型は、`<<promote>>` の複
 `<Key>` は、言語グルーのキーの型である（[`GLUE_ja.md`](GLUE_ja.md#辞書のキーの型)）。
 `<Item>` は局所の状態変数のレコードの型であり、ユーザーが DEFS で定義する。
 CSDF ツールは `<Item>` が DEFS にある前提で、辞書の要素の型を局所の状態 ID と `<Item>` の組とする。
-親の状態は辞書を `Dict(<Key>, 局所の状態 ID * <Item>)` に相当する型の状態変数として宣言する。
+親の状態は、辞書を、組み込み型 `dict <Key> (tuple <局所の状態 ID の型> <Item>)`（[`BUILTIN_ja.md`](BUILTIN_ja.md)）の状態変数として宣言する。
+局所の状態 ID の型は、`isabelle` の表現では `state_id` である。
+Promotion が作る辺は、この型の辞書を扱う組み込み関数で辞書を読み書きするので、親の状態は、辞書をほかの型（例：Isabelle の `map` や、ユーザーが DEFS で定義した型）の状態変数として宣言できない。
 本体は、局所の図を指す1つの `!include` か、局所の図を展開して直接書いたものである（[`SYNTAX_ja.md`](SYNTAX_ja.md) の `promoteDecl`）。
 どちらの本体も局所の図を大局の図と1つの名前空間に置くため、csdfir は、状態 ID が大局の図と局所の図を通じて一意でない図にエラーを返す（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析) の条件9）。
 

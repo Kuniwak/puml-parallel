@@ -92,6 +92,18 @@ def ended(m):
     return not distinct(ends) or bool(set(ends) & ({e["src"] for e in m["edges"]} | {p["parent"] for p in m["promotes"].values()}))
 
 
+def dictionary_variables(m, p):
+    """The state variables with the name of the dictionary of the promote p, in the state of the model m that holds p."""
+    return [v for v in m["states"].get(p["parent"], {"vars": []})["vars"] if v["name"] == p["dict"]]
+
+
+def dictionary_type(t, p):
+    """Whether t is the type of the dictionary of the promote p: dict id_type (tuple T item_type), T any type:
+    the name of the type of the local state IDs differs from representation to representation."""
+    return (t["type"] == "DICT" and t["key"] == p["id_type"]
+            and t["value"]["type"] == "TUPLE" and t["value"]["snd"] == p["item_type"])
+
+
 def distinct(xs):
     xs = list(xs)
     return len(xs) == len(set(xs))
@@ -118,7 +130,7 @@ def violations(j):
         7: any(i != c["name"] for m in ms for i, c in m["channels"].items())
         or any(fielded(m) - set(m["channels"]) or plain(m) & set(m["channels"]) for m in ms),
         8: any(not distinct(v["name"] for v in s["vars"]) for m in ms for s in m["states"].values()),
-        9: any(p["dict"] not in [v["name"] for v in m["states"].get(p["parent"], {"vars": []})["vars"]]
+        9: any(not dictionary_variables(m, p) or any(not dictionary_type(v["type"], p) for v in dictionary_variables(m, p))
                for m in ms for p in m["promotes"].values())
         or any(not distinct((p["parent"], p["dict"]) for p in m["promotes"].values()) for m in ms),
         10: ended(j),

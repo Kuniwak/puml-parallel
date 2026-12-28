@@ -49,21 +49,8 @@ fun feed :: "('g \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool \<ti
 lemma feed_append: "feed upd m (u @ w) = feed upd (feed upd m u) w"
   by (induction upd m u rule: feed.induct) auto
 
-(* 状態変数の値を読み取れ、ヒントが正しい有限モードのモデル。到達する状態に未束縛の事後状態がないこと（DRIVER_ja.md の
-   ドライバーの事前条件3）を、到達する状態が states の要素であることとして仮定する。 *)
-locale model_hinted =
-  model_finite_hints state_id edges start_edge edge_name is_event states
-    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of reads_finite writes_finite +
-  model_vars state_id var_of dict_of local_id
-  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
-    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and states :: "'s set"
-    and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
-    and var_of :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option" and reads_finite writes_finite and dict_of local_id +
-  assumes bound: "reach_finite s \<Longrightarrow> s \<in> states"
+context model_finite_steps
 begin
-
-abbreviation R :: "'edge_id \<Rightarrow> var_name set" where "R e \<equiv> set (reads_finite e)"
-abbreviation W :: "'edge_id \<Rightarrow> var_name set" where "W e \<equiv> set (writes_finite e)"
 
 (* 辺とイベントの組 l による、有限モードの遷移。 *)
 definition takes :: "'s \<Rightarrow> 'edge_id \<times> 'a event \<Rightarrow> 's \<Rightarrow> bool" where
@@ -82,6 +69,24 @@ lemma takes_reach: "reach_finite s \<Longrightarrow> takes s l s' \<Longrightarr
 
 lemma run_reach: "reach_finite s \<Longrightarrow> run s w \<Longrightarrow> reach_finite (end_of s w) \<and> snd ` set w \<subseteq> {s. reach_finite s}"
   by (induction s w rule: run.induct) (auto dest: takes_reach)
+
+end
+
+(* 状態変数の値を読み取れ、ヒントが正しい有限モードのモデル。到達する状態に未束縛の事後状態がないこと（DRIVER_ja.md の
+   ドライバーの事前条件3）を、到達する状態が states の要素であることとして仮定する。 *)
+locale model_hinted =
+  model_finite_hints state_id edges start_edge edge_name is_event states
+    guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of reads_finite writes_finite +
+  model_vars state_id var_of dict_of local_id
+  for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
+    and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and states :: "'s set"
+    and guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
+    and var_of :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option" and reads_finite writes_finite and dict_of local_id +
+  assumes bound: "reach_finite s \<Longrightarrow> s \<in> states"
+begin
+
+abbreviation R :: "'edge_id \<Rightarrow> var_name set" where "R e \<equiv> set (reads_finite e)"
+abbreviation W :: "'edge_id \<Rightarrow> var_name set" where "W e \<equiv> set (writes_finite e)"
 
 lemma run_states: "reach_finite s \<Longrightarrow> run s w \<Longrightarrow> snd ` set w \<subseteq> states"
   using run_reach bound by blast

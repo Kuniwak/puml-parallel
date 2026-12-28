@@ -91,7 +91,7 @@ class ReductionTest(unittest.TestCase):
         # take?x of the values a and b, which the model does not tell apart
         t = Typed(model=lock(), channel_types={"take": "Coin"}, var_types={"Free": {}, "Held": {"x": "Coin"}}, make_state=None)
         self.assertEqual(stats(t, never()), (0, {"version": 1, "states": 3, "transitions": 4, "depth": 1, "reductions": []}))
-        self.assertEqual(stats(t, never(), visited=lambda s, g: (canonical(s, SAME), g), reductions=("SYMMETRY",)),
+        self.assertEqual(stats(t, never(), visited=lambda s, g: (canonical(s, [f for f, _ in SAME(s)]), g), reductions=("SYMMETRY",)),
                          (0, {"version": 1, "states": 2, "transitions": 3, "depth": 1, "reductions": ["SYMMETRY"]}))
 
 

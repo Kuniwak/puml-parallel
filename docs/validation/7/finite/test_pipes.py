@@ -21,7 +21,7 @@ def steps(lines):
 
 
 def drive(impl, lines):
-    return drivers.test_driver(COIN_BOX, DEFS, drivers.ModelAdapter(impl, ALPHABET), lines, ALPHABET)
+    return drivers.test_driver(COIN_BOX, DEFS, drivers.ModelAdapter(impl, DEFS, ALPHABET), lines, ALPHABET)
 
 
 class PipeTest(unittest.TestCase):
@@ -71,7 +71,7 @@ class PipeTest(unittest.TestCase):
                 self.asked += 1
                 return super().query()
 
-        adapter = Counted(COIN_BOX, ALPHABET)
+        adapter = Counted(COIN_BOX, DEFS, ALPHABET)
         line = json.dumps({"version": 1, "steps": [drivers.OBSERVED, drivers.perform(C2), drivers.OBSERVED]})
         self.assertEqual(drivers.test_driver(COIN_BOX, DEFS, adapter, [line], ALPHABET)[0], 0)
         self.assertEqual(adapter.asked, 2)

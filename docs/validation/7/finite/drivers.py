@@ -7,9 +7,10 @@ import random
 from dataclasses import replace
 
 import load  # noqa: F401  (the import path)
+import symmetry
 import testgen
 from builtin_json import canonical
-from failures import initials, stable
+from failures import stable
 from guard import denotes_guard_tree
 from model import TICK, internal, out_edges
 from step import step, terminates
@@ -21,11 +22,27 @@ from typed import any_event_json, any_event_of, event_json, event_of, serializer
 YES, FAILED, UNBOUND, NO, NOT_OFFERED, STUCK, UNDECIDED = 0, 4, 5, 6, 7, 8, 9
 
 
+def takes(m, s, b):
+    """The transitions (edge, post-state) of s by the given event b, which is not ✓. The event judge says whether an edge
+    has b, so that b may be an event the event enumerator does not try."""
+    return [(e, s2) for e in out_edges(m, s) if m.is_event(e, s, b) and m.guard(e, s, b) for s2 in m.trans(e, s, b)]
+
+
+def offers(m, s, b):
+    """Whether s has a transition by the given event b, ✓ included."""
+    return terminates(m, s) if b == TICK else bool(takes(m, s, b))
+
+
+def refuses(m, s, bs):
+    """Whether the state s is stable and has no transition by any of the events bs."""
+    return stable(m, s) and not any(offers(m, s, b) for b in bs)
+
+
 def after(m, trace):
     """The states the model may be in after the visible events of trace (✓ left out)."""
     ss = tau_closure(m, m.init())
     for b in trace:
-        ss = tau_closure(m, {s2 for s in ss for _, b2, s2 in step(m, s) if b2 == b})
+        ss = tau_closure(m, {s2 for s in ss for _, s2 in takes(m, s, b)})
     return ss
 
 
@@ -109,6 +126,23 @@ def bmc_run(t, defs, *args, **options):
         return FAILED, [], [repr(e.args)]
 
 
+def symmetry_reduction(defs, perms):
+    """The options of search that make the symmetry reduction by the permuter perms: it records one search state of those a
+    symmetry maps onto each other, the auxiliary state mapped by csdf_monitor_permute."""
+    permute = defs("csdf_monitor_permute")
+
+    def visited(s, g):
+        return symmetry.canonical((s, g), [lambda x, f=f, e=e: (f(x[0]), permute(f, e, x[1])) for f, e in perms(s)])
+    return {"visited": visited, "reductions": ("SYMMETRY",)}
+
+
+def with_hints(t, defs):
+    """The typed model t for the search of a driver built with the reductions that use the hints: the search checks the
+    hints as it goes (HintError), and the driver needs the state variables the monitor reads. No reduction is made here."""
+    defs("csdf_monitor_reads")
+    return hint_checked(t)
+
+
 def search(t, defs, check_unbound=False, check_equality=False, max_states=None, visited=lambda s, g: (s, g), reductions=(),
            order=lambda ts: ts):
     """(exit status, lines of the standard output, lines of the standard error). Breadth first from the initial states, the
@@ -119,8 +153,6 @@ def search(t, defs, check_unbound=False, check_equality=False, max_states=None, 
     check_unbound and check_equality are the checks the driver is built with, no arguments of its executable.
     visited is what the search records of a search state, by which the reductions named merge states, and order is the
     order in which it takes the transitions of a state."""
-    if defs.has("csdf_monitor_reads"):
-        t = hint_checked(t)
     m = t.model
     monitor_init, monitor = defs("csdf_monitor_init"), defs("csdf_monitor")
     types = set(t.channel_types.values()) | {ty for vs in t.var_types.values() for ty in vs.values()}
@@ -298,7 +330,7 @@ def trace_validation(t, defs, query):
         member = bool(ss) and (not ended or any(terminates(m, s) for s in ss))
     else:
         refused = {event_of(t, defs, j) for j in query["refusals"]}
-        member = any(stable(m, s) and not refused & initials(m, s) for s in ss)
+        member = any(refuses(m, s, refused) for s in ss)
     return {"version": 1, "member": member}
 
 
@@ -349,7 +381,7 @@ def refusals(t, defs, traces, alphabet):
     m, out = t.model, []
     for trace in traces:
         ss = after(m, [event_of(t, defs, j) for j in trace])
-        rs = {frozenset(b for b in alphabet if b not in initials(m, q)) for q in ss if stable(m, q)}
+        rs = {frozenset(b for b in alphabet if not offers(m, q, b)) for q in ss if stable(m, q)}
         for r in sorted((r for r in rs if not any(r < r2 for r2 in rs)), key=lambda r: [alphabet.index(b) for b in r]):
             out.append((trace, [event_json(t, defs, b) for b in alphabet if b in r]))
     return out
@@ -373,7 +405,9 @@ def impl(t, defs, lines, outputs=(), seed=0, internal_first=False, name_of=event
     while True:
         offered = event_of(t, defs, json.loads(lines[0])) if lines else None
         cands = [(b, s2) for _, b, s2 in step(m, s)
-                 if internal(b) or name_of(b) in outputs or (offered is not None and b == offered)]
+                 if b != offered and (internal(b) or name_of(b) in outputs)]
+        if offered is not None:
+            cands += [(offered, s2) for _, s2 in takes(m, s, offered)]
         if internal_first and any(internal(b) for b, _ in cands):
             cands = [c for c in cands if internal(c[0])]
         if cands:
@@ -434,20 +468,18 @@ def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
     {"version": 1, "events": π, "edges": [the edge name], "unbound": the state variables} with exit status UNBOUND."""
     m, records, pi = t.model, [], []
 
-    def moves(ss, b):
+    def checked(transitions):
         out = set()
-        for s in ss:
-            for e, b2, s2 in step(m, s):
-                if b2 == b or (b is None and internal(b2)):
-                    if check_unbound and unbound(t, s2):
-                        raise Unbound(m.name(e), unbound(t, s2))
-                    out.add(s2)
+        for e, s2 in transitions:
+            if check_unbound and unbound(t, s2):
+                raise Unbound(m.name(e), unbound(t, s2))
+            out.add(s2)
         return out
 
     def closure(ss):
         ss = set(ss)
         while True:
-            more = moves(ss, None) - ss
+            more = checked((e, s2) for s in ss for e, b, s2 in step(m, s) if internal(b)) - ss
             if not more:
                 return ss
             ss |= more
@@ -464,19 +496,18 @@ def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
             for step_json in [st for i, st in enumerate(steps) if st != OBSERVED or i and steps[i - 1] == OBSERVED] + [None]:
                 answer = adapter.query()
                 refused = {event_of(t, defs, j) for j in answer["refusals"]}
-                enabled = {b for s in spec for b in initials(m, s)}
                 for b in alphabet:
-                    if b not in refused and b not in enabled:
+                    if b not in refused and not any(offers(m, s, b) for s in spec):
                         records.append(("safety", trace_json(pi + [b])))
-                if answer["stable"] and not any(stable(m, s) and not refused & initials(m, s) for s in spec):
+                if answer["stable"] and not any(refuses(m, s, refused) for s in spec):
                     records.append(("liveness", trace_json(pi), sorted(answer["refusals"], key=json.dumps)))
                 if step_json in (OBSERVED, None):
                     continue
                 b = event_of(t, defs, step_json["event"])
-                if b in enabled and adapter.fire(step_json["event"]):
+                if any(offers(m, s, b) for s in spec) and adapter.fire(step_json["event"]):
                     if b == TICK:
                         break
-                    spec = closure(moves(spec, b))
+                    spec = closure(checked(tr for s in spec for tr in takes(m, s, b)))
                     pi.append(b)
     except Unbound as u:
         return UNBOUND, records + [json.dumps({"version": 1, "events": trace_json(pi), "edges": [u.edge], "unbound": u.names})]
@@ -487,11 +518,11 @@ class ModelAdapter:
     """A test adapter over an implementation given as a typed model: it takes its internal transitions before it
     answers, so it is always stable when asked."""
 
-    def __init__(self, t, alphabet):
-        self.t, self.alphabet, self.s = t, alphabet, None
+    def __init__(self, t, defs, alphabet):
+        self.t, self.defs, self.alphabet, self.s = t, defs, alphabet, None
 
     def _json(self, b):
-        return event_json(self.t, lambda name: (lambda v: v), b)
+        return event_json(self.t, self.defs, b)
 
     def reset(self):
         self.s = self.t.model.init()[0]
@@ -505,13 +536,14 @@ class ModelAdapter:
 
     def query(self):
         self._settle()
-        can = initials(self.t.model, self.s)
-        return {"stable": True, "refusals": [self._json(b) for b in self.alphabet if b not in can]}
+        return {"stable": True, "refusals": [self._json(b) for b in self.alphabet if not offers(self.t.model, self.s, b)]}
 
     def fire(self, j):
         self._settle()
-        for _, b, s2 in step(self.t.model, self.s):
-            if self._json(b) == j:
-                self.s = s2
-                return True
-        return j["type"] == "TICK" and terminates(self.t.model, self.s)
+        b = event_of(self.t, self.defs, j)
+        if b == TICK:
+            return terminates(self.t.model, self.s)
+        posts = [s2 for _, s2 in takes(self.t.model, self.s, b)]
+        if posts:
+            self.s = posts[0]
+        return bool(posts)

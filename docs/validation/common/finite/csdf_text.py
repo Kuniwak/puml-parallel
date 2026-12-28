@@ -8,8 +8,8 @@ import json
 import re
 
 from hints import every, override
-from invariants import (EVENT_TEXTS, distinct, edges, ended, event_names, events, fielded, identifier, label_reprs, irs, other_names,
-                        other_reprs, plain)
+from invariants import (EVENT_TEXTS, dictionary_type, dictionary_variables, distinct, edges, ended, event_names, events,
+                        fielded, identifier, label_reprs, irs, other_names, other_reprs, plain)
 
 VERSION = "1.0.0"
 FORMS = {"?": "BIND", "!": "BIND", ".": "CHAN"}  # the form of a constrain by the mark of its event
@@ -193,8 +193,12 @@ def unsound(b):
     if plain(b) & set(b["channels"]):
         return "an event without a field named as a channel: " + min(plain(b) & set(b["channels"]))
     for p in b["promotes"].values():
-        if p["dict"] not in [v["name"] for v in b["states"].get(p["parent"], {"vars": []})["vars"]]:
+        dictionary = dictionary_variables(b, p)
+        if not dictionary:
             return "a <<promote>> state in a state without the state variable " + p["dict"]
+        if any(not dictionary_type(v["type"], p) for v in dictionary):
+            return ("a state variable %s whose type is not dict of the key type and tuple of the type of the state IDs and the"
+                    " item type of its <<promote>> state" % p["dict"])
     if not distinct((p["parent"], p["dict"]) for p in b["promotes"].values()):
         return "two <<promote>> states of one dictionary in one state"
     return None
@@ -590,10 +594,11 @@ class Reader:
         why = undefined(b, len(self.langs), labels or sync_defs)
         if why is not None:
             raise ReadError(why)
+        b = typed(b)
         for why in (undeclared(b), unsound(b)):
             if why is not None:
                 raise ReadError(why)
-        return hinted(typed(b), len(self.langs))
+        return hinted(b, len(self.langs))
 
 
 def hinted(b, n):

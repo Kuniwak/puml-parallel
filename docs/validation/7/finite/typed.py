@@ -2,8 +2,8 @@
 events and states (DRIVER_JSON_ja.md's VisibleEvent and State).
 
 A driver reaches DEFS through a Defs only, by the names of DEFS_ja.md's name table (to_json_<T>, from_json_<T>,
-is_symmetric_<T>) and of DRIVER_ja.md's for the model extension file (csdf_monitor_init, csdf_monitor, csdf_monitor_reads, csdf_objective), so
-that a test sees which names it needs.
+is_symmetric_<T>) and of DRIVER_ja.md's for the model extension file (csdf_monitor_init, csdf_monitor, csdf_monitor_reads,
+csdf_monitor_permute, csdf_objective), so that a test sees which names it needs.
 
 A type is a type name or a builtin type with type arguments, ("tuple", a, b) or ("dict", k, v). A value is serialized
 and deserialized by the definitions of its declared type: those DEFS names for a type name, and for a builtin type
@@ -31,11 +31,6 @@ class Defs:
         if name not in self.table:
             raise Missing(name)
         return self.table[name]
-
-    def has(self, name):
-        """Whether an optional definition is there; asking counts as using its name."""
-        self.used.add(name)
-        return name in self.table
 
 
 @dataclass

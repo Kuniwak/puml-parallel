@@ -46,23 +46,34 @@ def renamings(cs):
         yield {v: w for c, p in zip(cs, perms) for v, w in zip(c, p)}
 
 
-def permuter(values, is_symmetric, permute):
+def rename_state(r, s):
+    """The state s, a pair of a state ID and the value of its one state variable, with the renaming r applied."""
+    return (s[0], r.get(s[1], s[1]))
+
+
+def rename_event(r, b):
+    """The visible event b with the renaming r applied to its field, if it has one."""
+    return b[:1] + tuple(r.get(v, v) for v in b[1:])
+
+
+def permuter(values, is_symmetric, permute_state, permute_event):
     """The permuter (perms_finite of Model_Spec) a glue gives a model whose symmetric type has the values: every
-    permutation within the classes, the identity among them, as a map of states. permute applies a renaming of the
-    values to a state."""
-    maps = [lambda s, r=r: permute(r, s) for r in renamings(classes(values, is_symmetric))]
+    permutation within the classes, the identity among them, as the pair of a map of states and a map of visible events.
+    permute_state and permute_event apply a renaming of the values to a state and to a visible event."""
+    maps = [(lambda s, r=r: permute_state(r, s), lambda b, r=r: permute_event(r, b))
+            for r in renamings(classes(values, is_symmetric))]
     return lambda s: maps
 
 
-def canonical(s, perms):
-    """The least of s and the states the maps of perms(s) map it onto (by repr, a total order on the examples)."""
-    return min([s] + [f(s) for f in perms(s)], key=repr)
+def canonical(x, maps):
+    """The least of x and what the maps map it onto (by repr, a total order on the examples)."""
+    return min([x] + [f(x) for f in maps], key=repr)
 
 
 def reachable(m, perms=lambda s: []):
     """The states BMC visits from the initial states, recording one state of those the permuter perms maps onto each
     other; a permuter that gives no maps leaves the search a full one."""
-    norm = lambda s: canonical(s, perms)
+    norm = lambda s: canonical(s, [f for f, _ in perms(s)])
     seen = {norm(s) for s in m.init()}
     todo = list(seen)
     while todo:

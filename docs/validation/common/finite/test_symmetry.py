@@ -4,7 +4,7 @@ import unittest
 
 import load  # noqa: F401  (the import path)
 from model import Model, And
-from symmetry import classes, judge, permuter, reachable
+from symmetry import classes, judge, permuter, reachable, rename_event, rename_state
 
 
 def lock(bad_holder=None):
@@ -20,16 +20,11 @@ def lock(bad_holder=None):
                                          "err": ("Error", s[1])}[e]])
 
 
-def permute(r, s):
-    """The renaming r applied to the lock's one state variable, the holder."""
-    return (s[0], r.get(s[1], s[1]))
-
-
 def bad(states):
     return any(s[0] == "Error" for s in states)
 
 
-SAME = permuter(["a", "b"], lambda v, w: True, permute)
+SAME = permuter(["a", "b"], lambda v, w: True, rename_state, rename_event)
 
 
 class SymmetryTest(unittest.TestCase):

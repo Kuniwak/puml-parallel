@@ -54,9 +54,9 @@ definition sw_nodes :: "(sw_state \<times> unit) set" where
 fun sw_order :: "sw_state \<times> unit \<Rightarrow> nat" where "sw_order ((x, y), _) = of_bool x + of_bool y"
 fun sw_alone :: "sw_state \<times> unit \<Rightarrow> sw_edge option" where "sw_alone (s, _) = (if s = (False, False) then Some SetY else None)"
 
-lemma sw_takes: "sw_hinted.takes s (e, b) s' \<longleftrightarrow>
+lemma sw_takes: "sw_steps.takes s (e, b) s' \<longleftrightarrow>
     e = SetX \<and> b = Visible set_x \<and> \<not> fst s \<and> s' = (True, snd s) \<or> e = SetY \<and> b = Visible set_y \<and> \<not> snd s \<and> s' = (fst s, True)"
-  by (cases e) (auto simp: sw_hinted.takes_def sw_out)
+  by (cases e) (auto simp: sw_steps.takes_def sw_out)
 
 lemma sw_before: "sw_hinted.runs_before s SetY {SetX}"
   by (auto simp: sw_hinted.runs_before_def sw_takes sw_out)
@@ -74,7 +74,7 @@ proof unfold_locales
   show "finite sw_nodes" by (simp add: sw_nodes_def)
   let ?y = "((SetY, Visible set_y), (False, True)) :: (sw_edge \<times> sw_event event) \<times> sw_state"
   let ?x = "((SetX, Visible set_x), (True, True)) :: (sw_edge \<times> sw_event event) \<times> sw_state"
-  show "\<exists>s w. s \<in> set [(False, False)] \<and> sw_hinted.run s w \<and> end_of s w = t \<and> feed (\<lambda>_ _ _. (True, ())) (True, ()) w = (True, g)"
+  show "\<exists>s w. s \<in> set [(False, False)] \<and> sw_steps.run s w \<and> end_of s w = t \<and> feed (\<lambda>_ _ _. (True, ())) (True, ()) w = (True, g)"
     if "(t, g) \<in> sw_nodes" for t g
   proof -
     from that consider "t = (False, False)" | "t = (False, True)" | "t = (True, True)" by (auto simp: sw_nodes_def)
@@ -87,7 +87,7 @@ proof unfold_locales
       case 3 thus ?thesis by (intro exI[of _ "(False, False)"] exI[of _ "[?y, ?x]"]) (simp add: sw_takes)
     qed
   qed
-  show "(\<exists>b q. sw_hinted.takes t (e, b) q) \<and> (''on'', e, Some ''on'') \<in> set sw_edges \<and> set (sw_hint e) \<inter> set [''x''] = {}
+  show "(\<exists>b q. sw_steps.takes t (e, b) q) \<and> (''on'', e, Some ''on'') \<in> set sw_edges \<and> set (sw_hint e) \<inter> set [''x''] = {}
       \<and> (\<exists>B. sw_hinted.runs_before t e B \<and> (\<forall>f \<in> B. sw_hinted.independent e f))"
     if "(t, g) \<in> sw_nodes" "sw_alone (t, g) = Some e" for t g e
   proof -
@@ -101,7 +101,7 @@ proof unfold_locales
   show "fst (True, ()) \<and> (\<exists>r. (r, snd (True, ())) \<in> sw_nodes \<and> sw_hinted.same {''x'', ''y''} t' r
       \<and> (sw_alone (t, g) = Some e \<longrightarrow>
          sw_order (t, g) < sw_order (r, snd (True, ()))))"
-    if n: "(t, g) \<in> sw_nodes" and h: "sw_hinted.takes t (e, b) t'"
+    if n: "(t, g) \<in> sw_nodes" and h: "sw_steps.takes t (e, b) t'"
       and a: "sw_alone (t, g) = None
         \<or> sw_alone (t, g) = Some e" for t g e b t'
   proof -
@@ -118,7 +118,7 @@ proof unfold_locales
 qed simp_all
 
 (* 探索が記録しない状態にも、モデルは到達する。 *)
-lemma "sw_hinted.run (False, False) [((SetX, Visible set_x), (True, False))]" "((True, False), ()) \<notin> sw_nodes"
+lemma "sw_steps.run (False, False) [((SetX, Visible set_x), (True, False))]" "((True, False), ()) \<notin> sw_nodes"
   by (simp_all add: sw_takes sw_nodes_def)
 
 (* 同じモデルの、関係しない状態変数 y の値だけが異なる状態のうち1つだけを記録する探索。
@@ -141,7 +141,7 @@ proof unfold_locales
       \<and> (None = Some e \<longrightarrow> sw_order (t, g) < sw_order (r, snd (True, ()))))"
     for t g e t' by (intro conjI exI[of _ "(fst t', False)"]) (simp_all add: sw_relevant_nodes_def sw_hinted.same_def sw_var_of_def)
   let ?x = "((SetX, Visible set_x), (True, False)) :: (sw_edge \<times> sw_event event) \<times> sw_state"
-  show "\<exists>s w. s \<in> set [(False, False)] \<and> sw_hinted.run s w \<and> end_of s w = t \<and> feed (\<lambda>_ _ _. (True, ())) (True, ()) w = (True, g)"
+  show "\<exists>s w. s \<in> set [(False, False)] \<and> sw_steps.run s w \<and> end_of s w = t \<and> feed (\<lambda>_ _ _. (True, ())) (True, ()) w = (True, g)"
     if "(t, g) \<in> sw_relevant_nodes" for t g
   proof -
     from that consider "t = (False, False)" | "t = (True, False)" by (auto simp: sw_relevant_nodes_def)
