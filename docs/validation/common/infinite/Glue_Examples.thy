@@ -14,11 +14,11 @@ fun dict_lookup :: "val \<Rightarrow> val \<Rightarrow> val option" where "dict_
 abbreviation dicts :: "val set \<Rightarrow> val set \<Rightarrow> val set" where "dicts A B \<equiv> {Dict xs |xs. dom (map_of xs) \<subseteq> A \<and> ran (map_of xs) \<subseteq> B}"
 abbreviation records :: "val set \<Rightarrow> val set" where "records A \<equiv> {Record f |f. range f \<subseteq> A}"
 
-(* StateID and Record name the types of the state IDs and of the records of natural numbers, and Shop the type of the records of
-   dictionaries from the natural numbers to pairs of a state ID and a Record; any other name, the natural numbers. *)
+(* state_id names the type of the state IDs, Receipt and Box the type of the records of natural numbers, and Shop and Shelf the type of the
+   records of dictionaries from the natural numbers to pairs of a state ID and a Receipt; any other name, the natural numbers. *)
 fun type_values :: "ty \<Rightarrow> val set" where
-  "type_values (TyName n) = (if n = ''StateID'' then range State else if n = ''Record'' then records (range Nat)
-     else if n = ''Shop'' then records (dicts (range Nat) {Pair u v |u v. u \<in> range State \<and> v \<in> records (range Nat)}) else range Nat)"
+  "type_values (TyName n) = (if n = ''state_id'' then range State else if n \<in> {''Receipt'', ''Box''} then records (range Nat)
+     else if n \<in> {''Shop'', ''Shelf''} then records (dicts (range Nat) {Pair u v |u v. u \<in> range State \<and> v \<in> records (range Nat)}) else range Nat)"
 | "type_values (TyTuple a b) = {Pair u v |u v. u \<in> type_values a \<and> v \<in> type_values b}"
 | "type_values (TyDict a b) = dicts (type_values a) (type_values b)"
 
