@@ -5,7 +5,8 @@ theory Glue_Spec imports IR_Ops_Spec Model_Of_IR_Spec begin
    ガードと事後条件は、is_true が真とする値をもつとき、またそのときに限り成り立つ。
    denotes_type は型の値の集合を与える。
    pair a b は a と b の組、state_value i は状態 ID i の値、field u n はレコード u のメンバー n の値、
-   lookup d k は辞書 d がキー k にもつ値である（d が k をもたないとき None）。 *)
+   lookup d k は辞書 d がキー k にもつ値である（d が k をもたないとき None）。
+   型 'v の = は、言語グルーが定める値の等しさを表す。すなわち、'v の1つの要素は、互いに等しい値の集合（同値類）を表す。 *)
 locale ist_denotation =
   fixes denotes      :: "ist \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v"
     and is_true      :: "'v \<Rightarrow> bool"
