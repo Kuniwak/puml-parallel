@@ -7,6 +7,7 @@ from unittest import mock
 
 import load  # noqa: F401  (the import path)
 import glue
+import nl_glue
 import ir
 import ir_examples
 import examples
@@ -253,9 +254,9 @@ class GeneratedFilesTest(unittest.TestCase):
                 self.assertEqual(f.read(), text, "run python3 ir_examples.py")
 
     def test_the_operations_run_over_the_json(self):
-        ops = {"hide": lambda j, ms: ir.hide(j["hide"], *ms), "parallel": lambda j, ms: ir.parallel(j["sync"], *ms),
-               "rename": lambda j, ms: ir.rename_events([(r["from"], r["to"]) for r in j["map"]], *ms),
-               "promote": lambda j, ms: ir.promote(*ms)}
+        ops = {"hide": lambda j: lambda ms: ir.hide(j["hide"], *ms), "parallel": lambda j: lambda ms: ir.parallel(j["sync"], *ms),
+               "rename": lambda j: lambda ms: ir.rename_events([(r["from"], r["to"]) for r in j["map"]], *ms),
+               "promote": lambda j: lambda ms: ir.promote(*ms)}
         for d, op, run, call, args, operands in cases():
             with self.subTest(example=d):
                 with open(os.path.join(VALIDATION, d, "input.json"), encoding="utf-8") as f:
@@ -263,7 +264,7 @@ class GeneratedFilesTest(unittest.TestCase):
                 models = [load_ir(m) for m in (j["operands"] if "operands" in j else [j["operand"]])]
                 self.assertEqual(models, operands)
                 with open(os.path.join(VALIDATION, d, "output.json"), encoding="utf-8") as f:
-                    self.assertEqual(ir_json(ok(ops[j["operation"]](j, models))), json.load(f))
+                    self.assertEqual(ir_json(ok(ir.typed_command(ops[j["operation"]](j), models))), json.load(f))
 
 
 class ReadBackTest(unittest.TestCase):
@@ -287,6 +288,78 @@ class ReadBackTest(unittest.TestCase):
             return glue._event(j, pre), []
         with mock.patch.object(glue, "_scoped_event", unbound), self.assertRaises(AssertionError):
             self.assert_read_back_composes_alike(["accept"], ok(ir.promote(receipts_py())), listener_py())
+
+
+class TypedValuesTest(unittest.TestCase):
+    """The commands write the type of the channel at the value of a literal or a send where they put it into a guard: a
+    text such as 1 - 2 has a value of its own at each numeric type of Isabelle, and only the channel tells the type.
+    The event of the edge keeps the text of the diagram, so that a further command writes the type once too."""
+    GUARD = "(1 - 2 :: int) < 0"
+
+    def diagram(self, state, event, guard):
+        prm = ir.recv_vars_of(event)
+        return ir_examples.model([(state, ir.State(state))], [("big", C("TyName", "int"))], ir_examples.start(state, ir_examples.TRUE),
+                                 [ir_examples.edge([], state, state, "big", event, glue.parse(guard, prm=prm), ir_examples.TRUE)], [])
+
+    def sender(self, tag):
+        return self.diagram("s", C(tag, "big", glue.parse("1 - 2")), "True")
+
+    def receiver(self, state="r"):
+        return self.diagram(state, C("Recv", "big", "x"), "x < 0")
+
+    def composed(self, l, r):
+        """The one edge, in the IR JSON, of what csdfirparallel -sync big writes for the IRs l and r."""
+        out = ir_json(ok(ir.typed_command(lambda ms: ir.parallels(["big"], ms[0], ms[1:]), [l, r])))
+        [e] = out["edges"]
+        return out, e
+
+    def test_a_value_put_into_a_guard_has_the_type_of_its_channel_and_the_event_keeps_the_text(self):
+        both = "(1 - 2 :: int) = (1 - 2 :: int)"
+        for name, left, right, guard, value in (
+                ("send and receive", self.sender("Send"), self.receiver(), self.GUARD, "expr"),
+                ("literal and receive", self.sender("Chan"), self.receiver(), self.GUARD, "literal"),
+                ("send and literal", self.sender("Send"), self.sender("Chan"), both, "literal")):
+            with self.subTest(name):
+                _, e = self.composed(left, right)
+                self.assertIn(guard, e["guard"][0])
+                self.assertEqual(e["pattern"][value], ["1 - 2"])
+
+    def test_a_composition_read_back_has_the_type_written_once(self):
+        out, _ = self.composed(self.sender("Send"), self.receiver())
+        _, e = self.composed(load_ir(out), self.receiver("q"))
+        self.assertEqual(e["guard"][0].count(self.GUARD), 2)
+        self.assertEqual(e["guard"][0].count("::"), 2)
+
+    def test_a_promoted_send_has_the_type_of_the_local_channel(self):
+        d = self.sender("Send")
+        local = ir.Local(d.ir_states, d.ir_channels, [], d.ir_edges, [], [], [])
+        m = ir_examples.model([("p", ir.State("P", None, [("d", ir_examples.dictionary("K", "I"))])), ("pd", ir.State("d", "p"))], [],
+                              ir_examples.start("p", ir_examples.TRUE), [], [],
+                              [("pd", ir.Promote("p", "d", "k", C("TyName", "K"), C("TyName", "I"), local))])
+        [e] = ir_json(ok(ir.typed_command(lambda ms: ir.promote(ms[0]), [m])))["edges"]
+        self.assertIn("(snd k) = (1 - 2 :: int)", e["guard"][0])
+
+    def test_counterexample_a_function_over_the_untyped_values_leaves_the_type_of_the_guard_open(self):
+        [e] = ir_json(ok(ir.parallel(["big"], self.sender("Send"), self.receiver())))["edges"]
+        self.assertIn("(1 - 2) < 0", e["guard"][0])
+
+    def test_a_glue_of_a_language_without_the_type_in_its_text_writes_the_value_alone(self):
+        value = C("Typed", glue.parse("n - 1", pre=["n"]), C("TyName", "int"))
+        self.assertEqual(glue.render_python(C("Equal", value, C("RecvVar", "x"))), "((n - 1) == x)")
+        self.assertEqual(glue.render_isabelle(value), "(n - 1 :: int)")
+        self.assertEqual(nl_glue.render(value), "$n - 1")
+
+    def test_the_type_of_a_binder_is_written_of_the_whole_function(self):
+        for text in ("\\<lambda>x. x", "P \\<longrightarrow> \\<forall>x. Q x"):
+            with self.subTest(text):
+                value = C("Typed", glue.parse(text), C("TyName", "t"))
+                self.assertEqual(glue.render_isabelle(value), "((" + text + ") :: t)")
+
+    def test_a_component_of_a_type_keeps_its_own_operators(self):
+        function, nat = C("TyName", "nat \\<Rightarrow> nat"), C("TyName", "nat")
+        self.assertEqual(glue.type_isabelle(C("TyTuple", function, nat)), "((nat \\<Rightarrow> nat) \\<times> nat)")
+        self.assertEqual(glue.type_isabelle(C("TyDict", nat, function)), "(nat \\<rightharpoonup> (nat \\<Rightarrow> nat))")
+        self.assertEqual(glue.type_isabelle(function), "nat \\<Rightarrow> nat")
 
 
 class DictionaryBlocksTest(unittest.TestCase):

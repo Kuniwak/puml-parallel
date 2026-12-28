@@ -21,8 +21,8 @@ def tree(events, sync):
 
 def pipeline(events, sync):
     """csdfirparallel -sync then csdfirhide -events (IR_COMMANDS_ja.md)."""
-    p = ir.parallels(sync, MODELS["A.puml"], [MODELS["B.puml"]])
-    return ir.hide(events, p[1]) if p.tag == "Ok" else p
+    p = ir.typed_command(lambda ms: ir.parallels(sync, ms[0], ms[1:]), [MODELS["A.puml"], MODELS["B.puml"]])
+    return ir.typed_command(lambda ms: ir.hide(events, *ms), [p[1]]) if p.tag == "Ok" else p
 
 
 def kinded(t, refer):

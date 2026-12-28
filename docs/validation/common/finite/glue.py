@@ -110,7 +110,7 @@ def _conjunct(text, last) -> bool:
 # Rendering.
 
 def _atomic(e):
-    if e.tag in ("RecvVar", "PreVar", "PostVar", "Tuple"):
+    if e.tag in ("RecvVar", "PreVar", "PostVar", "Tuple", "Typed"):
         return True
     if e.tag == "RenameVars":
         return _atomic(e[1])
@@ -120,6 +120,21 @@ def _atomic(e):
         p = e[1][0]
         return (p.tag != "Sub" and " " not in p[1].strip()) or (p.tag == "Sub" and _atomic(p[1]))
     return False
+
+
+# A type name that needs no parentheses beside a type operator.
+_WORD = re.compile(r"[\w.']+")
+
+
+def type_isabelle(t):
+    """The type t in Isabelle's text: the pairs and the partial maps that render_isabelle writes."""
+    def component(u):
+        text = type_isabelle(u)
+        return "(" + text + ")" if u.tag == "TyName" and not _WORD.fullmatch(text) else text
+
+    if t.tag == "TyName":
+        return t[1]
+    return "(" + component(t[1]) + {"TyTuple": " \\<times> ", "TyDict": " \\<rightharpoonup> "}[t.tag] + component(t[2]) + ")"
 
 
 def render_isabelle(e):
@@ -145,6 +160,11 @@ def render_isabelle(e):
         return t.lower() + " " + a(e[1])
     if t == "Tuple":
         return "(" + r(e[1]) + ", " + r(e[2]) + ")"
+    if t == "Typed":
+        text = r(e[1])
+        # A binder, if, let or case would take the type into its body.
+        value = "(" + text + ")" if any(m.group(0) in _SCOPES for m in _TOKEN.finditer(text)) else text
+        return "(" + value + " :: " + type_isabelle(e[2]) + ")"
     if t == "AtLocal":
         return "at " + a(e[1]) + " " + a(e[2]) + " ''" + e[3] + "''"
     if t in ("Equal", "KeepVars"):
@@ -189,6 +209,8 @@ def render_python(e, predicate=False):
         return a(e[1]) + ("[0]" if t == "Fst" else "[1]")
     if t == "Tuple":
         return "(" + r(e[1]) + ", " + r(e[2]) + ")"
+    if t == "Typed":
+        return a(e[1])
     if t == "AtLocal":
         return "atlocal(" + r(e[1]) + ", " + r(e[2]) + ", " + repr(e[3]) + ")"
     if t == "Equal" or (predicate and t == "KeepVars"):

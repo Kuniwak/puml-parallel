@@ -25,6 +25,7 @@ datatype ist =
   | Fst ist                                      (* 組み込み関数 fst の適用 *)
   | Snd ist                                      (* 組み込み関数 snd の適用 *)
   | Tuple ist ist                                (* 組み込み関数 tuple の適用：2つの値の組 *)
+  | Typed ist ty                                 (* 型を添えた式：式、型 *)
   | AtLocal ist ist state_id                     (* 組み込み関数 atlocal の適用：辞書、キー、局所の状態 *)
   | Equal ist ist                                (* 組み込み関数 eq の適用 *)
   | Implies ist ist                              (* 組み込み関数 implies の適用：含意 *)

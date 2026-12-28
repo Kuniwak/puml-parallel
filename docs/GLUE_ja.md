@@ -86,6 +86,9 @@ emit をもつ言語グルーは、render が書く式に、IST の意味を与�
 すなわち、emit が無限モードのモデルに書く式の意味関数（[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `denotes_` で始まる引数）に対して、Isabelle の[理論](GLOSSARY_ja.md#理論の表記) [`validation/common/infinite/Glue_Spec.thy`](validation/common/infinite/Glue_Spec.thy) の `glue_meaning` を満たす IST の意味関数がある。
 図の合成は、IST の識別子を別の識別子か式に置き換え、組み込み関数の適用を加える。
 この条件により、合成した図の式の意味は、元の図の式の意味から定まる。
+emit が有限モードのモデルに書く式の意味関数に対しても、この理論の `glue_meaning_finite` を満たす IST の意味関数がある。
+したがって、emit が書いた事後条件が返す事後状態のリストは、IST が表す事後状態のリストに等しい（例：`x' = 1` と `y' = 2` の両方を表す IST から、`x' = 1` だけを書いてはならない）。
+有限モードのモデルだけを書く言語グルーでは、`glue_meaning_finite` の引数 `text_post`（無限モードの事後条件の意味関数）を、IST の意味から定める。この関数はモデルには現れない。
 有限モードの式の意味と無限モードの式の意味との関係は、[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) が定める。
 自然言語の式は意味が1つに定まらないので、この条件は自然言語のグルーに課さない。
 
@@ -285,6 +288,8 @@ type EmitResponse = {
 
 1. 有限モードを与えるモデルは [`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `model_finite_steps_of_ir` と `model_finite_vars_of_ir` を、無限モードを与えるモデルは `model_infinite_steps_of_ir` と `model_vars_of_ir` を満たす。
    理論の引数 `M` は、`ir` の `Repr` を `lang_index` 番目の文字列に置き換えたものである。
+   ただし、イベントパターンの `literal` と `expr` は、次の手順で作る文字列に置き換える：文字列を parse し、得た IST をチャネルの型の `typed`（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）で包み、render する。
+   同じ文字列の式でも、チャネルの型が違えば値が違うことがあるからである（例：Isabelle の `1 - 2`）。
 2. `models` のどれかの要素が受信するチャネルの入力子が DEFS にないとき、その要素の有限モードのモデルのビルドが失敗する。
 3. モデルは、内部表現の `version`、`ir` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、および `lang_index` を埋め込んでもつ。
 4. `ir` の状態変数かフィールドの型に現れる `DICT` の `key` の型が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
@@ -367,6 +372,8 @@ type ParseResponse = {
 
 render は IST から各言語の表現へ変換する。
 render は、`Ident` を、その種類と `name` の[識別子の綴り](#識別子の綴り)で書く（例：Isabelle の glue は、事後の状態変数 `n_1` を `n_1'` と書く）。
+render は、`typed` を、値の型が `value_type` に決まる式として書く（例：Isabelle の glue は、`1 - 2` に型 `int` を付けた `typed` を `(1 - 2 :: int)` と書く）。
+式の値が文脈の型に左右されない言語のグルーと、自然言語のグルーは、`typed` の `expr` だけを書く（例：Python の glue は、同じ `typed` を `(1 - 2)` と書く）。
 
 #### 入力
 

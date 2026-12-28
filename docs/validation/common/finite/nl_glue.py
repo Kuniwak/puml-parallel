@@ -33,6 +33,8 @@ def plain(e):
         return "".join(plain(p[1]) if p.tag == "Sub" else p[1] for p in e[1])
     if t == "Conj":
         return CONJUNCTION.join(plain(g) for g in e[1])
+    if t == "Typed":
+        return plain(e[1])
     return phrase(e)
 
 

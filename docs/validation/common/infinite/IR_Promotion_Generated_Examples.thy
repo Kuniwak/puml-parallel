@@ -4,6 +4,9 @@
    exactly the records of the state variables. The meaning of Glue_Examples is such a meaning. *)
 theory IR_Promotion_Generated_Examples imports IR_Ops_Generated_Examples IR_Promotion_Examples begin
 
+lemma single_promoted: "promote promotion_single = Ok promotion_single_output" by eval
+lemma nested_promoted: "promote promotion_nested = Ok promotion_nested_output" by eval
+
 definition single_block :: promote where "single_block = snd (hd (ir_promotes promotion_single))"
 definition single_local :: local_ir where "single_local = the (p_ir single_block)"
 definition nested_block :: promote where "nested_block = snd (hd (ir_promotes promotion_nested))"
@@ -49,7 +52,7 @@ proof -
   have a: "with_ir single_block (Some single_local) = single_block" "p_item_type single_block = TyName ''Receipt''"
     "promotion_single\<lparr>ir_promotes := flat_inner (ir_promotes promotion_single)\<rparr> = promotion_single" by eval+
   show ?thesis
-  proof (rule promote_applies[OF promotion_single_promoted _ _ _ single_ok single_scoped flatten_single, where p = single_block and Q = "TyName ''state_id''" and j = "''runningReceipts''", unfolded a], goal_cases)
+  proof (rule promote_applies[OF single_promoted _ _ _ single_ok single_scoped flatten_single, where p = single_block and Q = "TyName ''state_id''" and j = "''runningReceipts''", unfolded a], goal_cases)
     case 12 show ?case by (rule assms(1))
   next
     case (13 q) thus ?case using assms(2) by blast
@@ -72,7 +75,7 @@ proof -
   show "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
       (with_ir nested_block (Some nested_flat)) nested_flat (TyName ''state_id'') (TyName ''Shelf'') (the (map_of (ir_states promotion_nested) ''running''))
       (promotion_nested\<lparr>ir_promotes := flat_inner (ir_promotes promotion_nested)\<rparr>) promotion_nested_output ''runningShelves''"
-  proof (rule promote_applies[OF promotion_nested_promoted _ _ _ nested_local_ok nested_scoped(1) flatten_nested, where p = nested_block and Q = "TyName ''state_id''" and j = "''runningShelves''", unfolded i], goal_cases)
+  proof (rule promote_applies[OF nested_promoted _ _ _ nested_local_ok nested_scoped(1) flatten_nested, where p = nested_block and Q = "TyName ''state_id''" and j = "''runningShelves''", unfolded i], goal_cases)
     case 12 show ?case by (rule assms(1))
   next
     case (13 q) thus ?case using assms(3) by blast

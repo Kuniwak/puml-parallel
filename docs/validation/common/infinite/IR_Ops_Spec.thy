@@ -19,6 +19,7 @@ fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" a
 | "map_ident f (Fst e) = Fst (map_ident f e)"
 | "map_ident f (Snd e) = Snd (map_ident f e)"
 | "map_ident f (Tuple a b) = Tuple (map_ident f a) (map_ident f b)"
+| "map_ident f (Typed e t) = Typed (map_ident f e) t"
 | "map_ident f (AtLocal d k s) = AtLocal (map_ident f d) (map_ident f k) s"
 | "map_ident f (Equal a b) = Equal (map_ident f a) (map_ident f b)"
 | "map_ident f (Implies a b) = Implies (map_ident f a) (map_ident f b)"
@@ -226,6 +227,7 @@ fun names :: "ist \<Rightarrow> (name_kind \<times> string \<times> bool) list"
 | "names (Fst e) = names e"
 | "names (Snd e) = names e"
 | "names (Tuple a b) = names a @ names b"
+| "names (Typed e t) = names e"
 | "names (AtLocal d k s) = names d @ names k"
 | "names (Equal a b) = names a @ names b"
 | "names (Implies a b) = names a @ names b"
@@ -673,5 +675,42 @@ definition promote :: "ir \<Rightarrow> ir result" where
        Err e \<Rightarrow> Err e
      | Ok (sts, chs, es) \<Rightarrow> Ok (m\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges m @ es,
                                    ir_promotes := [], ir_syncs := []\<rparr>))))"
+
+section \<open>値の型\<close>
+
+(* イベントパターンのリテラルと送る値の式 v を、f が、そのチャネルの型（chs にチャネルがないとき None）と v から作る式に置き換える。 *)
+fun map_values :: "(ty option \<Rightarrow> 't \<Rightarrow> 't) \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> 't event_pattern_t \<Rightarrow> 't event_pattern_t" where
+  "map_values f chs (Tau (Some e)) = Tau (Some (map_values f chs e))"
+| "map_values f chs (Chan c l) = Chan c (f (map_of chs c) l)"
+| "map_values f chs (Send c v) = Send c (f (map_of chs c) v)"
+| "map_values f chs e = e"
+
+function map_local_values :: "(ty option \<Rightarrow> ist \<Rightarrow> ist) \<Rightarrow> local_ir \<Rightarrow> local_ir" where
+  "map_local_values f (Local sts chs ss es ts ps sy) = Local sts chs
+     (map (\<lambda>s. s\<lparr>ls_pattern := map_values f chs (ls_pattern s)\<rparr>) ss) (map (\<lambda>e. e\<lparr>e_pattern := map_values f chs (e_pattern e)\<rparr>) es)
+     (map (\<lambda>t. t\<lparr>le_pattern := map_values f chs (le_pattern t)\<rparr>) ts)
+     (map (\<lambda>(i, p). (i, with_ir p (map_option (map_local_values f) (p_ir p)))) ps) sy"
+  by pat_completeness auto
+termination
+  by (relation "measure (size \<circ> snd)") (auto intro: inner_smaller)
+
+definition map_ir_values :: "(ty option \<Rightarrow> ist \<Rightarrow> ist) \<Rightarrow> ir \<Rightarrow> ir" where
+  "map_ir_values f M = M\<lparr>ir_edges := map (\<lambda>e. e\<lparr>e_pattern := map_values f (ir_channels M) (e_pattern e)\<rparr>) (ir_edges M),
+     ir_promotes := map (\<lambda>(i, p). (i, with_ir p (map_option (map_local_values f) (p_ir p)))) (ir_promotes M)\<rparr>"
+
+(* 辺のイベントパターンのリテラルと送る値の式に、チャネルの型を添えた内部表現。 *)
+definition typed_values :: "ir \<Rightarrow> ir" where
+  "typed_values = map_ir_values (\<lambda>T v. case T of Some t \<Rightarrow> Typed v t | None \<Rightarrow> v)"
+
+(* 辺のイベントパターンのリテラルと送る値の式から、最も外側の型を除いた内部表現。 *)
+definition bare_values :: "ir \<Rightarrow> ir" where
+  "bare_values = map_ir_values (\<lambda>_ v. case v of Typed e t \<Rightarrow> e | _ \<Rightarrow> v)"
+
+(* 演算のコマンドが、parse の返した内部表現 ms から、render に渡す内部表現を作る関数。
+   f は、リテラルと送る値の式にチャネルの型を添えた内部表現を受ける。
+   したがって、f が受信変数をほかの辺の値の式に置き換えたガードと事後条件は、その値の型をもつ。
+   出力のイベントパターンの型を除くのは、次の演算のコマンドがもう一度型を添えるからである。 *)
+definition typed_command :: "(ir list \<Rightarrow> ir result) \<Rightarrow> ir list \<Rightarrow> ir result" where
+  "typed_command f ms = (case f (map typed_values ms) of Ok m \<Rightarrow> Ok (bare_values m) | Err e \<Rightarrow> Err e)"
 
 end
