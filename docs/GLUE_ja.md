@@ -83,7 +83,7 @@ parse は綴りのとおりに書かれた識別子だけを `Ident` に読み�
 ## 式の意味
 
 emit をもつ言語グルーは、render が書く式に、IST の意味を与える。
-すなわち、emit が無限モードのモデルに書く式の意味関数（[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `denotes_` で始まる引数）に対して、次の理論の `glue_meaning` を満たす IST の意味関数がある。
+すなわち、emit が無限モードのモデルに書く式の意味関数（[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) の理論の `denotes_` で始まる引数）に対して、Isabelle の[理論](GLOSSARY_ja.md#理論の表記) [`validation/common/infinite/Glue_Spec.thy`](validation/common/infinite/Glue_Spec.thy) の `glue_meaning` を満たす IST の意味関数がある。
 図の合成は、IST の識別子を別の識別子か式に置き換え、組み込み関数の適用を加える。
 この条件により、合成した図の式の意味は、元の図の式の意味から定まる。
 有限モードの式の意味と無限モードの式の意味との関係は、[`MODEL_ja.md`](MODEL_ja.md#内部表現のモデル) が定める。
@@ -99,130 +99,6 @@ emit をもつ言語グルーは、render が書く式に、IST の意味を与�
 - 式に[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)がない（`capture_free`）。
 
 元の図の式がこの範囲にあるとき、図の合成は、合成した図の式もこの範囲にあることを保証する。
-
-```isabelle
-theory Glue_Spec imports IR_Ops_Spec Model_Of_IR_Spec begin
-
-(* IST の意味関数 denotes と、その条件。
-   denotes は、受信変数の値 m、事前の状態変数の値 r、事後の状態変数の値 r' を受けて、式の値を返す。
-   ガードと事後条件は、is_true が真とする値をもつとき、またそのときに限り成り立つ。
-   denotes_type は型の値の集合を与える。
-   pair a b は a と b の組、state_value i は状態 ID i の値、field u n はレコード u のメンバー n の値、
-   lookup d k は辞書 d がキー k にもつ値である（d が k をもたないとき None）。
-   型 'v の = は、言語グルーが定める値の等しさを表す。すなわち、'v の1つの要素は、互いに等しい値の集合（同値類）を表す。 *)
-locale ist_denotation =
-  fixes denotes      :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ 'v"
-    and is_true      :: "'v ⇒ bool"
-    and denotes_type :: "ty ⇒ 'v set"
-    and pair         :: "'v ⇒ 'v ⇒ 'v"
-    and state_value  :: "state_id ⇒ 'v"
-    and field        :: "'v ⇒ string ⇒ 'v"
-    and lookup       :: "'v ⇒ 'v ⇒ 'v option"
-  (* 識別子の値は、m・r・r' がその名前に与える値である。 *)
-  assumes recv_var: "denotes (RecvVar n) m r r' = the (m n)"
-    and pre_var:  "denotes (PreVar n) m r r' = the (r n)"
-    and post_var: "denotes (PostVar n) m r r' = the (r' n)"
-    (* 式の識別子を置き換えた式の値は、識別子の値を、置き換える式の値にしたときの、もとの式の値である。
-       式に現れない識別子の値は、式の値に影響しない。 *)
-    and replace:  "(⋀n c. (NRecv, n, c) ∈ set (names e) ⟹ denotes (f (RecvVar n)) m r r' = the (s n)) ⟹
-                   (⋀n c. (NPre, n, c) ∈ set (names e) ⟹ denotes (f (PreVar n)) m r r' = the (q n)) ⟹
-                   (⋀n c. (NPost, n, c) ∈ set (names e) ⟹ denotes (f (PostVar n)) m r r' = the (q' n)) ⟹
-                   denotes (map_ident f e) m r r' = denotes e s q q'"
-    (* 組み込み型と組み込み関数の意味は、BUILTIN_ja.md が定めるものである。 *)
-    and tuple_type: "denotes_type (TyTuple t1 t2) = {pair u v |u v. u ∈ denotes_type t1 ∧ v ∈ denotes_type t2}"
-    and dict_type:  "lookup ` denotes_type (TyDict t1 t2) = {D. finite (dom D) ∧ dom D ⊆ denotes_type t1 ∧ ran D ⊆ denotes_type t2}"
-    and state_value: "inj state_value"
-    and member:     "denotes (Member e n) m r r' = field (denotes e m r r') n"
-    and subscript:  "lookup (denotes d m r r') (denotes k m r r') = Some v ⟹ denotes (Subscript d k) m r r' = v"
-    and fst:        "denotes e m r r' = pair u v ⟹ denotes (Fst e) m r r' = u"
-    and snd:        "denotes e m r r' = pair u v ⟹ denotes (Snd e) m r r' = v"
-    and tuple:      "denotes (Tuple a b) m r r' = pair (denotes a m r r') (denotes b m r r')"
-    and conj:       "is_true (denotes (Conj gs) m r r') ⟷ (∀g ∈ set gs. is_true (denotes g m r r'))"
-    and equal:      "is_true (denotes (Equal a b) m r r') ⟷ denotes a m r r' = denotes b m r r'"
-    and implies:    "is_true (denotes (Implies a b) m r r') ⟷ (is_true (denotes a m r r') ⟶ is_true (denotes b m r r'))"
-    and at_local:   "is_true (denotes (AtLocal d k i) m r r') ⟷ (∃v. lookup (denotes d m r r') (denotes k m r r') = Some (pair (state_value i) v))"
-    and absent:     "is_true (denotes (Absent d k) m r r') ⟷ lookup (denotes d m r r') (denotes k m r r') = None"
-    and conjoin:    "is_true (denotes (Conjoin ps) m r r') ⟷ (∀p ∈ set ps. is_true (denotes p m r r'))"
-    and renamevars: "is_true (denotes (RenameVars p vs) m r r') ⟷ is_true (denotes p m r r')"
-    and keepvars:   "is_true (denotes (KeepVars x a b) m r r') ⟷ denotes a m r r' = denotes b m r r'"
-    and putvars:    "is_true (denotes (PutVars x a b k i p) m r r') ⟷
-                       (∃u. lookup (denotes a m r r') (denotes k m r r') = Some (pair (state_value i) u)) ∧
-                       (∀j. j ≠ denotes k m r r' ⟶ lookup (denotes a m r r') j = lookup (denotes b m r r') j) ∧ is_true (denotes p m r r')"
-    and removevars: "is_true (denotes (RemoveVars x a b k) m r r') ⟷ lookup (denotes a m r r') (denotes k m r r') = None ∧
-                       (∀j. j ≠ denotes k m r r' ⟶ lookup (denotes a m r r') j = lookup (denotes b m r r') j)"
-
-(* 受信変数 xs と状態変数 vs を読める場所の式 e に、名前の捕獲がないとき真。
-   どの名前も束縛変数に捕獲されず、どの変数も定数と組み込み関数を捕獲せず、どの受信変数も事前の状態変数を捕獲しない。 *)
-definition capture_free :: "string list ⇒ var_name list ⇒ ist ⇒ bool" where
-  "capture_free xs vs e ⟷ set (xs @ vs) ∩ set builtin_names = {} ∧
-     (∀(k, n, c) ∈ set (names e). ¬ c ∧ (k = NConst ⟶ n ∉ set (xs @ vs)) ∧ (k = NPre ⟶ n ∉ set xs))"
-
-(* 式 e が指す受信変数・事前の状態変数・事後の状態変数は、それぞれ xs・vs・ws のどれかである
-   （INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。 *)
-definition scoped :: "string list ⇒ var_name list ⇒ var_name list ⇒ ist ⇒ bool" where
-  "scoped xs vs ws e ⟷ (∀n c. ((NRecv, n, c) ∈ set (names e) ⟶ n ∈ set xs) ∧ ((NPre, n, c) ∈ set (names e) ⟶ n ∈ set vs) ∧
-                               ((NPost, n, c) ∈ set (names e) ⟶ n ∈ set ws))"
-
-(* 文字列 n が図の名前（SYNTAX_ja.md の文法規則 name）であるとき真。 *)
-definition name_char :: "char ⇒ bool" where
-  "name_char c ⟷ (let k = of_char c :: nat in 48 ≤ k ∧ k ≤ 57 ∨ 65 ≤ k ∧ k ≤ 90 ∨ 97 ≤ k ∧ k ≤ 122 ∨ k = 95)"
-
-definition is_name :: "string ⇒ bool" where
-  "is_name n ⟷ n ≠ [] ∧ 57 < (of_char (hd n) :: nat) ∧ (∀c ∈ set n. name_char c)"
-
-(* 式 e の Opaque ごとの部品の並びの集合。識別子などの式の部品の位置は、空の連言で埋めて区別しない。
-   図の合成は、Opaque の式の部品だけを置き換えるので、合成した図の式の並びは、元の図の式の並びのどれかである。 *)
-fun hole :: "part ⇒ part" where
-  "hole (Sub e) = Sub (Conj [])"
-| "hole p = p"
-
-fun shapes :: "ist ⇒ part list set" and part_shapes :: "part ⇒ part list set" where
-  "shapes (Opaque ps) = insert (map hole ps) (⋃p ∈ set ps. part_shapes p)"
-| "shapes (Conj gs) = (⋃g ∈ set gs. shapes g)"
-| "shapes (RecvVar n) = {}"
-| "shapes (PreVar n) = {}"
-| "shapes (PostVar n) = {}"
-| "shapes (Member e n) = shapes e"
-| "shapes (Subscript a b) = shapes a ∪ shapes b"
-| "shapes (Fst e) = shapes e"
-| "shapes (Snd e) = shapes e"
-| "shapes (Tuple a b) = shapes a ∪ shapes b"
-| "shapes (AtLocal a b i) = shapes a ∪ shapes b"
-| "shapes (Equal a b) = shapes a ∪ shapes b"
-| "shapes (Implies a b) = shapes a ∪ shapes b"
-| "shapes (Absent a b) = shapes a ∪ shapes b"
-| "shapes (Conjoin ps) = (⋃p ∈ set ps. shapes p)"
-| "shapes (RenameVars p vs) = shapes p"
-| "shapes (KeepVars x a b) = shapes a ∪ shapes b"
-| "shapes (PutVars x a b k i p) = shapes a ∪ shapes b ∪ shapes k ∪ shapes p"
-| "shapes (RemoveVars x a b k) = shapes a ∪ shapes b ∪ shapes k"
-| "part_shapes (Sub e) = shapes e"
-| "part_shapes (Text s) = {}"
-| "part_shapes (ConstText s n) = {}"
-| "part_shapes (BoundText s n) = {}"
-
-(* 式 e は、受信変数 xs・事前の状態変数 vs・事後の状態変数 ws を読める場所にあり、emit が render する式である。
-   parsed は、値が変数の名前によらない式について parse が返す、IST の Opaque の部品の並びの集合である。
-   e は parsed の並びだけからなり、どの変数の名前も図の名前であり、e は読める変数だけを読み、e に名前の捕獲がない。 *)
-definition legible :: "part list set ⇒ string list ⇒ var_name list ⇒ var_name list ⇒ ist ⇒ bool" where
-  "legible parsed xs vs ws e ⟷ shapes e ⊆ parsed ∧ (∀n ∈ set (xs @ vs @ ws). is_name n) ∧ scoped xs vs ws e ∧ capture_free xs (vs @ ws) e"
-
-(* 言語グルーの条件：emit がモデルに書く式の意味関数（text_ で始まる引数）は、emit が render した式に、IST の意味を与える。
-   'exp は言語の式の型である。値の式とガードは、事後の状態変数を読まない。 *)
-locale glue_meaning = ist_denotation denotes is_true denotes_type pair state_value field lookup
-  for denotes :: "ist ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ 'v" and is_true denotes_type pair state_value field lookup +
-  fixes render     :: "ist ⇒ 'exp"
-    and text_value :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v"
-    and text_guard :: "'exp ⇒ 'v env ⇒ 'v env ⇒ bool"
-    and text_post  :: "'exp ⇒ 'v env ⇒ 'v env ⇒ 'v env ⇒ bool"
-    and parsed     :: "part list set"
-  assumes render_value: "legible parsed xs vs [] e ⟹ dom m = set xs ⟹ dom r = set vs ⟹ text_value (render e) m r = denotes e m r Map.empty"
-    and render_guard: "legible parsed xs vs [] g ⟹ dom m = set xs ⟹ dom r = set vs ⟹ text_guard (render g) m r = is_true (denotes g m r Map.empty)"
-    and render_post:  "legible parsed xs vs ws p ⟹ dom m = set xs ⟹ dom r = set vs ⟹ dom r' = set ws ⟹
-                       text_post (render p) m r r' = is_true (denotes p m r r')"
-
-end
-```
 
 
 ## グルーメソッド

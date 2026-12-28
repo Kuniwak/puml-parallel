@@ -187,69 +187,10 @@ csdfir は、1つの図の本体の中で、書いた形（[`INTERNAL_REPRESENTA
 
 ## 事後条件の理論
 
-演算のコマンドと csdfirswitch の事後条件を、Isabelle の理論として次に定める。
+演算のコマンドと csdfirswitch の事後条件は、Isabelle の[理論](GLOSSARY_ja.md#理論の表記) [`validation/common/infinite/IR_Commands_Spec.thy`](validation/common/infinite/IR_Commands_Spec.thy) が定める。
 理論は、内部表現の JSON を、`langs` と、表現ごとの文字列の内部表現（`text_ir`）のリストで表す。
 `text_ir` は、[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) の理論の内部表現の、IST の位置に表現の文字列をもつものである。
 言語グルーの parse と render は、理論の locale `ir_commands` の引数である。
-この理論は [`validation/common/infinite/IR_Commands_Spec.thy`](validation/common/infinite/IR_Commands_Spec.thy) の[表記](GLOSSARY_ja.md#理論の表記)であり、Isabelle でビルドできる。
-
-```isabelle
-theory IR_Commands_Spec imports IR_Ops_Spec begin
-
-(* 表現の文字列の内部表現：ガード・事後条件・リテラル・送る値の式・constrain の値の位置に、その表現の文字列をもつ。 *)
-type_synonym text_ir = "string ir_t"
-
-(* 内部表現の JSON（型 IR）：言語名のリスト langs と、表現ごとの文字列の内部表現のリスト。
-   表現 i の文字列の内部表現は、JSON の各 Repr の i 番目の要素からなる。
-   JSON の version・name・辺の一時的な ID・declared_hints・raw は、ここに現れない。 *)
-record json_ir =
-  json_langs :: "string list"
-  json_reprs :: "text_ir list"
-
-(* csdfirswitch：番号 i の表現だけをもつ内部表現。言語グルーを使わない。 *)
-definition csdfirswitch :: "nat ⇒ json_ir ⇒ json_ir result" where
-  "csdfirswitch i M = (if i < length (json_langs M) then Ok ⦇json_langs = [json_langs M ! i], json_reprs = [json_reprs M ! i]⦈
-     else Err ''the index is out of the representations'')"
-
-(* 演算のコマンド。parse l は、言語 l のグルーの parse を、文字列の内部表現の各文字列に、
-   文字列が指しうる名前（INTERNAL_REPRESENTATION_ja.md）を与えて施した内部表現を返し、
-   どれかの文字列に {"ok": false} を返すとき None を返す。
-   render l は、言語 l のグルーの render を、内部表現の各 IST に施した文字列の内部表現を返す。 *)
-locale ir_commands =
-  fixes parse  :: "string ⇒ text_ir ⇒ ir option"
-    and render :: "string ⇒ ir ⇒ text_ir"
-begin
-
-(* 表現 i ごとに、各内部表現の表現 i の文字列の内部表現を言語 l で parse し、関数 f を施し、言語 l で render する。
-   出力は、その値を表現の順に並べたものである。 *)
-definition each_repr :: "(ir list ⇒ ir result) ⇒ string ⇒ text_ir list ⇒ text_ir option" where
-  "each_repr f l ts = (case those (map (parse l) ts) of
-     None ⇒ None
-   | Some ms ⇒ (case f ms of Ok m ⇒ Some (render l m) | Err e ⇒ None))"
-
-definition run :: "(ir list ⇒ ir result) ⇒ json_ir list ⇒ json_ir result" where
-  "run f Ms = (case Ms of [] ⇒ Err ''no IR''
-   | M # _ ⇒ if ∃N ∈ set Ms. json_langs N ≠ json_langs M then Err ''the IRs disagree on the langs''
-     else (case those (map (λ(i, l). each_repr f l (map (λN. json_reprs N ! i) Ms)) (zip [0..<length (json_langs M)] (json_langs M))) of
-       Some rs ⇒ Ok ⦇json_langs = json_langs M, json_reprs = rs⦈
-     | None ⇒ Err ''a representation fails to parse, to compose or to render''))"
-
-definition csdfirpromote :: "json_ir ⇒ json_ir result" where
-  "csdfirpromote M = run (λms. promote (hd ms)) [M]"
-
-definition csdfirhide :: "chan_name list ⇒ json_ir ⇒ json_ir result" where
-  "csdfirhide H M = run (λms. hide H (hd ms)) [M]"
-
-definition csdfirrename :: "(chan_name × chan_name) list ⇒ json_ir ⇒ json_ir result" where
-  "csdfirrename R M = run (λms. rename_events R (hd ms)) [M]"
-
-definition csdfirparallel :: "chan_name list ⇒ json_ir list ⇒ json_ir result" where
-  "csdfirparallel S Ms = run (λms. parallels S (hd ms) (tl ms)) Ms"
-
-end
-
-end
-```
 
 
 ## csdfirhints

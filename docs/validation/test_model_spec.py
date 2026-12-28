@@ -1,10 +1,8 @@
-"""The Isabelle theories in MODEL_ja.md are the files common/infinite/Model_Spec.thy, Model_Of_IR_Spec.thy and LTS_Spec.thy, rendered,
-which the Isabelle build checks, and the table of the parts names the conditions the second defines."""
+"""The table of the parts in MODEL_ja.md names the conditions the theory common/infinite/Model_Of_IR_Spec.thy defines, and the
+conditions of the theory have one form."""
 import os
 import re
 import unittest
-
-from symbols import rendered
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -17,10 +15,6 @@ class TestModelSpec(unittest.TestCase):
     def theory(self, name):
         with open(os.path.join(HERE, "common", "infinite", name), encoding="utf-8") as f:
             return f.read()
-
-    def test_the_blocks_are_the_built_theories(self):
-        blocks = re.findall(r"```isabelle\n(.*?)```", self.doc, re.S)
-        self.assertEqual(blocks, [rendered(self.theory(n)) for n in ("Model_Spec.thy", "Model_Of_IR_Spec.thy", "LTS_Spec.thy")])
 
     def test_the_table_names_every_condition_the_theory_defines_and_no_other(self):
         table = "\n".join(l for l in self.doc.split("\n") if l.startswith("| ") and re.search("`(?:pre|sound)_", l) and l.count("|") == 9)
