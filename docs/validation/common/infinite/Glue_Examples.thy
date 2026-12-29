@@ -70,13 +70,13 @@ lemma agree_one:
 lemma ev_replace:
   fixes f :: "ist \<Rightarrow> ist" and m r s m' r' s' :: "val env"
   defines "ok \<equiv> agree (\<lambda>n. ev m r s (f (RecvVar n)) = the (m' n)) (\<lambda>n. ev m r s (f (PreVar n)) = the (r' n)) (\<lambda>n. ev m r s (f (PostVar n)) = the (s' n))"
-  shows "ok (set (names e)) \<Longrightarrow> ev m r s (map_ident f e) = ev m' r' s' e"
-    "ok (set (part_names B p)) \<Longrightarrow> ev_part m r s (map_ident_part f p) = ev_part m' r' s' p"
+  shows "ok (set (names_in_ist e)) \<Longrightarrow> ev m r s (map_ident f e) = ev m' r' s' e"
+    "ok (set (names_in_part B p)) \<Longrightarrow> ev_part m r s (map_ident_part f p) = ev_part m' r' s' p"
 proof (induction e and p arbitrary: and B)
   case (Opaque ps)
   have "ev_part m r s (map_ident_part f p) = ev_part m' r' s' p" if p: "p \<in> set ps" for p
   proof -
-    from Opaque.prems p have "ok (set (part_names (concat (map (\<lambda>p. case p of BoundText t n \<Rightarrow> [n] | _ \<Rightarrow> []) ps)) p))"
+    from Opaque.prems p have "ok (set (names_in_part (concat (map (\<lambda>p. case p of BoundText t n \<Rightarrow> [n] | _ \<Rightarrow> []) ps)) p))"
       by (simp add: ok_def agree_simps)
     thus ?thesis by (rule Opaque.IH[OF p])
   qed
@@ -122,11 +122,11 @@ abbreviation val_post :: "ist \<Rightarrow> val env \<Rightarrow> val env \<Righ
 (* A language that writes a text as it is spelled renders the text n and the variable n alike. It can meet glue_meaning only if parse
    never returns the name n of a variable as a text: otherwise all values would be equal. *)
 lemma (in glue_meaning) text_language:
-  assumes p: "[Text n] \<in> parsed" and same: "render (Opaque [Text n]) = render (PreVar n)" and n: "n \<notin> set builtin_names" "is_name n"
+  assumes p: "[Text n] \<in> parsed" and same: "render (Opaque [Text n]) = render (PreVar n)" and n: "n \<notin> set builtin_names" "is_diagram_name n"
   shows "u = (v :: 'v)"
 proof -
-  have c: "legible parsed [] [n] [] (Opaque [Text n])" "legible parsed [] [n] [] (PreVar n)"
-    using n p by (simp_all add: legible_def scoped_def capture_free_def)
+  have c: "renderable parsed [] [n] [] (Opaque [Text n])" "renderable parsed [] [n] [] (PreVar n)"
+    using n p by (simp_all add: renderable_def scoped_def capture_free_def)
   have x: "denotes (Opaque [Text n]) Map.empty [n \<mapsto> w] Map.empty = w" for w
     using render_value[OF c(1), of Map.empty "[n \<mapsto> w]"] render_value[OF c(2), of Map.empty "[n \<mapsto> w]"] by (simp add: same pre_var)
   have "denotes (Opaque [Text n]) Map.empty [n \<mapsto> u] Map.empty = denotes (Opaque [Text n]) Map.empty [n \<mapsto> v] Map.empty"
@@ -134,12 +134,12 @@ proof -
   thus ?thesis unfolding x .
 qed
 
-section \<open>A language that writes names as they are spelled\<close>
+section \<open>A language that writes names_in_ist as they are spelled\<close>
 
 (* The spelling of a variable: the receive variable n and the pre-state variable n are written n, and the post-state variable n is written n'.
    Lemmas on word say which strings a reader of the language takes for a name. *)
 definition post_word :: "string \<Rightarrow> string" where "post_word n = n @ [char_of (39 :: nat)]"
-definition is_word :: "string \<Rightarrow> bool" where "is_word s \<longleftrightarrow> is_name s \<or> (\<exists>n. is_name n \<and> s = post_word n)"
+definition is_word :: "string \<Rightarrow> bool" where "is_word s \<longleftrightarrow> is_diagram_name s \<or> (\<exists>n. is_diagram_name n \<and> s = post_word n)"
 
 (* What a reader of the language sees: RecvVar s stands for the word s, whether it came from a variable, a constant or a text.
    The language forgets the kind of a name, as a string does. It keeps the tree of the expression: how a string is parsed back to a tree,
@@ -179,10 +179,10 @@ abbreviation read_word :: "ist \<Rightarrow> val env \<Rightarrow> val env \<Rig
 
 (* What parse returns: a word of the string that names no variable is a constant (GLUE_ja.md, parse), never a text. The language binds no variable. *)
 definition word_parts :: "part list set" where
-  "word_parts = {ps. \<forall>p \<in> set ps. case p of Text s \<Rightarrow> \<not> is_word s | ConstText s n \<Rightarrow> is_name n \<and> s \<in> {n, post_word n} | BoundText s n \<Rightarrow> False | Sub e \<Rightarrow> True}"
+  "word_parts = {ps. \<forall>p \<in> set ps. case p of Text s \<Rightarrow> \<not> is_word s | ConstText s n \<Rightarrow> is_diagram_name n \<and> s \<in> {n, post_word n} | BoundText s n \<Rightarrow> False | Sub e \<Rightarrow> True}"
 
-lemma post_word: "\<not> is_name (post_word n)" "butlast (post_word n) = n" "post_word n \<noteq> []" "is_name n \<Longrightarrow> n \<noteq> post_word k"
-  by (auto simp: is_name_def post_word_def name_char_def Let_def)
+lemma post_word: "\<not> is_diagram_name (post_word n)" "butlast (post_word n) = n" "post_word n \<noteq> []" "is_diagram_name n \<Longrightarrow> n \<noteq> post_word k"
+  by (auto simp: is_diagram_name_def post_word_def is_name_char_def Let_def)
 
 (* The names of an expression that is read in m, r and s. *)
 definition reads :: "val env \<Rightarrow> val env \<Rightarrow> val env \<Rightarrow> (name_kind \<times> string \<times> bool) set \<Rightarrow> bool" where
@@ -200,16 +200,16 @@ lemma reads_one:
   unfolding reads_def by simp_all
 
 lemma spell_value:
-  assumes names: "\<forall>n \<in> dom m \<union> dom r. is_name n"
-  shows "shapes e \<subseteq> word_parts \<Longrightarrow> reads m r s (set (names e)) \<Longrightarrow> read_word (spell e) m r s = ev m r s e"
-    "part_shapes p \<subseteq> word_parts \<Longrightarrow> [hole p] \<in> word_parts \<Longrightarrow> reads m r s (set (part_names B p)) \<Longrightarrow> ev_part (word_env m r s) Map.empty Map.empty (spell_part p) = ev_part m r s p"
+  assumes names_in_ist: "\<forall>n \<in> dom m \<union> dom r. is_diagram_name n"
+  shows "opaque_shapes e \<subseteq> word_parts \<Longrightarrow> reads m r s (set (names_in_ist e)) \<Longrightarrow> read_word (spell e) m r s = ev m r s e"
+    "opaque_shapes_in_part p \<subseteq> word_parts \<Longrightarrow> [blank_part p] \<in> word_parts \<Longrightarrow> reads m r s (set (names_in_part B p)) \<Longrightarrow> ev_part (word_env m r s) Map.empty Map.empty (spell_part p) = ev_part m r s p"
 proof (induction e and p arbitrary: and B)
   case (Opaque ps)
   have "ev_part (word_env m r s) Map.empty Map.empty (spell_part p) = ev_part m r s p" if p: "p \<in> set ps" for p
   proof (rule Opaque.IH[OF p])
-    show "part_shapes p \<subseteq> word_parts" using Opaque.prems(1) p by auto
-    show "[hole p] \<in> word_parts" using Opaque.prems(1) p unfolding word_parts_def by auto
-    show "reads m r s (set (part_names (concat (map (\<lambda>p. case p of BoundText t n \<Rightarrow> [n] | _ \<Rightarrow> []) ps)) p))"
+    show "opaque_shapes_in_part p \<subseteq> word_parts" using Opaque.prems(1) p by auto
+    show "[blank_part p] \<in> word_parts" using Opaque.prems(1) p unfolding word_parts_def by auto
+    show "reads m r s (set (names_in_part (concat (map (\<lambda>p. case p of BoundText t n \<Rightarrow> [n] | _ \<Rightarrow> []) ps)) p))"
       using Opaque.prems(2) p by (simp add: reads_simps)
   qed
   thus ?case by (simp cong: map_cong)
@@ -219,12 +219,12 @@ next
   case (PreVar n) thus ?case by (auto simp: reads_one word_env_def split: option.split)
 next
   case (PostVar n)
-  have "post_word n \<notin> dom m \<union> dom r" using names post_word(1) by blast
+  have "post_word n \<notin> dom m \<union> dom r" using names_in_ist post_word(1) by blast
   thus ?case using PostVar.prems(2) by (auto simp: reads_one word_env_def post_word domIff split: option.split)
 next
   case (ConstText t n)
-  hence n: "is_name n" "t = n \<or> t = post_word n" "n \<notin> dom m \<union> dom r \<union> dom s" by (auto simp: word_parts_def reads_one)
-  have "post_word n \<notin> dom m \<union> dom r" using names post_word(1) by blast
+  hence n: "is_diagram_name n" "t = n \<or> t = post_word n" "n \<notin> dom m \<union> dom r \<union> dom s" by (auto simp: word_parts_def reads_one)
+  have "post_word n \<notin> dom m \<union> dom r" using names_in_ist post_word(1) by blast
   hence "word_env m r s t = Some (Nat 1)" using n post_word(4)[OF n(1)] by (auto simp: word_env_def post_word domIff split: option.split)
   thus ?case by simp
 next
@@ -235,24 +235,24 @@ next
   case (Sub e) thus ?case by (simp add: reads_simps)
 qed (simp_all add: reads_simps UN_subset_iff cong: ball_cong)
 
-lemma legible_reads:
-  assumes "legible A xs vs ws e" "dom m = set xs" "dom r = set vs" "dom s = set ws"
-  shows "\<forall>n \<in> dom m \<union> dom r. is_name n" "shapes e \<subseteq> A" "reads m r s (set (names e))"
-  using assms unfolding legible_def scoped_def capture_free_def reads_def by (auto split: name_kind.split)
+lemma renderable_reads:
+  assumes "renderable A xs vs ws e" "dom m = set xs" "dom r = set vs" "dom s = set ws"
+  shows "\<forall>n \<in> dom m \<union> dom r. is_diagram_name n" "opaque_shapes e \<subseteq> A" "reads m r s (set (names_in_ist e))"
+  using assms unfolding renderable_def scoped_def capture_free_def reads_def by (auto split: name_kind.split)
 
 (* The glue of this language, which tells neither a receive variable from a pre-state variable nor a variable from a constant, keeps the meaning:
    the conditions of glue_meaning can be met by a glue that writes names as they are spelled. *)
 interpretation words: glue_meaning "\<lambda>e m r s. ev m r s e" true type_values Pair State record_field dict_lookup
   spell "\<lambda>e m r. read_word e m r Map.empty" "\<lambda>g m r. true (read_word g m r Map.empty)" "\<lambda>p m r r'. true (read_word p m r r')" word_parts
 proof (unfold_locales, goal_cases)
-  case (1 xs vs e m r) from legible_reads[OF this, of Map.empty] show ?case by (simp add: spell_value(1))
+  case (1 xs vs e m r) from renderable_reads[OF this, of Map.empty] show ?case by (simp add: spell_value(1))
 next
-  case (2 xs vs g m r) from legible_reads[OF this, of Map.empty] show ?case by (simp add: spell_value(1))
+  case (2 xs vs g m r) from renderable_reads[OF this, of Map.empty] show ?case by (simp add: spell_value(1))
 next
-  case (3 xs vs ws p m r r') from legible_reads[OF this] show ?case by (simp add: spell_value(1))
+  case (3 xs vs ws p m r r') from renderable_reads[OF this] show ?case by (simp add: spell_value(1))
 qed
 
 (* It writes the variable n and the text n alike. *)
-lemma "is_name n \<Longrightarrow> spell (Opaque [Text n]) = spell (Opaque [Sub (PreVar n)])" by (simp add: is_word_def)
+lemma "is_diagram_name n \<Longrightarrow> spell (Opaque [Text n]) = spell (Opaque [Sub (PreVar n)])" by (simp add: is_word_def)
 
 end

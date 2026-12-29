@@ -139,21 +139,21 @@ def cases():
     cb, cu = coin_box(), customer()
     hidden = ir.hide(["vend"], cb)[1]
     return [("hide", "hide", lambda ms: ir.hide(["vend"], *ms), "hide [''vend''] (hd ms)", {"hide": ["vend"]}, [cb]),
-            ("rename", "rename", lambda ms: ir.rename_events([("coin", "money"), ("vend", "goods")], *ms),
-             "rename_events [(''coin'', ''money''), (''vend'', ''goods'')] (hd ms)",
+            ("rename", "rename", lambda ms: ir.rename([("coin", "money"), ("vend", "goods")], *ms),
+             "rename [(''coin'', ''money''), (''vend'', ''goods'')] (hd ms)",
              {"map": [{"from": "coin", "to": "money"}, {"from": "vend", "to": "goods"}]}, [hidden]),
             ("parallel", "parallel", lambda ms: ir.parallel(["coin", "vend"], *ms), "parallel [''coin'', ''vend''] (ms ! 0) (ms ! 1)",
              {"sync": ["coin", "vend"]}, [cb, cu]),
-            ("promotion-single", "promote", lambda ms: ir.promote(*ms), "promote (hd ms)", {}, [receipts()]),
-            ("promotion-nested", "promote", lambda ms: ir.promote(*ms), "promote (hd ms)", {}, [shelves()])]
+            ("promotion-single", "promote", lambda ms: ir.promote_all(*ms), "promote_all (hd ms)", {}, [receipts()]),
+            ("promotion-nested", "promote", lambda ms: ir.promote_all(*ms), "promote_all (hd ms)", {}, [shelves()])]
 
 
 def files():
     """The path and the text of every generated file."""
     out, lemmas = {}, []
     for d, op, run, call, args, operands in cases():
-        r = ir.typed_command(run, operands)
-        command = "typed_command (\\<lambda>ms. %s) [%%s]" % call
+        r = ir.with_field_types(run, operands)
+        command = "with_field_types (\\<lambda>ms. %s) [%%s]" % call
         assert r.tag == "Ok", (d, r)
         inp = {"operation": op, **args}
         if len(operands) == 1:

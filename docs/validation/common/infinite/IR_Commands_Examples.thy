@@ -20,7 +20,7 @@ definition toy_render :: "string \<Rightarrow> ir \<Rightarrow> text_ir" where
   "toy_render l m = toy_text (l @ '':'' @ (case s_post (ir_start m) of Opaque [Text t] \<Rightarrow> t | _ \<Rightarrow> ''''))"
 
 global_interpretation toy: ir_commands toy_parse toy_render
-  defines toy_each = toy.each_repr and toy_run = toy.run and toy_hide = toy.csdfirhide
+  defines toy_each = toy.run_on_repr and toy_run = toy.run_on_all_reprs and toy_hide = toy.csdfirhide
     and toy_parallel = toy.csdfirparallel .
 
 definition two :: "string list \<Rightarrow> json_ir" where

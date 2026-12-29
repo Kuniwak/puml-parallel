@@ -62,7 +62,7 @@ name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名�
 
 `ascii_letter` は `A` から `Z` までと `a` から `z` までの文字であり、`ascii_digit` は `0` から `9` までの文字である。
 `name` を ASCII の文字に限るのは、識別子に使える文字が言語ごとに違うからである（例：Isabelle は漢字の識別子を受け付けない）。
-漢字などの文字で状態を説明するとき、書き手は状態の表示名（`stateName`）に書く。
+漢字などの文字で状態を説明するとき、ユーザーは状態の表示名（`stateName`）に書く。
 `unicode_char` の文字と、`unicode_char_except_` で始まる名前の文字は、LF でない Unicode の文字である。
 `unicode_char_except_` で始まる名前の文字は、さらに、名前の `except_` の後に挙げた文字（`semicolon` は `;`、`dquote` は `"`、`backslash` は `\`、`space` は空白、`parens` は `(` と `)`）でない。
 
@@ -73,8 +73,8 @@ name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名�
 同じ辺の表現は、宣言した表現の順に連続して書く。
 開始の辺、状態変数の宣言、promote の引数の宣言、`channel`・`sync`・`constrain` の宣言も同様である。
 表現の数によらず表現の名前を書くので、ラベルのどこまでが表現の名前かは、`CSDF-LANG` の行によらず文法規則だけで決まる。
-`.`・`?`・`!` の後ろは構文解析器にとって不透明であり、その解釈は glue が担う。
-イベントパターン（`visiblePattern`）が不透明な部分（`opaque`）を高々1つもつのは、言語ごとに異なるリテラルや式を単純な規則で切り出し、glue の構文解析に任せるためである（モデルのイベントパターンのフィールドが高々1つであることは [`MODEL_ja.md`](MODEL_ja.md#イベント) が定める）。
+`.`・`?`・`!` の後ろは構文解析器にとって不透明であり、その解釈は言語グルーが担う。
+イベントパターン（`visiblePattern`）が不透明な部分（`opaque`）を高々1つもつのは、言語ごとに異なるリテラルや式を単純な規則で切り出し、言語グルーの構文解析に任せるためである（モデルのイベントパターンのフィールドが高々1つであることは [`MODEL_ja.md`](MODEL_ja.md#イベント) が定める）。
 `eventPattern` から導出する文字列は `;` と LF を含まないので、辺と `constrain` の宣言のイベントパターンは、表現の名前と `:` の後から始まり、その後の最初の `;` か行末の前で終わる。
 したがって、`tau(` で始まるイベントパターンの元のイベントパターンは、`tau(` の後から、イベントパターンの最後の文字である `)` の前までであり、元のイベントパターンが `)` を含んでも1つに決まる（例：`tau(c!f(x))` の元のイベントパターンは `c!f(x)` である）。
 元のイベントパターンをもつ `tau` は内部イベントであり、ガードと事後条件は元のイベントパターンが束縛する識別子を読める（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)）。
@@ -95,7 +95,7 @@ name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名�
 アノテーションの行（`annotationLine`）の名前の意味と引数は [`ANNOTATION_ja.md`](ANNOTATION_ja.md) で定める。
 `CSDF-LANG` は、`diagramBody` の前の `representationsLine` にだけ書く。
 これにより、構文解析器は、`diagramBody` を読む前に図の表現を知り、ラベルの表現の名前が宣言の順に並ぶかを検査できる。
-構文解析器は、無視する領域の行を読まない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-ignore-begin-と-csdf-ignore-end)）。
+構文解析の結果は、無視する領域の行の内容によらない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-ignore-begin-と-csdf-ignore-end)）。
 
 
 ## 構文の条件

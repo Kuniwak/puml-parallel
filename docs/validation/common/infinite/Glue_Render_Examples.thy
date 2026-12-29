@@ -20,8 +20,8 @@ definition clash :: ir where
        e_guard = Equal (PreVar ''n'') (RecvVar ''n''), e_post = Conjoin [], e_reads = [''n''], e_writes = [''n'']\<rparr>],
      ir_ends = [], ir_promotes = [], ir_syncs = []\<rparr>"
 
-lemma "ir_legible word_parts clash"
-  by (simp add: legible_defs clash_def)
+lemma "ir_renderable word_parts clash"
+  by (simp add: renderable_defs clash_def)
 lemma "\<not> ir_capture_free clash" by eval
 
 lemma clash_states: "t \<in> vals.states_of clash \<longleftrightarrow> (\<exists>k. t = (''s'', [''n'' \<mapsto> Nat k]))"

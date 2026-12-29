@@ -15,7 +15,7 @@
      M から生成したモデルの遷移系に層1の演算子を施したものと強双模倣である。
      演算は IST をもつ内部表現の上の関数であり、emit は、その各 IST を render した内部表現からモデルを生成する。
      この2つの内部表現の遷移系は、名前の捕獲がないとき強双模倣である（Glue_Proofs）。
-     並行合成と Promotion の結果には、名前の捕獲がない（Glue_Proofs の parallel_capture_free、Glue_Promotion_Proofs の promote_capture_free）。
+     並行合成と Promotion の結果には、名前の捕獲がない（Glue_Proofs の parallel_capture_free、Glue_Promotion_Proofs の promote_all_capture_free）。
    層1と層2から、並行合成・隠蔽・改名について、演算の結果の内部表現のトレースと安定失敗が、文献の関数の値に等しいことが得られる（IR_Denotation_Proofs）。
    層1と層2から、IR の上の代数的性質が得られる。例：parallel S M1 M2 と parallel S M2 M1 は、強双模倣である（IR_Operand_Proofs の parallel_comm）。
      並行合成・隠蔽・改名・Promotion の結果は、次の演算の対象の条件を満たす（IR_Operand_Proofs と IR_Promotion_Operand_Proofs）。

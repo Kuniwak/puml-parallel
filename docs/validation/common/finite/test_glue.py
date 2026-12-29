@@ -53,7 +53,7 @@ class ParseTest(unittest.TestCase):
     def test_the_kept_variable_survives_parallel_composition_where_an_opaque_true_would_not(self):
         # The left side's empty post, wrapped by the parallel's side, still keeps n_1: the composed post says so.
         def composed(post):
-            return ir.side("_1", ["n"], post)
+            return ir.parallel_operand_post("_1", ["n"], post)
         self.assertIn("C('PostVar', 'n_1'", repr(composed(parse("", pre=["n"], post=["n"]))))
         self.assertNotIn("KeepVars", repr(composed(C("Conj", []))))
 
@@ -301,8 +301,8 @@ class ModeTypeTest(unittest.TestCase):
     value an infinite-mode post is, and in finite mode the list of partial maps a finite-mode post is; each row of the
     two tables writes the type of the value its postcondition returns."""
 
-    TABLES = {"infinite": table_rows("BUILTIN_ja.md", "無限モードの組み込み関数："),
-              "finite": table_rows("BUILTIN_ja.md", "有限モードの組み込み関数：")}
+    TABLES = {"infinite": table_rows("BUILTIN_ja.md", "次の表は、無限モードの組み込み関数を定める。"),
+              "finite": table_rows("BUILTIN_ja.md", "次の表は、有限モードの組み込み関数を定める。")}
 
     def test_each_row_writes_the_type_of_the_value_its_postcondition_returns(self):
         for mode, rows in self.TABLES.items():

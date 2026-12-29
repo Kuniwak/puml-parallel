@@ -104,12 +104,12 @@ csdfir は、図の各宣言を、内部表現の対応する値にする。
 状態の `vars` は、その状態の状態変数を図に宣言した順に並べたものである。
 辺の名前は、図に書いた辺の名前（`WRITTEN`）である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺の名前)）。
 ガード・事後条件と、イベントパターンのフィールドの `.`・`?`・`!` の後ろの文字列（`literal`・`free_ident`・`expr`）は、表現ごとに図に書いた文字列のままである。
-型（`type`）の値は、`builtinType` の `tuple` を `TUPLE` に、`dict` を `DICT` に、`typeName` を `NAME` にした `Ty` であり、`TUPLE` と `DICT` の2つの被演算子は `typeOperand` の値である。
+型（`type`）の値は、`builtinType` の `tuple` を `TUPLE` に、`dict` を `DICT` に、`typeName` を `NAME` にした `Ty` であり、`TUPLE` と `DICT` の2つのオペランドは `typeOperand` の値である。
 括弧で囲んだ `typeOperand` の値はその中の `type` の値であり、括弧で囲まない `typeOperand` の値はその文字列を `name` とする `NAME` である。
 図が省略したガードと事後条件は、空の文字列にする。
 csdfir は、各宣言の k 番目の表現の定義を、内部表現の表現ごとの値（`Repr`）の k 番目にする。
 展開して書いた局所の図の宣言でも、k 番目の表現は囲む図の `CSDF-LANG` の k 番目の表現である。
-したがって、演算のコマンドは、局所の図の文字列を、囲む図の表現の言語のグルーで parse する（[演算のコマンド](#演算のコマンド)）。
+したがって、演算のコマンドは、局所の図の文字列を、囲む図の表現の言語の言語グルーで parse する（[演算のコマンド](#演算のコマンド)）。
 `name` は、図の題名（`diagramName`）であり、題名のない図では `undefined` である。
 csdfir は、局所の図の題名を内部表現に書かない。
 `raw` は、csdfir が読んだ図の文字列である。
@@ -206,7 +206,7 @@ csdfirhints は、内部表現を読む。
 ### 出力
 
 csdfirhints は、`langs` の言語のうち、言語グルーが hints をサポートする言語の表現ごとに、内部表現の `edges` の辺（`promotes` の局所の内部表現の中を含む）を、その言語グルーの hints（[`GLUE_ja.md`](GLUE_ja.md#hints)）に与える。
-csdfirhints は、`langs` のどれかの言語のグルーが起動できないか、エラーを返すとき、エラーを返す。
+csdfirhints は、`langs` のどれかの言語の言語グルーが起動できないか、エラーを返すとき、エラーを返す。
 
 それ以外のとき、出力の内部表現は、入力の内部表現の `hints` のうち、hints に与えた表現の値を、言語グルーの計算結果を宣言で上書きしたもの（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺のヒント)）に置き換えたものである。
 hints をサポートしない言語グルーの表現の `hints` は、変えない。
@@ -227,10 +227,10 @@ csdfirhints を使わないときも、宣言が正しければ、内部表現�
 
 | コマンド         | 入力              | 名前の列の引数                                          | 適用する関数                              |
 |:----------------:|:-----------------:|:-------------------------------------------------------:|:-----------------------------------------:|
-| `csdfirpromote`  | 内部表現          | なし                                                    | `promote`                                 |
-| `csdfirparallel` | 1つ以上の内部表現 | `-sync`・`-sync-tsv`：同期するイベントの名前            | `parallels`（名前、内部表現を並べた順）   |
+| `csdfirpromote`  | 内部表現          | なし                                                    | `promote_all`                             |
+| `csdfirparallel` | 1つ以上の内部表現 | `-sync`・`-sync-tsv`：同期するイベントの名前            | `parallel_all`（名前、内部表現を並べた順）|
 | `csdfirhide`     | 内部表現          | `-events`・`-events-tsv`：隠すイベントの名前            | `hide`（名前）                            |
-| `csdfirrename`   | 内部表現          | `-map`・`-map-tsv`：古い名前（列 `from`）と新しい名前（列 `to`）の組 | `rename_events`（組を並べた順） |
+| `csdfirrename`   | 内部表現          | `-map`・`-map-tsv`：古い名前（列 `from`）と新しい名前（列 `to`）の組 | `rename`（組を並べた順） |
 
 [名前の列の引数](COMMAND_LINE_ja.md#名前の列の引数)の規約により、`-sync` と `-sync-tsv` を省略した csdfirparallel は何も同期せず、`-events` と `-events-tsv` を省略した csdfirhide は何も隠さず、`-map` と `-map-tsv` を省略した csdfirrename は何も変えない。
 
@@ -241,7 +241,7 @@ csdfirhints を使わないときも、宣言が正しければ、内部表現�
 演算のコマンドは、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める受信変数・事前の状態変数・事後の状態変数（無限モード）の名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
 有限モードの事後条件はどの事後の状態変数も指さないので、有限モードの言語グルーの parse が返す IST は `post_state_vars` によらない。
 演算のコマンドは、parse した IST を関数に渡す前に、イベントパターン（`original` を含む）の `literal` と `expr` を、チャネルの `field_type` を `value_type` とする `typed`（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）で包む。
-この手順は、理論の `typed_command` が定める。
+この手順は、理論の `with_field_types` が定める。
 イベントパターンのチャネルは、内部表現の[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)の条件7により、必ず `channels` にある。
 局所の図の辺では、その局所の図の `channels` が宣言する `field_type` を使う。
 constrain のイベントパターンの `literal` は包まない。
@@ -253,9 +253,9 @@ constrain のイベントパターンの `literal` は包まない。
 たとえば、チャネル `big` の型が `int` であり、イベントパターンが `big!(1 - 2)` の辺と、イベントパターンが `big?x` でガードが `x < 0` の辺を同期するとき、出力の辺のイベントパターンは `big!(1 - 2)` であり、ガードは `(1 - 2 :: int) < 0` を含む。
 演算のコマンドは、次のときエラーを返す。
 
-1. `langs` のどれかの言語のグルーが、parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。
+1. `langs` のどれかの言語の言語グルーが、parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。
 2. 言語グルーがエラーを返す。
-3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`・`csdfirrename`）が `Err` を返す。例えば、`-sync` の名前がどの入力の内部表現にもないとき、`-events` の名前が入力の内部表現にないとき、`-map` の古い名前が入力の内部表現にないとき、改名できない[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)があるときである。
+3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`・`csdfirrename`）が `Err` を返す。たとえば、`-sync` の名前がどの入力の内部表現にもないとき、`-events` の名前が入力の内部表現にないとき、`-map` の古い名前が入力の内部表現にないとき、改名できない[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)があるときである。
 
 それ以外のとき、出力の内部表現は、理論のコマンドの関数が返す `Ok` の値である。
 出力の辺の `declared_hints` は、[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺のヒント) が定める値である。
@@ -402,7 +402,7 @@ csdfirdecorate は、次のときエラーを返す。
 3. 変化の行：事後条件の IST の項のうち `keepvars` でない項ごとに1行であり、項を言語グルーの render で書いた文字列。
 4. 保つ変数の行：事後条件の IST の項に `keepvars` があるとき1行であり、それらの `var_name` を項の順に `, ` で区切って並べた文字列。
 
-IST の項とは、IST が `conjunction` か `conjoin` のときその被演算子であり、それ以外のとき IST 自身である。
+IST の項とは、IST が `conjunction` か `conjoin` のときそのオペランドであり、それ以外のとき IST 自身である。
 各行は、`-out-lang` に応じた次の見出しで始まる。
 
 | 行             | `en`      | `ja`         |

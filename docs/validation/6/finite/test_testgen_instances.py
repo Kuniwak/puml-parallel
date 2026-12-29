@@ -95,7 +95,7 @@ def run(planner, most=2000):
 
 class InstancesTest(unittest.TestCase):
     def test_a_model_moves_as_the_interpreted_ir_does(self):
-        whole = interpret(ir.promote(receipts_py())[1], RECEIPTS_INPUTS)
+        whole = interpret(ir.promote_all(receipts_py())[1], RECEIPTS_INPUTS)
         x = testgen.explore(whole, 1000)
         planner = t.Planner(t.Instances(receipts_py(), RECEIPTS_INPUTS))
         self.assertEqual(planner.first, x.first)

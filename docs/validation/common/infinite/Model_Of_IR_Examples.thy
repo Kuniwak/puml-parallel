@@ -142,10 +142,10 @@ lemma cb_happens: "(\<exists>m. cb.occurs ECoin s b m) \<longleftrightarrow> (\<
   unfolding cb_occurs by blast+
 lemma cb_outgoing: "cb.outgoing e s \<longleftrightarrow> e \<noteq> EStart \<and> (if e = EEnd then fst s = Done else fst s = Idle)"
   unfolding cb.outgoing_def cb_Edges by (cases e; cases "fst s") (simp_all add: cb_edge CState_def cb_state_id_def)
-lemma cb_guard_of: "cb.guard_of ECoin = tree_of (e_guard cb_coin)" "cb.guard_of EVend = tree_of (e_guard cb_vend)" "cb.guard_of ERefund = tree_of (e_guard cb_refund)"
-  "cb.guard_of EEnd = Op (list_all id) []" unfolding cb.guard_of_def by simp_all
-lemma cb_holds: "cb.holds ECoin s [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> snd s + x \<le> 3" "cb.holds EVend s m \<longleftrightarrow> 2 \<le> snd s" "cb.holds ERefund s m \<longleftrightarrow> snd s = 3" "cb.holds EEnd s m"
-  unfolding cb.holds_def cb_guard_of by (simp_all add: cb_edge CState_def)
+lemma cb_guard_of: "cb.guard_tree_of ECoin = tree_of (e_guard cb_coin)" "cb.guard_tree_of EVend = tree_of (e_guard cb_vend)" "cb.guard_tree_of ERefund = tree_of (e_guard cb_refund)"
+  "cb.guard_tree_of EEnd = Op (list_all id) []" unfolding cb.guard_tree_of_def by simp_all
+lemma cb_holds: "cb.guard_true ECoin s [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> snd s + x \<le> 3" "cb.guard_true EVend s m \<longleftrightarrow> 2 \<le> snd s" "cb.guard_true ERefund s m \<longleftrightarrow> snd s = 3" "cb.guard_true EEnd s m"
+  unfolding cb.guard_true_def cb_guard_of by (simp_all add: cb_edge CState_def)
 
 interpretation cb_struct: model_structure_of_ir CB denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text CState event_view CEdge
   cb_state_id cb_edges EStart cb_name cb_is_event
@@ -313,9 +313,9 @@ lemma pn_happens: "(\<exists>m. pn.occurs PLamp s b m) \<longleftrightarrow> (\<
   unfolding pn_occurs by blast+
 lemma pn_outgoing: "pn.outgoing e s \<longleftrightarrow> (e = PLamp \<and> (\<exists>k. s = Off k)) \<or> (e = PCoin \<and> (\<exists>d. s = On d))"
   unfolding pn.outgoing_def pn_Edges by (cases e; cases s) (simp_all add: pn_edge)
-lemma pn_guard_of: "pn.guard_of PLamp = tree_of (e_guard pn_lamp)" "pn.guard_of PCoin = tree_of (e_guard pn_coin)" unfolding pn.guard_of_def by simp_all
-lemma pn_holds: "pn.holds PLamp (Off k) [''b'' \<mapsto> B v] \<longleftrightarrow> v \<and> 0 < k" "pn.holds PCoin (On d) [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> d"
-  unfolding pn.holds_def pn_guard_of by (simp_all add: pn_edge)
+lemma pn_guard_of: "pn.guard_tree_of PLamp = tree_of (e_guard pn_lamp)" "pn.guard_tree_of PCoin = tree_of (e_guard pn_coin)" unfolding pn.guard_tree_of_def by simp_all
+lemma pn_holds: "pn.guard_true PLamp (Off k) [''b'' \<mapsto> B v] \<longleftrightarrow> v \<and> 0 < k" "pn.guard_true PCoin (On d) [''x'' \<mapsto> N x] \<longleftrightarrow> 0 < x \<and> d"
+  unfolding pn.guard_true_def pn_guard_of by (simp_all add: pn_edge)
 
 interpretation pn_struct: model_structure_of_ir PN denotes_type denotes_literal denotes_send denotes_leaf tree_of label_text PState event_view PEdge
   pn_state_id pn_edges PStart pn_name pn_is_event
@@ -395,7 +395,7 @@ proof unfold_locales
   show "v.post_dict_of d None" if "v.pre_dict_of d" for d unfolding v.post_dict_of_def by (auto simp: option.map_id split: option.splits)
   show "v.post_local_id e None" if "v.pre_local_id e" for e unfolding v.post_local_id_def by simp
   show "v.post_vars_finite s (pn_vars s)" if "v.pre_vars_finite s" for s unfolding v.post_vars_finite_def by (cases s) simp_all
-  show "v.post_put_entry_finite x k y s None" if "v.pre_put_entry_finite x k y s" for x k y s unfolding v.post_put_entry_finite_def v.entry_put_def by simp
+  show "v.post_put_entry_finite x k y s None" if "v.pre_put_entry_finite x k y s" for x k y s unfolding v.post_put_entry_finite_def v.with_entry_view_def by simp
   show "v.post_keys_finite d []" if "v.pre_keys_finite d" for d using that unfolding v.pre_keys_finite_def by simp
 qed simp
 
@@ -420,10 +420,10 @@ proof unfold_locales
     using that model_finite_vars.keys_all[OF sh_finite_vars, of d] unfolding v.post_keys_finite_def v.pre_keys_finite_def by auto
   show "v.post_put_entry_finite x k y s (sh_put x k y s)" if "v.pre_put_entry_finite x k y s" for x k y s
   proof (cases "x = ''items''")
-    case True thus ?thesis unfolding v.post_put_entry_finite_def v.entry_put_def
+    case True thus ?thesis unfolding v.post_put_entry_finite_def v.with_entry_view_def
       using sh_replaced[of "fst t" "snd t" "fst s" "snd s" k y for t] by (auto simp: sh_var_of_def option.map_id)
   next
-    case False thus ?thesis unfolding v.post_put_entry_finite_def v.entry_put_def sh_put_other[OF False] by (simp add: sh_var_of_def)
+    case False thus ?thesis unfolding v.post_put_entry_finite_def v.with_entry_view_def sh_put_other[OF False] by (simp add: sh_var_of_def)
   qed
 qed simp
 

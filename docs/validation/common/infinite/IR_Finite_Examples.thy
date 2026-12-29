@@ -24,10 +24,10 @@ lemma post_free_map:
   shows "post_free (map_ident f e) \<longleftrightarrow> post_free e"
 proof -
   let ?post = "\<lambda>A. NPost \<in> fst ` A"
-  have iff: "post_free t \<longleftrightarrow> \<not> ?post (set (names t))" for t unfolding post_free_def by force
+  have iff: "post_free t \<longleftrightarrow> \<not> ?post (set (names_in_ist t))" for t unfolding post_free_def by force
   have sub: "?post ((\<lambda>(k, n, c). (k, n, c \<or> n \<in> B)) ` A) \<longleftrightarrow> ?post A" for A and B :: "string set" by (force simp: image_iff)
-  have "?post (set (names (map_ident f e))) \<longleftrightarrow> ?post (set (names e))"
-    "?post (set (part_names B (map_ident_part f p))) \<longleftrightarrow> ?post (set (part_names C p))" for p B C
+  have "?post (set (names_in_ist (map_ident f e))) \<longleftrightarrow> ?post (set (names_in_ist e))"
+    "?post (set (names_in_part B (map_ident_part f p))) \<longleftrightarrow> ?post (set (names_in_part C p))" for p B C
   proof (induction e and p arbitrary: and B C)
     case (Opaque ps) thus ?case by (simp add: image_UN) blast
   qed (use f in \<open>simp_all add: iff image_Un image_UN sub\<close>)
@@ -35,11 +35,11 @@ proof -
 qed
 
 lemma free_value:
-  assumes "post_free t" "\<And>n c. (NRecv, n, c) \<in> set (names t) \<Longrightarrow> ev m r Map.empty (f (RecvVar n)) = the (s n)"
-    "\<And>n c. (NPre, n, c) \<in> set (names t) \<Longrightarrow> ev m r Map.empty (f (PreVar n)) = the (q n)"
+  assumes "post_free t" "\<And>n c. (NRecv, n, c) \<in> set (names_in_ist t) \<Longrightarrow> ev m r Map.empty (f (RecvVar n)) = the (s n)"
+    "\<And>n c. (NPre, n, c) \<in> set (names_in_ist t) \<Longrightarrow> ev m r Map.empty (f (PreVar n)) = the (q n)"
   shows "ev m r Map.empty (map_ident f t) = ev s q Map.empty t"
 proof (rule ev_replace(1), unfold agree_def, clarify)
-  fix k n c assume "(k, n, c) \<in> set (names t)"
+  fix k n c assume "(k, n, c) \<in> set (names_in_ist t)"
   thus "case k of NRecv \<Rightarrow> ev m r Map.empty (f (RecvVar n)) = the (s n) | NPre \<Rightarrow> ev m r Map.empty (f (PreVar n)) = the (q n)
     | NPost \<Rightarrow> ev m r Map.empty (f (PostVar n)) = the (Map.empty n) | _ \<Rightarrow> True"
     using assms unfolding post_free_def by (cases k) simp_all
@@ -47,15 +47,15 @@ qed
 
 lemma post_values_map:
   assumes f: "\<And>n. post_free (f (RecvVar n)) \<and> post_free (f (PreVar n)) \<and> \<not> post_free (f (PostVar n))"
-  shows "post_shaped p \<Longrightarrow> (\<And>n c. (NRecv, n, c) \<in> set (names p) \<Longrightarrow> ev m r Map.empty (f (RecvVar n)) = the (s n)) \<Longrightarrow>
-    (\<And>n c. (NPre, n, c) \<in> set (names p) \<Longrightarrow> ev m r Map.empty (f (PreVar n)) = the (q n)) \<Longrightarrow> post_values m r (map_ident f p) = post_values s q p"
+  shows "post_shaped p \<Longrightarrow> (\<And>n c. (NRecv, n, c) \<in> set (names_in_ist p) \<Longrightarrow> ev m r Map.empty (f (RecvVar n)) = the (s n)) \<Longrightarrow>
+    (\<And>n c. (NPre, n, c) \<in> set (names_in_ist p) \<Longrightarrow> ev m r Map.empty (f (PreVar n)) = the (q n)) \<Longrightarrow> post_values m r (map_ident f p) = post_values s q p"
 proof (induction s q p rule: post_values.induct)
   case (1 s q ps)
   have "post_values m r (map_ident f p) = post_values s q p" if p: "p \<in> set ps" for p
   proof (rule 1(1)[OF p])
     show "post_shaped p" using 1(2) p by simp
-    show "ev m r Map.empty (f (RecvVar n)) = the (s n)" if "(NRecv, n, c) \<in> set (names p)" for n c by (rule 1(3)[of n c]) (use p that in auto)
-    show "ev m r Map.empty (f (PreVar n)) = the (q n)" if "(NPre, n, c) \<in> set (names p)" for n c by (rule 1(4)[of n c]) (use p that in auto)
+    show "ev m r Map.empty (f (RecvVar n)) = the (s n)" if "(NRecv, n, c) \<in> set (names_in_ist p)" for n c by (rule 1(3)[of n c]) (use p that in auto)
+    show "ev m r Map.empty (f (PreVar n)) = the (q n)" if "(NPre, n, c) \<in> set (names_in_ist p)" for n c by (rule 1(4)[of n c]) (use p that in auto)
   qed
   hence "map (post_values m r) (map (map_ident f) ps) = map (post_values s q) ps" by simp
   thus ?case by (simp only: map_ident.simps post_values.simps)

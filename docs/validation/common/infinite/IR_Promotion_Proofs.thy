@@ -1,10 +1,10 @@
-(* 内部表現の promote（IR_Ops_Spec）の正しさ（CSP_Proofs の証明の方針の層2）：
-   promote が作る図の遷移は、もとの図の遷移か、辞書の1つのキーのインスタンスが起こす局所の図の遷移である（promote_step）。
-   後者は、局所の図の遷移系に Promotion_Proofs の演算子を施したものの遷移であり（promote_sound）、
-   逆に、その演算子の遷移のうち、キーが型の値で、constrain が許すものは、どれも大局の図で起こせる（promote_complete）。
+(* 内部表現の promote_all（IR_Ops_Spec）の正しさ（CSP_Proofs の証明の方針の層2）：
+   promote_all が作る図の遷移は、もとの図の遷移か、辞書の1つのキーのインスタンスが起こす局所の図の遷移である（promote_all_step）。
+   後者は、局所の図の遷移系に Promotion_Proofs の演算子を施したものの遷移であり（promote_all_sound）、
+   逆に、その演算子の遷移のうち、キーが型の値で、constrain が許すものは、どれも大局の図で起こせる（promote_all_complete）。
 
    対象は、1つの辞書を1つの親の状態で動かし、sync をもたず、局所の図が promote をもたない Promotion である。
-   sync をもつ図と、いくつもの親の状態で動かす辞書は IR_Promotion_Sync_Proofs が、入れ子の promote は IR_Promotion_Nested_Proofs が扱う。
+   sync をもつ図と、いくつもの親の状態で動かす辞書は IR_Promotion_Sync_Proofs が、入れ子の promote_all は IR_Promotion_Nested_Proofs が扱う。
    仮定を満たす図の例は、IR_Promotion_Examples が与える。 *)
 theory IR_Promotion_Proofs imports IR_Ops_Proofs Promotion_Proofs begin
 
@@ -14,8 +14,8 @@ lemma map_ident_comp:
   by (induction e and p) simp_all
 
 (* promote と sync をもたない局所の図は、平らである。 *)
-lemma flatten_flat: "l_promotes L = [] \<Longrightarrow> l_syncs L = [] \<Longrightarrow> flatten L = Ok L"
-  by (cases L) (simp add: promote_one_level_def sync_error_def channels_agree_def merge_channels_def Let_def list_ex_iff)
+lemma promote_all_local_flat: "l_promotes L = [] \<Longrightarrow> l_syncs L = [] \<Longrightarrow> promote_all_local L = Ok L"
+  by (cases L) (simp add: promote_def sync_error_def channels_agree_def merge_channels_def Let_def list_ex_iff)
 
 section \<open>持ち上げたイベント\<close>
 
@@ -240,7 +240,7 @@ lemma lift_field_value: "denotes (Snd (RecvVar x)) [x \<mapsto> global_value k (
 
 lemma inner_no_tau: "inner_pattern ev \<noteq> event_pattern_t.Tau (Some q)" by (induction ev rule: inner_pattern.induct) simp_all
 
-lemma lift_value_inner: "lift_value loc w ev = lift_value loc w (inner_pattern ev)"
+lemma lift_field_inner: "lift_field loc w ev = lift_field loc w (inner_pattern ev)"
   by (induction ev rule: inner_pattern.induct) simp_all
 
 (* 受信変数の値が m であるとき、式 \<kappa> の値はキー k であり、置き換え \<sigma> は、局所の図のイベントパターン ev の受信変数を、値が局所の値 vo の式に置き換える。
@@ -253,16 +253,16 @@ lemma reads_key: "reads d \<kappa> \<sigma> ev m k vo \<Longrightarrow> denotes 
 (* sync のない辺は、キーと局所の値を、受信変数 x の大局の値から読む。 *)
 lemma plain_reads:
   assumes f: "fits cs ev vo"
-  shows "reads d (lift_key (RecvVar x) ev) (fst (lift_value loc (RecvVar x) ev)) ev [x \<mapsto> global_value k vo] k vo"
+  shows "reads d (lift_key (RecvVar x) ev) (fst (lift_field loc (RecvVar x) ev)) ev [x \<mapsto> global_value k vo] k vo"
 proof -
-  have "\<exists>t. map_of (fst (lift_value loc (RecvVar x) ev)) y = Some t \<and> (\<forall>r s. denotes (localize d (lift_key (RecvVar x) ev) t) [x \<mapsto> global_value k vo] r s = the vo)"
+  have "\<exists>t. map_of (fst (lift_field loc (RecvVar x) ev)) y = Some t \<and> (\<forall>r s. denotes (localize d (lift_key (RecvVar x) ev) t) [x \<mapsto> global_value k vo] r s = the vo)"
     if y: "y \<in> set (recv_vars_of ev)" for y
   proof -
     have rv: "recv_vars_of ev = recv_vars_of (inner_pattern ev)" by (induction ev rule: inner_pattern.induct) simp_all
     from y obtain c' where i: "inner_pattern ev = Recv c' y" unfolding rv using inner_no_tau[of ev]
       by (cases "inner_pattern ev" rule: recv_vars_of.cases) auto
     then obtain v where v: "vo = Some v" using f by (auto simp: fits_def)
-    have "fst (lift_value loc (RecvVar x) ev) = [(y, Snd (RecvVar x))]" unfolding lift_value_inner[of loc _ ev] i by simp
+    have "fst (lift_field loc (RecvVar x) ev) = [(y, Snd (RecvVar x))]" unfolding lift_field_inner[of loc _ ev] i by simp
     thus ?thesis by (simp add: v lift_field_value localize_def)
   qed
   thus ?thesis unfolding reads_def using lift_key_value[OF f] by blast
@@ -270,19 +270,19 @@ qed
 
 (* 辞書 D のキー k のインスタンスのメンバーが、名前の集合 A の上で r と等しい値をもつ。 *)
 definition holds_inst :: "'v \<Rightarrow> 'v \<Rightarrow> 'v env \<Rightarrow> string set \<Rightarrow> bool" where
-  "holds_inst D k r A \<longleftrightarrow> (\<forall>n \<in> A. \<exists>q u. lookup D k = Some (pair q u) \<and> field u n = the (r n))"
+  "holds_inst D k r A \<longleftrightarrow> (\<forall>n \<in> A. \<exists>q u. lookup D k = Some (pair q u) \<and> member_value u n = the (r n))"
 
-lemma member_value:
+lemma member_denotes:
   assumes "lookup (denotes e m r s) (denotes \<kappa> m r s) = Some (pair q u)"
-  shows "denotes (Member (Snd (Subscript e \<kappa>)) n) m r s = field u n"
+  shows "denotes (Member (Snd (Subscript e \<kappa>)) n) m r s = member_value u n"
   unfolding member snd[OF subscript[OF assms]] ..
 
 (* インスタンスの式の値は、インスタンスの状態変数の値と、局所の受信変数の値のもとでの、局所の図の式の値である。 *)
 lemma instance_value:
   assumes R: "reads d \<kappa> \<sigma> ev m k vo" and s: "scoped (recv_vars_of ev) vs ws e"
     and pre: "holds_inst (the (r d)) k \<rho> (set vs)" and post: "holds_inst (the (r' d)) k \<rho>' (set ws)"
-  shows "denotes (localize d \<kappa> (substs \<sigma> e)) m r r' = denotes e (received ev vo) \<rho> \<rho>'"
-  unfolding localize_def substs_def map_ident_comp
+  shows "denotes (localize d \<kappa> (subst_recv_vars \<sigma> e)) m r r' = denotes e (received ev vo) \<rho> \<rho>'"
+  unfolding localize_def subst_recv_vars_def map_ident_comp
 proof (rule replace, goal_cases)
   case (1 n c)
   hence n: "n \<in> set (recv_vars_of ev)" using s unfolding scoped_def by blast
@@ -294,14 +294,14 @@ proof (rule replace, goal_cases)
 next
   case (2 n c)
   hence "n \<in> set vs" using s unfolding scoped_def by blast
-  with pre obtain q u where u: "lookup (the (r d)) k = Some (pair q u)" "field u n = the (\<rho> n)" unfolding holds_inst_def by blast
-  have "denotes (Member (Snd (Subscript (PreVar d) \<kappa>)) n) m r r' = field u n" by (rule member_value) (simp add: pre_var reads_key[OF R] u(1))
+  with pre obtain q u where u: "lookup (the (r d)) k = Some (pair q u)" "member_value u n = the (\<rho> n)" unfolding holds_inst_def by blast
+  have "denotes (Member (Snd (Subscript (PreVar d) \<kappa>)) n) m r r' = member_value u n" by (rule member_denotes) (simp add: pre_var reads_key[OF R] u(1))
   thus ?case by (simp add: u(2))
 next
   case (3 n c)
   hence "n \<in> set ws" using s unfolding scoped_def by blast
-  with post obtain q u where u: "lookup (the (r' d)) k = Some (pair q u)" "field u n = the (\<rho>' n)" unfolding holds_inst_def by blast
-  have "denotes (Member (Snd (Subscript (PostVar d) \<kappa>)) n) m r r' = field u n" by (rule member_value) (simp add: post_var reads_key[OF R] u(1))
+  with post obtain q u where u: "lookup (the (r' d)) k = Some (pair q u)" "member_value u n = the (\<rho>' n)" unfolding holds_inst_def by blast
+  have "denotes (Member (Snd (Subscript (PostVar d) \<kappa>)) n) m r r' = member_value u n" by (rule member_denotes) (simp add: post_var reads_key[OF R] u(1))
   thus ?case by (simp add: u(2))
 qed
 
@@ -313,11 +313,11 @@ proof
   show "a = a' \<and> b = b'" using fst[OF v] fst[OF v[unfolded e]] snd[OF v] snd[OF v[unfolded e]] by (simp add: e)
 qed simp
 
-lemma substs_nil: "substs [] e = e"
+lemma substs_nil: "subst_recv_vars [] e = e"
 proof -
   have i: "(\<lambda>i. case i of RecvVar m \<Rightarrow> (case map_of [] m of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i) = (\<lambda>i. i)"
     by (rule ext) (simp split: ist.split)
-  show ?thesis unfolding substs_def i by (rule map_ident_id)
+  show ?thesis unfolding subst_recv_vars_def i by (rule map_ident_id)
 qed
 
 section \<open>constrain の意味\<close>
@@ -334,15 +334,15 @@ fun allows :: "'v env \<Rightarrow> 'v env \<Rightarrow> constrain_form \<Righta
 (* constrain (f, g) の g が指す受信変数は、f の識別子と、ID の引数名 xs である。リテラルは、変数を指さない。 *)
 definition constrain_scoped :: "string list \<Rightarrow> var_name list \<Rightarrow> constrain_form \<times> ist \<Rightarrow> bool" where
   "constrain_scoped xs vs h \<longleftrightarrow> (case h of (f, g) \<Rightarrow>
-     scoped (form_arg f @ xs) vs [] g \<and> (\<forall>c l. f = CLit c l \<longrightarrow> scoped [] [] [] l))"
+     scoped (constrain_arg f @ xs) vs [] g \<and> (\<forall>c l. f = CLit c l \<longrightarrow> scoped [] [] [] l))"
 
 (* 受信変数の値 m のもとで、辞書ごとのキーの式 os は、辞書ごとのキー ks を読み、ID の引数名 ys はどれも ks のキーを指す。
    xs は、辞書ごとの ID の引数名である。 *)
 definition knows :: "(dict_name \<times> string) list \<Rightarrow> string list \<Rightarrow> (dict_name \<times> 'v) list \<Rightarrow> (dict_name \<times> ist) list \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool" where
-  "knows xs ys ks os m r \<longleftrightarrow> (\<forall>y. map_of (key_names xs ks) y = map_option (\<lambda>t. denotes_value t m r) (map_of (key_names xs os) y)) \<and>
-     set ys \<subseteq> dom (map_of (key_names xs ks))"
+  "knows xs ys ks os m r \<longleftrightarrow> (\<forall>y. map_of (dict_keys_by_id_param xs ks) y = map_option (\<lambda>t. denotes_value t m r) (map_of (dict_keys_by_id_param xs os) y)) \<and>
+     set ys \<subseteq> dom (map_of (dict_keys_by_id_param xs ks))"
 
-lemma key_names_nil [simp]: "key_names xs [] = []" by (induction xs) (simp_all add: key_names_def)
+lemma dict_keys_by_id_param_nil [simp]: "dict_keys_by_id_param xs [] = []" by (induction xs) (simp_all add: dict_keys_by_id_param_def)
 
 lemma knows_nil: "knows xs [] [] [] m r" by (simp add: knows_def)
 
@@ -357,21 +357,21 @@ lemma closed_value: "scoped [] [] [] l \<Longrightarrow> denotes l m r s = denot
 
 lemma constrain_guard_allows:
   fixes d :: dict_name and \<kappa> :: ist and \<sigma> :: "(string \<times> ist) list"
-  defines "loc \<equiv> \<lambda>t. localize d \<kappa> (substs \<sigma> t)"
+  defines "loc \<equiv> \<lambda>t. localize d \<kappa> (subst_recv_vars \<sigma> t)"
   assumes R: "reads d \<kappa> \<sigma> ev m k vo" and f: "fits cs ev vo" and st: "sent ev \<rho> vo" and ps: "pattern_scoped vs ev" and pre: "holds_inst (the (r d)) k \<rho> (set vs)"
     and M: "\<And>y. M y = map_option (\<lambda>t. denotes_value t m r) (map_of \<omega> y)"
-    and sc: "form_name h = pattern_name ev \<Longrightarrow> constrain_scoped xs ws (h, g)" and xs: "set xs \<subseteq> dom M"
+    and sc: "constrain_name h = pattern_name ev \<Longrightarrow> constrain_scoped xs ws (h, g)" and xs: "set xs \<subseteq> dom M"
   shows "(case constrain_guard loc \<omega> h g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r) \<longleftrightarrow> allows M r h g ev vo"
-proof (cases "form_name h = pattern_name ev")
+proof (cases "constrain_name h = pattern_name ev")
   case False
   thus ?thesis by (cases h; cases ev) (auto split: option.split)
 next
   case True
   note sc = sc[OF True]
   have w: "\<exists>t. map_of \<omega> y = Some t \<and> M y = Some (denotes_value t m r)" if "y \<in> set xs" for y using subsetD[OF xs that] M[of y] by (cases "map_of \<omega> y") auto
-  have key: "guard_holds (substs \<omega> g) m r = guard_holds g M r" if "scoped xs ws [] g"
+  have key: "guard_holds (subst_recv_vars \<omega> g) m r = guard_holds g M r" if "scoped xs ws [] g"
     unfolding guard_substs by (rule guard_frame) (use that w in \<open>fastforce simp: scoped_def\<close>)
-  have two: "guard_holds (substs ((q, t) # \<omega>) g) m r = guard_holds g (M(q \<mapsto> v)) r"
+  have two: "guard_holds (subst_recv_vars ((q, t) # \<omega>) g) m r = guard_holds g (M(q \<mapsto> v)) r"
     if "scoped (q # xs) ws [] g" "denotes_value t m r = v" for q t v
     unfolding guard_substs by (rule guard_frame) (use that w in \<open>fastforce simp: scoped_def\<close>)
   have loc: "denotes_value (loc t) m r = denotes t (received ev vo) \<rho> Map.empty" if "scoped (recv_vars_of ev) vs [] t" for t
@@ -402,7 +402,7 @@ next
     next
       case (Some w)
       obtain v where v: "vo = Some v" using val[OF Some] by blast
-      have e: "guard_holds (Implies (Equal (loc w) l) (substs \<omega> g)) m r \<longleftrightarrow> (v = denotes_literal l \<longrightarrow> guard_holds g M r)"
+      have e: "guard_holds (Implies (Equal (loc w) l) (subst_recv_vars \<omega> g)) m r \<longleftrightarrow> (v = denotes_literal l \<longrightarrow> guard_holds g M r)"
         unfolding guard_value implies equal closed_value[OF l] using val[OF Some] key[OF g] by (simp add: v guard_value)
       show ?thesis unfolding CLit using Some e by (auto simp: v split: option.split)
     qed
@@ -430,65 +430,65 @@ qed
 
 section \<open>持ち上げた辺\<close>
 
-(* 局所の図の辺1本を持ち上げ、親の状態のほかの状態変数を変えないとした辺（promote_one_level が作る、sync のない辺）。 *)
-definition lifted :: "(state_id \<times> state) list \<Rightarrow> gen_edge \<Rightarrow> edge" where
-  "lifted sts g = finish sts ([g_dict g], lift_plain g)"
+(* 局所の図の辺1本を持ち上げ、親の状態のほかの状態変数を変えないとした辺（promote が作る、sync のない辺）。 *)
+definition lifted :: "(state_id \<times> state) list \<Rightarrow> liftable_edge \<Rightarrow> edge" where
+  "lifted sts g = keep_vars_except_dicts sts ([g_dict g], lift_unsynced_edge g)"
 
-lemma finish_post:
+lemma keep_vars_except_dicts_post:
   assumes "set (state_vars sts (e_src e)) \<subseteq> dom r" "set (state_vars sts (e_src e)) \<subseteq> dom r'"
-  shows "denotes_post (e_post (finish sts (ds, e))) m r r' \<longleftrightarrow>
+  shows "denotes_post (e_post (keep_vars_except_dicts sts (ds, e))) m r r' \<longleftrightarrow>
          denotes_post (e_post e) m r r' \<and> (\<forall>v \<in> set (state_vars sts (e_src e)) - set ds. r' v = r v)"
 proof -
   let ?ks = "map keep_var (filter (\<lambda>v. v \<notin> set ds) (state_vars sts (e_src e)))"
   have k: "(\<forall>q \<in> set ?ks. denotes_post q m r r') \<longleftrightarrow> (\<forall>v \<in> set (state_vars sts (e_src e)) - set ds. r' v = r v)"
     using assms by (auto simp: post_keep subset_iff)
-  have "denotes_post (e_post (finish sts (ds, e))) m r r' \<longleftrightarrow> denotes_post (e_post e) m r r' \<and> (\<forall>q \<in> set ?ks. denotes_post q m r r')"
-    unfolding finish_def Let_def by (simp add: post_conjoin ball_Un split: ist.split)
+  have "denotes_post (e_post (keep_vars_except_dicts sts (ds, e))) m r r' \<longleftrightarrow> denotes_post (e_post e) m r r' \<and> (\<forall>q \<in> set ?ks. denotes_post q m r r')"
+    unfolding keep_vars_except_dicts_def Let_def by (simp add: post_conjoin ball_Un split: ist.split)
   thus ?thesis unfolding k .
 qed
 
-(* lift_one が作る辺の遷移：キー k と、局所のフィールドの値 vo ごとの遷移である。 *)
+(* make_liftable_edge が作る辺の遷移：キー k と、局所のフィールドの値 vo ごとの遷移である。 *)
 lemma lifted_fires:
   fixes p :: promote and ev :: event_pattern
   defines "d \<equiv> p_dict p" and "x \<equiv> p_id_param p"
   defines "\<kappa> \<equiv> lift_key (RecvVar x) ev"
-  defines "\<sigma> \<equiv> fst (lift_value (localize d \<kappa>) (RecvVar x) ev)" and "gs \<equiv> snd (lift_value (localize d \<kappa>) (RecvVar x) ev)"
-  defines "loc \<equiv> \<lambda>t. localize d \<kappa> (substs \<sigma> t)"
+  defines "\<sigma> \<equiv> fst (lift_field (localize d \<kappa>) (RecvVar x) ev)" and "gs \<equiv> snd (lift_field (localize d \<kappa>) (RecvVar x) ev)"
+  defines "loc \<equiv> \<lambda>t. localize d \<kappa> (subst_recv_vars \<sigma> t)"
   assumes P: "proper ev" and ch: "\<And>w. carries (ir_channels N) (lift_name d ev) w \<longleftrightarrow> (\<exists>k \<in> K. \<exists>vo. fits cs ev vo \<and> w = global_value k vo)"
     and D: "set (state_vars sts (p_parent p)) \<subseteq> dom r" "set (state_vars sts (p_parent p)) \<subseteq> dom r'"
-  shows "fires N (lifted sts (lift_one j p cons n ev gd pre post keeps)) (q, r) c (q', r') \<longleftrightarrow> q = p_parent p \<and> q' = p_parent p \<and>
+  shows "fires N (lifted sts (make_liftable_edge j p cons n ev gd pre post keeps)) (q, r) c (q', r') \<longleftrightarrow> q = p_parent p \<and> q' = p_parent p \<and>
     (\<exists>k \<in> K. \<exists>vo. fits cs ev vo \<and> c = lift_event d k (shape ev vo) \<and>
        guard_holds (pre \<kappa>) [x \<mapsto> global_value k vo] r \<and> guard_holds (loc gd) [x \<mapsto> global_value k vo] r \<and>
        (\<forall>g \<in> set gs. guard_holds g [x \<mapsto> global_value k vo] r) \<and>
        (\<forall>(a, ys, f, g) \<in> set cons. case constrain_guard loc [(a, \<kappa>)] f g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' [x \<mapsto> global_value k vo] r) \<and>
        denotes_post (post \<kappa> \<sigma>) [x \<mapsto> global_value k vo] r r' \<and> (\<forall>v \<in> set (state_vars sts (p_parent p)) - {d}. r' v = r v))"
 proof -
-  let ?g = "lift_one j p cons n ev gd pre post keeps"
+  let ?g = "make_liftable_edge j p cons n ev gd pre post keeps"
   let ?cs = "concat [(case constrain_guard loc [(a, \<kappa>)] f c ev of Some c' \<Rightarrow> [c'] | None \<Rightarrow> []). (a, ys, f, c) \<leftarrow> cons]"
-  have g: "g_local ?g = ev" "g_key ?g = x" "g_dict ?g = d" unfolding lift_one_def Let_def d_def x_def by simp_all
-  have l: "lift_value (localize d \<kappa>) (RecvVar x) ev = (\<sigma>, gs)" unfolding \<sigma>_def gs_def by simp
-  have e: "e_src (lift_plain ?g) = p_parent p" "e_dst (lift_plain ?g) = p_parent p" "e_pattern (lift_plain ?g) = lift_pattern d x ev"
-    "e_guard (lift_plain ?g) = Conj ([pre \<kappa>, loc gd] @ gs @ ?cs)" "e_post (lift_plain ?g) = post \<kappa> \<sigma>"
-    unfolding lift_plain_def Let_def g \<kappa>_def[symmetric] l prod.case unfolding lift_one_def Let_def loc_def d_def by (simp_all add: conj_def)
+  have g: "g_pattern ?g = ev" "g_id_param ?g = x" "g_dict ?g = d" unfolding make_liftable_edge_def Let_def d_def x_def by simp_all
+  have l: "lift_field (localize d \<kappa>) (RecvVar x) ev = (\<sigma>, gs)" unfolding \<sigma>_def gs_def by simp
+  have e: "e_src (lift_unsynced_edge ?g) = p_parent p" "e_dst (lift_unsynced_edge ?g) = p_parent p" "e_pattern (lift_unsynced_edge ?g) = lift_pattern d x ev"
+    "e_guard (lift_unsynced_edge ?g) = Conj ([pre \<kappa>, loc gd] @ gs @ ?cs)" "e_post (lift_unsynced_edge ?g) = post \<kappa> \<sigma>"
+    unfolding lift_unsynced_edge_def Let_def g \<kappa>_def[symmetric] l prod.case unfolding make_liftable_edge_def Let_def loc_def d_def by (simp_all add: )
   have f: "e_src (lifted sts ?g) = p_parent p" "e_dst (lifted sts ?g) = p_parent p" "e_pattern (lifted sts ?g) = lift_pattern d x ev"
     "e_guard (lifted sts ?g) = Conj ([pre \<kappa>, loc gd] @ gs @ ?cs)"
-    unfolding lifted_def finish_def Let_def by (simp_all add: e)
+    unfolding lifted_def keep_vars_except_dicts_def Let_def by (simp_all add: e)
   have c: "(\<forall>g \<in> set ?cs. guard_holds g m r) \<longleftrightarrow>
       (\<forall>(a, ys, f, g) \<in> set cons. case constrain_guard loc [(a, \<kappa>)] f g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r)" for m
     by (simp add: case_prod_beta split: option.split) (metis option.exhaust)
   have po: "denotes_post (e_post (lifted sts ?g)) m r r' \<longleftrightarrow> denotes_post (post \<kappa> \<sigma>) m r r' \<and> (\<forall>v \<in> set (state_vars sts (p_parent p)) - {d}. r' v = r v)" for m
-    unfolding lifted_def g using finish_post[of sts "lift_plain ?g" r r' "[d]" m] D unfolding e by simp
+    unfolding lifted_def g using keep_vars_except_dicts_post[of sts "lift_unsynced_edge ?g" r r' "[d]" m] D unfolding e by simp
   show ?thesis unfolding fires_def f po guard_conj set_append ball_Un c fst_conv snd_conv lifted_events[OF P ch] by auto
 qed
 
 (* 送る値とリテラルについて加えるガードは、局所のフィールドの値が、送る値かリテラルであることを表す。 *)
 lemma sent_guards:
   assumes f: "fits cs ev vo" and ps: "pattern_scoped vs ev" and pre: "holds_inst (the (r d)) k \<rho> (set vs)"
-  shows "(\<forall>g \<in> set (snd (lift_value (localize d (lift_key (RecvVar x) ev)) (RecvVar x) ev)). guard_holds g [x \<mapsto> global_value k vo] r) \<longleftrightarrow> sent ev \<rho> vo"
+  shows "(\<forall>g \<in> set (snd (lift_field (localize d (lift_key (RecvVar x) ev)) (RecvVar x) ev)). guard_holds g [x \<mapsto> global_value k vo] r) \<longleftrightarrow> sent ev \<rho> vo"
 proof -
   let ?loc = "localize d (lift_key (RecvVar x) ev)"
   have v: "denotes (?loc e) [x \<mapsto> global_value k vo] r Map.empty = denotes e Map.empty \<rho> Map.empty"
-    if i: "\<And>c y. inner_pattern ev \<noteq> Recv c y" "lift_value ?loc (RecvVar x) ev = ([], [Equal (Snd (RecvVar x)) (?loc e)])" and s: "scoped [] vs [] e" for e
+    if i: "\<And>c y. inner_pattern ev \<noteq> Recv c y" "lift_field ?loc (RecvVar x) ev = ([], [Equal (Snd (RecvVar x)) (?loc e)])" and s: "scoped [] vs [] e" for e
   proof -
     have s': "scoped (recv_vars_of ev) vs [] e" using s by (auto simp: scoped_def)
     have "received ev vo = Map.empty" using i(1) by (simp add: received_def split: event_pattern_t.split)
@@ -499,19 +499,19 @@ proof -
   proof (cases "inner_pattern ev")
     case (Send c e)
     obtain u where u: "vo = Some u" using f by (auto simp: fits_def Send)
-    have l: "lift_value ?loc (RecvVar x) ev = ([], [Equal (Snd (RecvVar x)) (?loc e)])" unfolding lift_value_inner[of _ _ ev] Send by simp
+    have l: "lift_field ?loc (RecvVar x) ev = ([], [Equal (Snd (RecvVar x)) (?loc e)])" unfolding lift_field_inner[of _ _ ev] Send by simp
     have s: "scoped [] vs [] e" using ps by (simp add: pattern_scoped_def Send)
     show ?thesis unfolding l using v[OF _ l s] by (simp add: Send guard_equal sent_def u lift_field_value send_value)
   next
     case (Chan c e)
     obtain u where u: "vo = Some u" using f by (auto simp: fits_def Chan)
-    have l: "lift_value ?loc (RecvVar x) ev = ([], [Equal (Snd (RecvVar x)) (?loc e)])" unfolding lift_value_inner[of _ _ ev] Chan by simp
+    have l: "lift_field ?loc (RecvVar x) ev = ([], [Equal (Snd (RecvVar x)) (?loc e)])" unfolding lift_field_inner[of _ _ ev] Chan by simp
     have c: "scoped [] [] [] e" using ps by (simp add: pattern_scoped_def Chan)
     hence s: "scoped [] vs [] e" by (auto simp: scoped_def)
     show ?thesis unfolding l using v[OF _ l s] by (simp add: Chan guard_equal sent_def u lift_field_value closed_value[OF c])
   next
-    case (Tau o') thus ?thesis using inner_no_tau[of ev] by (cases o') (simp_all add: lift_value_inner[of _ _ ev] sent_def)
-  qed (simp_all add: lift_value_inner[of _ _ ev] sent_def)
+    case (Tau o') thus ?thesis using inner_no_tau[of ev] by (cases o') (simp_all add: lift_field_inner[of _ _ ev] sent_def)
+  qed (simp_all add: lift_field_inner[of _ _ ev] sent_def)
 qed
 
 section \<open>局所の図の遷移系\<close>
@@ -574,7 +574,7 @@ section \<open>辞書のインスタンス\<close>
 
 (* レコード u が与える、局所の状態 q の状態変数の値。 *)
 definition inst_vars :: "local_ir \<Rightarrow> state_id \<Rightarrow> 'v \<Rightarrow> 'v env" where
-  "inst_vars L q u = (\<lambda>n. if n \<in> set (state_vars (l_states L) q) then Some (field u n) else None)"
+  "inst_vars L q u = (\<lambda>n. if n \<in> set (state_vars (l_states L) q) then Some (member_value u n) else None)"
 
 (* 辞書 D のキー k のインスタンスの、局所の状態。 *)
 definition inst :: "local_ir \<Rightarrow> 'v \<Rightarrow> 'v \<Rightarrow> (state_id \<times> 'v env) option" where
@@ -600,9 +600,9 @@ end
    cons は、辞書の constrain の列（dict_constrains が返す列）である。constrain (a, ys, f, g) の a は、それを書いた promote の ID の引数名、
    ys は、その promote と同じ親の状態で動くほかの辞書の ID の引数名であり、oks ys n は、ys のうち、名前が n のイベントの constrain が読めるものである。 *)
 locale ist_local = ist_builtin denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    denotes is_true pair state_value field lookup
+    denotes is_true pair state_value member_value lookup
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    and denotes is_true pair state_value field lookup +
+    and denotes is_true pair state_value member_value lookup +
   fixes p :: promote and L :: local_ir and Q I :: ty and us :: "var_name list"
     and cons :: "(string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist) list" and oks :: "(dict_name \<times> string) list \<Rightarrow> chan_name option \<Rightarrow> string list"
   assumes state_ids: "state_value ` fst ` set (l_states L) \<subseteq> denotes_type Q" "denotes_type Q \<subseteq> range state_value"
@@ -627,7 +627,7 @@ locale ist_local = ist_builtin denotes_type denotes_literal denotes_send denotes
          scoped (recv_vars_of (le_pattern i)) (state_vars (l_states L) (le_src i)) [] (le_guard i) \<and>
          (\<forall>\<rho> vo. (le_src i, \<rho>) \<in> states_of (diagram L) \<longrightarrow> sent (le_pattern i) \<rho> vo \<longrightarrow> pattern_field (inner_pattern (le_pattern i)) \<noteq> None \<longrightarrow>
             recv_vars_of (le_pattern i) = [] \<longrightarrow> fits (l_channels L) (le_pattern i) vo)"
-    and restrict: "\<And>a ys f g. (a, ys, f, g) \<in> set cons \<Longrightarrow> constrain_scoped (a # oks ys (form_name f)) us (f, g)"
+    and restrict: "\<And>a ys f g. (a, ys, f, g) \<in> set cons \<Longrightarrow> constrain_scoped (a # oks ys (constrain_name f)) us (f, g)"
 begin
 
 abbreviation "d \<equiv> p_dict p"
@@ -637,7 +637,7 @@ abbreviation "cs \<equiv> l_channels L"
 
 (* 辞書の constrain が、辞書ごとのキーが ks のとき、キー k のインスタンスの遷移を許す条件。 *)
 definition permits :: "(dict_name \<times> 'v) list \<Rightarrow> 'v env \<Rightarrow> 'v \<Rightarrow> event_pattern \<Rightarrow> 'v option \<Rightarrow> bool" where
-  "permits ks r k ev vo \<longleftrightarrow> (\<forall>(a, ys, f, g) \<in> set cons. allows ((map_of (key_names ys ks))(a \<mapsto> k)) r f g ev vo)"
+  "permits ks r k ev vo \<longleftrightarrow> (\<forall>(a, ys, f, g) \<in> set cons. allows ((map_of (dict_keys_by_id_param ys ks))(a \<mapsto> k)) r f g ev vo)"
 
 (* 辞書の値の、キー k の値は、局所の状態 ID とレコードの組である。 *)
 lemma dict_entry:
@@ -699,42 +699,42 @@ qed
 (* 局所の図の辺から作るガードは、局所の値が、局所の図の辺が表すイベントの値であるとき、局所の図のガードと constrain である。 *)
 lemma local_guards:
   fixes \<kappa> :: ist and \<sigma> :: "(string \<times> ist) list"
-  defines "loc \<equiv> \<lambda>t. localize d \<kappa> (substs \<sigma> t)"
+  defines "loc \<equiv> \<lambda>t. localize d \<kappa> (subst_recv_vars \<sigma> t)"
   assumes K: "knows_all cons (\<lambda>ys. oks ys (pattern_name ev)) ks os m r"
     and R: "reads d \<kappa> \<sigma> ev m k vo" and f: "fits cs ev vo" and st: "sent ev \<rho> vo"
     and pre: "holds_inst (the (r d)) k \<rho> (set vs)" and ps: "pattern_scoped vs ev" and g: "scoped (recv_vars_of ev) vs [] gd"
   shows "guard_holds (loc gd) m r \<longleftrightarrow> guard_holds gd (received ev vo) \<rho>"
-    "(\<forall>(a, ys, f, g) \<in> set cons. case constrain_guard loc ((a, \<kappa>) # key_names ys os) f g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r) \<longleftrightarrow> permits ks r k ev vo"
+    "(\<forall>(a, ys, f, g) \<in> set cons. case constrain_guard loc ((a, \<kappa>) # dict_keys_by_id_param ys os) f g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r) \<longleftrightarrow> permits ks r k ev vo"
 proof -
   show "guard_holds (loc gd) m r \<longleftrightarrow> guard_holds gd (received ev vo) \<rho>" unfolding guard_value loc_def
     by (subst instance_value[where r = r and ws = "[]" and \<rho>' = Map.empty, OF R g pre]) (simp_all add: holds_inst_def)
-  have "(case constrain_guard loc ((a, \<kappa>) # key_names ys os) h g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r) \<longleftrightarrow>
-      allows ((map_of (key_names ys ks))(a \<mapsto> k)) r h g ev vo"
+  have "(case constrain_guard loc ((a, \<kappa>) # dict_keys_by_id_param ys os) h g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r) \<longleftrightarrow>
+      allows ((map_of (dict_keys_by_id_param ys ks))(a \<mapsto> k)) r h g ev vo"
     if c: "(a, ys, h, g) \<in> set cons" for a ys h g
   proof -
-    let ?M = "(map_of (key_names ys ks))(a \<mapsto> k)"
+    let ?M = "(map_of (dict_keys_by_id_param ys ks))(a \<mapsto> k)"
     have K': "knows ys (oks ys (pattern_name ev)) ks os m r" using K c unfolding knows_all_def by blast
-    have M: "?M y = map_option (\<lambda>t. denotes_value t m r) (map_of ((a, \<kappa>) # key_names ys os) y)" for y
+    have M: "?M y = map_option (\<lambda>t. denotes_value t m r) (map_of ((a, \<kappa>) # dict_keys_by_id_param ys os) y)" for y
       using K' reads_key[OF R] unfolding knows_def by simp
     have s: "set (a # oks ys (pattern_name ev)) \<subseteq> dom ?M" using K' unfolding knows_def by auto
     show ?thesis unfolding loc_def
-    proof (rule constrain_guard_allows[where r = r and M = ?M and \<omega> = "(a, \<kappa>) # key_names ys os", OF R f st ps pre M _ s])
-      assume "form_name h = pattern_name ev"
+    proof (rule constrain_guard_allows[where r = r and M = ?M and \<omega> = "(a, \<kappa>) # dict_keys_by_id_param ys os", OF R f st ps pre M _ s])
+      assume "constrain_name h = pattern_name ev"
       thus "constrain_scoped (a # oks ys (pattern_name ev)) us (h, g)" using restrict[OF c] by simp
     qed
   qed
-  thus "(\<forall>(a, ys, f, g) \<in> set cons. case constrain_guard loc ((a, \<kappa>) # key_names ys os) f g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r) \<longleftrightarrow> permits ks r k ev vo"
+  thus "(\<forall>(a, ys, f, g) \<in> set cons. case constrain_guard loc ((a, \<kappa>) # dict_keys_by_id_param ys os) f g ev of None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' m r) \<longleftrightarrow> permits ks r k ev vo"
     unfolding permits_def by blast
 qed
 
 (* 持ち上げた事後条件 put_inst は、キー k のインスタンスだけを、局所の事後条件を満たす局所の状態 q' に移す。 *)
 lemma put_post:
   assumes R: "reads d \<kappa> \<sigma> ev m k vo" and pre: "holds_inst (the (r d)) k \<rho> (set vs)" and s: "scoped (recv_vars_of ev) vs (state_vars (l_states L) q') ps"
-  shows "denotes_post (put_inst d \<kappa> q' (substs \<sigma> ps)) m r r' \<longleftrightarrow>
+  shows "denotes_post (put_inst d \<kappa> q' (subst_recv_vars \<sigma> ps)) m r r' \<longleftrightarrow>
     (\<exists>u. lookup (the (r' d)) k = Some (pair (state_value q') u) \<and> denotes_post ps (received ev vo) \<rho> (inst_vars L q' u)) \<and>
     (\<forall>i. i \<noteq> k \<longrightarrow> lookup (the (r' d)) i = lookup (the (r d)) i)"
 proof -
-  have v: "is_true (denotes (localize d \<kappa> (substs \<sigma> ps)) m r r') \<longleftrightarrow> denotes_post ps (received ev vo) \<rho> (inst_vars L q' u)"
+  have v: "is_true (denotes (localize d \<kappa> (subst_recv_vars \<sigma> ps)) m r r') \<longleftrightarrow> denotes_post ps (received ev vo) \<rho> (inst_vars L q' u)"
     if "lookup (the (r' d)) k = Some (pair (state_value q') u)" for u
     unfolding post_value by (subst instance_value[where r = r and r' = r', OF R s pre inst_holds[OF that, of L]]) (rule refl)
   show ?thesis unfolding put_inst_def post_value putvars reads_key[OF R] pre_var post_var using v unfolding post_value by blast
@@ -948,16 +948,16 @@ section \<open>持ち上げた辺の遷移\<close>
    carried は、持ち上げたイベントのチャネルが、大局の値のすべてを値にもつことを述べる。
    alone は、sync が選ばないイベントの constrain が、ほかの辞書のキーを読まないことを述べる。 *)
 locale ist_dict = ist_local denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    denotes is_true pair state_value field lookup p L Q I us cons oks
+    denotes is_true pair state_value member_value lookup p L Q I us cons oks
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    and denotes is_true pair state_value field lookup and p L Q I us cons oks +
+    and denotes is_true pair state_value member_value lookup and p L Q I us cons oks +
   fixes N :: ir and sts :: "(state_id \<times> state) list" and j :: state_id and w :: "chan_name \<Rightarrow> bool"
   assumes carried: "ev \<in> set (local_patterns L) \<Longrightarrow> apart w ev \<Longrightarrow>
     carries (ir_channels N) (lift_name d ev) u \<longleftrightarrow> (\<exists>k \<in> K. \<exists>vo. fits cs ev vo \<and> u = global_value k vo)"
     and alone: "ev \<in> set (local_patterns L) \<Longrightarrow> apart w ev \<Longrightarrow> (a, ys, h) \<in> set cons \<Longrightarrow> oks ys (pattern_name ev) = []"
 begin
 
-abbreviation "gens \<equiv> lift_local j p cons L"
+abbreviation "gens \<equiv> liftable_edges j p cons L"
 
 (* 局所の遷移元の条件 PRE と状態変数の値 \<rho>、事後条件 POST で書いた、持ち上げた辺の遷移。 *)
 lemma lifted_local:
@@ -969,17 +969,17 @@ lemma lifted_local:
     and inst: "\<And>k. PRE k \<Longrightarrow> holds_inst (the (r d)) k (\<rho> k) (set vs)"
     and ps: "pattern_scoped vs ev" and g: "scoped (recv_vars_of ev) vs [] gd"
     and post: "\<And>k vo. fits cs ev vo \<Longrightarrow> PRE k \<Longrightarrow>
-      denotes_post (post \<kappa> (fst (lift_value (localize d \<kappa>) (RecvVar x) ev))) [x \<mapsto> global_value k vo] r r' \<longleftrightarrow> POST k (received ev vo)"
+      denotes_post (post \<kappa> (fst (lift_field (localize d \<kappa>) (RecvVar x) ev))) [x \<mapsto> global_value k vo] r r' \<longleftrightarrow> POST k (received ev vo)"
     and ty: "\<And>k vo. PRE k \<Longrightarrow> sent ev (\<rho> k) vo \<Longrightarrow> pattern_field (inner_pattern ev) \<noteq> None \<Longrightarrow> recv_vars_of ev = [] \<Longrightarrow> fits cs ev vo"
-  shows "fires N (lifted sts (lift_one j p cons n ev gd pre post keeps)) (q, r) c (q', r') \<longleftrightarrow>
+  shows "fires N (lifted sts (make_liftable_edge j p cons n ev gd pre post keeps)) (q, r) c (q', r') \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k \<in> K. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and> PRE k \<and> acts [] r k ev (\<rho> k) gd (\<lambda>a. c = lift_event d k a) (POST k))"
 proof -
   have one: "(\<exists>vo. fits cs ev vo \<and> c = lift_event d k (shape ev vo) \<and>
-       guard_holds (pre \<kappa>) [x \<mapsto> global_value k vo] r \<and> guard_holds (localize d \<kappa> (substs (fst (lift_value (localize d \<kappa>) (RecvVar x) ev)) gd)) [x \<mapsto> global_value k vo] r \<and>
-       (\<forall>g \<in> set (snd (lift_value (localize d \<kappa>) (RecvVar x) ev)). guard_holds g [x \<mapsto> global_value k vo] r) \<and>
-       (\<forall>(a, ys, f, g) \<in> set cons. case constrain_guard (\<lambda>t. localize d \<kappa> (substs (fst (lift_value (localize d \<kappa>) (RecvVar x) ev)) t)) [(a, \<kappa>)] f g ev of
+       guard_holds (pre \<kappa>) [x \<mapsto> global_value k vo] r \<and> guard_holds (localize d \<kappa> (subst_recv_vars (fst (lift_field (localize d \<kappa>) (RecvVar x) ev)) gd)) [x \<mapsto> global_value k vo] r \<and>
+       (\<forall>g \<in> set (snd (lift_field (localize d \<kappa>) (RecvVar x) ev)). guard_holds g [x \<mapsto> global_value k vo] r) \<and>
+       (\<forall>(a, ys, f, g) \<in> set cons. case constrain_guard (\<lambda>t. localize d \<kappa> (subst_recv_vars (fst (lift_field (localize d \<kappa>) (RecvVar x) ev)) t)) [(a, \<kappa>)] f g ev of
           None \<Rightarrow> True | Some g' \<Rightarrow> guard_holds g' [x \<mapsto> global_value k vo] r) \<and>
-       denotes_post (post \<kappa> (fst (lift_value (localize d \<kappa>) (RecvVar x) ev))) [x \<mapsto> global_value k vo] r r' \<and> KEEP) \<longleftrightarrow>
+       denotes_post (post \<kappa> (fst (lift_field (localize d \<kappa>) (RecvVar x) ev))) [x \<mapsto> global_value k vo] r r' \<and> KEEP) \<longleftrightarrow>
      KEEP \<and> PRE k \<and> acts [] r k ev (\<rho> k) gd (\<lambda>a. c = lift_event d k a) (POST k)" (is "(\<exists>vo. ?F vo \<and> ?C vo \<and> ?P vo \<and> ?G vo \<and> ?S vo \<and> ?R vo \<and> ?T vo \<and> KEEP) \<longleftrightarrow> _") for k KEEP
   proof (cases "PRE k")
     case False thus ?thesis using pre by blast
@@ -996,7 +996,7 @@ proof -
         case t: True
         have K: "knows_all cons (\<lambda>ys. oks ys (pattern_name ev)) [] [] [x \<mapsto> global_value k vo] r"
           unfolding knows_all_def using alone[OF ev] knows_nil by auto
-        show ?thesis unfolding local_guards[where r = r, OF K R that t inst[OF True] ps g, unfolded key_names_nil] s by blast
+        show ?thesis unfolding local_guards[where r = r, OF K R that t inst[OF True] ps g, unfolded dict_keys_by_id_param_nil] s by blast
       qed (simp add: s)
     qed
     have "?F vo \<and> ?C vo \<and> ?P vo \<and> ?G vo \<and> ?S vo \<and> ?R vo \<and> ?T vo \<and> KEEP \<longleftrightarrow>
@@ -1027,8 +1027,8 @@ lemmas here =
 
 lemma start_fires:
   assumes i: "i \<in> set (l_starts L)" and n: "apart w (ls_pattern i)"
-  shows "fires N (lifted sts (lift_one j p cons (ls_name i) (ls_pattern i) (ls_guard i)
-      (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False)) (q, r) c (q', r') \<longleftrightarrow>
+  shows "fires N (lifted sts (make_liftable_edge j p cons (ls_name i) (ls_pattern i) (ls_guard i)
+      (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (subst_recv_vars \<sigma> (ls_post i))) False)) (q, r) c (q', r') \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k \<in> K. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and> lookup D k = None \<and>
       acts [] r k (ls_pattern i) (now D k) (ls_guard i) (\<lambda>a. c = lift_event d k a) (moves D D' k (ls_dst i) (ls_post i)))"
 proof (rule lifted_local[where vs = "[]", OF _ n dom])
@@ -1039,7 +1039,7 @@ proof (rule lifted_local[where vs = "[]", OF _ n dom])
   show pre: "holds_inst (the (r d)) k (now D k) (set [])" for k by (simp add: holds_inst_def)
   show "pattern_scoped [] (ls_pattern i)" "scoped (recv_vars_of (ls_pattern i)) [] [] (ls_guard i)" using w by blast+
   have s: "scoped (recv_vars_of (ls_pattern i)) [] (state_vars (l_states L) (ls_dst i)) (ls_post i)" using w by blast
-  show "denotes_post (put_inst d (lift_key (RecvVar x) (ls_pattern i)) (ls_dst i) (substs (fst (lift_value (localize d (lift_key (RecvVar x) (ls_pattern i))) (RecvVar x) (ls_pattern i))) (ls_post i)))
+  show "denotes_post (put_inst d (lift_key (RecvVar x) (ls_pattern i)) (ls_dst i) (subst_recv_vars (fst (lift_field (localize d (lift_key (RecvVar x) (ls_pattern i))) (RecvVar x) (ls_pattern i))) (ls_post i)))
       [x \<mapsto> global_value k vo] r r' \<longleftrightarrow> moves D D' k (ls_dst i) (ls_post i) (received (ls_pattern i) vo)" if "fits cs (ls_pattern i) vo" for k vo
     unfolding put_post[where r = r and r' = r', OF plain_reads[OF that] pre s] here(6) D(1) D'(1) option.sel ..
   show "fits cs (ls_pattern i) vo" if "lookup D k = None" "sent (ls_pattern i) (now D k) vo" "pattern_field (inner_pattern (ls_pattern i)) \<noteq> None"
@@ -1048,8 +1048,8 @@ qed
 
 lemma edge_fires:
   assumes i: "i \<in> set (l_edges L)" and n: "apart w (e_pattern i)"
-  shows "fires N (lifted sts (lift_one j p cons (e_name i) (e_pattern i) (e_guard i)
-      (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) keeps)) (q, r) c (q', r') \<longleftrightarrow>
+  shows "fires N (lifted sts (make_liftable_edge j p cons (e_name i) (e_pattern i) (e_guard i)
+      (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (subst_recv_vars \<sigma> (e_post i))) keeps)) (q, r) c (q', r') \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k \<in> K. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and> (\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)) \<and>
       acts [] r k (e_pattern i) (now D k) (e_guard i) (\<lambda>a. c = lift_event d k a) (moves D D' k (e_dst i) (e_post i)))"
 proof (rule lifted_local[where vs = "state_vars (l_states L) (e_src i)", OF _ n dom])
@@ -1062,7 +1062,7 @@ proof (rule lifted_local[where vs = "state_vars (l_states L) (e_src i)", OF _ n 
   show "pattern_scoped (state_vars (l_states L) (e_src i)) (e_pattern i)"
     "scoped (recv_vars_of (e_pattern i)) (state_vars (l_states L) (e_src i)) [] (e_guard i)" using w by blast+
   have s: "scoped (recv_vars_of (e_pattern i)) (state_vars (l_states L) (e_src i)) (state_vars (l_states L) (e_dst i)) (e_post i)" using w by blast
-  show "denotes_post (put_inst d (lift_key (RecvVar x) (e_pattern i)) (e_dst i) (substs (fst (lift_value (localize d (lift_key (RecvVar x) (e_pattern i))) (RecvVar x) (e_pattern i))) (e_post i)))
+  show "denotes_post (put_inst d (lift_key (RecvVar x) (e_pattern i)) (e_dst i) (subst_recv_vars (fst (lift_field (localize d (lift_key (RecvVar x) (e_pattern i))) (RecvVar x) (e_pattern i))) (e_post i)))
       [x \<mapsto> global_value k vo] r r' \<longleftrightarrow> moves D D' k (e_dst i) (e_post i) (received (e_pattern i) vo)"
     if "fits cs (e_pattern i) vo" "\<exists>u. lookup D k = Some (pair (state_value (e_src i)) u)" for k vo
     unfolding put_post[where r = r and r' = r', OF plain_reads[OF that(1)] pre[OF that(2)] s] here(6) D(1) D'(1) option.sel ..
@@ -1073,7 +1073,7 @@ qed
 
 lemma end_fires:
   assumes i: "i \<in> set (l_ends L)" and n: "apart w (le_pattern i)"
-  shows "fires N (lifted sts (lift_one j p cons (le_name i) (le_pattern i) (le_guard i)
+  shows "fires N (lifted sts (make_liftable_edge j p cons (le_name i) (le_pattern i) (le_guard i)
       (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False)) (q, r) c (q', r') \<longleftrightarrow>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k \<in> K. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and> (\<exists>u. lookup D k = Some (pair (state_value (le_src i)) u)) \<and>
       acts [] r k (le_pattern i) (now D k) (le_guard i) (\<lambda>a. c = lift_event d k a) (\<lambda>m. lookup D' k = None \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i)))"
@@ -1095,15 +1095,15 @@ proof (rule lifted_local[where vs = "state_vars (l_states L) (le_src i)", OF _ n
 qed
 
 lemma gens_fire:
-  "(\<exists>g \<in> set gens. apart w (g_local g) \<and> fires N (lifted sts g) (q, r) c (q', r')) \<longleftrightarrow>
+  "(\<exists>g \<in> set gens. apart w (g_pattern g) \<and> fires N (lifted sts g) (q, r) c (q', r')) \<longleftrightarrow>
    q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k a. a \<noteq> event.Tick \<and> apart_event w a \<and> c = lift_event d k a \<and>
      local_step L (permits [] r k) (inst L D k) a (inst L D' k) \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i) \<and> (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v))"
 proof -
-  let ?F = "\<lambda>g. apart w (g_local g) \<and> fires N (lifted sts g) (q, r) c (q', r')"
-  let ?s = "\<lambda>i. lift_one j p cons (ls_name i) (ls_pattern i) (ls_guard i) (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (substs \<sigma> (ls_post i))) False"
-  let ?e = "\<lambda>i. lift_one j p cons (e_name i) (e_pattern i) (e_guard i) (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (substs \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = [])"
-  let ?n = "\<lambda>i. lift_one j p cons (le_name i) (le_pattern i) (le_guard i) (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False"
-  have loc: "g_local (?s i) = ls_pattern i" "g_local (?e i') = e_pattern i'" "g_local (?n i'') = le_pattern i''" for i i' i'' by (simp_all add: lift_one_def Let_def)
+  let ?F = "\<lambda>g. apart w (g_pattern g) \<and> fires N (lifted sts g) (q, r) c (q', r')"
+  let ?s = "\<lambda>i. make_liftable_edge j p cons (ls_name i) (ls_pattern i) (ls_guard i) (\<lambda>k. Absent (PreVar d) k) (\<lambda>k \<sigma>. put_inst d k (ls_dst i) (subst_recv_vars \<sigma> (ls_post i))) False"
+  let ?e = "\<lambda>i. make_liftable_edge j p cons (e_name i) (e_pattern i) (e_guard i) (\<lambda>k. AtLocal (PreVar d) k (e_src i)) (\<lambda>k \<sigma>. put_inst d k (e_dst i) (subst_recv_vars \<sigma> (e_post i))) (e_src i = e_dst i \<and> e_writes i = [])"
+  let ?n = "\<lambda>i. make_liftable_edge j p cons (le_name i) (le_pattern i) (le_guard i) (\<lambda>k. AtLocal (PreVar d) k (le_src i)) (\<lambda>k \<sigma>. remove_inst d k) False"
+  have loc: "g_pattern (?s i) = ls_pattern i" "g_pattern (?e i') = e_pattern i'" "g_pattern (?n i'') = le_pattern i''" for i i' i'' by (simp_all add: make_liftable_edge_def Let_def)
   have pr: "i \<in> set (l_starts L) \<Longrightarrow> proper (ls_pattern i)" "i' \<in> set (l_edges L) \<Longrightarrow> proper (e_pattern i')" "i'' \<in> set (l_ends L) \<Longrightarrow> proper (le_pattern i'')" for i i' i''
     by (rule patterns, simp add: local_patterns_def)+
   let ?A = "\<lambda>k a. apart_event w a \<and> c = lift_event d k a"
@@ -1121,7 +1121,7 @@ proof -
       A \<and> A' \<and> (\<exists>k. V \<and> (k \<in> K \<and> ((\<exists>i \<in> X. P k \<and> R i k) \<or> (\<exists>i \<in> Y. P' i k \<and> R' i k) \<or> (\<exists>i \<in> Z. P'' i k \<and> R'' i k))))"
     for X :: "'x set" and Y :: "'y set" and Z :: "'z set" and A A' V P P' P'' R R' R'' by blast
   have "(\<exists>g \<in> set gens. ?F g) \<longleftrightarrow> (\<exists>i \<in> set (l_starts L). ?F (?s i)) \<or> (\<exists>i \<in> set (l_edges L). ?F (?e i)) \<or> (\<exists>i \<in> set (l_ends L). ?F (?n i))"
-    unfolding lift_local_def Let_def by (simp only: set_append set_map bex_Un bex_simps(7))
+    unfolding liftable_edges_def Let_def by (simp only: set_append set_map bex_Un bex_simps(7))
   also have "\<dots> \<longleftrightarrow> q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k. (\<forall>v. v \<noteq> d \<longrightarrow> r' v = r v) \<and>
       (\<exists>a. a \<noteq> event.Tick \<and> ?A k a \<and> local_step L (permits [] r k) (inst L D k) a (inst L D' k) \<and> (\<forall>i. i \<noteq> k \<longrightarrow> lookup D' i = lookup D i)))"
     unfolding here(7) 
@@ -1139,11 +1139,11 @@ end
    仮定は、内部表現の不変条件と、文字列が指しうる名前と、イベントパターンの値がチャネルの型の値であることである。
    辞書の型は、局所の状態 ID の型 Q とレコードの型 I の組を値にもつ。I の値は、局所の状態のどの状態変数の値も表せる。 *)
 locale ist_promote = ist_local denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    denotes is_true pair state_value field lookup p L Q I "map fst (st_vars st0)" "map (\<lambda>(f, g). (p_id_param p, [], f, g)) (p_constrains p)" "\<lambda>_ _. []"
+    denotes is_true pair state_value member_value lookup p L Q I "map fst (st_vars st0)" "map (\<lambda>(f, g). (p_id_param p, [], f, g)) (p_constrains p)" "\<lambda>_ _. []"
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    and denotes is_true pair state_value field lookup and p L Q I st0 +
+    and denotes is_true pair state_value member_value lookup and p L Q I st0 +
   fixes M N :: ir and j :: state_id
-  assumes ok: "promote M = Ok N"
+  assumes ok: "promote_all M = Ok N"
     and one: "ir_promotes M = [(j, p)]" "ir_syncs M = []" "p_ir p = Some L" "l_promotes L = []" "l_syncs L = []"
     and ids: "distinct (map fst (ir_states M))" "p_parent p \<noteq> j" "(p_parent p, st0) \<in> set (ir_states M)" "distinct (map fst (l_states L))"
     and vars0: "distinct (map fst (st_vars st0))" "(p_dict p, TyDict (p_id_type p) (TyTuple Q I)) \<in> set (st_vars st0)"
@@ -1152,8 +1152,8 @@ begin
 
 abbreviation "cons \<equiv> map (\<lambda>(f, g). (x, [] :: (dict_name \<times> string) list, f, g)) (p_constrains p)"
 
-lemma flat: "flatten L = Ok L"
-  by (rule flatten_flat[OF one(4,5)])
+lemma flat: "promote_all_local L = Ok L"
+  by (rule promote_all_local_flat[OF one(4,5)])
 
 lemma parent_state: "map_of (ir_states M) (p_parent p) = Some st0" "state_vars (ir_states M) (p_parent p) = map fst (st_vars st0)"
   using ids(1,3) by (simp_all add: state_vars_def)
@@ -1171,38 +1171,38 @@ proof -
     "\<exists>D. r d = Some D \<and> D \<in> denotes_type (TyDict (p_id_type p) (TyTuple Q I))" unfolding parent_state by auto
 qed
 
-section \<open>promote の結果\<close>
+section \<open>promote_all の結果\<close>
 
 lemma result:
   "ir_states N = filter (\<lambda>(i, s). i \<noteq> j) (ir_states M)"
-  "ir_edges N = ir_edges M @ map (avoid_capture (ir_states M) \<circ> lifted (ir_states M)) (lift_local j p cons L)"
+  "ir_edges N = ir_edges M @ map (avoid_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)"
   "ir_start N = ir_start M" "ir_ends N = ir_ends M"
   "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         set CH = (\<Union>ev \<in> set (local_patterns L). set (lift_channel d (p_id_type p) cs ev))"
 proof -
   let ?ps = "[(j, p)]"
-  let ?CH = "dict_channels ?ps (\<lambda>c. False) d"
-  have w: "with_ir p (Some L) = p" using one(3) by (cases p) (simp add: with_ir_def)
-  have dm: "dict_ir ?ps d = Some L" by (simp add: dict_ir_def one(3))
-  have dc: "dict_constrains ?ps d = cons" by (simp add: dict_constrains_def other_keys_def)
-  have pl: "concat (map (\<lambda>g. if case pattern_name (g_local g) of None \<Rightarrow> True | Some c \<Rightarrow> \<not> (\<exists>(c', ds) \<in> set []. c' = c \<and> d \<in> set ds) then [f g] else []) gs) = map f gs"
-    for f :: "gen_edge \<Rightarrow> 'z" and gs by (induction gs) (simp_all split: option.split)
-  from ok obtain sts chs es where core: "promote_one_level (ir_states M) (ir_channels M) (event_names M) ?ps [] = Ok (sts, chs, es)"
+  let ?CH = "dict_unsynced_channels ?ps (\<lambda>c. False) d"
+  have w: "promote_with_local_ir p (Some L) = p" using one(3) by (cases p) (simp add: promote_with_local_ir_def)
+  have dm: "dict_local_ir ?ps d = Some L" by (simp add: dict_local_ir_def one(3))
+  have dc: "dict_constrains ?ps d = cons" by (simp add: dict_constrains_def other_dict_id_params_def)
+  have pl: "concat (map (\<lambda>g. if case pattern_name (g_pattern g) of None \<Rightarrow> True | Some c \<Rightarrow> \<not> (\<exists>(c', ds) \<in> set []. c' = c \<and> d \<in> set ds) then [f g] else []) gs) = map f gs"
+    for f :: "liftable_edge \<Rightarrow> 'z" and gs by (induction gs) (simp_all split: option.split)
+  from ok obtain sts chs es where core: "promote (ir_states M) (ir_channels M) (original_fieldless_names M) ?ps [] = Ok (sts, chs, es)"
     and N: "N = M\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>"
-    unfolding promote_def by (auto simp: one flat w Let_def split: result.splits)
+    unfolding promote_all_def by (auto simp: one flat w Let_def split: result.splits)
   have "sts = filter (\<lambda>(i, s). i \<noteq> j) (ir_states M) \<and> chs = merge_channels (ir_channels M) (remdups ?CH) \<and>
-        es = map (avoid_capture (ir_states M)) (map (finish (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_plain g)) (lift_local j p cons L))) \<and>
+        es = map (avoid_capture (ir_states M)) (map (keep_vars_except_dicts (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_unsynced_edge g)) (liftable_edges j p cons L))) \<and>
         channels_agree (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
-    using core unfolding promote_one_level_def Let_def
+    using core unfolding promote_def Let_def
     by (simp add: dm dc one(3) sync_error_def pl split: if_split_asm)
   note f = this
-  have e: "map (avoid_capture (ir_states M)) (map (finish (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_plain g)) (lift_local j p cons L))) =
-      map (avoid_capture (ir_states M) \<circ> lifted (ir_states M)) (lift_local j p cons L)" by (simp add: lifted_def)
+  have e: "map (avoid_capture (ir_states M)) (map (keep_vars_except_dicts (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_unsynced_edge g)) (liftable_edges j p cons L))) =
+      map (avoid_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)" by (simp add: lifted_def)
   show "ir_states N = filter (\<lambda>(i, s). i \<noteq> j) (ir_states M)" "ir_start N = ir_start M" "ir_ends N = ir_ends M"
-    "ir_edges N = ir_edges M @ map (avoid_capture (ir_states M) \<circ> lifted (ir_states M)) (lift_local j p cons L)"
+    "ir_edges N = ir_edges M @ map (avoid_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)"
     using f unfolding N e by simp_all
   have "set ?CH = (\<Union>ev \<in> set (local_patterns L). set (lift_channel d (p_id_type p) cs ev))"
-    unfolding dict_channels_def dm by (auto simp: dict_key_ty_def split: option.splits)
+    unfolding dict_unsynced_channels_def dm by (auto simp: dict_key_ty_def split: option.splits)
   thus "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         set CH = (\<Union>ev \<in> set (local_patterns L). set (lift_channel d (p_id_type p) cs ev))"
     using f unfolding N by (intro exI[of _ "remdups ?CH"]) (simp add: channels_agree_def)
@@ -1221,14 +1221,14 @@ proof -
 qed
 
 sublocale ist_dict denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    denotes is_true pair state_value field lookup p L Q I "map fst (st_vars st0)" cons "\<lambda>_ _. []" N "ir_states M" j "\<lambda>_. True"
+    denotes is_true pair state_value member_value lookup p L Q I "map fst (st_vars st0)" cons "\<lambda>_ _. []" N "ir_states M" j "\<lambda>_. True"
   by unfold_locales (rule lifted_channel, assumption, rule refl)
 
 section \<open>主定理\<close>
 
-(* promote が作る図の遷移は、もとの図の遷移か、辞書の1つのキーのインスタンスが起こす、局所の図の遷移である。
+(* promote_all が作る図の遷移は、もとの図の遷移か、辞書の1つのキーのインスタンスが起こす、局所の図の遷移である。
    後者は、親の状態で起こり、キー k の局所のイベント a を大局のイベントとし、constrain が許すものに限る。 *)
-theorem promote_step:
+theorem promote_all_step:
   assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N"
   shows "denotes_step N (q, r) c (q', r') \<longleftrightarrow> denotes_step M (q, r) c (q', r') \<or>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k a. a \<noteq> event.Tick \<and> c = lift_event d k a \<and> frame r r' k \<and>
@@ -1255,24 +1255,24 @@ proof -
   next
     case False
     have "e_src (lifted (ir_states M) g) = p_parent p \<and> e_dst (lifted (ir_states M) g) = p_parent p" if "g \<in> set gens" for g
-      using that by (auto simp: lifted_def finish_def lift_plain_def lift_local_def lift_one_def Let_def split: prod.split)
+      using that by (auto simp: lifted_def keep_vars_except_dicts_def lift_unsynced_edge_def liftable_edges_def make_liftable_edge_def Let_def split: prod.split)
     hence "\<not> fires N (lifted (ir_states M) g) (q, r) c (q', r')" if "g \<in> set gens" for g using that False unfolding fires_def by auto
     thus ?thesis using False by blast
   qed
   finally show ?thesis .
 qed
 
-lemma promote_init_term: "denotes_term N = denotes_term M" "ir_start N = ir_start M"
+lemma promote_all_init_term: "denotes_term N = denotes_term M" "ir_start N = ir_start M"
   using result(3,4) unfolding fun_eq_iff denotes_term_def by simp_all
 
 section \<open>Promotion の演算子との対応\<close>
 
-(* 健全性：promote が加えた遷移は、Promotion の演算子の遷移である。 *)
-theorem promote_sound:
+(* 健全性：promote_all が加えた遷移は、Promotion の演算子の遷移である。 *)
+theorem promote_all_sound:
   assumes "(q, r) \<in> states_of N" "(q', r') \<in> states_of N" "denotes_step N (q, r) c (q', r')" "\<not> denotes_step M (q, r) c (q', r')"
   shows "\<exists>b. c = map_event named_event b \<and> lts_promote (local_step L (\<lambda>_ _. True)) (instances r) b (instances r')"
 proof -
-  from promote_step[OF assms(1,2), of c] assms(3,4) obtain k a where k: "a \<noteq> event.Tick" "c = lift_event d k a" "frame r r' k"
+  from promote_all_step[OF assms(1,2), of c] assms(3,4) obtain k a where k: "a \<noteq> event.Tick" "c = lift_event d k a" "frame r r' k"
     "local_step L (permits [] r k) (instances r k) a (instances r' k)" unfolding instances_def by blast
   have "lts_promote (local_step L (\<lambda>_ _. True)) (instances r) (at_key k a) (instances r')"
     unfolding lts_promote_def using k(1) local_step_mono[OF k(4)] instances_frame[OF k(3)] by blast
@@ -1311,7 +1311,7 @@ proof -
 qed
 
 (* 完全性：型の値であるどのキーについても、constrain が許す局所の図の遷移は、大局の図で起こせる。 *)
-theorem promote_complete:
+theorem promote_all_complete:
   assumes t: "(p_parent p, r) \<in> states_of N" and k: "k \<in> K" and a: "a \<noteq> event.Tick"
     and st: "local_step L (permits [] r k) (instances r k) a g"
   shows "\<exists>r'. (p_parent p, r') \<in> states_of N \<and> instances r' = (instances r)(k := g) \<and>
@@ -1320,21 +1320,21 @@ proof -
   have "s \<in> states_of (diagram L)" if "g = Some s" for s using st unfolding that by (cases "instances r k") simp_all
   from replace_instance[OF t k this] obtain r' where r': "(p_parent p, r') \<in> states_of N" "frame r r' k" "instances r' = (instances r)(k := g)" by blast
   have "local_step L (permits [] r k) (inst L (the (r d)) k) a (inst L (the (r' d)) k)" using st r'(3) unfolding instances_def by (metis fun_upd_same)
-  hence "denotes_step N (p_parent p, r) (lift_event d k a) (p_parent p, r')" using promote_step[OF t r'(1)] a r'(2) by blast
+  hence "denotes_step N (p_parent p, r) (lift_event d k a) (p_parent p, r')" using promote_all_step[OF t r'(1)] a r'(2) by blast
   thus ?thesis using r' unfolding lift_at_key by blast
 qed
 
 (* constrain の代数的性質。constrain が許すか否かは、局所の図の辺のイベントパターンの形によらず、辺が表すイベント a だけで決まる。
-   したがって、promote が加える遷移は、constrain がないときの遷移のうち、イベント・キー・大局の状態変数の値についての条件を満たすものである。 *)
+   したがって、promote_all が加える遷移は、constrain がないときの遷移のうち、イベント・キー・大局の状態変数の値についての条件を満たすものである。 *)
 
 (* 辞書のすべての constrain が、キー k のインスタンスのイベント a を許すとき真。 *)
 definition permits_event :: "'v env \<Rightarrow> 'v \<Rightarrow> (chan_name \<times> 'v option) event \<Rightarrow> bool" where
-  "permits_event r k a \<longleftrightarrow> (\<forall>(a', ys, f, g) \<in> set cons. allows_event ((map_of (key_names ys []))(a' \<mapsto> k)) r f g a)"
+  "permits_event r k a \<longleftrightarrow> (\<forall>(a', ys, f, g) \<in> set cons. allows_event ((map_of (dict_keys_by_id_param ys []))(a' \<mapsto> k)) r f g a)"
 
 lemma permits_by_event: "(a, m) \<in> events_of D ev u \<Longrightarrow> permits [] r k ev (field_of a) \<longleftrightarrow> permits_event r k a"
   unfolding permits_def permits_event_def by (simp add: allows_by_event)
 
-theorem promote_constrained:
+theorem promote_all_constrained:
   assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N"
   shows "denotes_step N (q, r) c (q', r') \<longleftrightarrow> denotes_step M (q, r) c (q', r') \<or>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k a. a \<noteq> event.Tick \<and> c = lift_event d k a \<and> frame r r' k \<and>
@@ -1342,11 +1342,11 @@ theorem promote_constrained:
 proof -
   have "local_step L (permits [] r k) g a g' \<longleftrightarrow> permits_event r k a \<and> local_step L (\<lambda>_ _. True) g a g'" for k a g g'
     by (rule local_step_event) (rule permits_by_event)
-  thus ?thesis unfolding promote_step[OF t] instances_def by simp
+  thus ?thesis unfolding promote_all_step[OF t] instances_def by simp
 qed
 
 (* すべてのイベントを許す constrain は、constrain がないことと同じである。ガードがつねに真の constrain は、すべてのイベントを許す。 *)
-corollary promote_true:
+corollary promote_all_true:
   assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N" and g: "\<And>a ys f g m. (a, ys, f, g) \<in> set cons \<Longrightarrow> guard_holds g m r"
   shows "denotes_step N (q, r) c (q', r') \<longleftrightarrow> denotes_step M (q, r) c (q', r') \<or>
     q = p_parent p \<and> q' = p_parent p \<and> (\<exists>k a. a \<noteq> event.Tick \<and> c = lift_event d k a \<and> frame r r' k \<and>
@@ -1354,22 +1354,22 @@ corollary promote_true:
 proof -
   have "allows_event m r f g a" if "\<And>m. guard_holds g m r" for m f g a using that by (cases "(m, r, f, g, a)" rule: allows_event.cases) simp_all
   hence "permits_event r k a" for k a unfolding permits_event_def using g by blast
-  thus ?thesis unfolding promote_constrained[OF t] by simp
+  thus ?thesis unfolding promote_all_constrained[OF t] by simp
 qed
 
-(* どのイベントも許さない constrain があるとき、promote は、もとの図に遷移を加えない。 *)
-corollary promote_false:
+(* どのイベントも許さない constrain があるとき、promote_all は、もとの図に遷移を加えない。 *)
+corollary promote_all_false:
   assumes t: "(q, r) \<in> states_of N" "(q', r') \<in> states_of N"
     and f: "\<And>k a s s'. local_step L (\<lambda>_ _. True) s a s' \<Longrightarrow> \<not> permits_event r k a"
   shows "denotes_step N (q, r) c (q', r') \<longleftrightarrow> denotes_step M (q, r) c (q', r')"
-  unfolding promote_constrained[OF t] using f by blast
+  unfolding promote_all_constrained[OF t] using f by blast
 
 (* ガードがつねに偽の CBind は、そのチャネルのどのイベントも許さない。 *)
 lemma never_permits: "(a, ys, CBind c q, g) \<in> set cons \<Longrightarrow> (\<And>m. \<not> guard_holds g m r) \<Longrightarrow> \<not> permits_event r k (Visible (c, Some v))"
   unfolding permits_event_def by fastforce
 
 (* constrain のない Promotion では、Promotion の演算子の遷移は、どれも大局の図で起こせる。 *)
-corollary promote_complete_free:
+corollary promote_all_complete_free:
   assumes "p_constrains p = []" "(p_parent p, r) \<in> states_of N" "k \<in> K" "a \<noteq> event.Tick"
     and st: "lts_promote (local_step L (\<lambda>_ _. True)) (instances r) (at_key k a) G"
   shows "\<exists>r'. (p_parent p, r') \<in> states_of N \<and> instances r' = G \<and>
@@ -1378,7 +1378,7 @@ proof -
   have c: "permits [] r k = (\<lambda>_ _. True)" unfolding permits_def unfolding assms(1) by (intro ext) simp
   note f = promote_frame[OF st assms(4)]
   have "G = (instances r)(k := G k)" by (rule ext) (simp add: f(2))
-  thus ?thesis using promote_complete[OF assms(2-4), of "G k"] f(1) unfolding c by metis
+  thus ?thesis using promote_all_complete[OF assms(2-4), of "G k"] f(1) unfolding c by metis
 qed
 
 end

@@ -11,8 +11,8 @@ primrec src_of :: "'exp ir_edge \<Rightarrow> state_id option" where
   "src_of (StartE i) = None" | "src_of (EdgeE i) = Some (e_src i)" | "src_of (EndE i) = Some (t_src i)"
 primrec dst_of :: "'exp ir_edge \<Rightarrow> state_id option" where
   "dst_of (StartE i) = Some (s_dst i)" | "dst_of (EdgeE i) = Some (e_dst i)" | "dst_of (EndE i) = None"
-primrec ir_name_of :: "'exp ir_edge \<Rightarrow> IR_Spec.edge_name" where
-  "ir_name_of (StartE i) = s_name i" | "ir_name_of (EdgeE i) = e_name i" | "ir_name_of (EndE i) = t_name i"
+primrec edge_name_of :: "'exp ir_edge \<Rightarrow> IR_Spec.edge_name" where
+  "edge_name_of (StartE i) = s_name i" | "edge_name_of (EdgeE i) = e_name i" | "edge_name_of (EndE i) = t_name i"
 primrec pattern_of :: "'exp ir_edge \<Rightarrow> 'exp event_pattern_t" where
   "pattern_of (StartE i) = event_pattern_t.Tau None" | "pattern_of (EdgeE i) = e_pattern i" | "pattern_of (EndE i) = event_pattern_t.Tick"
 primrec reads_of :: "'exp ir_edge \<Rightarrow> var_name list" where
@@ -21,10 +21,10 @@ primrec writes_of :: "'exp ir_edge \<Rightarrow> var_name list" where
   "writes_of (StartE i) = []" | "writes_of (EdgeE i) = e_writes i" | "writes_of (EndE i) = []"
 
 (* イベントパターンとその元のイベントパターンのうち、フィールドをもたないものの名前の集合。 *)
-fun plain_of :: "'exp event_pattern_t \<Rightarrow> chan_name set" where
-  "plain_of (EvName c) = {c}"
-| "plain_of (event_pattern_t.Tau (Some p)) = plain_of p"
-| "plain_of _ = {}"
+fun fieldless_names_of :: "'exp event_pattern_t \<Rightarrow> chan_name set" where
+  "fieldless_names_of (EvName c) = {c}"
+| "fieldless_names_of (event_pattern_t.Tau (Some p)) = fieldless_names_of p"
+| "fieldless_names_of _ = {}"
 
 (* イベントパターンかその元のイベントパターンが受信フィールドをもつとき、そのチャネルと受信変数。 *)
 fun recv_of :: "'exp event_pattern_t \<Rightarrow> (chan_name \<times> string) option" where
@@ -38,17 +38,17 @@ locale ir_model_base =
   fixes M               :: "'exp ir_t"                      (* 内部表現の1つの表現 *)
     and denotes_type    :: "ty \<Rightarrow> 'v set"                    (* 型の意味関数：型の値の集合 *)
     and denotes_literal :: "'exp \<Rightarrow> 'v"                      (* リテラルの意味関数 *)
-    and denotes_send    :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v"             (* 送る式の意味関数：事前の状態変数の値を受ける *)
+    and denotes_send    :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v"             (* 送る値の式の意味関数：事前の状態変数の値を受ける *)
     and denotes_leaf    :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool"  (* 葉の式の意味関数：受信変数と事前の状態変数の値を受ける *)
     and tree_of         :: "'exp \<Rightarrow> 'exp tree"               (* ガードの式の、論理結合子で分けた構文木 *)
-    and name_text       :: "IR_Spec.edge_name \<Rightarrow> edge_name"  (* 辺の名前の文字列 *)
+    and edge_name_text  :: "IR_Spec.edge_name \<Rightarrow> edge_name"  (* 辺の名前の文字列 *)
     and state_view      :: "'s \<Rightarrow> state_id \<times> 'v env"         (* 状態が表す、状態 ID と状態変数の値 *)
     and event_view      :: "'a \<Rightarrow> chan_name \<times> 'v option"     (* 可視イベントが表す、名前とフィールドの値 *)
     and edge_of         :: "'edge_id \<Rightarrow> 'exp ir_edge"        (* 辺の一時的な ID が指す辺 *)
 begin
 
 (* 状態 s の、状態変数の値。 *)
-abbreviation vars :: "'s \<Rightarrow> 'v env" where "vars s \<equiv> snd (state_view s)"
+abbreviation env_of :: "'s \<Rightarrow> 'v env" where "env_of s \<equiv> snd (state_view s)"
 
 (* 状態空間：M の状態宣言ごとの、状態 ID と、宣言した状態変数のすべてに宣言した型の値を与える写像の組。 *)
 definition StateSpace :: "(state_id \<times> 'v env) set" where
@@ -60,7 +60,7 @@ definition States :: "'s set" where "States = {s. state_view s \<in> StateSpace}
 
 (* M の可視イベントの全体（CSPm の Events）：フィールドをもたないイベントの名前と、チャネルの名前とフィールドの型の値の組。 *)
 definition Events :: "(chan_name \<times> 'v option) set" where
-  "Events = {(c, None) |c. \<exists>i \<in> set (ir_edges M). c \<in> plain_of (e_pattern i)} \<union>
+  "Events = {(c, None) |c. \<exists>i \<in> set (ir_edges M). c \<in> fieldless_names_of (e_pattern i)} \<union>
             {(c, Some v) |c v. \<exists>t. (c, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t}"
 
 (* 開始の辺でない辺の集合。 *)
@@ -83,16 +83,16 @@ definition outgoing :: "'edge_id \<Rightarrow> 's \<Rightarrow> bool" where
 (* b は e の s でのイベントであり、そのとき受信変数の値は m である。
    map_event event_view b は、b の可視イベントを、それが表す名前とフィールドの値の組で書いたイベントである。 *)
 definition occurs :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 'v env \<Rightarrow> bool" where
-  "occurs e s b m \<longleftrightarrow> (map_event event_view b, m) \<in> denotes_event_pattern (pattern_of (edge_of e)) (vars s)"
+  "occurs e s b m \<longleftrightarrow> (map_event event_view b, m) \<in> denotes_event_pattern (pattern_of (edge_of e)) (env_of s)"
 (* b は e の s でのイベントである。
-   例えば、イベントパターンが vend の辺では vend だけが、c?x の辺ではチャネル c の型のすべての値 v についての c.v がイベントであり、DEFS の入力子によらない。 *)
+   たとえば、イベントパターンが vend の辺では vend だけが、c?x の辺ではチャネル c の型のすべての値 v についての c.v がイベントであり、DEFS の入力子によらない。 *)
 definition event_at :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "event_at e s b \<longleftrightarrow> (\<exists>m. occurs e s b m)"
 (* 辺のガードの、葉の式を葉とする構文木。終端の辺のガードは空である。 *)
-definition guard_of :: "'edge_id \<Rightarrow> 'exp tree" where
-  "guard_of e = (case edge_of e of EdgeE i \<Rightarrow> tree_of (e_guard i) | _ \<Rightarrow> Op (list_all id) [])"
+definition guard_tree_of :: "'edge_id \<Rightarrow> 'exp tree" where
+  "guard_tree_of e = (case edge_of e of EdgeE i \<Rightarrow> tree_of (e_guard i) | _ \<Rightarrow> Op (list_all id) [])"
 (* 受信変数の値が m であるときの、e の s でのガードの真偽値。 *)
-definition holds :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'v env \<Rightarrow> bool" where
-  "holds e s m \<longleftrightarrow> denotes_guard_tree (guard_of e) (\<lambda>l. denotes_leaf l m (vars s))"
+definition guard_true :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'v env \<Rightarrow> bool" where
+  "guard_true e s m \<longleftrightarrow> denotes_guard_tree (guard_tree_of e) (\<lambda>l. denotes_leaf l m (env_of s))"
 
 (* 状態 ID 子 *)
 definition pre_state_id :: "'s \<Rightarrow> bool" where "pre_state_id s \<longleftrightarrow> True"
@@ -108,7 +108,7 @@ definition sound_start_edge :: "'edge_id \<Rightarrow> bool" where "sound_start_
 
 (* 辺命名子 *)
 definition pre_edge_name :: "'edge_id \<Rightarrow> bool" where "pre_edge_name e \<longleftrightarrow> edge_of e \<in> insert (StartE (ir_start M)) Edges"
-definition post_edge_name :: "'edge_id \<Rightarrow> edge_name \<Rightarrow> bool" where "post_edge_name e y \<longleftrightarrow> y = name_text (ir_name_of (edge_of e))"
+definition post_edge_name :: "'edge_id \<Rightarrow> edge_name \<Rightarrow> bool" where "post_edge_name e y \<longleftrightarrow> y = edge_name_text (edge_name_of (edge_of e))"
 
 (* イベント判定子 *)
 definition pre_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_is_event e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s"
@@ -118,17 +118,17 @@ definition post_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<
    事前条件の event_at e s b は、e のイベントでない b を除く（例：イベントパターンが vend の辺では coin.3 を除く）。 *)
 definition pre_guard :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_guard e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> event_at e s b"
 definition post_guard :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool \<Rightarrow> bool" where
-  "post_guard e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow> y = holds e s m)"
+  "post_guard e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow> y = guard_true e s m)"
 
 (* s は States の要素であり、e は s から出る、終端の辺でない辺であり、b は、e のガードが真である、e の s でのイベントである。 *)
 definition enabled :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where
-  "enabled e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> dst_of (edge_of e) \<noteq> None \<and> (\<exists>m. occurs e s b m \<and> holds e s m)"
+  "enabled e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> dst_of (edge_of e) \<noteq> None \<and> (\<exists>m. occurs e s b m \<and> guard_true e s m)"
 
 end
 
 (* 有限モードの構成要素の事前条件と事後条件（DbC）と、値の健全性条件。 *)
-locale ir_model_finite = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+locale ir_model_finite = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of edge_name_text state_view event_view edge_of
+  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of edge_name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge" +
   fixes denotes_post_finite :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v env list"  (* 有限モードの事後条件の意味関数：受信変数と事前の状態変数の値を受け、事後の状態変数の値のリストを返す *)
     and input               :: "chan_name \<Rightarrow> 'v list"                   (* DEFS の入力子 *)
@@ -138,8 +138,8 @@ begin
    すなわち、y の葉の番号 i を i 番目の葉の式に替えた木は、論理結合子も含めて、ガードの構文木に等しい。 *)
 definition pre_guard_tree_finite :: "'edge_id \<Rightarrow> bool" where "pre_guard_tree_finite e \<longleftrightarrow> edge_of e \<in> Edges"
 definition post_guard_tree_finite :: "'edge_id \<Rightarrow> gtree \<Rightarrow> bool" where
-  "post_guard_tree_finite e y \<longleftrightarrow> leaves_of y = [0..<length (leaves_of (guard_of e))] \<and>
-                                map_tree (\<lambda>i. leaves_of (guard_of e) ! i) y = guard_of e"
+  "post_guard_tree_finite e y \<longleftrightarrow> leaves_of y = [0..<length (leaves_of (guard_tree_of e))] \<and>
+                                map_tree (\<lambda>i. leaves_of (guard_tree_of e) ! i) y = guard_tree_of e"
 
 (* 辺のヒント *)
 definition pre_reads_finite :: "'edge_id \<Rightarrow> bool" where "pre_reads_finite e \<longleftrightarrow> edge_of e \<in> Edges"
@@ -161,19 +161,19 @@ definition post_events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a eve
 (* ガード解析子 *)
 definition pre_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_leaves_finite e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> event_at e s b"
 definition post_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list \<Rightarrow> bool" where
-  "post_leaves_finite e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow> y = map (\<lambda>l. denotes_leaf l m (vars s)) (leaves_of (guard_of e)))"
+  "post_leaves_finite e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow> y = map (\<lambda>l. denotes_leaf l m (env_of s)) (leaves_of (guard_tree_of e)))"
 
 (* 遷移子 *)
 definition pre_trans_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_trans_finite e s b \<longleftrightarrow> enabled e s b"
 definition post_trans_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list \<Rightarrow> bool" where
   "post_trans_finite e s b y \<longleftrightarrow> (\<forall>i m. edge_of e = EdgeE i \<longrightarrow> occurs e s b m \<longrightarrow>
-     map state_view y = map (Pair (e_dst i)) (denotes_post_finite (e_post i) m (vars s)))"
+     map state_view y = map (Pair (e_dst i)) (denotes_post_finite (e_post i) m (env_of s)))"
 
 end
 
 (* 無限モードの構成要素の事前条件と事後条件（DbC）。 *)
-locale ir_model_infinite = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+locale ir_model_infinite = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of edge_name_text state_view event_view edge_of
+  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of edge_name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge" +
   fixes denotes_post_infinite :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool"  (* 無限モードの事後条件の意味関数：受信変数・事前の状態変数・事後の状態変数の値を受ける *)
 begin
@@ -181,26 +181,26 @@ begin
 (* 初期化子 *)
 definition pre_init_infinite :: "'s \<Rightarrow> bool" where "pre_init_infinite s \<longleftrightarrow> True"
 definition post_init_infinite :: "'s \<Rightarrow> bool \<Rightarrow> bool" where
-  "post_init_infinite s y \<longleftrightarrow> y = (fst (state_view s) = s_dst (ir_start M) \<and> denotes_post_infinite (s_post (ir_start M)) Map.empty Map.empty (vars s))"
+  "post_init_infinite s y \<longleftrightarrow> y = (fst (state_view s) = s_dst (ir_start M) \<and> denotes_post_infinite (s_post (ir_start M)) Map.empty Map.empty (env_of s))"
 
 (* 遷移子 *)
 definition pre_trans_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool" where "pre_trans_infinite e s b s' \<longleftrightarrow> enabled e s b"
 definition post_trans_infinite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's \<Rightarrow> bool \<Rightarrow> bool" where
   "post_trans_infinite e s b s' y \<longleftrightarrow> (\<forall>i m. edge_of e = EdgeE i \<longrightarrow> occurs e s b m \<longrightarrow>
-     y = (fst (state_view s') = e_dst i \<and> denotes_post_infinite (e_post i) m (vars s) (vars s')))"
+     y = (fst (state_view s') = e_dst i \<and> denotes_post_infinite (e_post i) m (env_of s) (env_of s')))"
 
 end
 
 (* 内部表現 M から生成したモデルの、図の構造。 *)
-locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
-  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal denotes_send denotes_leaf tree_of edge_name_text state_view event_view edge_of
+  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of edge_name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge" +
   fixes state_id   :: "'s \<Rightarrow> state_id"
     and edges      :: "(state_id \<times> 'edge_id \<times> state_id option) list"
     and start_edge :: "'edge_id"
     and edge_name  :: "'edge_id \<Rightarrow> edge_name"
     and is_event   :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
-  assumes ir_names:   "distinct (map name_text (s_name (ir_start M) # map e_name (ir_edges M) @ map t_name (ir_ends M)))"
+  assumes ir_names:   "distinct (map edge_name_text (s_name (ir_start M) # map e_name (ir_edges M) @ map t_name (ir_ends M)))"
     and ir_no_tick:   "i \<in> set (ir_edges M) \<Longrightarrow> e_pattern i \<noteq> event_pattern_t.Tick"
     and state_view_ok:   "inj state_view" "StateSpace \<subseteq> range state_view"
     and event_view_ok:   "inj event_view" "Events \<subseteq> range event_view"
@@ -211,10 +211,10 @@ locale model_structure_of_ir = ir_model_base M denotes_type denotes_literal deno
     and is_event_ok:  "pre_is_event e s b \<Longrightarrow> post_is_event e s b (is_event e s b)"
 
 (* 内部表現 M から生成した有限モードのモデルの、遷移と辺のヒント。 *)
-locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of edge_name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event +
-  ir_model_finite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_finite input
-  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+  ir_model_finite M denotes_type denotes_literal denotes_send denotes_leaf tree_of edge_name_text state_view event_view edge_of denotes_post_finite input
+  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of edge_name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
     and state_id edges start_edge edge_name is_event denotes_post_finite input +
   fixes guard_tree_finite :: "'edge_id \<Rightarrow> gtree"
@@ -235,10 +235,10 @@ locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_l
     and trans_ok:   "pre_trans_finite e s b \<Longrightarrow> post_trans_finite e s b (trans_finite e s b)"
 
 (* 内部表現 M から生成した無限モードのモデルの、遷移。 *)
-locale model_infinite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+locale model_infinite_steps_of_ir = model_structure_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of edge_name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event +
-  ir_model_infinite M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of denotes_post_infinite
-  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+  ir_model_infinite M denotes_type denotes_literal denotes_send denotes_leaf tree_of edge_name_text state_view event_view edge_of denotes_post_infinite
+  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of edge_name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
     and state_id edges start_edge edge_name is_event denotes_post_infinite +
   fixes init_infinite  :: "'s \<Rightarrow> bool"
@@ -254,12 +254,12 @@ locale model_infinite_steps_of_ir = model_structure_of_ir M denotes_type denotes
    この理論は、この条件を次の2つに対してのみ課す：開始の辺の事後条件（init_post_sound）と、
    無限モードで到達可能な状態から出る辺の、ガードを真とするイベントに対する事後条件（trans_post_sound）。 *)
 locale model_both_steps_of_ir =
-  fin: model_finite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+  fin: model_finite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of edge_name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event denotes_post_finite input
     guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite +
-  inf: model_infinite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of name_text state_view event_view edge_of
+  inf: model_infinite_steps_of_ir M denotes_type denotes_literal denotes_send denotes_leaf tree_of edge_name_text state_view event_view edge_of
     state_id edges start_edge edge_name is_event denotes_post_infinite init_infinite guard_infinite trans_infinite
-  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of name_text
+  for M :: "'exp ir_t" and denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of edge_name_text
     and state_view :: "'s \<Rightarrow> state_id \<times> 'v env" and event_view :: "'a \<Rightarrow> chan_name \<times> 'v option" and edge_of :: "'edge_id \<Rightarrow> 'exp ir_edge"
     and state_id edges start_edge edge_name is_event denotes_post_finite input
     guard_tree_finite reads_finite writes_finite init_finite events_finite guard_finite leaves_finite trans_finite
@@ -267,8 +267,8 @@ locale model_both_steps_of_ir =
   assumes init_post_sound: "r' \<in> set (denotes_post_finite (s_post (ir_start M)) Map.empty Map.empty) \<Longrightarrow>
        denotes_post_infinite (s_post (ir_start M)) Map.empty Map.empty r'"
     and trans_post_sound: "lts_reach init_infinite (step_of state_id edges is_event guard_infinite trans_infinite) s \<Longrightarrow>
-       fin.outgoing e s \<Longrightarrow> fin.occurs e s b m \<Longrightarrow> fin.holds e s m \<Longrightarrow> edge_of e = EdgeE i \<Longrightarrow>
-       r' \<in> set (denotes_post_finite (e_post i) m (fin.vars s)) \<Longrightarrow> denotes_post_infinite (e_post i) m (fin.vars s) r'"
+       fin.outgoing e s \<Longrightarrow> fin.occurs e s b m \<Longrightarrow> fin.guard_true e s m \<Longrightarrow> edge_of e = EdgeE i \<Longrightarrow>
+       r' \<in> set (denotes_post_finite (e_post i) m (fin.env_of s)) \<Longrightarrow> denotes_post_infinite (e_post i) m (fin.env_of s) r'"
 
 (* 状態変数の構成要素の事前条件と事後条件（DbC）。
    dict_view は、組み込み型 dict の値が表す、キーから要素への部分写像であり、dict の値でない値では None である。
@@ -282,8 +282,8 @@ locale ir_model_vars =
 begin
 
 (* t2 は、状態 ID と状態変数の値の組 t1 の、状態変数 x の辞書の、キー k の要素だけを y に替えたものである。 *)
-definition entry_put :: "var_name \<Rightarrow> 'v \<Rightarrow> 'v option \<Rightarrow> state_id \<times> 'v env \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
-  "entry_put x k y t1 t2 \<longleftrightarrow> (\<exists>d1 d2 f. snd t1 x = Some d1 \<and> dict_view d1 = Some f \<and> dict_view d2 = Some (f(k := y)) \<and> t2 = (fst t1, (snd t1)(x \<mapsto> d2)))"
+definition with_entry_view :: "var_name \<Rightarrow> 'v \<Rightarrow> 'v option \<Rightarrow> state_id \<times> 'v env \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
+  "with_entry_view x k y t1 t2 \<longleftrightarrow> (\<exists>d1 d2 f. snd t1 x = Some d1 \<and> dict_view d1 = Some f \<and> dict_view d2 = Some (f(k := y)) \<and> t2 = (fst t1, (snd t1)(x \<mapsto> d2)))"
 
 (* 変数取得子 *)
 definition pre_var_of :: "'s \<Rightarrow> var_name \<Rightarrow> bool" where "pre_var_of s x \<longleftrightarrow> True"
@@ -312,7 +312,7 @@ definition post_keys_finite :: "'w \<Rightarrow> 'w list \<Rightarrow> bool" whe
 definition pre_put_entry_finite :: "var_name \<Rightarrow> 'w \<Rightarrow> 'w option \<Rightarrow> 's \<Rightarrow> bool" where "pre_put_entry_finite x k y s \<longleftrightarrow> True"
 definition post_put_entry_finite :: "var_name \<Rightarrow> 'w \<Rightarrow> 'w option \<Rightarrow> 's \<Rightarrow> 's option \<Rightarrow> bool" where
   "post_put_entry_finite x k y s r \<longleftrightarrow>
-     (\<forall>s'. r = Some s' \<longleftrightarrow> entry_put x (value_view k) (map_option value_view y) (state_view s) (state_view s'))"
+     (\<forall>s'. r = Some s' \<longleftrightarrow> with_entry_view x (value_view k) (map_option value_view y) (state_view s) (state_view s'))"
 
 end
 

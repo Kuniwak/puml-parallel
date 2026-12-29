@@ -2,7 +2,7 @@
 
    演算の正しさは、IST を式の位置にもつ内部表現の遷移系について述べ、IST の意味関数 denotes で式を解釈する。
    生成したモデルの正しさは、言語の式をもつ内部表現の遷移系について述べ、言語の式の意味関数（text_ で始まる引数）で式を解釈する。
-   この理論は、式が parse の返す部品の並びからなり、読める変数だけを読み（ir_legible）、名前の捕獲がない（ir_capture_free）内部表現について、2つの遷移系が強双模倣であることを、言語グルーの条件（Glue_Spec の glue_meaning）から証明する。 *)
+   この理論は、式が parse の返す部品の並びからなり、読める変数だけを読み（ir_renderable）、名前の捕獲がない（ir_capture_free）内部表現について、2つの遷移系が強双模倣であることを、言語グルーの条件（Glue_Spec の glue_meaning）から証明する。 *)
 theory Glue_Proofs imports IR_Ops_Proofs begin
 
 section \<open>書き出した内部表現\<close>
@@ -17,7 +17,7 @@ definition render_ir :: "(ist \<Rightarrow> 'exp) \<Rightarrow> ir \<Rightarrow>
      ir_start = \<lparr>s_name = s_name (ir_start M), s_dst = s_dst (ir_start M), s_post = f (s_post (ir_start M))\<rparr>,
      ir_edges = map (render_edge f) (ir_edges M), ir_ends = ir_ends M, ir_promotes = [], ir_syncs = ir_syncs M\<rparr>"
 
-lemma render_plain: "plain_of (map_event_pattern_t f p) = plain_of p"
+lemma render_plain: "fieldless_names_of (map_event_pattern_t f p) = fieldless_names_of p"
 proof (induction p)
   case (Tau o') thus ?case by (cases o') simp_all
 qed simp_all
@@ -40,36 +40,36 @@ definition ir_capture_free :: "ir \<Rightarrow> bool" where
      (\<forall>e \<in> set (ir_edges M). edge_capture_free (ir_states M) e)"
 
 (* 内部表現の辺と開始の辺の式の、Opaque の部品の並びの集合。 *)
-definition edge_shapes :: "edge \<Rightarrow> part list set" where "edge_shapes e = (\<Union>g \<in> set (edge_exprs e). shapes g)"
+definition edge_shapes :: "edge \<Rightarrow> part list set" where "edge_shapes e = (\<Union>g \<in> set (edge_exprs e). opaque_shapes g)"
 definition ir_shapes :: "ir \<Rightarrow> part list set" where
-  "ir_shapes M = shapes (s_post (ir_start M)) \<union> (\<Union>e \<in> set (ir_edges M). edge_shapes e)"
+  "ir_shapes M = opaque_shapes (s_post (ir_start M)) \<union> (\<Union>e \<in> set (ir_edges M). edge_shapes e)"
 
 lemma edge_shapes_iff:
-  "edge_shapes e \<subseteq> A \<longleftrightarrow> shapes (e_guard e) \<subseteq> A \<and> shapes (e_post e) \<subseteq> A \<and> (\<forall>v. pattern_field (inner_pattern (e_pattern e)) = Some v \<longrightarrow> shapes v \<subseteq> A)"
+  "edge_shapes e \<subseteq> A \<longleftrightarrow> opaque_shapes (e_guard e) \<subseteq> A \<and> opaque_shapes (e_post e) \<subseteq> A \<and> (\<forall>v. pattern_field (inner_pattern (e_pattern e)) = Some v \<longrightarrow> opaque_shapes v \<subseteq> A)"
   unfolding edge_shapes_def edge_exprs_def by (cases "pattern_field (inner_pattern (e_pattern e))") auto
 
-lemma ir_shapes_iff: "ir_shapes M \<subseteq> A \<longleftrightarrow> shapes (s_post (ir_start M)) \<subseteq> A \<and> (\<forall>e \<in> set (ir_edges M). edge_shapes e \<subseteq> A)"
+lemma ir_shapes_iff: "ir_shapes M \<subseteq> A \<longleftrightarrow> opaque_shapes (s_post (ir_start M)) \<subseteq> A \<and> (\<forall>e \<in> set (ir_edges M). edge_shapes e \<subseteq> A)"
   unfolding ir_shapes_def by blast
 
 (* 内部表現 M の状態変数と受信変数の名前は、どれも図の名前である。 *)
 definition ir_named :: "ir \<Rightarrow> bool" where
-  "ir_named M \<longleftrightarrow> (\<forall>(q, st) \<in> set (ir_states M). \<forall>v \<in> fst ` set (st_vars st). is_name v) \<and>
-     (\<forall>e \<in> set (ir_edges M). \<forall>x \<in> set (recv_vars_of (e_pattern e)). is_name x)"
+  "ir_named M \<longleftrightarrow> (\<forall>(q, st) \<in> set (ir_states M). \<forall>v \<in> fst ` set (st_vars st). is_diagram_name v) \<and>
+     (\<forall>e \<in> set (ir_edges M). \<forall>x \<in> set (recv_vars_of (e_pattern e)). is_diagram_name x)"
 
 (* 内部表現 M の式は、その場所で読める変数だけを読む（INTERNAL_REPRESENTATION_ja.md の「文字列が指しうる名前」）。
    両端の状態が M にない辺は、遷移を起こさないので、条件を課さない。 *)
 definition ir_in_scope :: "ir \<Rightarrow> bool" where
-  "ir_in_scope M \<longleftrightarrow> (let ids = fst ` set (ir_states M); vars = state_vars (ir_states M) in
-     (s_dst (ir_start M) \<in> ids \<longrightarrow> scoped [] [] (vars (s_dst (ir_start M))) (s_post (ir_start M))) \<and>
-     (\<forall>e \<in> set (ir_edges M). e_src e \<in> ids \<longrightarrow> pattern_scoped (vars (e_src e)) (e_pattern e) \<and>
-        (e_dst e \<in> ids \<longrightarrow> scoped (recv_vars_of (e_pattern e)) (vars (e_src e)) [] (e_guard e) \<and>
-           scoped (recv_vars_of (e_pattern e)) (vars (e_src e)) (vars (e_dst e)) (e_post e))))"
+  "ir_in_scope M \<longleftrightarrow> (let ids = fst ` set (ir_states M); env_of = state_vars (ir_states M) in
+     (s_dst (ir_start M) \<in> ids \<longrightarrow> scoped [] [] (env_of (s_dst (ir_start M))) (s_post (ir_start M))) \<and>
+     (\<forall>e \<in> set (ir_edges M). e_src e \<in> ids \<longrightarrow> pattern_scoped (env_of (e_src e)) (e_pattern e) \<and>
+        (e_dst e \<in> ids \<longrightarrow> scoped (recv_vars_of (e_pattern e)) (env_of (e_src e)) [] (e_guard e) \<and>
+           scoped (recv_vars_of (e_pattern e)) (env_of (e_src e)) (env_of (e_dst e)) (e_post e))))"
 
 (* 内部表現 M の式は、parse が返す部品の並び A だけからなり、読める変数だけを読む。 *)
-definition ir_legible :: "part list set \<Rightarrow> ir \<Rightarrow> bool" where
-  "ir_legible A M \<longleftrightarrow> ir_shapes M \<subseteq> A \<and> ir_named M \<and> ir_in_scope M"
+definition ir_renderable :: "part list set \<Rightarrow> ir \<Rightarrow> bool" where
+  "ir_renderable A M \<longleftrightarrow> ir_shapes M \<subseteq> A \<and> ir_named M \<and> ir_in_scope M"
 
-lemmas legible_defs = ir_legible_def ir_shapes_def edge_shapes_def edge_exprs_def ir_named_def is_name_def name_char_def ir_in_scope_def Let_def
+lemmas renderable_defs = ir_renderable_def ir_shapes_def edge_shapes_def edge_exprs_def ir_named_def is_diagram_name_def is_name_char_def ir_in_scope_def Let_def
   state_vars_def pattern_scoped_def scoped_def
 
 lemma recv_value_of: "recv_vars_of p = x # xs \<Longrightarrow> pattern_field (inner_pattern p) = Some (RecvVar x)"
@@ -77,14 +77,14 @@ lemma recv_value_of: "recv_vars_of p = x # xs \<Longrightarrow> pattern_field (i
 
 context ist_builtin begin
 
-(* 検査 captured に通り、捕獲を避けた辺は、名前の捕獲がない。 *)
+(* 検査 unavoidable_capture に通り、捕獲を避けた辺は、名前の捕獲がない。 *)
 theorem avoid_edge_capture_free:
-  assumes c: "\<not> captured (edge_state_vars sts e) (edge_names e)"
-    and scoped: "\<And>n c. (NRecv, n, c) \<in> set (edge_names e) \<Longrightarrow> n \<in> set (recv_vars_of (e_pattern e))"
+  assumes c: "\<not> unavoidable_capture (edge_state_vars sts e) (names_in_edge e)"
+    and scoped: "\<And>n c. (NRecv, n, c) \<in> set (names_in_edge e) \<Longrightarrow> n \<in> set (recv_vars_of (e_pattern e))"
   shows "edge_capture_free sts (avoid_capture sts e)"
 proof -
   let ?a = "avoid_capture sts e"
-  have vars: "edge_state_vars sts ?a = edge_state_vars sts e" unfolding edge_state_vars_def avoid_capture_def by (simp add: Let_def split: list.splits)
+  have env_of: "edge_state_vars sts ?a = edge_state_vars sts e" unfolding edge_state_vars_def avoid_capture_def by (simp add: Let_def split: list.splits)
   have gp: "capture_free (recv_vars_of (e_pattern ?a)) (edge_state_vars sts e) g" if "g = e_guard ?a \<or> g = e_post ?a" for g
     by (rule avoid_capture_free[OF c scoped that])
   have "capture_free (recv_vars_of (e_pattern ?a)) (edge_state_vars sts e) v" if v: "pattern_field (inner_pattern (e_pattern ?a)) = Some v" for v
@@ -102,13 +102,13 @@ proof -
       ultimately show False using Nil unfolding avoid_capture_def by (auto simp: Let_def split: list.splits if_splits)
     qed
     have a: "?a = e" unfolding avoid_capture_def r by simp
-    have n: "set (names v) \<subseteq> set (edge_names e)" using v unfolding a edge_names_def by auto
+    have n: "set (names_in_ist v) \<subseteq> set (names_in_edge e)" using v unfolding a names_in_edge_def by auto
     have vs: "set (edge_state_vars sts e) \<inter> set builtin_names = {}"
-      and nc: "(k, n, c) \<in> set (edge_names e) \<Longrightarrow> (c \<longrightarrow> k = NRecv) \<and> (k = NConst \<longrightarrow> n \<notin> set (edge_state_vars sts e))" for k n c
-      using c unfolding captured_def list_ex_iff by blast+
+      and nc: "(k, n, c) \<in> set (names_in_edge e) \<Longrightarrow> (c \<longrightarrow> k = NRecv) \<and> (k = NConst \<longrightarrow> n \<notin> set (edge_state_vars sts e))" for k n c
+      using c unfolding unavoidable_capture_def list_ex_iff by blast+
     show ?thesis unfolding capture_free_def a r using vs nc n scoped[unfolded r] by fastforce
   qed
-  thus ?thesis unfolding edge_capture_free_def edge_exprs_def vars using gp by (auto split: option.splits)
+  thus ?thesis unfolding edge_capture_free_def edge_exprs_def env_of using gp by (auto split: option.splits)
 qed
 
 end
@@ -116,7 +116,7 @@ end
 section \<open>受信変数の有効範囲\<close>
 
 (* 式が読む受信変数の名前。 *)
-definition recv_names :: "ist \<Rightarrow> string set" where "recv_names e = {n. \<exists>c. (NRecv, n, c) \<in> set (names e)}"
+definition recv_names :: "ist \<Rightarrow> string set" where "recv_names e = {n. \<exists>c. (NRecv, n, c) \<in> set (names_in_ist e)}"
 
 (* 辺の式は、その辺のイベントパターンの受信変数だけを読む（INTERNAL_REPRESENTATION_ja.md の「文字列が指しうる名前」）。 *)
 definition edge_scoped :: "edge \<Rightarrow> bool" where
@@ -126,38 +126,38 @@ definition edge_scoped :: "edge \<Rightarrow> bool" where
 definition ir_scoped :: "ir \<Rightarrow> bool" where
   "ir_scoped M \<longleftrightarrow> recv_names (s_post (ir_start M)) = {} \<and> (\<forall>e \<in> set (ir_edges M). edge_scoped e)"
 
-lemma edge_names_exprs: "set (edge_names e) = (\<Union>g \<in> set (edge_exprs e). set (names g))"
-  unfolding edge_names_def edge_exprs_def by (auto split: option.splits)
+lemma names_in_edge_exprs: "set (names_in_edge e) = (\<Union>g \<in> set (edge_exprs e). set (names_in_ist g))"
+  unfolding names_in_edge_def edge_exprs_def by (auto split: option.splits)
 
-lemma scoped_names: "edge_scoped e \<Longrightarrow> (NRecv, n, c) \<in> set (edge_names e) \<Longrightarrow> n \<in> set (recv_vars_of (e_pattern e))"
-  unfolding edge_scoped_def edge_names_exprs recv_names_def by blast
+lemma scoped_names: "edge_scoped e \<Longrightarrow> (NRecv, n, c) \<in> set (names_in_edge e) \<Longrightarrow> n \<in> set (recv_vars_of (e_pattern e))"
+  unfolding edge_scoped_def names_in_edge_exprs recv_names_def by blast
 
 (* 識別子を f で置き換えた式が読む受信変数は、もとの式の識別子を置き換えた式のどれかが読む。 *)
 lemma names_map_ident:
-  "(NRecv, n, c) \<in> set (names (map_ident f e)) \<Longrightarrow>
-     (\<exists>m d. (NRecv, m, d) \<in> set (names e) \<and> n \<in> recv_names (f (RecvVar m))) \<or>
-     (\<exists>m d. (NPre, m, d) \<in> set (names e) \<and> n \<in> recv_names (f (PreVar m))) \<or> (\<exists>m d. (NPost, m, d) \<in> set (names e) \<and> n \<in> recv_names (f (PostVar m)))"
-  "(NRecv, n, c) \<in> set (part_names B (map_ident_part f p)) \<Longrightarrow>
-     (\<exists>m d. (NRecv, m, d) \<in> set (part_names B' p) \<and> n \<in> recv_names (f (RecvVar m))) \<or>
-     (\<exists>m d. (NPre, m, d) \<in> set (part_names B' p) \<and> n \<in> recv_names (f (PreVar m))) \<or> (\<exists>m d. (NPost, m, d) \<in> set (part_names B' p) \<and> n \<in> recv_names (f (PostVar m)))"
+  "(NRecv, n, c) \<in> set (names_in_ist (map_ident f e)) \<Longrightarrow>
+     (\<exists>m d. (NRecv, m, d) \<in> set (names_in_ist e) \<and> n \<in> recv_names (f (RecvVar m))) \<or>
+     (\<exists>m d. (NPre, m, d) \<in> set (names_in_ist e) \<and> n \<in> recv_names (f (PreVar m))) \<or> (\<exists>m d. (NPost, m, d) \<in> set (names_in_ist e) \<and> n \<in> recv_names (f (PostVar m)))"
+  "(NRecv, n, c) \<in> set (names_in_part B (map_ident_part f p)) \<Longrightarrow>
+     (\<exists>m d. (NRecv, m, d) \<in> set (names_in_part B' p) \<and> n \<in> recv_names (f (RecvVar m))) \<or>
+     (\<exists>m d. (NPre, m, d) \<in> set (names_in_part B' p) \<and> n \<in> recv_names (f (PreVar m))) \<or> (\<exists>m d. (NPost, m, d) \<in> set (names_in_part B' p) \<and> n \<in> recv_names (f (PostVar m)))"
 proof (induction e and p arbitrary: c and c B B')
   case (Sub e)
-  then obtain d where "(NRecv, n, d) \<in> set (names (map_ident f e))" by auto
+  then obtain d where "(NRecv, n, d) \<in> set (names_in_ist (map_ident f e))" by auto
   from Sub.IH[OF this] show ?case by (simp add: image_iff case_prod_beta) (metis fst_conv snd_conv)
 next
   case (Opaque ps)
-  then obtain p B where p: "p \<in> set ps" "(NRecv, n, c) \<in> set (part_names B (map_ident_part f p))" by auto
+  then obtain p B where p: "p \<in> set ps" "(NRecv, n, c) \<in> set (names_in_part B (map_ident_part f p))" by auto
   from Opaque.IH[OF p, of "concat (map (\<lambda>p. case p of BoundText t n \<Rightarrow> [n] | _ \<Rightarrow> []) ps)"] p(1) show ?case by auto blast+
 qed (auto simp: recv_names_def, blast+)
 
 lemma recv_add_suffix: "recv_names (add_suffix x e) \<subseteq> (\<lambda>n. n @ x) ` recv_names e"
   unfolding add_suffix_def by (rule subsetI, unfold recv_names_def mem_Collect_eq, elim exE, drule names_map_ident(1)) (auto simp: recv_names_def)
 
-lemma recv_substs: "recv_names (substs \<sigma> e) \<subseteq> (recv_names e - fst ` set \<sigma>) \<union> (\<Union>t \<in> snd ` set \<sigma>. recv_names t)"
+lemma recv_substs: "recv_names (subst_recv_vars \<sigma> e) \<subseteq> (recv_names e - fst ` set \<sigma>) \<union> (\<Union>t \<in> snd ` set \<sigma>. recv_names t)"
 proof
-  fix n assume "n \<in> recv_names (substs \<sigma> e)"
-  then obtain c where "(NRecv, n, c) \<in> set (names (substs \<sigma> e))" unfolding recv_names_def by blast
-  from names_map_ident(1)[OF this[unfolded substs_def]] obtain m d where m: "(NRecv, m, d) \<in> set (names e)"
+  fix n assume "n \<in> recv_names (subst_recv_vars \<sigma> e)"
+  then obtain c where "(NRecv, n, c) \<in> set (names_in_ist (subst_recv_vars \<sigma> e))" unfolding recv_names_def by blast
+  from names_map_ident(1)[OF this[unfolded subst_recv_vars_def]] obtain m d where m: "(NRecv, m, d) \<in> set (names_in_ist e)"
       "n \<in> recv_names (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> RecvVar m)"
     by (auto simp: recv_names_def)
   show "n \<in> (recv_names e - fst ` set \<sigma>) \<union> (\<Union>t \<in> snd ` set \<sigma>. recv_names t)"
@@ -179,7 +179,7 @@ lemma recv_names_simps:
   "recv_names (KeepVars v a b) = recv_names a \<union> recv_names b" "recv_names (RecvVar n) = {n}" "recv_names (PreVar n) = {}" "recv_names (PostVar n) = {}"
   unfolding recv_names_def by auto
 
-lemma recv_side: "recv_names (side x vs q) \<subseteq> (\<lambda>n. n @ x) ` recv_names q" unfolding side_def recv_names_simps by (rule recv_add_suffix)
+lemma recv_side: "recv_names (parallel_operand_post x vs q) \<subseteq> (\<lambda>n. n @ x) ` recv_names q" unfolding parallel_operand_post_def recv_names_simps by (rule recv_add_suffix)
 
 lemma recv_keep: "recv_names (keep_var v) = {}" unfolding keep_var_def by (simp add: recv_names_simps)
 
@@ -209,7 +209,7 @@ lemma recv_add_suffix_empty: "recv_names v = {} \<Longrightarrow> recv_names (ad
 
 (* 単一化したイベントパターン ev は、2つのイベントパターンの受信変数のうち置き換えないものを受信し、置き換える式と加えるガードは、ev の受信変数だけを読む。 *)
 lemma unify_scoped:
-  assumes "unify (add_suffix_to_pattern ''_1'' p) (add_suffix_to_pattern ''_2'' q) = Some (ev, extra, \<sigma>, \<tau>)"
+  assumes "unify_patterns (add_suffix_to_pattern ''_1'' p) (add_suffix_to_pattern ''_2'' q) = Some (ev, extra, \<sigma>, \<tau>)"
     and "\<forall>v. pattern_field (inner_pattern p) = Some v \<longrightarrow> recv_names v \<subseteq> set (recv_vars_of p)"
     and "\<forall>v. pattern_field (inner_pattern q) = Some v \<longrightarrow> recv_names v \<subseteq> set (recv_vars_of q)"
   shows "(\<lambda>n. n @ ''_1'') ` set (recv_vars_of p) \<subseteq> fst ` set \<sigma> \<union> set (recv_vars_of ev)"
@@ -220,7 +220,7 @@ lemma unify_scoped:
 
 lemma recv_substs_in:
   assumes "recv_names g \<subseteq> (\<lambda>n. n @ x) ` A" "(\<lambda>n. n @ x) ` A \<subseteq> fst ` set \<sigma> \<union> V" "\<And>t. t \<in> snd ` set \<sigma> \<Longrightarrow> recv_names t \<subseteq> V"
-  shows "recv_names (substs \<sigma> g) \<subseteq> V"
+  shows "recv_names (subst_recv_vars \<sigma> g) \<subseteq> V"
 proof -
   have "recv_names g - fst ` set \<sigma> \<subseteq> V" using subset_trans[OF assms(1,2)] by (simp add: Diff_subset_conv)
   moreover have "(\<Union>t \<in> snd ` set \<sigma>. recv_names t) \<subseteq> V" by (rule UN_least) (rule assms(3))
@@ -231,26 +231,26 @@ lemma sync_scoped:
   assumes a: "edge_scoped a" and b: "edge_scoped b" and e: "parallel_sync_edge sl sr a b = Some e"
   shows "edge_scoped e"
 proof -
-  obtain ev extra \<sigma> \<tau> where u: "unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
-    using e unfolding parallel_sync_edge_def by (cases "unify (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b))") auto
+  obtain ev extra \<sigma> \<tau> where u: "unify_patterns (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b)) = Some (ev, extra, \<sigma>, \<tau>)"
+    using e unfolding parallel_sync_edge_def by (cases "unify_patterns (add_suffix_to_pattern ''_1'' (e_pattern a)) (add_suffix_to_pattern ''_2'' (e_pattern b))") auto
   note E = e[unfolded parallel_sync_edge_def u option.case prod.case option.inject, symmetric]
-  have p: "e_pattern e = ev" and g: "e_guard e = conj ([substs \<sigma> (add_suffix ''_1'' (e_guard a)), substs \<tau> (add_suffix ''_2'' (e_guard b))] @ extra)"
-    and q: "e_post e = Conjoin [substs \<sigma> (side ''_1'' (state_vars sl (e_dst a)) (e_post a)), substs \<tau> (side ''_2'' (state_vars sr (e_dst b)) (e_post b))]"
+  have p: "e_pattern e = ev" and g: "e_guard e = Conj ([subst_recv_vars \<sigma> (add_suffix ''_1'' (e_guard a)), subst_recv_vars \<tau> (add_suffix ''_2'' (e_guard b))] @ extra)"
+    and q: "e_post e = Conjoin [subst_recv_vars \<sigma> (parallel_operand_post ''_1'' (state_vars sl (e_dst a)) (e_post a)), subst_recv_vars \<tau> (parallel_operand_post ''_2'' (state_vars sr (e_dst b)) (e_post b))]"
     unfolding E by (simp_all only: edge_t.select_convs)
   note A = a[unfolded scoped_exprs] and B = b[unfolded scoped_exprs]
   note U = unify_scoped[OF u A[THEN conjunct2, THEN conjunct2] B[THEN conjunct2, THEN conjunct2]]
   let ?V = "set (recv_vars_of ev)"
-  have l: "recv_names (substs \<sigma> h) \<subseteq> ?V" if "recv_names h \<subseteq> (\<lambda>n. n @ ''_1'') ` set (recv_vars_of (e_pattern a))" for h
+  have l: "recv_names (subst_recv_vars \<sigma> h) \<subseteq> ?V" if "recv_names h \<subseteq> (\<lambda>n. n @ ''_1'') ` set (recv_vars_of (e_pattern a))" for h
     by (rule recv_substs_in[OF that U(1)]) (rule U(3), simp)
-  have r: "recv_names (substs \<tau> h) \<subseteq> ?V" if "recv_names h \<subseteq> (\<lambda>n. n @ ''_2'') ` set (recv_vars_of (e_pattern b))" for h
+  have r: "recv_names (subst_recv_vars \<tau> h) \<subseteq> ?V" if "recv_names h \<subseteq> (\<lambda>n. n @ ''_2'') ` set (recv_vars_of (e_pattern b))" for h
     by (rule recv_substs_in[OF that U(2)]) (rule U(3), simp)
-  have "recv_names (substs \<sigma> (add_suffix ''_1'' (e_guard a))) \<subseteq> ?V" "recv_names (substs \<sigma> (side ''_1'' vs (e_post a))) \<subseteq> ?V" for vs
+  have "recv_names (subst_recv_vars \<sigma> (add_suffix ''_1'' (e_guard a))) \<subseteq> ?V" "recv_names (subst_recv_vars \<sigma> (parallel_operand_post ''_1'' vs (e_post a))) \<subseteq> ?V" for vs
     by (rule l, rule order_trans[OF recv_add_suffix image_mono], rule A[THEN conjunct1]) (rule l, rule order_trans[OF recv_side image_mono], rule A[THEN conjunct2, THEN conjunct1])
-  moreover have "recv_names (substs \<tau> (add_suffix ''_2'' (e_guard b))) \<subseteq> ?V" "recv_names (substs \<tau> (side ''_2'' vs (e_post b))) \<subseteq> ?V" for vs
+  moreover have "recv_names (subst_recv_vars \<tau> (add_suffix ''_2'' (e_guard b))) \<subseteq> ?V" "recv_names (subst_recv_vars \<tau> (parallel_operand_post ''_2'' vs (e_post b))) \<subseteq> ?V" for vs
     by (rule r, rule order_trans[OF recv_add_suffix image_mono], rule B[THEN conjunct1]) (rule r, rule order_trans[OF recv_side image_mono], rule B[THEN conjunct2, THEN conjunct1])
   moreover have "recv_names t \<subseteq> ?V" if "t \<in> set extra" for t by (rule U(3)) (simp add: that)
   ultimately have "recv_names (e_guard e) \<subseteq> ?V \<and> recv_names (e_post e) \<subseteq> ?V"
-    unfolding g q conj_def recv_names_simps by (simp add: UN_subset_iff)
+    unfolding g q recv_names_simps by (simp add: UN_subset_iff)
   thus ?thesis unfolding scoped_exprs p using U(4) by blast
 qed
 
@@ -275,16 +275,16 @@ proof -
   have err: "((if c then Err m else x) = Ok y) = (\<not> c \<and> x = Ok y)" for c m x and y :: ir by simp
   note K = ok[unfolded parallel_def Let_def err de_Morgan_disj result.inject]
   have Q: "Q = ?P\<lparr>ir_edges := map (avoid_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using K by (elim conjE) (rule sym)
-  have s: "\<not> captured (state_vars (ir_states ?P) (s_dst (ir_start ?P))) (names (s_post (ir_start ?P)))" using K by (elim conjE)
-  have le: "\<not> list_ex (\<lambda>e. captured (edge_state_vars (ir_states ?P) e) (edge_names e)) (ir_edges ?P)" using K by (elim conjE)
+  have s: "\<not> unavoidable_capture (state_vars (ir_states ?P) (s_dst (ir_start ?P))) (names_in_ist (s_post (ir_start ?P)))" using K by (elim conjE)
+  have le: "\<not> list_ex (\<lambda>e. unavoidable_capture (edge_state_vars (ir_states ?P) e) (names_in_edge e)) (ir_edges ?P)" using K by (elim conjE)
   have P: "recv_names (s_post (ir_start ?P)) = {}" "\<And>e. e \<in> set (ir_edges ?P) \<Longrightarrow> edge_scoped e"
     using parallel_unsafe_scoped[OF L R, of S] unfolding ir_scoped_def by simp_all
-  have start: "capture_free [] vs x" if "\<not> captured vs (names x)" "recv_names x = {}" for vs x
-    using that unfolding captured_def list_ex_iff capture_free_def recv_names_def by auto
+  have start: "capture_free [] vs x" if "\<not> unavoidable_capture vs (names_in_ist x)" "recv_names x = {}" for vs x
+    using that unfolding unavoidable_capture_def list_ex_iff capture_free_def recv_names_def by auto
   have "capture_free [] (state_vars (ir_states ?P) (s_dst (ir_start ?P))) (s_post (ir_start ?P))" by (rule start[OF s P(1)])
   moreover have "edge_capture_free (ir_states ?P) (avoid_capture (ir_states ?P) i)" if i: "i \<in> set (ir_edges ?P)" for i
   proof (rule avoid_edge_capture_free)
-    show "\<not> captured (edge_state_vars (ir_states ?P) i) (edge_names i)" using le i unfolding list_ex_iff by blast
+    show "\<not> unavoidable_capture (edge_state_vars (ir_states ?P) i) (names_in_edge i)" using le i unfolding list_ex_iff by blast
   qed (rule scoped_names[OF P(2)[OF i]])
   ultimately show ?thesis unfolding ir_capture_free_def Q by simp
 qed
@@ -297,9 +297,9 @@ lemma parallel_distinct:
   shows "distinct (map fst (ir_states Q))"
 proof -
   have "ir_states Q = ir_states (parallel_unsafe S L R)" using ok unfolding parallel_def Let_def by (auto split: if_splits)
-  hence "map fst (ir_states Q) = map (\<lambda>(a, b). pair_id a b) (List.product (map fst (ir_states L)) (map fst (ir_states R)))"
+  hence "map fst (ir_states Q) = map (\<lambda>(a, b). parallel_state_id a b) (List.product (map fst (ir_states L)) (map fst (ir_states R)))"
     by (simp add: parallel_unsafe_def product_concat_map map_concat comp_def)
-  moreover have "inj_on (\<lambda>(a, b). pair_id a b) A" for A by (rule inj_onI) (auto simp: pair_id_inj)
+  moreover have "inj_on (\<lambda>(a, b). parallel_state_id a b) A" for A by (rule inj_onI) (auto simp: pair_id_inj)
   ultimately show ?thesis using d by (simp add: distinct_map distinct_product)
 qed
 
@@ -314,22 +314,22 @@ lemma hide_capture_free: "hide H M = Ok N \<Longrightarrow> ir_capture_free N \<
   by (rule same_exprs_free[where f = "hide_pattern H"]) (auto simp: hide_def hide_pattern_def split: if_splits option.splits)
 
 lemma rename_pattern_same:
-  "recv_vars_of (rename_event R p) = recv_vars_of p \<and> pattern_field (inner_pattern (rename_event R p)) = pattern_field (inner_pattern p)"
+  "recv_vars_of (rename_pattern R p) = recv_vars_of p \<and> pattern_field (inner_pattern (rename_pattern R p)) = pattern_field (inner_pattern p)"
   by (induction p rule: recv_vars_of.induct) simp_all
 
-lemma rename_capture_free: "rename_events R M = Ok N \<Longrightarrow> ir_capture_free N \<longleftrightarrow> ir_capture_free M"
-  by (rule same_exprs_free[where f = "rename_event R"]) (auto simp: rename_events_def Let_def rename_pattern_same split: if_splits)
+lemma rename_capture_free: "rename R M = Ok N \<Longrightarrow> ir_capture_free N \<longleftrightarrow> ir_capture_free M"
+  by (rule same_exprs_free[where f = "rename_pattern R"]) (auto simp: rename_def Let_def rename_pattern_same split: if_splits)
 
 section \<open>書き出した内部表現の遷移系\<close>
 
 (* emit がモデルに書く式の意味関数（text_ で始まる引数）と、それが意味を保つ IST の意味関数。
    text_literal・text_send・text_leaf・text_tree は、Model_Of_IR_Spec の denotes_literal・denotes_send・denotes_leaf・tree_of に渡すものである。 *)
 locale ist_render = ist_builtin denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    denotes is_true pair state_value field lookup +
-  glue_meaning denotes is_true denotes_type pair state_value field lookup render text_value text_guard text_post parsed +
+    denotes is_true pair state_value member_value lookup +
+  glue_meaning denotes is_true denotes_type pair state_value member_value lookup render text_value text_guard text_post parsed +
   lang: ir_meaning denotes_type text_literal text_send text_leaf text_tree text_post
   for denotes_type :: "ty \<Rightarrow> 'v set" and denotes_literal denotes_send denotes_leaf tree_of denotes_post
-    and denotes is_true pair state_value field lookup
+    and denotes is_true pair state_value member_value lookup
     and render :: "ist \<Rightarrow> 'exp" and text_value text_guard text_post parsed text_literal text_send text_leaf text_tree +
   assumes text_literal: "text_literal x = text_value x Map.empty Map.empty"
     and text_send: "text_send x r = text_value x Map.empty r"
@@ -342,8 +342,8 @@ proof (induction p arbitrary: b)
 qed (auto simp: ir_model_base.denotes_event_pattern.simps split: if_splits)
 
 lemma render_events:
-  assumes "\<And>v. pattern_field (inner_pattern p) = Some v \<Longrightarrow> shapes v \<subseteq> parsed \<and> capture_free (recv_vars_of p) vs v"
-    and "pattern_scoped vs p" "\<forall>n \<in> set vs. is_name n" "dom r = set vs"
+  assumes "\<And>v. pattern_field (inner_pattern p) = Some v \<Longrightarrow> opaque_shapes v \<subseteq> parsed \<and> capture_free (recv_vars_of p) vs v"
+    and "pattern_scoped vs p" "\<forall>n \<in> set vs. is_diagram_name n" "dom r = set vs"
   shows "lang.events_of (render_ir render M) (map_event_pattern_t render p) r = events_of M p r"
   using assms
 proof (induction p)
@@ -351,12 +351,12 @@ proof (induction p)
 next
   case (Chan c l)
   hence "capture_free [] vs l" by simp
-  hence "legible parsed [] [] [] l" using Chan capture_free_mono[of "[]" vs l "[]"] by (simp add: legible_def pattern_scoped_def)
+  hence "renderable parsed [] [] [] l" using Chan capture_free_mono[of "[]" vs l "[]"] by (simp add: renderable_def pattern_scoped_def)
   from render_value[OF this, of Map.empty Map.empty] show ?case
     by (simp add: ir_model_base.denotes_event_pattern.simps text_literal literal_value)
 next
   case (Send c x)
-  hence "legible parsed [] vs [] x" by (simp add: legible_def pattern_scoped_def)
+  hence "renderable parsed [] vs [] x" by (simp add: renderable_def pattern_scoped_def)
   from render_value[OF this, of Map.empty r] Send.prems(4) show ?case
     by (simp add: ir_model_base.denotes_event_pattern.simps text_send send_value)
 qed (simp_all add: ir_model_base.denotes_event_pattern.simps render_ir_def)
@@ -374,7 +374,7 @@ lemma state_id: "(q, r) \<in> states_of M \<Longrightarrow> q \<in> fst ` set (i
   unfolding ir_model_base.StateSpace_def by force
 
 lemma named_vars:
-  assumes "ir_named M" "n \<in> set (state_vars (ir_states M) q)" shows "is_name n"
+  assumes "ir_named M" "n \<in> set (state_vars (ir_states M) q)" shows "is_diagram_name n"
 proof -
   from assms(2) obtain st where st: "map_of (ir_states M) q = Some st" "n \<in> fst ` set (st_vars st)"
     unfolding state_vars_def by (cases "map_of (ir_states M) q") simp_all
@@ -383,7 +383,7 @@ qed
 
 (* 式が parse の返す並びからなり、読める変数だけを読み、名前の捕獲がない内部表現 M の遷移系と、M の各 IST を render した内部表現の遷移系は、強双模倣である。 *)
 theorem render_correct:
-  assumes d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and read: "ir_legible parsed M"
+  assumes d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and read: "ir_renderable parsed M"
   shows "lts_bisimilar (lang.denotes_init (render_ir render M)) (lang.denotes_step (render_ir render M)) (lang.denotes_term (render_ir render M))
                        (denotes_init M) (denotes_step M) (denotes_term M)"
 proof -
@@ -392,9 +392,9 @@ proof -
   have post0: "text_post (render (s_post (ir_start M))) Map.empty Map.empty r' = denotes_post (s_post (ir_start M)) Map.empty Map.empty r'"
     if "(s_dst (ir_start M), r') \<in> states_of M" for r'
   proof -
-    have "legible parsed [] [] (state_vars (ir_states M) (s_dst (ir_start M))) (s_post (ir_start M))"
+    have "renderable parsed [] [] (state_vars (ir_states M) (s_dst (ir_start M))) (s_post (ir_start M))"
       using free read state_id[OF that] named_vars[of M]
-      unfolding legible_def ir_legible_def ir_shapes_iff ir_in_scope_def Let_def ir_capture_free_def by simp
+      unfolding renderable_def ir_renderable_def ir_shapes_iff ir_in_scope_def Let_def ir_capture_free_def by simp
     from render_post[OF this, of Map.empty Map.empty r'] show ?thesis using state_dom[OF d that] unfolding post_value by simp
   qed
   have init: "lang.denotes_init ?N t = denotes_init M t" for t
@@ -408,24 +408,24 @@ proof -
     let ?xs = "recv_vars_of (e_pattern e)" and ?vs = "state_vars (ir_states M) (e_src e)" and ?ws = "state_vars (ir_states M) (e_dst e)"
     have f: "capture_free ?xs (?vs @ ?ws) g" if "g \<in> set (edge_exprs e)" for g
       using free e that unfolding ir_capture_free_def edge_capture_free_def edge_state_vars_def by blast
-    have h: "shapes g \<subseteq> parsed" if "g \<in> set (edge_exprs e)" for g
-      using read e that unfolding ir_legible_def ir_shapes_iff edge_shapes_def by blast
-    have n: "\<forall>n \<in> set (?xs @ ?vs @ ?ws). is_name n"
+    have h: "opaque_shapes g \<subseteq> parsed" if "g \<in> set (edge_exprs e)" for g
+      using read e that unfolding ir_renderable_def ir_shapes_iff edge_shapes_def by blast
+    have n: "\<forall>n \<in> set (?xs @ ?vs @ ?ws). is_diagram_name n"
     proof -
-      have nm: "ir_named M" using read unfolding ir_legible_def by blast
-      hence "\<forall>x \<in> set ?xs. is_name x" using e unfolding ir_named_def by blast
+      have nm: "ir_named M" using read unfolding ir_renderable_def by blast
+      hence "\<forall>x \<in> set ?xs. is_diagram_name x" using e unfolding ir_named_def by blast
       thus ?thesis using named_vars[OF nm] unfolding set_append ball_Un by blast
     qed
     have s: "pattern_scoped ?vs (e_pattern e)" "scoped ?xs ?vs [] (e_guard e)" "scoped ?xs ?vs ?ws (e_post e)"
-      using bspec[OF read[unfolded ir_legible_def ir_in_scope_def Let_def, THEN conjunct2, THEN conjunct2, THEN conjunct2] e] state_id[OF s(1)] state_id[OF s(2)] by simp_all
+      using bspec[OF read[unfolded ir_renderable_def ir_in_scope_def Let_def, THEN conjunct2, THEN conjunct2, THEN conjunct2] e] state_id[OF s(1)] state_id[OF s(2)] by simp_all
     have ev: "lang.events_of ?N (map_event_pattern_t render (e_pattern e)) r = events_of M (e_pattern e) r"
       by (rule render_events[OF _ s(1) _ r(1)]) (use h f n capture_free_mono[of _ "?vs @ ?ws" _ ?vs] in \<open>auto simp: edge_exprs_def\<close>)
-    have "legible parsed ?xs ?vs [] (e_guard e)"
-      unfolding legible_def using h[of "e_guard e"] f[of "e_guard e"] n s(2) capture_free_mono[of ?xs "?vs @ ?ws" "e_guard e" ?vs] by (simp add: edge_exprs_def ball_Un)
+    have "renderable parsed ?xs ?vs [] (e_guard e)"
+      unfolding renderable_def using h[of "e_guard e"] f[of "e_guard e"] n s(2) capture_free_mono[of ?xs "?vs @ ?ws" "e_guard e" ?vs] by (simp add: edge_exprs_def ball_Un)
     from render_guard[OF this _ r(1)] have g: "lang.guard_holds (render (e_guard e)) m r = guard_holds (e_guard e) m r" if "dom m = set ?xs" for m
       unfolding text_guard guard_value using that .
-    have "legible parsed ?xs ?vs ?ws (e_post e)"
-      unfolding legible_def using h[of "e_post e"] f[of "e_post e"] n s(3) by (simp add: edge_exprs_def ball_Un)
+    have "renderable parsed ?xs ?vs ?ws (e_post e)"
+      unfolding renderable_def using h[of "e_post e"] f[of "e_post e"] n s(3) by (simp add: edge_exprs_def ball_Un)
     from render_post[OF this _ r] have p: "text_post (render (e_post e)) m r r' = denotes_post (e_post e) m r r'" if "dom m = set ?xs" for m
       unfolding post_value using that .
     show ?thesis unfolding render_edge_def edge_t.simps ev using g p events_dom by blast
@@ -456,7 +456,7 @@ proof -
 qed
 
 lemma render_typed:
-  assumes d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and read: "ir_legible parsed M" and ty: "ir_typed M"
+  assumes d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and read: "ir_renderable parsed M" and ty: "ir_typed M"
   shows "lang.ir_typed (render_ir render M)"
 proof -
   let ?N = "render_ir render M"
@@ -467,15 +467,15 @@ proof -
     if i: "i \<in> set (ir_edges M)" and s: "(e_src i, r) \<in> states_of M" for i r
   proof -
     let ?vs = "state_vars (ir_states M) (e_src i)"
-    have "shapes v \<subseteq> parsed \<and> capture_free (recv_vars_of (e_pattern i)) ?vs v" if v: "pattern_field (inner_pattern (e_pattern i)) = Some v" for v
+    have "opaque_shapes v \<subseteq> parsed \<and> capture_free (recv_vars_of (e_pattern i)) ?vs v" if v: "pattern_field (inner_pattern (e_pattern i)) = Some v" for v
     proof -
       have "v \<in> set (edge_exprs i)" using v unfolding edge_exprs_def by simp
-      hence "shapes v \<subseteq> parsed" "capture_free (recv_vars_of (e_pattern i)) (?vs @ state_vars (ir_states M) (e_dst i)) v"
-        using free read i unfolding ir_legible_def ir_shapes_iff edge_shapes_def ir_capture_free_def edge_capture_free_def edge_state_vars_def by blast+
+      hence "opaque_shapes v \<subseteq> parsed" "capture_free (recv_vars_of (e_pattern i)) (?vs @ state_vars (ir_states M) (e_dst i)) v"
+        using free read i unfolding ir_renderable_def ir_shapes_iff edge_shapes_def ir_capture_free_def edge_capture_free_def edge_state_vars_def by blast+
       thus ?thesis by (auto intro: capture_free_mono)
     qed
-    moreover have "pattern_scoped ?vs (e_pattern i)" using read i state_id[OF s] unfolding ir_legible_def ir_in_scope_def Let_def by blast
-    moreover have "\<forall>n \<in> set ?vs. is_name n" using read named_vars unfolding ir_legible_def by blast
+    moreover have "pattern_scoped ?vs (e_pattern i)" using read i state_id[OF s] unfolding ir_renderable_def ir_in_scope_def Let_def by blast
+    moreover have "\<forall>n \<in> set ?vs. is_diagram_name n" using read named_vars unfolding ir_renderable_def by blast
     ultimately show ?thesis unfolding render_edge_def edge_t.simps using state_dom[OF d s] by (rule render_events)
   qed
   thus ?thesis using ty unfolding lang.ir_typed_def ir_typed_def S E by (simp add: render_ir_def) (metis edge_t.select_convs(2) render_edge_def)
@@ -484,7 +484,7 @@ qed
 (* M の各 IST を render した内部表現から生成したモデルの遷移系は、M の遷移系と強双模倣である。 *)
 theorem emit_correct:
   assumes A: "model_infinite_steps_of_ir (render_ir render M) denotes_type text_literal text_send text_leaf text_tree nt sv ev eo si es se en ie text_post ii gi ti"
-    and d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and read: "ir_legible parsed M" and ty: "ir_typed M"
+    and d: "distinct (map fst (ir_states M))" and free: "ir_capture_free M" and read: "ir_renderable parsed M" and ty: "ir_typed M"
   shows "lts_bisimilar ii (lts_relabel (map_event ev) (step_of si es ie gi ti)) (model_infinite_steps.terminates si es gi)
                        (denotes_init M) (denotes_step M) (denotes_term M)"
   by (rule bisimilar_trans[OF model_infinite_steps_of_ir.ir_bisimilar[OF A render_typed[OF d free read ty]] render_correct[OF d free read]])

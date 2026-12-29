@@ -13,7 +13,7 @@ INPUTS = {"arrive": [(1, 10)], "accept": [(1, 10)], "rs": [1], "coin": [1, 2]}
 
 def beside():
     """The receipts, promoted, beside the coin box: they share no event."""
-    return interpret(ir.parallel([], ir.promote(receipts_py())[1], coin_box_py())[1], INPUTS)
+    return interpret(ir.parallel([], ir.promote_all(receipts_py())[1], coin_box_py())[1], INPUTS)
 
 
 class MisledTest(unittest.TestCase):
@@ -44,7 +44,7 @@ class MisledTest(unittest.TestCase):
         self.assertEqual((self.edges(sure.told), self.edges(maybe.told)), (set(), set()))
 
     def test_a_diagram_with_nothing_but_a_dictionary_has_no_such_item(self):
-        m = interpret(ir.promote(receipts_py())[1], INPUTS)
+        m = interpret(ir.promote_all(receipts_py())[1], INPUTS)
         self.assertEqual(self.edges(t.Walker(m, t.explore(m, 100)).tell.every()), set())
 
     def test_there_is_at_most_one_item_for_an_edge_and_a_state(self):
