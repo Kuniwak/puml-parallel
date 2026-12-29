@@ -2,6 +2,7 @@
 (INNER_SYNTAX_TREE_ja.md), and a render of a parse gives back the text parsed."""
 import os
 import re
+import sys
 import unittest
 from unittest import mock
 
@@ -11,6 +12,9 @@ import ir
 import ir_examples
 from ir import C
 from glue import parse, render_isabelle, render_python
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "3", "finite"))
+from guard import denotes_guard_tree  # noqa: E402
 
 
 def text(s):
@@ -233,6 +237,24 @@ class RoundTripTest(unittest.TestCase):
     def test_counterexample_render_keeps_the_parentheses_a_binder_needs(self):
         self.assertEqual(render_isabelle(C("Conj", [text("\\<forall>x. p x"), text("c")])), "(\\<forall>x. p x) \\<and> c")
 
+
+
+class PythonGuardTreeTest(unittest.TestCase):
+    def test_the_tree_has_the_operators_on_booleans_and_the_leaves_the_rest(self):
+        a, b = text("n > 0"), text("m == 1")
+        for name, guard, leaves, values in (
+                ("an empty guard", C("Conj", []), [], {(): True}),
+                ("one expression", a, ["n > 0"], {(True,): True, (False,): False}),
+                ("a conjunction of conjuncts", C("Conj", [a, C("Conj", [b, C("Conj", [])])]), ["n > 0", "m == 1"],
+                 {(True, True): True, (True, False): False}),
+                ("an implication", C("Implies", a, b), ["n > 0", "m == 1"], {(True, False): False, (False, False): True}),
+                ("operators in one text", text("not (n > 0 or f(n and m))"), ["n > 0", "f(n and m)"],
+                 {(False, False): True, (False, True): False}),
+                ("a chain of comparisons", text("0 < n < 3"), ["0 < n < 3"], {(True,): True}),
+                ("a constant", text("True"), ["True"], {(True,): True})):
+            with self.subTest(name):
+                tree, found = glue.python_guard_tree(guard)
+                self.assertEqual((found, {v: denotes_guard_tree(tree, v) for v in values}), (leaves, values))
 
 
 def first_column(doc):
