@@ -40,6 +40,45 @@ def logged(constrain="DAY[v] == c"):
                   ("Gcs", Promote("G", "cs", "c", nat("Day"), nat("Tally"), tally, cons))], [("log", ["rs", "cs"])])
 
 
+def valued():
+    """big is taken with n = 2 alone, which the shortest way to b, by 0 first, does not give, and
+    the edge never with none."""
+    sc = ["Gd"]
+    n = lambda text, **k: ex(text, post=["n"], **k)
+    local = Local([(q, State(q, None, [("n", nat())])) for q in ("a", "b")], [("make", nat())],
+                  [LocalStartEdge(dn(sc, "[*]", "make?v", "a"), "a", C("Recv", "make", "v"), TRUE, n('[{"n": v}]', prm=["v"]))],
+                  [edge(sc, "a", "b", "go", C("EvName", "go"), TRUE, n('[{"n": n}]', pre=["n"])),
+                   edge(sc, "b", "b", "big", C("EvName", "big"), ex("n == 2", pre=["n"]), n('[{"n": n}]', pre=["n"])),
+                   edge(sc, "b", "b", "never", C("EvName", "never"), ex("n == 9", pre=["n"]), n('[{"n": n}]', pre=["n"]))], [], [], [])
+    return model([("G", State("G", None, [("d", nat("dict"))])), ("Gd", State("d", "G", []))], [], start("G", n('[{"d": fdict()}]')), [], [],
+                 [("Gd", Promote("G", "d", "k", nat("Id"), nat("D"), local, []))])
+
+
+VALUED_INPUTS = {"make": [(1, v) for v in range(8)], "go": [1], "big": [1], "never": [1]}
+
+
+def cancelling():
+    """Items and the cancellations of them: cancel takes the set of the keys of the pending items, and keeps it. A
+    cancellation of some item can be told; one of none can not."""
+    items, cancels = ["Gitems"], ["Gcancels"]
+    item = Local([("pending", State("pending", None, []))], [], [LocalStartEdge(dn(items, "[*]", "order", "pending"), "pending",
+                 C("EvName", "order"), TRUE, ex("[{}]"))], [], [], [], [])
+    cancel = Local([("kept", State("kept", None, [("of", nat("Ids"))]))], [("cancel", nat("Ids"))],
+                   [LocalStartEdge(dn(cancels, "[*]", "cancel?v", "kept"), "kept", C("Recv", "cancel", "v"), TRUE,
+                                   ex('[{"of": v}]', post=["of"], prm=["v"]))],
+                   [edge(cancels, "kept", "kept", "tell", C("EvName", "tell"), ex("len(of) > 0", pre=["of"]),
+                         ex('[{"of": of}]', pre=["of"], post=["of"]))], [], [], [])
+    cons = [(C("CBind", "cancel", "v"), ex("v == frozenset(items)", pre=["items"], prm=["v"]))]
+    return model([("G", State("G", None, [("items", nat("dict")), ("cancels", nat("dict"))])),
+                  ("Gitems", State("items", "G", [])), ("Gcancels", State("cancels", "G", []))],
+                 [], start("G", ex('[{"items": fdict(), "cancels": fdict()}]', post=["items", "cancels"])), [], [],
+                 [("Gitems", Promote("G", "items", "i", nat("Id"), nat("Item"), item, [])),
+                  ("Gcancels", Promote("G", "cancels", "c", nat("Id"), nat("Cancel"), cancel, cons))], [])
+
+
+CANCELLING_INPUTS = {"order": [1, 2], "tell": [1], "cancel": [(1, frozenset(of)) for of in ((), (1,), (2,), (1, 2))]}
+
+
 RECEIPTS_INPUTS = {"arrive": [(k, v) for k in (1, 2) for v in (10, 20)], "accept": [(k, v) for k in (1, 2) for v in (10, 20)], "rs": [1, 2]}
 
 
@@ -88,20 +127,20 @@ class InstancesTest(unittest.TestCase):
 
 
 class PlannerTest(unittest.TestCase):
-    def test_a_way_is_searched_with_the_values(self):
-        # big is taken with n = 2 alone, which the shortest way to b, by 0 first, does not give.
-        sc = ["Gd"]
-        n = lambda text, **k: ex(text, post=["n"], **k)
-        local = Local([(q, State(q, None, [("n", nat())])) for q in ("a", "b")], [("make", nat())],
-                      [LocalStartEdge(dn(sc, "[*]", "make?v", "a"), "a", C("Recv", "make", "v"), TRUE, n('[{"n": v}]', prm=["v"]))],
-                      [edge(sc, "a", "b", "go", C("EvName", "go"), TRUE, n('[{"n": n}]', pre=["n"])),
-                       edge(sc, "b", "b", "big", C("EvName", "big"), ex("n == 2", pre=["n"]), n('[{"n": n}]', pre=["n"])),
-                       edge(sc, "b", "b", "never", C("EvName", "never"), ex("n == 9", pre=["n"]), n('[{"n": n}]', pre=["n"]))], [], [], [])
-        m = model([("G", State("G", None, [("d", nat("dict"))])), ("Gd", State("d", "G", []))], [], start("G", n('[{"d": fdict()}]')), [], [],
-                  [("Gd", Promote("G", "d", "k", nat("Id"), nat("D"), local, []))])
-        planner = run(t.Planner(t.Instances(m, {"make": [(1, v) for v in range(8)], "go": [1], "big": [1], "never": [1]})))
-        self.assertEqual({i for i in planner.left if i[0] == "edge"}, set())
-        self.assertEqual([planner.model.parts[c][0].name for c in sorted(planner.never)], ["never"])
+    def test_every_edge_is_taken_but_those_in_never(self):
+        for name, m, inputs, never in (("a way is searched with the values", valued(), VALUED_INPUTS, ["never"]),
+                                       # tell needs a cancellation of some item, and cancel can be taken with no item too.
+                                       ("an edge makes another instance of another surrounding", cancelling(), CANCELLING_INPUTS, [])):
+            with self.subTest(name):
+                planner = run(t.Planner(t.Instances(m, inputs)))
+                self.assertEqual({i for i in planner.left if i[0] == "edge"}, set())
+                self.assertEqual([planner.model.parts[c][0].name for c in sorted(planner.never)], never)
+
+    def test_the_listing_tells_whether_a_limit_left_something_out(self):
+        for around, never, cut in ((0, ["tell"], True), (4, [], False)):
+            with self.subTest(around=around):
+                planner = t.Planner(t.Instances(cancelling(), CANCELLING_INPUTS), around=around)
+                self.assertEqual(([planner.model.parts[c][0].name for c in sorted(planner.never)], planner.cut), (never, cut))
 
     def test_all_edges_are_taken_and_every_sequence_can_be(self):
         planner = run(t.Planner(t.Instances(receipts_py(), RECEIPTS_INPUTS)))
