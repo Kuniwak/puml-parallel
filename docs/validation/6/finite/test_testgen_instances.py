@@ -165,17 +165,13 @@ class InstancesTest(unittest.TestCase):
         self.assertEqual(logs(logged("DAY[r] == c")), {(1, "mon"), (2, "tue")})
         self.assertGreater(len(logs(logged(None))), 2)
 
-    def test_the_leaves_of_a_guard_are_evaluated_of_the_events_all_of_them_have_a_value_for(self):
+    def test_the_leaves_of_a_guard_are_those_python_evaluates(self):
         m = t.Instances(receipts_py(), RECEIPTS_INPUTS)
         s = m.steps(0, m.init[0])[("arrive", (1, 10))][0]
-        self.assertEqual(m.leaf_texts[1], ["atlocal(rs, k[0], 'pending')", "True", "k[1] == rs[k[0]][1]['n']"])
-        self.assertEqual(m.leaves(1, m.init[0]), {})  # n of no receipt
-        self.assertEqual(m.leaves(1, s), {("accept", (1, 10)): (True, True, True), ("accept", (1, 20)): (True, True, False)})
-
-    def test_a_leaf_that_reads_an_unknown_name_is_a_mistake(self):
-        m = t.Instances(logged("DAY[v] == c or r > 0 or unknown(r)"), LOGGED_INPUTS, DEFS)
-        with self.assertRaises(NameError):
-            t.Planner(m)
+        self.assertEqual(m.guards[1].texts, ["atlocal(rs, k[0], 'pending')", "True", "k[1] == rs[k[0]][1]['n']"])
+        self.assertEqual(set(m.leaves(1, m.init[0]).values()), {(False, None, None)})  # n of no receipt
+        self.assertEqual(m.leaves(1, s), {("accept", (1, 10)): (True, True, True), ("accept", (1, 20)): (True, True, False),
+                                          ("accept", (2, 10)): (False, None, None), ("accept", (2, 20)): (False, None, None)})
 
     def test_an_instance_is_seen_and_put(self):
         m = t.Instances(receipts_py(), RECEIPTS_INPUTS)
@@ -233,6 +229,7 @@ class PlannerTest(unittest.TestCase):
                     ("arrive", "r[1] > 0", 1), ("log", "cs[r[1][0]][1]['total'] + rs[r[0]][1]['n'] <= 3", 1)]),
                 ("the values a sync ties", logged(constrain), LOGGED_INPUTS, [("log", "r[1][1] == rs[r[0]][1]['n']", 2)]),
                 ("the state an edge leaves", logged(constrain), LOGGED_INPUTS, [("shelve", "atlocal(rs, r, 'logged')", 1)]),
+                ("a condition the others need", logged(constrain), LOGGED_INPUTS, [("log", "atlocal(rs, r[0], 'got')", 2)]),
                 ("a constrain on another dictionary", cancelling(), CANCELLING_INPUTS, [
                     ("cancel", "c[1] == frozenset(items)", 1)]),
                 ("an edge that moves no instance", audited(), CANCELLING_INPUTS, [
@@ -242,7 +239,7 @@ class PlannerTest(unittest.TestCase):
             with self.subTest(name):
                 planner = t.Planner(t.Instances(m, inputs, DEFS))
                 run(planner)
-                shown = Counter((ir.original_name(planner.model.edges[c].e_pattern), planner.model.leaf_texts[c][i])
+                shown = Counter((ir.original_name(planner.model.edges[c].e_pattern), planner.model.guards[c].texts[i])
                                 for c, i in shown_along(planner))
                 self.assertEqual({(channel, x): shown[channel, x] for channel, x, _ in conditions},
                                  {(channel, x): n for channel, x, n in conditions})
@@ -256,14 +253,9 @@ class PlannerTest(unittest.TestCase):
         self.assertEqual(len(plans), 1)
 
     def test_a_condition_found_to_decide_nothing_alone_is_told(self):
-        # The state of the receipt is what gives the other conditions of log a value; no n is 9.
-        for name, m, inputs, undecided in (
-                ("a condition others need", logged(None), LOGGED_INPUTS, {"atlocal(rs, r[0], 'got')"}),
-                ("a value never met", valued(), VALUED_INPUTS, {"d[k][1]['n'] == 9"})):
-            with self.subTest(name):
-                planner = t.Planner(t.Instances(m, inputs, DEFS))
-                self.assertLessEqual(undecided, {planner.model.leaf_texts[c][i] for c, i in planner.undecided})
-                self.assertEqual({i[1:] for i in planner.items if i[0] == "leaf"} & planner.undecided, set())
+        planner = t.Planner(t.Instances(valued(), VALUED_INPUTS))
+        self.assertIn("d[k][1]['n'] == 9", {planner.model.guards[c].texts[i] for c, i in planner.undecided})  # no n is 9
+        self.assertEqual({i[1:] for i in planner.items if i[0] == "leaf"} & planner.undecided, set())
 
     def test_a_sync_takes_the_keys_the_guard_allows_alone(self):
         planner = run(t.Planner(t.Instances(logged(), LOGGED_INPUTS, DEFS)))

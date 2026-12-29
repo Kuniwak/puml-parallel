@@ -2,7 +2,7 @@ import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from model import TAU, TICK
 from examples import coin_box as m, shop
-from guard import consistent, denotes_guard_tree, numbered
+from guard import consistent, denotes_guard_tree, numbered, sound
 from dataclasses import replace
 from model import And, Not, Op, Leaf
 
@@ -33,6 +33,15 @@ class TestGuard(unittest.TestCase):
                 for c in (True, False):
                     self.assertEqual(denotes_guard_tree(tree, [a, b, c]), a != (b and not c))
         self.assertFalse(numbered(Op(lambda bs: bs[0] != bs[1], (Leaf(1), Leaf(0))), [True, True]))
+
+    def test_a_leaf_not_known_leaves_the_value_as_it_is(self):
+        # x > 0 and n + x <= 3, whose second leaf python does not evaluate where the first is false.
+        tree = And((Leaf(0), Leaf(1)))
+        self.assertTrue(sound(tree, [False, None], False))
+        for name, leaves, value in (("the value depends on the leaf", [True, None], True), ("the value is another", [False, None], True),
+                                    ("nothing is known", [None, None], False)):
+            with self.subTest(name):
+                self.assertFalse(sound(tree, leaves, value))
 
     def test_counterexamples_are_rejected(self):
         # A tree whose leaves are all Leaf 0 is not numbered, though evaluating it may still agree.

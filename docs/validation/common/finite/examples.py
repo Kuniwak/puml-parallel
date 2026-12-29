@@ -30,7 +30,7 @@ _CB_LABELS = {
 
 # The per-edge guards a glue would generate; their names are the glue's.
 def _g_coin(n, x):
-    return [x > 0, n + x <= 3]
+    return [x > 0, n + x <= 3 if x > 0 else None]  # python evaluates no second operand after a false one
 
 
 def _g_vend(n):

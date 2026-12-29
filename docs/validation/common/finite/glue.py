@@ -241,36 +241,59 @@ def render_python(e, predicate=False):
     raise ValueError(t)
 
 
+_LEAF = "_leaf"  # the name PythonGuard calls each leaf by
+
+
 def evaluate(e, env, predicate=False):
     return eval(render_python(e, predicate), {**BUILTINS, **env})  # one scope: a comprehension reads env too
 
 
-def python_guard_tree(e):
-    """(the tree of the guard e, whose expressions are Python, the texts of its leaves) as MODEL_ja.md gives them. An
+class PythonGuard:
+    """The guard e, whose expressions are Python: its tree and the texts of its leaves, as MODEL_ja.md gives them. An
     operator on booleans is here a conjunction or an implication of the IST, or and, or and not in a text. ==, != and
     if else of booleans stay in a leaf: the text does not tell the types of their operands."""
-    leaves = []
 
-    def leaf(text):
-        leaves.append(text)
-        return Leaf(len(leaves) - 1)
+    def __init__(self, e):
+        self.texts = []
+        self.tree, source = self._of(e)
+        self._code = compile(source, "guard", "eval")
 
-    def of_text(x):
+    def evaluate(self, env):
+        """The truth value of each leaf as Python evaluates the guard, None of a leaf it does not evaluate."""
+        values = [None] * len(self.texts)
+
+        def leaf(i, x):
+            values[i] = bool(x)
+            return values[i]
+
+        eval(self._code, {**BUILTINS, **env, _LEAF: leaf})
+        return values
+
+    # Each returns the tree and the source of the expression, whose leaves are passed through _LEAF.
+
+    def _leaf(self, x):
+        self.texts.append(ast.unparse(x))
+        i = len(self.texts) - 1
+        return Leaf(i), "%s(%d, (%s))" % (_LEAF, i, self.texts[i])
+
+    def _of_text(self, x):
         if isinstance(x, ast.BoolOp):
-            return (And if isinstance(x.op, ast.And) else Or)(tuple(map(of_text, x.values)))
+            conjunction = isinstance(x.op, ast.And)
+            trees, sources = zip(*map(self._of_text, x.values))
+            return (And if conjunction else Or)(trees), "(" + (" and " if conjunction else " or ").join(sources) + ")"
         if isinstance(x, ast.UnaryOp) and isinstance(x.op, ast.Not):
-            return Not(of_text(x.operand))
-        return leaf(ast.unparse(x))
+            tree, source = self._of_text(x.operand)
+            return Not(tree), "(not " + source + ")"
+        return self._leaf(x)
 
-    def of(x):
+    def _of(self, x):
         if x.tag == "Conj":
-            return And(tuple(map(of, x[1])))
+            parts = [self._of(g) for g in x[1]]
+            return And(tuple(t for t, _ in parts)), "(" + (" and ".join(s for _, s in parts) or "True") + ")"
         if x.tag == "Implies":
-            return Implies(of(x[1]), of(x[2]))
-        return of_text(ast.parse(render_python(x).strip(), mode="eval").body)
-
-    tree = of(e)
-    return tree, leaves
+            (premise, p), (conclusion, c) = self._of(x[1]), self._of(x[2])
+            return Implies(premise, conclusion), "((not " + p + ") or " + c + ")"
+        return self._of_text(ast.parse(render_python(x).strip(), mode="eval").body)
 
 
 def parse(text, pre=(), post=(), prm=()):
@@ -640,8 +663,13 @@ def interpret(m, inputs):
     def pattern(i):
         return TICK if isinstance(i, tuple) else unbound(m.ir_edges[i].e_pattern, value)
 
+    guards = [PythonGuard(e.e_guard) for e in m.ir_edges]
+
     def guard(i, s, b):
         return isinstance(i, tuple) or evaluate(m.ir_edges[i].e_guard, env(s, m.ir_edges[i], b))
+
+    def leaves(i, s, b):
+        return [] if isinstance(i, tuple) else guards[i].evaluate(env(s, m.ir_edges[i], b))
 
     def trans(i, s, b):
         e = m.ir_edges[i]
@@ -667,8 +695,8 @@ def interpret(m, inputs):
     return Model(var_of=var_of, dict_of=dict_of, local_id=local_id, put_entry=put_entry,
                  init=lambda: [mk(m.ir_start.s_dst, d) for d in evaluate(m.ir_start.s_post, {})],
                  state_id=lambda s: s[0],
-                 edges=edges, name=name, pattern=pattern, inputs=inputs, guard=guard, leaves=lambda i, s, b: [guard(i, s, b)],
-                 guard_tree=lambda i: Leaf(0), trans=trans, send=send, start_edge="start")
+                 edges=edges, name=name, pattern=pattern, inputs=inputs, guard=guard, leaves=leaves,
+                 guard_tree=lambda i: And(()) if isinstance(i, tuple) else guards[i].tree, trans=trans, send=send, start_edge="start")
 
 
 def lts(m):

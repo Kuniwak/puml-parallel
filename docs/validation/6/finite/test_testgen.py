@@ -163,6 +163,16 @@ class McdcTest(unittest.TestCase):
     def test_counterexample_a_leaf_masked_by_the_other_does_not_decide(self):
         self.assertEqual(mcdc_of(And((Leaf(0), Leaf(1))), (False, True), (False, False)), 0)
 
+    def test_a_leaf_not_known_in_one_of_two_evaluations_is_not_compared(self):
+        both = And((Leaf(0), Leaf(1)))
+        # k in d and d[k] == 1: where k is not in d, python does not evaluate the second leaf.
+        self.assertEqual(mcdc_of(both, (True, True), (False, None)), 1)
+        self.assertEqual(mcdc_of(both, (True, True), (False, None), (True, False)), 2)
+        self.assertEqual(mcdc_of(And((Leaf(0), Leaf(1), Leaf(2))), (True, True, True), (True, False, None), (False, None, None)), 2)
+
+    def test_counterexample_two_evaluations_that_differ_in_two_known_leaves_show_neither_whatever_is_not_known(self):
+        self.assertEqual(mcdc_of(And((Leaf(0), Leaf(1), Leaf(2))), (True, True, True), (False, False, None)), 0)
+
     def test_the_coin_box_reaches_every_coverable_pair(self):
         # coin's x > 0 is never false, as the inputs are 1 and 2: its leaf 0 cannot be shown to decide.
         new, _ = t.generate(coin_box, mcdc, 4, PLACES, ITEMS)

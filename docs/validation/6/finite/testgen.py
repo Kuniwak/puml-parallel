@@ -16,7 +16,7 @@ import json
 from collections import Counter
 from functools import lru_cache, reduce
 from heapq import merge
-from itertools import islice
+from itertools import islice, product
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import dataclass
 from typing import NamedTuple
@@ -187,19 +187,24 @@ def covered_leaves(guard_tree, r):
 
 
 def deciding_pairs(guard_tree, r):
-    """Of each (edge, leaf) that covered_leaves gives, the pairs of evaluations that show it: they differ in that leaf
-    only, true in the first, and the guard's values differ (unique cause)."""
+    """Of each (edge, leaf) that covered_leaves gives, the pairs of evaluations that show it: of the leaves known in both,
+    they differ in that leaf only, and the guard is true in the first and false in the second. So the leaves the target
+    language did not evaluate are not compared: this is the MC/DC of a short-circuit evaluation where the language has
+    one, and the unique-cause MC/DC where every leaf is known."""
     return _deciding_pairs(guard_tree, frozenset(r.evaluations))
 
 
 @lru_cache(4096)
 def _deciding_pairs(guard_tree, evaluations):
-    pairs = {}
+    of = {}  # of each edge, the evaluations with which the guard is false and those with which it is true
     for e, v in evaluations:
-        for i, x in enumerate(v):
-            w = v[:i] + (False,) + v[i + 1:]
-            if x and (e, w) in evaluations and denotes_guard_tree(guard_tree(e), v) != denotes_guard_tree(guard_tree(e), w):
-                pairs.setdefault((e, i), []).append((v, w))
+        of.setdefault(e, ([], []))[denotes_guard_tree(guard_tree(e), v)].append(v)
+    pairs = {}
+    for e, (false, true) in of.items():
+        for v, w in product(true, false):
+            differ = [i for i, (x, y) in enumerate(zip(v, w)) if x != y and x is not None and y is not None]
+            if len(differ) == 1:
+                pairs.setdefault((e, *differ), []).append((v, w))
     return MappingProxyType({leaf: tuple(vws) for leaf, vws in pairs.items()})  # kept, so that no caller may change it
 
 

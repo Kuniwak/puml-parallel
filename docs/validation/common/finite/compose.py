@@ -161,7 +161,10 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
             return m1.leaves(e[1], s[0], b)
         if e[0] == "R":
             return m2.leaves(e[2], s[1], b)
-        return [x for m, ei, si, bi in sides(e, s, b) for x in m.leaves(ei, si, bi)]
+        left, right = sides(e, s, b)
+        on = lambda side, component: getattr(side[0], component)(*side[1:])
+        # guard does not evaluate the right side where the left one does not hold.
+        return on(left, "leaves") + (on(right, "leaves") if on(left, "guard") else [None] * size(m2.guard_tree(e[2])))
 
     def guard_tree(e):
         if e[0] == "L":
