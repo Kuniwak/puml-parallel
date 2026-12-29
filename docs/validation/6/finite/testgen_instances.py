@@ -139,12 +139,16 @@ class Planner:
       beside c i    c is taken with another instance in the dictionary of the part i
       twin c i      c is taken with another instance there that is in the state the part i leaves
 
-    The instances a dictionary can hold are listed first (_list), each edge tried on them with the instances of the other
-    dictionaries that it needs, put into the state by hand. An edge no such try takes is in never and has no item: it may be
-    one no sequence takes, or need more than one instance it does not move, or an instance beyond MOST."""
+    The instances a dictionary can hold are listed first (_list), each edge tried on them with the instances of the
+    other dictionaries, one at a time, that it needs or that change what it makes, put into the state by hand. An edge
+    no such try takes is in never and has no item: it may be one no sequence takes, or need more than one instance it
+    does not move, or an instance beyond MOST or a surrounding beyond around, tries that fail counted; cut says whether
+    either limit left something out."""
 
-    def __init__(self, model, sample=10, seed=0):
-        self.model, self.sample, self.random = model, sample, random.Random(seed)
+    def __init__(self, model, sample=10, seed=0, around=4):
+        """around is how many surrounding instances of a kind, a dictionary and a local state, an edge is tried with once it
+        can be taken."""
+        self.model, self.sample, self.random, self.around = model, sample, random.Random(seed), around
         self.uses, self.out, self.readers = {}, {d: {None: set()} for d in model.dicts}, {}
         self.internal = [c for c, bs in enumerate(model.tried) if bs and internal(bs[0])]
         self.visible = [c for c, bs in enumerate(model.tried) if bs and not internal(bs[0])]
@@ -184,8 +188,8 @@ class Planner:
         guard was seen false on instances that are where the edge leaves."""
         model = self.model
         self.moves = {d: {None: {}} for d in model.dicts}
-        self.ready, self.falsable, taken, grown = {}, set(), set(), True
-        first = next(iter(model.init))
+        self.ready, self.falsable, tried, taken, of_kind, grown = {}, set(), set(), set(), Counter(), True
+        self.cut, first = False, next(iter(model.init))
         while grown:
             grown = False
             before = {d: list(found) for d, found in self.moves.items()}
@@ -196,17 +200,24 @@ class Planner:
                 also = [d for d in dict.fromkeys(reads) if d in model.dicts and d not in {p.dict for p in parts}]
                 each = [[x for x in before[p.dict] if local_id(x) == p.source] for p in parts]
                 for instances in product(*each):
-                    if (c, instances) in taken:
-                        continue
                     # The guard may ask something of the dictionaries the edge does not move: nothing there, or one instance.
+                    # What the edge makes may depend on it too, so that every kind of surrounding is tried: until the edge
+                    # is taken with one, on every instance; after that, on self.around of each kind.
                     around = [()] + [((d, k, x),) for d in also for x in before[d] if x is not None for k in model.keys[d]]
                     for others in around:
+                        kind = c, instances, tuple((d, local_id(x)) for d, _, x in others)
+                        if (c, instances, others) in tried:
+                            continue
+                        if (c, instances) in taken and of_kind[kind] >= self.around:
+                            self.cut = True
+                            continue
+                        tried.add((c, instances, others))
+                        of_kind[kind] += 1
                         if self._try(first, c, instances, others):
                             taken.add((c, instances))
                             grown = True
-                            break
         self.never = {c for c, parts in enumerate(model.parts) if parts and (c, 0) not in self.ready}
-        self.cut = any(len(found) >= MOST for found in self.moves.values())
+        self.cut |= any(len(found) >= MOST for found in self.moves.values())
         self.known = {d: {} for d in model.dicts}
         for d, found in self.moves.items():
             for x in found:

@@ -37,6 +37,10 @@ FAR = model(("S", 0), {"inc": ("S", "S", ("inc",), TRUE, lambda n: min(n + 1, 3)
 # The same with a step that leads nowhere, which comes first among the steps of no increase.
 AWAY = model(("S", 0), {"away": ("S", "S", ("away",), TRUE, SAME), "inc": ("S", "S", ("inc",), TRUE, lambda n: min(n + 1, 3)),
                         "go": ("S", "T", ("go",), lambda n: [n >= 3], SAME)})
+# Two ends far from the start, and values to widen the search with near it.
+ENDS = model(("S0", 0), {**{f"add{k}": ("S0", "S0", (f"add{k}",), TRUE, lambda n, k=k: (n + k) % 12) for k in (1, 2, 3)},
+                         **{f"go{i}": (f"S{i}", f"S{i + 1}", ("go",), TRUE, SAME) for i in range(4)},
+                         "left": ("S4", "L", ("left",), TRUE, SAME), "right": ("S4", "R", ("right",), TRUE, SAME)})
 # One event with two edges: a run takes one of them.
 CHOICE = model(("S", 0), {"a1": ("S", "A", ("a",), TRUE, SAME), "a2": ("S", "B", ("a",), TRUE, SAME), "b": ("B", "B", ("b",), TRUE, SAME)})
 # n grows for ever, and never is below 0.
@@ -75,6 +79,7 @@ class Grade:
 
 
 def graded(guard_tree, certain, possible):
+    """An objective of the guard MC/DC and the edge coverage alone, by a score that is no number."""
     return Grade(t.objective(guard_tree, certain, possible)[:2])
 
 
@@ -362,6 +367,14 @@ class TellTest(unittest.TestCase):
 
 
 class GivenTest(unittest.TestCase):
+    def test_a_far_edge_the_search_leaves_is_taken_when_the_coverage_is_planned_first(self):
+        most, every = 15, len(ENDS.edges)
+        alone, _ = t.generate(ENDS, t.objective, most, 1000, ITEMS)
+        first, _ = t.generate(ENDS, graded, most, 1000, ITEMS)
+        then, _ = t.generate(ENDS, t.objective, most - fires(first), 1000, ITEMS, first)
+        covered = {name: t.edge_coverage(ENDS.guard_tree, replays(ENDS, seqs)) for name, seqs in (("alone", alone), ("both", first + then))}
+        self.assertEqual(covered, {"alone": every - 1, "both": every})
+
     def test_the_new_sequences_raise_the_value_of_the_given_ones(self):
         given = [fire("l", "x")]
         new, _ = t.generate(BRANCH, edges, 9, PLACES, ITEMS, given=given)
