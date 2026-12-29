@@ -20,10 +20,14 @@ from typing import NamedTuple
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite"))
 import load  # noqa: E402,F401
 import ir  # noqa: E402
-from glue import BUILTINS, binding, fdict, render_python, unbound  # noqa: E402
+from glue import BUILTINS, binding, fdict, python_guard_tree, render_python, unbound  # noqa: E402
 from model import Hidden, internal, tried_events  # noqa: E402
+from testgen import Record, covered_leaves, deciding_pairs  # noqa: E402
 
 WAYS, DEPTH, TRIES = 3, 3, 4
+WITNESSES = 12  # how many ways to an evaluation of a guard are kept
+# What a leaf raises for want of a value that another leaf of its guard asks for first. Others, as a NameError, are mistakes.
+NO_VALUE = (LookupError, ArithmeticError, TypeError, ValueError, AttributeError)
 MOST = 300  # how many instances of a dictionary, a local state and its values, are listed
 
 
@@ -53,6 +57,7 @@ class Instances:
         promoted = out[1]
         self.vars = {i: [v for v, _ in s.st_vars] for i, s in promoted.ir_states}
         self.edges, self.parts, self.valued, self.tried, self.reads, self.writes, self.code = [], [], [], [], [], [], []
+        self.guard_trees, self.leaf_texts, self.leaf_code = [], [], []
         for e in promoted.ir_edges:
             names = e.e_name[1] if e.e_name.tag == "PromotionSync" else [e.e_name] if e.e_name.tag == "PromotionLifted" else []
             star = lambda q: None if q == "[*]" else q
@@ -64,6 +69,10 @@ class Instances:
             self.reads.append([self.vars[e.e_src].index(v) + 1 for v in dict.fromkeys(e.e_reads)])
             self.writes.append([v for v in dict.fromkeys(e.e_writes)])
             self.code.append(tuple(compile(render_python(x), "edge", "eval") for x in (e.e_guard, e.e_post)))
+            tree, texts = python_guard_tree(e.e_guard)
+            self.guard_trees.append(tree)
+            self.leaf_texts.append(texts)
+            self.leaf_code.append(compile("(" + "".join("(%s), " % x for x in texts) + ")", "leaves", "eval"))
         self.keys = {d: [] for d in self.dicts}
         for c, bs in enumerate(self.tried):
             for b in bs:
@@ -72,7 +81,7 @@ class Instances:
                         self.keys[part.dict].append(k)
         self.init = [(promoted.ir_start.s_dst, *(d[v] for v in self.vars[promoted.ir_start.s_dst]))
                      for d in eval(render_python(promoted.ir_start.s_post), dict(BUILTINS))]
-        self.moves, self.evaluated = {}, 0
+        self.moves, self.values, self.evaluated = {}, {}, 0
 
     def keys_of(self, c, b):
         """The key of each part of the edge c in the event b."""
@@ -111,6 +120,23 @@ class Instances:
             self.steps(c, s)
         return self.moves.get(at, {}) if self.edges[c].e_src == s[0] else {}
 
+    def leaves(self, c, s):
+        """The truth values of the leaves of the guard of the edge c at s, of each event tried. An event is left out where
+        a leaf has no value (NO_VALUE), as one that reads an instance that is not there."""
+        e = self.edges[c]
+        if e.e_src != s[0]:
+            return {}
+        at = c, tuple(s[i] for i in self.reads[c])
+        if at not in self.values:
+            self.values[at] = out = {}
+            env = {**self.scope, **dict(zip(self.vars[s[0]], s[1:]))}
+            for b in self.tried[c]:
+                try:
+                    out[b] = tuple(map(bool, eval(self.leaf_code[c], {**env, **binding(e.e_pattern, b)})))
+                except NO_VALUE:
+                    pass
+        return self.values[at]
+
     def view(self, s, d, k):
         """The instance of the key k in the dictionary d at s: (local state ID, the values of its state variables), None
         for no instance."""
@@ -121,6 +147,26 @@ class Instances:
         i = self.vars[s[0]].index(d) + 1
         rest = {j: x for j, x in s[i].items() if j != k}
         return s[:i] + (fdict(rest if instance is None else {**rest, k: instance}),) + s[i + 1:]
+
+
+class Witness(NamedTuple):
+    """Instances with which a guard has an evaluation: (dictionary, key, instance) each, None for no instance."""
+    moved: tuple   # those the edge moves
+    around: tuple  # those of the other dictionaries the guard reads, of every key
+
+
+class Sample:
+    """At most most of the items added, each of them as likely as any other (reservoir sampling)."""
+
+    def __init__(self, most, random):
+        self.most, self.random, self.items, self.added = most, random, [], 0
+
+    def add(self, item):
+        self.added += 1
+        if len(self.items) < self.most:
+            self.items.append(item)
+        elif (n := self.random.randrange(self.added)) < self.most:
+            self.items[n] = item
 
 
 def local_id(instance):
@@ -138,12 +184,14 @@ class Planner:
                     x the state it is in, that the values of its state variables are not others
       beside c i    c is taken with another instance in the dictionary of the part i
       twin c i      c is taken with another instance there that is in the state the part i leaves
+      leaf c i      two evaluations of the guard of c, which may be apart, differ in its leaf i alone and in its value
 
     The instances a dictionary can hold are listed first (_list), each edge tried on them with the instances of the
     other dictionaries, one at a time, that it needs or that change what it makes, put into the state by hand. An edge
     no such try takes is in never and has no item: it may be one no sequence takes, or need more than one instance it
     does not move, or an instance beyond MOST or a surrounding beyond around, tries that fail counted; cut says whether
-    either limit left something out."""
+    either limit left something out. A leaf (c, i) that no two evaluations listed so show is in undecided and has no
+    item: it may decide nothing alone, or need what the listing did not try, or be one others need to have a value."""
 
     def __init__(self, model, sample=10, seed=0, around=4):
         """around is how many surrounding instances of a kind, a dictionary and a local state, an edge is tried with once it
@@ -163,7 +211,14 @@ class Planner:
             for v in model.reads[c]:
                 self.readers.setdefault(v, []).append(c)
         self.places, self.enabled_at, self.count = {}, {}, Counter()
+        self.guard_tree = model.guard_trees.__getitem__
+        self.witnesses = [{} for _ in model.edges]  # of each edge, each evaluation of its guard listed: a Sample of its Witnesses
         self._list()
+        self._list_elsewhere()
+        listed = Record(evaluations=frozenset((c, v) for c, found in enumerate(self.witnesses) for v in found))
+        # Sorted, so that the plan does not depend on the order of a set.
+        self.deciding = {leaf: sorted(pairs) for leaf, pairs in sorted(deciding_pairs(self.guard_tree, listed).items())}
+        self.undecided = {(c, i) for c, texts in enumerate(model.leaf_texts) for i in range(len(texts))} - self.deciding.keys()
         self.items = set(self._items())
         self.about = {}  # of each place of a state variable in a state, the false and half items of the edges that read it
         self.beside = {}  # and the state variables the visible edges that read it read
@@ -172,6 +227,15 @@ class Planner:
                 self.about.setdefault(v, []).extend(i for i in self.items if i[0] in ("false", "half") and i[1] == c)
                 if c in self.visible:
                     self.beside.setdefault(v, set()).update(reads)
+        self.leaves_of = {}  # of each edge, its leaf items
+        for item in self.items:
+            if item[0] == "leaf":
+                self.leaves_of.setdefault(item[1], []).append(item)
+        self.evaluating = {}  # of each place of a state variable in a state, the edges with leaf items that read it
+        for c in self.leaves_of:
+            for v in model.reads[c]:
+                self.evaluating.setdefault(v, []).append(c)
+        self.evaluations = {c: frozenset() for c in self.leaves_of}  # what the sequences evaluated
         self.stable = {}
         self.left, self.tries = set(self.items), Counter()
         queue = sorted(self.items, key=repr)
@@ -180,7 +244,9 @@ class Planner:
         self.sequences, self.events = [[]], 0
         self.first, taken = self._close(model.init)
         self.at, self.open = self.first, []
-        self.left -= {("edge", c) for c, _, _ in taken} | self._seen_at(self.at, [], set(range(1, len(model.init[0]))))[0]
+        everything = set(range(1, len(model.init[0])))
+        self.left -= {("edge", c) for c, _, _ in taken} | self._seen_at(self.at, [], everything)[0]
+        self._keep(self._evaluated(self.first, self.leaves_of))
 
     def _list(self):
         """moves gives of each dictionary the instances found and, of each, the local edges it can take with what they make
@@ -234,6 +300,7 @@ class Planner:
                 at = model.put(at, part.dict, k, x)
             steps = model.steps(c, at)
             bs = self._with_keys(c, keys)
+            self._witness(c, at, bs, tuple((p.dict, k, x) for p, k, x in zip(parts, keys, instances)))
             if any(b not in steps for b in bs):
                 self.falsable.add(c)
             for b in bs:
@@ -247,11 +314,51 @@ class Planner:
                             self.moves[part.dict][y] = {}
         return done
 
+    def _witness(self, c, s, bs, moved):
+        """Adds the Witness of s, with the instances moved, to those of each evaluation by the events bs."""
+        model, values = self.model, self.model.leaves(c, s)
+        read = [model.vars[s[0]][v - 1] for v in model.reads[c]]
+        witness = Witness(moved, tuple((d, k, model.view(s, d, k)) for d in model.dicts
+                                       if d in read and d not in {d for d, _, _ in moved} for k in model.keys[d]))
+        for v in {values[b]: None for b in bs if b in values}:
+            self.witnesses[c].setdefault(v, Sample(WITNESSES, self.random)).add(witness)
+
+    def _list_elsewhere(self):
+        """Lists as well the evaluations with an instance in another state than the edge leaves, and those of the edges
+        that move no instance."""
+        model, first = self.model, next(iter(self.model.init))
+        for c, parts in enumerate(model.parts):
+            if first[0] != model.edges[c].e_src:
+                continue
+            if not parts:
+                self._witness(c, first, model.tried[c], ())
+                for d in model.dicts:
+                    if model.vars[first[0]].index(d) + 1 in model.reads[c]:
+                        for x, k in product(self.moves[d], model.keys[d]):
+                            self._witness(c, model.put(first, d, k, x), model.tried[c], ())
+                continue
+            for witness in [w for kept in list(self.witnesses[c].values()) for w in kept.items[:TRIES]]:
+                for i, part in enumerate(parts):
+                    one = {}  # of each local state, the first instance found
+                    for x in self.moves[part.dict]:
+                        one.setdefault(local_id(x), x)
+                    for x in [x for q, x in one.items() if q != part.source]:
+                        moved = tuple((d, k, x if j == i else y) for j, (d, k, y) in enumerate(witness.moved))
+                        at = first
+                        for d, k, y in moved + witness.around:
+                            at = model.put(at, d, k, y)
+                        self._witness(c, at, self._with_keys(c, tuple(k for _, k, _ in moved)), moved)
+
+    def _decided(self, c, evaluations):
+        """The leaves (c, i) the evaluations of the guard of c show to decide it alone."""
+        return covered_leaves(self.guard_tree, Record(evaluations=frozenset((c, v) for v in evaluations)))
+
     def _keys_tried(self, c):
         self._with_keys(c, ())
         return self._keys_of_edge.get(c, ())
 
     def _items(self):
+        yield from (("leaf", c, i) for c, i in self.deciding)
         for c, parts in enumerate(self.model.parts):
             if c in self.never:
                 continue
@@ -285,7 +392,7 @@ class Planner:
                                 todo.append(t)
         return frozenset(out), taken
 
-    def _fire(self, g, b):
+    def fire(self, g, b):
         """(the place after the visible event b, the (edge, event, state) taken)."""
         if (g, b) not in self.places:
             posts, taken = set(), []
@@ -349,6 +456,24 @@ class Planner:
                 got.add(item)
         return got, still
 
+    def _evaluated(self, g, edges):
+        """The evaluations of the guards of the edges at g that no sequence made: (edge, evaluation)."""
+        return {(c, v) for c in edges for s in g for v in self.model.leaves(c, s).values() if v not in self.evaluations[c]}
+
+    def _newly_decided(self, evaluated):
+        """The leaf items that the evaluations cover with those the sequences made."""
+        new = {}
+        for c, v in evaluated:
+            new.setdefault(c, set()).add(v)
+        return {("leaf", c, i) for c, vs in new.items() if not self.left.isdisjoint(self.leaves_of[c])
+                for c, i in self._decided(c, self.evaluations[c] | vs)}
+
+    def _keep(self, evaluated):
+        """Adds the evaluations to those the sequences made."""
+        self.left -= self._newly_decided(evaluated)
+        for c, v in evaluated:
+            self.evaluations[c] |= {v}
+
     def _assignments(self, s, c, but=None):
         """The keys whose instances are at s in the states the parts of c leave, the instance of the part but in another."""
         parts = self.model.parts[c]
@@ -377,11 +502,11 @@ class Planner:
         return self._by_keys.get((c, tuple(keys)), [])
 
     def _take(self, g, b, open_):
-        """(the place after b, the items covered, the pairs then open)."""
-        model, (after, taken) = self.model, self._fire(g, b)
+        """(the place after b, the items covered but the leaves, the pairs then open, the new evaluations)."""
+        model, (after, taken) = self.model, self.fire(g, b)
         got, pairs = set(), []
         for item, wrong in open_:
-            wrong = self._fire(wrong, b)[0] if any(b in self._can(wrong, c) for c in self._edges_of(b)) else None
+            wrong = self.fire(wrong, b)[0] if any(b in self._can(wrong, c) for c in self._edges_of(b)) else None
             if wrong and wrong != after:
                 pairs.append((item, wrong))
         changed = {model.vars[s[0]].index(v) + 1 for c, _, s in taken for v in model.writes[c]}
@@ -397,7 +522,8 @@ class Planner:
                     if ("pair", c, i, x) in self.left:
                         pairs += self._mistaken(after, c, i, x, k)
         told, pairs = self._seen_at(after, pairs, changed)
-        return after, got | told, pairs
+        evaluated = self._evaluated(after, {c for v in changed for c in self.evaluating.get(v, ())})
+        return after, got | told, pairs, evaluated
 
     def _mistaken(self, g, c, i, x, k):
         """The open pair in which the instance is in x instead: as some instance seen in x, of other values if x is right."""
@@ -475,7 +601,7 @@ class Planner:
             bs = self._wanted(g, self._allowed(g, c, (i, k), busy), part, k, want)
             if bs:
                 b = self._choose(c, bs)
-                return self._fire(g, b)[0], [b]
+                return self.fire(g, b)[0], [b]
         for c, i in uses if depth else ():
             if c in self.never:
                 continue
@@ -483,11 +609,11 @@ class Planner:
                 bs = self._wanted(way[0], self._allowed(way[0], c, (i, k), busy), part, k, want)
                 if bs:
                     b = self._choose(c, bs)
-                    return self._fire(way[0], b)[0], way[1] + [b]
+                    return self.fire(way[0], b)[0], way[1] + [b]
         return None
 
     def _wanted(self, g, bs, part, k, want):
-        return bs if want is NotImplemented else [b for b in bs if want in self._views(self._fire(g, b)[0], part.dict, k)]
+        return bs if want is NotImplemented else [b for b in bs if want in self._views(self.fire(g, b)[0], part.dict, k)]
 
     def _gather(self, g, c, fixed, busy, depth, but=None):
         """Ways to bring instances into the states the parts of c leave (the part but out of it), each with other keys, and
@@ -536,6 +662,8 @@ class Planner:
         """The events from g that may cover the item."""
         kind, c = item[:2]
         parts = self.model.parts[c]
+        if kind == "leaf":
+            return self._decide(g, c, item[2])
         if not parts:
             bs = [b for b in self._can(g, c)]
             return [self._choose(c, bs)] if bs else None
@@ -561,6 +689,39 @@ class Planner:
         g, events = done[0], events + way[1] + done[1]
         return events + self._tell(g, item, k) if kind == "pair" else events
 
+    def _decide(self, g, c, i):
+        """The events that lead to the evaluations of the guard of c not made yet of a pair that shows the leaf i."""
+        pairs = self.random.sample(self.deciding[c, i], len(self.deciding[c, i]))
+        pairs.sort(key=lambda pair: sum(v not in self.evaluations[c] for v in pair))
+        for pair in pairs[:TRIES]:
+            at, events, made = g, [], self.evaluations[c]
+            for v in pair:
+                if v not in made:
+                    way = self._to_evaluation(at, c, v)
+                    if way is None:
+                        break
+                    at, events = way[0], events + way[1]
+                    made = made | {v for _, v in self._evaluated(at, [c])}
+            else:
+                return events
+        return None
+
+    def _to_evaluation(self, g, c, v):
+        """A way to a place where the guard of c has the evaluation v."""
+        kept = self.witnesses[c][v].items
+        for witness, order in product(self.random.sample(kept, min(TRIES, len(kept))), (1, -1)):
+            # An instance on its way may need one that is there already to move: then the other goes first.
+            at, events, held = g, [], frozenset()
+            for d, k, x in (witness.moved + witness.around)[::order]:
+                way = self._bring(at, d, k, {x}, held, DEPTH)
+                if way is None:
+                    break
+                at, events, held = way[0], events + way[1], held | {(d, k)}
+            else:
+                if (c, v) in self._evaluated(at, [c]):
+                    return at, events
+        return None
+
     def _tell(self, g, item, k):
         """The events after which the instance is seen not to be the mistaken one, as far as a way is found."""
         _, c, i, x = item
@@ -572,9 +733,9 @@ class Planner:
             # A local edge one of the two takes and the other does not tells them apart; else one they both take.
             right, wrong = ({part for q in self._ids(at, d, k) for part in self.out[d].get(q, ()) if self.uses[part][0][0] not in self.never} for at in (g, open_[0][1]))
             channel = lambda part: self.model.edges[self.uses[part][0][0]].e_pattern
-            others = {self._channel(channel(p)) for p in wrong}
+            others = {ir.original_name(channel(p)) for p in wrong}
             steps = sorted((p for p in right if self.uses[p][0][0] not in self.internal), key=self.order.get)
-            alone = [p for p in steps if self._channel(channel(p)) not in others]
+            alone = [p for p in steps if ir.original_name(channel(p)) not in others]
             if alone:
                 # What it needs beside this instance is brought, and it need not be taken.
                 for use, j in self.uses[alone[0]]:
@@ -587,14 +748,10 @@ class Planner:
             if way is None:
                 return events
             for b in way[1]:
-                g, _, open_ = self._take(g, b, open_)
+                g, _, open_, _ = self._take(g, b, open_)
                 open_ = [o for o in open_ if o[0] == item][:1]
             events = events + way[1]
         return events
-
-    @staticmethod
-    def _channel(pattern):
-        return ir.pattern_name(ir.inner_pattern(pattern))
 
     def extend(self):
         """Adds the best of the ways to a few of the items left. Whether it did."""
@@ -614,24 +771,27 @@ class Planner:
                     events = self._way(g, item)
                     if not events:
                         continue
-                    at, pairs, got = g, open_, set()
+                    at, pairs, got, evaluated = g, open_, set(), set()
                     for b in events:
-                        at, covered, pairs = self._take(at, b, pairs)
+                        at, covered, pairs, more = self._take(at, b, pairs)
                         got |= covered
+                        evaluated |= more
+                    got |= self._newly_decided(evaluated)
                     got &= self.left
                     found = found or item in got
                     value = len(got) / (len(events) + new), -len(events)
                     if got and (best is None or value > best[0]):
-                        best = value, events, new, at, pairs, got
+                        best = value, events, new, at, pairs, got, evaluated
                 self.tries[item] += not found
                 if self.tries[item] < TRIES:  # the values and the keys differ from try to try
                     self.queue.append(item)
             if best:
-                _, events, new, self.at, self.open, got = best
+                _, events, new, self.at, self.open, got, evaluated = best
                 if new:
                     self.sequences.append([])
                 self.sequences[-1] += events
                 self.events += len(events)
                 self.left -= got
+                self._keep(evaluated)
                 return True
         return False

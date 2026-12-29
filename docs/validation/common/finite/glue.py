@@ -8,11 +8,12 @@ Three renderings of an IST:
             parameters and the post-state _post. It stands in for an infinite-mode language in the D4 check.
 The builtins of BUILTIN_ja.md have one definition per rendering below.
 """
+import ast
 import re
 from dataclasses import fields
 
 from ir import C, recv_vars_of, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, IR
-from model import Model, TAU, TICK, Hidden, Leaf
+from model import And, Hidden, Implies, Leaf, Model, Not, Or, TAU, TICK
 
 
 # The builtins.
@@ -242,6 +243,34 @@ def render_python(e, predicate=False):
 
 def evaluate(e, env, predicate=False):
     return eval(render_python(e, predicate), {**BUILTINS, **env})  # one scope: a comprehension reads env too
+
+
+def python_guard_tree(e):
+    """(the tree of the guard e, whose expressions are Python, the texts of its leaves) as MODEL_ja.md gives them. An
+    operator on booleans is here a conjunction or an implication of the IST, or and, or and not in a text. ==, != and
+    if else of booleans stay in a leaf: the text does not tell the types of their operands."""
+    leaves = []
+
+    def leaf(text):
+        leaves.append(text)
+        return Leaf(len(leaves) - 1)
+
+    def of_text(x):
+        if isinstance(x, ast.BoolOp):
+            return (And if isinstance(x.op, ast.And) else Or)(tuple(map(of_text, x.values)))
+        if isinstance(x, ast.UnaryOp) and isinstance(x.op, ast.Not):
+            return Not(of_text(x.operand))
+        return leaf(ast.unparse(x))
+
+    def of(x):
+        if x.tag == "Conj":
+            return And(tuple(map(of, x[1])))
+        if x.tag == "Implies":
+            return Implies(of(x[1]), of(x[2]))
+        return of_text(ast.parse(render_python(x).strip(), mode="eval").body)
+
+    tree = of(e)
+    return tree, leaves
 
 
 def parse(text, pre=(), post=(), prm=()):

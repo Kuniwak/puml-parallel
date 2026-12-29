@@ -1,7 +1,11 @@
 """Planning by instances on models whose guards and posts are evaluated."""
 import os
+import random
+import subprocess
 import sys
 import unittest
+from collections import Counter
+from dataclasses import replace
 
 import testgen
 import testgen_instances as t
@@ -79,6 +83,37 @@ def cancelling():
 CANCELLING_INPUTS = {"order": [1, 2], "tell": [1], "cancel": [(1, frozenset(of)) for of in ((), (1,), (2,), (1, 2))]}
 
 
+def audited():
+    """cancelling with an edge of the whole diagram, where there is an item or a cancellation."""
+    names = ["items", "cancels"]
+    audit = edge([], "G", "G", "audit", C("EvName", "audit"), ex("len(items) > 0 or len(cancels) > 0", pre=names),
+                 ex('[{"items": items, "cancels": cancels}]', pre=names, post=names))
+    return replace(cancelling(), ir_edges=[replace(audit, e_reads=names, e_writes=[])])
+
+
+def crowded():
+    """Counters and tokens: a counter adds and closes at 3, by 1 alone where there is no token. The shortest way to 3 is to
+    add 2, which needs a token."""
+    counters, tokens = ["Gcounters"], ["Gtokens"]
+    recv = lambda channel: C("Recv", channel, "v")
+    counter = Local([("on", State("on", None, [("n", nat())]))], [("add", nat()), ("close", nat())],
+                    [LocalStartEdge(dn(counters, "[*]", "open", "on"), "on", C("EvName", "open"), TRUE, ex('[{"n": 1}]', post=["n"]))],
+                    [edge(counters, "on", "on", "add?v", recv("add"), ex("n + v <= 3", pre=["n"], prm=["v"]),
+                          ex('[{"n": n + v}]', pre=["n"], post=["n"], prm=["v"]))],
+                    [LocalEndEdge(dn(counters, "on", "close?v", "[*]"), "on", recv("close"), ex("n == 3", pre=["n"]))], [], [])
+    token = Local([("there", State("there", None, []))], [], [LocalStartEdge(dn(tokens, "[*]", "put", "there"), "there",
+                  C("EvName", "put"), TRUE, ex("[{}]"))], [], [], [], [])
+    cons = [(C("CBind", channel, "v"), ex("len(tokens) > 0 or v == 1", pre=["tokens"], prm=["v"])) for channel in ("add", "close")]
+    return model([("G", State("G", None, [("counters", nat("dict")), ("tokens", nat("dict"))])),
+                  ("Gcounters", State("counters", "G", [])), ("Gtokens", State("tokens", "G", []))],
+                 [], start("G", ex('[{"counters": fdict(), "tokens": fdict()}]', post=["counters", "tokens"])), [], [],
+                 [("Gcounters", Promote("G", "counters", "k", nat("Id"), nat("Counter"), counter, cons)),
+                  ("Gtokens", Promote("G", "tokens", "t", nat("Id"), nat("Token"), token, []))], [])
+
+
+CROWDED_INPUTS = {"open": [1], "put": [1], "add": [(1, 1), (1, 2)], "close": [(1, 1), (1, 2)]}
+
+
 RECEIPTS_INPUTS = {"arrive": [(k, v) for k in (1, 2) for v in (10, 20)], "accept": [(k, v) for k in (1, 2) for v in (10, 20)], "rs": [1, 2]}
 
 
@@ -93,6 +128,17 @@ def run(planner, most=2000):
     return planner
 
 
+def shown_along(planner):
+    """The (edge, leaf) pairs that the evaluations at the places along the sequences show to decide a guard alone."""
+    evaluations = set()
+    for sequence in planner.sequences:
+        g = planner.first
+        for b in [None, *sequence]:
+            g = g if b is None else planner.fire(g, b)[0]
+            evaluations |= {(c, v) for c in range(len(planner.model.edges)) for s in g for v in planner.model.leaves(c, s).values()}
+    return testgen.covered_leaves(planner.guard_tree, testgen.Record(evaluations=frozenset(evaluations)))
+
+
 class InstancesTest(unittest.TestCase):
     def test_a_model_moves_as_the_interpreted_ir_does(self):
         whole = interpret(ir.promote_all(receipts_py())[1], RECEIPTS_INPUTS)
@@ -103,7 +149,7 @@ class InstancesTest(unittest.TestCase):
         for place, steps in x.steps.items():
             self.assertEqual({b for c in planner.visible for b in planner._can(place, c)}, {f.event for f, _, _ in steps})
             for fire, after, _ in steps:
-                self.assertEqual(planner._fire(place, fire.event)[0], after)
+                self.assertEqual(planner.fire(place, fire.event)[0], after)
 
     def test_the_parts_and_the_keys_are_read_from_the_names_and_the_events(self):
         m = t.Instances(receipts_py(), RECEIPTS_INPUTS)
@@ -119,11 +165,33 @@ class InstancesTest(unittest.TestCase):
         self.assertEqual(logs(logged("DAY[r] == c")), {(1, "mon"), (2, "tue")})
         self.assertGreater(len(logs(logged(None))), 2)
 
+    def test_the_leaves_of_a_guard_are_evaluated_of_the_events_all_of_them_have_a_value_for(self):
+        m = t.Instances(receipts_py(), RECEIPTS_INPUTS)
+        s = m.steps(0, m.init[0])[("arrive", (1, 10))][0]
+        self.assertEqual(m.leaf_texts[1], ["atlocal(rs, k[0], 'pending')", "True", "k[1] == rs[k[0]][1]['n']"])
+        self.assertEqual(m.leaves(1, m.init[0]), {})  # n of no receipt
+        self.assertEqual(m.leaves(1, s), {("accept", (1, 10)): (True, True, True), ("accept", (1, 20)): (True, True, False)})
+
+    def test_a_leaf_that_reads_an_unknown_name_is_a_mistake(self):
+        m = t.Instances(logged("DAY[v] == c or r > 0 or unknown(r)"), LOGGED_INPUTS, DEFS)
+        with self.assertRaises(NameError):
+            t.Planner(m)
+
     def test_an_instance_is_seen_and_put(self):
         m = t.Instances(receipts_py(), RECEIPTS_INPUTS)
         s = m.steps(0, m.init[0])[("arrive", (1, 10))][0]
         self.assertEqual((m.view(s, "rs", 1)[0], m.view(s, "rs", 2)), ("pending", None))
         self.assertEqual(m.put(s, "rs", 1, None), m.init[0])
+
+
+class SampleTest(unittest.TestCase):
+    def test_it_keeps_the_items_up_to_the_most_and_some_of_more(self):
+        for added, kept in ((2, 2), (3, 3), (50, 3)):
+            with self.subTest(added=added):
+                sample = t.Sample(3, random.Random(0))
+                for n in range(added):
+                    sample.add(n)
+                self.assertEqual((len(sample.items), len(set(sample.items)), set(sample.items) <= set(range(added))), (kept, kept, True))
 
 
 class PlannerTest(unittest.TestCase):
@@ -150,9 +218,52 @@ class PlannerTest(unittest.TestCase):
             g = planner.first
             for b in sequence:
                 self.assertTrue(any(b in planner._can(g, c) for c in planner._edges_of(b)))
-                g = planner._fire(g, b)[0]
+                g = planner.fire(g, b)[0]
                 self.assertTrue(g)
 
+
+    def test_every_condition_of_a_guard_is_shown_to_decide_it_alone(self):
+        constrain = "DAY[v] == c and r <= 1"
+        for name, m, inputs, conditions in (
+                ("the conditions of a constrain, of each edge it is on", logged(constrain), LOGGED_INPUTS, [
+                    ("log", "DAY[rs[r[0]][1]['n']] == r[1][0]", 2), ("log", "r[0] <= 1", 2)]),
+                ("a disjunction in a constrain", logged("DAY[v] == c or r > 1"), LOGGED_INPUTS, [
+                    ("log", "DAY[rs[r[0]][1]['n']] == r[1][0]", 2), ("log", "r[0] > 1", 2)]),
+                ("a condition of a local diagram", logged(constrain), LOGGED_INPUTS, [
+                    ("arrive", "r[1] > 0", 1), ("log", "cs[r[1][0]][1]['total'] + rs[r[0]][1]['n'] <= 3", 1)]),
+                ("the values a sync ties", logged(constrain), LOGGED_INPUTS, [("log", "r[1][1] == rs[r[0]][1]['n']", 2)]),
+                ("the state an edge leaves", logged(constrain), LOGGED_INPUTS, [("shelve", "atlocal(rs, r, 'logged')", 1)]),
+                ("a constrain on another dictionary", cancelling(), CANCELLING_INPUTS, [
+                    ("cancel", "c[1] == frozenset(items)", 1)]),
+                ("an edge that moves no instance", audited(), CANCELLING_INPUTS, [
+                    ("audit", "len(items) > 0", 1), ("audit", "len(cancels) > 0", 1)]),
+                ("no instance of another dictionary, with the shortest way to the values needing one", crowded(), CROWDED_INPUTS, [
+                    ("close", "len(tokens) > 0", 1), ("close", "k[1] == 1", 1)])):
+            with self.subTest(name):
+                planner = t.Planner(t.Instances(m, inputs, DEFS))
+                run(planner)
+                shown = Counter((ir.original_name(planner.model.edges[c].e_pattern), planner.model.leaf_texts[c][i])
+                                for c, i in shown_along(planner))
+                self.assertEqual({(channel, x): shown[channel, x] for channel, x, _ in conditions},
+                                 {(channel, x): n for channel, x, n in conditions})
+                self.assertEqual({i for i in planner.left if i[0] == "leaf"}, set())
+
+    def test_the_plan_does_not_depend_on_the_hash_seed(self):
+        plan = "import test_testgen_instances as x; print(x.run(x.t.Planner(x.t.Instances(x.valued(), x.VALUED_INPUTS))).sequences)"
+        here = os.path.dirname(os.path.abspath(__file__))
+        plans = {subprocess.run([sys.executable, "-c", plan], cwd=here, env={**os.environ, "PYTHONHASHSEED": str(seed)},
+                                check=True, capture_output=True, text=True).stdout for seed in range(5)}
+        self.assertEqual(len(plans), 1)
+
+    def test_a_condition_found_to_decide_nothing_alone_is_told(self):
+        # The state of the receipt is what gives the other conditions of log a value; no n is 9.
+        for name, m, inputs, undecided in (
+                ("a condition others need", logged(None), LOGGED_INPUTS, {"atlocal(rs, r[0], 'got')"}),
+                ("a value never met", valued(), VALUED_INPUTS, {"d[k][1]['n'] == 9"})):
+            with self.subTest(name):
+                planner = t.Planner(t.Instances(m, inputs, DEFS))
+                self.assertLessEqual(undecided, {planner.model.leaf_texts[c][i] for c, i in planner.undecided})
+                self.assertEqual({i[1:] for i in planner.items if i[0] == "leaf"} & planner.undecided, set())
 
     def test_a_sync_takes_the_keys_the_guard_allows_alone(self):
         planner = run(t.Planner(t.Instances(logged(), LOGGED_INPUTS, DEFS)))
