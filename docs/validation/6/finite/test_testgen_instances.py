@@ -103,7 +103,7 @@ class InstancesTest(unittest.TestCase):
         for place, steps in x.steps.items():
             self.assertEqual({b for c in planner.visible for b in planner._can(place, c)}, {f.event for f, _, _ in steps})
             for fire, after, _ in steps:
-                self.assertEqual(planner._fire(place, fire.event)[0], after)
+                self.assertEqual(planner.fire(place, fire.event)[0], after)
 
     def test_the_parts_and_the_keys_are_read_from_the_names_and_the_events(self):
         m = t.Instances(receipts_py(), RECEIPTS_INPUTS)
@@ -150,7 +150,7 @@ class PlannerTest(unittest.TestCase):
             g = planner.first
             for b in sequence:
                 self.assertTrue(any(b in planner._can(g, c) for c in planner._edges_of(b)))
-                g = planner._fire(g, b)[0]
+                g = planner.fire(g, b)[0]
                 self.assertTrue(g)
 
 

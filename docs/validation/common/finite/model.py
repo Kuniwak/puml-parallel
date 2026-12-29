@@ -45,6 +45,10 @@ def _negation(bs):
     return not bs[0]
 
 
+def _implication(bs):
+    return not bs[0] or bs[1]
+
+
 def And(operands: tuple) -> Op:
     return Op(all, operands)
 
@@ -55,6 +59,10 @@ def Or(operands: tuple) -> Op:
 
 def Not(operand) -> Op:
     return Op(_negation, (operand,))
+
+
+def Implies(premise, conclusion) -> Op:
+    return Op(_implication, (premise, conclusion))
 
 
 @dataclass

@@ -285,7 +285,7 @@ class Planner:
                                 todo.append(t)
         return frozenset(out), taken
 
-    def _fire(self, g, b):
+    def fire(self, g, b):
         """(the place after the visible event b, the (edge, event, state) taken)."""
         if (g, b) not in self.places:
             posts, taken = set(), []
@@ -378,10 +378,10 @@ class Planner:
 
     def _take(self, g, b, open_):
         """(the place after b, the items covered, the pairs then open)."""
-        model, (after, taken) = self.model, self._fire(g, b)
+        model, (after, taken) = self.model, self.fire(g, b)
         got, pairs = set(), []
         for item, wrong in open_:
-            wrong = self._fire(wrong, b)[0] if any(b in self._can(wrong, c) for c in self._edges_of(b)) else None
+            wrong = self.fire(wrong, b)[0] if any(b in self._can(wrong, c) for c in self._edges_of(b)) else None
             if wrong and wrong != after:
                 pairs.append((item, wrong))
         changed = {model.vars[s[0]].index(v) + 1 for c, _, s in taken for v in model.writes[c]}
@@ -475,7 +475,7 @@ class Planner:
             bs = self._wanted(g, self._allowed(g, c, (i, k), busy), part, k, want)
             if bs:
                 b = self._choose(c, bs)
-                return self._fire(g, b)[0], [b]
+                return self.fire(g, b)[0], [b]
         for c, i in uses if depth else ():
             if c in self.never:
                 continue
@@ -483,11 +483,11 @@ class Planner:
                 bs = self._wanted(way[0], self._allowed(way[0], c, (i, k), busy), part, k, want)
                 if bs:
                     b = self._choose(c, bs)
-                    return self._fire(way[0], b)[0], way[1] + [b]
+                    return self.fire(way[0], b)[0], way[1] + [b]
         return None
 
     def _wanted(self, g, bs, part, k, want):
-        return bs if want is NotImplemented else [b for b in bs if want in self._views(self._fire(g, b)[0], part.dict, k)]
+        return bs if want is NotImplemented else [b for b in bs if want in self._views(self.fire(g, b)[0], part.dict, k)]
 
     def _gather(self, g, c, fixed, busy, depth, but=None):
         """Ways to bring instances into the states the parts of c leave (the part but out of it), each with other keys, and
@@ -572,9 +572,9 @@ class Planner:
             # A local edge one of the two takes and the other does not tells them apart; else one they both take.
             right, wrong = ({part for q in self._ids(at, d, k) for part in self.out[d].get(q, ()) if self.uses[part][0][0] not in self.never} for at in (g, open_[0][1]))
             channel = lambda part: self.model.edges[self.uses[part][0][0]].e_pattern
-            others = {self._channel(channel(p)) for p in wrong}
+            others = {ir.original_name(channel(p)) for p in wrong}
             steps = sorted((p for p in right if self.uses[p][0][0] not in self.internal), key=self.order.get)
-            alone = [p for p in steps if self._channel(channel(p)) not in others]
+            alone = [p for p in steps if ir.original_name(channel(p)) not in others]
             if alone:
                 # What it needs beside this instance is brought, and it need not be taken.
                 for use, j in self.uses[alone[0]]:
@@ -591,10 +591,6 @@ class Planner:
                 open_ = [o for o in open_ if o[0] == item][:1]
             events = events + way[1]
         return events
-
-    @staticmethod
-    def _channel(pattern):
-        return ir.pattern_name(ir.inner_pattern(pattern))
 
     def extend(self):
         """Adds the best of the ways to a few of the items left. Whether it did."""

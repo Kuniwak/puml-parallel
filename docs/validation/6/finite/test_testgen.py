@@ -6,12 +6,11 @@ from operator import and_
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import testgen as t
 from examples import coin_box, shop, receipts
-from model import And, Leaf, Model, Not, Op, Or, TAU, TICK
+from model import And, Implies, Leaf, Model, Not, Op, Or, TAU, TICK
 
 
-# The values of other operators on booleans from those of their operands: a != b, implies a b, and a if c else b.
+# The values of other operators on booleans from those of their operands: a != b, and a if c else b.
 XOR = lambda bs: bs[0] != bs[1]
-IMPLIES = lambda bs: not bs[0] or bs[1]
 IF_ELSE = lambda bs: bs[1] if bs[0] else bs[2]
 
 
@@ -150,7 +149,7 @@ class McdcTest(unittest.TestCase):
 
     def test_every_operator_on_booleans_splits_the_guard(self):
         self.assertEqual(mcdc_of(Op(XOR, (Leaf(0), Leaf(1))), (True, True), (True, False), (False, True)), 2)
-        self.assertEqual(mcdc_of(Op(IMPLIES, (Leaf(0), Leaf(1))), (True, False), (False, False), (True, True)), 2)
+        self.assertEqual(mcdc_of(Implies(Leaf(0), Leaf(1)), (True, False), (False, False), (True, True)), 2)
         self.assertEqual(mcdc_of(Op(IF_ELSE, (Leaf(0), Leaf(1), Leaf(2))),
                                  (True, True, False), (False, True, False), (True, False, False), (False, True, True)), 3)
 

@@ -21,6 +21,7 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 from dataclasses import dataclass
 from typing import NamedTuple
 from operator import and_
+from types import MappingProxyType
 from model import TICK, internal, out_edges
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "3", "finite"))
 from guard import denotes_guard_tree, leaf_ids  # noqa: E402
@@ -181,25 +182,25 @@ def observed(steps):
 
 
 def covered_leaves(guard_tree, r):
-    """The (edge, leaf) pairs some two evaluations of the edge show to decide its guard alone: they differ in that leaf
-    only, and the guard's values differ (unique cause)."""
-    return _covered_leaves(guard_tree, frozenset(r.evaluations))
+    """The (edge, leaf) pairs some two evaluations of the edge show to decide its guard alone."""
+    return deciding_pairs(guard_tree, r).keys()
+
+
+def deciding_pairs(guard_tree, r):
+    """Of each (edge, leaf) that covered_leaves gives, the pairs of evaluations that show it: they differ in that leaf
+    only, true in the first, and the guard's values differ (unique cause)."""
+    return _deciding_pairs(guard_tree, frozenset(r.evaluations))
 
 
 @lru_cache(4096)
-def _covered_leaves(guard_tree, evaluations):
-    covered = set()
-    by_edge = {}
-    for e, ls in evaluations:
-        by_edge.setdefault(e, set()).add(ls)
-    for e, vs in by_edge.items():
-        tree = guard_tree(e)
-        for v in vs:
-            for w in vs:
-                diff = [i for i in range(len(v)) if v[i] != w[i]]
-                if len(diff) == 1 and denotes_guard_tree(tree, list(v)) != denotes_guard_tree(tree, list(w)):
-                    covered.add((e, diff[0]))
-    return frozenset(covered)
+def _deciding_pairs(guard_tree, evaluations):
+    pairs = {}
+    for e, v in evaluations:
+        for i, x in enumerate(v):
+            w = v[:i] + (False,) + v[i + 1:]
+            if x and (e, w) in evaluations and denotes_guard_tree(guard_tree(e), v) != denotes_guard_tree(guard_tree(e), w):
+                pairs.setdefault((e, i), []).append((v, w))
+    return MappingProxyType({leaf: tuple(vws) for leaf, vws in pairs.items()})  # kept, so that no caller may change it
 
 
 # What CSDF gives a model extension file

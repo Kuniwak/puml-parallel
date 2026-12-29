@@ -381,6 +381,11 @@ def inner_pattern(e):
     return inner_pattern(e[1][1]) if e.tag == "Tau" and e[1].tag == "Some" else e
 
 
+def original_name(e):
+    """The name of the event pattern e, of a hidden one that of its original."""
+    return pattern_name(inner_pattern(e))
+
+
 def original_fieldless_names(m):
     return fieldless_names([inner_pattern(e.e_pattern) for e in m.ir_edges])
 
