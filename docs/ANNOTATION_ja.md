@@ -14,7 +14,7 @@ PlantUML にとっては行コメントなので、描画されない。
 | `CSDF-HINT-READS`  | 辺 | 辺が読む事前の状態変数を宣言する |
 | `CSDF-HINT-WRITES` | 辺 | 辺が書く事後の状態変数を宣言する |
 | `CSDF-LINT-DISABLE` | 辺 | CSDF ツールの lint の規則を止める |
-| `CSDF-IGNORE-BEGIN`・`CSDF-IGNORE-END` | なし | 囲んだ行を CSDF のツールが読まないようにする |
+| `CSDF-IGNORE-BEGIN`・`CSDF-IGNORE-END` | なし | 囲んだ行を CSDF ツールの入力から除く |
 
 
 ## CSDF-LANG
@@ -40,7 +40,7 @@ idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 ```
 
 有限モードの表現（`python`）の事後条件は事後状態のリストを返し、無限モードの表現（`isabelle`）の事後条件は事後状態についての述語である。
-事後状態をどう書くかは glue の規約による（この例の Python の glue は状態を状態変数の辞書で表す）。
+事後状態をどう書くかは言語グルーの規約による（この例の Python の言語グルーは状態を状態変数の辞書で表す）。
 
 状態変数の名前を空白で区切って並べる。
 状態変数の名前は言語に依存しないため、表現ごとには書かない。
@@ -53,8 +53,8 @@ idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 辺に `writes` の宣言がないとき、`reads` の条件の `writes` は、遷移元の状態の状態変数と遷移先の状態の状態変数をすべて合わせたものである。
 
 辺のヒントとは、この2つの条件（ヒントの条件）を満たす `reads` と `writes` の組である。
-有限モードの言語グルーは、辺のヒントを、ガード・送る式・事後条件から計算する（[`GLUE_ja.md`](GLUE_ja.md#hints)）。
-書き手は、言語グルーが計算するヒントより少ない状態変数で足りると分かっている辺に、`CSDF-HINT-READS` か `CSDF-HINT-WRITES` を書く。
+有限モードの言語グルーは、辺のヒントを、ガード・送る値の式・事後条件から計算する（[`GLUE_ja.md`](GLUE_ja.md#hints)）。
+ユーザーは、言語グルーが計算するヒントより少ない状態変数で足りると分かっている辺に、`CSDF-HINT-READS` か `CSDF-HINT-WRITES` を書く。
 `reads` と `writes` の宣言は、一方だけを書いてもよい。
 ツールは、宣言と言語グルーの計算結果から、内部表現のヒントを決める（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺のヒント)）。
 
@@ -73,7 +73,7 @@ left to right direction
 ```
 
 `CSDF-IGNORE-BEGIN` の行から次の `CSDF-IGNORE-END` の行までを、無視する領域という（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `ignoreRegion`）。
-CSDF のツールは、無視する領域の行を読まない。
+CSDF ツールの結果は、無視する領域の行の内容によらない。
 PlantUML は、無視する領域の行を他の行と同じく描画する。
 したがって、図は、描画だけのための行（CSDF の文法が受け付けない PlantUML の記述を含む）を無視する領域に書ける。
 
@@ -92,7 +92,7 @@ CSDF ツールの lint の規則を、直後の1本の辺についてだけ止�
 図全体に掛ける書き方はない。
 規則名がない行、理由がない行、直後に辺がない行、同じ連続の中で規則名が重なる行は、lint がエラーにする。
 
-CSDF ツールの lint の規則は、言語に依存しない次のものである（言語に依存する検査は glue の lint が担う）：
+CSDF ツールの lint の規則は、次の表の規則であり、どれも言語に依存しない（言語に依存する検査は言語グルーの lint が担う）。
 
 | 規則 | 重大度 | 報告するもの |
 |:----:|:------:|:------------:|

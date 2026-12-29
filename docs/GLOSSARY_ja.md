@@ -13,7 +13,6 @@ CSDF ツールの引数と終了ステータスの規約は、[`COMMAND_LINE_ja.
 言語グルー（`csdfglue-<lang>`）と、モデルとリンクしてビルドした実装ドライバー（`csdfimpl`）は、この規則によらない名前をもつ。
 
 
-
 ## CSP の用語
 
 CSP の用語（イベント・トレース・拒否集合・安定失敗・発散・詳細化・隠蔽・改名・外部選択・内部選択・一般化並行合成など）は、[FDR の手引き](https://cocotec.io/fdr/manual/)と Roscoe の *The Theory and Practice of Concurrency* に従う。
@@ -56,7 +55,7 @@ CSDF ツールに特定の言語の機能を付与する CLI ツールの総称�
 ASCII の英小文字と数字だけで表記する。
 
 プログラミング言語の名前はその言語の名前とする。
-名前にバージョンを含ませてもよい（e.g. `python3`）。
+名前にバージョンを含ませてもよい（例：`python3`）。
 
 自然言語の名前は[ISO 639-1:2002](https://en.wikipedia.org/wiki/ISO_639-1)の2文字コードとする。
 
