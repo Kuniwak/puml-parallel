@@ -118,10 +118,10 @@ class GenerateTest(unittest.TestCase):
 
     def test_the_json_of_the_items(self):
         name, event = str, list
-        self.assertEqual(t.item_json(name, event, t.Misplaced(1, "d", None)), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "ABSENT"}})
-        self.assertEqual(t.item_json(name, event, t.Misplaced(1, "d", "q")), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "STATE", "state": "q"}})
-        self.assertEqual(t.item_json(name, event, t.Misplaced(1, "d", t.NO_STATE)), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "VALUE"}})
-        self.assertEqual(t.item_json(name, event, t.Meeting(1, "d", True)), {"type": "MEETING", "edge": "1", "dict": "d", "alike": True})
+        self.assertEqual(t.item_json(name, None, event, t.Misplaced(1, "d", None)), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "ABSENT"}})
+        self.assertEqual(t.item_json(name, None, event, t.Misplaced(1, "d", "q")), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "STATE", "state": "q"}})
+        self.assertEqual(t.item_json(name, None, event, t.Misplaced(1, "d", t.NO_STATE)), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "VALUE"}})
+        self.assertEqual(t.item_json(name, None, event, t.Meeting(1, "d", True)), {"type": "MEETING", "edge": "1", "dict": "d", "alike": True})
 
 
 if __name__ == "__main__":

@@ -696,7 +696,8 @@ def interpret(m, inputs):
                  init=lambda: [mk(m.ir_start.s_dst, d) for d in evaluate(m.ir_start.s_post, {})],
                  state_id=lambda s: s[0],
                  edges=edges, name=name, pattern=pattern, inputs=inputs, guard=guard, leaves=leaves,
-                 guard_tree=lambda i: And(()) if isinstance(i, tuple) else guards[i].tree, trans=trans, send=send, start_edge="start")
+                 guard_tree=lambda i: And(()) if isinstance(i, tuple) else guards[i].tree,
+                 leaf_texts=lambda i: [] if isinstance(i, tuple) else guards[i].texts, trans=trans, send=send, start_edge="start")
 
 
 def lts(m):

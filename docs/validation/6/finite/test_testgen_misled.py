@@ -54,7 +54,7 @@ class MisledTest(unittest.TestCase):
         self.assertTrue(0 < len(every) <= len(self.m.edges) * len(ids), len(every))
 
     def test_the_json_of_the_item(self):
-        self.assertEqual(t.item_json(str, list, t.Misled(1, "Idle")), {"type": "STATE", "edge": "1", "as": "Idle"})
+        self.assertEqual(t.item_json(str, None, list, t.Misled(1, "Idle")), {"type": "STATE", "edge": "1", "as": "Idle"})
 
 
 if __name__ == "__main__":

@@ -68,7 +68,7 @@ def Implies(premise, conclusion) -> Op:
 @dataclass
 class Model:
     """The components of a finite-mode model. The fields pattern, inputs and send are no components: is_event and events
-    are written from them, as a glue writes these from the diagram and DEFS."""
+    are written from them, as a glue writes these from the diagram and DEFS. Nor is leaf_texts, which only reports show."""
     init: Callable[[], list]                         # init_finite: [s]
     state_id: Callable[[Hashable], Hashable]         # state_id: s -> state ID
     edges: list                                      # edges: [(state ID, edge, state ID or None)]
@@ -81,6 +81,7 @@ class Model:
     trans: Callable[[Hashable, Hashable, object], list]       # trans_finite: e -> s -> bound -> [s']
     send: Callable[[Hashable, Hashable], object] = None       # the value of the send expression: e -> s -> v
     start_edge: Hashable = None                               # start_edge: the start edge, not in edges
+    leaf_texts: Callable[[Hashable], list] = None             # what emit embeds: e -> the texts of the leaves of its guard
     hints: Callable[[Hashable], tuple] = None                 # reads_finite and writes_finite: e -> ([x], [x])
     var_of: Callable[[Hashable], dict] = lambda s: {"state": s}
     # var_of: s -> the state variables with a value -> the value. By default the whole state is the value of one variable
@@ -157,9 +158,10 @@ def trying(m, given):
 
 COMPONENTS = ("init", "state_id", "edges", "start_edge", "name", "is_event", "events", "guard", "leaves", "guard_tree",
               "trans", "hints", "var_of", "dict_of", "local_id", "vars", "keys", "put_entry")
+EMBEDDED = ("leaf_texts",)  # what emit embeds in the model beside its components
 
 
 def components(m: Model) -> SimpleNamespace:
-    """The components of m alone, as a driver gets them: without the event patterns, the input enumerators and the
-    send expressions m writes its event judge and its event enumerator from."""
-    return SimpleNamespace(**{c: getattr(m, c) for c in COMPONENTS})
+    """The components of m and what emit embeds alone, as a driver gets them: without the event patterns, the input
+    enumerators and the send expressions m writes its event judge and its event enumerator from."""
+    return SimpleNamespace(**{c: getattr(m, c) for c in COMPONENTS + EMBEDDED})

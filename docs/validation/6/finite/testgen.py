@@ -278,7 +278,7 @@ def covers(guard_tree, r, item):
     return any(e == e2 for e2, _, _ in r.taken) if leaf is None else item in covered_leaves(guard_tree, r)
 
 
-def item_json(edge_name, event_json, item):
+def item_json(edge_name, leaf_texts, event_json, item):
     if isinstance(item, Pair):
         return {"type": "BEHAVIOR", "trace": [event_json(b) for b in item.trace], "as": [event_json(b) for b in item.other]}
     if isinstance(item, Misplaced):
@@ -289,7 +289,9 @@ def item_json(edge_name, event_json, item):
     if isinstance(item, Meeting):
         return {"type": "MEETING", "edge": edge_name(item.edge), "dict": item.dict, "alike": item.alike}
     e, leaf = item
-    return {"type": "EDGE", "edge": edge_name(e)} if leaf is None else {"type": "LEAF", "edge": edge_name(e), "leaf": leaf}
+    if leaf is None:
+        return {"type": "EDGE", "edge": edge_name(e)}
+    return {"type": "LEAF", "edge": edge_name(e), "leaf": leaf, "text": leaf_texts(e)[leaf]}
 
 
 @dataclass(frozen=True)

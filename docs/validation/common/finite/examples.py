@@ -80,6 +80,7 @@ coin_box = Model(
     guard=_cb_guard,
     leaves=_cb_leaves,
     guard_tree=lambda e: _CB_TREES[e],
+    leaf_texts=lambda e: {"e_coin": ["x > 0", "n + x <= 3"], "e_vend": ["n >= 2"], "e_refund": ["n == 3"], "e_end": []}[e],
     trans=_cb_trans,
     start_edge="e_start",
     var_of=lambda s: {} if s[1] is None else {"n": s[1]},

@@ -257,6 +257,23 @@ class PlannerTest(unittest.TestCase):
         self.assertIn("d[k][1]['n'] == 9", {planner.model.guards[c].texts[i] for c, i in planner.undecided})  # no n is 9
         self.assertEqual({i[1:] for i in planner.items if i[0] == "leaf"} & planner.undecided, set())
 
+    def test_the_report_tells_what_every_run_shows_from_what_some_run_may(self):
+        def told(m, inputs):
+            planner = run(t.Planner(t.Instances(m, inputs, DEFS)))
+            return planner, {leaf: status for leaf, status in planner.report().items()}
+        planner, got = told(valued(), VALUED_INPUTS)
+        self.assertEqual({status for leaf, status in got.items() if leaf not in planner.undecided}, {"COVERED"})
+        self.assertEqual({got[leaf] for leaf in planner.undecided}, {"UNKNOWN"})
+        # A tally may be fixed by a tau at any time, so that what log asks of an open one may not be evaluated.
+        planner, got = told(logged(), LOGGED_INPUTS)
+        self.assertEqual(set(got), {(c, i) for c, g in enumerate(planner.model.guards) for i in range(len(g.texts))})
+        self.assertLessEqual({"COVERED", "MAY_BE_COVERED", "UNKNOWN"}, set(got.values()))
+        self.assertEqual({leaf for leaf, status in got.items() if status == "MAY_BE_COVERED"} - set(shown_along(planner)), set())
+
+    def test_a_leaf_no_sequence_shows_yet_is_left(self):
+        planner = t.Planner(t.Instances(valued(), VALUED_INPUTS))
+        self.assertIn("LEFT", planner.report().values())
+
     def test_a_sync_takes_the_keys_the_guard_allows_alone(self):
         planner = run(t.Planner(t.Instances(logged(), LOGGED_INPUTS, DEFS)))
         logs = {b[1] for q in planner.sequences for b in q if b[0] == "log"}

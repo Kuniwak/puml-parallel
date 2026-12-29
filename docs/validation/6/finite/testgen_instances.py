@@ -184,7 +184,9 @@ class Planner:
     no such try takes is in never and has no item: it may be one no sequence takes, or need more than one instance it
     does not move, or an instance beyond MOST or a surrounding beyond around, tries that fail counted; cut says whether
     either limit left something out. A leaf (c, i) that no two evaluations listed so show is in undecided and has no
-    item: it may decide nothing alone, or need what the listing did not try."""
+    item: it may decide nothing alone, or need what the listing did not try.
+
+    The items count what some run of the sequences shows; report tells what every run shows."""
 
     def __init__(self, model, sample=10, seed=0, around=4):
         """around is how many surrounding instances of a kind, a dictionary and a local state, an edge is tried with once it
@@ -466,6 +468,25 @@ class Planner:
         self.left -= self._newly_decided(evaluated)
         for c, v in evaluated:
             self.evaluations[c] |= {v}
+
+    def report(self):
+        """The status of each leaf (c, i), as the coverage report of the test generation driver gives it: COVERED when the
+        evaluations every run of the sequences makes show the leaf, MAY_BE_COVERED when it takes those some run makes,
+        LEFT when it takes others listed, UNKNOWN when none listed show it.
+
+        An evaluation is taken to be made by every run when every state of a place gives it, so that a leaf may be told
+        MAY_BE_COVERED that every run shows by states it passes one after the other."""
+        every = {c: set() for c in range(len(self.model.edges))}
+        for sequence in self.sequences:
+            g = self.first
+            for b in (None, *sequence):
+                g = g if b is None else self.fire(g, b)[0]
+                for c, made in every.items():
+                    made |= set.intersection(*(set(self.model.leaves(c, s).values()) for s in g))
+        covered = {leaf for c, made in every.items() for leaf in self._decided(c, made)}
+        return {(c, i): "UNKNOWN" if (c, i) in self.undecided else "LEFT" if ("leaf", c, i) in self.left
+                else "COVERED" if (c, i) in covered else "MAY_BE_COVERED"
+                for c, guard in enumerate(self.model.guards) for i in range(len(guard.texts))}
 
     def _assignments(self, s, c, but=None):
         """The keys whose instances are at s in the states the parts of c leave, the instance of the part but in another."""
