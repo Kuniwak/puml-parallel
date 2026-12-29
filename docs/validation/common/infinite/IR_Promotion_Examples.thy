@@ -37,15 +37,15 @@ definition shop :: ir where
                   e_post = keep_var ''receipts'', e_reads = [''receipts''], e_writes = [''receipts'']\<rparr>],
      ir_ends = [], ir_promotes = [(''lifted'', receipts)], ir_syncs = []\<rparr>"
 
-definition promoted :: ir where "promoted = (case promote shop of Ok m \<Rightarrow> m | Err e \<Rightarrow> shop)"
+definition promoted :: ir where "promoted = (case promote_all shop of Ok m \<Rightarrow> m | Err e \<Rightarrow> shop)"
 
-lemma promote_shop: "promote shop = Ok promoted"
+lemma promote_all_shop: "promote_all shop = Ok promoted"
 proof -
-  have "case promote shop of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
+  have "case promote_all shop of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
   thus ?thesis unfolding promoted_def by (simp split: result.splits)
 qed
 
-(* The diagram meets the premises of promote_render_correct (Glue_Operand_Proofs): the last section draws its conclusion. *)
+(* The diagram meets the premises of promote_all_render_correct (Glue_Operand_Proofs): the last section draws its conclusion. *)
 lemma shop_scoped: "ir_locals_scoped shop"
   by (simp add: ir_locals_scoped_def shop_def receipts_def receipt_def reads_own_def pattern_reads_def constrain_reads_def recv_eqs recv_keep)
 lemma shop_free: "distinct (map fst (ir_states shop))" "ir_capture_free shop" by eval+
@@ -53,7 +53,7 @@ lemma shop_free: "distinct (map fst (ir_states shop))" "ir_capture_free shop" by
 (* The shop meets operand (IR_Operand_Proofs), and so does the result of its promote: a further operation can take it. *)
 lemma shop_operand: "vals.operand shop"
   by (simp add: vals.operand_def vals.typed_iff vals.receives_declared_def vals.literals_constant_def ir_scoped_def scoped_exprs recv_names_simps recv_keep vals.simple_events shop_def)
-lemma "vals.operand promoted" by (rule vals.promote_operand[OF shop_operand shop_scoped promote_shop])
+lemma "vals.operand promoted" by (rule vals.promote_all_operand[OF shop_operand shop_scoped promote_all_shop])
 
 lemma receipt_parts: "l_states receipt = [(''pending'', \<lparr>st_name = ''Pending'', st_parent = None, st_vars = [(''amount'', nat_type)]\<rparr>),
       (''accepted'', \<lparr>st_name = ''Accepted'', st_parent = None, st_vars = [(''amount'', nat_type)]\<rparr>)]"
@@ -140,7 +140,7 @@ qed
 
 (* The local diagram meets the conditions of ist_local under any promote whose constrains read only what they may. *)
 lemma receipt_local:
-  assumes "\<And>a ys f g. (a, ys, f, g) \<in> set cons \<Longrightarrow> vals.constrain_scoped (a # oks ys (form_name f)) us (f, g)"
+  assumes "\<And>a ys f g. (a, ys, f, g) \<in> set cons \<Longrightarrow> vals.constrain_scoped (a # oks ys (constrain_name f)) us (f, g)"
   shows "ist_local type_values val_literal val_send val_leaf Leaf val_post (\<lambda>e m r s. ev m r s e) true Pair State record_field dict_lookup
     receipt (TyName ''state_id'') (TyName ''Receipt'') us cons oks"
 proof (unfold_locales, goal_cases)
@@ -173,7 +173,7 @@ proof (rule ist_promote.intro)
   show "ist_local type_values val_literal val_send val_leaf Leaf val_post (\<lambda>e m r s. ev m r s e) true Pair State record_field dict_lookup
     receipt (TyName ''state_id'') (TyName ''Receipt'') (map fst (st_vars running)) (map (\<lambda>(f, g). (p_id_param receipts, [], f, g)) (p_constrains receipts)) (\<lambda>_ _. [])"
     by (rule receipt_local) (simp add: receipts_def vals.constrain_scoped_def scoped_def)
-qed (unfold_locales, rule promote_shop, simp_all add: vals.receives_declared_def shop_def receipts_def running_def receipt_def)
+qed (unfold_locales, rule promote_all_shop, simp_all add: vals.receives_declared_def shop_def receipts_def running_def receipt_def)
 
 section \<open>sync をもつ図\<close>
 
@@ -194,32 +194,32 @@ definition market :: ir where
      ir_edges = [], ir_ends = [], ir_promotes = map (\<lambda>d. (ledger_block d, ledgers d)) [''sold'', ''bought''],
      ir_syncs = [(''arrive'', [''sold'', ''bought''])]\<rparr>"
 
-definition traded :: ir where "traded = (case promote market of Ok m \<Rightarrow> m | Err e \<Rightarrow> market)"
+definition traded :: ir where "traded = (case promote_all market of Ok m \<Rightarrow> m | Err e \<Rightarrow> market)"
 
-lemma promote_market: "promote market = Ok traded"
+lemma promote_all_market: "promote_all market = Ok traded"
 proof -
-  have "case promote market of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
+  have "case promote_all market of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
   thus ?thesis unfolding traded_def by (simp split: result.splits)
 qed
 
 (* The channel of the synced event holds the key of each dictionary and the amount, nested in the order of the sync. *)
 lemma traded_channel: "(''arrive'', TyTuple nat_type (TyTuple nat_type nat_type)) \<in> set (ir_channels traded)" by eval
 
-(* The constrain of sold, which reads the key of the synced dictionary, meets the premise of promote_render_correct. *)
+(* The constrain of sold, which reads the key of the synced dictionary, meets the premise of promote_all_render_correct. *)
 lemma market_scoped: "ir_locals_scoped market"
-  by (simp add: ir_locals_scoped_def market_def ledgers_def receipt_def reads_own_def pattern_reads_def constrain_reads_def sync_keys_def other_keys_def recv_eqs recv_keep)
+  by (simp add: ir_locals_scoped_def market_def ledgers_def receipt_def reads_own_def pattern_reads_def constrain_reads_def sync_keys_def other_dict_id_params_def recv_eqs recv_keep)
 lemma "distinct (map fst (ir_states market)) \<and> ir_capture_free market" by eval
 lemma market_operand: "vals.operand market"
   by (simp add: vals.operand_def vals.typed_iff vals.receives_declared_def vals.literals_constant_def ir_scoped_def recv_names_simps market_def ledger_block_def)
-lemma "vals.operand traded" by (rule vals.promote_operand[OF market_operand market_scoped promote_market])
+lemma "vals.operand traded" by (rule vals.promote_all_operand[OF market_operand market_scoped promote_all_market])
 
 interpretation market: ist_syncs type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
   ledgers "\<lambda>_. receipt" "\<lambda>_. TyName ''state_id''" "\<lambda>_. TyName ''Receipt''" trading ledger_block "''running''" "[''sold'', ''bought'']" market traded
 proof (rule ist_syncs.intro[OF ist_dicts.intro[OF vals.ist_builtin_axioms ist_dicts_axioms.intro] ist_syncs_axioms.intro], goal_cases)
-  case (1 d) show ?case by (rule receipt_local) (auto simp: dict_constrains_def ledgers_def vals.constrain_scoped_def scoped_def sync_keys_def other_keys_def market_def split: if_splits)
+  case (1 d) show ?case by (rule receipt_local) (auto simp: dict_constrains_def ledgers_def vals.constrain_scoped_def scoped_def sync_keys_def other_dict_id_params_def market_def split: if_splits)
 next
-  case 3 show ?case by (rule promote_market)
-qed (auto simp: vals.receives_declared_def market_def dict_ir_def ledgers_def ledger_block_def trading_def receipt_def split: if_splits)
+  case 3 show ?case by (rule promote_all_market)
+qed (auto simp: vals.receives_declared_def market_def dict_local_ir_def ledgers_def ledger_block_def trading_def receipt_def split: if_splits)
 
 section \<open>同じ辞書を2つの親の状態で動かす図\<close>
 
@@ -241,11 +241,11 @@ definition depot :: ir where
                   e_post = keep_var ''sold'', e_reads = [''sold''], e_writes = [''sold'']\<rparr>],
      ir_ends = [], ir_promotes = [(''in_running'', sold_running), (''in_closing'', sold_closing)], ir_syncs = []\<rparr>"
 
-definition stored :: ir where "stored = (case promote depot of Ok m \<Rightarrow> m | Err e \<Rightarrow> depot)"
+definition stored :: ir where "stored = (case promote_all depot of Ok m \<Rightarrow> m | Err e \<Rightarrow> depot)"
 
-lemma promote_depot: "promote depot = Ok stored"
+lemma promote_all_depot: "promote_all depot = Ok stored"
 proof -
-  have "case promote depot of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
+  have "case promote_all depot of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
   thus ?thesis unfolding stored_def by (simp split: result.splits)
 qed
 
@@ -254,14 +254,14 @@ lemma depot_local:
     receipt (TyName ''state_id'') (TyName ''Receipt'') (map fst (st_vars (selling n))) (dict_constrains (ir_promotes depot) ''sold'') (\<lambda>ys. sync_keys (ir_syncs depot) ys ''sold'')"
   by (rule receipt_local) (auto simp: dict_constrains_def sold_running_def sold_closing_def vals.constrain_scoped_def scoped_def sync_keys_def depot_def)
 
-lemmas depot_defs = vals.receives_declared_def depot_def dict_ir_def sold_running_def sold_closing_def selling_def receipt_def
+lemmas depot_defs = vals.receives_declared_def depot_def dict_local_ir_def sold_running_def sold_closing_def selling_def receipt_def
 
 interpretation depot_running: ist_syncs type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
   "\<lambda>_. sold_running" "\<lambda>_. receipt" "\<lambda>_. TyName ''state_id''" "\<lambda>_. TyName ''Receipt''" "selling ''Running''" "\<lambda>_. ''in_running''" "''running''" "[''sold'']" depot stored
 proof (rule ist_syncs.intro[OF ist_dicts.intro[OF vals.ist_builtin_axioms ist_dicts_axioms.intro] ist_syncs_axioms.intro], goal_cases)
   case (1 d) thus ?case using depot_local by simp
 next
-  case 3 show ?case by (rule promote_depot)
+  case 3 show ?case by (rule promote_all_depot)
 qed (auto simp: depot_defs split: if_splits)
 
 interpretation depot_closing: ist_syncs type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
@@ -269,13 +269,13 @@ interpretation depot_closing: ist_syncs type_values val_literal val_send val_lea
 proof (rule ist_syncs.intro[OF ist_dicts.intro[OF vals.ist_builtin_axioms ist_dicts_axioms.intro] ist_syncs_axioms.intro], goal_cases)
   case (1 d) thus ?case using depot_local by simp
 next
-  case 3 show ?case by (rule promote_depot)
+  case 3 show ?case by (rule promote_all_depot)
 qed (auto simp: depot_defs split: if_splits)
 
 (* The constrain written in closing holds in running too: an arrival carries its key as the amount. *)
 lemma "depot_running.may ''sold'' ks r k (Recv ''arrive'' ''v'') (Some u) \<Longrightarrow> u = k"
   unfolding depot_running.may_def
-  by (auto simp: dict_constrains_def depot_def sold_running_def sold_closing_def other_keys_def key_names_def vals.guard_holds_def)
+  by (auto simp: dict_constrains_def depot_def sold_running_def sold_closing_def other_dict_id_params_def dict_keys_by_id_param_def vals.guard_holds_def)
 
 section \<open>入れ子の Promotion\<close>
 
@@ -296,24 +296,24 @@ definition mall :: ir where
      ir_channels = [], ir_start = \<lparr>s_name = named_edge ''start'', s_dst = ''mall'', s_post = Conjoin []\<rparr>,
      ir_edges = [], ir_ends = [], ir_promotes = [(''in_mall'', mall_block)], ir_syncs = []\<rparr>"
 
-definition flat_stall :: local_ir where "flat_stall = (case flatten stall of Ok L \<Rightarrow> L | Err e \<Rightarrow> stall)"
-definition busy_mall :: ir where "busy_mall = (case promote mall of Ok m \<Rightarrow> m | Err e \<Rightarrow> mall)"
+definition flat_stall :: local_ir where "flat_stall = (case promote_all_local stall of Ok L \<Rightarrow> L | Err e \<Rightarrow> stall)"
+definition busy_mall :: ir where "busy_mall = (case promote_all mall of Ok m \<Rightarrow> m | Err e \<Rightarrow> mall)"
 
-lemma flatten_stall: "flatten stall = Ok flat_stall"
+lemma promote_all_local_stall: "promote_all_local stall = Ok flat_stall"
 proof -
-  have "case flatten stall of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
+  have "case promote_all_local stall of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
   thus ?thesis unfolding flat_stall_def by (simp split: result.splits)
 qed
 
-lemma promote_mall: "promote mall = Ok busy_mall"
+lemma promote_all_mall: "promote_all mall = Ok busy_mall"
 proof -
-  have "case promote mall of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
+  have "case promote_all mall of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
   thus ?thesis unfolding busy_mall_def by (simp split: result.splits)
 qed
 
 lemmas mall_defs = stall_def depot_def sold_running_def sold_closing_def selling_def
 
-(* The conditions of flatten_local on the local diagram as written, not on the flat one. *)
+(* The conditions of promote_all_local_local on the local diagram as written, not on the flat one. *)
 lemma stall_scoped: "local_scoped stall"
   by (simp add: mall_defs receipt_def reads_own_def pattern_reads_def constrain_reads_def recv_eqs recv_keep)
 
@@ -326,7 +326,7 @@ proof -
   thus ?thesis using n by (auto simp: mall_defs state_vars_def vars_eqs)
 qed
 
-lemma flat_ok: "vals.local_ok flat_stall" by (rule vals.flatten_local[OF stall_ok stall_scoped flatten_stall])
+lemma flat_ok: "vals.local_ok flat_stall" by (rule vals.promote_all_local_local[OF stall_ok stall_scoped promote_all_local_stall])
 
 lemma flat_states: "l_states flat_stall = [(''running'', selling ''Running''), (''closing'', selling ''Closing'')]" by eval
 
@@ -349,56 +349,56 @@ interpretation inner_running: ist_syncs type_values val_literal val_send val_lea
 proof (rule ist_syncs.intro[OF ist_dicts.intro[OF vals.ist_builtin_axioms ist_dicts_axioms.intro] ist_syncs_axioms.intro], goal_cases)
   case (1 d) thus ?case using depot_local by (simp add: opened_def stall_def depot_def)
 next
-  case 3 show ?case by (rule flatten_promote[OF flatten_stall])
+  case 3 show ?case by (rule promote_all_local_promote[OF promote_all_local_stall])
 qed (auto simp: depot_defs opened_def stall_def diagram_def split: if_splits)
 
 (* The outer Promotion: the same theorems speak of the mall whose shops are given by the flat local diagram. *)
-abbreviation flat_block :: promote where "flat_block \<equiv> with_ir mall_block (Some flat_stall)"
+abbreviation flat_block :: promote where "flat_block \<equiv> promote_with_local_ir mall_block (Some flat_stall)"
 
 lemma flat_mall: "flat_inner (ir_promotes mall) = [(''in_mall'', flat_block)]"
-  by (simp add: flat_inner_def mall_def mall_block_def flatten_stall)
+  by (simp add: flat_inner_def mall_def mall_block_def promote_all_local_stall)
 
 lemma mall_parts: "ir_states mall = [(''mall'', trade), (''in_mall'', \<lparr>st_name = ''shops'', st_parent = Some ''mall'', st_vars = []\<rparr>)]"
-  "ir_channels mall = []" "ir_syncs mall = []" "event_names mall = []" "ir_edges mall = []" "ir_ends mall = []" "s_dst (ir_start mall) = ''mall''"
-  by (simp_all add: mall_def event_names_def names_of_def)
+  "ir_channels mall = []" "ir_syncs mall = []" "original_fieldless_names mall = []" "ir_edges mall = []" "ir_ends mall = []" "s_dst (ir_start mall) = ''mall''"
+  by (simp_all add: mall_def original_fieldless_names_def fieldless_names_def)
 
 interpretation outer: ist_syncs type_values val_literal val_send val_leaf Leaf val_post "\<lambda>e m r s. ev m r s e" true Pair State record_field dict_lookup
   "\<lambda>_. flat_block" "\<lambda>_. flat_stall" "\<lambda>_. TyName ''state_id''" "\<lambda>_. TyName ''Shop''" trade "\<lambda>_. ''in_mall''" "''mall''" "[''shops'']"
   "mall\<lparr>ir_promotes := flat_inner (ir_promotes mall)\<rparr>" busy_mall
 proof (rule ist_syncs.intro[OF ist_dicts.intro[OF vals.ist_builtin_axioms ist_dicts_axioms.intro] ist_syncs_axioms.intro], goal_cases)
   case (1 d)
-  have "dict_constrains (flat_inner (ir_promotes mall)) d = []" unfolding flat_mall by (simp add: dict_constrains_def mall_block_def with_ir_def)
+  have "dict_constrains (flat_inner (ir_promotes mall)) d = []" unfolding flat_mall by (simp add: dict_constrains_def mall_block_def promote_with_local_ir_def)
   thus ?case using flat_local by simp
 next
-  case 3 show ?case by (rule promote_flat_inner[OF promote_mall])
+  case 3 show ?case by (rule promote_all_flat_inner[OF promote_all_mall])
 next
-  case (6 i p L) thus ?case using flatten_plain[OF flatten_stall] by (auto simp: flat_mall with_ir_simps)
-qed (auto simp: flat_mall mall_parts mall_block_def trade_def dict_ir_def with_ir_def vals.receives_declared_def split: if_splits)
+  case (6 i p L) thus ?case using promote_all_local_plain[OF promote_all_local_stall] by (auto simp: flat_mall with_ir_simps)
+qed (auto simp: flat_mall mall_parts mall_block_def trade_def dict_local_ir_def promote_with_local_ir_def vals.receives_declared_def split: if_splits)
 
-section \<open>The results with names written as they are spelled\<close>
+section \<open>The results with names_in_ist written as they are spelled\<close>
 
-lemmas locals_legible_defs = vals.ir_locals_legible_def ir_locals_within_def flat_within_def pattern_within_def constrain_within_def vars_eqs keep_var_def
+lemmas locals_renderable_defs = vals.ir_locals_renderable_def ir_locals_within_def flat_within_def pattern_within_def constrain_within_def vars_eqs keep_var_def
 
 lemma receipt_ok: "vals.nested_ok receipt"
   using vals.local_local_ok[OF depot_local] unfolding receipt_def by simp
 
-(* The shop, whose constrain reads the key, and the mall, whose local diagram has a promote of its own, meet the premises of promote_render_correct
+(* The shop, whose constrain reads the key, and the mall, whose local diagram has a promote of its own, meet the premises of promote_all_render_correct
    for the language of Glue_Examples that writes names as they are spelled. *)
-lemma shop_legible: "ir_legible word_parts shop" "vals.ir_locals_legible word_parts shop"
-  using receipt_ok by (simp_all add: legible_defs locals_legible_defs shop_def running_def receipts_def receipt_def)
+lemma shop_renderable: "ir_renderable word_parts shop" "vals.ir_locals_renderable word_parts shop"
+  using receipt_ok by (simp_all add: renderable_defs locals_renderable_defs shop_def running_def receipts_def receipt_def)
 
 lemma "lts_bisimilar (words.lang.denotes_init (render_ir spell promoted)) (words.lang.denotes_step (render_ir spell promoted))
                      (words.lang.denotes_term (render_ir spell promoted)) (vals.denotes_init promoted) (vals.denotes_step promoted) (vals.denotes_term promoted)"
-  by (rule words.promote_render_correct[OF promote_shop shop_free shop_scoped shop_legible])
+  by (rule words.promote_all_render_correct[OF promote_all_shop shop_free shop_scoped shop_renderable])
 
 lemma mall_free: "distinct (map fst (ir_states mall))" "ir_capture_free mall" by eval+
 lemma mall_scoped: "ir_locals_scoped mall" using stall_scoped by (simp add: ir_locals_scoped_def mall_def mall_block_def)
 
-lemma mall_legible: "ir_legible word_parts mall" "vals.ir_locals_legible word_parts mall"
-  using stall_ok by (simp_all add: legible_defs locals_legible_defs mall_def trade_def mall_block_def mall_defs receipt_def)
+lemma mall_renderable: "ir_renderable word_parts mall" "vals.ir_locals_renderable word_parts mall"
+  using stall_ok by (simp_all add: renderable_defs locals_renderable_defs mall_def trade_def mall_block_def mall_defs receipt_def)
 
 lemma "lts_bisimilar (words.lang.denotes_init (render_ir spell busy_mall)) (words.lang.denotes_step (render_ir spell busy_mall))
                      (words.lang.denotes_term (render_ir spell busy_mall)) (vals.denotes_init busy_mall) (vals.denotes_step busy_mall) (vals.denotes_term busy_mall)"
-  by (rule words.promote_render_correct[OF promote_mall mall_free mall_scoped mall_legible])
+  by (rule words.promote_all_render_correct[OF promote_all_mall mall_free mall_scoped mall_renderable])
 
 end

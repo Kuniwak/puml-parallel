@@ -21,8 +21,8 @@ def tree(events, sync):
 
 def pipeline(events, sync):
     """csdfirparallel -sync then csdfirhide -events (IR_COMMANDS_ja.md)."""
-    p = ir.typed_command(lambda ms: ir.parallels(sync, ms[0], ms[1:]), [MODELS["A.puml"], MODELS["B.puml"]])
-    return ir.typed_command(lambda ms: ir.hide(events, *ms), [p[1]]) if p.tag == "Ok" else p
+    p = ir.with_field_types(lambda ms: ir.parallel_all(sync, ms[0], ms[1:]), [MODELS["A.puml"], MODELS["B.puml"]])
+    return ir.with_field_types(lambda ms: ir.hide(events, *ms), [p[1]]) if p.tag == "Ok" else p
 
 
 def kinded(t, refer):
@@ -40,7 +40,7 @@ def kinded(t, refer):
     ps = [kinded(p, refer)[1] for p in t["procs"]]
     if not all(any(kind_ok(m, x) for m in ps) for x in t["sync"]):
         return ir.err("a name of the other kind")
-    return ir.parallels([x["name"] for x in t["sync"]], ps[0], ps[1:])
+    return ir.parallel_all([x["name"] for x in t["sync"]], ps[0], ps[1:])
 
 
 class CompositionTreeTest(unittest.TestCase):
@@ -56,7 +56,7 @@ class CompositionTreeTest(unittest.TestCase):
         both = {"op": "GENERALISED_PARALLEL", "sync": [], "procs": [refer, other]}
         a = MODELS["A.puml"]
         self.assertEqual(evaluate(both, MODELS.get),
-                         ir.parallels([], a, [ir.rename_events([("coin", "coin_b"), ("vend", "vend_b")], a)[1]]))
+                         ir.parallel_all([], a, [ir.rename([("coin", "coin_b"), ("vend", "vend_b")], a)[1]]))
         self.assertEqual([c for c, _ in evaluate(both, MODELS.get)[1].ir_channels], ["coin", "coin_b"])
 
     def test_counterexample_a_tree_that_states_kinds_refuses_a_name_the_pipeline_accepts(self):

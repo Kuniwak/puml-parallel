@@ -34,7 +34,7 @@ def access(d, k, x):
 def operations_ists():
     """The guards and the posts of the models the operations give in the examples."""
     for d, op, run, call, args, operands in cases():
-        m = ir.typed_command(run, operands)[1]
+        m = ir.with_field_types(run, operands)[1]
         yield m.ir_start.s_post
         for e in m.ir_edges:
             yield e.e_guard

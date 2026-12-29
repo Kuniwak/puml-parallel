@@ -58,22 +58,22 @@ class InvariantTest(unittest.TestCase):
         for k, m in enumerate(promoting()):
             with self.subTest(promoting=k):
                 self.assertEqual(violations(ir_json(m)), [])
-                r = ir.promote(m)
+                r = ir.promote_all(m)
                 self.assertEqual((r.tag, violations(ir_json(r[1]))), ("Ok", []))
         for sync in ([], ["coin"]):
             with self.subTest(sync=sync):
-                r = ir.parallels(sync, tally_py(), [meter_py()])
+                r = ir.parallel_all(sync, tally_py(), [meter_py()])
                 self.assertEqual((r.tag, violations(ir_json(r[1]))), ("Ok", []))
                 h = ir.hide(["coin"], r[1])
                 self.assertEqual((h.tag, violations(ir_json(h[1]))), ("Ok", []))
-                n = ir.rename_events([("coin", "money"), ("reset", "clear")], h[1])
+                n = ir.rename([("coin", "money"), ("reset", "clear")], h[1])
                 self.assertEqual((n.tag, violations(ir_json(n[1]))), ("Ok", []))
 
     def test_counterexample_an_edge_to_a_promote_state_promotes_to_an_edge_to_no_state(self):
         m = promoting()[0]
         to = replace(m, ir_edges=[edge([], "running", "runningReceipts", "go", C("EvName", "go"), TRUE, TRUE)])
         self.assertEqual(violations(ir_json(to)), [3])
-        self.assertEqual(violations(ir_json(ir.promote(to)[1])), [3])
+        self.assertEqual(violations(ir_json(ir.promote_all(to)[1])), [3])
 
     def test_counterexample_a_repr_with_more_values_than_langs(self):
         m = broken("hide", lambda m: m["edges"][0]["guard"].append("True"))

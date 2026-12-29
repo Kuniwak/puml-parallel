@@ -212,7 +212,7 @@ class PromoteTest(unittest.TestCase):
     def test_the_examples_with_promotes_are_promotions(self):
         for m in promoting():
             with self.subTest(states=[i for i, s in m.ir_states]):
-                self.assertEqual(ir.promote(m).tag, "Ok")
+                self.assertEqual(ir.promote_all(m).tag, "Ok")
 
     def test_only_the_block_that_holds_the_local_diagram_has_a_body(self):
         text = write(ir_json(two_blocks()))

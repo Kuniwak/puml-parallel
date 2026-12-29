@@ -81,12 +81,12 @@ qed
 lemma both_scoped: "ir_scoped sender" "ir_scoped receiver"
   by (simp_all add: ir_scoped_def edge_scoped_def edge_exprs_def recv_names_simps sender_def receiver_def)
 
-lemma both_legible: "ir_legible word_parts sender" "ir_legible word_parts receiver"
-  by (simp_all add: legible_defs sender_def receiver_def)
+lemma both_renderable: "ir_renderable word_parts sender" "ir_renderable word_parts receiver"
+  by (simp_all add: renderable_defs sender_def receiver_def)
 
 lemma "lts_bisimilar (words.lang.denotes_init (render_ir spell exchange)) (words.lang.denotes_step (render_ir spell exchange))
                      (words.lang.denotes_term (render_ir spell exchange)) (vals.denotes_init exchange) (vals.denotes_step exchange) (vals.denotes_term exchange)"
-  by (rule words.parallel_render_correct[OF parallel_exchange both_scoped exchange.ids both_legible])
+  by (rule words.parallel_render_correct[OF parallel_exchange both_scoped exchange.ids both_renderable])
 
 (* Both meet operand (IR_Operand_Proofs), and so does their composition: a further operation can take it. *)
 lemma both_operands: "vals.operand sender" "vals.operand receiver"

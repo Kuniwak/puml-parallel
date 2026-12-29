@@ -24,7 +24,7 @@ fun denotes_guard_tree :: "'l tree \<Rightarrow> ('l \<Rightarrow> bool) \<Right
   "denotes_guard_tree (Leaf l) v = v l"
 | "denotes_guard_tree (Op f ts) v = f (map (\<lambda>t. denotes_guard_tree t v) ts)"
 
-(* 図の構造：モードによらない構成要素のうち、辺とイベントについてのもの。's は図の状態の型（glue が与える）、
+(* 図の構造：モードによらない構成要素のうち、辺とイベントについてのもの。's は図の状態の型（言語グルーが与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
    開始の辺 start_edge は辺列挙子の辺でない。この理論は、辺命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
    (state_id s, e, q) \<in> set edges は、e が状態 s から出る辺であることを表す。
@@ -45,7 +45,7 @@ locale model_structure =
     and edge_event:       "s \<in> states \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> \<not> is_event e s Tick"
 
 (* 状態変数の読み取り：モードによらない構成要素のうち、状態変数の値についてのもの。
-   'v は、状態変数の値と、辞書のキーと、辞書の要素をまとめた型である（glue が与える）。
+   'v は、状態変数の値と、辞書のキーと、辞書の要素をまとめた型である（言語グルーが与える）。
    状態は、状態 ID と状態変数の値で決まり、辞書は、キーから要素への部分写像で決まる。 *)
 locale model_vars =
   fixes state_id :: "'s \<Rightarrow> state_id"

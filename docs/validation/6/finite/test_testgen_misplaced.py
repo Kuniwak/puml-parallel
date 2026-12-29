@@ -15,7 +15,7 @@ ARRIVE, ACCEPT = 0, 1  # the edges of receipts_py promoted; 2 removes an accepte
 
 
 def receipts(inputs):
-    return interpret(ir.promote(receipts_py())[1], inputs)
+    return interpret(ir.promote_all(receipts_py())[1], inputs)
 
 
 def records(m, *events):
@@ -87,7 +87,7 @@ class ChangedTest(unittest.TestCase):
         self.assertEqual(t.changed(self.m, s1, s1), ())
 
     def test_an_edge_that_leaves_the_dictionary_as_it_is_has_no_item_of_an_entry(self):
-        m = interpret(ir.parallel([], ir.promote(receipts_py())[1], coin_box_py())[1], {**ONE, "coin": [1, 2]})
+        m = interpret(ir.parallel([], ir.promote_all(receipts_py())[1], coin_box_py())[1], {**ONE, "coin": [1, 2]})
         every = t.Walker(m, t.explore(m, 100)).tell.every()
         coins = {e for _, e, _ in m.edges if any(b[0] == "coin" for s in m.init() for b in m.events(e, s) if isinstance(b, tuple))}
         self.assertTrue(coins)

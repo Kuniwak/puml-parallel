@@ -38,7 +38,7 @@ theorem hide_denotation:
 
 (* 改名。 *)
 theorem rename_denotation:
-  assumes "rename_events R M = Ok M'" "receives_declared M"
+  assumes "rename R M = Ok M'" "receives_declared M"
   shows "denotes_traces M' = rename_traces (new_event R) (denotes_traces M)"
     and "denotes_failures M' = rename_failures (new_event R) (denotes_failures M)"
   unfolding denotes_traces_def denotes_failures_def rename_correct[OF assms] by (rule rename_traces_denotation rename_failures_denotation)+

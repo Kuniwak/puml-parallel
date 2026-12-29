@@ -4,24 +4,24 @@
    exactly the records of the state variables. The meaning of Glue_Examples is such a meaning. *)
 theory IR_Promotion_Generated_Examples imports IR_Ops_Generated_Examples IR_Promotion_Examples begin
 
-lemma single_promoted: "promote promotion_single = Ok promotion_single_output" by eval
-lemma nested_promoted: "promote promotion_nested = Ok promotion_nested_output" by eval
+lemma single_promoted: "promote_all promotion_single = Ok promotion_single_output" by eval
+lemma nested_promoted: "promote_all promotion_nested = Ok promotion_nested_output" by eval
 
 definition single_block :: promote where "single_block = snd (hd (ir_promotes promotion_single))"
 definition single_local :: local_ir where "single_local = the (p_ir single_block)"
 definition nested_block :: promote where "nested_block = snd (hd (ir_promotes promotion_nested))"
 definition nested_local :: local_ir where "nested_local = the (p_ir nested_block)"
-definition nested_flat :: local_ir where "nested_flat = (case flatten nested_local of Ok L \<Rightarrow> L | Err e \<Rightarrow> nested_local)"
+definition nested_flat :: local_ir where "nested_flat = (case promote_all_local nested_local of Ok L \<Rightarrow> L | Err e \<Rightarrow> nested_local)"
 definition inner_block :: promote where "inner_block = snd (hd (l_promotes nested_local))"
 definition inner_local :: local_ir where "inner_local = the (p_ir inner_block)"
 
-lemma flatten_nested: "flatten nested_local = Ok nested_flat"
+lemma promote_all_local_nested: "promote_all_local nested_local = Ok nested_flat"
 proof -
-  have "case flatten nested_local of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
+  have "case promote_all_local nested_local of Ok m \<Rightarrow> True | Err e \<Rightarrow> False" by eval
   thus ?thesis unfolding nested_flat_def by (simp split: result.splits)
 qed
-lemma flatten_single: "flatten single_local = Ok single_local" by eval
-lemma flatten_inner: "flatten inner_local = Ok inner_local" by eval
+lemma promote_all_local_single: "promote_all_local single_local = Ok single_local" by eval
+lemma promote_all_local_inner: "promote_all_local inner_local = Ok inner_local" by eval
 
 lemmas single_defs = single_block_def single_local_def promotion_single_def
 lemmas nested_defs = nested_block_def nested_local_def inner_block_def inner_local_def promotion_nested_def
@@ -46,13 +46,13 @@ abbreviation keeps :: "local_ir \<Rightarrow> string \<Rightarrow> bool" where
 
 theorem single_applies:
   assumes "denotes_type (TyName ''state_id'') = range state_value" "keeps single_local ''Receipt''"
-  shows "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
+  shows "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value member_value lookup
     single_block single_local (TyName ''state_id'') (TyName ''Receipt'') (the (map_of (ir_states promotion_single) ''running'')) promotion_single promotion_single_output ''runningReceipts''"
 proof -
-  have a: "with_ir single_block (Some single_local) = single_block" "p_item_type single_block = TyName ''Receipt''"
+  have a: "promote_with_local_ir single_block (Some single_local) = single_block" "p_item_type single_block = TyName ''Receipt''"
     "promotion_single\<lparr>ir_promotes := flat_inner (ir_promotes promotion_single)\<rparr> = promotion_single" by eval+
   show ?thesis
-  proof (rule promote_applies[OF single_promoted _ _ _ single_ok single_scoped flatten_single, where p = single_block and Q = "TyName ''state_id''" and j = "''runningReceipts''", unfolded a], goal_cases)
+  proof (rule promote_all_applies[OF single_promoted _ _ _ single_ok single_scoped promote_all_local_single, where p = single_block and Q = "TyName ''state_id''" and j = "''runningReceipts''", unfolded a], goal_cases)
     case 12 show ?case by (rule assms(1))
   next
     case (13 q) thus ?case using assms(2) by blast
@@ -62,27 +62,27 @@ qed
 (* The outer Promotion, whose local diagram is the flat one, and the inner Promotion, which gives the flat one. *)
 theorem nested_applies:
   assumes "denotes_type (TyName ''state_id'') = range state_value" "keeps inner_local ''Box''" "keeps nested_flat ''Shelf''"
-  shows "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
-      (with_ir nested_block (Some nested_flat)) nested_flat (TyName ''state_id'') (TyName ''Shelf'') (the (map_of (ir_states promotion_nested) ''running''))
+  shows "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value member_value lookup
+      (promote_with_local_ir nested_block (Some nested_flat)) nested_flat (TyName ''state_id'') (TyName ''Shelf'') (the (map_of (ir_states promotion_nested) ''running''))
       (promotion_nested\<lparr>ir_promotes := flat_inner (ir_promotes promotion_nested)\<rparr>) promotion_nested_output ''runningShelves''"
-    "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
+    "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value member_value lookup
       inner_block inner_local (TyName ''state_id'') (TyName ''Box'') (the (map_of (l_states nested_local) ''open'')) (opened nested_local) (diagram nested_flat) ''openBoxes''"
 proof -
-  have a: "with_ir inner_block (Some inner_local) = inner_block" "p_item_type inner_block = TyName ''Box''"
+  have a: "promote_with_local_ir inner_block (Some inner_local) = inner_block" "p_item_type inner_block = TyName ''Box''"
     "(opened nested_local)\<lparr>ir_promotes := flat_inner (ir_promotes (opened nested_local))\<rparr> = opened nested_local" by eval+
   have i: "p_item_type nested_block = TyName ''Shelf''" by eval
   have s: "l_states nested_flat = [(''open'', the (map_of (l_states nested_local) ''open''))]" by eval
-  show "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
-      (with_ir nested_block (Some nested_flat)) nested_flat (TyName ''state_id'') (TyName ''Shelf'') (the (map_of (ir_states promotion_nested) ''running''))
+  show "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value member_value lookup
+      (promote_with_local_ir nested_block (Some nested_flat)) nested_flat (TyName ''state_id'') (TyName ''Shelf'') (the (map_of (ir_states promotion_nested) ''running''))
       (promotion_nested\<lparr>ir_promotes := flat_inner (ir_promotes promotion_nested)\<rparr>) promotion_nested_output ''runningShelves''"
-  proof (rule promote_applies[OF nested_promoted _ _ _ nested_local_ok nested_scoped(1) flatten_nested, where p = nested_block and Q = "TyName ''state_id''" and j = "''runningShelves''", unfolded i], goal_cases)
+  proof (rule promote_all_applies[OF nested_promoted _ _ _ nested_local_ok nested_scoped(1) promote_all_local_nested, where p = nested_block and Q = "TyName ''state_id''" and j = "''runningShelves''", unfolded i], goal_cases)
     case 12 show ?case by (rule assms(1))
   next
     case (13 q) thus ?case using assms(3) by blast
   qed (auto simp: s nested_defs receives_declared_def constrain_scoped_def scoped_def)
-  show "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value field lookup
+  show "ist_promote denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value member_value lookup
       inner_block inner_local (TyName ''state_id'') (TyName ''Box'') (the (map_of (l_states nested_local) ''open'')) (opened nested_local) (diagram nested_flat) ''openBoxes''"
-  proof (rule promote_applies[OF flatten_promote[OF flatten_nested] _ _ _ inner_ok nested_scoped(2) flatten_inner, where p = inner_block and Q = "TyName ''state_id''" and j = "''openBoxes''", unfolded a], goal_cases)
+  proof (rule promote_all_applies[OF promote_all_local_promote[OF promote_all_local_nested] _ _ _ inner_ok nested_scoped(2) promote_all_local_inner, where p = inner_block and Q = "TyName ''state_id''" and j = "''openBoxes''", unfolded a], goal_cases)
     case 12 show ?case by (rule assms(1))
   next
     case (13 q) thus ?case using assms(2) by blast

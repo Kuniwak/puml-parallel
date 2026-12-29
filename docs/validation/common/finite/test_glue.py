@@ -53,7 +53,7 @@ class ParseTest(unittest.TestCase):
     def test_the_kept_variable_survives_parallel_composition_where_an_opaque_true_would_not(self):
         # The left side's empty post, wrapped by the parallel's side, still keeps n_1: the composed post says so.
         def composed(post):
-            return ir.side("_1", ["n"], post)
+            return ir.parallel_operand_post("_1", ["n"], post)
         self.assertIn("C('PostVar', 'n_1'", repr(composed(parse("", pre=["n"], post=["n"]))))
         self.assertNotIn("KeepVars", repr(composed(C("Conj", []))))
 

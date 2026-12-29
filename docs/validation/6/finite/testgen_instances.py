@@ -41,7 +41,7 @@ class Instances:
 
     def __init__(self, m, inputs, defs=None):
         self.scope = {**BUILTINS, **(defs or {})}
-        out = ir.promote(m)
+        out = ir.promote_all(m)
         if out.tag != "Ok":
             raise ValueError(out[1])
         self.dicts = list(dict.fromkeys(p.p_dict for _, p in m.ir_promotes))  # what the IR has to keep after promote

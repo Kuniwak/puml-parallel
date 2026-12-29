@@ -15,7 +15,7 @@ INPUTS = {"arrive": [(1, 10), (2, 20)], "accept": [(1, 10), (2, 20)], "rs": [1, 
 
 def models():
     """The models of the examples and of the IRs, one of a dictionary beside another diagram included."""
-    promoted = ir.promote(receipts_py())[1]
+    promoted = ir.promote_all(receipts_py())[1]
     return {**{n: getattr(examples, n) for n in ("coin_box", "customer", "receipts", "shop")},
             "promoted": interpret(promoted, INPUTS), "coin_box of an IR": interpret(coin_box_py(), INPUTS),
             "beside": interpret(ir.parallel([], promoted, coin_box_py())[1], INPUTS)}
