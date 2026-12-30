@@ -360,7 +360,7 @@ def parallel_synced(S, e):
     return n is not None and n in S
 
 
-def channels_agree(cs, ds):
+def common_channels_have_same_type(cs, ds):
     return all(t == u for c, t in cs for d, u in ds if c == d)
 
 
@@ -488,7 +488,7 @@ def parallel(S, L, R):
     P = parallel_unsafe(S, L, R)
     if L.ir_promotes or R.ir_promotes:
         return err("Promotion before parallel composition")
-    if not channels_agree(L.ir_channels, R.ir_channels):
+    if not common_channels_have_same_type(L.ir_channels, R.ir_channels):
         return err("channel type mismatch")
     if parallel_names_clash(L, R):
         return err("an event and a channel share a name")
@@ -559,7 +559,7 @@ def rename(R, m):
         return err("a renamed name is neither an event nor a channel")
     if not all(rename_valid_name(b) for a, b in R):
         return err("a new name is not a name")
-    if not channels_agree(chs, chs):
+    if not common_channels_have_same_type(chs, chs):
         return err("channel type mismatch")
     if any(n in [c for c, t in chs] for n in original_fieldless_names(m2)):
         return err("an event and a channel share a name")
@@ -866,7 +866,7 @@ def promote(sts, chs, pl, ps, syncs):
         return err("a constrain reads a key that two other dictionaries name alike")
     if any(c == c2 and t != t2 for c, t in chans for c2, t2 in chans):
         return err("channel type clash between promotions")
-    if not channels_agree(chs, chans):
+    if not common_channels_have_same_type(chs, chans):
         return err("channel type clash with the enclosing diagram")
     if any(n in [c for c, t in chans] for n in pl):
         return err("an event and a channel share a name")

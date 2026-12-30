@@ -27,9 +27,10 @@ fun denotes_guard_tree :: "'l tree \<Rightarrow> ('l \<Rightarrow> bool) \<Right
 (* ガード解析子が返すリスト。i 番目の要素は葉 Leaf i の真偽値であり、不明な葉（MODEL_ja.md#不明な葉）の要素は None である。 *)
 type_synonym leaves = "bool option list"
 
-(* v は、不明でないどの葉 Leaf i についても、y が定める真偽値を v i とする。 *)
-definition agrees_with_leaves :: "(nat \<Rightarrow> bool) \<Rightarrow> leaves \<Rightarrow> bool" where
-  "agrees_with_leaves v y \<longleftrightarrow> (\<forall>i < length y. \<forall>x. y ! i = Some x \<longrightarrow> v i = x)"
+(* ガード解析子が返すリスト y のもとで葉がとりうる、葉の番号から真偽値への写像の集合。
+   不明でない葉 Leaf i の真偽値は y の i 番目の要素であり、不明な葉の真偽値は真でも偽でもよい。 *)
+definition possible_leaf_values :: "leaves \<Rightarrow> (nat \<Rightarrow> bool) set" where
+  "possible_leaf_values y = {v. \<forall>i < length y. \<forall>x. y ! i = Some x \<longrightarrow> v i = x}"
 
 (* 図の構造：モードによらない構成要素のうち、辺とイベントについてのもの。's は図の状態の型（言語グルーが与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
@@ -89,7 +90,7 @@ locale model_finite_steps = model_structure state_id edges start_edge edge_name 
     and trans_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"    (* 遷移子 *)
   assumes events_sound:   "s \<in> states \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> b \<in> set (events_finite e s) \<Longrightarrow> is_event e s b"
     and leaves_numbered:  "s \<in> states \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> leaves_of (guard_tree_finite e) = [0..<length (leaves_finite e s b)]"
-    and leaves_sound:     "s \<in> states \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> agrees_with_leaves v (leaves_finite e s b) \<Longrightarrow> guard_finite e s b = denotes_guard_tree (guard_tree_finite e) v"
+    and leaves_sound:     "s \<in> states \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> v \<in> possible_leaf_values (leaves_finite e s b) \<Longrightarrow> guard_finite e s b = denotes_guard_tree (guard_tree_finite e) v"
     and trans_finite_lands:
       "s \<in> states \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 

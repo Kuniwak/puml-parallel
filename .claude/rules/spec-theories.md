@@ -15,6 +15,7 @@ CI does not run it: run it before every commit of these files.
 ## Names
 
 - A name alone, read in the middle of another definition, tells what the function does, no more and no less. Test: write what a reader would guess from the name, and compare it with the comment.
+- A name does not say only that two things agree or match: it says what is equal (`common_channels_have_same_type`), or names the set one of them belongs to (`possible_leaf_values`).
 - A name in the section of an operation carries the operation's word. What several operations use stands in a section before them.
 - One word names one concept, in all theories, in the prototype (`common/finite`) and in the documents.
 - The unsafe and the safe version of a function are told apart by name: a function without a suffix returns `result` and checks its precondition; `_error` returns the reason alone; `_unsafe` skips the checks of its namesake.

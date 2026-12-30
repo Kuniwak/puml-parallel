@@ -164,7 +164,7 @@ definition pre_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a even
 definition post_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> leaves \<Rightarrow> bool" where
   "post_leaves_finite e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow>
      list_all2 (\<lambda>x l. x = None \<or> x = Some (denotes_leaf l m (env_of s))) y (leaves_of (guard_tree_of e)) \<and>
-     (\<forall>t v. post_guard_tree_finite e t \<longrightarrow> agrees_with_leaves v y \<longrightarrow> denotes_guard_tree t v = guard_true e s m))"
+     (\<forall>t v. post_guard_tree_finite e t \<longrightarrow> v \<in> possible_leaf_values y \<longrightarrow> denotes_guard_tree t v = guard_true e s m))"
 
 (* 遷移子 *)
 definition pre_trans_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_trans_finite e s b \<longleftrightarrow> enabled e s b"

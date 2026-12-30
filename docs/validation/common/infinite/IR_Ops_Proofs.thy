@@ -162,7 +162,7 @@ theorem rename_correct:
 proof -
   let ?h = "\<lambda>e. e\<lparr>e_pattern := rename_pattern R (e_pattern e)\<rparr>"
   let ?C = "remdups (map (\<lambda>(c, t). (rename_name R c, t)) (ir_channels M))"
-  have M': "M' = M\<lparr>ir_channels := ?C, ir_edges := map ?h (ir_edges M)\<rparr>" and ag: "channels_agree ?C ?C"
+  have M': "M' = M\<lparr>ir_channels := ?C, ir_edges := map ?h (ir_edges M)\<rparr>" and ag: "common_channels_have_same_type ?C ?C"
     using ok unfolding rename_def Let_def by (auto split: if_splits)
   have S: "states_of M' = states_of M" by (rule states_cong) (simp add: M')
   have ch: "(\<exists>t. (rename_name R c, t) \<in> set (ir_channels M') \<and> v \<in> denotes_type t) \<longleftrightarrow> (\<exists>t. (c, t) \<in> set (ir_channels M) \<and> v \<in> denotes_type t)"
@@ -171,7 +171,7 @@ proof -
     from that obtain u where u: "(c, u) \<in> set (ir_channels M)" by auto
     have in_C: "(rename_name R d, t) \<in> set ?C" if "(d, t) \<in> set (ir_channels M)" for d t using that by force
     have same: "t = u" if "(rename_name R c, t) \<in> set ?C" for t
-      using ag that in_C[OF u] unfolding channels_agree_def by fast
+      using ag that in_C[OF u] unfolding common_channels_have_same_type_def by fast
     have C: "ir_channels M' = ?C" by (simp add: M')
     show ?thesis unfolding C using same in_C u by blast
   qed
@@ -894,7 +894,7 @@ lemma P_def:
   unfolding parallel_unsafe parallel_unsafe_def by simp_all
 
 lemma accepted:
-  "channels_agree (ir_channels L) (ir_channels R)"
+  "common_channels_have_same_type (ir_channels L) (ir_channels R)"
   "\<not> (\<exists>a \<in> set (ir_edges L). \<exists>b \<in> set (ir_edges R). parallel_synced S a \<and> parallel_synced S b \<and>
         pattern_name (e_pattern a) = pattern_name (e_pattern b) \<and> unify_patterns (e_pattern a) (e_pattern b) = None)"
   "Ok Q = Ok (P\<lparr>ir_edges := map (avoid_recv_var_capture (ir_states P)) (ir_edges P)\<rparr>)"
@@ -919,8 +919,8 @@ proof (cases "d \<in> fst ` set (ir_channels L)")
   assume d: "d \<in> fst ` set (ir_channels R)"
   from True obtain t where t: "(d, t) \<in> set (ir_channels L)" by auto
   from d obtain u where u: "(d, u) \<in> set (ir_channels R)" by auto
-  have R: "u' = t" if "(d, u') \<in> set (ir_channels R)" for u' using agree t that unfolding channels_agree_def by fast
-  have L: "t' = u" if "(d, t') \<in> set (ir_channels L)" for t' using agree u that unfolding channels_agree_def by fast
+  have R: "u' = t" if "(d, u') \<in> set (ir_channels R)" for u' using agree t that unfolding common_channels_have_same_type_def by fast
+  have L: "t' = u" if "(d, t') \<in> set (ir_channels L)" for t' using agree u that unfolding common_channels_have_same_type_def by fast
   have "u = t" by (rule R[OF u])
   have "(\<exists>t. (d, t) \<in> set (ir_channels R) \<and> v \<in> denotes_type t) \<longleftrightarrow> v \<in> denotes_type t" using R u by blast
   moreover have "(\<exists>t. (d, t) \<in> set (ir_channels L) \<and> v \<in> denotes_type t) \<longleftrightarrow> v \<in> denotes_type t" using L t \<open>u = t\<close> by blast

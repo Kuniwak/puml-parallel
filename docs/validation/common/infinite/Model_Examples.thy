@@ -219,9 +219,9 @@ lemma "leaves_of (Op (list_all id) [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_le
 
 (* 不明な葉：左の葉が偽のとき右の葉を評価しない言語では、ガード解析子は右の葉を None とし、ガードの値はその葉によらない。
    反例：左の葉が真のときに右の葉を None とするガード解析子は、ガードの値を定めないので、leaves_sound を破る。 *)
-lemma "agrees_with_leaves v [Some a, if a then Some b else None] \<Longrightarrow> (a \<and> b) = denotes_guard_tree (Op (list_all id) [Leaf 0, Leaf 1]) v"
+lemma "v \<in> possible_leaf_values [Some a, if a then Some b else None] \<Longrightarrow> (a \<and> b) = denotes_guard_tree (Op (list_all id) [Leaf 0, Leaf 1]) v"
   by (auto split: if_splits)
-lemma "\<exists>v v'. agrees_with_leaves v [Some True, None] \<and> agrees_with_leaves v' [Some True, None] \<and>
+lemma "\<exists>v v'. v \<in> possible_leaf_values [Some True, None] \<and> v' \<in> possible_leaf_values [Some True, None] \<and>
     denotes_guard_tree (Op (list_all id) [Leaf 0, Leaf 1]) v \<noteq> denotes_guard_tree (Op (list_all id) [Leaf 0, Leaf 1]) v'"
   by (intro exI[of _ "\<lambda>_. True"] exI[of _ "\<lambda>i. i = 0"]) simp
 
@@ -527,7 +527,7 @@ proof unfold_locales
   then obtain k where "b = sh_event e k" by (auto simp: sh_is_event_def)
   then obtain x where l: "sh_leaves e s b = [Some x]" using e by (cases e) simp_all
   show "leaves_of (Leaf 0) = [0..<length (sh_leaves e s b)]" by (simp add: l)
-  show "sh_guard e s b = denotes_guard_tree (Leaf 0) v" if "agrees_with_leaves v (sh_leaves e s b)" for v using that by (simp add: l sh_guard_def)
+  show "sh_guard e s b = denotes_guard_tree (Leaf 0) v" if "v \<in> possible_leaf_values (sh_leaves e s b)" for v using that by (simp add: l sh_guard_def)
 qed (auto simp: sh_edges_def sh_is_event_def)
 
 interpretation shelf: model_finite
@@ -758,7 +758,7 @@ proof (intro model_finite_steps.intro model_structure.intro model_finite_steps_a
   assume h: "at_balance (\<lambda>s. cb_is_event e s b) True s"
   show "leaves_of (cb_tree e) = [0..<length (at_balance (\<lambda>s. cb_leaves e s b) [] s)]"
     unfolding v by (rule coin_box_steps.leaves_numbered[OF UNIV_I a[unfolded i] h[unfolded v]])
-  show "at_balance (\<lambda>s. cb_guard e s b) True s = denotes_guard_tree (cb_tree e) w" if "agrees_with_leaves w (at_balance (\<lambda>s. cb_leaves e s b) [] s)" for w
+  show "at_balance (\<lambda>s. cb_guard e s b) True s = denotes_guard_tree (cb_tree e) w" if "w \<in> possible_leaf_values (at_balance (\<lambda>s. cb_leaves e s b) [] s)" for w
     unfolding v by (rule coin_box_steps.leaves_sound[OF UNIV_I a[unfolded i] h[unfolded v] that[unfolded v]])
 qed
 

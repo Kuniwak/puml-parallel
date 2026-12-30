@@ -333,7 +333,7 @@ theorem rename_operand:
 proof -
   let ?h = "\<lambda>e. e\<lparr>e_pattern := rename_pattern R (e_pattern e)\<rparr>"
   let ?C = "remdups (map (\<lambda>(c, t). (rename_name R c, t)) (ir_channels M))"
-  have N: "N = M\<lparr>ir_channels := ?C, ir_edges := map ?h (ir_edges M)\<rparr>" and ag: "channels_agree ?C ?C"
+  have N: "N = M\<lparr>ir_channels := ?C, ir_edges := map ?h (ir_edges M)\<rparr>" and ag: "common_channels_have_same_type ?C ?C"
     using ok unfolding rename_def Let_def by (auto split: if_splits)
   have C: "(c, t) \<in> set (ir_channels M) \<Longrightarrow> (rename_name R c, t) \<in> set (ir_channels N)" for c t by (force simp: N)
   have S: "states_of N = states_of M" by (rule states_cong) (simp add: N)
@@ -344,7 +344,7 @@ proof -
     from that obtain u where u: "(c, u) \<in> set (ir_channels M)" by auto
     have "t = u" if "(rename_name R c, t) \<in> set (ir_channels N)" for t
     proof -
-      have "\<And>c t u. (c, t) \<in> set ?C \<Longrightarrow> (c, u) \<in> set ?C \<Longrightarrow> t = u" using ag unfolding channels_agree_def by blast
+      have "\<And>c t u. (c, t) \<in> set ?C \<Longrightarrow> (c, u) \<in> set ?C \<Longrightarrow> t = u" using ag unfolding common_channels_have_same_type_def by blast
       moreover have "set (ir_channels N) = set ?C" by (simp add: N)
       ultimately show ?thesis using that C[OF u] by metis
     qed

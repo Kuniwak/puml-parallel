@@ -5,10 +5,10 @@
    it in the infinite mode too. *)
 theory Model_Proofs imports Model_Spec LTS_Proofs begin
 
-lemma agrees_with_leaves_simps [simp]:
-  "agrees_with_leaves v []"
-  "agrees_with_leaves v (y # ys) \<longleftrightarrow> (case y of None \<Rightarrow> True | Some x \<Rightarrow> v 0 = x) \<and> agrees_with_leaves (\<lambda>i. v (Suc i)) ys"
-  by (simp_all add: agrees_with_leaves_def All_less_Suc2 split: option.split)
+lemma possible_leaf_values_simps [simp]:
+  "v \<in> possible_leaf_values []"
+  "v \<in> possible_leaf_values (y # ys) \<longleftrightarrow> (case y of None \<Rightarrow> True | Some x \<Rightarrow> v 0 = x) \<and> (\<lambda>i. v (Suc i)) \<in> possible_leaf_values ys"
+  by (simp_all add: possible_leaf_values_def All_less_Suc2 split: option.split)
 
 context model_infinite_steps begin
 

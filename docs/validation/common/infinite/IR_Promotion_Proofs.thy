@@ -15,7 +15,7 @@ lemma map_ident_comp:
 
 (* promote と sync をもたない局所の図は、平らである。 *)
 lemma promote_all_local_flat: "l_promotes L = [] \<Longrightarrow> l_syncs L = [] \<Longrightarrow> promote_all_local L = Ok L"
-  by (cases L) (simp add: promote_def sync_error_def channels_agree_def merge_channels_def Let_def list_ex_iff)
+  by (cases L) (simp add: promote_def sync_error_def common_channels_have_same_type_def merge_channels_def Let_def list_ex_iff)
 
 section \<open>持ち上げたイベント\<close>
 
@@ -53,10 +53,10 @@ definition diagram :: "local_ir \<Rightarrow> ir" where
 
 (* 型が食い違わない宣言を合わせると、合わせた宣言は、加えたチャネルにその型だけを与える。 *)
 lemma merged_channel:
-  assumes "channels_agree A CH" "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'" and m: "(n, T) \<in> set CH"
+  assumes "common_channels_have_same_type A CH" "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'" and m: "(n, T) \<in> set CH"
   shows "(n, t) \<in> set (merge_channels A CH) \<longleftrightarrow> t = T"
 proof -
-  have a: "t = T" if "(n, t) \<in> set A" for t using assms(1) that m unfolding channels_agree_def by fast
+  have a: "t = T" if "(n, t) \<in> set A" for t using assms(1) that m unfolding common_channels_have_same_type_def by fast
   have b: "t = T" if "(n, t) \<in> set CH" for t using assms(2) that m by fast
   show ?thesis
   proof
@@ -1177,7 +1177,7 @@ lemma result:
   "ir_states N = filter (\<lambda>(i, s). i \<noteq> j) (ir_states M)"
   "ir_edges N = ir_edges M @ map (avoid_recv_var_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)"
   "ir_start N = ir_start M" "ir_ends N = ir_ends M"
-  "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
+  "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> common_channels_have_same_type (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         set CH = (\<Union>ev \<in> set (local_patterns L). set (lift_channel d (p_id_type p) cs ev))"
 proof -
   let ?ps = "[(j, p)]"
@@ -1192,7 +1192,7 @@ proof -
     unfolding promote_all_def by (auto simp: one flat w Let_def split: result.splits)
   have "sts = filter (\<lambda>(i, s). i \<noteq> j) (ir_states M) \<and> chs = merge_channels (ir_channels M) (remdups ?CH) \<and>
         es = map (avoid_recv_var_capture (ir_states M)) (map (keep_vars_except_dicts (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_unsynced_edge g)) (liftable_edges j p cons L))) \<and>
-        channels_agree (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
+        common_channels_have_same_type (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
     using core unfolding promote_def Let_def
     by (simp add: dm dc one(3) sync_error_def pl split: if_split_asm)
   note f = this
@@ -1203,9 +1203,9 @@ proof -
     using f unfolding N e by simp_all
   have "set ?CH = (\<Union>ev \<in> set (local_patterns L). set (lift_channel d (p_id_type p) cs ev))"
     unfolding dict_unsynced_channels_def dm by (auto simp: dict_key_ty_def split: option.splits)
-  thus "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
+  thus "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> common_channels_have_same_type (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         set CH = (\<Union>ev \<in> set (local_patterns L). set (lift_channel d (p_id_type p) cs ev))"
-    using f unfolding N by (intro exI[of _ "remdups ?CH"]) (simp add: channels_agree_def)
+    using f unfolding N by (intro exI[of _ "remdups ?CH"]) (simp add: common_channels_have_same_type_def)
 qed
 
 (* 持ち上げたイベントパターンのチャネルの型の値は、大局の値のすべてである。 *)
@@ -1213,7 +1213,7 @@ lemma lifted_channel:
   assumes ev: "ev \<in> set (local_patterns L)"
   shows "carries (ir_channels N) (lift_name d ev) u \<longleftrightarrow> (\<exists>k \<in> K. \<exists>vo. fits cs ev vo \<and> u = global_value k vo)"
 proof -
-  from result(5) obtain CH where CH: "ir_channels N = merge_channels (ir_channels M) CH" "channels_agree (ir_channels M) CH"
+  from result(5) obtain CH where CH: "ir_channels N = merge_channels (ir_channels M) CH" "common_channels_have_same_type (ir_channels M) CH"
     "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'"
     "set CH = (\<Union>ev \<in> set (local_patterns L). set (lift_channel d (p_id_type p) cs ev))" by blast
   have m: "(lift_name d ev, lifted_type ev) \<in> set CH" unfolding CH(4) by (rule UN_I[OF ev]) (simp add: lift_channel_type[OF ev])

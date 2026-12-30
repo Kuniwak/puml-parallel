@@ -121,11 +121,11 @@ proof (intro allI impI conjI)
   fix m assume m: "occurs e s b m"
   show "list_all2 (\<lambda>x l. x = None \<or> x = Some (denotes_leaf l m (env_of s))) y (leaves_of (guard_tree_of e))"
     unfolding assms[OF m] by (simp add: list_all2_map1 list_all2_same)
-  fix t v assume t: "post_guard_tree_finite e t" and v: "agrees_with_leaves v y"
+  fix t v assume t: "post_guard_tree_finite e t" and v: "v \<in> possible_leaf_values y"
   have n: "leaves_of t = [0..<length (leaves_of (guard_tree_of e))]" "map_tree (\<lambda>i. leaves_of (guard_tree_of e) ! i) t = guard_tree_of e"
     using t by (simp_all add: post_guard_tree_finite_def)
   have "denotes_guard_tree t v = denotes_guard_tree t ((\<lambda>l. denotes_leaf l m (env_of s)) \<circ> (\<lambda>i. leaves_of (guard_tree_of e) ! i))"
-    using v unfolding assms[OF m] by (intro denotes_guard_tree_leaves) (simp add: n(1) agrees_with_leaves_def)
+    using v unfolding assms[OF m] by (intro denotes_guard_tree_leaves) (simp add: n(1) possible_leaf_values_def)
   also have "\<dots> = guard_true e s m" unfolding denotes_guard_tree_map[symmetric] n(2) by (simp add: guard_true_def)
   finally show "denotes_guard_tree t v = guard_true e s m" .
 qed
@@ -158,11 +158,11 @@ proof unfold_locales
   hence pg: "pre_guard e s b" using v out[OF a] by (auto simp: pre_guard_def event_at_def)
   have pl: "pre_leaves_finite e s b" using m v out[OF a] by (auto simp: pre_leaves_finite_def event_at_def)
   have l: "list_all2 (\<lambda>x l. x = None \<or> x = Some (denotes_leaf l m (env_of s))) (leaves_finite e s b) (leaves_of (guard_tree_of e))"
-      "\<And>t v. post_guard_tree_finite e t \<Longrightarrow> agrees_with_leaves v (leaves_finite e s b) \<Longrightarrow> denotes_guard_tree t v = guard_true e s m"
+      "\<And>t v. post_guard_tree_finite e t \<Longrightarrow> v \<in> possible_leaf_values (leaves_finite e s b) \<Longrightarrow> denotes_guard_tree t v = guard_true e s m"
     using leaves_ok[OF pl] m by (simp_all add: post_leaves_finite_def)
   show "leaves_of (guard_tree_finite e) = [0..<length (leaves_finite e s b)]"
     using tree_ok[OF p] list_all2_lengthD[OF l(1)] by (simp add: post_guard_tree_finite_def)
-  show "guard_finite e s b = denotes_guard_tree (guard_tree_finite e) v" if "agrees_with_leaves v (leaves_finite e s b)" for v
+  show "guard_finite e s b = denotes_guard_tree (guard_tree_finite e) v" if "v \<in> possible_leaf_values (leaves_finite e s b)" for v
     using l(2)[OF tree_ok[OF p] that] guard_ok[OF pg] m by (simp add: post_guard_def)
 next
   fix s e t b s'

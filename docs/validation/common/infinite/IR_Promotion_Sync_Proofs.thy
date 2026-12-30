@@ -1393,7 +1393,7 @@ lemma result:
   "ir_states N = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts" "ir_start N = ir_start M" "ir_ends N = ir_ends M"
   "\<exists>es. ir_edges N = ir_edges M @ map (avoid_recv_var_capture sts) (map (keep_vars_except_dicts sts) es) \<and>
      set es = {([g_dict g], lift_unsynced_edge g) |d g. d \<in> set all_dicts \<and> g \<in> set (raw d) \<and> apart (free d) (g_pattern g)} \<union> (\<Union>s \<in> set syncs. set (lift_all_synced_edges gens_all s))"
-  "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
+  "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> common_channels_have_same_type (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         (\<forall>d \<in> set dicts. \<forall>ev \<in> set (local_patterns (LL d)). apart (free d) ev \<longrightarrow> set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev) \<subseteq> set CH) \<and> sync_channel ps ` set syncs \<subseteq> set CH"
   "sync_error ps syncs = None"
   "d \<in> set dicts \<Longrightarrow> dict_key_ty ps d = p_id_type (P d)"
@@ -1413,7 +1413,7 @@ proof -
   let ?plain = "\<lambda>gens :: (dict_name \<times> liftable_edge list) list. [([g_dict g], lift_unsynced_edge g). (d, gs) \<leftarrow> gens, g \<leftarrow> gs, case pattern_name (g_pattern g) of Some c \<Rightarrow> \<not> ?s d c | None \<Rightarrow> True]"
   have f: "sync_error ps syncs = None \<and> sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts \<and> chs = merge_channels (ir_channels M) (remdups ?CH) \<and>
       es = map (avoid_recv_var_capture sts) (map (keep_vars_except_dicts sts) (?plain gens_all @ concat (map (lift_all_synced_edges gens_all) syncs))) \<and>
-      channels_agree (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
+      common_channels_have_same_type (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
     using core[unfolded promote_def Let_def] by (simp split: if_split_asm option.splits)
   have "\<not> list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_id_type q \<noteq> p_id_type p) ps) ps"
     using core[unfolded promote_def Let_def] by (simp split: if_split_asm)
@@ -1444,9 +1444,9 @@ proof -
     moreover have "d \<in> set all_dicts" using block[OF d] places[OF d] by force
     ultimately show ?thesis by fastforce
   qed
-  show "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
+  show "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> common_channels_have_same_type (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         (\<forall>d \<in> set dicts. \<forall>ev \<in> set (local_patterns (LL d)). apart (free d) ev \<longrightarrow> set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev) \<subseteq> set CH) \<and> sync_channel ps ` set syncs \<subseteq> set CH"
-    using f ch unfolding N by (intro exI[of _ "remdups ?CH"]) (simp add: channels_agree_def)
+    using f ch unfolding N by (intro exI[of _ "remdups ?CH"]) (simp add: common_channels_have_same_type_def)
 qed
 
 lemmas dict_facts = locals(1) result(7)
@@ -1523,7 +1523,7 @@ proof -
   interpret L: ist_local denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post denotes is_true pair state_value member_value lookup
     "P d" "LL d" "Q d" "I d" "map fst (st_vars st0)" "CC d" "KK d" by (rule each[OF d])
   have p: "p_dict (P d) = d" using places[OF d] by blast
-  from result(5) obtain CH where CH: "ir_channels N = merge_channels (ir_channels M) CH" "channels_agree (ir_channels M) CH"
+  from result(5) obtain CH where CH: "ir_channels N = merge_channels (ir_channels M) CH" "common_channels_have_same_type (ir_channels M) CH"
     "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'"
     "\<forall>d \<in> set dicts. \<forall>ev \<in> set (local_patterns (LL d)). apart (free d) ev \<longrightarrow> set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev) \<subseteq> set CH" "sync_channel ps ` set syncs \<subseteq> set CH" by blast
   have m: "(lift_name d ev, L.lifted_type ev) \<in> set CH" using CH(4) d ev L.lift_channel_type[OF ev(1), unfolded p] by fastforce
@@ -1564,7 +1564,7 @@ lemma synced_channel:
   shows "carries (ir_channels N) c w \<longleftrightarrow> (\<exists>ks vo. length ks = length ds \<and> (\<forall>i < length ds. ks ! i \<in> keys (ds ! i) \<and> fits_name (ds ! i) c vo) \<and> w = sync_value ks vo)"
 proof -
   note o = syncs_ok(2)[OF s]
-  from result(5) obtain CH where CH: "ir_channels N = merge_channels (ir_channels M) CH" "channels_agree (ir_channels M) CH"
+  from result(5) obtain CH where CH: "ir_channels N = merge_channels (ir_channels M) CH" "common_channels_have_same_type (ir_channels M) CH"
     "\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t'"
     "\<forall>d \<in> set dicts. \<forall>ev \<in> set (local_patterns (LL d)). apart (free d) ev \<longrightarrow> set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev) \<subseteq> set CH" "sync_channel ps ` set syncs \<subseteq> set CH" by blast
   let ?t = "map_of (l_channels (LL (hd ds))) c" and ?ts = "map (\<lambda>d. p_id_type (P d)) ds"

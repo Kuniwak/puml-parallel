@@ -156,11 +156,11 @@ fun unify_all_patterns :: "event_pattern list \<Rightarrow> (event_pattern \<tim
 section \<open>図のチャネルとイベントの名前\<close>
 
 (* 同じ名前のチャネルの型が等しいとき真：並行合成と Promotion は、偽のとき Err を返す。 *)
-definition channels_agree :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> bool" where
-  "channels_agree cs ds \<longleftrightarrow> (\<forall>(c, t) \<in> set cs. \<forall>(d, u) \<in> set ds. c = d \<longrightarrow> t = u)"
+definition common_channels_have_same_type :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> bool" where
+  "common_channels_have_same_type cs ds \<longleftrightarrow> (\<forall>(c, t) \<in> set cs. \<forall>(d, u) \<in> set ds. c = d \<longrightarrow> t = u)"
 
 (* チャネルの一覧 cs に、ds のチャネルのうち cs にない名前のものを加えた一覧。
-   前提：channels_agree cs ds。前提を満たさないとき、同じ名前のチャネルの ds での型は失われる。 *)
+   前提：common_channels_have_same_type cs ds。前提を満たさないとき、同じ名前のチャネルの ds での型は失われる。 *)
 definition merge_channels :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list" where
   "merge_channels cs ds = cs @ filter (\<lambda>(d, _). d \<notin> fst ` set cs) ds"
 
@@ -331,7 +331,7 @@ definition parallel :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Right
   "parallel S L R = (
      let P = parallel_unsafe S L R in
      if ir_promotes L \<noteq> [] \<or> ir_promotes R \<noteq> [] then Err ''Promotion before parallel composition''
-     else if \<not> channels_agree (ir_channels L) (ir_channels R) then Err ''channel type mismatch''
+     else if \<not> common_channels_have_same_type (ir_channels L) (ir_channels R) then Err ''channel type mismatch''
      else if parallel_names_clash L R then Err ''an event and a channel share a name''
      else if (\<exists>a \<in> set (ir_edges L). \<exists>b \<in> set (ir_edges R). parallel_synced S a \<and> parallel_synced S b \<and>
                 pattern_name (e_pattern a) = pattern_name (e_pattern b) \<and> unify_patterns (e_pattern a) (e_pattern b) = None)
@@ -395,7 +395,7 @@ definition rename :: "(chan_name \<times> chan_name) list \<Rightarrow> ir \<Rig
      else if \<not> list_all (\<lambda>(a, b). a \<in> set (original_fieldless_names m) \<union> fst ` set (ir_channels m)) R
        then Err ''a renamed name is neither an event nor a channel''
      else if \<not> list_all (\<lambda>(a, b). rename_valid_name b) R then Err ''a new name is not a name''
-     else if \<not> channels_agree chs chs then Err ''channel type mismatch''
+     else if \<not> common_channels_have_same_type chs chs then Err ''channel type mismatch''
      else if list_ex (\<lambda>n. n \<in> fst ` set chs) (original_fieldless_names m') then Err ''an event and a channel share a name''
      else Ok m')"
 
@@ -656,7 +656,7 @@ definition promote :: "(state_id \<times> state) list \<Rightarrow> (chan_name \
        then Err ''a constrain reads a key that two other dictionaries name alike''
      else if \<not> (\<forall>(c, t) \<in> set chans. \<forall>(c', t') \<in> set chans. c = c' \<longrightarrow> t = t')
        then Err ''channel type clash between promotions''
-     else if \<not> channels_agree chs chans then Err ''channel type clash with the enclosing diagram''
+     else if \<not> common_channels_have_same_type chs chans then Err ''channel type clash with the enclosing diagram''
      else if list_ex (\<lambda>n. n \<in> fst ` set chans) pl then Err ''an event and a channel share a name''
      else let
          gens = map (\<lambda>d. (d, concat [liftable_edges i p (dict_constrains ps d) L. (i, p) \<leftarrow> ps, p_dict p = d,

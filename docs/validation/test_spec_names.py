@@ -64,6 +64,10 @@ class TestSpecNames(unittest.TestCase):
     def test_a_one_word_name_is_one_that_was_judged_narrow_enough(self):
         self.assertEqual([(t, n) for t in JUDGED for _, n, ty, _ in self.all[t] if "Rightarrow" in ty and "_" not in n and n not in ONE_WORD], [])
 
+    def test_no_name_says_that_two_things_agree_without_saying_on_what(self):
+        vague = r"(^|_)(agrees?|matches|matched|compatible|consistent)(_|$)"
+        self.assertEqual([(t, n) for t, ds in self.all.items() for _, n, *_ in ds if re.search(vague, n)], [])
+
     def test_the_name_tells_how_a_function_treats_what_it_cannot_do(self):
         types = {n: t for ds in self.all.values() for _, n, t, _ in ds}
         for n, t in types.items():
