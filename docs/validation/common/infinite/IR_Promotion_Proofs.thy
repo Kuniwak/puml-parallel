@@ -481,7 +481,7 @@ proof -
   show ?thesis unfolding fires_def f po guard_conj set_append ball_Un c fst_conv snd_conv lifted_events[OF P ch] by auto
 qed
 
-(* 送る値とリテラルについて加えるガードは、局所のフィールドの値が、送る値かリテラルであることを表す。 *)
+(* 送信式の値とリテラルについて加えるガードは、局所のフィールドの値が、送信式の値かリテラルであることを表す。 *)
 lemma sent_guards:
   assumes f: "fits cs ev vo" and ps: "pattern_scoped vs ev" and pre: "holds_inst (the (r d)) k \<rho> (set vs)"
   shows "(\<forall>g \<in> set (snd (lift_field (localize d (lift_key (RecvVar x) ev)) (RecvVar x) ev)). guard_holds g [x \<mapsto> global_value k vo] r) \<longleftrightarrow> sent ev \<rho> vo"

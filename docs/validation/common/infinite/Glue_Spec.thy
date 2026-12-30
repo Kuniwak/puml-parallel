@@ -67,7 +67,7 @@ fun post_shaped :: "ist \<Rightarrow> bool" where
 
 (* 有限モードの事後条件の IST の意味関数 denotes_posts。
    denotes_posts p m r は、受信変数の値が m、事前の状態変数の値が r のときの、事後条件 p の事後状態のリストである。
-   事後状態は p が値を与える状態変数だけに値をもつ部分写像である。
+   事後状態は、p が値を与える状態変数だけに値をもつ部分写像である。
    組み込み関数の意味は、BUILTIN_ja.md が定めるものである。dict_put D j w は、辞書 D のキー j の値を w にした辞書、dict_delete D j は、D からキー j を除いた辞書、
    record_of q は部分写像 q の値を同名のメンバーにもつレコードである。
    denotes_posts は、事後状態の順序と重複を含めて定めるので、集合でなくリストを返す。

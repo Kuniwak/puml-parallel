@@ -2,16 +2,16 @@ theory IR_Ops_Spec imports IR_Spec begin
 
 (* 演算の仕様は関数そのものである。
    事前条件は真であり、事後条件は決定的で「出力はこの関数の値に等しい」である。
-   関数の値の辺は辺の一時的な ID の代わりに辺の名前をもつ。
+   関数の値の辺は、辺の一時的な ID の代わりに辺の名前をもつ。
    前提を満たさない引数をどう扱うかは名前と型で区別する。
    result を返す関数は、前提を検査し、満たさないとき Err を返す。
    名前が _error で終わる関数は、検査だけをして、誤りの理由を返す。
    名前が _unsafe で終わる関数は、result を返す同名の関数から検査を除いたものである。
-   ほかの関数が検査しない前提は、注釈に「前提：」として書く。 *)
+   ほかの関数が検査しない前提は注釈に「前提：」として書く。 *)
 
 section \<open>IST の書き換え\<close>
 
-(* IST の識別子（受信変数と事前・事後の状態変数）のそれぞれを f が返す IST に置き換える。
+(* IST の識別子（受信変数と事前・事後の状態変数）のそれぞれを、f が返す IST に置き換える。
    定数と束縛変数、および事後条件の組み込み関数がもつ状態変数の名前は、この識別子でないので変えない。 *)
 fun map_ident :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> ist" and map_ident_part :: "(ist \<Rightarrow> ist) \<Rightarrow> part \<Rightarrow> part" where
   "map_ident f (Opaque ps) = Opaque (map (map_ident_part f) ps)"
@@ -113,7 +113,7 @@ fun pattern_name :: "event_pattern \<Rightarrow> chan_name option" where
 | "pattern_name (Send c _) = Some c"
 | "pattern_name _ = None"
 
-(* イベントパターンのフィールドの IST：リテラル、送る値の式、または値を受信する受信変数。 *)
+(* イベントパターンのフィールドの IST：リテラル、送信式、または値を受信する受信変数。 *)
 fun pattern_field :: "event_pattern \<Rightarrow> ist option" where
   "pattern_field (Chan c l) = Some l"
 | "pattern_field (Send c v) = Some v"
@@ -155,7 +155,7 @@ fun unify_all_patterns :: "event_pattern list \<Rightarrow> (event_pattern \<tim
 
 section \<open>図のチャネルとイベントの名前\<close>
 
-(* 同じ名前のチャネルの型が等しいとき真：並行合成と Promotion は、偽のとき Err を返す。 *)
+(* 同じ名前のチャネルの型が等しいとき真：並行合成と Promotion は偽のとき Err を返す。 *)
 definition common_channels_have_same_type :: "(chan_name \<times> ty) list \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> bool" where
   "common_channels_have_same_type cs ds \<longleftrightarrow> (\<forall>(c, t) \<in> set cs. \<forall>(d, u) \<in> set ds. c = d \<longrightarrow> t = u)"
 
@@ -355,7 +355,7 @@ definition parallel_all :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir lis
 
 section \<open>隠蔽\<close>
 
-(* 名前が隠蔽集合 H にあるイベントパターンをそれを元のイベントパターンにもつ tau に替える。ほかのイベントパターンは変えない。 *)
+(* 名前が隠蔽集合 H にあるイベントパターンを、それを元のイベントパターンにもつ tau に替える。ほかのイベントパターンは変えない。 *)
 definition hide_pattern :: "chan_name list \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
   "hide_pattern H e = (case pattern_name e of Some n \<Rightarrow> if n \<in> set H then Tau (Some e) else e | None \<Rightarrow> e)"
 
@@ -402,7 +402,7 @@ definition rename :: "(chan_name \<times> chan_name) list \<Rightarrow> ir \<Rig
 section \<open>Promotion\<close>
 
 (* 局所の図の式の状態変数 x を、辞書 d をキーの式 k で引いた値の2つ目の値（インスタンスの状態変数のレコード）のメンバー x に置き換える。
-   置き換えた式を局所の図の式のインスタンスの式という。 *)
+   置き換えた式を、局所の図の式のインスタンスの式という。 *)
 definition localize :: "var_name \<Rightarrow> ist \<Rightarrow> ist \<Rightarrow> ist" where
   "localize d k = map_ident (\<lambda>i. case i of PreVar n \<Rightarrow> Member (Snd (Subscript (PreVar d) k)) n
                                          | PostVar n \<Rightarrow> Member (Snd (Subscript (PostVar d) k)) n | _ \<Rightarrow> i)"
@@ -420,9 +420,9 @@ definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
   "remove_inst d k = RemoveVars d (PostVar d) (PreVar d) k"
 
 (* 持ち上げとは、局所の図の1本の辺から、辞書の1つのインスタンスだけがその辺の遷移をする、大局の図の辺を作ることである。
-   lift_pattern は、局所の図のイベントパターンを、辞書 d の大局の図のイベントパターンにする。この結果を持ち上げたイベントパターンという。持ち上げたイベントパターンは識別子 k に大局の値を受信する。
+   lift_pattern は、局所の図のイベントパターンを、辞書 d の大局の図のイベントパターンにする。この結果を、持ち上げたイベントパターンという。持ち上げたイベントパターンは識別子 k に大局の値を受信する。
    チャネルは、局所の図のイベントパターンの名前であり、元のイベントパターンをもたない tau では辞書の名前である。
-   局所で隠蔽したイベントパターンは元のイベントパターンを持ち上げたものを元のイベントパターンにもつ tau になる。
+   局所で隠蔽したイベントパターンは、元のイベントパターンを持ち上げたものを元のイベントパターンにもつ tau になる。
    局所の図は \<checkmark> をもたない（promote がエラーにする）。 *)
 fun lift_pattern :: "dict_name \<Rightarrow> string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
   "lift_pattern d k (Tau None) = Tau (Some (Recv d k))"
@@ -434,7 +434,7 @@ definition lift_key :: "ist \<Rightarrow> event_pattern \<Rightarrow> ist" where
   "lift_key w e = (if pattern_field (inner_pattern e) = None then w else Fst w)"
 
 (* 大局の値 w の第2要素から局所の値を読む、局所の受信変数の置き換えと加えるガード。
-   局所の受信変数は第2要素に置き換わり、送る値とリテラルは第2要素に等しいというガードになる。loc は局所の式をインスタンスの式にする。 *)
+   局所の受信変数は第2要素に置き換わり、送信式の値とリテラルは第2要素に等しいというガードになる。loc は局所の式をインスタンスの式にする。 *)
 fun lift_field :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> event_pattern \<Rightarrow> (string \<times> ist) list \<times> ist list" where
   "lift_field loc w (Tau (Some e)) = lift_field loc w e"
 | "lift_field loc w (Recv c x) = ([(x, Snd w)], [])"
@@ -444,7 +444,7 @@ fun lift_field :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> event
 
 (* constrain の照合：局所の図のイベントパターン e に constrain (f, g) が掛かるとき、持ち上げた辺に加えるガードを返す。
    照合はイベントだけで決まる。同じイベントを表す辺には、受信・送信・リテラルのどの形のイベントパターンをもつかによらず、同じ条件を課す。
-   CBind はチャネルで照合し、識別子を、辺のイベントパターンのフィールド（受信変数・送る値の式・リテラル）に置き換える。
+   CBind はチャネルで照合し、識別子を、辺のイベントパターンのフィールド（受信変数・送信式・リテラル）に置き換える。
    CLit はチャネルで照合し、辺のイベントパターンのフィールドの値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。
    CEvent はその名前のフィールドをもたないイベントパターンに、CTau は tau のイベントパターンに照合する。照合しないとき、None を返す。
    \<kappa> は、ガードが読める promote の ID の引数名を、それぞれの辞書のキーの式に置き換える。
@@ -572,11 +572,11 @@ definition other_dict_id_params :: "(state_id \<times> promote) list \<Rightarro
   "other_dict_id_params ps p = [(p_dict q, p_id_param q). (j, q) \<leftarrow> ps, p_parent q = p_parent p, p_dict q \<noteq> p_dict p]"
 
 (* 辞書の constrain：その辞書のすべての promote の状態に付けた constrain と、その promote の ID の引数名、ほかの辞書の ID の引数名。
-   constrain は注記を付けた promote の状態でなく辞書に掛かる。 *)
+   constrain は、注記を付けた promote の状態でなく辞書に掛かる。 *)
 definition dict_constrains :: "(state_id \<times> promote) list \<Rightarrow> dict_name \<Rightarrow> (string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist) list" where
   "dict_constrains ps d = concat [map (\<lambda>(f, g). (p_id_param p, other_dict_id_params ps p, f, g)) (p_constrains p). (i, p) \<leftarrow> ps, p_dict p = d]"
 
-(* 辞書 d の constrain のガード g が同時に動くほかの2つの辞書に共通の ID の引数名を参照する。その名前からはどちらの辞書のキーを指すかが定まらない。
+(* 辞書 d の constrain のガード g が、同時に動くほかの2つの辞書に共通の ID の引数名を参照する。その名前からはどちらの辞書のキーを指すかが定まらない。
    d の ID の引数名 a は、ほかの辞書の引数名と同じでも、d のキーを指す。 *)
 definition constrain_key_unclear :: "sync list \<Rightarrow> dict_name \<Rightarrow> string \<times> (dict_name \<times> string) list \<times> constrain_form \<times> ist \<Rightarrow> bool" where
   "constrain_key_unclear syncs d h = (case h of (a, xs, f, g) \<Rightarrow>
@@ -698,7 +698,7 @@ termination
   by (relation "measure size") (auto intro: inner_smaller)
 
 (* 図のすべての段の Promotion：内側の局所の図から順に持ち上げ、promote と sync をもたない図にする。Promotion ができないときは、最初の理由を Err で返す。
-   1つの図の中で同じ名前の辞書は複数の状態で動かす1つの辞書である。 *)
+   1つの図の中で同じ名前の辞書は、複数の状態で動かす1つの辞書である。 *)
 definition promote_all :: "ir \<Rightarrow> ir result" where
   "promote_all m = (
      let ps = ir_promotes m;
@@ -712,7 +712,7 @@ definition promote_all :: "ir \<Rightarrow> ir result" where
 
 section \<open>値の型\<close>
 
-(* イベントパターンのリテラルと送る値の式 v を、f が、そのチャネルの型（chs にチャネルがないとき None）と v から作る式に置き換える。 *)
+(* イベントパターンのリテラルと送信式 v を、f が、そのチャネルの型（chs にチャネルがないとき None）と v から作る式に置き換える。 *)
 fun map_typed_fields :: "(ty option \<Rightarrow> 't \<Rightarrow> 't) \<Rightarrow> (chan_name \<times> ty) list \<Rightarrow> 't event_pattern_t \<Rightarrow> 't event_pattern_t" where
   "map_typed_fields f chs (Tau (Some e)) = Tau (Some (map_typed_fields f chs e))"
 | "map_typed_fields f chs (Chan c l) = Chan c (f (map_of chs c) l)"
@@ -734,16 +734,16 @@ definition map_typed_fields_in_ir :: "(ty option \<Rightarrow> ist \<Rightarrow>
   "map_typed_fields_in_ir f M = M\<lparr>ir_edges := map (\<lambda>e. e\<lparr>e_pattern := map_typed_fields f (ir_channels M) (e_pattern e)\<rparr>) (ir_edges M),
      ir_promotes := map (\<lambda>(i, p). (i, promote_with_local_ir p (map_option (map_typed_fields_in_local_ir f) (p_ir p)))) (ir_promotes M)\<rparr>"
 
-(* 辺のイベントパターンのリテラルと送る値の式にチャネルの型を添えた内部表現。 *)
+(* 辺のイベントパターンのリテラルと送信式にチャネルの型を添えた内部表現。 *)
 definition add_field_types :: "ir \<Rightarrow> ir" where
   "add_field_types = map_typed_fields_in_ir (\<lambda>T v. case T of Some t \<Rightarrow> Typed v t | None \<Rightarrow> v)"
 
-(* 辺のイベントパターンのリテラルと送る値の式から、最も外側の型を除いた内部表現。 *)
+(* 辺のイベントパターンのリテラルと送信式から、最も外側の型を除いた内部表現。 *)
 definition remove_field_types :: "ir \<Rightarrow> ir" where
   "remove_field_types = map_typed_fields_in_ir (\<lambda>_ v. case v of Typed e t \<Rightarrow> e | _ \<Rightarrow> v)"
 
 (* 演算のコマンドが、parse の返した内部表現 ms から、render に渡す内部表現を作る関数。
-   f はリテラルと送る値の式にチャネルの型を添えた内部表現を受ける。
+   f はリテラルと送信式にチャネルの型を添えた内部表現を受ける。
    したがって、f が受信変数をほかの辺の値の式に置き換えたガードと事後条件は、その値の型をもつ。
    出力のイベントパターンの型を除くのは次の演算のコマンドがもう一度型を添えるからである。 *)
 definition with_field_types :: "(ir list \<Rightarrow> ir result) \<Rightarrow> ir list \<Rightarrow> ir result" where

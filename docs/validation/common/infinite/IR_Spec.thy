@@ -1,7 +1,7 @@
 theory IR_Spec imports Main begin
 
 (* 内部表現の型。1つの表現（Repr の1つの添字）について書く。演算は表現ごとに同じ関数で行う。
-   型の引数 't はガード・事後条件・リテラル・送る値の式・constrain の値の位置の型である。
+   型の引数 't はガード・事後条件・リテラル・送信式・constrain の値の位置の型である。
    演算は 't を IST（ist）にした内部表現の上で定め、表現の文字列の内部表現は 't を string にしたものである。 *)
 type_synonym state_id = string
 type_synonym var_name = string
@@ -47,7 +47,7 @@ datatype 't event_pattern_t =
   | Tick
   | Chan chan_name 't      (* CHAN：リテラル *)
   | Recv chan_name string  (* RECV：束縛する識別子 *)
-  | Send chan_name 't      (* SEND：送る値の式 *)
+  | Send chan_name 't      (* SEND：送信式 *)
 type_synonym event_pattern = "ist event_pattern_t"
 
 record state =

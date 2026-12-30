@@ -1,7 +1,9 @@
 """The diagrams of the requests and the responses in ANIMATION_JSON_ja.md and DIFFTEST_JSON_ja.md against the prototypes:
-the event req_<method> of a diagram is followed by the event res_<field> that names the field of the response.
+the event req_<method> of a diagram is followed by the event res_<field> that names the field of the response, or by the
+event res_<type> that names the type of the view.
 
-Counterexample: a diagram that answers CLOSE by a view passes for one read without the prototype."""
+Counterexamples: a diagram that answers CLOSE by a view passes for one read without the prototype; one that answers every
+request of a session by the same event for a view passes for one that tells which view comes."""
 import json
 import os
 import re
@@ -10,6 +12,7 @@ import unittest
 import load  # noqa: F401  (the import path)
 import csdf_text
 import drivers
+import test_anim
 from anim import FIELDS, Animation
 from typed import Defs
 from typed_examples import COIN_BOX, LINKED
@@ -17,7 +20,7 @@ from typed_examples import COIN_BOX, LINKED
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
 M = COIN_BOX.model
 IDLE0, C2 = {"state_id": "Idle", "vars": {"n": 0}}, {"type": "CHANNEL", "name": "coin", "value": 2}
-KINDS = {"ir": "model", "phase": "view"}  # the response whose name is none of its fields: by a field that it alone has
+KINDS = {"ir": "model"}  # the response whose name is none of its fields: by a field that it alone has
 
 
 def document(name):
@@ -42,9 +45,14 @@ def answers(b):
     return {n[4:].upper(): {r[4:] for s, r, _ in named if s == dst} for _, n, dst in named if n.startswith("req_")}
 
 
+def views():
+    """{the phase of a view: the event of the diagram that writes it}, by the comments of the types of the document."""
+    named = re.findall(r'^type \w+ = \{ // (res_\w+)。\n  "phase": "(\w+)";', document("ANIMATION_JSON_ja.md"), re.M)
+    return {phase: event for event, phase in named}
+
+
 def kind(response):
-    [k] = [KINDS.get(f, f) for f in response if f in {*KINDS, "states", "sessions", "closed", "edges", "events", "holds", "leaves", "error"}
-           and not (f == "events" and "phase" in response)]
+    [k] = [KINDS.get(f, f) for f in response if f in {*KINDS, "states", "sessions", "closed", "edges", "events", "holds", "leaves", "error"}]
     return {k}
 
 
@@ -59,7 +67,10 @@ class AnimationProtocolTest(unittest.TestCase):
     def setUp(self):
         [m] = diagrams("ANIMATION_JSON_ja.md").values()
         [p] = m["promotes"].values()
-        self.drawn = {**answers(m), **answers(csdf_text.local_of(p))}
+        b = csdf_text.local_of(p)
+        self.drawn = {**answers(m), **answers(b)}
+        self.named = [(e.get("src"), e["pattern"]["name"], e.get("dst")) for e in edges(b)]
+        self.written = {(name, dst and dst.upper()) for _, name, dst in self.named if name.startswith("res_")}
 
     def test_every_method_is_drawn(self):
         self.assertEqual(set(self.drawn), methods("ANIMATION_JSON_ja.md") | {"REJECTED"})
@@ -67,10 +78,24 @@ class AnimationProtocolTest(unittest.TestCase):
 
     def test_the_prototype_answers_as_drawn(self):
         a = Animation(COIN_BOX, Defs(LINKED))
-        for method, fields in (("NEW", {}), ("SHOW", {}), ("CHOOSE", {"choice": 0}), ("BACK", {}), ("LIST", {}), ("CLOSE", {})):
+        a.handle({"version": 1, "method": "NEW"})
+        for method in ("LIST", "CLOSE"):
             with self.subTest(method):
-                self.assertEqual(kind(a.handle({"version": 1, "method": method, **fields})), self.drawn[method])
+                self.assertEqual(kind(a.handle({"version": 1, "method": method})), self.drawn[method])
         self.assertEqual(kind(a.handle({"version": 1, "method": "SHOW"})), self.drawn["REJECTED"])
+
+    def test_the_sessions_move_as_the_prototype_and_the_model_of_the_driver(self):
+        self.assertEqual(self.moves(), test_anim.moves(7))
+        self.assertEqual(self.moves(), test_anim.drawn())
+
+    def test_every_view_is_written_by_the_event_of_its_type(self):
+        self.assertEqual({(phase, event) for event, phase in self.written if phase}, set(views().items()))
+
+    def moves(self):
+        """{(phase or None, method, phase or None)}: a request, and the state after its response."""
+        after = {src: dst for src, name, dst in self.named if name.startswith("res_")}
+        up = lambda x: x and x.upper()  # noqa: E731
+        return {(up(src), name[4:].upper(), up(after[dst])) for src, name, dst in self.named if name.startswith("req_")}
 
 
 class DifftestProtocolTest(unittest.TestCase):

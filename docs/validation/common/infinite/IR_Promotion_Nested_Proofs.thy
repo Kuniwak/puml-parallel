@@ -257,7 +257,7 @@ qed auto
 
 section \<open>持ち上げた辺の式が指す状態変数\<close>
 
-(* 局所の図 L のガードと、送る値は、事後の状態変数を指さない。 *)
+(* 局所の図 L のガードと、送信式の値は、事後の状態変数を指さない。 *)
 definition local_vars :: "local_ir \<Rightarrow> bool" where
   "local_vars L \<longleftrightarrow> (\<forall>i \<in> set (l_starts L). pattern_vars UNIV (ls_pattern i) \<and> vars_in UNIV {} (ls_guard i)) \<and>
      (\<forall>i \<in> set (l_edges L). pattern_vars UNIV (e_pattern i) \<and> vars_in UNIV {} (e_guard i)) \<and>

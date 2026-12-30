@@ -50,7 +50,7 @@ type EventPattern = VisiblePattern
 type VisiblePattern = {"type": "EVENT"; "name": EventID}
            | {"type": "CHAN"; "name": ChannelID; "literal": Repr<string>}
            | {"type": "RECV"; "name": ChannelID; "free_ident": Repr<string>}
-           | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>}; // 送る値の式
+           | {"type": "SEND"; "name": ChannelID; "expr": Repr<string>}; // 送信式
 
 type DeclaredHints = { // 図の CSDF-HINT-READS・CSDF-HINT-WRITES の宣言
   "reads": StateVarName[] | undefined; // 宣言がなければ undefined
@@ -176,8 +176,8 @@ type LocalIR = { // 局所の内部表現：Promotion の局所の図（promote 
 
 ### 理論の型との対応
 
-合成の演算を定める Isabelle の[理論](GLOSSARY_ja.md#理論の表記) [`validation/common/infinite/IR_Spec.thy`](validation/common/infinite/IR_Spec.thy) の型は、1つの表現だけをもつ内部表現を表す型である。
-型の引数 `'t` は、`Repr<string>` のうち、ガード・事後条件・リテラル・送る値の式・constrain の値の位置の型である。
+合成の演算を定める Isabelle の[理論](GLOSSARY_ja.md#理論の表記) [`validation/common/infinite/IR_Spec.thy`](validation/common/infinite/IR_Spec.thy) の型は1つの表現だけをもつ内部表現を表す型である。
+型の引数 `'t` は、`Repr<string>` のうち、ガード・事後条件・リテラル・送信式・constrain の値の位置の型である。
 演算の理論では、`'t` は、文字列を構文解析した IST（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）の型 `ist` である。
 ID または名前をキーにもつオブジェクト（例：`states`）は、理論では、キーと値の組のリストである。
 
@@ -249,7 +249,7 @@ DEFS の定数はどの文字列も指しうるので、表に含めない。
 | `form` が `CHAN` の `constrains` の `arg` |          |                |                              |                              |
 
 有限モードの事後条件は、事前状態と受信変数の値を受けて事後状態のリストを返す式なので（[`MODEL_ja.md`](MODEL_ja.md#意味論)）、どの事後の状態変数も指さない。
-`form` が `CHAN` の `constrains` の `arg` は、`constrain lang: e.v ; c` のリテラル `v`（[constrain](#constrain) の `CLit e v`）である。
+`form` が `CHAN` の `constrains` の `arg` は `constrain lang: e.v ; c` のリテラル `v`（[constrain](#constrain) の `CLit e v`）である。
 
 `constrains` の `guard` を除く文字列について、表の名前は次のとおりである。
 受信変数は、文字列をもつ辺のイベントパターンの受信変数である（[`MODEL_ja.md`](MODEL_ja.md)）。
@@ -285,7 +285,7 @@ constrain は辞書を動かすすべての状態で辞書の辺に掛かるか�
 
 ## 辺のヒント
 
-辺のヒントとは、辺のガード・送る値・事後の値を決める事前の状態変数 `reads` と、辺が値を変えうる状態変数 `writes` の組である。
+辺のヒントとは、辺のガード・送信式の値・事後の値を決める事前の状態変数 `reads` と、辺が値を変えうる状態変数 `writes` の組である。
 [`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes) がヒントの条件を定める。
 
 `hints` は表現ごとの辺のヒントである。
@@ -354,10 +354,10 @@ emit は、合成した内部表現から1つのモデルを生成する。
 理論の関数と CSDF ツールの出力は次のように対応する。
 
 - 関数は1つの表現を対象として定義してあり、CSDF ツールは表現ごとに同じ関数を適用する。
-- 関数が `Err` を返す入力では、CSDF ツールはエラーを返す。
+- 関数が `Err` を返す入力では CSDF ツールはエラーを返す。
 - 関数の値の辺は、辺の一時的な ID の代わりに辺の名前をもつ（ID と名前の対応は[辺の名前](#辺の名前)で定める）。
 - 関数は、ガード・事後条件などの文字列の代わりに、文字列を構文解析した IST（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）を受け取る。
-  IST は式の構文木であり、式を評価した値でない（例：`Send c v` の `v` は送る値の式の構文木であり、送る値は、emit したモデルが辺と事前状態ごとにその式を評価して求める）。
+  IST は式の構文木であり、式を評価した値でない（例：`Send c v` の `v` は送信式の構文木であり、送信式の値は、emit したモデルが辺と事前状態ごとにその式を評価して求める）。
 
 演算は、生成した辺の[ヒント](#辺のヒント) `reads`・`writes` を元の辺のヒントから計算する。
 元の辺のヒントが[ヒントの条件](ANNOTATION_ja.md#csdf-hint-reads-と-csdf-hint-writes)を満たすとき、計算したヒントも、生成した辺についてのヒントの条件を満たす。
@@ -676,7 +676,7 @@ end note
 条件を課すイベントは、イベントだけで決まり、局所の図の辺が受信・送信・リテラルのどの形でそのイベントを表すかによらない。
 
 条件 `c` は、局所の値のほかに、親の状態の状態変数と、ID の引数名が指すキーを読める（[文字列が指しうる名前](#文字列が指しうる名前)）。
-sync が組み合わせるイベントの constrain の条件は、組み合わせるすべての辞書のキーを読める。
+sync が組み合わせるイベントの constrain の条件は組み合わせるすべての辞書のキーを読める。
 次の constrain は、キー `k` の入荷伝票を、その入荷日 `d` の棚卸しだけに記録することを表す（`k` は `receipts` の、`d` は `cycles` の promote の ID の引数名である）。
 
 ```plantuml

@@ -130,44 +130,46 @@ def diagrams():
     return {m["name"]: m for m in map(csdf_text.read, texts)}
 
 
+def moves(depth):
+    """{(phase or None, method, phase or None)}: what the requests of at most depth choices do, None standing
+    for a session that is not there. A request an error answers does nothing."""
+    a = Animation(COIN_BOX, Defs(LINKED))
+
+    def ask(path):
+        """The reply to the last request of path, after the others."""
+        a.sessions.clear()
+        for req in path:
+            v = a.handle({"version": 1, **req})
+        return v
+
+    out, paths = {(None, "NEW", ask([{"method": "NEW"}])["phase"])}, [[{"method": "NEW"}]]
+    for _ in range(depth):
+        nxt = []
+        for path in paths:
+            v = ask(path)
+            for req in [{"method": "SHOW"}, {"method": "BACK"}, {"method": "CLOSE"}] + \
+                    [{"method": "CHOOSE", "choice": i} for i in range(len(v["choices"]))]:
+                w = ask(path + [req])
+                if "error" not in w:
+                    out.add((v["phase"], req["method"], w.get("phase")))
+                    if req["method"] == "CHOOSE":
+                        nxt.append(path + [req])
+        paths = nxt
+    return out
+
+
+def drawn():
+    """The moves of the local diagram of the sessions, its state IDs and event names in upper case."""
+    [p] = diagrams()["animation_driver"]["promotes"].values()
+    b = csdf_text.local_of(p)
+    return {tuple(x and x.upper() for x in (e.get("src"), e["pattern"]["name"], e.get("dst"))) for e in b["start_edges"] + b["edges"] + b["end_edges"]}
+
+
 class ModelTest(unittest.TestCase):
     """The state transition model of the driver in DRIVER_ja.md against the prototype."""
 
-    def moves(self, depth):
-        """{(phase or None, method, phase or None)}: what the requests of at most depth choices do, None standing
-        for a session that is not there. A request an error answers does nothing."""
-        a = Animation(COIN_BOX, Defs(LINKED))
-
-        def ask(path):
-            """The reply to the last request of path, after the others."""
-            a.sessions.clear()
-            for req in path:
-                v = a.handle({"version": 1, **req})
-            return v
-
-        out, paths = {(None, "NEW", ask([{"method": "NEW"}])["phase"])}, [[{"method": "NEW"}]]
-        for _ in range(depth):
-            nxt = []
-            for path in paths:
-                v = ask(path)
-                for req in [{"method": "SHOW"}, {"method": "BACK"}, {"method": "CLOSE"}] + \
-                        [{"method": "CHOOSE", "choice": i} for i in range(len(v["choices"]))]:
-                    w = ask(path + [req])
-                    if "error" not in w:
-                        out.add((v["phase"], req["method"], w.get("phase")))
-                        if req["method"] == "CHOOSE":
-                            nxt.append(path + [req])
-            paths = nxt
-        return out
-
-    def drawn(self):
-        """The same of the local diagram of the sessions, its state IDs and event names in upper case."""
-        [p] = diagrams()["animation_driver"]["promotes"].values()
-        b = csdf_text.local_of(p)
-        return {tuple(x and x.upper() for x in (e.get("src"), e["pattern"]["name"], e.get("dst"))) for e in b["start_edges"] + b["edges"] + b["end_edges"]}
-
     def test_the_sessions_follow_the_model(self):
-        self.assertEqual(self.moves(7), self.drawn())
+        self.assertEqual(moves(7), drawn())
 
     def test_the_model_of_animcmd_is_a_diagram(self):
         self.assertIn("animcmd", diagrams())

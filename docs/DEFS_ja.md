@@ -18,7 +18,7 @@ DEFS は、emit が生成したファイルを参照しない。
 emit が生成したファイルが DEFS を参照するので、DEFS もそれらを参照すると、参照が循環するからである。
 モデルの状態の型と可視イベントの型を使う定義は[モデル拡張ファイル](MODEL_DEFS_ja.md)に書く。
 局所の図や合成する図が使う定義も、合成したモデルの DEFS に書く。
-図を使い回すときの定義の使い回しは、言語のモジュールの仕組み（import など）で行う。
+図を使い回すときの定義の使い回しは言語のモジュールの仕組み（import など）で行う。
 
 ツールや言語グルーは、DEFS の定義を名前で参照する。
 名前は、次の表の規則で決まる（`<c>` はチャネル名、`<T>` は[型引数をもたない型](#serialize-と-deserialize)の型名をそのまま書く）。
@@ -55,7 +55,7 @@ serialize とは、ある型の値を JSON の値に変換する関数であり�
 状態変数の値の JSON は、その状態変数に宣言した型の serialize が値を写す JSON であり、フィールドの値の JSON は、そのフィールドに宣言した型の serialize が値を写す JSON である。
 ドライバーは、状態変数の値とフィールドの値の JSON を、それぞれに宣言した型の deserialize で値にする。
 
-型引数をもたない型の serialize・deserialize は、表の規則に型名を当てはめた名前の定義である。
+型引数をもたない型の serialize・deserialize は表の規則に型名を当てはめた名前の定義である。
 JSON の値の型に対応する言語の型（真偽値・整数・浮動小数点数・文字列・null）の serialize・deserialize は emit が生成し、ユーザーは DEFS に書かない。
 それらの型の値を別の JSON で書きたいユーザーは、DEFS でその型に別名を付け（例：Python の `Cents = int`）、別名を型名として書き、別名の serialize・deserialize を DEFS に書く。
 それ以外の型引数をもたない型（例：DEFS のユーザー定義型）の serialize・deserialize はユーザーが DEFS に書く。

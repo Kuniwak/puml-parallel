@@ -38,7 +38,7 @@ locale ir_model_base =
   fixes M               :: "'exp ir_t"                      (* 内部表現の1つの表現 *)
     and denotes_type    :: "ty \<Rightarrow> 'v set"                    (* 型の意味関数：型の値の集合 *)
     and denotes_literal :: "'exp \<Rightarrow> 'v"                      (* リテラルの意味関数 *)
-    and denotes_send    :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v"             (* 送る値の式の意味関数：事前の状態変数の値を受ける *)
+    and denotes_send    :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v"             (* 送信式の意味関数：事前の状態変数の値を受ける *)
     and denotes_leaf    :: "'exp \<Rightarrow> 'v env \<Rightarrow> 'v env \<Rightarrow> bool"  (* 葉の式の意味関数：受信変数と事前の状態変数の値を受ける *)
     and tree_of         :: "'exp \<Rightarrow> 'exp tree"               (* ガードの式の、論理結合子で分けた構文木 *)
     and edge_name_text  :: "IR_Spec.edge_name \<Rightarrow> edge_name"  (* 辺の名前の文字列 *)
@@ -115,7 +115,7 @@ definition pre_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<R
 definition post_is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool \<Rightarrow> bool" where "post_is_event e s b y \<longleftrightarrow> y = event_at e s b"
 
 (* ガード評価子：両モードに共通である。
-   事前条件の event_at e s b は、e のイベントでない b を除く（例：イベントパターンが vend の辺では coin.3 を除く）。 *)
+   事前条件の event_at e s b は e のイベントでない b を除く（例：イベントパターンが vend の辺では coin.3 を除く）。 *)
 definition pre_guard :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_guard e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> event_at e s b"
 definition post_guard :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool \<Rightarrow> bool" where
   "post_guard e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow> y = guard_true e s m)"
@@ -158,7 +158,7 @@ definition post_events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a eve
        Some (c, x) \<Rightarrow> list_all2 (\<lambda>v b. occurs e s b [x \<mapsto> v]) (input c) y
      | None \<Rightarrow> (\<exists>b. y = [b] \<and> occurs e s b Map.empty))"
 
-(* ガード解析子：y は葉ごとの要素をもち、None でない要素は葉の真偽値である。ガードの真偽値は None である葉の真偽値によらない。
+(* ガード解析子：y は葉ごとの要素をもち、None でない要素は葉の真偽値である。ガードの真偽値は、None である葉の真偽値によらない。
    どの葉が None であるかは対象言語の処理系が定める（MODEL_ja.md#不明な葉）。 *)
 definition pre_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_leaves_finite e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> event_at e s b"
 definition post_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> leaves \<Rightarrow> bool" where

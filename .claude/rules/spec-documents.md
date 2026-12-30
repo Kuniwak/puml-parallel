@@ -14,7 +14,7 @@ CI does not run it: run it before every commit of these files.
 
 - A sentence is needed only if an incorrect implementation becomes correct when it is deleted, or if it gives the reason for a choice. Delete what is self-evident or said elsewhere.
 - A requirement is observable from outside: write what the result depends on or equals, not what a tool reads, holds or knows.
-- A term is defined before it is used, or links to its definition. A definition taken from outside names its source.
+- A term is defined before it is used, or links to its definition. A pointer (「その名前の削減」) names a thing that stands in the sentences before it, not in a table below; name the thing itself. A definition taken from outside names its source.
 - A sentence has its subject and its object. A section's first sentence is a full sentence, not a noun.
 - A section's first sentence answers the question the reader opened the section with: what the thing in the heading is or does. How it is written, parsed or represented in a type comes after its meaning. A section does not start with a code block, a table or a list.
 - A definition says 「XはYである。これをZという」, in this order. 「したがって」 introduces only what follows from the sentences before it, never a definition.
@@ -30,7 +30,8 @@ CI does not run it: run it before every commit of these files.
 - A type, its comment and the text around it agree. An example that differs between the finite and the infinite mode shows both.
 - A matter is written in one document, and the others link to it.
 - A document of a protocol whose requests have several kinds of responses shows a CSDF diagram with the requests and the responses as events, so that a reader sees which response follows which request.
+- A post-condition of a diagram determines the post-state from the pre-state and the event, by the defined functions of the document (`cs' = choices(path', undefined)`). 「r を処理した後の View」 says only that something happens. A value left open is said to be open (「任意の文字列」), and a different response has a different event.
 - A condition is written by the defined thing itself (「RFC 8785 の正規形の文字列が等しい」), not by a vague word that a later sentence defines (「JSON として等しい」).
-- A sentence puts its longer phrases before its shorter ones, and then needs no 「、」 between them (野内良三『日本語作文術』). 「、」 stands where a shorter phrase comes first to follow the sentence before, between clauses, in an enumeration, and where the sentence would be ambiguous without it.
+- A sentence puts its longer phrases before its shorter ones, and then needs no 「、」 between them (野内良三『日本語作文術』). 「、」 stands where a shorter phrase comes first to follow the sentence before, between clauses, in an enumeration, and where the sentence would be ambiguous without it, such as where a phrase would attach to the next word (「事後条件が、無限モードの事後条件を満たす事後状態を返す」).
 - A function the text tells the user to use, which some target language lacks, is in the table of what CSDF gives.
 - A change to the meaning of the specification needs the maintainer's approval first; a change to the wording alone says so in the commit.

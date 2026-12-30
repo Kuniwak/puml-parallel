@@ -378,7 +378,7 @@ definition or_true_leaves :: "state \<Rightarrow> leaves" where "or_true_leaves 
 lemma "(Some True \<in> set (or_true_leaves (Idle, 0))) = (Some True \<in> set (or_true_leaves (Idle, 1))) \<and> or_true_leaves (Idle, 0) \<noteq> or_true_leaves (Idle, 1)"
   by (simp add: or_true_leaves_def)
 
-(* 反例：送る値の式が読む状態変数を reads から漏らすと reads_events を破る（coin!n のイベントは n で決まる）。 *)
+(* 反例：送信式が読む状態変数を reads から漏らすと reads_events を破る（coin!n のイベントは n で決まる）。 *)
 definition cb_sends_n :: "state \<Rightarrow> ev event \<Rightarrow> bool" where "cb_sends_n s b \<longleftrightarrow> b = Visible (coin (snd s))"
 lemma "cb_sends_n (Idle, 1) (Visible (coin 1)) \<and> \<not> cb_sends_n (Idle, 2) (Visible (coin 1))"
   by (simp add: cb_sends_n_def)

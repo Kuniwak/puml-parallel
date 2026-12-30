@@ -45,13 +45,13 @@ idle --> idle : python: inc ; n < m ; [idle(n=n + 1, m=m)]
 空の集合は名前を並べずに書く（例：`' CSDF-HINT-WRITES`）。
 
 `writes` は、次を満たす状態変数の集合である：その辺のどの遷移でも、`writes` にない状態変数の事後の値は事前の値に等しい。
-`reads` は、次を満たす状態変数の集合である：`reads` の状態変数の値が等しい2つの事前状態では、同じイベントについて、ガードの値、ガードの葉（[`MODEL_ja.md`](MODEL_ja.md#ガードの構文木)）の真偽値、送る値、遷移先の状態の `writes` の状態変数の値の組の集合がそれぞれ等しい。
+`reads` は、次を満たす状態変数の集合である：`reads` の状態変数の値が等しい2つの事前状態では、同じイベントについて、ガードの値、ガードの葉（[`MODEL_ja.md`](MODEL_ja.md#ガードの構文木)）の真偽値、送信式の値、遷移先の状態の `writes` の状態変数の値の組の集合がそれぞれ等しい。
 ここで値・状態・イベントの等しさは [`MODEL_ja.md`](MODEL_ja.md#同値判定) の同値判定である。
 たとえば、事後条件に `x' = x` とだけ書いた状態変数 `x` は、`reads` にも `writes` にも入れなくてよい。
 辺に `writes` の宣言がないとき、`reads` の条件の `writes` は、遷移元の状態の状態変数と遷移先の状態の状態変数をすべて合わせたものである。
 
 辺のヒントとは、この2つの条件（ヒントの条件）を満たす `reads` と `writes` の組である。
-有限モードの言語グルーは、辺のヒントを、ガード・送る値の式・事後条件から計算する（[`GLUE_ja.md`](GLUE_ja.md#hints)）。
+有限モードの言語グルーは、辺のヒントを、ガード・送信式・事後条件から計算する（[`GLUE_ja.md`](GLUE_ja.md#hints)）。
 ユーザーは、言語グルーが計算するヒントより少ない状態変数で足りると分かっている辺に、`CSDF-HINT-READS` か `CSDF-HINT-WRITES` を書く。
 `reads` と `writes` の宣言は一方だけを書いてもよい。
 宣言した `reads` は、言語グルーが計算した `reads` の代わりに使われる。
@@ -65,7 +65,7 @@ idle --> idle : python: inc ; n < m ; [idle(n=n + 1, m=m)]
 
 ## CSDF-IGNORE-BEGIN と CSDF-IGNORE-END
 
-`CSDF-IGNORE-BEGIN` と `CSDF-IGNORE-END` は、CSDF ツールが無視する行の範囲を囲むアノテーションである。
+`CSDF-IGNORE-BEGIN` と `CSDF-IGNORE-END` は CSDF ツールが無視する行の範囲を囲むアノテーションである。
 
 ```plantuml
 ' CSDF-IGNORE-BEGIN

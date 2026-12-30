@@ -29,7 +29,7 @@ answering_holds : ja: result ; 真偽値
 state "葉の真偽値を返す" as answering_leaves
 answering_leaves : ja: result ; 真偽値か null のリスト
 state "エラーを返す" as answering_error
-answering_error : ja: result ; エラーの理由
+answering_error : ja: result ; 文字列
 state "終わった" as finished
 
 note as channels
@@ -45,7 +45,7 @@ note as channels
   channel ja: res_events : Event のリスト
   channel ja: res_holds : 真偽値
   channel ja: res_leaves : 真偽値か null のリスト
-  channel ja: res_error : エラーの理由
+  channel ja: res_error : 文字列
 end note
 
 [*] --> waiting
@@ -57,7 +57,7 @@ waiting --> answering_holds : ja: req_is_event?r ; 真 ; result' は、r の辺�
 waiting --> answering_holds : ja: req_guard?r ; 真 ; result' は、r の辺と事前状態とイベントについてガード評価子が返す真偽値である
 waiting --> answering_leaves : ja: req_leaves?r ; 真 ; result' は、r の辺と事前状態とイベントについてガード解析子が返すリストである
 waiting --> answering_states : ja: req_trans?r ; 真 ; result' は、r の辺と事前状態とイベントについて遷移子が返すリストである
-waiting --> answering_error : ja: req_rejected?l ; 真 ; result' は、l に応えられない理由である
+waiting --> answering_error : ja: req_rejected?l ; 真 ; result' は任意の文字列である
 answering_model --> waiting : ja: res_model!result
 answering_states --> waiting : ja: res_states!result
 answering_edges --> waiting : ja: res_edges!result
@@ -84,7 +84,7 @@ answering_edges : ja: result ; 辺のリスト
 state "真偽値を返す" as answering_holds
 answering_holds : ja: result ; 真偽値
 state "エラーを返す" as answering_error
-answering_error : ja: result ; エラーの理由
+answering_error : ja: result ; 文字列
 state "終わった" as finished
 
 note as channels
@@ -96,7 +96,7 @@ note as channels
   channel ja: res_model : モードと内部表現の正規形と表現の番号の組
   channel ja: res_edges : 辺のリスト
   channel ja: res_holds : 真偽値
-  channel ja: res_error : エラーの理由
+  channel ja: res_error : 文字列
 end note
 
 [*] --> waiting
@@ -106,7 +106,7 @@ waiting --> answering_edges : ja: req_edges ; 真 ; result' は、辺列挙子�
 waiting --> answering_holds : ja: req_is_event?r ; 真 ; result' は、r の辺と事前状態とイベントについてイベント判定子が返す真偽値である
 waiting --> answering_holds : ja: req_guard?r ; 真 ; result' は、r の辺と事前状態とイベントについてガード評価子が返す真偽値である
 waiting --> answering_holds : ja: req_trans?r ; 真 ; result' は、r の辺と事前状態とイベントと事後状態について遷移子が返す真偽値である
-waiting --> answering_error : ja: req_rejected?l ; 真 ; result' は、l に応えられない理由である
+waiting --> answering_error : ja: req_rejected?l ; 真 ; result' は任意の文字列である
 answering_model --> waiting : ja: res_model!result
 answering_edges --> waiting : ja: res_edges!result
 answering_holds --> waiting : ja: res_holds!result

@@ -33,7 +33,7 @@ definition lts_traces :: "('s \<Rightarrow> bool) \<Rightarrow> ('s, 'a) step \<
 definition lts_stable :: "('s, 'a) step \<Rightarrow> 's \<Rightarrow> bool" where
   "lts_stable step s \<longleftrightarrow> (\<nexists>x s'. step s (Tau x) s')"
 
-(* 状態が拒否する集合：安定な状態 s は s が起こさないイベントだけからなる集合 X を拒否する。X は内部イベントを含まない。 *)
+(* 状態が拒否する集合：安定な状態 s は、s が起こさないイベントだけからなる集合 X を拒否する。X は内部イベントを含まない。 *)
 definition lts_refuses :: "('s, 'a) step \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow> 'a event set \<Rightarrow> bool" where
   "lts_refuses step term s X \<longleftrightarrow> lts_stable step s \<and> (\<forall>x. Tau x \<notin> X)
      \<and> (Tick \<in> X \<longrightarrow> \<not> term s)

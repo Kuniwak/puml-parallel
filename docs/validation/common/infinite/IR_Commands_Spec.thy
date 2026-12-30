@@ -1,6 +1,6 @@
 theory IR_Commands_Spec imports IR_Ops_Spec begin
 
-(* 表現の文字列の内部表現：ガード・事後条件・リテラル・送る値の式・constrain の値の位置にその表現の文字列をもつ。 *)
+(* 表現の文字列の内部表現：ガード・事後条件・リテラル・送信式・constrain の値の位置にその表現の文字列をもつ。 *)
 type_synonym text_ir = "string ir_t"
 
 (* 内部表現の JSON（型 IR）：言語名のリスト langs と、表現ごとの文字列の内部表現のリスト。
@@ -18,7 +18,7 @@ definition csdfirswitch :: "nat \<Rightarrow> json_ir \<Rightarrow> json_ir resu
 (* 演算のコマンド。parse l は、言語 l の言語グルーの parse を、文字列の内部表現の各文字列に、
    文字列が指しうる名前（IR_ja.md）を与えて施し、状態の構成子を IR_COMMANDS_ja.md が定めるとおりに置き換えた内部表現を返し、
    どれかの文字列に {"ok": false} を返すとき None を返す。
-   状態の構成子の出現は render が書く名前の定数の出現 ConstText として表す。
+   状態の構成子の出現は、render が書く名前の定数の出現 ConstText として表す。
    render l は、言語 l の言語グルーの render を、内部表現の各 IST に施した文字列の内部表現を返す。 *)
 locale ir_commands =
   fixes parse  :: "string \<Rightarrow> text_ir \<Rightarrow> ir option"

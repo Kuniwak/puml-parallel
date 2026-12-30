@@ -36,7 +36,7 @@ definition possible_leaf_values :: "leaves \<Rightarrow> (nat \<Rightarrow> bool
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
    開始の辺 start_edge は辺列挙子の辺でない。この理論は、辺命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
    (state_id s, e, q) \<in> set edges は e が状態 s から出る辺であることを表す。
-   辺と状態を受ける構成要素が s から出ない辺 e と s について返す値は定めない。
+   辺と状態を受ける構成要素が、s から出ない辺 e と s について返す値は定めない。
    states は、すべての状態変数が、その状態変数に宣言した型の値をもつ状態の集合であり、この理論が条件を述べるためだけに固定する。
    状態変数の値から式の値を求める構成要素（is_event など）が、states の要素でない状態（例：宣言した型の値でない値を状態変数にもつ状態）について返す値は定めない。 *)
 locale model_structure =
