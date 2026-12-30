@@ -12,6 +12,7 @@ type Opaque = {"type": "OPAQUE"; "parts": OpaquePart[]};
 type OpaquePart = {"type": "OPAQUE_TEXT"; "text": string} |
                   {"type": "OPAQUE_CONST"; "text": string; "name": string} | // 定数の出現。text は表現の文字列、name は text を綴りとする変数の名前
                   {"type": "OPAQUE_BOUND"; "text": string; "name": string} | // 束縛変数の出現。text と name は OPAQUE_CONST と同じ
+                  {"type": "OPAQUE_CONSTRUCTOR"; "state": StateID | undefined} | // 状態の構成子の出現。state は遷移先の状態 ID。undefined は構成子 poststate を表す
                   IST;
 type Conjunction = {"type": "CONJUNCTION"; "operands": IST[]};
 type Ident = {"type": "RECV_VAR"; "name": string} |
@@ -41,7 +42,7 @@ type RemoveVars = {"type": "REMOVEVARS"; "var_name": string; "post": IST; "pre":
 
 | 種類            | 型             | parse | render | 意味                                                             |
 |:---------------:|:--------------:|:-----:|:------:|:----------------------------------------------------------------:|
-| `opaque`        | `Opaque`       | v     | v      | 不透明述語。ツールは、識別子の部品だけを別の IST に置き換えてよく、ほかの部品の文字列を変えない。                 |
+| `opaque`        | `Opaque`       | v     | v      | 不透明述語。ツールは、識別子の部品を別の IST に、`OPAQUE_CONSTRUCTOR` の部品の `state` を `undefined` に置き換えてよく、ほかの部品を変えない。                 |
 | `conjunction`   | `Conjunction`  | v     | v      | 連言。                                                           |
 | `ident`         | `Ident`        | v     | v      | 識別子。受信変数または事前・事後の状態変数のいずれか。 |
 | `member_access` | `MemberAccess` |       | v      | メンバーアクセス。                                               |
@@ -67,6 +68,9 @@ parse が返す IST は、最上位の連言だけを解析する。
 `opaque` の中では、parse のリクエストが与える名前を指す識別子だけを切り出し、`Ident` の部品にする（[`GLUE_ja.md`](GLUE_ja.md#parse)。例：事前と事後の状態変数の名前に `n` が与えられたとき、`n' = n + 1` は `n'`・` = `・`n`・` + 1` の4つの部品になる）。
 parse は、名前を指さない出現のうち、いずれかの変数の[綴り](GLUE_ja.md#識別子の綴り)と同じ文字列であるものを、`OPAQUE_CONST` か `OPAQUE_BOUND` の部品にする。
 この2つの部品は、図の合成が[名前の捕獲](IR_ja.md#名前の捕獲)を検査するためにあり、render は `text` をそのまま書く。
+有限モードの言語グルーの parse は、[状態の構成子](BUILTIN_ja.md#状態の構成子)の出現を、`OPAQUE_CONSTRUCTOR` の部品にする。
+render は、`OPAQUE_CONSTRUCTOR` の部品を、`state` があるとき `state` の文字列で、`undefined` のとき `poststate` で書く。
+名前の捕獲の検査は、`OPAQUE_CONSTRUCTOR` の部品を、render が書く名前の定数の出現として扱う。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
 `typed` は、式の文字列だけでは式の値が決まらないことがある言語のためのものである。
 たとえば、Isabelle の `1 - 2` の値は、型が `nat` のとき `0` であり、型が `int` のとき `-1` である。

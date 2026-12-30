@@ -1,7 +1,7 @@
 """The hints of an edge (ANNOTATION_ja.md): the pair of the state variables it reads and those it writes.
 
-python_hints is the method HINTS of a python glue whose finite-mode post is a list of dictionaries, one per post-state,
-from each state variable of the destination to its value. csdfirhints is the command of IR_COMMANDS_ja.md over the IR JSON.
+python_hints is the method HINTS of a python glue whose finite-mode post is a list of post-states, each written by the
+constructor of the destination state (BUILTIN_ja.md#状態の構成子) or as a dictionary from each state variable to its value. csdfirhints is the command of IR_COMMANDS_ja.md over the IR JSON.
 """
 import ast
 import copy
@@ -25,18 +25,30 @@ def _names(t):
     return {n.id for n in ast.walk(t) if isinstance(n, ast.Name)}
 
 
-def _written(post):
-    """The dictionaries of the post, the names its comprehension binds and the texts choosing among the post-states;
-    None when the post is no list of dictionaries with literal keys."""
+def _values(t, constructors):
+    """The expression of each state variable in the text t of a post-state; None when t is no application of one of the
+    constructors to named arguments and no dictionary with literal keys."""
+    if isinstance(t, ast.Dict) and all(isinstance(k, ast.Constant) for k in t.keys):
+        return {k.value: v for k, v in zip(t.keys, t.values)}
+    if (isinstance(t, ast.Call) and isinstance(t.func, ast.Name) and t.func.id in constructors and not t.args
+            and all(k.arg is not None for k in t.keywords)):
+        return {k.arg: k.value for k in t.keywords}
+    return None
+
+
+def _written(post, constructors):
+    """The values of the state variables in each post-state of the post, the names its comprehension binds and the texts
+    choosing among the post-states; None when the post is no list of post-states whose state variables the text tells."""
     ds, gs = (post.elts, []) if isinstance(post, ast.List) else ([post.elt], post.generators) if isinstance(post, ast.ListComp) else ([], [])
-    if not ds or not all(isinstance(d, ast.Dict) and all(isinstance(k, ast.Constant) for k in d.keys) for d in ds):
+    bound = {x for g in gs for x in _names(g.target)}
+    values = [_values(d, constructors - bound) for d in ds]
+    if not ds or None in values:
         return None
-    return ([{k.value: v for k, v in zip(d.keys, d.values)} for d in ds], {x for g in gs for x in _names(g.target)},
-            [t for g in gs for t in [g.iter] + g.ifs])
+    return values, bound, [t for g in gs for t in [g.iter] + g.ifs]
 
 
 def python_hints(e):
-    """The hints of the edge e = {recv_vars, src_vars, dst_vars, guard, send, post}. A variable the post copies is neither
+    """The hints of the edge e = {recv_vars, src_vars, dst_vars, dst_state, guard, send, post}. A variable the post copies is neither
     read for it nor written; a post of another form reads and writes every variable."""
     src, dst = e["src_vars"], e["dst_vars"]
     try:
@@ -47,7 +59,7 @@ def python_hints(e):
     if post is None:  # the empty post keeps every variable of both states
         kept = [v for v in src if v in dst]
     else:
-        parts = _written(post)
+        parts = _written(post, {e["dst_state"], "poststate"} - set(src) - set(e["recv_vars"]))
         if parts is None or any(isinstance(n, ast.NamedExpr) for n in ast.walk(post)):
             return every(src, dst)
         ds, bound, chosen = parts
@@ -75,7 +87,7 @@ def csdfirhints(m, methods, warn=lambda edge, lang, names: None):
             for k, method in enumerate(methods):
                 if method is not None:
                     declared = e["declared_hints"]["reads"], e["declared_hints"]["writes"]
-                    answer = method({"recv_vars": [recv[k]] if recv else [], "src_vars": src, "dst_vars": dst,
+                    answer = method({"recv_vars": [recv[k]] if recv else [], "src_vars": src, "dst_vars": dst, "dst_state": e["dst"],
                                      "guard": e["guard"][k], "send": send[k] if send else "", "post": e["post"][k]})
                     ignored = [v for v in declared[1] or [] if v not in answer[1]]
                     if ignored:

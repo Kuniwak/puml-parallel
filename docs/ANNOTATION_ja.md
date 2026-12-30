@@ -37,7 +37,7 @@ PlantUML にとっては行コメントなので、描画されない。
 ' CSDF-LANG python
 ' CSDF-HINT-READS n m
 ' CSDF-HINT-WRITES n
-idle --> idle : python: inc ; n < m ; [{"n": n + 1, "m": m}]
+idle --> idle : python: inc ; n < m ; [idle(n=n + 1, m=m)]
 ```
 
 状態変数の名前を空白で区切って並べる。

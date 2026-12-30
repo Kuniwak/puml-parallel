@@ -244,6 +244,10 @@ csdfirhints を使わないときも、宣言が正しければ、内部表現�
 演算のコマンドは、内部表現の表現ごとに、[文字列が指しうる名前](IR_ja.md#文字列が指しうる名前)の表の文字列を、その表現の言語グルーの parse で IST にする。
 演算のコマンドは、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、表がその文字列に定める受信変数・事前の状態変数・事後の状態変数（無限モード）の名前にする（[`GLUE_ja.md`](GLUE_ja.md#parse)）。
 有限モードの事後条件はどの事後の状態変数も指さないので、有限モードの言語グルーの parse が返す IST は `post_state_vars` によらない。
+演算のコマンドは、事後条件の `dst_state` を、その事後条件をもつ辺の `dst` にする。
+csdfirparallel はすべての事後条件について、csdfirpromote は `promotes` の局所の内部表現（入れ子を含む）の事後条件について、parse した IST の `OPAQUE_CONSTRUCTOR` の `state` を、関数に渡す前に `undefined` にする（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）。
+合成した辺の遷移先の状態は、これらの事後条件をもつ元の辺の遷移先の状態と異なるからである。
+たとえば、並行合成は、左の図の Python の事後条件 `[idle(n=n + 1)]` から、`renamevars([poststate(n=n_1 + 1)], …)` を含む事後条件を作る。
 演算のコマンドは、parse した IST を関数に渡す前に、イベントパターン（`original` を含む）の `literal` と `expr` を、チャネルの `field_type` を `value_type` とする `typed`（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）で包む。
 この手順は、理論の `with_field_types` が定める。
 イベントパターンのチャネルは、内部表現の[不変条件](IR_ja.md#不変条件)の条件7により、必ず `channels` にある。
@@ -390,6 +394,7 @@ csdfirdecorate は、`promotes` が空でない内部表現にエラーを返す
 
 csdfirdecorate は、`-lang-index` の番号の表現の言語グルーの parse で、内部表現のガードと事後条件の文字列を IST にする。
 csdfirdecorate は、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、[演算のコマンド](#演算のコマンド)と同じく、[文字列が指しうる名前](IR_ja.md#文字列が指しうる名前)の表がその文字列に定める名前にする。
+事後条件の `dst_state` も、演算のコマンドと同じく、辺の `dst` にする。
 csdfirdecorate は、次のときエラーを返す。
 
 1. `-out-lang` が `en` と `ja` のどちらでもない。

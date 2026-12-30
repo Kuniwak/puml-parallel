@@ -7,11 +7,11 @@ from csdf_text import read
 from hints import csdfirhints, every, override, python_hints
 
 VALUES = (0, 1, 2)
-ENV = {"choices": lambda n: [n, 0], "inc": lambda n: n + 1, "add_one": lambda n, m: [{"n": n + 1, "m": m}]}
+ENV = {"s": lambda **vs: vs, "poststate": lambda **vs: vs, "choices": lambda n: [n, 0], "inc": lambda n: n + 1, "gone": lambda n: {}, "add_one": lambda n, m: [{"n": n + 1, "m": m}]}
 
 
 def an_edge(guard="", post="", send="", recv=(), src=("n", "m"), dst=("n", "m")):
-    return {"recv_vars": list(recv), "src_vars": list(src), "dst_vars": list(dst), "guard": guard, "send": send, "post": post}
+    return {"recv_vars": list(recv), "src_vars": list(src), "dst_vars": list(dst), "dst_state": "s", "guard": guard, "send": send, "post": post}
 
 
 def steps(e):
@@ -53,7 +53,13 @@ EDGES = [(an_edge("n < m", '[{"n": n + 1, "m": m}]'), (["n", "m"], ["n"])),
          (an_edge("n > 0", ""), (["n"], [])),
          (an_edge("", '[{"n": n, "m": m}]', send="m"), (["m"], [])),
          (an_edge("", "[{}]", dst=[]), ([], ["n", "m"])),
-         (an_edge("", '[{"n": n, "k": inc(m)}]', dst=["n", "k"]), (["m"], ["k", "m"]))]
+         (an_edge("", '[{"n": n, "k": inc(m)}]', dst=["n", "k"]), (["m"], ["k", "m"])),
+         (an_edge("n < m", "[s(n=n + 1, m=m)]"), (["n", "m"], ["n"])),
+         (an_edge("", "[poststate(n=x, m=m) for x in choices(n)]"), (["n"], ["n"])),
+         (an_edge("", "[s(n=0, m=m), s(n=n, m=m)]"), (["n"], ["n"])),
+         (an_edge("", '[s(**{"n": 0, "m": m})]'), (["n", "m"], ["n", "m"])),
+         (an_edge("", "add_one(n=n, m=m)"), (["n", "m"], ["n", "m"])),
+         (an_edge("", "[gone(n=n)]", src=["n"], dst=[]), (["n"], ["n"]))]
 
 
 class PythonHintsTest(unittest.TestCase):
@@ -116,9 +122,9 @@ s : python: n ; int
 s : isabelle: n ; int
 s : python: m ; int
 s : isabelle: m ; int
-[*] --> s : python: tau ;  ; [{"n": 0, "m": 0}]
+[*] --> s : python: tau ;  ; [s(n=0, m=0)]
 [*] --> s : isabelle: tau ;  ; n' = 0 \\<and> m' = 0
-%ss --> s : python: inc ;  ; [{"n": n + 1, "m": m}]
+%ss --> s : python: inc ;  ; [s(n=n + 1, m=m)]
 s --> s : isabelle: inc ;  ; n' = n + 1 \\<and> m' = m
 @enduml
 """

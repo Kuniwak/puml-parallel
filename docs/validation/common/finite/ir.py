@@ -401,6 +401,11 @@ def parallel_names_clash(L, R):
 
 # 名前の捕獲
 
+def constructor_name(i):
+    """The name of the constructor of the state i, or of the one that names no state (BUILTIN_ja.md#状態の構成子)."""
+    return "poststate" if i is None else i
+
+
 def names_in_ist(e):
     """The kind, the name and whether an enclosing expression binds the name, of each name in the IST e."""
     t = e.tag
@@ -426,6 +431,8 @@ def names_in_part(B, p):
         return []
     if p.tag == "ConstText":
         return [("NConst", p[2], False)]
+    if p.tag == "Constructor":
+        return [("NConst", constructor_name(p[1]), False)]
     if p.tag == "BoundText":
         return [("NBound", p[2], False)]
     return [(k, n, c or n in B) for k, n, c in names_in_ist(p[1])]
@@ -965,3 +972,36 @@ def with_field_types(f, ms):
     run_on_repr)."""
     r = f([add_field_types(m) for m in ms])
     return ok(remove_field_types(r[1])) if r.tag == "Ok" else r
+
+
+def unname_constructors(e):
+    """The post e, each constructor of the destination state in which is the one that names no state."""
+    if e.tag == "Constructor":
+        return C("Constructor", None)
+    return C(e.tag, *[[unname_constructors(x) if isinstance(x, C) else x for x in a] if isinstance(a, list)
+                      else unname_constructors(a) if isinstance(a, C) else a for a in e.args])
+
+
+def unname_local_constructors(m):
+    """The IR m, whose local diagrams, nested ones too, name no state by a constructor."""
+    def promotes(ps):
+        return [(i, p if p.p_ir is None else promote_with_local_ir(p, local(p.p_ir))) for i, p in ps]
+
+    def local(L):
+        return replace(L, l_starts=[replace(s, ls_post=unname_constructors(s.ls_post)) for s in L.l_starts],
+                       l_edges=[replace(e, e_post=unname_constructors(e.e_post)) for e in L.l_edges], l_promotes=promotes(L.l_promotes))
+
+    return replace(m, ir_promotes=promotes(m.ir_promotes))
+
+
+def csdfirpromote(m):
+    """What the command makes of the ISTs parse gives. An instance is a value of the dictionary: its post-states have no
+    type of a state of the global diagram."""
+    return with_field_types(lambda ms: promote_all(ms[0]), [unname_local_constructors(m)])
+
+
+def csdfirparallel(sync, ms):
+    """What the command makes of the ISTs parse gives. The product has no state of an operand."""
+    return with_field_types(lambda ns: parallel_all(sync, ns[0], ns[1:]),
+                            [replace(m, ir_start=replace(m.ir_start, s_post=unname_constructors(m.ir_start.s_post)),
+                                     ir_edges=[replace(e, e_post=unname_constructors(e.e_post)) for e in m.ir_edges]) for m in ms])

@@ -16,8 +16,9 @@ definition csdfirswitch :: "nat \<Rightarrow> json_ir \<Rightarrow> json_ir resu
      else Err ''the index is out of the representations'')"
 
 (* 演算のコマンド。parse l は、言語 l の言語グルーの parse を、文字列の内部表現の各文字列に、
-   文字列が指しうる名前（IR_ja.md）を与えて施した内部表現を返し、
+   文字列が指しうる名前（IR_ja.md）を与えて施し、状態の構成子を IR_COMMANDS_ja.md が定めるとおりに置き換えた内部表現を返し、
    どれかの文字列に {"ok": false} を返すとき None を返す。
+   状態の構成子の出現は、render が書く名前の定数の出現 ConstText として表す。
    render l は、言語 l の言語グルーの render を、内部表現の各 IST に施した文字列の内部表現を返す。 *)
 locale ir_commands =
   fixes parse  :: "string \<Rightarrow> text_ir \<Rightarrow> ir option"

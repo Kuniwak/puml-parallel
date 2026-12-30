@@ -12,7 +12,7 @@ import ast
 import re
 from dataclasses import fields
 
-from ir import C, recv_vars_of, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, IR
+from ir import C, constructor_name, recv_vars_of, empty_text, State, Edge, StartEdge, EndEdge, LocalStartEdge, LocalEndEdge, Local, Promote, IR
 from model import And, Hidden, Implies, Leaf, Model, Not, Or, TAU, TICK
 
 
@@ -32,6 +32,10 @@ def conjoin(ps):
     for p in ps:
         out = [{**a, **b} for a in out for b in p]
     return out
+
+
+def poststate(**values):
+    return values
 
 
 def renamevars(p, names):
@@ -63,7 +67,7 @@ def others_eq(post, pre, k):
     return {x: y for x, y in post.items() if x != k} == {x: y for x, y in pre.items() if x != k}
 
 
-BUILTINS = {"fdict": fdict, "conjoin": conjoin, "renamevars": renamevars, "keepvars": keepvars, "putvars": putvars,
+BUILTINS = {"fdict": fdict, "poststate": poststate, "conjoin": conjoin, "renamevars": renamevars, "keepvars": keepvars, "putvars": putvars,
             "removevars": removevars, "atlocal": atlocal, "absent": absent, "others_eq": others_eq}
 
 
@@ -119,7 +123,7 @@ def _atomic(e):
         return _atomic(e[1][0])
     if e.tag == "Opaque" and len(e[1]) == 1:
         p = e[1][0]
-        return (p.tag != "Sub" and " " not in p[1].strip()) or (p.tag == "Sub" and _atomic(p[1]))
+        return p.tag == "Constructor" or (p.tag != "Sub" and " " not in p[1].strip()) or (p.tag == "Sub" and _atomic(p[1]))
     return False
 
 
@@ -195,7 +199,7 @@ def render_python(e, predicate=False):
 
     t = e.tag
     if t == "Opaque":
-        return "".join(a(p[1]) if p.tag == "Sub" else p[1] for p in e[1])
+        return "".join(a(p[1]) if p.tag == "Sub" else constructor_name(p[1]) if p.tag == "Constructor" else p[1] for p in e[1])
     if t == "Conj" or (predicate and t == "Conjoin"):
         return " and ".join(a(g) for g in e[1]) if e[1] else "True"
     if t in ("RecvVar", "PreVar"):
@@ -298,25 +302,28 @@ class PythonGuard:
         return tree, C("Opaque", [C("Text", text)])
 
 
-def parse(text, pre=(), post=(), prm=()):
+def parse(text, pre=(), post=(), prm=(), dst=None):
     """The IST of text, as the isabelle glue parses it: the conjunction of the conjuncts at the top level of text, or
     one opaque when there is no conjunction there. The python examples use it too (they write no isabelle conjunction).
     An identifier in pre, post (written with a prime) or prm is an Ident; a string literal, a member and a python
-    keyword stay text; any other identifier is a ConstText, or a BoundText when the text binds it."""
+    keyword stay text; any other identifier is a ConstText, or a BoundText when the text binds it.
+    dst is the state ID of the destination of a post in Python's finite mode: there the identifier dst or poststate, when it is
+    no variable, is a Constructor, and the name of an argument stays text."""
     if text == "":
         return empty_text(pre, post)
     spans, looser, _ = _top_level(text)
     if spans and not looser:
         bounds = [0] + [x for s in spans for x in s] + [len(text)]
-        return C("Conj", [_opaque(text[bounds[i]:bounds[i + 1]].strip(), pre, post, prm) for i in range(0, len(bounds), 2)])
-    return _opaque(text, pre, post, prm)
+        return C("Conj", [_opaque(text[bounds[i]:bounds[i + 1]].strip(), pre, post, prm, dst) for i in range(0, len(bounds), 2)])
+    return _opaque(text, pre, post, prm, dst)
 
 
 _BINDER = re.compile(r"(?:\\<(?:forall|exists|lambda)>|%|\blambda\b|\bfor\b)\s*([A-Za-z_][A-Za-z0-9_]*)")
+_ARGUMENT = re.compile(r"\s*=(?!=)")  # what follows the name of an argument in Python, where = is no comparison
 _KEYWORDS = ("for", "in", "lambda", "if", "else", "and", "or", "not", "is")
 
 
-def _opaque(text, pre, post, prm):
+def _opaque(text, pre, post, prm, dst=None):
     """The opaque IST of text, whose identifiers in pre, post or prm are Idents."""
     parts = []
 
@@ -330,7 +337,9 @@ def _opaque(text, pre, post, prm):
     for m in re.finditer(_STRING + r"|(?<![A-Za-z0-9_])'[^']*'|\\<[A-Za-z]+>|([A-Za-z_][A-Za-z0-9_]*)('?)", text, re.S):
         text_part(text[last:m.start()])
         name, prime = m.group(1), m.group(2)
-        if name is not None and not prime and name in bound:
+        if name is not None and dst is not None and _ARGUMENT.match(text, m.end()):
+            text_part(name)
+        elif name is not None and not prime and name in bound:
             parts.append(C("BoundText", name, name))
         elif name is not None and prime and name in post:
             parts.append(C("Sub", C("PostVar", name)))
@@ -338,6 +347,8 @@ def _opaque(text, pre, post, prm):
             parts.append(C("Sub", C("RecvVar", name)))
         elif name is not None and not prime and name in pre:
             parts.append(C("Sub", C("PreVar", name)))
+        elif dst is not None and name in (dst, "poststate") and text[m.start() - 1:m.start()] != ".":
+            parts.append(C("Constructor", dst if name == dst else None))
         elif name is not None and name not in _KEYWORDS and text[m.start() - 1:m.start()] != ".":
             parts.append(C("ConstText", m.group(0), name))
         else:
@@ -649,6 +660,10 @@ def interpret(m, inputs):
     names = {i: [v for v, _ in s.st_vars] for i, s in m.ir_states}
 
     def mk(i, d):
+        """The state i of the partial map d: as the constructor of a generated type does, it refuses a d that lacks a state
+        variable or has another."""
+        if set(d) != set(names[i]):
+            raise TypeError("%s: missing %s, unexpected %s" % (i, sorted(set(names[i]) - set(d)), sorted(set(d) - set(names[i]))))
         return (i,) + tuple(d[v] for v in names[i])
 
     def env(s, e, b):
@@ -675,7 +690,7 @@ def interpret(m, inputs):
 
     def trans(i, s, b):
         e = m.ir_edges[i]
-        return [mk(e.e_dst, d) for d in evaluate(e.e_post, env(s, e, b))]
+        return [mk(e.e_dst, d) for d in evaluate(e.e_post, {e.e_dst: poststate, **env(s, e, b)})]
 
     def send(i, s):
         return evaluate(send_expr(m.ir_edges[i].e_pattern), var_of(s))
@@ -695,7 +710,7 @@ def interpret(m, inputs):
         return None if d is None else mk(s[0], {**var_of(s), x: fdict({**{j: z for j, z in d.items() if j != k}, **({} if y is None else {k: y})})})
 
     return Model(var_of=var_of, dict_of=dict_of, local_id=local_id, put_entry=put_entry,
-                 init=lambda: [mk(m.ir_start.s_dst, d) for d in evaluate(m.ir_start.s_post, {})],
+                 init=lambda: [mk(m.ir_start.s_dst, d) for d in evaluate(m.ir_start.s_post, {m.ir_start.s_dst: poststate})],
                  state_id=lambda s: s[0],
                  edges=edges, name=name, pattern=pattern, inputs=inputs, guard=guard, leaves=leaves,
                  guard_tree=lambda i: And(()) if isinstance(i, tuple) else guards[i].tree,
