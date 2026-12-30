@@ -35,15 +35,15 @@ csdfirevents -only-common a.json b.json | csdfirparallel -sync-tsv - a.json b.js
 コマンドは、[`GLUE_ja.md`](GLUE_ja.md#メソッドの記述形式) のグルーメソッドと同じく、[事前条件と事後条件（DbC）](GLOSSARY_ja.md#事前条件と事後条件dbc)で仕様を記述する。
 どのコマンドも事前条件は真であり、どの入力についても停止し、出力を書くかエラーを返す。
 そこで事後条件（DbC）だけを「出力」に記述する。
-引数の読み方と終了ステータスは、[`COMMAND_LINE_ja.md`](COMMAND_LINE_ja.md) が定める。
+引数の読み方と終了ステータスは[`COMMAND_LINE_ja.md`](COMMAND_LINE_ja.md) が定める。
 
-コマンドが読む入力は、ファイルの引数の内容である。
-内部表現は、`IR_ja.md` の型 `IR` の JSON である。
-どのコマンドも、次のときエラーを返す。
+コマンドが読む入力はファイルの引数の内容である。
+内部表現は `IR_ja.md` の型 `IR` の JSON である。
+どのコマンドも次のときエラーを返す。
 
 1. 入力が読めない。
 2. 入力の内部表現が、型 `IR` の JSON でないか、[不変条件](IR_ja.md#不変条件)を満たさない。
-3. 入力の内部表現の `version` のメジャーバージョンに、コマンドが対応しない。
+3. 入力の内部表現の `version` のメジャーバージョンにコマンドが対応しない。
 4. 出力の書き出しが失敗する。
 
 コマンドは、出力の内部表現の `version` に、コマンドが書く内部表現の版を書く。
@@ -54,7 +54,7 @@ csdfirevents -only-common a.json b.json | csdfirparallel -sync-tsv - a.json b.js
 表現の番号とは、内部表現の `langs` の添字（0 始まり）である。
 引数 `-lang-index` をもつコマンドは、読んだどの内部表現についても、`-lang-index` の番号の表現を使う。
 コマンドは、読んだどの内部表現も表現を1つだけもつとき、省略した `-lang-index` を 0 とする。
-コマンドは、次のときエラーを返す。
+コマンドは次のときエラーを返す。
 
 1. `-lang-index` を省略し、読んだ内部表現のどれかが2つ以上の表現をもつ。
 2. `-lang-index` の番号が、読んだ内部表現のどれかの `langs` の添字の範囲外である。
@@ -89,8 +89,8 @@ csdfir は、`-out-format` が `json` と `csdf` のどちらでもないとき�
 
 #### 図の値
 
-csdfir は、図を構文解析し、意味解析する（[`SYNTAX_ja.md`](SYNTAX_ja.md)）。
-csdfir は、次のときエラーを返す。
+csdfir は図を構文解析し、意味解析する（[`SYNTAX_ja.md`](SYNTAX_ja.md)）。
+csdfir は次のときエラーを返す。
 
 1. 図が構文として正しくない。
 2. 図が意味解析の条件を満たさない。
@@ -100,18 +100,18 @@ csdfir は、次のときエラーを返す。
 csdfir は、図の各宣言を、内部表現の対応する値にする。
 `langs` は、図の `CSDF-LANG` が宣言した言語名を宣言の順に並べたものである。
 状態の `vars` は、その状態の状態変数を図に宣言した順に並べたものである。
-辺の名前は、図に書いた辺の名前（`WRITTEN`）である（[`IR_ja.md`](IR_ja.md#辺の名前)）。
-ガード・事後条件と、イベントパターンのフィールドの `.`・`?`・`!` の後ろの文字列（`literal`・`free_ident`・`expr`）は、表現ごとに図に書いた文字列のままである。
+辺の名前は図に書いた辺の名前（`WRITTEN`）である（[`IR_ja.md`](IR_ja.md#辺の名前)）。
+ガード・事後条件と、イベントパターンのフィールドの `.`・`?`・`!` の後ろの文字列（`literal`・`free_ident`・`expr`）は表現ごとに図に書いた文字列のままである。
 型（`type`）の値は、`builtinType` の `tuple` を `TUPLE` に、`dict` を `DICT` に、`typeName` を `NAME` にした `Ty` であり、`TUPLE` と `DICT` の2つのオペランドは `typeOperand` の値である。
 括弧で囲んだ `typeOperand` の値はその中の `type` の値であり、括弧で囲まない `typeOperand` の値はその文字列を `name` とする `NAME` である。
-図が省略したガードと事後条件は、空の文字列にする。
+図が省略したガードと事後条件は空の文字列にする。
 csdfir は、各宣言の k 番目の表現の定義を、内部表現の表現ごとの値（`Repr`）の k 番目にする。
 展開して書いた局所の図の宣言でも、k 番目の表現は囲む図の `CSDF-LANG` の k 番目の表現である。
 したがって、演算のコマンドは、局所の図の文字列を、囲む図の表現の言語の言語グルーで parse する（[演算のコマンド](#演算のコマンド)）。
-`name` は、図の題名（`diagramName`）であり、題名のない図では `undefined` である。
-csdfir は、局所の図の題名を内部表現に書かない。
-`raw` は、csdfir が読んだ図の文字列である。
-辺の `declared_hints` は、図の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の宣言であり、辺の `hints` は、[`IR_ja.md`](IR_ja.md#辺のヒント) が定める値である。
+`name` は図の題名（`diagramName`）であり、題名のない図では `undefined` である。
+csdfir は局所の図の題名を内部表現に書かない。
+`raw` は csdfir が読んだ図の文字列である。
+辺の `declared_hints` は、図の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の宣言であり、辺の `hints` は[`IR_ja.md`](IR_ja.md#辺のヒント) が定める値である。
 
 
 #### 合成木の値
@@ -132,20 +132,20 @@ csdfir は、合成木が [`COMPOSITION_TREE_ja.md`](COMPOSITION_TREE_ja.md) の
 
 #### 内部表現の値
 
-内部表現の値は、入力の内部表現である。
+内部表現の値は入力の内部表現である。
 したがって、`csdfir -out-format csdf` は内部表現を図に書き、`csdfir` は図・合成木・内部表現を内部表現の JSON に書く。
 
 
 #### -out-format json
 
-`-out-format json` の出力は、値の内部表現の JSON である。
+`-out-format json` の出力は値の内部表現の JSON である。
 
 
 #### -out-format csdf
 
-`-out-format csdf` の出力は、値の内部表現を書いた図である。
+`-out-format csdf` の出力は値の内部表現を書いた図である。
 
-csdfir は、`-out-format` が `csdf` のとき、値の内部表現が、`promotes` の局所の内部表現（`LocalIR`）の中を含めて、次のどれかをもつならば、エラーを返す。
+csdfir は、`-out-format` が `csdf` のとき、値の内部表現が `promotes` の局所の内部表現（`LocalIR`）の中を含めて次のどれかをもつならば、エラーを返す。
 
 1. 型（`Ty`）の `NAME` のうち、`name` のどれかの文字列を型（`type`）として読んだ値が、その文字列を `name` とする `NAME` でないもの。
 2. `start_edges` が空の局所の内部表現、または、値の内部表現と局所の内部表現のうち、ほかのものの状態と同じ状態 ID の状態。
@@ -153,30 +153,30 @@ csdfir は、`-out-format` が `csdf` のとき、値の内部表現が、`promo
 4. `;` を含む、イベントパターンの `literal`・`free_ident`・`expr` の文字列と、`guard`・`post`・`arg` の文字列。
 
 条件1は、図の記法が、組み込み型の形をもつ言語の型の名前を書く構文をもたないからである。
-条件2は、意味解析の条件4と条件9による（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析)）。
+条件2は意味解析の条件4と条件9による（[`SYNTAX_ja.md`](SYNTAX_ja.md#意味解析)）。
 条件3と条件4は、図が文字列を図の1行に書き、ラベルのイベントパターン・ガード・事後条件を `;` で区切るからである（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl`・`constrainDecl`）。
 条件3と条件4は図の記法だけの制約なので、内部表現の不変条件でない。
 
 それ以外のとき、csdfir は、値の内部表現の各値を図の対応する宣言にする。
-csdfir は、`name` があるとき、`name` を `@startuml` の行に題名として書き、`name` がないとき、題名を書かない。
+csdfir は、`name` があるとき、`name` を `@startuml` の行に題名として書き、`name` がないとき題名を書かない。
 csdfir は、`langs` の言語名を並べた `CSDF-LANG` の行を書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
 `parent` をもつ状態は、`parent` の状態の宣言の本体に書く。
-状態の `vars` は、並べた順に状態変数の宣言に書く。
+状態の `vars` は並べた順に状態変数の宣言に書く。
 `promotes` の各 promote は、その状態 ID の `<<promote>>` の複合状態と、その直後の promote の引数の宣言に書く（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `promoteDecl`）。
-`ir` をもつ promote の `<<promote>>` の複合状態は、本体に `ir` の局所の図を展開して書き、`ir` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
+`ir` をもつ promote の `<<promote>>` の複合状態は本体に `ir` の局所の図を展開して書き、`ir` をもたない promote の `<<promote>>` の複合状態は本体をもたない。
 `syncs` は `sync` の注記（`syncNote`）に書き、promote の `constrains` は、その `<<promote>>` の複合状態に付けた `constrain` の注記（`constrainNote`）に書く。
-`form` が `BIND` の `constrains` は、イベントパターンを `?` で書く。
+`form` が `BIND` の `constrains` はイベントパターンを `?` で書く。
 局所の内部表現の各値は、展開して書いた本体の中に同じく書く。
 辺の `declared_hints` は、辺の前の `CSDF-HINT-READS` と `CSDF-HINT-WRITES` の行に書く（[`ANNOTATION_ja.md`](ANNOTATION_ja.md)）。
-csdfir は、辺の `hints` を図に書かない。
+csdfir は辺の `hints` を図に書かない。
 言語グルーが計算したヒントを宣言として書くと、図のガードや事後条件を後から書き換えたとき、宣言が誤りになりうるからである。
-表現ごとの値（`Repr`）は、表現ごとに内部表現の文字列のまま書く。
-ただし、ラベルの末尾の空の文字列のガードと事後条件は、区切りの `;` とともに書かない（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl` などはそれらを省略できる）。
-`post` がどの表現でも空の文字列である開始の辺は、ラベルを書かない。
-csdfir は、状態・チャネル・辺・promote・sync の宣言を、内部表現の JSON に現れる順に書く。
-csdfir は、1つの図の本体の中で、書いた形（[`IR_ja.md`](IR_ja.md#辺の名前) の `src`・`labels`・`dst`）が同じ辺を、最初の1本だけ書く。
+表現ごとの値（`Repr`）は表現ごとに内部表現の文字列のまま書く。
+ただし、ラベルの末尾の空の文字列のガードと事後条件は区切りの `;` とともに書かない（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `edgeDecl` などはそれらを省略できる）。
+`post` がどの表現でも空の文字列である開始の辺はラベルを書かない。
+csdfir は、状態・チャネル・辺・promote・sync の宣言を内部表現の JSON に現れる順に書く。
+csdfir は、1つの図の本体の中で、書いた形（[`IR_ja.md`](IR_ja.md#辺の名前) の `src`・`labels`・`dst`）が同じ辺を最初の1本だけ書く。
 書いた形が同じ辺は同じ遷移をもつので、1本だけ書いても図の意味は変わらない。
-1本だけ書くのは、2本とも書くと、csdfir が読んで作る2本の辺の名前が同じになるからである（例：`c?x ; x > 0` と `c?y ; y > 0` の2本の辺をもつ図と `c!1` の辺をもつ図を `c` で同期した合成は、どちらの辺からも `c!1 ; 1 > 0` の辺を作る）。
+1本だけ書くのは、2本とも書くと、csdfir が読んで作る2本の辺の名前が同じになるからである（例：`c?x ; x > 0` と `c?y ; y > 0` の2本の辺をもつ図と `c!1` の辺をもつ図を `c` で同期した合成はどちらの辺からも `c!1 ; 1 > 0` の辺を作る）。
 
 `-out-format csdf` で書いた図を csdfir が読んで作る内部表現は、元の内部表現から書いた形が同じ辺の2本目以降を除いたものと、辺の名前・辺の一時的な ID・`hints`・`raw` を除いて等しい。
 辺の名前は、書き出した図に書いた辺の名前（`WRITTEN`）になる。
@@ -198,19 +198,19 @@ csdfirhints は、内部表現の辺ごとに、言語グルーで辺のヒン�
 
 ### 入力
 
-csdfirhints は、内部表現を読む。
+csdfirhints は内部表現を読む。
 
 
 ### 出力
 
-csdfirhints は、`langs` の言語のうち、言語グルーが hints をサポートする言語の表現ごとに、内部表現の `edges` の辺（`promotes` の局所の内部表現の中を含む）を、その言語グルーの hints（[`GLUE_ja.md`](GLUE_ja.md#hints)）に与える。
+csdfirhints は、`langs` の言語のうち、言語グルーが hints をサポートする言語の表現ごとに、内部表現の `edges` の辺（`promotes` の局所の内部表現の中を含む）をその言語グルーの hints（[`GLUE_ja.md`](GLUE_ja.md#hints)）に与える。
 csdfirhints は、`langs` のどれかの言語の言語グルーが起動できないか、エラーを返すとき、エラーを返す。
 
 それ以外のとき、出力の内部表現は、入力の内部表現の `hints` のうち、hints に与えた表現の値を、言語グルーの計算結果を宣言で上書きしたもの（[`IR_ja.md`](IR_ja.md#辺のヒント)）に置き換えたものである。
-hints をサポートしない言語グルーの表現の `hints` は、変えない。
+hints をサポートしない言語グルーの表現の `hints` は変えない。
 
-csdfirhints は、宣言した `writes` の状態変数のうち、言語グルーが計算した `writes` にないものがある辺と表現ごとに、辺の名前・言語名・その状態変数の名前を、標準エラー出力に警告として書く。
-その状態変数の宣言は、上書きによって無視されるからである。
+csdfirhints は、宣言した `writes` の状態変数のうち、言語グルーが計算した `writes` にないものがある辺と表現ごとに、辺の名前・言語名・その状態変数の名前を標準エラー出力に警告として書く。
+その状態変数の宣言は上書きによって無視されるからである。
 警告は、出力の内部表現と終了ステータスを変えない。
 
 ユーザーは、csdfirhints を合成の前に使う。
@@ -255,24 +255,24 @@ csdfirparallel はすべての事後条件について、csdfirpromote は `prom
 constrain のイベントパターンの `literal` は包まない。
 その `literal` は、型の決まった値と等しいかどうかの判定にだけ使われるからである。
 演算のコマンドは、関数の値の IST を、その表現の言語グルーの render で文字列にする。
-ただし、演算のコマンドは、関数の値を render に渡す前に、イベントパターンの `literal` と `expr` から、最も外側の `typed` を取り除く。
-したがって、出力のイベントパターンの文字列は、図に書いた式の文字列のままである。
+ただし、演算のコマンドは、関数の値を render に渡す前に、イベントパターンの `literal` と `expr` から最も外側の `typed` を取り除く。
+したがって、出力のイベントパターンの文字列は図に書いた式の文字列のままである。
 型は、合成によってその式が入ったガードと事後条件にだけ現れる。
 たとえば、チャネル `big` の型が `int` であり、イベントパターンが `big!(1 - 2)` の辺と、イベントパターンが `big?x` でガードが `x < 0` の辺を同期するとき、出力の辺のイベントパターンは `big!(1 - 2)` であり、ガードは `(1 - 2 :: int) < 0` を含む。
-演算のコマンドは、次のときエラーを返す。
+演算のコマンドは次のときエラーを返す。
 
-1. `langs` のどれかの言語の言語グルーが、parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。
+1. `langs` のどれかの言語の言語グルーが parse または render をサポートしない（[`GLUE_ja.md`](GLUE_ja.md#グルーメソッド)）。
 2. 言語グルーがエラーを返す。
 3. 理論のコマンドの関数（`csdfirpromote`・`csdfirparallel`・`csdfirhide`・`csdfirrename`）が `Err` を返す。たとえば、`-sync` の名前がどの入力の内部表現にもないとき、`-events` の名前が入力の内部表現にないとき、`-map` の古い名前が入力の内部表現にないとき、改名できない[名前の捕獲](IR_ja.md#名前の捕獲)があるときである。
 
 それ以外のとき、出力の内部表現は、理論のコマンドの関数が返す `Ok` の値である。
-出力の辺の `declared_hints` は、[`IR_ja.md`](IR_ja.md#辺のヒント) が定める値である。
+出力の辺の `declared_hints` は[`IR_ja.md`](IR_ja.md#辺のヒント) が定める値である。
 出力の `raw` は空の文字列である。
 演算の出力に対応する図の文字列はないからである。
 
 出力の `name` は、入力の内部表現の `name` から次のように決まる。
 
-1. 入力の内部表現が1つのとき、出力の `name` は、入力の `name` である。
+1. 入力の内部表現が1つのとき、出力の `name` は入力の `name` である。
 2. 入力の内部表現が2つ以上あり、どの入力も `name` をもつとき、出力の `name` は、`parallel_` の後に、入力の `name` を並べた順に `_with_` で区切って並べた文字列である（例：`SPEC` と `ENV` の並行合成では `parallel_SPEC_with_ENV`）。
 3. それ以外のとき、出力の `name` は `undefined` である。
 
@@ -287,7 +287,7 @@ csdfirswitch は、引数 `-lang-index` の[番号](#表現の番号)の表現�
 
 ### 入力
 
-csdfirswitch は、内部表現を読む。
+csdfirswitch は内部表現を読む。
 
 
 ### 出力
@@ -296,7 +296,7 @@ csdfirswitch は、理論の関数 `csdfirswitch` が `Err` を返すとき、�
 それ以外のとき、出力の内部表現は、`csdfirswitch` が返す `Ok` の値であり、出力の `name` は入力の `name` であり、出力の `raw` は空の文字列である。
 したがって、出力の辺の名前は入力の辺の名前のままである。
 辺の名前を変えないのは、表現どうしの差分テスト（[`DRIVER_ja.md`](DRIVER_ja.md)）が、異なる表現から作ったモデルの辺を辺の名前で対応づけるからである。
-出力の辺の `declared_hints` は、入力の辺の `declared_hints` である。
+出力の辺の `declared_hints` は入力の辺の `declared_hints` である。
 
 
 ## csdfirsort
@@ -307,43 +307,43 @@ csdfirsort は、内部表現の宣言を決まった順に並べた内部表現
 
 ### 入力
 
-csdfirsort は、内部表現を読む。
+csdfirsort は内部表現を読む。
 
 
 ### 出力
 
 csdfirsort の出力の内部表現は、入力の内部表現の、`promotes` の局所の内部表現の中を含めて、次の値を並べ替えたものである。
 
-1. `states` と `promotes` は、状態 ID の順に並ぶ。
-2. `channels` は、チャネルの名前の順に並ぶ。
+1. `states` と `promotes` は状態 ID の順に並ぶ。
+2. `channels` はチャネルの名前の順に並ぶ。
 3. `edges` は、`src`・`dst`・辺の名前の文字列の組の順に並ぶ。
 4. `start_edges` は、`dst`・辺の名前の文字列の組の順に並び、`end_edges` は、`src`・辺の名前の文字列の組の順に並ぶ。
-5. `syncs` は、`channel` の順に並ぶ。
+5. `syncs` は `channel` の順に並ぶ。
 
 辺の名前の文字列は、[`IR_ja.md`](IR_ja.md#辺の名前) が定める、モデルの辺命名子が返す文字列である。
 文字列は[文字列の順](GLOSSARY_ja.md#文字列の順)で比べ、組は要素の順に辞書式に比べる。
 内部表現とその局所の内部表現のすべての辺の名前は互いに異なるので（[不変条件](IR_ja.md#不変条件)の条件5）、辺の順は1つに決まる。
 状態の `vars`、promote の `constrains`、および sync の `dicts` は並べ替えない。
 `vars` の順は積の状態の状態変数の順を決め（[`IR_ja.md`](IR_ja.md#型)）、`dicts` の順は sync の意味を決めるからである。
-出力の `name` と `raw` は、入力の `name` と `raw` である。
+出力の `name` と `raw` は入力の `name` と `raw` である。
 
 
 ## csdfirevents
 
-csdfirevents は、内部表現の辺のイベントパターンのうちフィールドをもたないイベントの名前とチャネルの名前を、見出し付きの TSV で書く。
+csdfirevents は、内部表現の辺のイベントパターンのうちフィールドをもたないイベントの名前とチャネルの名前を見出し付きの TSV で書く。
 書く TSV は、[名前の列の引数](COMMAND_LINE_ja.md#名前の列の引数)の `-sync-tsv`・`-events-tsv`・`-output-events-tsv` が受け取る TSV である。
 
 
 ### 入力
 
-csdfirevents は、1つ以上の内部表現を読む。
+csdfirevents は1つ以上の内部表現を読む。
 引数 `-only-common` を与えたとき、csdfirevents はすべての内部表現がもつ名前だけを書く。
 
 
 ### 出力
 
 csdfirevents は、内部表現の名前を並べた見出し付きの TSV を書く。
-内部表現の名前とは、内部表現とその局所の内部表現のどれかの辺のイベントパターンに、関数 `pattern_name`（[合成](IR_ja.md#合成)）が返す名前である。
+内部表現の名前とは、内部表現とその局所の内部表現のどれかの辺のイベントパターンに関数 `pattern_name`（[合成](IR_ja.md#合成)）が返す名前である。
 csdfirevents は、列 `event` だけをもつ[見出し付きの TSV](COMMAND_LINE_ja.md#見出し付きの-tsv) を標準出力に書く。
 行は、`-only-common` を与えないときどれかの内部表現の名前を、与えたときすべての内部表現の名前を、[文字列の順](GLOSSARY_ja.md#文字列の順)に、重複なく、1行に1つ並べたものである。
 
@@ -357,7 +357,7 @@ csdfirtranstable はガードを評価せず、到達する状態に絞らない
 
 ### 入力
 
-csdfirtranstable は、内部表現を読む。
+csdfirtranstable は内部表現を読む。
 引数 `-lang-index` は[表現の番号](#表現の番号)である。
 csdfirtranstable は、`promotes` が空でない内部表現にエラーを返す（Promotion を行ってから与える）。
 
@@ -384,7 +384,7 @@ csdfirdecorate は、内部表現の図の各辺のラベルを、イベント�
 
 ### 入力
 
-csdfirdecorate は、内部表現を読む。
+csdfirdecorate は内部表現を読む。
 引数 `-lang-index` は[表現の番号](#表現の番号)である。
 引数 `-out-lang` は見出しの自然言語の名前（[言語名](GLOSSARY_ja.md#言語名)）であり、与えないとき `en` である。
 csdfirdecorate は、`promotes` が空でない内部表現にエラーを返す（Promotion を行ってから与える）。
@@ -392,10 +392,10 @@ csdfirdecorate は、`promotes` が空でない内部表現にエラーを返す
 
 ### 出力
 
-csdfirdecorate は、`-lang-index` の番号の表現の言語グルーの parse で、内部表現のガードと事後条件の文字列を IST にする。
+csdfirdecorate は、`-lang-index` の番号の表現の言語グルーの parse で内部表現のガードと事後条件の文字列を IST にする。
 csdfirdecorate は、parse のリクエストの各文字列の `recv_vars`・`pre_state_vars`・`post_state_vars` を、[演算のコマンド](#演算のコマンド)と同じく、[文字列が指しうる名前](IR_ja.md#文字列が指しうる名前)の表がその文字列に定める名前にする。
 事後条件の `dst_state` も、演算のコマンドと同じく、辺の `dst` にする。
-csdfirdecorate は、次のときエラーを返す。
+csdfirdecorate は次のときエラーを返す。
 
 1. `-out-lang` が `en` と `ja` のどちらでもない。
 2. 言語グルーが、parse または render をサポートしないか、エラーを返す。
@@ -428,12 +428,12 @@ IST の項とは、IST が `conjunction` か `conjoin` のときそのオペラ�
 ## csdfiremit
 
 csdfiremit は、引数 `-lang-index` の番号の表現の言語グルーを起動し（[`GLUE_ja.md`](GLUE_ja.md#名前)）、1つ以上の内部表現を emit に渡す。
-2つのモデルを比べるドライバー（例：[トレース詳細化証明課題ドライバー](DRIVER_ja.md#トレース詳細化証明課題ドライバー)）に渡すモデルは、1回の csdfiremit で生成する。
+2つのモデルを比べるドライバー（例：[トレース詳細化証明課題ドライバー](DRIVER_ja.md#トレース詳細化証明課題ドライバー)）に渡すモデルは1回の csdfiremit で生成する。
 
 
 ### 入力
 
-csdfiremit は、1つ以上の内部表現を読む。
+csdfiremit は1つ以上の内部表現を読む。
 引数 `-lang-index` は[表現の番号](#表現の番号)であり、読むすべての内部表現に共通である。
 内部表現ごとに違う番号の表現を使うとき、ユーザーは、先に csdfirswitch で内部表現ごとに表現を1つ選ぶ。
 csdfiremit は、内部表現を並べた順に、内部表現を `ir`、`-lang-index` の番号を `lang_index` とする emit のリクエストの `models` の要素を作る。
@@ -442,11 +442,11 @@ csdfiremit は、引数 `-out-dir` のパスを emit のリクエストの `out_
 
 ### 出力
 
-csdfiremit は、次のときエラーを返す。
+csdfiremit は次のときエラーを返す。
 
 1. 言語グルーが起動できないか、emit をサポートしない。
 2. emit がエラーを返す。
-3. `-lang-index` の番号の表現の言語名が、すべての内部表現で等しくない。
+3. `-lang-index` の番号の表現の言語名がすべての内部表現で等しくない。
 
 条件3は、csdfiremit が、起動する1つの言語グルーを `-lang-index` の番号の表現の言語で決めるからである。
 それ以外のとき、csdfiremit は、emit のレスポンスの `files` を1行に1つ標準出力に書く。

@@ -11,10 +11,10 @@ type_synonym edge_name = string
    f はオペランドの真偽値のリストから論理結合子の値を返す。 *)
 datatype 'l tree = Leaf 'l | Op "bool list \<Rightarrow> bool" "'l tree list"
 
-(* ガードの構文木。葉 Leaf i は、ガード解析子が返すリストの i 番目を指す。 *)
+(* ガードの構文木。葉 Leaf i はガード解析子が返すリストの i 番目を指す。 *)
 type_synonym gtree = "nat tree"
 
-(* 構文木の葉を、左から順に並べたリスト。 *)
+(* 構文木の葉を左から順に並べたリスト。 *)
 fun leaves_of :: "'l tree \<Rightarrow> 'l list" where
   "leaves_of (Leaf l) = [l]"
 | "leaves_of (Op f ts) = concat (map leaves_of ts)"
@@ -35,8 +35,8 @@ definition possible_leaf_values :: "leaves \<Rightarrow> (nat \<Rightarrow> bool
 (* 図の構造：モードによらない構成要素のうち、辺とイベントについてのもの。's は図の状態の型（言語グルーが与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
    開始の辺 start_edge は辺列挙子の辺でない。この理論は、辺命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
-   (state_id s, e, q) \<in> set edges は、e が状態 s から出る辺であることを表す。
-   辺と状態を受ける構成要素が、s から出ない辺 e と s について返す値は定めない。
+   (state_id s, e, q) \<in> set edges は e が状態 s から出る辺であることを表す。
+   辺と状態を受ける構成要素が s から出ない辺 e と s について返す値は定めない。
    states は、すべての状態変数が、その状態変数に宣言した型の値をもつ状態の集合であり、この理論が条件を述べるためだけに固定する。
    状態変数の値から式の値を求める構成要素（is_event など）が、states の要素でない状態（例：宣言した型の値でない値を状態変数にもつ状態）について返す値は定めない。 *)
 locale model_structure =
@@ -78,7 +78,7 @@ locale model_base = model_structure state_id edges start_edge edge_name is_event
     and var_of :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option" and dict_of local_id
 
 (* 有限モードの遷移。
-   leaves_sound：ガードの値は、不明な葉の真偽値を真と偽のどちらとみなしても同じである。 *)
+   leaves_sound：ガードの値は不明な葉の真偽値を真と偽のどちらとみなしても同じである。 *)
 locale model_finite_steps = model_structure state_id edges start_edge edge_name is_event states
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and states :: "'s set" +
@@ -137,8 +137,8 @@ locale model_finite_hints = model_finite_steps state_id edges start_edge edge_na
    対称変換は、状態の写像 f と可視イベントの写像 g の組 (f, g) であり、イベントには map_event g を施す。
    状態変数とフィールドの型が違っても、対称変換は状態と可視イベントの型だけで表せる。
    どの対称変換も、状態 ID・初期状態・試すイベント・ガード・遷移を保つ。
-   置換子 perms_finite は、状態を移すのに使ってよい対称変換のリストを返す。
-   syms は、この理論が条件を述べるためだけに固定する。 *)
+   置換子 perms_finite は状態を移すのに使ってよい対称変換のリストを返す。
+   syms はこの理論が条件を述べるためだけに固定する。 *)
 locale model_finite_symmetry = model_finite_steps state_id edges start_edge edge_name is_event states
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
@@ -177,7 +177,7 @@ definition step_of :: "('s \<Rightarrow> state_id) \<Rightarrow> (state_id \<tim
   "step_of state_id edges is_event guard tr s b s' \<longleftrightarrow>
      (\<exists>e t. (state_id s, e, Some t) \<in> set edges \<and> is_event e s b \<and> guard e s b \<and> tr e s b s')"
 
-(* 無限モードの遷移。無限モードをもつモデルでは、states は状態の型のすべての値の集合 UNIV である。無限モードで試すイベントは、イベント判定子が真を返すすべてのイベントである。 *)
+(* 無限モードの遷移。無限モードをもつモデルでは states は状態の型のすべての値の集合 UNIV である。無限モードで試すイベントはイベント判定子が真を返すすべてのイベントである。 *)
 locale model_infinite_steps = model_structure state_id edges start_edge edge_name is_event UNIV
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" +

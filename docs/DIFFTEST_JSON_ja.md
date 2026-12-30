@@ -10,7 +10,7 @@
 
 ドライバーは、モードごとに次の図のとおりに、読んだリクエストにレスポンスを1つ返す。
 
-有限モードのドライバーは、次の図に従う。
+有限モードのドライバーは次の図に従う。
 
 ```plantuml
 @startuml difftest_finite
@@ -71,7 +71,7 @@ finished --> [*]
 @enduml
 ```
 
-無限モードのドライバーは、次の図に従う。
+無限モードのドライバーは次の図に従う。
 
 ```plantuml
 @startuml difftest_infinite
@@ -154,7 +154,7 @@ type Event = VisibleEvent
            | {"type": "TAU"; "original": PlainEvent | ChannelEvent | undefined}; // 内部イベント。original は元のイベント。
 ```
 
-`method` は、`MODEL` を除き、リクエストに応える構成要素の理論の名前（[`MODEL_ja.md`](MODEL_ja.md) の表）から、`_finite`・`_infinite` を除いて大文字にした名前である。
+`method` は、`MODEL` を除き、リクエストに応える構成要素の理論の名前（[`MODEL_ja.md`](MODEL_ja.md) の表）から `_finite`・`_infinite` を除いて大文字にした名前である。
 `edge` は、辺の名前の文字列（辺命名子が返す文字列）である。
 ドライバーは、`states`・`edges`・`events`・`leaves` を、構成要素が返すリストの順に並べる。
 `State`・`VisibleEvent`・`PlainEvent`・`ChannelEvent`・`ErrorResponse` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
@@ -162,7 +162,7 @@ type Event = VisibleEvent
 
 ## エラーを返すリクエスト
 
-ドライバーは、次のいずれかに当たるリクエストに、`ErrorResponse` を返す。
+ドライバーは、次のいずれかに当たるリクエストに `ErrorResponse` を返す。
 
 1. `Request` の形でないリクエスト（知らないバージョン番号か知らないフィールドをもつリクエストを含む）。
 2. 自身のモードのものでないリクエスト。

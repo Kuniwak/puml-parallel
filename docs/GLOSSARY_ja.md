@@ -9,15 +9,15 @@ CSDF ツールの文書に出現する一般的でない用語の意味を定義
 puml-parallel が提供する CLI ツールの総称。
 CSDF ツールの名前は、入力の形式の名前と目的をこの順に並べたものである（例：図を入力とし lint を行う `csdflint`、図を入力とし内部表現を作る `csdfir`、内部表現を入力とし Promotion を行う `csdfirpromote`）。
 入力の形式の名前は、図が `csdf`、内部表現が `csdfir`、アニメーションドライバーの実行ファイルが `anim`、WASM アニメーションドライバーが `wanim` である。
-CSDF ツールの引数と終了ステータスの規約は、[`COMMAND_LINE_ja.md`](COMMAND_LINE_ja.md) が定める。
-言語グルー（`csdfglue-<lang>`）と、モデルとリンクしてビルドした実装ドライバー（`csdfimpl`）は、この規則によらない名前をもつ。
+CSDF ツールの引数と終了ステータスの規約は[`COMMAND_LINE_ja.md`](COMMAND_LINE_ja.md) が定める。
+言語グルー（`csdfglue-<lang>`）と、モデルとリンクしてビルドした実装ドライバー（`csdfimpl`）はこの規則によらない名前をもつ。
 
 
 ## CSP の用語
 
 CSP の用語（イベント・トレース・拒否集合・安定失敗・発散・詳細化・隠蔽・改名・外部選択・内部選択・一般化並行合成など）は、[FDR の手引き](https://cocotec.io/fdr/manual/)と Roscoe の *The Theory and Practice of Concurrency* に従う。
-CSDF の文書は、これらの用語を独自に定義しない。
-ただし、CSP の文献の間で呼び方が一致しない概念には、CSDF の文書が名前を定める。
+CSDF の文書はこれらの用語を独自に定義しない。
+ただし、CSP の文献の間で呼び方が一致しない概念には CSDF の文書が名前を定める。
 その名前は、ほかの用語と取り違えにくく、意味を思い出しやすいものを選ぶ（例：辺のラベルに書く `c`・`c.1`・`c?x`・`c!y` の形を、文献は construct・prefix・event などと呼び分けないので、CSDF の文書はイベントパターンと呼ぶ）。
 イベントは、値をすべて与えたもの（`c`・`c.1`・`tau`・✓）だけを指す（[`MODEL_ja.md`](MODEL_ja.md)）。
 

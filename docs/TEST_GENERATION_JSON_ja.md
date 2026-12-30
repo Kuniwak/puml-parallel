@@ -1,6 +1,6 @@
 # テスト生成ドライバーの JSON
 
-[テスト生成ドライバー](DRIVER_ja.md#テスト生成ドライバー)が標準エラー出力に書く、網羅の報告の形式を定める。
+[テスト生成ドライバー](DRIVER_ja.md#テスト生成ドライバー)が標準エラー出力に書く網羅の報告の形式を定める。
 報告は1行の JSON である。
 ドライバーが読み書きするステップの列は、[DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) の `StepSequence` である。
 
@@ -19,4 +19,4 @@ type ItemReport = {
 type Status = "COVERED" | "MAY_BE_COVERED" | "LEFT" | "UNREACHABLE" | "UNKNOWN";
 ```
 
-項目と `Status` の値の意味は、[`DRIVER_ja.md`](DRIVER_ja.md#網羅の報告) が定める。
+項目と `Status` の値の意味は[`DRIVER_ja.md`](DRIVER_ja.md#網羅の報告) が定める。

@@ -158,8 +158,8 @@ definition post_events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a eve
        Some (c, x) \<Rightarrow> list_all2 (\<lambda>v b. occurs e s b [x \<mapsto> v]) (input c) y
      | None \<Rightarrow> (\<exists>b. y = [b] \<and> occurs e s b Map.empty))"
 
-(* ガード解析子：y は葉ごとの要素をもち、None でない要素は葉の真偽値である。ガードの真偽値は、None である葉の真偽値によらない。
-   どの葉が None であるかは、対象言語の処理系が定める（MODEL_ja.md#不明な葉）。 *)
+(* ガード解析子：y は葉ごとの要素をもち、None でない要素は葉の真偽値である。ガードの真偽値は None である葉の真偽値によらない。
+   どの葉が None であるかは対象言語の処理系が定める（MODEL_ja.md#不明な葉）。 *)
 definition pre_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_leaves_finite e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> event_at e s b"
 definition post_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> leaves \<Rightarrow> bool" where
   "post_leaves_finite e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow>
@@ -252,7 +252,7 @@ locale model_infinite_steps_of_ir = model_structure_of_ir M denotes_type denotes
     and guard_ok:   "pre_guard e s b \<Longrightarrow> post_guard e s b (guard_infinite e s b)"
     and trans_ok:   "pre_trans_infinite e s b s' \<Longrightarrow> post_trans_infinite e s b s' (trans_infinite e s b s')"
 
-(* 内部表現 M から生成し、両モードを与えるモデルの、遷移。両モードは、モードによらない構成要素を共有する。
+(* 内部表現 M から生成し、両モードを与えるモデルの、遷移。両モードはモードによらない構成要素を共有する。
    有限モードの事後条件の意味関数が返すリストの各要素 r' について、無限モードの事後条件の意味関数は r' に対して真を返す。
    この理論は、この条件を次の2つに対してのみ課す：開始の辺の事後条件（init_post_sound）と、
    無限モードで到達可能な状態から出る辺の、ガードを真とするイベントに対する事後条件（trans_post_sound）。 *)
@@ -276,7 +276,7 @@ locale model_both_steps_of_ir =
 (* 状態変数の構成要素の事前条件と事後条件（DbC）。
    dict_view は、組み込み型 dict の値が表す、キーから要素への部分写像であり、dict の値でない値では None である。
    local_view は、Promotion の辞書の要素である、局所の状態 ID と局所の状態変数のレコードの組の、局所の状態 ID であり、ほかの値では None である。
-   value_view は、状態変数の値と辞書のキーと要素をまとめた型 'w の値が表す値である。 *)
+   value_view は状態変数の値と辞書のキーと要素をまとめた型 'w の値が表す値である。 *)
 locale ir_model_vars =
   fixes state_view :: "'s \<Rightarrow> state_id \<times> 'v env"
     and dict_view  :: "'v \<Rightarrow> ('v \<Rightarrow> 'v option) option"

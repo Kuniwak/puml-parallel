@@ -1,7 +1,7 @@
 # ドライバーの JSON に共通の型
 
 2つ以上のドライバーの入出力に現れる、イベント・状態・トレース・失敗・ステップの列・エラーの JSON の形式を定める。
-1つのドライバーの入出力だけに現れる形式は、そのドライバーの文書が定める。
+1つのドライバーの入出力だけに現れる形式はそのドライバーの文書が定める。
 `Trace`・`Failure`・`StepSequence` は1行に1つの JSON である。
 
 ```typescript
@@ -45,7 +45,7 @@ type ErrorResponse = {
 Promotion が生成したチャネル `c` のイベントの値は大局の値（[`IR_ja.md`](IR_ja.md#合成)）なので、キー `k` と局所の値 `v` の組の大局の値のイベントは `{"type": "CHANNEL", "name": "c", "value": [k, v]}` と書く（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み型の-json)）。
 `refusals` は ✓ を含んでもよい。
 
-ステップの列を読むドライバーにトレースを与えるユーザーは、次のように、トレースのイベントを発火のステップに変える。
+ステップの列を読むドライバーにトレースを与えるユーザーは次のように、トレースのイベントを発火のステップに変える。
 
 ```sh
 jq -c '{version, steps: [.events[] | {method: "PERFORM", event: .}]}' traces.jsonl > steps.jsonl

@@ -339,8 +339,8 @@ class ModeTypeTest(unittest.TestCase):
     value an infinite-mode post is, and in finite mode the list of partial maps a finite-mode post is; each row of the
     two tables writes the type of the value its postcondition returns."""
 
-    TABLES = {"infinite": table_rows("BUILTIN_ja.md", "次の表は、無限モードの組み込み関数を定める。"),
-              "finite": table_rows("BUILTIN_ja.md", "次の表は、有限モードの組み込み関数を定める。")}
+    TABLES = {"infinite": table_rows("BUILTIN_ja.md", "次の表は無限モードの組み込み関数を定める。"),
+              "finite": table_rows("BUILTIN_ja.md", "次の表は有限モードの組み込み関数を定める。")}
 
     def test_each_row_writes_the_type_of_the_value_its_postcondition_returns(self):
         for mode, rows in self.TABLES.items():

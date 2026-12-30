@@ -13,4 +13,4 @@ type Answer = {
 ```
 
 `Trace`・`Failure`・`ErrorResponse` は [DRIVER_JSON_ja.md](DRIVER_JSON_ja.md) で定める。
-ドライバーは、知らないバージョン番号か知らないフィールドをもつ問い合わせに、`ErrorResponse` を返す。
+ドライバーは、知らないバージョン番号か知らないフィールドをもつ問い合わせに `ErrorResponse` を返す。
