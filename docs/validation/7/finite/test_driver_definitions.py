@@ -86,7 +86,7 @@ def names_of(definition, t):
 def animation(defs):
     a = Animation(COIN_BOX, defs)
     return [a.handle({"version": 1, **r}) for r in
-            [{"method": "NEW"}, {"method": "CHOOSE_INITIAL_STATE", "choice": 0}, {"method": "CHOOSE_EVENT", "event": COIN2, "choice": 0}]]
+            [{"method": "NEW"}, {"method": "CHOOSE_INITIAL_STATE", "choice": 0}, {"method": "ENTER_EVENT", "event": COIN2, "choice": 0}]]
 
 
 STEPS = [json.dumps({"version": 1, "steps": [drivers.perform(COIN2)]})]

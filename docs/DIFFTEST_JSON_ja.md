@@ -14,59 +14,59 @@
 
 ```plantuml
 @startuml difftest_finite
-' CSDF-LANG ja
+' CSDF-LANG isabelle
 state "リクエスト待ち" as waiting
 state "モデルの識別を返す" as answering_model
-answering_model : ja: result ; モードと内部表現の正規形と表現の番号の組
+answering_model : isabelle: result ; tuple mode (tuple string nat)
 state "状態のリストを返す" as answering_states
-answering_states : ja: result ; State のリスト
+answering_states : isabelle: result ; 's list
 state "辺のリストを返す" as answering_edges
-answering_edges : ja: result ; 辺のリスト
+answering_edges : isabelle: result ; (state_id × edge_name × state_id option) list
 state "イベントのリストを返す" as answering_events
-answering_events : ja: result ; Event のリスト
+answering_events : isabelle: result ; 'a event list
 state "真偽値を返す" as answering_holds
-answering_holds : ja: result ; 真偽値
+answering_holds : isabelle: result ; bool
 state "葉の真偽値を返す" as answering_leaves
-answering_leaves : ja: result ; 真偽値か null のリスト
+answering_leaves : isabelle: result ; leaves
 state "エラーを返す" as answering_error
-answering_error : ja: result ; 文字列
+answering_error : isabelle: result ; string
 state "終わった" as finished
 
 note as channels
-  channel ja: req_events : EVENTS のリクエスト
-  channel ja: req_is_event : IS_EVENT のリクエスト
-  channel ja: req_guard : GUARD のリクエスト
-  channel ja: req_leaves : LEAVES のリクエスト
-  channel ja: req_trans : TRANS のリクエスト
-  channel ja: req_rejected : エラーを返すリクエストの行
-  channel ja: res_model : モードと内部表現の正規形と表現の番号の組
-  channel ja: res_states : State のリスト
-  channel ja: res_edges : 辺のリスト
-  channel ja: res_events : Event のリスト
-  channel ja: res_holds : 真偽値
-  channel ja: res_leaves : 真偽値か null のリスト
-  channel ja: res_error : 文字列
+  channel isabelle: req_events : tuple edge_name 's
+  channel isabelle: req_is_event : tuple edge_name (tuple 's ('a event))
+  channel isabelle: req_guard : tuple edge_name (tuple 's ('a event))
+  channel isabelle: req_leaves : tuple edge_name (tuple 's ('a event))
+  channel isabelle: req_trans : tuple edge_name (tuple 's ('a event))
+  channel isabelle: req_rejected : ('s, 'a) finite_request option
+  channel isabelle: res_model : tuple mode (tuple string nat)
+  channel isabelle: res_states : 's list
+  channel isabelle: res_edges : (state_id × edge_name × state_id option) list
+  channel isabelle: res_events : 'a event list
+  channel isabelle: res_holds : bool
+  channel isabelle: res_leaves : leaves
+  channel isabelle: res_error : string
 end note
 
 [*] --> waiting
-waiting --> answering_model : ja: req_model ; 真 ; result' は、ドライバーのモードと、モデルに埋め込んだ内部表現の正規形と表現の番号の組である
-waiting --> answering_states : ja: req_init ; 真 ; result' は、初期化子のリストである
-waiting --> answering_edges : ja: req_edges ; 真 ; result' は、辺列挙子が返すリストである
-waiting --> answering_events : ja: req_events?r ; 真 ; result' は、r の辺と事前状態についてイベント列挙子が返すリストである
-waiting --> answering_holds : ja: req_is_event?r ; 真 ; result' は、r の辺と事前状態とイベントについてイベント判定子が返す真偽値である
-waiting --> answering_holds : ja: req_guard?r ; 真 ; result' は、r の辺と事前状態とイベントについてガード評価子が返す真偽値である
-waiting --> answering_leaves : ja: req_leaves?r ; 真 ; result' は、r の辺と事前状態とイベントについてガード解析子が返すリストである
-waiting --> answering_states : ja: req_trans?r ; 真 ; result' は、r の辺と事前状態とイベントについて遷移子が返すリストである
-waiting --> answering_error : ja: req_rejected?l ; 真 ; result' は任意の文字列である
-answering_model --> waiting : ja: res_model!result
-answering_states --> waiting : ja: res_states!result
-answering_edges --> waiting : ja: res_edges!result
-answering_events --> waiting : ja: res_events!result
-answering_holds --> waiting : ja: res_holds!result
-answering_leaves --> waiting : ja: res_leaves!result
-answering_error --> waiting : ja: res_error!result
+waiting --> answering_model : isabelle: req_model ; True ; result' = (Finite, embedded_ir, embedded_lang_index)
+waiting --> answering_states : isabelle: req_init ; True ; result' = init_finite
+waiting --> answering_edges : isabelle: req_edges ; True ; result' = named_edges
+waiting --> answering_events : isabelle: req_events?r ; fst r ∈ edge_names ; result' = events_finite (edge_named (fst r)) (snd r)
+waiting --> answering_holds : isabelle: req_is_event?r ; fst r ∈ edge_names ; result' = is_event (edge_named (fst r)) (fst (snd r)) (snd (snd r))
+waiting --> answering_holds : isabelle: req_guard?r ; fst r ∈ edge_names ; result' = guard_finite (edge_named (fst r)) (fst (snd r)) (snd (snd r))
+waiting --> answering_leaves : isabelle: req_leaves?r ; fst r ∈ edge_names ; result' = leaves_finite (edge_named (fst r)) (fst (snd r)) (snd (snd r))
+waiting --> answering_states : isabelle: req_trans?r ; fst r ∈ edge_names ; result' = trans_finite (edge_named (fst r)) (fst (snd r)) (snd (snd r))
+waiting --> answering_error : isabelle: req_rejected?l ; finite_rejected_line l ; result' ∈ UNIV
+answering_model --> waiting : isabelle: res_model!result
+answering_states --> waiting : isabelle: res_states!result
+answering_edges --> waiting : isabelle: res_edges!result
+answering_events --> waiting : isabelle: res_events!result
+answering_holds --> waiting : isabelle: res_holds!result
+answering_leaves --> waiting : isabelle: res_leaves!result
+answering_error --> waiting : isabelle: res_error!result
 
-waiting --> finished : ja: eof
+waiting --> finished : isabelle: eof
 finished --> [*]
 @enduml
 ```
@@ -75,44 +75,44 @@ finished --> [*]
 
 ```plantuml
 @startuml difftest_infinite
-' CSDF-LANG ja
+' CSDF-LANG isabelle
 state "リクエスト待ち" as waiting
 state "モデルの識別を返す" as answering_model
-answering_model : ja: result ; モードと内部表現の正規形と表現の番号の組
+answering_model : isabelle: result ; tuple mode (tuple string nat)
 state "辺のリストを返す" as answering_edges
-answering_edges : ja: result ; 辺のリスト
+answering_edges : isabelle: result ; (state_id × edge_name × state_id option) list
 state "真偽値を返す" as answering_holds
-answering_holds : ja: result ; 真偽値
+answering_holds : isabelle: result ; bool
 state "エラーを返す" as answering_error
-answering_error : ja: result ; 文字列
+answering_error : isabelle: result ; string
 state "終わった" as finished
 
 note as channels
-  channel ja: req_init : INIT のリクエスト
-  channel ja: req_is_event : IS_EVENT のリクエスト
-  channel ja: req_guard : GUARD のリクエスト
-  channel ja: req_trans : TRANS のリクエスト
-  channel ja: req_rejected : エラーを返すリクエストの行
-  channel ja: res_model : モードと内部表現の正規形と表現の番号の組
-  channel ja: res_edges : 辺のリスト
-  channel ja: res_holds : 真偽値
-  channel ja: res_error : 文字列
+  channel isabelle: req_init : 's
+  channel isabelle: req_is_event : tuple edge_name (tuple 's ('a event))
+  channel isabelle: req_guard : tuple edge_name (tuple 's ('a event))
+  channel isabelle: req_trans : tuple edge_name (tuple 's (tuple ('a event) 's))
+  channel isabelle: req_rejected : ('s, 'a) infinite_request option
+  channel isabelle: res_model : tuple mode (tuple string nat)
+  channel isabelle: res_edges : (state_id × edge_name × state_id option) list
+  channel isabelle: res_holds : bool
+  channel isabelle: res_error : string
 end note
 
 [*] --> waiting
-waiting --> answering_model : ja: req_model ; 真 ; result' は、ドライバーのモードと、モデルに埋め込んだ内部表現の正規形と表現の番号の組である
-waiting --> answering_holds : ja: req_init?r ; 真 ; result' は、r の状態について初期化子が返す真偽値である
-waiting --> answering_edges : ja: req_edges ; 真 ; result' は、辺列挙子が返すリストである
-waiting --> answering_holds : ja: req_is_event?r ; 真 ; result' は、r の辺と事前状態とイベントについてイベント判定子が返す真偽値である
-waiting --> answering_holds : ja: req_guard?r ; 真 ; result' は、r の辺と事前状態とイベントについてガード評価子が返す真偽値である
-waiting --> answering_holds : ja: req_trans?r ; 真 ; result' は、r の辺と事前状態とイベントと事後状態について遷移子が返す真偽値である
-waiting --> answering_error : ja: req_rejected?l ; 真 ; result' は任意の文字列である
-answering_model --> waiting : ja: res_model!result
-answering_edges --> waiting : ja: res_edges!result
-answering_holds --> waiting : ja: res_holds!result
-answering_error --> waiting : ja: res_error!result
+waiting --> answering_model : isabelle: req_model ; True ; result' = (Infinite, embedded_ir, embedded_lang_index)
+waiting --> answering_holds : isabelle: req_init?s ; True ; result' = init_infinite s
+waiting --> answering_edges : isabelle: req_edges ; True ; result' = named_edges
+waiting --> answering_holds : isabelle: req_is_event?r ; fst r ∈ edge_names ; result' = is_event (edge_named (fst r)) (fst (snd r)) (snd (snd r))
+waiting --> answering_holds : isabelle: req_guard?r ; fst r ∈ edge_names ; result' = guard_infinite (edge_named (fst r)) (fst (snd r)) (snd (snd r))
+waiting --> answering_holds : isabelle: req_trans?r ; fst r ∈ edge_names ; result' = trans_infinite (edge_named (fst r)) (fst (snd r)) (fst (snd (snd r))) (snd (snd (snd r)))
+waiting --> answering_error : isabelle: req_rejected?l ; infinite_rejected_line l ; result' ∈ UNIV
+answering_model --> waiting : isabelle: res_model!result
+answering_edges --> waiting : isabelle: res_edges!result
+answering_holds --> waiting : isabelle: res_holds!result
+answering_error --> waiting : isabelle: res_error!result
 
-waiting --> finished : ja: eof
+waiting --> finished : isabelle: eof
 finished --> [*]
 @enduml
 ```
@@ -124,6 +124,16 @@ finished --> [*]
 - `res_` で始まるイベントは、同じ名前をコメントにもつ `Response` の形のレスポンスを書くことを表す。
 
 `eof` は、標準入力を読み終えることを表す。
+
+図の式は Isabelle の式であり、理論 [`validation/common/infinite/Model_Spec.thy`](validation/common/infinite/Model_Spec.thy) の[モデルの構成要素](MODEL_ja.md)と、理論 [`validation/common/infinite/Difftest_Spec.thy`](validation/common/infinite/Difftest_Spec.thy) の次の型と関数を使う。
+
+- `named_edges` は、辺列挙子が返すリストの各組（遷移元の状態 ID・辺の ID・遷移先の状態 ID）の辺の ID を、その辺の名前に置き換えたリストである。
+- `edge_names` は辺列挙子の辺の名前の集合であり、`edge_named n` は、`edge_names` の要素 `n` を名前にもつ辺である。
+- `embedded_ir` と `embedded_lang_index` は、モデルに埋め込んだ内部表現の正規形と表現の番号である。
+- `finite_rejected_line l` は、行 `l` が有限モードで[エラーを返すリクエスト](#エラーを返すリクエスト)であることを表し、`infinite_rejected_line l` は、`l` が無限モードでそうであることを表す。
+
+イベントの値 `r` は、辺の名前・事前状態・イベント・事後状態のうちリクエストがもつものを、この順に並べた組である。
+`result' ∈ UNIV` は値を定めないことを表す。
 
 
 ## 型

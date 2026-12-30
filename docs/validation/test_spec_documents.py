@@ -116,6 +116,10 @@ class TestSpecDocuments(unittest.TestCase):
                         bad.append(f"{f}:{n}: no heading {target}")
         self.assertEqual([], bad)
 
+    def test_no_diagram_leaves_its_expressions_to_the_natural_language(self):
+        bad = [f"{f}: {m[1]}" for f, t in self.docs.items() for m in re.finditer(r"^@startuml (\w+)\n' CSDF-LANG[^\n]* (?:ja|en)\b", t, re.M)]
+        self.assertEqual([], bad)
+
     def test_json_examples_are_json(self):
         bad = []
         for f, t in self.docs.items():

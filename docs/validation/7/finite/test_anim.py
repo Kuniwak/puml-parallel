@@ -92,7 +92,13 @@ class AnimTest(unittest.TestCase):
         self.assertNotIn(by_hand, [c["event"] for c in v["choices"]])
         offered = self.ask("SHOW_EVENT", session=v["session"], event=by_hand)["choices"]
         self.assertEqual([c["event"] for c in offered], [by_hand])
-        self.assertEqual(self.ask("CHOOSE_EVENT", session=v["session"], event=by_hand, choice=0)["chosen"], offered[0])
+        self.assertEqual(self.ask("ENTER_EVENT", session=v["session"], event=by_hand, choice=0)["chosen"], offered[0])
+
+    def test_an_event_is_chosen_by_its_number_or_entered_with_its_json_and_not_both(self):
+        self.walk()
+        self.assertIn("error", self.ask("CHOOSE_EVENT", event=C2, choice=0))
+        self.assertIn("error", self.ask("ENTER_EVENT", choice=0))
+        self.assertIn("error", self.ask("ENTER_EVENT", event=C2))
 
     def test_an_event_by_hand_whose_guard_is_false_offers_nothing(self):
         v = self.ask("SHOW_EVENT", session=self.walk()["session"], event={"type": "CHANNEL", "name": "coin", "value": 4})
@@ -162,7 +168,8 @@ def moves(depth):
         for path in paths:
             v = ask(path)
             for req in [{"method": "SHOW"}, {"method": "SHOW_EVENT", "event": C2}, {"method": "BACK"}, {"method": "CLOSE"}] + \
-                    [{"method": method, "choice": i} for method in CHOOSE for i in range(len(v["choices"]))]:
+                    [{"method": method, "choice": i} for method in CHOOSE for i in range(len(v["choices"]))] + \
+                    [{"method": "ENTER_EVENT", "choice": 0, "event": b} for b in (C2, END)]:
                 w = ask(path + [req])
                 if "error" not in w:
                     out.add((v["phase"], req["method"], w.get("phase")))

@@ -6,7 +6,7 @@ from model import TICK, internal, out_edges
 from typed import event_json, event_of, state_json
 
 FIELDS = {"NEW": set(), "LIST": set(), "SHOW": {"session"}, "SHOW_EVENT": {"session", "event"},
-          "CHOOSE_INITIAL_STATE": {"session", "choice"}, "CHOOSE_EVENT": {"session", "event", "choice"},
+          "CHOOSE_INITIAL_STATE": {"session", "choice"}, "CHOOSE_EVENT": {"session", "choice"}, "ENTER_EVENT": {"session", "event", "choice"},
           "CHOOSE_POST_STATE": {"session", "choice"}, "BACK": {"session"},
           "CLOSE": {"session"}}  # of each method, beside version and method
 
@@ -59,6 +59,8 @@ class Animation:
 
     def _given(self, v, event):
         """The pairs of an edge and the event of the JSON, whether the event enumerator lists it or not."""
+        if event is None:
+            raise AnimError("no event")
         b = event_of(self.t, self.defs, event)
         return self._events(v, lambda e, s: [b] if self.t.model.is_event(e, s, b) else [])
 
@@ -111,17 +113,21 @@ class Animation:
 
     def show_event(self, session=None, event=None):
         session, v = self._session(session, EVENT)
-        if event is None:
-            raise AnimError("no event")
         return self._view(session, self._given(v, event))
 
     def choose_initial_state(self, choice=None, session=None):
         session, v = self._session(session, INITIAL)
         return self._become(session, Session(EVENT, (self._pick(self._choices(v), choice),)))
 
-    def choose_event(self, choice=None, session=None, event=None):
+    def choose_event(self, choice=None, session=None):
         session, v = self._session(session, EVENT)
-        pair = self._pick(self._choices(v) if event is None else self._given(v, event), choice)
+        return self._perform(session, v, self._pick(self._choices(v), choice))
+
+    def enter_event(self, choice=None, session=None, event=None):
+        session, v = self._session(session, EVENT)
+        return self._perform(session, v, self._pick(self._given(v, event), choice))
+
+    def _perform(self, session, v, pair):
         return self._become(session, Session(ENDED, v.run) if pair[1] == TICK else Session(POST, v.run, pair))
 
     def choose_post_state(self, choice=None, session=None):

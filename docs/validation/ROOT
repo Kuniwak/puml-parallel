@@ -43,3 +43,8 @@ session CSDF_Validation = HOL +
     "common/infinite/IR_Promotion_Examples"
     "common/infinite/IR_Promotion_Generated_Examples"
     "common/infinite/Model_Of_IR_Examples"
+    "common/infinite/Animation_Spec"
+    "common/infinite/Animcmd_Spec"
+    "common/infinite/Animcmd_Examples"
+    "common/infinite/Difftest_Spec"
+    "common/infinite/Diagram_Expressions_Examples"

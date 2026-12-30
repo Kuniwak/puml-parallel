@@ -99,66 +99,79 @@ serialize と deserialize は表が挙げる型の値についてだけ要る。
 
 アニメーションドライバーの状態遷移モデルは、ドライバーがどのリクエストをどの順で受け付けるかを定める図である。
 セッションとは、ユーザーが初期状態から1つのモデルを歩いた経過の記録である。
+図の式は Isabelle の式であり、理論 [`validation/common/infinite/Animation_Spec.thy`](validation/common/infinite/Animation_Spec.thy) の型と関数を使う。
 セッションは、選んだ初期状態・イベント・事後状態からなる辺付きの実行を状態変数 `run` にもつ。
 辺付きの実行とは、[モデルの実行](#モニター) `s_0 b_1 s_1 … b_n s_n` の各イベント `b_i` を、それを起こした辺 `e_i` との組に替えた列 `s_0 (e_1, b_1) s_1 … (e_n, b_n) s_n` である。
-セッションのトレースとは、`run` のイベント `b_1 … b_n` から内部イベントを除いた列である。図の状態 `ended` では、その末尾に ✓ を加える。
+セッションのトレースとは、`run` のイベント `b_1 … b_n` から内部イベントを除いた列（関数 `trace_of_run`）である。図の状態 `ended` では、その末尾に ✓ を加える。
 セッションがトレースだけでなく辺付きの実行をもつのは非決定的なモデルでは1つのトレースから2つ以上の状態に着くことがあり、トレースだけでは今の状態が決まらないからである。
 ドライバーは、セッションを0個以上もち、次の状態遷移モデルに従ってリクエストに応える。
 
 ```plantuml
 @startuml animation_driver
-' CSDF-LANG ja
+' CSDF-LANG isabelle
 state "待ち受け中" as listening {
   state "sessions" as listening_sessions <<promote>> {
     state "初期状態の選択" as selecting_initial_state
     state "イベントの選択" as selecting_event
-    selecting_event : ja: run ; 辺付きの実行
+    selecting_event : isabelle: run ; ('s, 'edge_id, 'a) edge_run
     state "事後状態の選択" as selecting_post_state
-    selecting_post_state : ja: run ; 辺付きの実行
-    selecting_post_state : ja: chosen ; 選んだ辺とイベントの組
+    selecting_post_state : isabelle: run ; ('s, 'edge_id, 'a) edge_run
+    selecting_post_state : isabelle: chosen ; ('edge_id, 'a) edge_event
     state "✓ の後" as ended
-    ended : ja: run ; 辺付きの実行
+    ended : isabelle: run ; ('s, 'edge_id, 'a) edge_run
 
     note as session_channels
-      channel ja: choose_initial_state : 状態
-      channel ja: choose_event : 辺とイベントの組
-      channel ja: choose_post_state : 状態
+      channel isabelle: show_event : 'a event
+      channel isabelle: choose_initial_state : 's
+      channel isabelle: choose_event : ('edge_id, 'a) edge_event
+      channel isabelle: enter_event : ('edge_id, 'a) edge_event
+      channel isabelle: choose_post_state : 's
     end note
 
-    [*] --> selecting_initial_state : ja: new
+    [*] --> selecting_initial_state : isabelle: new
 
-    selecting_initial_state --> selecting_event : ja: choose_initial_state?s ; s は初期状態である ; run' は s だけの列である
-    selecting_event --> selecting_post_state : ja: choose_event?c ; c は、run の最後の状態から出る終端でない辺と、その状態でガードが真であるその辺のイベントの組である ; run' = run であり、chosen' = c である
-    selecting_event --> ended : ja: choose_event?c ; c は、run の最後の状態から出る、ガードが真である終端の辺と ✓ の組である ; run' = run
-    selecting_post_state --> selecting_event : ja: choose_post_state?s ; s は、run の最後の状態と chosen について遷移子が返すリストの状態である ; run' は run の末尾に chosen と s を順に加えた列である
+    selecting_initial_state --> selecting_event : isabelle: choose_initial_state?s ; s ∈ set init_finite ; run' = (s, [])
+    selecting_event --> selecting_post_state : isabelle: choose_event?c ; c ∈ set (event_choices run) ∧ snd c ≠ Tick ; run' = run ∧ chosen' = c
+    selecting_event --> ended : isabelle: choose_event?c ; c ∈ set (event_choices run) ∧ snd c = Tick ; run' = run
+    selecting_event --> selecting_post_state : isabelle: enter_event?c ; c ∈ set (entered_event_choices run (snd c)) ∧ snd c ≠ Tick ; run' = run ∧ chosen' = c
+    selecting_event --> ended : isabelle: enter_event?c ; c ∈ set (entered_event_choices run (snd c)) ∧ snd c = Tick ; run' = run
+    selecting_post_state --> selecting_event : isabelle: choose_post_state?s ; s ∈ set (post_state_choices run chosen) ; run' = append_transition run chosen s
 
-    selecting_event --> selecting_initial_state : ja: back ; run の長さは1である
-    selecting_event --> selecting_post_state : ja: back ; run の長さは3以上である ; run' は run から最後の2つの要素を除いた列であり、chosen' は run の最後から2番目の要素である
-    selecting_post_state --> selecting_event : ja: back ; 真 ; run' = run
-    ended --> selecting_event : ja: back ; 真 ; run' = run
+    selecting_event --> selecting_initial_state : isabelle: back ; snd run = []
+    selecting_event --> selecting_post_state : isabelle: back ; snd run ≠ [] ; run' = undo_transition run ∧ chosen' = last_edge_event run
+    selecting_post_state --> selecting_event : isabelle: back ; True ; run' = run
+    ended --> selecting_event : isabelle: back ; True ; run' = run
 
-    selecting_initial_state --> selecting_initial_state : ja: show
-    selecting_event --> selecting_event : ja: show ; 真 ; run' = run
-    selecting_event --> selecting_event : ja: show_event ; 真 ; run' = run
-    selecting_post_state --> selecting_post_state : ja: show ; 真 ; run' = run であり、chosen' = chosen である
-    ended --> ended : ja: show ; 真 ; run' = run
+    selecting_initial_state --> selecting_initial_state : isabelle: show
+    selecting_event --> selecting_event : isabelle: show ; True ; run' = run
+    selecting_event --> selecting_event : isabelle: show_event?b ; True ; run' = run
+    selecting_post_state --> selecting_post_state : isabelle: show ; True ; run' = run ∧ chosen' = chosen
+    ended --> ended : isabelle: show ; True ; run' = run
 
-    selecting_initial_state --> [*] : ja: close
-    selecting_event --> [*] : ja: close
-    selecting_post_state --> [*] : ja: close
-    ended --> [*] : ja: close
+    selecting_initial_state --> [*] : isabelle: close
+    selecting_event --> [*] : isabelle: close
+    selecting_post_state --> [*] : isabelle: close
+    ended --> [*] : isabelle: close
   }
 }
-listening : ja: sessions ; dict (セッションの ID) (tuple (状態の ID) (セッションの状態変数の値))
-listening_sessions : ja: id ; セッションの ID ; セッションの状態変数の値
+listening : isabelle: sessions ; dict session_id (tuple state_id (('s, 'edge_id, 'a) session))
+listening_sessions : isabelle: id ; session_id ; ('s, 'edge_id, 'a) session
 
-[*] --> listening : ja: sessions' は空の辞書である
-listening --> listening : ja: list ; 真 ; sessions' = sessions
+[*] --> listening : isabelle: sessions' = Map.empty
+listening --> listening : isabelle: list ; True ; sessions' = sessions
 @enduml
 ```
 
 モデルのイベントは、クライアントの1つのリクエストと、それへのドライバーのレスポンスを表す（[`ANIMATION_JSON_ja.md`](ANIMATION_JSON_ja.md)）。
-候補とは、`choose_` で始まるチャネルのイベントのうち、今のセッションが起こせるものの値（状態、または辺とイベントの組）である。
+候補とは、次の定数か関数の値であるリストの要素である。
+
+- `init_finite` は初期化子のリストである。
+- `event_choices run` は、`run` の最後の状態から出る辺と、その辺についてイベント列挙子が返すイベントの組のうち、ガードが真であるもののリストである。組は辺列挙子のリストの辺の順に並べ、辺が同じ組どうしはイベント列挙子のリストの順に並べる。
+- `entered_event_choices run b` は、`run` の最後の状態から出る辺と、手で入力したイベント `b` の組のうち、`b` がその状態でのその辺のイベントであり、ガードが真であるもののリストである。組は辺列挙子のリストの辺の順に並べる。イベント列挙子が `b` を返すか否かは問わない。
+- `post_state_choices run c` は、`run` の最後の状態と、組 `c` の辺とイベントについて遷移子が返すリストである。
+
+`append_transition run c s` は、`run` の末尾に、辺とイベントの組 `c` と事後状態 `s` を加えた実行である。
+遷移を1つ以上もつ `run` について、`undo_transition run` は最後の遷移を除いた実行であり、`last_edge_event run` は最後の遷移の辺とイベントの組である。
 今の状態とは `run` の最後の状態である。
 `back` は最後の選択を1つ取り消す。
 内部イベントでないイベントの事後状態の選択か ✓ の選択を取り消すと、セッションのトレースから最後のイベントが除かれる。
@@ -189,52 +202,66 @@ animcmd は、操作の名前と、その操作の引数をとり、引数 `-con
 | `show` | `-session` | 今の状態と、次に選ぶ候補（初期状態・イベント・事後状態のどれか）を示す |
 | `show-event` | `-session`・`-event-json` | `-event-json` のイベントと辺の組の候補を示す |
 | `choose-initial-state` | `-session`、候補の番号 | 初期状態を選び、イベントの候補を示す |
-| `choose-event` | `-session`・`-event-json`、候補の番号 | 辺とイベントの組を選び、事後状態の候補を示す（✓ を選んだとき、候補はない） |
+| `choose-event` | `-session`、候補の番号 | `show` が示した候補から辺とイベントの組を選び、事後状態の候補を示す（✓ を選んだとき、候補はない） |
+| `enter-event` | `-session`・`-event-json`、候補の番号 | `show-event` が示した候補から辺とイベントの組を選び、事後状態の候補を示す（✓ を選んだとき、候補はない） |
 | `choose-post-state` | `-session`、候補の番号 | 事後状態を選び、次のイベントの候補を示す |
 | `back` | `-session` | 最後の選択を取り消し、もう一度選べるように候補を示す |
 | `close` | `-session` | セッションを終える |
 
 リクエストの `method` は、操作の名前を大文字にして `-` を `_` に替えた文字列である。
 `-session`・`-event-json`・候補の番号の値は、それぞれリクエストの `session`・`event`・`choice` の値である（[`ANIMATION_JSON_ja.md`](ANIMATION_JSON_ja.md)）。
-ユーザーは、`show-event` の `-event-json` と候補の番号を除く引数を省略できる。
-animcmd は、省略した引数のフィールドをリクエストに含めない。
+表の引数のうち、ユーザーが省略できるのは `-session` だけである。
+`-session` が省略されたとき、animcmd は `session` のないリクエストを送る。
 
 ```console
 $ animcmd new                      # 初期状態の候補を示す
 $ animcmd choose-initial-state 0   # 初期状態を選ぶ。イベントの候補を示す
 $ animcmd choose-event 1           # イベントを選ぶ。事後状態の候補を示す
 $ animcmd choose-post-state 0      # 事後状態を選ぶ。イベントの候補を示す
-$ animcmd choose-event -event-json '{"type":"CHANNEL","name":"coin","value":3}' 0   # 入力子の与えない値のイベントを選ぶ
+$ animcmd enter-event -event-json '{"type":"CHANNEL","name":"coin","value":3}' 0   # 入力子の与えない値のイベントを選ぶ
 ```
 
 animcmd は次の状態遷移モデルに従う。
 `unreachable` は、`-connect` のパスで待ち受けるドライバーに animcmd がつなげないことを、`disconnected` は、レスポンスの前に接続が切れることを表す。
 `finish` の値は、終了ステータス・標準出力に書く行・標準エラー出力に書く行の組である。
 
+図の式は Isabelle の式であり、理論 [`validation/common/infinite/Animcmd_Spec.thy`](validation/common/infinite/Animcmd_Spec.thy) の次の関数を使う。
+
+- `request_of_args args` は、コマンドラインの語のリスト `args` が表すリクエストを `Some` で包んで返す。`args` に次の引数の誤りがあるとき `None` を返す。
+  - [引数の読み方](COMMAND_LINE_ja.md#引数の読み方)で読めない語がある（例：値のない引数）。
+  - 操作がない。または、操作の表にない操作か、その操作がとらない引数がある。
+  - 候補の番号をとる操作に、十進数の自然数がちょうど1つない。または、番号をとらない操作に、余分な語がある。
+  - `-event-json` をとる操作に `-event-json` がない。または、その値が `VisibleEvent` の JSON でない。
+- `response_error l` は、レスポンスの行 `l` が `ErrorResponse` であるとき、その `error` の値を `Some` で包んで返し、それ以外のとき `None` を返す。
+
+`err' ≠ []` は、標準エラー出力に書く理由について、空でないこと以外を定めないことを表す。
+
 ```plantuml
 @startuml animcmd
-' CSDF-LANG ja
+' CSDF-LANG isabelle
 state "起動した" as started
-started : ja: args ; コマンドラインの引数の列
+started : isabelle: args ; string list
 state "レスポンス待ち" as waiting
 state "終わる" as finishing
-finishing : ja: result ; 終了ステータスと、標準出力に書く行と、標準エラー出力に書く行の組
+finishing : isabelle: status ; nat
+finishing : isabelle: out ; string
+finishing : isabelle: err ; string
 state "終わった" as finished
 
 note as channels
-  channel ja: request : リクエスト
-  channel ja: response : レスポンス
-  channel ja: finish : 終了ステータスと、標準出力に書く行と、標準エラー出力に書く行の組
+  channel isabelle: request : string request
+  channel isabelle: response : string
+  channel isabelle: finish : tuple nat (tuple string string)
 end note
 
-[*] --> started : ja: args' は任意の引数の列である
-started --> finishing : ja: tau ; args に引数の誤りがある ; result' は、3 と、空と、誤りの理由の組である
-started --> finishing : ja: unreachable ; args に引数の誤りがない ; result' は、4 と、空と、つなげない理由の組である
-started --> waiting : ja: request!args の操作のリクエスト ; args に引数の誤りがない
-waiting --> finishing : ja: response?r ; r は error をもたない ; result' は、0 と、r の1行と、空の組である
-waiting --> finishing : ja: response?r ; r は error をもつ ; result' は、4 と、空と、r の error の組である
-waiting --> finishing : ja: disconnected ; 真 ; result' は、4 と、空と、接続が切れたことの組である
-finishing --> finished : ja: finish!result
+[*] --> started : isabelle: args' ∈ UNIV
+started --> finishing : isabelle: tau ; request_of_args args = None ; status' = 3 ∧ out' = [] ∧ err' ≠ []
+started --> finishing : isabelle: unreachable ; request_of_args args ≠ None ; status' = 4 ∧ out' = [] ∧ err' ≠ []
+started --> waiting : isabelle: request!(the (request_of_args args)) ; request_of_args args ≠ None
+waiting --> finishing : isabelle: response?l ; response_error l = None ; status' = 0 ∧ out' = l ∧ err' = []
+waiting --> finishing : isabelle: response?l ; response_error l ≠ None ; status' = 4 ∧ out' = [] ∧ err' = the (response_error l)
+waiting --> finishing : isabelle: disconnected ; True ; status' = 4 ∧ out' = [] ∧ err' ≠ []
+finishing --> finished : isabelle: finish!(status, out, err)
 finished --> [*]
 @enduml
 ```
