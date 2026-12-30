@@ -27,7 +27,6 @@ PlantUML にとっては行コメントなので、描画されない。
 
 どの図も、`CSDF-LANG` を図の宣言より前の行（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `representationsLine`）に1行だけ書く。
 同じ言語を複数宣言してもよい。
-図の表現の言語名を与えるのは `CSDF-LANG` だけである（[`IR_COMMANDS_ja.md`](IR_COMMANDS_ja.md#csdfir)）。
 
 
 ## CSDF-HINT-READS と CSDF-HINT-WRITES
@@ -35,15 +34,11 @@ PlantUML にとっては行コメントなので、描画されない。
 `CSDF-HINT-READS` と `CSDF-HINT-WRITES` は、直後の辺の[ヒント](IR_ja.md#辺のヒント) `reads`・`writes` を、ユーザーが宣言するアノテーションである。
 
 ```plantuml
-' CSDF-LANG python isabelle
+' CSDF-LANG python
 ' CSDF-HINT-READS n m
 ' CSDF-HINT-WRITES n
 idle --> idle : python: inc ; n < m ; [{"n": n + 1, "m": m}]
-idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 ```
-
-有限モードの表現（`python`）の事後条件は事後状態のリストを返し、無限モードの表現（`isabelle`）の事後条件は事後状態についての述語である。
-事後状態をどう書くかは言語グルーの規約による（この例の Python の言語グルーは状態を状態変数の辞書で表す）。
 
 状態変数の名前を空白で区切って並べる。
 状態変数の名前は言語に依存しないため、表現ごとには書かない。

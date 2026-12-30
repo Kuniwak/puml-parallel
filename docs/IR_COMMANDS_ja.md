@@ -78,8 +78,6 @@ csdfir は、JSON がトップレベルに `op` をもつオブジェクトの�
 `-out-format` を与えないとき、出力の形式は `json` である。
 
 csdfir が読む図とは、入力の図、合成木が参照する図、およびそれらが `!include` で取り込む局所の図である。
-csdfir は、図の表現の言語名を、図の `CSDF-LANG` だけから読み、言語名を与える引数をもたない（[`ANNOTATION_ja.md`](ANNOTATION_ja.md#csdf-lang)）。
-これは、表現の言語名を図の1か所で与えるためである。
 
 
 ### 出力
