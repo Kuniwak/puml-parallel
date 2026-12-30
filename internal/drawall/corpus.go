@@ -1,5 +1,5 @@
 // Package drawall is the sheet of every diagram of the repository, those
-// of examples and of the tutorial, drawn by pumllayout's layout and the SVG
+// diagramtest.CorpusDiagrams yields, drawn by pumllayout's layout and the SVG
 // renderers, as written and as csdfdecorate decorates it for the animator:
 // an HTML page of every drawing with what layoutcheck.Check finds of
 // it, for a person to look at and judge (CSDF_RENDER_SHEET, sheet_test.go).
@@ -62,20 +62,14 @@ func Collect(root, tmp string, getenv func(string) string, stderr io.Writer) ([]
 		}
 		dir := filepath.Dir(path)
 		out = append(out, Entry{Path: rel, Variant: "as written", Source: src, Include: state.MainFileIncluder(rel, dir)})
-		out = append(out, decoratedEntries(path, rel, LanguageOf(rel, src), filepath.Join(tmp, fmt.Sprintf("%03d", i)), getenv, stderr)...)
+		out = append(out, decoratedEntries(path, rel, LanguageOf(src), filepath.Join(tmp, fmt.Sprintf("%03d", i)), getenv, stderr)...)
 	}
 	return out, nil
 }
 
-// LanguageOf is the language a diagram is decorated in: that of the
-// tutorial it is of, else Japanese for one that writes Japanese.
-func LanguageOf(path string, src []byte) string {
-	switch {
-	case strings.HasPrefix(path, "docs/tutorial/ja/"):
-		return "ja"
-	case strings.HasPrefix(path, "docs/tutorial/en/"):
-		return "en"
-	}
+// LanguageOf is the language a diagram is decorated in: Japanese for
+// one that writes Japanese, else English.
+func LanguageOf(src []byte) string {
 	for _, r := range string(src) {
 		if unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Han) {
 			return "ja"

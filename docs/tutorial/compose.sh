@@ -2,13 +2,13 @@
 # Writes the diagrams of the tutorial in the language given ($1) that are
 # composed of others: the client and the server composed in parallel
 # (chapter 7), and the compositions with the events between them hidden
-# (chapter 8). Needs csdfparallel and csdfhide ($CSDFPARALLEL and
+# (chapter 8). Needs csdfirparallel and csdfirhide ($CSDFPARALLEL and
 # $CSDFHIDE, else on the PATH). Run it again after changing a diagram the
 # composed ones are made of.
 set -eu
 
-parallel="${CSDFPARALLEL:-csdfparallel}"
-hide="${CSDFHIDE:-csdfhide}"
+parallel="${CSDFPARALLEL:-csdfirparallel}"
+hide="${CSDFHIDE:-csdfirhide}"
 cd "$(dirname "$0")/${1:?usage: compose.sh LANG}/diagrams"
 
 case "$1" in

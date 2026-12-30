@@ -1,0 +1,44 @@
+"""The coin box of ../../common/finite/examples.py with its declared types and its DEFS.
+
+The channel coin carries a Coin and the state variable n is a Count; both are JSON numbers.
+"""
+from dataclasses import replace
+
+import load  # noqa: F401  (the import path)
+import testgen
+from examples import coin_box
+from typed import Typed
+
+
+def _typed(m):
+    return Typed(model=m, channel_types={"coin": "Coin"}, var_types={"Idle": {"n": "Count"}, "Done": {"n": "Count"}},
+                 make_state=lambda sid, vs: (sid, vs["n"]))
+
+
+COIN_BOX = _typed(coin_box)
+
+# An implementation of the coin box that takes any coin, whatever it holds.
+LAX_COIN_BOX = _typed(replace(coin_box, guard=lambda e, s, b: e == "e_coin" or coin_box.guard(e, s, b)))
+
+# The DEFS of the coin box: the definitions of its type names.
+DEFS = {
+    "to_json_Coin": lambda v: v, "from_json_Coin": lambda j: j,
+    "to_json_Count": lambda v: v, "from_json_Count": lambda j: j,
+    "is_symmetric_Coin": lambda v, w: v == w, "is_symmetric_Count": lambda v, w: v == w,
+}
+
+# The model extension file of the coin box. The monitor: the box never vends.
+MODEL_DEFS = {
+    "csdf_monitor_init": lambda s: (s[0] != "Done", None), "csdf_monitor": lambda g, b, s: (s[0] != "Done", None),
+    "csdf_monitor_reads": [], "csdf_monitor_permute": lambda f, e, g: g,
+    "csdf_objective": testgen.objective, "csdf_items": testgen.items, "csdf_covers": testgen.covers,
+    "csdf_item_json": testgen.item_json,
+}
+
+# Every definition a driver may ask for, for the coin box.
+LINKED = {**DEFS, **MODEL_DEFS}
+
+# The definitions whose monitor finds every trace to hold.
+NEVER_LINKED = {**LINKED, "csdf_monitor_init": lambda s: (True, None), "csdf_monitor": lambda g, b, s: (True, None)}
+
+ALPHABET = [("coin", 1), ("coin", 2), ("vend",), "tick"]

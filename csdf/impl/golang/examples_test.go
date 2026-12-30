@@ -233,8 +233,8 @@ func TestAMainIsRefused(t *testing.T) {
 	}
 }
 
-func TestTheProgramOfTheTutorialRunsOnTheConsoleAsItSays(t *testing.T) {
-	// Step 9-8 of the tutorial, in each language.
+func TestAProgramOfAClientAndAServerRunsOnTheConsole(t *testing.T) {
+	// The names of the events are Japanese in one, ASCII in the other.
 	cases := map[string]struct {
 		outputs  []string
 		in, want string
@@ -245,7 +245,7 @@ func TestTheProgramOfTheTutorialRunsOnTheConsoleAsItSays(t *testing.T) {
 	for lang, c := range cases {
 		t.Run(lang, func(t *testing.T) {
 			// Setup
-			dir := filepath.Join("..", "..", "..", "docs", "tutorial", lang, "diagrams")
+			dir := filepath.Join("testdata", "client_server", lang)
 			bs, err := os.ReadFile(filepath.Join(dir, "system.json"))
 			if err != nil {
 				t.Fatal(err)

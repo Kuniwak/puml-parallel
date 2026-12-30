@@ -1,0 +1,14 @@
+@startuml サーバー
+state "受付中" as ready
+state "処理中" as working
+state "完了" as ok
+state "異常" as ng
+
+[*] --> ready
+ready --> working : 要求
+working --> ok : tau
+working --> ng : tau
+ok --> ready : 成功応答
+ng --> ready : 失敗応答
+' CSDF-POST-MODE predicate
+@enduml

@@ -1,0 +1,16 @@
+@startuml Client talking to a server
+state "Idle" as idle
+state "Requesting" as requesting
+state "Awaiting reply" as waiting
+state "Succeeded" as succeeded
+state "Failed" as failed
+
+[*] --> idle
+idle --> requesting : send
+requesting --> waiting : request
+waiting --> succeeded : successReply
+waiting --> failed : failureReply
+succeeded --> idle : showSuccess
+failed --> idle : showFailure
+' CSDF-POST-MODE predicate
+@enduml

@@ -1,0 +1,16 @@
+@startuml サーバーと通信するクライアント
+state "待機中" as idle
+state "要求中" as requesting
+state "応答待ち" as waiting
+state "成功" as succeeded
+state "失敗" as failed
+
+[*] --> idle
+idle --> requesting : 送信
+requesting --> waiting : 要求
+waiting --> succeeded : 成功応答
+waiting --> failed : 失敗応答
+succeeded --> idle : 通信成功
+failed --> idle : 通信失敗
+' CSDF-POST-MODE predicate
+@enduml

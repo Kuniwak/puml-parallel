@@ -19,6 +19,7 @@ do not modify files.
 * Mark as NG if any test case does not follow the four-phase test structure: setup, execute, assert, and teardown.
 * Mark as NG if setup is overly complex, since that suggests a missing abstraction layer.
 * Mark as NG if similar four-phase tests are not consolidated into a table-driven test.
+* Mark as NG if the change copies a weakness of the existing code, or is justified only by "the existing code does the same", when a better practice exists in the project or a criterion here says otherwise. Name the better practice.
 
 Report NG findings first, ordered by severity, with file and line references.
 If there are no NG findings, state that explicitly: the verdict is PASS, with the commit reviewed (including a change none of the criteria apply to, such as documentation only).

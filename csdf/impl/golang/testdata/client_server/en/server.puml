@@ -1,0 +1,14 @@
+@startuml Server
+state "Ready" as ready
+state "Working" as working
+state "Done" as ok
+state "Broken" as ng
+
+[*] --> ready
+ready --> working : request
+working --> ok : tau
+working --> ng : tau
+ok --> ready : successReply
+ng --> ready : failureReply
+' CSDF-POST-MODE predicate
+@enduml
