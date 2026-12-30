@@ -56,8 +56,8 @@ def ints(lo, hi, step):
 
 
 class FloatTest(unittest.TestCase):
-    def test_the_functions_csdf_gives_are_ints_zip_and_product(self):
-        self.assertEqual(defs_functions(), ["ints", "zip", "product"])
+    def test_csdf_gives_no_enumerator_of_floating_point_numbers(self):
+        self.assertEqual(defs_functions(), ["ints", "map", "filter", "concat", "zip", "product"])
 
     def test_floating_point_numbers_mapped_over_ints_reach_hi(self):
         self.assertEqual([i / 10 for i in ints(0, 3, 1)], [0.0, 0.1, 0.2, 0.3])
