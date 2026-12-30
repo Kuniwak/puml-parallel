@@ -29,4 +29,8 @@ CI does not run it: run it before every commit of these files.
 - イベント and イベントパターン, フィールド and フィールドの値, ヒント and the declaration of a hint are different things.
 - A type, its comment and the text around it agree. An example that differs between the finite and the infinite mode shows both.
 - A matter is written in one document, and the others link to it.
+- A document of a protocol whose requests have several kinds of responses shows a CSDF diagram with the requests and the responses as events, so that a reader sees which response follows which request.
+- A condition is written by the defined thing itself (「RFC 8785 の正規形の文字列が等しい」), not by a vague word that a later sentence defines (「JSON として等しい」).
+- A sentence puts its longer phrases before its shorter ones, and then needs no 「、」 between them (野内良三『日本語作文術』). 「、」 stands where a shorter phrase comes first to follow the sentence before, between clauses, in an enumeration, and where the sentence would be ambiguous without it.
+- A function the text tells the user to use, which some target language lacks, is in the table of what CSDF gives.
 - A change to the meaning of the specification needs the maintainer's approval first; a change to the wording alone says so in the commit.
