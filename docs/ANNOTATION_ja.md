@@ -54,8 +54,8 @@ idle --> idle : python: inc ; n < m ; [{"n": n + 1, "m": m}]
 有限モードの言語グルーは、辺のヒントを、ガード・送る値の式・事後条件から計算する（[`GLUE_ja.md`](GLUE_ja.md#hints)）。
 ユーザーは、言語グルーが計算するヒントより少ない状態変数で足りると分かっている辺に、`CSDF-HINT-READS` か `CSDF-HINT-WRITES` を書く。
 `reads` と `writes` の宣言は、一方だけを書いてもよい。
-`reads` の宣言は、言語グルーが計算した `reads` の代わりに使われる。
-`writes` の宣言の状態変数のうち、言語グルーが計算した `writes` にないものは無視される（理由は [`IR_ja.md`](IR_ja.md#辺のヒント) にある）。
+宣言した `reads` は、言語グルーが計算した `reads` の代わりに使われる。
+宣言した `writes` の状態変数のうち、言語グルーが計算した `writes` にないものは無視される（理由は [`IR_ja.md`](IR_ja.md#辺のヒント) にある）。
 無視される状態変数があるとき、[csdfirhints](IR_COMMANDS_ja.md#csdfirhints) が警告する。
 
 有界モデル検査ドライバーは、ヒントを探索の削減に用い、テスト生成ドライバーは、網羅できない項目を見つけるのに用いる（[`DRIVER_ja.md`](DRIVER_ja.md)）。
