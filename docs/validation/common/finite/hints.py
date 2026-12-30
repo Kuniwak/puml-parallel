@@ -63,9 +63,10 @@ def _recv(ev):
     return ev.get("free_ident"), ev.get("expr")
 
 
-def csdfirhints(m, methods):
+def csdfirhints(m, methods, warn=lambda edge, lang, names: None):
     """The IR m, the hints of the k-th representation of each edge those its declaration makes of what methods[k], the
-    method HINTS of the glue of its language, answers; as they are where methods[k] is None."""
+    method HINTS of the glue of its language, answers; as they are where methods[k] is None.
+    warn gets each edge, language and the declared writes that the answer lacks, which are ignored."""
     m = copy.deepcopy(m)
     for b in irs(m):
         for e in b["edges"]:
@@ -73,8 +74,12 @@ def csdfirhints(m, methods):
             recv, send = _recv(e["pattern"])
             for k, method in enumerate(methods):
                 if method is not None:
-                    r, w = override((e["declared_hints"]["reads"], e["declared_hints"]["writes"]), method(
-                        {"recv_vars": [recv[k]] if recv else [], "src_vars": src, "dst_vars": dst, "guard": e["guard"][k],
-                         "send": send[k] if send else "", "post": e["post"][k]}))
+                    declared = e["declared_hints"]["reads"], e["declared_hints"]["writes"]
+                    answer = method({"recv_vars": [recv[k]] if recv else [], "src_vars": src, "dst_vars": dst,
+                                     "guard": e["guard"][k], "send": send[k] if send else "", "post": e["post"][k]})
+                    ignored = [v for v in declared[1] or [] if v not in answer[1]]
+                    if ignored:
+                        warn(e, m["langs"][k], ignored)
+                    r, w = override(declared, answer)
                     e["hints"][k] = {"reads": r, "writes": w}
     return m

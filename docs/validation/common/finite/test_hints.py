@@ -136,6 +136,22 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(self.hints("' CSDF-HINT-WRITES n\n", (None, None)),
                          ([(["n", "m"], ["n"])] * 2, {"reads": None, "writes": ["n"]}))
 
+    def warned(self, declaration, methods=(python_hints, None)):
+        out = []
+        csdfirhints(read(TEXT % declaration), methods, lambda *w: out.append(w))
+        return out
+
+    def test_a_declared_write_the_answer_lacks_is_ignored_with_a_warning(self):
+        self.assertEqual(self.hints("' CSDF-HINT-WRITES n m\n")[0][0], (["n"], ["n"]))
+        [(edge, lang, names)] = self.warned("' CSDF-HINT-WRITES n m\n")
+        self.assertEqual((edge["name"]["type"], lang, names), ("WRITTEN", "python", ["m"]))
+
+    def test_no_warning_without_an_ignored_declaration(self):
+        for d in ("", "' CSDF-HINT-WRITES n\n", "' CSDF-HINT-WRITES\n", "' CSDF-HINT-READS n m\n"):
+            with self.subTest(d):
+                self.assertEqual(self.warned(d), [])
+        self.assertEqual(self.warned("' CSDF-HINT-WRITES n m\n", (None, None)), [])
+
     def test_a_declaration_overrides_the_answer_and_stays(self):
         self.assertEqual(self.hints("' CSDF-HINT-READS n m\n"),
                          ([(["n", "m"], ["n"]), (["n", "m"], ["n", "m"])], {"reads": ["n", "m"], "writes": None}))
