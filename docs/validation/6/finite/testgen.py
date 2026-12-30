@@ -859,16 +859,23 @@ def certain(m, steps):
     return Certain(m)(steps)
 
 
+def status_of(covers, sure, maybe, explored, otherwise):
+    """The status of an item, as the coverage report gives it: covers says whether a record covers the item, sure is what
+    every run of the sequences records, maybe what some run may and explored what the places explored give."""
+    for name, rec in (("COVERED", sure), ("MAY_BE_COVERED", maybe), ("LEFT", explored)):
+        if covers(rec):
+            return name
+    return otherwise
+
+
 def report(m, x, its, max_items, sure, maybe, every):
     """([(item, its status)] for the first max_items items, whether there are others)."""
     explored = x.record() | Record(told=every)
     first = list(islice(its.every(m.edges, m.guard_tree, explored), max_items + 1))
 
     def status(item):
-        for name, rec in (("COVERED", sure), ("MAY_BE_COVERED", maybe), ("LEFT", explored)):
-            if its.covers(m.guard_tree, rec, item):
-                return name
-        return "UNKNOWN" if x.pending else "UNREACHABLE"
+        return status_of(lambda rec: its.covers(m.guard_tree, rec, item), sure, maybe, explored,
+                         "UNKNOWN" if x.pending else "UNREACHABLE")
 
     return [(item, status(item)) for item in first[:max_items]], len(first) > max_items
 

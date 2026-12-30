@@ -8,7 +8,7 @@ import unittest
 
 import load  # noqa: F401  (the import path)
 import drivers
-from model import And, Model
+from model import And, Model, no_leaf_texts
 from symmetry import canonical, permuter, rename_event, rename_state
 from typed import Defs, Typed
 
@@ -17,7 +17,7 @@ EDGES = [("Free", "take", "Held"), ("Held", "use", "Used"), ("Used", "rel", "Fre
 LOCKER = Typed(
     model=Model(init=lambda: [("Free", None)], state_id=lambda s: s[0], edges=EDGES, name=lambda e: e,
                 pattern=lambda e: ("take", "?") if e == "take" else (e,), inputs={"take": ["a", "b"]},
-                guard=lambda e, s, b: True, leaves=lambda e, s, b: [], guard_tree=lambda e: And(()),
+                guard=lambda e, s, b: True, leaves=lambda e, s, b: [], leaf_texts=no_leaf_texts, guard_tree=lambda e: And(()),
                 trans=lambda e, s, b: {"take": lambda: [("Held", b[1])], "use": lambda: [("Used", s[1])],
                                        "rel": lambda: [("Free", None)]}[e]()),
     channel_types={"take": "Key"}, var_types={"Free": {}, "Held": {"x": "Key"}, "Used": {"x": "Key"}}, make_state=None)

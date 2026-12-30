@@ -22,7 +22,7 @@ import load  # noqa: E402,F401
 import ir  # noqa: E402
 from glue import BUILTINS, PythonGuard, binding, fdict, render_python, unbound  # noqa: E402
 from model import Hidden, internal, tried_events  # noqa: E402
-from testgen import Record, covered_leaves, deciding_pairs  # noqa: E402
+from testgen import Record, covered_leaves, deciding_pairs, status_of  # noqa: E402
 
 WAYS, DEPTH, TRIES = 3, 3, 4
 WITNESSES = 12  # how many ways to an evaluation of a guard are kept
@@ -470,9 +470,8 @@ class Planner:
             self.evaluations[c] |= {v}
 
     def report(self):
-        """The status of each leaf (c, i), as the coverage report of the test generation driver gives it: COVERED when the
-        evaluations every run of the sequences makes show the leaf, MAY_BE_COVERED when it takes those some run makes,
-        LEFT when it takes others listed, UNKNOWN when none listed show it.
+        """The status of each leaf (c, i), as the coverage report of the test generation driver gives it, but UNKNOWN when
+        no evaluations listed show it.
 
         An evaluation is taken to be made by every run when every state of a place gives it, so that a leaf may be told
         MAY_BE_COVERED that every run shows by states it passes one after the other."""
@@ -483,10 +482,10 @@ class Planner:
                 g = g if b is None else self.fire(g, b)[0]
                 for c, made in every.items():
                     made |= set.intersection(*(set(self.model.leaves(c, s).values()) for s in g))
-        covered = {leaf for c, made in every.items() for leaf in self._decided(c, made)}
-        return {(c, i): "UNKNOWN" if (c, i) in self.undecided else "LEFT" if ("leaf", c, i) in self.left
-                else "COVERED" if (c, i) in covered else "MAY_BE_COVERED"
-                for c, guard in enumerate(self.model.guards) for i in range(len(guard.texts))}
+        record = lambda of: Record(evaluations=frozenset((c, v) for c, made in of.items() for v in made))
+        records = record(every), record(self.evaluations), record(dict(enumerate(self.witnesses)))
+        return {leaf: status_of(lambda rec: leaf in covered_leaves(self.guard_tree, rec), *records, "UNKNOWN")
+                for leaf in ((c, i) for c, guard in enumerate(self.model.guards) for i in range(len(guard.texts)))}
 
     def _assignments(self, s, c, but=None):
         """The keys whose instances are at s in the states the parts of c leave, the instance of the part but in another."""

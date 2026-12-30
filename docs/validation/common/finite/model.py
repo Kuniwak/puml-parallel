@@ -78,10 +78,10 @@ class Model:
     guard: Callable[[Hashable, Hashable, object], bool]       # guard_finite: e -> s -> bound -> bool
     leaves: Callable[[Hashable, Hashable, object], list]      # leaves_finite
     guard_tree: Callable[[Hashable], object]                  # the tree of the operators on booleans of an edge's guard
+    leaf_texts: Callable[[Hashable], list]                    # what emit embeds: e -> the texts of the leaves of its guard
     trans: Callable[[Hashable, Hashable, object], list]       # trans_finite: e -> s -> bound -> [s']
     send: Callable[[Hashable, Hashable], object] = None       # the value of the send expression: e -> s -> v
     start_edge: Hashable = None                               # start_edge: the start edge, not in edges
-    leaf_texts: Callable[[Hashable], list] = None             # what emit embeds: e -> the texts of the leaves of its guard
     hints: Callable[[Hashable], tuple] = None                 # reads_finite and writes_finite: e -> ([x], [x])
     var_of: Callable[[Hashable], dict] = lambda s: {"state": s}
     # var_of: s -> the state variables with a value -> the value. By default the whole state is the value of one variable
@@ -105,6 +105,11 @@ class Model:
     def events(self, e, s) -> list:
         """The event enumerator (events_finite): the events of e at s that the finite mode tries."""
         return tried_events(self.pattern(e), self.inputs, lambda: self.send(e, s))
+
+
+def no_leaf_texts(e) -> list:
+    """The leaf_texts of a model whose guards no report shows."""
+    return []
 
 
 def names_distinct(m: Model) -> bool:

@@ -29,7 +29,7 @@ import traceback
 
 import testgen
 import testgen_promotion
-from model import And, Leaf, Model, TAU, TICK
+from model import And, Leaf, Model, TAU, TICK, no_leaf_texts
 
 IGNORED = re.compile(r"^[ \t]*'[ \t]*CSDF-IGNORE-BEGIN[ \t]*$[\s\S]*?^[ \t]*'[ \t]*CSDF-IGNORE-END[ \t]*$", re.M)
 KEPT_OR_COMMENT = re.compile(r"^[ \t]*state[ \t][^\n]*|^[ \t]*'[^\n]*|(/'[\s\S]*?'/)", re.M)
@@ -68,7 +68,7 @@ def model_of(starts, edges, values):
              for s, q, c in edges]
     return Model(init=lambda: [(number[s], 0) for s in dict.fromkeys(starts)], state_id=lambda s: s[0],
                  edges=[(s, e, q) for e, (s, q, _) in enumerate(drawn)], name=str, pattern=lambda e: drawn[e][2], inputs={},
-                 guard=lambda e, s, b: True, leaves=lambda e, s, b: [True], guard_tree=lambda e: And((Leaf(0),)),
+                 guard=lambda e, s, b: True, leaves=lambda e, s, b: [True], leaf_texts=no_leaf_texts, guard_tree=lambda e: And((Leaf(0),)),
                  trans=lambda e, s, b: [] if drawn[e][1] is None else [(drawn[e][1], (s[1] + (e % 4 == 0)) % values)])
 
 

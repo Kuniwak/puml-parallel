@@ -3,7 +3,7 @@ bad state exactly when the full one does. The counterexample is a model that tel
 import unittest
 
 import load  # noqa: F401  (the import path)
-from model import Model, And
+from model import Model, And, no_leaf_texts
 from symmetry import classes, judge, permuter, reachable, rename_event, rename_state
 
 
@@ -15,7 +15,7 @@ def lock(bad_holder=None):
     return Model(init=lambda: [("Free", None)], state_id=lambda s: s[0], edges=edges, name=lambda e: labels[e][0], pattern=lambda e: labels[e][1],
                  inputs={"take": ["a", "b"]},
                  guard=lambda e, s, b: e != "err" or s[1] == bad_holder, leaves=lambda e, s, b: [],
-                 guard_tree=lambda e: And(()),
+                 leaf_texts=no_leaf_texts, guard_tree=lambda e: And(()),
                  trans=lambda e, s, b: [{"take": ("Held", b[1] if len(b) > 1 else None), "release": ("Free", None),
                                          "err": ("Error", s[1])}[e]])
 

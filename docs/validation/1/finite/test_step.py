@@ -1,7 +1,7 @@
 import unittest
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite")); import load  # noqa: E401,F401
 from dataclasses import replace
-from model import TAU, TICK, Hidden, components, internal, out_edges
+from model import TAU, TICK, Hidden, components, internal, out_edges, no_leaf_texts
 from examples import coin_box as m, shop, receipts
 from step import step, terminates
 from model import Model, And
@@ -29,7 +29,7 @@ class TestStep(unittest.TestCase):
         def receiver(name):
             return Model(init=lambda: [("A",)], state_id=lambda s: s[0],
                          edges=[("A", name, "B")], name=lambda e: name, pattern=lambda e: ("coin", "?"), inputs={"coin": [7]},
-                         guard=lambda e, s, b: True, leaves=lambda e, s, b: [], guard_tree=lambda e: And(()),
+                         guard=lambda e, s, b: True, leaves=lambda e, s, b: [], leaf_texts=no_leaf_texts, guard_tree=lambda e: And(()),
                          trans=lambda e, s, b: [("B",)])
         l, r = receiver("l"), receiver("r")
         lr, rl = compose(l, r, {"coin"}, {"coin": [5, 6]}), compose(r, l, {"coin"}, {"coin": [5, 6]})

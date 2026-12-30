@@ -241,7 +241,7 @@ def render_python(e, predicate=False):
     raise ValueError(t)
 
 
-_LEAF = "_leaf"  # the name PythonGuard calls each leaf by
+_LEAF = "_csdf_leaf"  # the name PythonGuard calls each leaf by
 
 
 def evaluate(e, env, predicate=False):
@@ -255,8 +255,8 @@ class PythonGuard:
 
     def __init__(self, e):
         self.texts = []
-        self.tree, source = self._of(e)
-        self._code = compile(source, "guard", "eval")
+        self.tree, called = self._of(e)
+        self._code = compile(render_python(called), "guard", "eval")
 
     def evaluate(self, env):
         """The truth value of each leaf as Python evaluates the guard, None of a leaf it does not evaluate."""
@@ -269,31 +269,33 @@ class PythonGuard:
         eval(self._code, {**BUILTINS, **env, _LEAF: leaf})
         return values
 
-    # Each returns the tree and the source of the expression, whose leaves are passed through _LEAF.
-
     def _leaf(self, x):
         self.texts.append(ast.unparse(x))
         i = len(self.texts) - 1
         return Leaf(i), "%s(%d, (%s))" % (_LEAF, i, self.texts[i])
 
     def _of_text(self, x):
+        """The tree of the expression x of Python, and its text with each leaf passed through _LEAF."""
         if isinstance(x, ast.BoolOp):
             conjunction = isinstance(x.op, ast.And)
-            trees, sources = zip(*map(self._of_text, x.values))
-            return (And if conjunction else Or)(trees), "(" + (" and " if conjunction else " or ").join(sources) + ")"
+            trees, texts = zip(*map(self._of_text, x.values))
+            return (And if conjunction else Or)(trees), "(" + (" and " if conjunction else " or ").join(texts) + ")"
         if isinstance(x, ast.UnaryOp) and isinstance(x.op, ast.Not):
-            tree, source = self._of_text(x.operand)
-            return Not(tree), "(not " + source + ")"
+            tree, text = self._of_text(x.operand)
+            return Not(tree), "(not " + text + ")"
         return self._leaf(x)
 
     def _of(self, x):
+        """The tree of the IST x, and x with each leaf passed through _LEAF: render_python writes its operators, as it
+        writes those of the guard."""
         if x.tag == "Conj":
             parts = [self._of(g) for g in x[1]]
-            return And(tuple(t for t, _ in parts)), "(" + (" and ".join(s for _, s in parts) or "True") + ")"
+            return And(tuple(t for t, _ in parts)), C("Conj", [e for _, e in parts])
         if x.tag == "Implies":
             (premise, p), (conclusion, c) = self._of(x[1]), self._of(x[2])
-            return Implies(premise, conclusion), "((not " + p + ") or " + c + ")"
-        return self._of_text(ast.parse(render_python(x).strip(), mode="eval").body)
+            return Implies(premise, conclusion), C("Implies", p, c)
+        tree, text = self._of_text(ast.parse(render_python(x).strip(), mode="eval").body)
+        return tree, C("Opaque", [C("Text", text)])
 
 
 def parse(text, pre=(), post=(), prm=()):

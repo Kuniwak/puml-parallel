@@ -258,17 +258,16 @@ class PlannerTest(unittest.TestCase):
         self.assertEqual({i[1:] for i in planner.items if i[0] == "leaf"} & planner.undecided, set())
 
     def test_the_report_tells_what_every_run_shows_from_what_some_run_may(self):
-        def told(m, inputs):
-            planner = run(t.Planner(t.Instances(m, inputs, DEFS)))
-            return planner, {leaf: status for leaf, status in planner.report().items()}
-        planner, got = told(valued(), VALUED_INPUTS)
-        self.assertEqual({status for leaf, status in got.items() if leaf not in planner.undecided}, {"COVERED"})
-        self.assertEqual({got[leaf] for leaf in planner.undecided}, {"UNKNOWN"})
         # A tally may be fixed by a tau at any time, so that what log asks of an open one may not be evaluated.
-        planner, got = told(logged(), LOGGED_INPUTS)
-        self.assertEqual(set(got), {(c, i) for c, g in enumerate(planner.model.guards) for i in range(len(g.texts))})
-        self.assertLessEqual({"COVERED", "MAY_BE_COVERED", "UNKNOWN"}, set(got.values()))
-        self.assertEqual({leaf for leaf, status in got.items() if status == "MAY_BE_COVERED"} - set(shown_along(planner)), set())
+        for name, m, inputs, statuses in (("no internal event", valued(), VALUED_INPUTS, {"COVERED", "UNKNOWN"}),
+                                          ("an internal event", logged(), LOGGED_INPUTS, {"COVERED", "MAY_BE_COVERED", "UNKNOWN"})):
+            with self.subTest(name):
+                planner = run(t.Planner(t.Instances(m, inputs, DEFS)))
+                got = planner.report()
+                having = lambda *of: {leaf for leaf, status in got.items() if status in of}
+                self.assertEqual(set(got.values()), statuses)
+                self.assertEqual(set(got), {(c, i) for c, g in enumerate(planner.model.guards) for i in range(len(g.texts))})
+                self.assertEqual((having("UNKNOWN"), having("COVERED", "MAY_BE_COVERED")), (planner.undecided, set(shown_along(planner))))
 
     def test_a_leaf_no_sequence_shows_yet_is_left(self):
         planner = t.Planner(t.Instances(valued(), VALUED_INPUTS))
