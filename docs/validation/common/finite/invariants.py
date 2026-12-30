@@ -81,6 +81,10 @@ def other_names(m):
     return set(m["states"]) | {v["name"] for s in m["states"].values() for v in s["vars"]}
 
 
+# The names no event, channel or dictionary has: tau is the internal event, and tick is what a reader takes for ✓.
+RESERVED_NAMES = ("tau", "tick")
+
+
 def identifier(x):
     """Whether x derives from SYNTAX_ja.md's name."""
     return re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", x) is not None
@@ -125,7 +129,7 @@ def violations(j):
         4: any(i in m["states"] and (m["states"][i]["name"], m["states"][i]["parent"], m["states"][i]["vars"]) != (p["dict"], p["parent"], [])
                for m in ms for i, p in m["promotes"].items()),
         5: not (distinct(json.dumps(e["name"], sort_keys=True) for e in es) and distinct(e["id"] for e in es)),
-        6: any(not identifier(x) or x == "tau" for m in ms for x in event_names(m))
+        6: any(not identifier(x) or x in RESERVED_NAMES for m in ms for x in event_names(m))
         or any(not identifier(x) for m in ms for x in other_names(m)) or not identifier(j.get("name", "Model")),
         7: any(i != c["name"] for m in ms for i, c in m["channels"].items())
         or any(fielded(m) - set(m["channels"]) or plain(m) & set(m["channels"]) for m in ms),

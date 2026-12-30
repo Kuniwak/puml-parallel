@@ -469,11 +469,12 @@ class SemanticConditionTest(unittest.TestCase):
         with self.assertRaises(ReadError):
             read(text)
 
-    def test_the_reader_refuses_a_channel_without_a_type_and_a_channel_or_a_dictionary_named_tau(self):
+    def test_the_reader_refuses_a_channel_without_a_type_and_a_channel_or_a_dictionary_of_a_reserved_name(self):
         text = write(ir_json(receipts()))
         for old, new in (("channel isabelle: arrive : nat", "channel isabelle: arrive"),
                          ("channel isabelle: arrive : nat", "channel isabelle: arrive : nat\n    channel isabelle: tau : nat"),
-                         ('"receipts" as', '"tau" as')):
+                         ("channel isabelle: arrive : nat", "channel isabelle: arrive : nat\n    channel isabelle: tick : nat"),
+                         ('"receipts" as', '"tau" as'), ('"receipts" as', '"tick" as')):
             with self.subTest(new=new), self.assertRaises(ReadError):
                 read(text.replace(old, new))
 
@@ -646,9 +647,9 @@ class RefusalTest(unittest.TestCase):
             hidden = read(self.hidden_send())["edges"][1]["pattern"]
         self.assertEqual(hidden["original"]["expr"], ["f(n"])
 
-    def test_the_reader_refuses_a_channel_named_tau(self):
+    def test_the_reader_refuses_an_event_or_a_channel_of_a_reserved_name(self):
         text = write(example("parallel", "output"))
-        for pattern in ("tau.1", "tau?y", "tau!1"):
+        for pattern in ("tau.1", "tau?y", "tau!1", "tick", "tick.1", "tick?y", "tick!1", "tau(tau)", "tau(tick)", "tau(tick.1)"):
             with self.subTest(pattern=pattern), self.assertRaises(ReadError):
                 read(text.replace(": isabelle: vend ;", ": isabelle: " + pattern + " ;"))
 

@@ -104,7 +104,7 @@ name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名�
 
 構文解析は、図を、次の条件を満たす文法規則の `diagram` からの導出で読む。
 
-1. `visiblePattern` の `name` と `channel`、`channelDecl` の `channel`、および `promoteDecl` の `var` は `tau` でない。
+1. `visiblePattern` の `name` と `channel`、`channelDecl` の `channel`、および `promoteDecl` の `var` は、`tau` でも `tick` でもない。
 2. `typeName` は、`builtinType` から導出できる文字列でない。
 3. `ignoreLine` は、`ignoreEnd` から導出できる行でない。
 4. `'` の行コメントは、`' CSDF-` で始まらない。
@@ -114,6 +114,8 @@ name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名�
 
 構文エラーとは、図が条件1〜7を満たす導出をもたないことである。
 条件1は、`tau` を内部イベントの名前として予約し、イベントパターン `tau` を `eventPattern` の1つ目の選択肢だけから導出するためである（例：`tau.1` と `tau?x` は構文エラーである）。
+条件1が `tick` を禁止するのは、ユーザーが ✓ を起こすつもりで書いた `tick` を、CSDF ツールが普通のイベントとして受理しないようにするためである。
+✓ は、イベントパターンでなく終端の辺 `s --> [*]` で書く。
 条件1が辞書の名前（`promoteDecl` の `var`）を含むのは、Promotion が辞書の名前のチャネルを作るからである（[`IR_ja.md`](IR_ja.md#合成)）。
 条件2は、`builtinType` から導出できる型を組み込み型として読むためである。
 条件3は、無視する領域を最初に現れる `CSDF-IGNORE-END` の行で閉じるためである。

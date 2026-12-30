@@ -367,10 +367,10 @@ definition hide :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir result" whe
 
 section \<open>改名\<close>
 
-(* 改名の新しい名前にできる文字列：図の構文の name であり、tau でないもの。 *)
+(* 改名の新しい名前にできる文字列：図の構文の name であり、予約した名前 tau と tick でないもの。 *)
 definition rename_valid_name :: "string \<Rightarrow> bool" where
   "rename_valid_name n \<longleftrightarrow> (let letters = ''abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_'' in
-     n \<noteq> [] \<and> hd n \<in> set letters \<and> set n \<subseteq> set (letters @ ''0123456789'') \<and> n \<noteq> ''tau'')"
+     n \<noteq> [] \<and> hd n \<in> set letters \<and> set n \<subseteq> set (letters @ ''0123456789'') \<and> n \<notin> set [''tau'', ''tick''])"
 
 (* 古い名前と新しい名前の組のリスト R による、名前 n の新しい名前。R が古い名前としてもたない名前は変わらない。 *)
 definition rename_name :: "(chan_name \<times> chan_name) list \<Rightarrow> chan_name \<Rightarrow> chan_name" where

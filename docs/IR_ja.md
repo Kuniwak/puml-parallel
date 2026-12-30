@@ -207,7 +207,7 @@ ID または名前をキーにもつオブジェクト（例：`states`）は、
 3. `promotes` の状態 ID は、同じ内部表現の `states` の状態 ID である。辺の `src` と `dst`、および promote の `parent` は、同じ内部表現の `states` の状態 ID のうち、`promotes` の状態 ID でないものである。
 4. `promotes` の状態 ID の状態は、`name` が promote の `dict` に等しく、`parent` が promote の `parent` に等しく、`vars` が空である。
 5. すべての内部表現の辺の名前は互いに異なり、辺の一時的な ID も互いに異なる。
-6. `IRName`・`StateID`・`StateVarName`・`EventID`・`ChannelID`・`DictName` の文字列は、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出でき、`EventID`・`ChannelID`・`DictName` の文字列は `tau` でない。
+6. `IRName`・`StateID`・`StateVarName`・`EventID`・`ChannelID`・`DictName` の文字列は、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出でき、`EventID`・`ChannelID`・`DictName` の文字列は `tau` でも `tick` でもない。
 7. `channels` の各値の `name` は、そのキーに等しい。辺のイベントパターンとその `original` のうち、`type` が `CHAN`・`RECV`・`SEND` のものの `name` は、同じ内部表現の `channels` のキーであり、辺のイベントパターンとその `original` のうち、`type` が `EVENT` のものの `name` は、同じ内部表現の `channels` のキーでない。
 8. 1つの状態の `vars` の `name` は互いに異なる。
 9. promote の `parent` の状態は、promote の `dict` に等しい `name` の状態変数をもつ。その状態変数の型は `DICT` であり、その `key` は promote の `id_type` に等しく、その `value` は `TUPLE` であり、`value` の `snd` は promote の `item_type` に等しい。`parent` が同じ promote の `dict` は互いに異なる。

@@ -8,8 +8,8 @@ import json
 import re
 
 from hints import every, override
-from invariants import (EVENT_TEXTS, dictionary_type, dictionary_variables, distinct, edges, ended, event_names, events,
-                        fielded, identifier, label_reprs, irs, other_names, other_reprs, plain)
+from invariants import (EVENT_TEXTS, RESERVED_NAMES, dictionary_type, dictionary_variables, distinct, edges, ended,
+                        event_names, events, fielded, identifier, label_reprs, irs, other_names, other_reprs, plain)
 
 VERSION = "1.0.0"
 FORMS = {"?": "BIND", "!": "BIND", ".": "CHAN"}  # the form of a constrain by the mark of its event
@@ -414,17 +414,27 @@ def write(m):
     return "\n".join([start_line(m), "' CSDF-LANG " + " ".join(m["langs"])] + w.body(m, [], 0) + ["@enduml"]) + "\n"
 
 
+def refuse_reserved(name):
+    """ReadError when name, of an event, a channel or a dictionary, is reserved."""
+    if name in RESERVED_NAMES:
+        raise ReadError(f"an event, a channel or a dictionary named {name} (condition 1 of the syntax of SYNTAX_ja.md)")
+
+
 def event_of(texts):
     """The event of the texts of an edge's event, one per representation."""
-    m = re.fullmatch(r"(\w+)([.?!])(.*)", texts[0])
     if texts[0] == "tau":
         return {"type": "TAU", "original": None}
     if all(t.startswith("tau(") and t.endswith(")") for t in texts):
-        return {"type": "TAU", "original": event_of([t[len("tau("):-1] for t in texts])}
+        return {"type": "TAU", "original": visible_event_of([t[len("tau("):-1] for t in texts])}
+    return visible_event_of(texts)
+
+
+def visible_event_of(texts):
+    """The event of the texts, one per representation, of an edge's event that is neither tau nor tau( )."""
+    m = re.fullmatch(r"(\w+)([.?!])(.*)", texts[0])
+    refuse_reserved(texts[0] if m is None else m.group(1))
     if m is None:
         return {"type": "EVENT", "name": texts[0]}
-    if m.group(1) == "tau":
-        raise ReadError("a channel named tau: tau is the internal event (condition 1 of the syntax of SYNTAX_ja.md)")
     values = [re.fullmatch(r"\w+[.?!](.*)", t).group(1) for t in texts]
     key = {".": ("CHAN", "literal"), "?": ("RECV", "free_ident"), "!": ("SEND", "expr")}[m.group(2)]
     return {"type": key[0], "name": m.group(1), key[1]: values}
@@ -516,9 +526,8 @@ class Reader:
                 if why is not None:
                     raise ReadError(why)
                 b["states"][i] = {"name": name, "parent": parents[-1], "vars": []}
-                if promote and name == "tau":
-                    raise ReadError("a dictionary named tau (condition 1 of the syntax of SYNTAX_ja.md)")
                 if promote:
+                    refuse_reserved(name)
                     b["promotes"][i] = {"parent": parents[-1], "dict": name, "id_param": [], "id_type": [],
                                         "item_type": [], "ir": self.body(scope + [i]) if block else None,
                                         "constrains": []}
@@ -529,8 +538,7 @@ class Reader:
                 target = g.group(1) if g else None
             elif line.startswith("channel "):
                 g = fullmatch(r"channel " + tag + r"(\w+) : (.*)", line)
-                if g.group(2) == "tau":
-                    raise ReadError("a channel named tau (condition 1 of the syntax of SYNTAX_ja.md)")
+                refuse_reserved(g.group(2))
                 ch = b["channels"].setdefault(g.group(2), {"name": g.group(2), "field_type": {"type": "NAME", "name": []}})
                 self.defines(g, ch["field_type"]["name"])
                 ch["field_type"]["name"].append(g.group(3))

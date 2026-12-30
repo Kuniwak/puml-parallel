@@ -486,12 +486,11 @@ class RenameTest(unittest.TestCase):
         other = replace(m, ir_channels=m.ir_channels + [("flag", C("TyName", "bool"))])
         self.assertEqual(ir.rename([("flag", "coin")], other), ir.err("channel type mismatch"))
 
-    def test_a_name_renamed_twice_an_unknown_name_tau_and_a_promote_are_errors(self):
+    def test_a_name_renamed_twice_an_unknown_name_a_reserved_name_and_a_promote_are_errors(self):
         m = tally_py()
         self.assertEqual(ir.rename([("coin", "a"), ("coin", "b")], m), ir.err("a name is renamed twice"))
         self.assertEqual(ir.rename([("ping", "a")], m), ir.err("a renamed name is neither an event nor a channel"))
-        self.assertEqual(ir.rename([("coin", "tau")], m), ir.err("a new name is not a name"))
-        for bad in ("", "1st", "a b", "お金"):
+        for bad in ("tau", "tick", "", "1st", "a b", "お金"):
             with self.subTest(to=bad):
                 self.assertEqual(ir.rename([("coin", bad)], m), ir.err("a new name is not a name"))
         self.assertEqual(ir.rename([], receipts_py()), ir.err("Promotion before renaming"))

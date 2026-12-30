@@ -119,6 +119,7 @@ lemma "rename_pattern [(''b'', ''a'')] (rename_pattern [(''a'', ''b'')] (EvName 
       "rename [(''coin'', ''a''), (''coin'', ''b'')] cb = Err ''a name is renamed twice''"
       "rename [(''ping'', ''a'')] cb = Err ''a renamed name is neither an event nor a channel''"
       "rename [(''coin'', ''tau'')] cb = Err ''a new name is not a name''"
+      "rename [(''coin'', ''tick'')] cb = Err ''a new name is not a name''"
       "rename [(''coin'', ''1st'')] cb = Err ''a new name is not a name''"
       "rename [(''vend'', ''coin'')] cb = Err ''an event and a channel share a name''"
       "rename [(''vend'', ''coin''), (''coin'', ''vend'')] cb \<noteq> Err ''an event and a channel share a name''"

@@ -120,8 +120,8 @@ class InvariantTest(unittest.TestCase):
         m = broken("hide", lambda m: m.update(langs=[]))
         self.assertIn(1, violations(m))
 
-    def test_counterexample_a_name_that_is_no_identifier_or_is_tau(self):
-        for name in ("c?x", "1st", "tau", "投入", "café"):
+    def test_counterexample_a_name_that_is_no_identifier_or_is_reserved(self):
+        for name in ("c?x", "1st", "tau", "tick", "投入", "café"):
             with self.subTest(name=name):
                 m = broken("promotion-single", lambda m: event_edge(m).update(pattern={"type": "EVENT", "name": name}))
                 self.assertEqual(violations(m), [6])

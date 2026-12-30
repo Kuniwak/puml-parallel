@@ -535,7 +535,7 @@ LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
 
 
 def rename_valid_name(n):
-    return n != "" and n[0] in LETTERS and all(c in LETTERS + "0123456789" for c in n) and n != "tau"
+    return n != "" and n[0] in LETTERS and all(c in LETTERS + "0123456789" for c in n) and n not in ("tau", "tick")
 
 
 def rename_name(R, n):
