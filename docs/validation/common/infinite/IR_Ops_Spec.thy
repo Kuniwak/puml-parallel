@@ -420,7 +420,7 @@ definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
   "remove_inst d k = RemoveVars d (PostVar d) (PreVar d) k"
 
 (* 持ち上げとは、局所の図の1本の辺から、辞書の1つのインスタンスだけがその辺の遷移をする、大局の図の辺を作ることである。
-   lift_pattern は、局所の図のイベントパターンを、辞書 d の大局の図のイベントパターンにする。この結果を、持ち上げたイベントパターンという。持ち上げたイベントパターンは識別子 k に大局の値を受信する。
+   lift_pattern は局所の図のイベントパターンを辞書 d の大局の図のイベントパターンにする。この結果を、持ち上げたイベントパターンという。持ち上げたイベントパターンは識別子 k に大局の値を受信する。
    チャネルは、局所の図のイベントパターンの名前であり、元のイベントパターンをもたない tau では辞書の名前である。
    局所で隠蔽したイベントパターンは、元のイベントパターンを持ち上げたものを元のイベントパターンにもつ tau になる。
    局所の図は \<checkmark> をもたない（promote がエラーにする）。 *)
@@ -447,7 +447,7 @@ fun lift_field :: "(ist \<Rightarrow> ist) \<Rightarrow> ist \<Rightarrow> event
    CBind はチャネルで照合し、識別子を、辺のイベントパターンのフィールド（受信変数・送信式・リテラル）に置き換える。
    CLit はチャネルで照合し、辺のイベントパターンのフィールドの値がリテラルに等しいときに限り g を課す。loc は局所の式をインスタンスの式にする。
    CEvent はその名前のフィールドをもたないイベントパターンに、CTau は tau のイベントパターンに照合する。照合しないとき、None を返す。
-   \<kappa> は、ガードが読める promote の ID の引数名を、それぞれの辞書のキーの式に置き換える。
+   \<kappa> はガードが読める promote の ID の引数名をそれぞれの辞書のキーの式に置き換える。
    CBind の識別子の置き換えと同時に施すので、識別子が ID の引数名に等しいとき、ガードのその名前は識別子を指す。 *)
 fun constrain_guard :: "(ist \<Rightarrow> ist) \<Rightarrow> (string \<times> ist) list \<Rightarrow> constrain_form \<Rightarrow> ist \<Rightarrow> event_pattern \<Rightarrow> ist option" where
   "constrain_guard loc \<kappa> (CBind c q) g e = (case (pattern_name e, pattern_field e) of
@@ -698,7 +698,7 @@ termination
   by (relation "measure size") (auto intro: inner_smaller)
 
 (* 図のすべての段の Promotion：内側の局所の図から順に持ち上げ、promote と sync をもたない図にする。Promotion ができないときは、最初の理由を Err で返す。
-   1つの図の中で同じ名前の辞書は、複数の状態で動かす1つの辞書である。 *)
+   1つの図の中で同じ名前の辞書は複数の状態で動かす1つの辞書である。 *)
 definition promote_all :: "ir \<Rightarrow> ir result" where
   "promote_all m = (
      let ps = ir_promotes m;

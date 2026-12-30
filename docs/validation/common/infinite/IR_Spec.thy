@@ -7,7 +7,7 @@ type_synonym state_id = string
 type_synonym var_name = string
 type_synonym chan_name = string
 (* 辞書の名前：<<promote>> の複合状態のタイトルに書いた名前。
-   Promotion の時点では、辞書の名前は、親の状態がインスタンスを保持する状態変数の名前でもある。 *)
+   Promotion の時点では辞書の名前は親の状態がインスタンスを保持する状態変数の名前でもある。 *)
 type_synonym dict_name = string
 
 (* フィールドの型と状態変数の型。TyTuple は組み込み型 tuple、TyDict は組み込み型 dict である。 *)

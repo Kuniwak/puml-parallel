@@ -70,7 +70,7 @@ parse は、名前を指さない出現のうち、いずれかの変数の[綴�
 この2つの部品は、図の合成が[名前の捕獲](IR_ja.md#名前の捕獲)を検査するためにあり、render は `text` をそのまま書く。
 有限モードの言語グルーの parse は[状態の構成子](BUILTIN_ja.md#状態の構成子)の出現を `OPAQUE_CONSTRUCTOR` の部品にする。
 render は、`OPAQUE_CONSTRUCTOR` の部品を、`state` があるとき `state` の文字列で、`undefined` のとき `poststate` で書く。
-名前の捕獲の検査は、`OPAQUE_CONSTRUCTOR` の部品を、render が書く名前の定数の出現として扱う。
+名前の捕獲の検査は `OPAQUE_CONSTRUCTOR` の部品を、render が書く名前の定数の出現として扱う。
 それ以外の種類はツールが合成のときに生成し、render だけが受け取る。
 `typed` は、式の文字列だけでは式の値が決まらないことがある言語のためのものである。
 たとえば、Isabelle の `1 - 2` の値は、型が `nat` のとき `0` であり、型が `int` のとき `-1` である。

@@ -67,7 +67,7 @@ definition Events :: "(chan_name \<times> 'v option) set" where
 definition Edges :: "'exp ir_edge set" where "Edges = EdgeE ` set (ir_edges M) \<union> EndE ` set (ir_ends M)"
 
 (* イベントパターンの意味関数：イベントパターンと事前の状態変数の値から、それが表すイベントと受信変数の値の組の集合を決める。
-   この集合のイベントは、可視イベントを、名前とフィールドの値の組で書く。 *)
+   この集合のイベントは可視イベントを名前とフィールドの値の組で書く。 *)
 fun denotes_event_pattern :: "'exp event_pattern_t \<Rightarrow> 'v env \<Rightarrow> ((chan_name \<times> 'v option) event \<times> 'v env) set" where
   "denotes_event_pattern (EvName c) r = {(Visible (c, None), Map.empty)}"
 | "denotes_event_pattern (Chan c l) r = {(Visible (c, Some (denotes_literal l)), Map.empty)}"

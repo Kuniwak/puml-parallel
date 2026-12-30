@@ -168,4 +168,4 @@ type Event = VisibleEvent
 2. 自身のモードのものでないリクエスト。
 3. `edge` の名前の辺がないリクエスト。
 
-リクエストの `edge`・`state`・`event`・`post_state` が、それを渡す構成要素の事前条件（[`MODEL_ja.md`](MODEL_ja.md) の表）を満たすことは、ドライバーの事前条件である。
+リクエストの `edge`・`state`・`event`・`post_state` が、それを渡す構成要素の事前条件（[`MODEL_ja.md`](MODEL_ja.md) の表）を満たすことはドライバーの事前条件である。
