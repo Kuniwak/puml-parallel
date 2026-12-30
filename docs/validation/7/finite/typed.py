@@ -112,10 +112,3 @@ def state_json(t, defs, s):
 def state_of(t, defs, j):
     sid = j["state_id"]
     return t.make_state(sid, {v: deserializer(defs, ty)(j["vars"][v]) for v, ty in t.var_types[sid].items()})
-
-
-def unbound(t, s):
-    """The state variables of the state's state ID that the state has no value for (MODEL_ja.md#意味論), in the order
-    the state declares them."""
-    has = t.model.var_of(s)
-    return [v for v in t.var_types[t.model.state_id(s)] if v not in has]

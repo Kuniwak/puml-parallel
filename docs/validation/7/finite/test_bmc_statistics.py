@@ -11,7 +11,7 @@ from step import step
 from symmetry import canonical
 from test_symmetry import SAME, lock
 from typed import Defs, Typed
-from typed_examples import COIN_BOX, NEVER_LINKED, UNBOUND_COIN_BOX
+from typed_examples import COIN_BOX, NEVER_LINKED
 
 BACKWARDS = lambda ts: list(reversed(ts))
 
@@ -64,8 +64,8 @@ class StatisticsTest(unittest.TestCase):
         self.assertEqual(stats(COIN_BOX, never(), order=twice), stats(COIN_BOX, never()))
 
     def test_every_search_that_ends_for_a_verdict_writes_the_statistics_last(self):
-        for want, t, defs, options in ((0, COIN_BOX, never(), {}), (5, UNBOUND_COIN_BOX, never(), {"check_unbound": True}),
-                                       (6, COIN_BOX, never(lambda g, b, s: False), {}), (9, COIN_BOX, never(), {"max_states": 1})):
+        for want, t, defs, options in ((0, COIN_BOX, never(), {}), (6, COIN_BOX, never(lambda g, b, s: False), {}),
+                                       (9, COIN_BOX, never(), {"max_states": 1})):
             with self.subTest(want):
                 status, _, err = drivers.bmc_run(t, defs, **options)
                 self.assertEqual((status, len(err)), (want, 1 if want == 0 else 2))

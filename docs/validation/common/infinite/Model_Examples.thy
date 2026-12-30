@@ -723,7 +723,7 @@ lemma "(Idle, 1) \<in> set (cb_trans_finite ECoin (Idle, 0) (Visible (coin 1))) 
        (Idle, swap01 1) \<notin> set (cb_trans_finite ECoin (Idle, swap01 0) (Visible (coin (swap01 1))))"
   by (simp add: swap01_def)
 
-(* states：残高に値のない状態（未束縛の事後状態）をもつ型でコインボックスを表したモデル。
+(* states：残高に値のない状態をもつ型でコインボックスを表したモデル。
    残高に値のない状態では、ガード解析子はガードの構文木の葉の数と違う長さのリストを返す。
    このモデルは、残高に値のある状態の集合を states として model_finite_steps を満たし、すべての状態の集合を states としては満たさない。 *)
 type_synonym ostate = "loc \<times> nat option"

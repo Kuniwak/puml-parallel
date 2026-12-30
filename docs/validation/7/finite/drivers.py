@@ -15,11 +15,11 @@ from guard import denotes_guard_tree
 from model import TICK, internal, out_edges, trying
 from step import step, terminates
 from traces import tau_closure
-from typed import any_event_json, any_event_of, event_json, event_of, serializer, state_json, state_of, type_names, unbound
+from typed import any_event_json, any_event_of, event_json, event_of, serializer, state_json, state_of, type_names
 
 # The exit statuses (COMMAND_LINE_ja.md). NOT_OFFERED and STUCK are those of the implementation driver,
 # and UNDECIDED that of a check stopped at a bound.
-YES, FAILED, UNBOUND, NO, NOT_OFFERED, STUCK, UNDECIDED = 0, 4, 5, 6, 7, 8, 9
+YES, FAILED, NO, NOT_OFFERED, STUCK, UNDECIDED = 0, 4, 6, 7, 8, 9
 
 
 def takes(m, s, b):
@@ -143,14 +143,13 @@ def with_hints(t, defs):
     return hint_checked(t)
 
 
-def search(t, defs, check_unbound=False, check_equality=False, max_states=None, visited=lambda s, g: (s, g), reductions=(),
+def search(t, defs, check_equality=False, max_states=None, visited=lambda s, g: (s, g), reductions=(),
            order=lambda ts: ts):
     """(exit status, lines of the standard output, lines of the standard error). Breadth first from the initial states, the
     monitor of MODEL_DEFS (csdf_monitor_init, csdf_monitor) reading each run with its auxiliary state; a search state is a state
     with the auxiliary state the monitor reached it with, and is visited once. A counterexample is written as a trace
-    (DRIVER_JSON_ja.md's Trace), an unbound post-state as {"version": 1, "edges": the edge names from an initial state
-    to it, "unbound": its unbound state variables}. The last line of the standard error is the statistics.
-    check_unbound and check_equality are the checks the driver is built with, no arguments of its executable.
+    (DRIVER_JSON_ja.md's Trace). The last line of the standard error is the statistics.
+    check_equality is the check the driver is built with, no argument of its executable.
     visited is what the search records of a search state, by which the reductions named merge states, and order is the
     order in which it takes the transitions of a state."""
     m = t.model
@@ -179,20 +178,17 @@ def search(t, defs, check_unbound=False, check_equality=False, max_states=None, 
             return end(UNDECIDED, [], "the bound on the states is met")
         if visited(s, g) not in seen:
             seen.add(visited(s, g))
-            level.append((s, g, (), ()))
+            level.append((s, g, ()))
     distance = 0
     while level:
         distance, nxt = distance + 1, []
-        for s, g, events, names in level:
+        for s, g, events in level:
             taken = set()
             if check_equality:
                 check_reordered(m, s)
             for e, b, s2 in order(step(m, s)):
-                path = names + (m.name(e),)
                 transitions += (b, s2) not in taken
                 taken.add((b, s2))
-                if check_unbound and unbound(t, s2):
-                    return end(UNBOUND, [json.dumps({"version": 1, "edges": list(path), "unbound": unbound(t, s2)})], "an unbound post-state")
                 holds, g2 = monitor(g, b, s2)
                 events2 = events if internal(b) else events + (b,)
                 if not holds:
@@ -202,7 +198,7 @@ def search(t, defs, check_unbound=False, check_equality=False, max_states=None, 
                 if visited(s2, g2) not in seen:
                     seen.add(visited(s2, g2))
                     depth = distance
-                    nxt.append((s2, g2, events2, path))
+                    nxt.append((s2, g2, events2))
         level = nxt
     return end(YES, [])
 
@@ -461,29 +457,15 @@ def testgen_driver(t, defs, max_events, max_places, max_items, lines=()):
 
 # テストドライバー
 
-class Unbound(Exception):
-    def __init__(self, edge, names):
-        self.edge, self.names = edge, names
-
-
-def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
+def test_driver(t, defs, adapter, lines, alphabet):
     """Drives the adapter by the StepSequences of the lines, each from the reset, instead of a seed. Returns (exit status,
-    records): a record is ("safety", π^<e>), ("liveness", π, R) or, on an unbound post-state, the JSON line
-    {"version": 1, "events": π, "edges": [the edge name], "unbound": the state variables} with exit status UNBOUND."""
-    m, records, pi = t.model, [], []
-
-    def checked(transitions):
-        out = set()
-        for e, s2 in transitions:
-            if check_unbound and unbound(t, s2):
-                raise Unbound(m.name(e), unbound(t, s2))
-            out.add(s2)
-        return out
+    records): a record is ("safety", π^<e>) or ("liveness", π, R)."""
+    m, records = t.model, []
 
     def closure(ss):
         ss = set(ss)
         while True:
-            more = checked((e, s2) for s in ss for e, b, s2 in step(m, s) if internal(b)) - ss
+            more = {s2 for s in ss for _, b, s2 in step(m, s) if internal(b)} - ss
             if not more:
                 return ss
             ss |= more
@@ -491,30 +473,27 @@ def test_driver(t, defs, adapter, lines, alphabet, check_unbound=True):
     def trace_json(evs):
         return [event_json(t, defs, b) for b in evs]
 
-    try:
-        for line in lines:
-            adapter.reset()
-            pi, spec = [], closure(m.init())
-            steps = json.loads(line)["steps"]
-            # It asks at the start and after each step; an observation right after a fire, or the first, is that asking.
-            for step_json in [st for i, st in enumerate(steps) if st != OBSERVED or i and steps[i - 1] == OBSERVED] + [None]:
-                answer = adapter.query()
-                refused = {event_of(t, defs, j) for j in answer["refusals"]}
-                for b in alphabet:
-                    if b not in refused and not any(offers(m, s, b) for s in spec):
-                        records.append(("safety", trace_json(pi + [b])))
-                if answer["stable"] and not any(refuses(m, s, refused) for s in spec):
-                    records.append(("liveness", trace_json(pi), sorted(answer["refusals"], key=json.dumps)))
-                if step_json in (OBSERVED, None):
-                    continue
-                b = event_of(t, defs, step_json["event"])
-                if any(offers(m, s, b) for s in spec) and adapter.fire(step_json["event"]):
-                    if b == TICK:
-                        break
-                    spec = closure(checked(tr for s in spec for tr in takes(m, s, b)))
-                    pi.append(b)
-    except Unbound as u:
-        return UNBOUND, records + [json.dumps({"version": 1, "events": trace_json(pi), "edges": [u.edge], "unbound": u.names})]
+    for line in lines:
+        adapter.reset()
+        pi, spec = [], closure(m.init())
+        steps = json.loads(line)["steps"]
+        # It asks at the start and after each step; an observation right after a fire, or the first, is that asking.
+        for step_json in [st for i, st in enumerate(steps) if st != OBSERVED or i and steps[i - 1] == OBSERVED] + [None]:
+            answer = adapter.query()
+            refused = {event_of(t, defs, j) for j in answer["refusals"]}
+            for b in alphabet:
+                if b not in refused and not any(offers(m, s, b) for s in spec):
+                    records.append(("safety", trace_json(pi + [b])))
+            if answer["stable"] and not any(refuses(m, s, refused) for s in spec):
+                records.append(("liveness", trace_json(pi), sorted(answer["refusals"], key=json.dumps)))
+            if step_json in (OBSERVED, None):
+                continue
+            b = event_of(t, defs, step_json["event"])
+            if any(offers(m, s, b) for s in spec) and adapter.fire(step_json["event"]):
+                if b == TICK:
+                    break
+                spec = closure(s2 for s in spec for _, s2 in takes(m, s, b))
+                pi.append(b)
     return NO if records else YES, records
 
 

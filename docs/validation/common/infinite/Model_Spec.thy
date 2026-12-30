@@ -38,7 +38,7 @@ definition possible_leaf_values :: "leaves \<Rightarrow> (nat \<Rightarrow> bool
    (state_id s, e, q) \<in> set edges は、e が状態 s から出る辺であることを表す。
    辺と状態を受ける構成要素が、s から出ない辺 e と s について返す値は定めない。
    states は、すべての状態変数が、その状態変数に宣言した型の値をもつ状態の集合であり、この理論が条件を述べるためだけに固定する。
-   状態変数の値から式の値を求める構成要素（is_event など）が、states の要素でない状態（例：未束縛の事後状態）について返す値は定めない。 *)
+   状態変数の値から式の値を求める構成要素（is_event など）が、states の要素でない状態（例：宣言した型の値でない値を状態変数にもつ状態）について返す値は定めない。 *)
 locale model_structure =
   fixes state_id   :: "'s \<Rightarrow> state_id"                                 (* 状態 ID 子 *)
     and edges      :: "(state_id \<times> 'edge_id \<times> state_id option) list"  (* 辺列挙子 *)

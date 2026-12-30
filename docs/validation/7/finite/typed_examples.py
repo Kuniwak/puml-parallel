@@ -1,9 +1,6 @@
-"""The coin box of ../../common/finite/examples.py with its declared types, its DEFS, and a variant whose post-state
-can be unbound.
+"""The coin box of ../../common/finite/examples.py with its declared types and its DEFS.
 
 The channel coin carries a Coin and the state variable n is a Count; both are JSON numbers.
-The variant's vend leaves n without a value when it fires with n = 2: Done(n) declares n, so that post-state is
-unbound.
 """
 from dataclasses import replace
 
@@ -19,20 +16,6 @@ def _typed(m):
 
 
 COIN_BOX = _typed(coin_box)
-
-
-def _unbound_trans(e, s, b):
-    if e == "e_vend" and s[1] == 2:
-        return [("Done", None)]
-    return coin_box.trans(e, s, b)
-
-
-UNBOUND_COIN_BOX = _typed(replace(coin_box, trans=_unbound_trans))
-
-# A variant whose refund leaves n without a value: the internal transition after coin.2 to Idle(3) gives the unbound
-# post-state.
-UNBOUND_REFUND_COIN_BOX = _typed(replace(coin_box, trans=lambda e, s, b: [("Idle", None)] if e == "e_refund"
-                                         else coin_box.trans(e, s, b)))
 
 # An implementation of the coin box that takes any coin, whatever it holds.
 LAX_COIN_BOX = _typed(replace(coin_box, guard=lambda e, s, b: e == "e_coin" or coin_box.guard(e, s, b)))

@@ -55,7 +55,7 @@ definition StateSpace :: "(state_id \<times> 'v env) set" where
   "StateSpace = {(q, r). \<exists>st. (q, st) \<in> set (ir_states M) \<and> dom r = fst ` set (st_vars st) \<and>
                          (\<forall>(x, t) \<in> set (st_vars st). \<exists>v \<in> denotes_type t. r x = Some v)}"
 
-(* 状態の型の値のうち、StateSpace の要素を表すものの集合。未束縛の事後状態は、この集合の要素でない。 *)
+(* 状態の型の値のうち、StateSpace の要素を表すものの集合。 *)
 definition States :: "'s set" where "States = {s. state_view s \<in> StateSpace}"
 
 (* M の可視イベントの全体（CSPm の Events）：フィールドをもたないイベントの名前と、チャネルの名前とフィールドの型の値の組。 *)

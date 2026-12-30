@@ -72,8 +72,8 @@ lemma run_reach: "reach_finite s \<Longrightarrow> run s w \<Longrightarrow> rea
 
 end
 
-(* 状態変数の値を読み取れ、ヒントが正しい有限モードのモデル。到達する状態に未束縛の事後状態がないこと（DRIVER_ja.md の
-   ドライバーの事前条件3）を、到達する状態が states の要素であることとして仮定する。 *)
+(* 状態変数の値を読み取れ、ヒントが正しい有限モードのモデル。到達する状態が状態変数のすべてについてその型の値をもつこと
+   （DRIVER_ja.md のドライバーの事前条件3）を、到達する状態が states の要素であることとして仮定する。 *)
 locale model_hinted =
   model_finite_hints state_id edges start_edge edge_name is_event states
     guard_tree_finite init_finite events_finite guard_finite leaves_finite trans_finite var_of reads_finite writes_finite +
