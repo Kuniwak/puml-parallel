@@ -194,7 +194,7 @@ proof unfold_locales
   show "cb.post_guard e s b (cb_guard e s b)" if "cb.pre_guard e s b" for e s b
     using that unfolding cb.post_guard_def cb.pre_guard_def cb.event_at_def cb_outgoing by (cases e) (auto simp: cb_occurs cb_holds)
   show "cb.post_leaves_finite e s b (cb_leaves e s b)" if "cb.pre_leaves_finite e s b" for e s b
-    using that unfolding cb.post_leaves_finite_def cb.pre_leaves_finite_def cb.event_at_def cb_outgoing by (cases e) (auto simp: cb_occurs cb_guard_of cb_edge CState_def)
+    using that unfolding cb.pre_leaves_finite_def cb.event_at_def cb_outgoing by (intro cb.all_leaves_known, cases e) (auto simp: cb_occurs cb_guard_of cb_edge CState_def)
   show "cb.post_trans_finite e s b (cb_trans_finite e s b)" if "cb.pre_trans_finite e s b" for e s b
     using that unfolding cb.post_trans_finite_def cb.pre_trans_finite_def cb.enabled_def cb_outgoing
     by (cases e) (auto simp: cb_occurs cb_edge CState_def cb_state_id_def)
@@ -222,7 +222,7 @@ lemma "cb.pre_is_event ECoin (Idle, 0) (Visible (coin 3))"
 lemma "\<not> cb.post_events_finite ECoin (Idle, 0) [Visible (coin 1)]" unfolding cb.post_events_finite_def by (simp add: cb_edge)
 (* A guard evaluator, a guard analyser and a transition function of another guard and another post. *)
 lemma "cb.pre_guard ECoin (Idle, 0) (Visible (coin 3))" "\<not> cb.post_guard ECoin (Idle, 0) (Visible (coin 3)) False"
-  "\<not> cb.post_leaves_finite ECoin (Idle, 0) (Visible (coin 3)) [True]"
+  "\<not> cb.post_leaves_finite ECoin (Idle, 0) (Visible (coin 3)) [Some True]"
   "cb.pre_trans_finite ECoin (Idle, 0) (Visible (coin 3))" "\<not> cb.post_trans_finite ECoin (Idle, 0) (Visible (coin 3)) [(Idle, 2)]"
   "\<not> cb.post_trans_finite ECoin (Idle, 0) (Visible (coin 3)) []"
   unfolding cb.pre_guard_def cb.event_at_def cb.post_guard_def cb.post_leaves_finite_def cb.pre_trans_finite_def cb.enabled_def cb.post_trans_finite_def cb_outgoing
@@ -350,7 +350,7 @@ proof unfold_locales
   show "pn.post_guard e s b (pn_guard e s b)" if "pn.pre_guard e s b" for e s b
     using that unfolding pn.post_guard_def pn.pre_guard_def pn.event_at_def pn_outgoing by (auto simp: pn_occurs pn_holds pn_guard_def)
   show "pn.post_leaves_finite e s b (pn_leaves e s b)" if "pn.pre_leaves_finite e s b" for e s b
-    using that unfolding pn.post_leaves_finite_def pn.pre_leaves_finite_def pn.event_at_def pn_outgoing by (auto simp: pn_occurs pn_guard_of pn_edge pn_leaves_def)
+    using that unfolding pn.pre_leaves_finite_def pn.event_at_def pn_outgoing by (intro pn.all_leaves_known) (auto simp: pn_occurs pn_guard_of pn_edge pn_leaves_def)
   show "pn.post_trans_finite e s b (pn_trans e s b)" if "pn.pre_trans_finite e s b" for e s b
     using that unfolding pn.post_trans_finite_def pn.pre_trans_finite_def pn.enabled_def pn_outgoing by (auto simp: pn_occurs pn_edge pn_trans_def)
 qed

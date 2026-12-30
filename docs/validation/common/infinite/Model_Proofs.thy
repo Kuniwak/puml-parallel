@@ -5,6 +5,11 @@
    it in the infinite mode too. *)
 theory Model_Proofs imports Model_Spec LTS_Proofs begin
 
+lemma agrees_with_leaves_simps [simp]:
+  "agrees_with_leaves v []"
+  "agrees_with_leaves v (y # ys) \<longleftrightarrow> (case y of None \<Rightarrow> True | Some x \<Rightarrow> v 0 = x) \<and> agrees_with_leaves (\<lambda>i. v (Suc i)) ys"
+  by (simp_all add: agrees_with_leaves_def All_less_Suc2 split: option.split)
+
 context model_infinite_steps begin
 
 (* ✓ は事後状態をもたないので、事前状態の性質である。 *)

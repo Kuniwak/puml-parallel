@@ -22,7 +22,7 @@ type Response = {"version": 1; "mode": "FINITE" | "INFINITE"; "ir": string; "lan
               | {"version": 1; "edges": {"src": StateID; "edge": string; "dst": StateID | null}[]} // EDGES へのレスポンス。dst は、終端の辺では null。
               | {"version": 1; "events": Event[]} // EVENTS へのレスポンス。
               | {"version": 1; "holds": boolean} // IS_EVENT・GUARD と、無限モードの INIT・TRANS へのレスポンス。
-              | {"version": 1; "leaves": boolean[]} // LEAVES へのレスポンス。
+              | {"version": 1; "leaves": (boolean | null)[]} // LEAVES へのレスポンス。[不明な葉](MODEL_ja.md#不明な葉)は null。
               | ErrorResponse;
 
 type Event = VisibleEvent
