@@ -35,7 +35,7 @@ lemma sync_channel_name: "fst (sync_channel ps (c, ds)) = c"
 
 context ist_builtin begin
 
-lemma avoid_recv: "map_option fst (recv_of (e_pattern (avoid_capture sts e))) = map_option fst (recv_of (e_pattern e))"
+lemma avoid_recv: "map_option fst (recv_of (e_pattern (avoid_recv_var_capture sts e))) = map_option fst (recv_of (e_pattern e))"
   by (cases rule: avoid_cases[of sts e]) (simp_all add: recv_pattern_map(5))
 
 (* promote が生成するどの辺も、宣言したチャネルから受信する。 *)
@@ -55,7 +55,7 @@ proof -
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
   note K = core[unfolded promote_def Let_def err opt result.inject prod.inject]
-  have K: "merge_channels chs (remdups ?CH) = chs'" "map (avoid_capture sts) ?es = es'" using K by - (elim conjE, assumption)+
+  have K: "merge_channels chs (remdups ?CH) = chs'" "map (avoid_recv_var_capture sts) ?es = es'" using K by - (elim conjE, assumption)+
   show "set chs \<subseteq> set chs'" unfolding K(1)[symmetric] merge_channels_def by simp
   have CH: "c \<in> fst ` set chs'" if "c \<in> fst ` set CH" "merge_channels chs (remdups CH) = chs'" for c CH
     using that(1) unfolding that(2)[symmetric] merge_channels_def by (cases "c \<in> fst ` set chs") (force, force)
@@ -94,7 +94,7 @@ proof -
     from CH[OF this[unfolded s' sync_channel_name] K(1)] show ?thesis unfolding q by simp
   qed
   assume "e \<in> set es'"
-  then obtain x where x: "x \<in> set ?es" "e = avoid_capture sts x" unfolding K(2)[symmetric] set_map[of "avoid_capture sts"] by (elim imageE)
+  then obtain x where x: "x \<in> set ?es" "e = avoid_recv_var_capture sts x" unfolding K(2)[symmetric] set_map[of "avoid_recv_var_capture sts"] by (elim imageE)
   have split: "z \<in> set (A @ concat (map f zs)) \<Longrightarrow> z \<in> set A \<or> (\<exists>s \<in> set zs. z \<in> set (f s))"
     for z :: "var_name list \<times> edge" and A and f :: "sync \<Rightarrow> (var_name list \<times> edge) list" and zs by auto
   from x(1) obtain z where z: "x = keep_vars_except_dicts sts z" "z \<in> set (?plain @ concat (map (lift_all_synced_edges ?gens) syncs))" unfolding set_map[of "keep_vars_except_dicts sts"] by (rule imageE)

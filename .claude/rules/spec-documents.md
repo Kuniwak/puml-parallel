@@ -16,6 +16,11 @@ CI does not run it: run it before every commit of these files.
 - A requirement is observable from outside: write what the result depends on or equals, not what a tool reads, holds or knows.
 - A term is defined before it is used, or links to its definition. A definition taken from outside names its source.
 - A sentence has its subject and its object. A section's first sentence is a full sentence, not a noun.
+- A section's first sentence answers the question the reader opened the section with: what the thing in the heading is or does. How it is written, parsed or represented in a type comes after its meaning. A section does not start with a code block, a table or a list.
+- A definition says 「XはYである。これをZという」, in this order. 「したがって」 introduces only what follows from the sentences before it, never a definition.
+- A section on one construct tells what that construct alone does, and how the result differs without it. What every construct shares is said once, before them.
+- A reader understands a document without opening the theory: a function's name stands beside the explanation, not in place of it.
+- File names abbreviate one concept alike (`IR_ja.md`, `IR_COMMANDS_ja.md`).
 - Every case is covered: ✓, `tau`, the empty list, the absent value, and both sides of a symmetric operation.
 - Every method and command states its error conditions, and then its result with 「エラーを返さないとき」.
 - イベント and イベントパターン, フィールド and フィールドの値, ヒント and the declaration of a hint are different things.

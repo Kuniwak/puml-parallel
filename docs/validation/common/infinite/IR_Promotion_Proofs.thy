@@ -1175,7 +1175,7 @@ section \<open>promote_all の結果\<close>
 
 lemma result:
   "ir_states N = filter (\<lambda>(i, s). i \<noteq> j) (ir_states M)"
-  "ir_edges N = ir_edges M @ map (avoid_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)"
+  "ir_edges N = ir_edges M @ map (avoid_recv_var_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)"
   "ir_start N = ir_start M" "ir_ends N = ir_ends M"
   "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         set CH = (\<Union>ev \<in> set (local_patterns L). set (lift_channel d (p_id_type p) cs ev))"
@@ -1191,15 +1191,15 @@ proof -
     and N: "N = M\<lparr>ir_states := sts, ir_channels := chs, ir_edges := ir_edges M @ es, ir_promotes := [], ir_syncs := []\<rparr>"
     unfolding promote_all_def by (auto simp: one flat w Let_def split: result.splits)
   have "sts = filter (\<lambda>(i, s). i \<noteq> j) (ir_states M) \<and> chs = merge_channels (ir_channels M) (remdups ?CH) \<and>
-        es = map (avoid_capture (ir_states M)) (map (keep_vars_except_dicts (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_unsynced_edge g)) (liftable_edges j p cons L))) \<and>
+        es = map (avoid_recv_var_capture (ir_states M)) (map (keep_vars_except_dicts (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_unsynced_edge g)) (liftable_edges j p cons L))) \<and>
         channels_agree (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
     using core unfolding promote_def Let_def
     by (simp add: dm dc one(3) sync_error_def pl split: if_split_asm)
   note f = this
-  have e: "map (avoid_capture (ir_states M)) (map (keep_vars_except_dicts (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_unsynced_edge g)) (liftable_edges j p cons L))) =
-      map (avoid_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)" by (simp add: lifted_def)
+  have e: "map (avoid_recv_var_capture (ir_states M)) (map (keep_vars_except_dicts (ir_states M)) (map (\<lambda>g. ([g_dict g], lift_unsynced_edge g)) (liftable_edges j p cons L))) =
+      map (avoid_recv_var_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)" by (simp add: lifted_def)
   show "ir_states N = filter (\<lambda>(i, s). i \<noteq> j) (ir_states M)" "ir_start N = ir_start M" "ir_ends N = ir_ends M"
-    "ir_edges N = ir_edges M @ map (avoid_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)"
+    "ir_edges N = ir_edges M @ map (avoid_recv_var_capture (ir_states M) \<circ> lifted (ir_states M)) (liftable_edges j p cons L)"
     using f unfolding N e by simp_all
   have "set ?CH = (\<Union>ev \<in> set (local_patterns L). set (lift_channel d (p_id_type p) cs ev))"
     unfolding dict_unsynced_channels_def dm by (auto simp: dict_key_ty_def split: option.splits)
@@ -1237,7 +1237,7 @@ proof -
   have sub: "set (ir_states N) \<subseteq> set (ir_states M)" unfolding result(1) by auto
   have "states_of N \<subseteq> states_of M" unfolding ir_model_base.StateSpace_def using sub by blast
   hence t': "(q', r') \<in> states_of M" using t(2) by blast
-  have av: "fires N (avoid_capture sts e) s c s' = fires N e s c s'" for sts e s s' unfolding fires_def avoid_ends avoid_events ..
+  have av: "fires N (avoid_recv_var_capture sts e) s c s' = fires N e s c s'" for sts e s s' unfolding fires_def avoid_ends avoid_events ..
   from result(5) obtain CH where ch: "ir_channels N = merge_channels (ir_channels M) CH" by blast
   have h: "fires N i s c s' = fires M i s c s'" if "i \<in> set (ir_edges M)" for i s s' unfolding fires_def hand_events[OF hand that ch] ..
   have "denotes_step N (q, r) c (q', r') \<longleftrightarrow> (\<exists>i \<in> set (ir_edges M). fires M i (q, r) c (q', r')) \<or> (\<exists>g \<in> set gens. fires N (lifted (ir_states M) g) (q, r) c (q', r'))"

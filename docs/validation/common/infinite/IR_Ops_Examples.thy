@@ -574,7 +574,7 @@ definition meter :: ir where
      ir_edges := [\<lparr>e_name = dn ''m'' ''coin!3'' ''m'', e_src = ''m'', e_dst = ''m'', e_pattern = Chan ''coin'' (Opaque [T ''3'']),
                     e_guard = Opaque [T ''True''], e_post = Opaque [post ''m'', T '' = 3''], e_reads = [], e_writes = [''m'']\<rparr>]\<rparr>"
 
-(* The product state lists the tally's variables, in their order, before the meter's (the vars of INTERNAL_REPRESENTATION_ja.md#型). *)
+(* The product state lists the tally's variables, in their order, before the meter's (the vars of IR_ja.md#型). *)
 lemma "(case parallel [''coin''] tally meter of Ok m \<Rightarrow> [(i, map fst (st_vars s)). (i, s) \<leftarrow> ir_states m] | Err e \<Rightarrow> []) =
   [(''t__m'', [''n_1'', ''t_1'', ''m_2''])]"
   by eval
@@ -685,11 +685,11 @@ proof -
   then show ?thesis by (auto dest: esc_inj)
 qed
 
-lemma parallel_ok: "parallel S L R = Ok M \<Longrightarrow> M = parallel_unsafe S L R\<lparr>ir_edges := map (avoid_capture (ir_states (parallel_unsafe S L R))) (ir_edges (parallel_unsafe S L R))\<rparr>"
+lemma parallel_ok: "parallel S L R = Ok M \<Longrightarrow> M = parallel_unsafe S L R\<lparr>ir_edges := map (avoid_recv_var_capture (ir_states (parallel_unsafe S L R))) (ir_edges (parallel_unsafe S L R))\<rparr>"
   unfolding parallel_def Let_def by (simp only: result.inject result.distinct split: if_split_asm)
 
-lemma avoid_name: "e_name (avoid_capture sts e) = e_name e"
-  unfolding avoid_capture_def by (simp add: Let_def split: list.splits)
+lemma avoid_name: "e_name (avoid_recv_var_capture sts e) = e_name e"
+  unfolding avoid_recv_var_capture_def by (simp add: Let_def split: list.splits)
 
 (* parallel gives its states distinct IDs if each operand does. *)
 theorem parallel_states_distinct:

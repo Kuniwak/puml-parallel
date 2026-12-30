@@ -1,4 +1,4 @@
-"""The invariants of the IR (INTERNAL_REPRESENTATION_ja.md#不変条件) hold on the JSON of the examples of the IR
+"""The invariants of the IR (IR_ja.md#不変条件) hold on the JSON of the examples of the IR
 operations, and each counterexample breaks the one invariant it is built to break."""
 import copy
 import json

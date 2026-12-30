@@ -80,6 +80,15 @@ class TestSpecDocuments(unittest.TestCase):
                if not line.startswith(("|", "*", "-", " ")) and not re.match(r"\d+\. ", line) and re.search(noun, line)]
         self.assertEqual([], bad)
 
+    def test_a_section_starts_with_a_sentence(self):
+        bad = []
+        for f, t in self.docs.items():
+            lines = [(n, line) for n, line in enumerate(t.split("\n"), 1) if line.strip()]
+            headings = {n for n, line in prose(t) if re.match(r"#+ ", line)}
+            bad += [f"{f}:{n}: {line}" for (n, line), (_, after) in zip(lines, lines[1:])
+                    if n in headings and re.match(r"#+ |```|\||[*-] |\d+\. ", after)]
+        self.assertEqual([], bad)
+
     def test_sections_are_set_off_by_two_blank_lines(self):
         bad = [f"{f}: {m[0].count(chr(10)) - 1} blank lines before {m[1]}" for f, t in self.docs.items()
                for m in re.finditer(r"\n\n\n\n+([^\n]*)", t)]

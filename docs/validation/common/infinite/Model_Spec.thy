@@ -4,7 +4,7 @@ theory Model_Spec imports LTS_Spec begin
 type_synonym state_id = string
 (* 状態変数の名前。 *)
 type_synonym var_name = string
-(* 辺の名前（INTERNAL_REPRESENTATION_ja.md#辺の名前）。ビルドをまたいで1本の辺を指す。 *)
+(* 辺の名前（IR_ja.md#辺の名前）。ビルドをまたいで1本の辺を指す。 *)
 type_synonym edge_name = string
 
 (* 葉の型を 'l とする構文木。節 Op f ts は、オペランドの構文木のリスト ts をもつ論理結合子の適用であり、

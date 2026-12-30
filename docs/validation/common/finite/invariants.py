@@ -1,4 +1,4 @@
-"""The invariants of the IR JSON (INTERNAL_REPRESENTATION_ja.md#不変条件): violations gives the numbers of the
+"""The invariants of the IR JSON (IR_ja.md#不変条件): violations gives the numbers of the
 invariants that an IR JSON breaks."""
 import json
 import re

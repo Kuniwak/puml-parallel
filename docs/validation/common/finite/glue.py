@@ -347,7 +347,7 @@ def _opaque(text, pre, post, prm):
     return C("Opaque", parts)
 
 
-# The IR JSON (INTERNAL_REPRESENTATION_ja.md#型), with the one representation isabelle.
+# The IR JSON (IR_ja.md#型), with the one representation isabelle.
 
 def ty_json(t):
     if t.tag == "TyName":
@@ -446,7 +446,7 @@ def ir_json(m):
 
 
 # Reading the IR JSON back, with the isabelle glue's parse and the names each text may refer to
-# (INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前): a guard, the pre-state and the identifiers the edge's event binds;
+# (IR_ja.md#文字列が指しうる名前): a guard, the pre-state and the identifiers the edge's event binds;
 # a post, also the post-state; a send value, the pre-state.
 
 def _ty(j):

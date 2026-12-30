@@ -27,7 +27,7 @@
    2つの並行合成のトレースは等しい（par_traces_fdr）。安定失敗は、終了しうる状態がほかの遷移をもたないとき（LTS_Proofs の ends_alone）等しい（par_failures_fdr）。
    この条件がないと安定失敗は異なりうる：P = SKIP □ b → STOP と Q = a → SKIP の P ||| Q（CSP_Examples）。
    図と内部表現は、この状態をもたない：終端の辺が出る状態からは、ほかの辺が出ない
-   （SYNTAX_ja.md の意味解析の条件1、INTERNAL_REPRESENTATION_ja.md の不変条件10）。
+   （SYNTAX_ja.md の意味解析の条件1、IR_ja.md の不変条件10）。
    Model_Of_IR_Proofs は、不変条件10から ends_alone を導く（ir_ends_alone）。
    したがって、IR の並行合成の安定失敗は、FDR の並行合成のものと等しい（IR_Ops_Proofs の parallel_failures_fdr）。 *)
 theory CSP_Proofs imports LTS_Proofs begin

@@ -115,7 +115,7 @@ qed
 
 section \<open>改名\<close>
 
-(* 受信フィールドをもつイベントパターンのチャネルは、宣言されている（INTERNAL_REPRESENTATION_ja.md の不変条件7）。 *)
+(* 受信フィールドをもつイベントパターンのチャネルは、宣言されている（IR_ja.md の不変条件7）。 *)
 definition receives_declared :: "ir \<Rightarrow> bool" where
   "receives_declared M \<longleftrightarrow> (\<forall>i \<in> set (ir_edges M). \<forall>c x. recv_of (e_pattern i) = Some (c, x) \<longrightarrow> c \<in> fst ` set (ir_channels M))"
 
@@ -720,8 +720,8 @@ lemma recv_single: "recv_vars_of p = x # xs \<Longrightarrow> xs = []" by (induc
 theorem avoid_capture_free:
   assumes c: "\<not> unavoidable_capture (edge_state_vars sts e) (names_in_edge e)"
     and scoped: "\<And>n c. (NRecv, n, c) \<in> set (names_in_edge e) \<Longrightarrow> n \<in> set (recv_vars_of (e_pattern e))"
-    and g: "g = e_guard (avoid_capture sts e) \<or> g = e_post (avoid_capture sts e)"
-  shows "capture_free (recv_vars_of (e_pattern (avoid_capture sts e))) (edge_state_vars sts e) g"
+    and g: "g = e_guard (avoid_recv_var_capture sts e) \<or> g = e_post (avoid_recv_var_capture sts e)"
+  shows "capture_free (recv_vars_of (e_pattern (avoid_recv_var_capture sts e))) (edge_state_vars sts e) g"
 proof -
   have vs: "set (edge_state_vars sts e) \<inter> set builtin_names = {}"
     and nc: "(k, n, c) \<in> set (names_in_edge e) \<Longrightarrow> (c \<longrightarrow> k = NRecv) \<and> (k = NConst \<longrightarrow> n \<notin> set (edge_state_vars sts e))" for k n c
@@ -730,7 +730,7 @@ proof -
   show ?thesis
   proof (cases "recv_vars_of (e_pattern e)")
     case Nil
-    have a: "avoid_capture sts e = e" unfolding avoid_capture_def Nil by simp
+    have a: "avoid_recv_var_capture sts e = e" unfolding avoid_recv_var_capture_def Nil by simp
     have "u \<in> set (names_in_ist g) \<Longrightarrow> u \<in> set (names_in_edge e)" for u using g sub unfolding a by blast
     thus ?thesis unfolding capture_free_def a Nil using vs nc scoped[unfolded Nil] by fastforce
   next
@@ -740,7 +740,7 @@ proof -
     show ?thesis
     proof (cases ?hit)
       case False
-      hence a: "avoid_capture sts e = e" unfolding avoid_capture_def Cons by (simp add: Let_def)
+      hence a: "avoid_recv_var_capture sts e = e" unfolding avoid_recv_var_capture_def Cons by (simp add: Let_def)
       have s: "u \<in> set (names_in_ist g) \<Longrightarrow> u \<in> set (names_in_edge e)" for u using g sub unfolding a by blast
       have x: "x \<notin> set builtin_names" "(k, x, c) \<in> set (names_in_edge e) \<Longrightarrow> k \<noteq> NConst \<and> k \<noteq> NPre \<and> \<not> c" for k c
         using False unfolding list_ex_iff by blast+
@@ -760,11 +760,11 @@ proof -
       have y: "y \<notin> set used" unfolding y_def by (rule fresh_new)
       hence y': "y \<notin> set builtin_names" "y \<notin> set (edge_state_vars sts e)" "(k, y, c) \<notin> set (names_in_edge e)" for k c unfolding used_def by force+
       let ?s = "subst_recv_vars [(x, RecvVar y)]"
-      have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
-        using True unfolding avoid_capture_def y_def used_def Cons by (simp add: Let_def, blast)
+      have a: "avoid_recv_var_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
+        using True unfolding avoid_recv_var_capture_def y_def used_def Cons by (simp add: Let_def, blast)
       have p: "recv_vars_of (map_pattern ?s (\<lambda>_. y) q) = map (\<lambda>_. y) (recv_vars_of q)" for q :: event_pattern
         by (induction q rule: recv_vars_of.induct) simp_all
-      have rv: "recv_vars_of (e_pattern (avoid_capture sts e)) = [y]" unfolding a by (simp add: p Cons xs)
+      have rv: "recv_vars_of (e_pattern (avoid_recv_var_capture sts e)) = [y]" unfolding a by (simp add: p Cons xs)
       obtain h where h: "g = ?s h" "set (names_in_ist h) \<subseteq> set (names_in_edge e)" using g sub unfolding a by auto
       show ?thesis unfolding capture_free_def rv
       proof (intro conjI ballI)
@@ -812,22 +812,22 @@ lemma renamed_env:
   shows "(case map_of [(x, RecvVar y)] n of Some t \<Rightarrow> Some (denotes_value t [y \<mapsto> v] r) | None \<Rightarrow> [y \<mapsto> v] n) = [x \<mapsto> v] n"
   using assms by (auto simp: recv_value)
 
-lemma avoid_ends: "e_src (avoid_capture sts e) = e_src e" "e_dst (avoid_capture sts e) = e_dst e"
-  unfolding avoid_capture_def by (simp_all add: Let_def split: list.splits)
+lemma avoid_ends: "e_src (avoid_recv_var_capture sts e) = e_src e" "e_dst (avoid_recv_var_capture sts e) = e_dst e"
+  unfolding avoid_recv_var_capture_def by (simp_all add: Let_def split: list.splits)
 
 (* 名前の捕獲を避ける改名は、辺の遷移を変えない。 *)
 lemma avoid_events:
-  "(\<exists>m. (b, m) \<in> events_of M (e_pattern (avoid_capture sts e)) r \<and> guard_holds (e_guard (avoid_capture sts e)) m r \<and> denotes_post (e_post (avoid_capture sts e)) m r r')
+  "(\<exists>m. (b, m) \<in> events_of M (e_pattern (avoid_recv_var_capture sts e)) r \<and> guard_holds (e_guard (avoid_recv_var_capture sts e)) m r \<and> denotes_post (e_post (avoid_recv_var_capture sts e)) m r r')
    \<longleftrightarrow> (\<exists>m. (b, m) \<in> events_of M (e_pattern e) r \<and> guard_holds (e_guard e) m r \<and> denotes_post (e_post e) m r r')"
-proof (cases "avoid_capture sts e = e")
+proof (cases "avoid_recv_var_capture sts e = e")
   case False
-  then obtain x xs where x: "recv_vars_of (e_pattern e) = x # xs" unfolding avoid_capture_def by (cases "recv_vars_of (e_pattern e)") auto
+  then obtain x xs where x: "recv_vars_of (e_pattern e) = x # xs" unfolding avoid_recv_var_capture_def by (cases "recv_vars_of (e_pattern e)") auto
   define y where "y = fresh_name (builtin_names @ map (\<lambda>(k, n, c). n) (names_in_edge e) @ edge_state_vars sts e) x"
   let ?s = "subst_recv_vars [(x, RecvVar y)]"
-  have a: "avoid_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
-    using False x unfolding avoid_capture_def y_def by (simp add: Let_def split: if_splits)
-  have f: "e_pattern (avoid_capture sts e) = map_pattern ?s (\<lambda>_. y) (e_pattern e)" "e_guard (avoid_capture sts e) = ?s (e_guard e)"
-    "e_post (avoid_capture sts e) = ?s (e_post e)" unfolding a by simp_all
+  have a: "avoid_recv_var_capture sts e = e\<lparr>e_pattern := map_pattern ?s (\<lambda>_. y) (e_pattern e), e_guard := ?s (e_guard e), e_post := ?s (e_post e)\<rparr>"
+    using False x unfolding avoid_recv_var_capture_def y_def by (simp add: Let_def split: if_splits)
+  have f: "e_pattern (avoid_recv_var_capture sts e) = map_pattern ?s (\<lambda>_. y) (e_pattern e)" "e_guard (avoid_recv_var_capture sts e) = ?s (e_guard e)"
+    "e_post (avoid_recv_var_capture sts e) = ?s (e_post e)" unfolding a by simp_all
   have "y \<notin> (\<lambda>(k, n, c). n) ` set (names_in_edge e)" using fresh_new[of "builtin_names @ map (\<lambda>(k, n, c). n) (names_in_edge e) @ edge_state_vars sts e" x] unfolding y_def by simp
   hence "(NRecv, y, c) \<notin> set (names_in_edge e)" for c by force
   hence g: "\<And>c. (NRecv, y, c) \<notin> set (names_in_ist (e_guard e))" and p: "\<And>c. (NRecv, y, c) \<notin> set (names_in_ist (e_post e))" unfolding names_in_edge_def by auto
@@ -842,7 +842,7 @@ proof (cases "avoid_capture sts e = e")
     finally show ?thesis .
   qed
   let ?ok = "\<lambda>v. (b, [x \<mapsto> v]) \<in> events_of M (e_pattern e) r \<and> guard_holds (e_guard e) [x \<mapsto> v] r \<and> denotes_post (e_post e) [x \<mapsto> v] r r'"
-  have "(\<exists>m. (b, m) \<in> events_of M (e_pattern (avoid_capture sts e)) r \<and> guard_holds (e_guard (avoid_capture sts e)) m r \<and> denotes_post (e_post (avoid_capture sts e)) m r r')
+  have "(\<exists>m. (b, m) \<in> events_of M (e_pattern (avoid_recv_var_capture sts e)) r \<and> guard_holds (e_guard (avoid_recv_var_capture sts e)) m r \<and> denotes_post (e_post (avoid_recv_var_capture sts e)) m r r')
         \<longleftrightarrow> (\<exists>v. ?ok v)" unfolding f recv_renamed[OF x] by (metis G P)
   also have "(\<exists>v. ?ok v) \<longleftrightarrow> (\<exists>m. (b, m) \<in> events_of M (e_pattern e) r \<and> guard_holds (e_guard e) m r \<and> denotes_post (e_post e) m r r')"
     using recv_env[OF x] by metis
@@ -851,7 +851,7 @@ qed simp
 
 (* 名前の捕獲を避けた内部表現の遷移系は、避ける前の内部表現の遷移系と等しい。 *)
 lemma avoid_capture_correct:
-  assumes N: "N = M\<lparr>ir_edges := map (avoid_capture sts) (ir_edges M)\<rparr>"
+  assumes N: "N = M\<lparr>ir_edges := map (avoid_recv_var_capture sts) (ir_edges M)\<rparr>"
   shows "denotes_init N = denotes_init M" "denotes_step N = denotes_step M" "denotes_term N = denotes_term M"
 proof -
   have s: "states_of N = states_of M" unfolding ir_model_base.StateSpace_def N by simp
@@ -865,7 +865,7 @@ end
 
 (* 並行合成の2つの対象と結果。対象は、内部表現の不変条件のうち、状態 ID が互いに異なることと、受信するチャネルが宣言されていることを満たす。
    リテラルと送る式の値はチャネルの型の値であり、リテラルの値は状態変数の値によらない。
-   リテラルと送る式は、事後の状態変数を読まない（INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。
+   リテラルと送る式は、事後の状態変数を読まない（IR_ja.md の、文字列が指しうる名前）。
    仮定を満たす図の例は、IR_Parallel_Examples が与える。 *)
 locale ist_parallel = ist_builtin denotes_type denotes_literal denotes_send denotes_leaf tree_of denotes_post
     denotes is_true pair state_value member_value lookup
@@ -897,14 +897,14 @@ lemma accepted:
   "channels_agree (ir_channels L) (ir_channels R)"
   "\<not> (\<exists>a \<in> set (ir_edges L). \<exists>b \<in> set (ir_edges R). parallel_synced S a \<and> parallel_synced S b \<and>
         pattern_name (e_pattern a) = pattern_name (e_pattern b) \<and> unify_patterns (e_pattern a) (e_pattern b) = None)"
-  "Ok Q = Ok (P\<lparr>ir_edges := map (avoid_capture (ir_states P)) (ir_edges P)\<rparr>)"
+  "Ok Q = Ok (P\<lparr>ir_edges := map (avoid_recv_var_capture (ir_states P)) (ir_edges P)\<rparr>)"
   using ok[symmetric] unfolding parallel_def Let_def parallel_unsafe[symmetric] by (simp_all only: split: if_split_asm) simp_all
 
 lemmas agree = accepted(1)
 lemma unifiable: "a \<in> set (ir_edges L) \<Longrightarrow> b \<in> set (ir_edges R) \<Longrightarrow> parallel_synced S a \<Longrightarrow> parallel_synced S b \<Longrightarrow>
     pattern_name (e_pattern a) = pattern_name (e_pattern b) \<Longrightarrow> unify_patterns (e_pattern a) (e_pattern b) \<noteq> None"
   using accepted(2) by metis
-lemma Q_def: "Q = P\<lparr>ir_edges := map (avoid_capture (ir_states P)) (ir_edges P)\<rparr>" using accepted(3) by (simp only: result.inject)
+lemma Q_def: "Q = P\<lparr>ir_edges := map (avoid_recv_var_capture (ir_states P)) (ir_edges P)\<rparr>" using accepted(3) by (simp only: result.inject)
 
 (* v は、合成した内部表現のチャネル d の型の値である。 *)
 definition T :: "chan_name \<Rightarrow> 'v \<Rightarrow> bool" where

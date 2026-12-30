@@ -66,16 +66,16 @@ section \<open>名前の捕獲を避ける改名\<close>
 
 (* 名前の捕獲を避ける改名は、辺を変えないか、受信変数 x を y に改める。 *)
 lemma avoid_cases:
-  obtains "avoid_capture sts e = e"
-  | x y where "recv_vars_of (e_pattern e) = [x]" "e_pattern (avoid_capture sts e) = map_pattern (subst_recv_vars [(x, RecvVar y)]) (\<lambda>_. y) (e_pattern e)"
-      "e_guard (avoid_capture sts e) = subst_recv_vars [(x, RecvVar y)] (e_guard e)" "e_post (avoid_capture sts e) = subst_recv_vars [(x, RecvVar y)] (e_post e)"
-proof (cases "avoid_capture sts e = e")
+  obtains "avoid_recv_var_capture sts e = e"
+  | x y where "recv_vars_of (e_pattern e) = [x]" "e_pattern (avoid_recv_var_capture sts e) = map_pattern (subst_recv_vars [(x, RecvVar y)]) (\<lambda>_. y) (e_pattern e)"
+      "e_guard (avoid_recv_var_capture sts e) = subst_recv_vars [(x, RecvVar y)] (e_guard e)" "e_post (avoid_recv_var_capture sts e) = subst_recv_vars [(x, RecvVar y)] (e_post e)"
+proof (cases "avoid_recv_var_capture sts e = e")
   case False
-  then obtain x xs where x: "recv_vars_of (e_pattern e) = x # xs" unfolding avoid_capture_def by (cases "recv_vars_of (e_pattern e)") auto
+  then obtain x xs where x: "recv_vars_of (e_pattern e) = x # xs" unfolding avoid_recv_var_capture_def by (cases "recv_vars_of (e_pattern e)") auto
   define y where "y = fresh_name (builtin_names @ map (\<lambda>(k, n, c). n) (names_in_edge e) @ edge_state_vars sts e) x"
-  have "avoid_capture sts e = e\<lparr>e_pattern := map_pattern (subst_recv_vars [(x, RecvVar y)]) (\<lambda>_. y) (e_pattern e),
+  have "avoid_recv_var_capture sts e = e\<lparr>e_pattern := map_pattern (subst_recv_vars [(x, RecvVar y)]) (\<lambda>_. y) (e_pattern e),
       e_guard := subst_recv_vars [(x, RecvVar y)] (e_guard e), e_post := subst_recv_vars [(x, RecvVar y)] (e_post e)\<rparr>"
-    using False x unfolding avoid_capture_def y_def by (simp add: Let_def split: if_splits)
+    using False x unfolding avoid_recv_var_capture_def y_def by (simp add: Let_def split: if_splits)
   thus ?thesis using that(2)[of x y] x recv_vars_single[OF x] by simp
 qed (rule that(1))
 
@@ -86,7 +86,7 @@ lemma recv_pattern_map:
     "map_option fst (recv_of (map_pattern f (\<lambda>_. y) p)) = map_option fst (recv_of p)"
   using assms by (induction p rule: recv_vars_of.induct) simp_all
 
-lemma avoid_scoped: assumes s: "edge_scoped e" shows "edge_scoped (avoid_capture sts e)"
+lemma avoid_scoped: assumes s: "edge_scoped e" shows "edge_scoped (avoid_recv_var_capture sts e)"
 proof (cases rule: avoid_cases[of sts e])
   case 1 thus ?thesis using s by simp
 next
@@ -97,7 +97,7 @@ next
 qed
 
 lemma avoid_pattern_events:
-  assumes "(b, m) \<in> events_of M (e_pattern (avoid_capture sts e)) r" shows "\<exists>m'. (b, m') \<in> events_of M (e_pattern e) r"
+  assumes "(b, m) \<in> events_of M (e_pattern (avoid_recv_var_capture sts e)) r" shows "\<exists>m'. (b, m') \<in> events_of M (e_pattern e) r"
 proof (cases rule: avoid_cases[of sts e])
   case 1 thus ?thesis using assms by auto
 next
@@ -105,7 +105,7 @@ next
 qed
 
 lemma avoid_operand:
-  assumes P: "operand P" and Q: "Q = P\<lparr>ir_edges := map (avoid_capture sts) (ir_edges P)\<rparr>"
+  assumes P: "operand P" and Q: "Q = P\<lparr>ir_edges := map (avoid_recv_var_capture sts) (ir_edges P)\<rparr>"
   shows "operand Q"
 proof -
   have S: "states_of Q = states_of P" by (rule states_cong) (simp add: Q)
@@ -114,7 +114,7 @@ proof -
   have rd: "receives_declared Q" unfolding receives_declared_def
   proof (intro ballI allI impI)
     fix i c x assume "i \<in> set (ir_edges Q)" and c: "recv_of (e_pattern i) = Some (c, x)"
-    then obtain e where e: "e \<in> set (ir_edges P)" "i = avoid_capture sts e" unfolding Q by auto
+    then obtain e where e: "e \<in> set (ir_edges P)" "i = avoid_recv_var_capture sts e" unfolding Q by auto
     have "map_option fst (recv_of (e_pattern i)) = map_option fst (recv_of (e_pattern e))"
       by (cases rule: avoid_cases[of sts e]) (simp_all add: e(2) recv_pattern_map(5))
     hence "map_option fst (recv_of (e_pattern e)) = Some c" unfolding c by simp
@@ -124,7 +124,7 @@ proof -
   have ty: "ir_typed Q" unfolding typed_iff
   proof (intro ballI allI impI)
     fix i r b m d v assume "i \<in> set (ir_edges Q)" and s: "(e_src i, r) \<in> states_of Q" and b: "(b, m) \<in> events_of Q (e_pattern i) r" and d: "(d, Some v) \<in> set_event b"
-    then obtain e where e: "e \<in> set (ir_edges P)" "i = avoid_capture sts e" unfolding Q by auto
+    then obtain e where e: "e \<in> set (ir_edges P)" "i = avoid_recv_var_capture sts e" unfolding Q by auto
     obtain m' where "(b, m') \<in> events_of P (e_pattern e) r" using avoid_pattern_events b unfolding e(2) E by blast
     moreover have "(e_src e, r) \<in> states_of P" using s unfolding S e(2) avoid_ends .
     ultimately have "\<exists>t. (d, t) \<in> set (ir_channels P) \<and> v \<in> denotes_type t" using P' e(1) d unfolding typed_iff by blast
@@ -133,13 +133,13 @@ proof -
   have lit: "literals_constant Q" unfolding literals_constant_def
   proof (intro ballI allI impI)
     fix i c l r assume "i \<in> set (ir_edges Q)" and c: "e_pattern i = Chan c l"
-    then obtain e where e: "e \<in> set (ir_edges P)" "i = avoid_capture sts e" unfolding Q by auto
+    then obtain e where e: "e \<in> set (ir_edges P)" "i = avoid_recv_var_capture sts e" unfolding Q by auto
     have "e_pattern e = Chan c l" by (cases rule: avoid_cases[of sts e]) (use c recv_pattern_map(4) in \<open>auto simp: e(2)\<close>)
     thus "denotes_value l Map.empty r = denotes_literal l" using P' e(1) unfolding literals_constant_def by blast
   qed
   have np: "no_post [v]" if "i \<in> set (ir_edges Q)" and v: "pattern_field (e_pattern i) = Some v" for i v
   proof -
-    from that obtain e where e: "e \<in> set (ir_edges P)" "i = avoid_capture sts e" unfolding Q by auto
+    from that obtain e where e: "e \<in> set (ir_edges P)" "i = avoid_recv_var_capture sts e" unfolding Q by auto
     show ?thesis
     proof (cases rule: avoid_cases[of sts e])
       case 1 thus ?thesis using P' e v by auto

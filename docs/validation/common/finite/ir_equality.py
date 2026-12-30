@@ -1,4 +1,4 @@
-"""The equality and the canonical form of IRs (INTERNAL_REPRESENTATION_ja.md#等しさと正規形). The canonical form, which
+"""The equality and the canonical form of IRs (IR_ja.md#等しさと正規形). The canonical form, which
 emit embeds in the model and the difftest driver returns, is the RFC 8785 canonical JSON text of the IR JSON; two IRs
 are equal exactly when their canonical forms are equal as strings."""
 from builtin_json import canonical

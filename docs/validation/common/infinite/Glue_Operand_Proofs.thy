@@ -45,7 +45,7 @@ proof (intro allI impI)
   from value_map_pattern[OF this] show "opaque_shapes v \<subseteq> A" using assms by (elim disjE exE conjE) simp_all
 qed
 
-lemma avoid_shapes: "edge_shapes e \<subseteq> A \<Longrightarrow> edge_shapes (avoid_capture sts e) \<subseteq> A"
+lemma avoid_shapes: "edge_shapes e \<subseteq> A \<Longrightarrow> edge_shapes (avoid_recv_var_capture sts e) \<subseteq> A"
 proof -
   assume e: "edge_shapes e \<subseteq> A"
   have s: "opaque_shapes (subst_recv_vars [(x, RecvVar y)] g) \<subseteq> A" if "opaque_shapes g \<subseteq> A" for g x y by (rule shapes_substs[OF that]) simp
@@ -56,7 +56,7 @@ proof -
     note v = value_shapes[where s = "subst_recv_vars [(x, RecvVar y)]" and b = "\<lambda>_. y", OF X[THEN conjunct2, THEN conjunct2] s]
     show ?thesis unfolding edge_shapes_iff using v s X by simp
   qed
-  thus ?thesis using e unfolding avoid_capture_def by (simp add: Let_def split: list.split)
+  thus ?thesis using e unfolding avoid_recv_var_capture_def by (simp add: Let_def split: list.split)
 qed
 
 lemma unify_shapes:
@@ -89,7 +89,7 @@ theorem parallel_shapes:
   shows "ir_shapes Q \<subseteq> A"
 proof -
   let ?P = "parallel_unsafe S L R"
-  have Q: "Q = ?P\<lparr>ir_edges := map (avoid_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using ok unfolding parallel_def Let_def by (auto split: if_splits)
+  have Q: "Q = ?P\<lparr>ir_edges := map (avoid_recv_var_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using ok unfolding parallel_def Let_def by (auto split: if_splits)
   have l: "edge_shapes (parallel_left_edge sl a w) \<subseteq> A" if "edge_shapes a \<subseteq> A" for sl a w
   proof -
     note X = that[unfolded edge_shapes_iff]
@@ -387,7 +387,7 @@ proof -
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
   note K = core[unfolded promote_def Let_def err opt result.inject prod.inject]
-  have K: "map (avoid_capture sts) ?es = es'" using K by - (elim conjE, assumption)+
+  have K: "map (avoid_recv_var_capture sts) ?es = es'" using K by - (elim conjE, assumption)+
   have G: "gen_within A G" if g: "G \<in> set (?of d)" for G d
   proof -
     from g obtain i p L where p: "(i, p) \<in> set ps" "p_dict p = d" "dict_local_ir ps d = Some L" "G \<in> set (liftable_edges i p (dict_constrains ps d) L)"
@@ -422,7 +422,7 @@ proof -
       with m G show "gen_within A g" by blast
     qed
   qed
-  from e obtain x where x: "x \<in> set ?es" "e = avoid_capture sts x" unfolding K[symmetric] set_map[of "avoid_capture sts"] by (elim imageE)
+  from e obtain x where x: "x \<in> set ?es" "e = avoid_recv_var_capture sts x" unfolding K[symmetric] set_map[of "avoid_recv_var_capture sts"] by (elim imageE)
   have split: "z \<in> set (B @ concat (map f zs)) \<Longrightarrow> z \<in> set B \<or> (\<exists>s \<in> set zs. z \<in> set (f s))"
     for z :: "var_name list \<times> edge" and B and f :: "sync \<Rightarrow> (var_name list \<times> edge) list" and zs by auto
   from x(1) obtain z where z: "x = keep_vars_except_dicts sts z" "z \<in> set (?plain @ concat (map (lift_all_synced_edges ?gens) syncs))" unfolding set_map[of "keep_vars_except_dicts sts"] by (rule imageE)
@@ -556,13 +556,13 @@ lemma recv_inner: "recv_vars_of p = [x] \<Longrightarrow> \<exists>c. inner_patt
 
 context ist_builtin begin
 
-lemma avoid_in_scope: assumes "edge_in_scope sts e" shows "edge_in_scope sts (avoid_capture sts e)"
+lemma avoid_in_scope: assumes "edge_in_scope sts e" shows "edge_in_scope sts (avoid_recv_var_capture sts e)"
 proof (cases rule: avoid_cases[of sts e])
   case 1 thus ?thesis using assms by simp
 next
   case (2 x y)
-  from recv_inner[OF recv_pattern_map(1)[OF 2(1)]] obtain c where "inner_pattern (e_pattern (avoid_capture sts e)) = Recv c y" unfolding 2(2) by (rule exE)
-  hence p: "pattern_scoped vs (e_pattern (avoid_capture sts e))" for vs unfolding pattern_scoped_def by simp
+  from recv_inner[OF recv_pattern_map(1)[OF 2(1)]] obtain c where "inner_pattern (e_pattern (avoid_recv_var_capture sts e)) = Recv c y" unfolding 2(2) by (rule exE)
+  hence p: "pattern_scoped vs (e_pattern (avoid_recv_var_capture sts e))" for vs unfolding pattern_scoped_def by simp
   have s: "scoped [y] vs ws (subst_recv_vars [(x, RecvVar y)] g)" if "scoped [x] vs ws g" for vs ws g
   proof -
     have "recv_names (subst_recv_vars [(x, RecvVar y)] g) \<subseteq> {y}"
@@ -574,13 +574,13 @@ next
 qed
 
 lemma avoid_named:
-  assumes "\<forall>x \<in> set (recv_vars_of (e_pattern e)). is_diagram_name x" shows "\<forall>x \<in> set (recv_vars_of (e_pattern (avoid_capture sts e))). is_diagram_name x"
+  assumes "\<forall>x \<in> set (recv_vars_of (e_pattern e)). is_diagram_name x" shows "\<forall>x \<in> set (recv_vars_of (e_pattern (avoid_recv_var_capture sts e))). is_diagram_name x"
 proof (cases "recv_vars_of (e_pattern e)")
-  case Nil thus ?thesis unfolding avoid_capture_def by simp
+  case Nil thus ?thesis unfolding avoid_recv_var_capture_def by simp
 next
   case (Cons x xs)
   hence x: "recv_vars_of (e_pattern e) = [x]" "is_diagram_name x" using recv_vars_single[OF Cons] assms by simp_all
-  show ?thesis unfolding avoid_capture_def x(1) by (simp add: Let_def x recv_pattern_map(1)[OF x(1)] fresh_name_is_name)
+  show ?thesis unfolding avoid_recv_var_capture_def x(1) by (simp add: Let_def x recv_pattern_map(1)[OF x(1)] fresh_name_is_name)
 qed
 
 section \<open>並行合成\<close>
@@ -770,7 +770,7 @@ theorem parallel_renderable:
   shows "ir_renderable A Q"
 proof -
   let ?P = "parallel_unsafe S L R"
-  have Q: "Q = ?P\<lparr>ir_edges := map (avoid_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using ok unfolding parallel_def Let_def by (auto split: if_splits)
+  have Q: "Q = ?P\<lparr>ir_edges := map (avoid_recv_var_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using ok unfolding parallel_def Let_def by (auto split: if_splits)
   note L = L[unfolded ir_renderable_def] and R = R[unfolded ir_renderable_def]
   have "distinct (map fst (ir_states ?P))" using parallel_distinct[OF ok d] unfolding Q by simp
   hence "ir_in_scope ?P" using L R s d by (intro parallel_unsafe_in_scope) simp_all
@@ -778,7 +778,7 @@ proof -
   moreover have "ir_named Q"
   proof -
     have n: "ir_named ?P" using parallel_unsafe_named L R by blast
-    have "\<forall>x \<in> set (recv_vars_of (e_pattern (avoid_capture (ir_states ?P) e))). is_diagram_name x" if "e \<in> set (ir_edges ?P)" for e
+    have "\<forall>x \<in> set (recv_vars_of (e_pattern (avoid_recv_var_capture (ir_states ?P) e))). is_diagram_name x" if "e \<in> set (ir_edges ?P)" for e
       by (rule avoid_named) (use n that in \<open>unfold ir_named_def, blast\<close>)
     thus ?thesis using n unfolding ir_named_def Q by simp
   qed
@@ -827,7 +827,7 @@ lemma promote_named:
   shows "\<forall>x \<in> set (recv_vars_of (e_pattern e)). is_diagram_name x"
 proof -
   define gen where "gen G \<longleftrightarrow> (\<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L))" for G
-  obtain ds y where y: "e = avoid_capture sts (keep_vars_except_dicts sts (ds, y))"
+  obtain ds y where y: "e = avoid_recv_var_capture sts (keep_vars_except_dicts sts (ds, y))"
     "(\<exists>G. gen G \<and> y = lift_unsynced_edge G) \<or> (\<exists>s gs. lift_synced_edges s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_parent G = g_parent (hd gs)))"
     using promote_edges[OF core e] unfolding gen_def by blast
   have g: "is_diagram_name (g_id_param G)" if "gen G" for G using that k unfolding gen_def liftable_edges_def make_liftable_edge_def Let_def by auto

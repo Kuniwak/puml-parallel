@@ -240,7 +240,7 @@ def keep_var(v):
 
 def empty_text(pre, post):
     """The IST of the empty string that may name the pre-state variables pre and the post-state variables post
-    (INTERNAL_REPRESENTATION_ja.md, 空の文字列): true when post is empty, else the post keeping each variable of both."""
+    (IR_ja.md, 空の文字列): true when post is empty, else the post keeping each variable of both."""
     return C("Conj", []) if not post else C("Conjoin", [keep_var(v) for v in post if v in pre])
 
 
@@ -452,7 +452,7 @@ def fresh_name(used, x):
     return next(y for i in range(1, len(used) + 2) for y in [x + "_" + digits(i)] if y not in used)
 
 
-def avoid_capture(sts, e):
+def avoid_recv_var_capture(sts, e):
     xs = recv_vars_of(e.e_pattern)
     if not xs:
         return e
@@ -498,7 +498,7 @@ def parallel(S, L, R):
     if unavoidable_capture(state_vars(P.ir_states, P.ir_start.s_dst), names_in_ist(P.ir_start.s_post)) or any(
             unavoidable_capture(edge_state_vars(P.ir_states, e), names_in_edge(e)) for e in P.ir_edges):
         return err("a name is captured")
-    return ok(replace(P, ir_edges=[avoid_capture(P.ir_states, e) for e in P.ir_edges]))
+    return ok(replace(P, ir_edges=[avoid_recv_var_capture(P.ir_states, e) for e in P.ir_edges]))
 
 
 def parallel_fold(S, m, rs):
@@ -880,7 +880,7 @@ def promote(sts, chs, pl, ps, syncs):
         return err("a name is captured")
     ids = [i for i, p in ps]
     return ok(([(i, s) for i, s in sts if i not in ids], merge_channels(chs, remdups(chans)),
-               [avoid_capture(sts, e) for e in es]))
+               [avoid_recv_var_capture(sts, e) for e in es]))
 
 
 def promote_with_local_ir(p, L):

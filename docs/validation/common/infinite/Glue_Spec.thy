@@ -103,7 +103,7 @@ definition capture_free :: "string list \<Rightarrow> var_name list \<Rightarrow
      (\<forall>(k, n, c) \<in> set (names_in_ist e). \<not> c \<and> (k = NConst \<longrightarrow> n \<notin> set (xs @ vs)) \<and> (k = NPre \<longrightarrow> n \<notin> set xs))"
 
 (* 式 e が指す受信変数・事前の状態変数・事後の状態変数は、それぞれ xs・vs・ws のどれかである
-   （INTERNAL_REPRESENTATION_ja.md の、文字列が指しうる名前）。 *)
+   （IR_ja.md の、文字列が指しうる名前）。 *)
 definition scoped :: "string list \<Rightarrow> var_name list \<Rightarrow> var_name list \<Rightarrow> ist \<Rightarrow> bool" where
   "scoped xs vs ws e \<longleftrightarrow> (\<forall>n c. ((NRecv, n, c) \<in> set (names_in_ist e) \<longrightarrow> n \<in> set xs) \<and> ((NPre, n, c) \<in> set (names_in_ist e) \<longrightarrow> n \<in> set vs) \<and>
                                ((NPost, n, c) \<in> set (names_in_ist e) \<longrightarrow> n \<in> set ws))"

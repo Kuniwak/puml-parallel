@@ -10,7 +10,7 @@ The customer: it inserts a 3-coin, then takes the goods.
 The receipts: a Promotion of the local diagram
   [*] --arrive?v ; ; n' = v--> pending --accept!n--> accepted --tau--> [*]
 into the dictionary rs of the global state G, written as its finite mode gives it
-(INTERNAL_REPRESENTATION_ja.md#合成): every edge receives into k the global value, the pair (key, local value) on
+(IR_ja.md#合成): every edge receives into k the global value, the pair (key, local value) on
 arrive and accept, and the key on the channel rs of the local tau.
 """
 from model import Model, TAU, TICK, And, Leaf, Hidden

@@ -95,7 +95,7 @@ class ParseTest(unittest.TestCase):
 class ScopeTest(unittest.TestCase):
     """parse makes Idents of exactly the occurrences of the names it is given, each of the kind of its position; an
     occurrence in a string literal refers to no name; and a finite-mode post, which returns the post-states, refers to
-    no post-state variable (INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)."""
+    no post-state variable (IR_ja.md#文字列が指しうる名前)."""
 
     def test_parse_leaves_an_identifier_out_of_the_scope_as_text(self):
         self.assertEqual(parse("n' = m + 1", pre=["n"], post=["n"]), C("Opaque", [post("n"), C("Text", " = "), const("m"), C("Text", " + 1")]))

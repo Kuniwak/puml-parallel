@@ -1,7 +1,7 @@
 theory IR_Ops_Spec imports IR_Spec begin
 
 (* 演算の仕様は関数そのものである。
-   事前条件は真であり、事後条件は「出力はこの関数の値に等しい」である。
+   事前条件は真であり、事後条件は決定的で「出力はこの関数の値に等しい」である。
    関数の値の辺は、辺の一時的な ID の代わりに辺の名前をもつ。
    前提を満たさない引数をどう扱うかは、名前と型で区別する。
    result を返す関数は、前提を検査し、満たさないとき Err を返す。
@@ -56,11 +56,11 @@ definition add_suffix :: "string \<Rightarrow> ist \<Rightarrow> ist" where
 definition add_suffix_to_recv_vars :: "string \<Rightarrow> ist \<Rightarrow> ist" where
   "add_suffix_to_recv_vars x = map_ident (\<lambda>i. case i of RecvVar n \<Rightarrow> RecvVar (n @ x) | _ \<Rightarrow> i)"
 
-(* 受信変数を、σ がその名前に与える IST に同時に置き換える。 *)
+(* 受信変数を、\<sigma> がその名前に与える IST に同時に置き換える。 *)
 definition subst_recv_vars :: "(string \<times> ist) list \<Rightarrow> ist \<Rightarrow> ist" where
   "subst_recv_vars \<sigma> = map_ident (\<lambda>i. case i of RecvVar m \<Rightarrow> (case map_of \<sigma> m of Some t \<Rightarrow> t | None \<Rightarrow> i) | _ \<Rightarrow> i)"
 
-(* 置き換え σ の後に置き換え τ を施す置き換え。 *)
+(* 置き換え \<sigma> の後に置き換え \<tau> を施す置き換え。 *)
 definition compose_substs :: "(string \<times> ist) list \<Rightarrow> (string \<times> ist) list \<Rightarrow> (string \<times> ist) list" where
   "compose_substs \<sigma> \<tau> = map (\<lambda>(n, t). (n, subst_recv_vars \<tau> t)) \<sigma> @ \<tau>"
 
@@ -105,7 +105,7 @@ fun iterate_snd :: "nat \<Rightarrow> ist \<Rightarrow> ist" where
 
 section \<open>イベントパターン\<close>
 
-(* イベントパターンの名前：同期の判定に使う。tau と ✓ は名前をもたない。 *)
+(* イベントパターンの名前：同期の判定に使う。tau と \<checkmark> は名前をもたない。 *)
 fun pattern_name :: "event_pattern \<Rightarrow> chan_name option" where
   "pattern_name (EvName n) = Some n"
 | "pattern_name (Chan c _) = Some c"
@@ -232,14 +232,16 @@ definition names_in_edge :: "edge \<Rightarrow> (name_kind \<times> string \<tim
 definition edge_state_vars :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> var_name list" where
   "edge_state_vars sts e = state_vars sts (e_src e) @ state_vars sts (e_dst e)"
 
-(* used にない名前：x_1, x_2, … のうち最初のもの。候補は used の長さより1つ多いので、必ず見つかる。 *)
+(* used にない名前：x_1, x_2, \<dots> のうち最初のもの。候補は used の長さより1つ多いので、必ず見つかる。 *)
 definition fresh_name :: "string list \<Rightarrow> string \<Rightarrow> string" where
   "fresh_name used x = hd (filter (\<lambda>y. y \<notin> set used) (map (\<lambda>i. x @ ''_'' @ digits i) [1..<length used + 2]))"
 
 (* 辺の受信変数が、定数か組み込み関数か事前の状態変数を捕獲するか、束縛変数に捕獲されるとき、受信変数を、辺で使われていない名前に改める。
-   前提：unavoidable_capture (edge_state_vars sts e) (names_in_edge e) が偽である。前提を満たさないとき、結果の辺に名前の捕獲が残る。 *)
-definition avoid_capture :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> edge" where
-  "avoid_capture sts e = (case recv_vars_of (e_pattern e) of [] \<Rightarrow> e | x # _ \<Rightarrow>
+   前提：unavoidable_capture (edge_state_vars sts e) (names_in_edge e) が偽である。前提を満たさないとき、結果の辺に名前の捕獲が残る。
+   受信変数だけを改めるのは、受信変数の有効範囲が1本の辺に限られるからである。状態変数の名前はほかの辺の式も使い、定数の名前は DEFS が定めるので、
+   それらだけが関わる捕獲（例：並行合成が状態変数 n に接尾辞を付けた n_1 と、定数 n_1）は、改めずに unavoidable_capture で見つけ、並行合成と Promotion が Err を返す。 *)
+definition avoid_recv_var_capture :: "(state_id \<times> state) list \<Rightarrow> edge \<Rightarrow> edge" where
+  "avoid_recv_var_capture sts e = (case recv_vars_of (e_pattern e) of [] \<Rightarrow> e | x # _ \<Rightarrow>
      let us = names_in_edge e in
      if x \<notin> set builtin_names \<and> \<not> list_ex (\<lambda>(k, n, c). n = x \<and> (k = NConst \<or> k = NPre \<or> c)) us then e
      else let y = fresh_name (builtin_names @ map (\<lambda>(k, n, c). n) us @ edge_state_vars sts e) x;
@@ -337,7 +339,7 @@ definition parallel :: "chan_name list \<Rightarrow> ir \<Rightarrow> ir \<Right
      else if unavoidable_capture (state_vars (ir_states P) (s_dst (ir_start P))) (names_in_ist (s_post (ir_start P))) \<or>
              list_ex (\<lambda>e. unavoidable_capture (edge_state_vars (ir_states P) e) (names_in_edge e)) (ir_edges P)
        then Err ''a name is captured''
-     else Ok (P\<lparr>ir_edges := map (avoid_capture (ir_states P)) (ir_edges P)\<rparr>))"
+     else Ok (P\<lparr>ir_edges := map (avoid_recv_var_capture (ir_states P)) (ir_edges P)\<rparr>))"
 
 (* 図 m に、リスト rs の図を左から順に、同じ同期集合 S で並行合成する。途中の並行合成が Err を返すとき、最初の Err を返す。
    同期集合の名前がどの図にもないことは検査しない（parallel_all が検査する）。 *)
@@ -417,10 +419,11 @@ definition put_inst :: "var_name \<Rightarrow> ist \<Rightarrow> state_id \<Righ
 definition remove_inst :: "var_name \<Rightarrow> ist \<Rightarrow> ist" where
   "remove_inst d k = RemoveVars d (PostVar d) (PreVar d) k"
 
-(* 局所の図のイベントパターンを、辞書 d の大局の図のイベントパターンにする。持ち上げたイベントパターンは、識別子 k に大局の値を受信する。
+(* 持ち上げとは、局所の図の1本の辺から、辞書の1つのインスタンスだけがその辺の遷移をする、大局の図の辺を作ることである。
+   lift_pattern は、局所の図のイベントパターンを、辞書 d の大局の図のイベントパターンにする。この結果を、持ち上げたイベントパターンという。持ち上げたイベントパターンは、識別子 k に大局の値を受信する。
    チャネルは、局所の図のイベントパターンの名前であり、元のイベントパターンをもたない tau では辞書の名前である。
    局所で隠蔽したイベントパターンは、元のイベントパターンを持ち上げたものを元のイベントパターンにもつ tau になる。
-   局所の図は ✓ をもたない（promote がエラーにする）。 *)
+   局所の図は \<checkmark> をもたない（promote がエラーにする）。 *)
 fun lift_pattern :: "dict_name \<Rightarrow> string \<Rightarrow> event_pattern \<Rightarrow> event_pattern" where
   "lift_pattern d k (Tau None) = Tau (Some (Recv d k))"
 | "lift_pattern d k (Tau (Some e)) = Tau (Some (lift_pattern d k e))"
@@ -664,7 +667,7 @@ definition promote :: "(state_id \<times> state) list \<Rightarrow> (chan_name \
          es = map (keep_vars_except_dicts sts) (plain @ combined) in
        if list_ex (\<lambda>e. unavoidable_capture (edge_state_vars sts e) (names_in_edge e)) es then Err ''a name is captured''
        else Ok (filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts, merge_channels chs (remdups chans),
-         map (avoid_capture sts) es)))"
+         map (avoid_recv_var_capture sts) es)))"
 
 (* promote p の局所の図を L に替えたもの。 *)
 definition promote_with_local_ir :: "promote \<Rightarrow> local_ir option \<Rightarrow> promote" where

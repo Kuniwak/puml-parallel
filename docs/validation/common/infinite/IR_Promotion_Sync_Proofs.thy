@@ -1391,7 +1391,7 @@ lemma block: "d \<in> set dicts \<Longrightarrow> (J d, P d) \<in> set ps"
 
 lemma result:
   "ir_states N = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts" "ir_start N = ir_start M" "ir_ends N = ir_ends M"
-  "\<exists>es. ir_edges N = ir_edges M @ map (avoid_capture sts) (map (keep_vars_except_dicts sts) es) \<and>
+  "\<exists>es. ir_edges N = ir_edges M @ map (avoid_recv_var_capture sts) (map (keep_vars_except_dicts sts) es) \<and>
      set es = {([g_dict g], lift_unsynced_edge g) |d g. d \<in> set all_dicts \<and> g \<in> set (raw d) \<and> apart (free d) (g_pattern g)} \<union> (\<Union>s \<in> set syncs. set (lift_all_synced_edges gens_all s))"
   "\<exists>CH. ir_channels N = merge_channels (ir_channels M) CH \<and> channels_agree (ir_channels M) CH \<and> (\<forall>(c, t) \<in> set CH. \<forall>(c', t') \<in> set CH. c = c' \<longrightarrow> t = t') \<and>
         (\<forall>d \<in> set dicts. \<forall>ev \<in> set (local_patterns (LL d)). apart (free d) ev \<longrightarrow> set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev) \<subseteq> set CH) \<and> sync_channel ps ` set syncs \<subseteq> set CH"
@@ -1412,7 +1412,7 @@ proof -
   let ?CH = "concat (map (\<lambda>d. dict_unsynced_channels ps (?s d) d) all_dicts) @ map (sync_channel ps) syncs"
   let ?plain = "\<lambda>gens :: (dict_name \<times> liftable_edge list) list. [([g_dict g], lift_unsynced_edge g). (d, gs) \<leftarrow> gens, g \<leftarrow> gs, case pattern_name (g_pattern g) of Some c \<Rightarrow> \<not> ?s d c | None \<Rightarrow> True]"
   have f: "sync_error ps syncs = None \<and> sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts \<and> chs = merge_channels (ir_channels M) (remdups ?CH) \<and>
-      es = map (avoid_capture sts) (map (keep_vars_except_dicts sts) (?plain gens_all @ concat (map (lift_all_synced_edges gens_all) syncs))) \<and>
+      es = map (avoid_recv_var_capture sts) (map (keep_vars_except_dicts sts) (?plain gens_all @ concat (map (lift_all_synced_edges gens_all) syncs))) \<and>
       channels_agree (ir_channels M) ?CH \<and> (\<forall>(c, t) \<in> set ?CH. \<forall>(c', t') \<in> set ?CH. c = c' \<longrightarrow> t = t')"
     using core[unfolded promote_def Let_def] by (simp split: if_split_asm option.splits)
   have "\<not> list_ex (\<lambda>(i, p). list_ex (\<lambda>(j, q). p_dict q = p_dict p \<and> p_id_type q \<noteq> p_id_type p) ps) ps"
@@ -1434,7 +1434,7 @@ proof -
       unfolding apart_def synced_def by (auto split: if_splits)
     thus ?thesis .
   qed
-  show "\<exists>es. ir_edges N = ir_edges M @ map (avoid_capture sts) (map (keep_vars_except_dicts sts) es) \<and>
+  show "\<exists>es. ir_edges N = ir_edges M @ map (avoid_recv_var_capture sts) (map (keep_vars_except_dicts sts) es) \<and>
      set es = {([g_dict g], lift_unsynced_edge g) |d g. d \<in> set all_dicts \<and> g \<in> set (raw d) \<and> apart (free d) (g_pattern g)} \<union> (\<Union>s \<in> set syncs. set (lift_all_synced_edges gens_all s))"
     by (rule exI[of _ "?plain gens_all @ concat (map (lift_all_synced_edges gens_all) syncs)"], rule conjI, use f in \<open>simp add: N\<close>, unfold set_append, rule arg_cong2[where f = "(\<union>)", OF pl set_concat_map])
   have ch: "set (lift_channel d (p_id_type (P d)) (l_channels (LL d)) ev) \<subseteq> set ?CH" if d: "d \<in> set dicts" and ev: "ev \<in> set (local_patterns (LL d))" "apart (free d) ev" for d ev
@@ -1749,10 +1749,10 @@ lemma step_added:
     "\<And>x. x \<in> set es \<Longrightarrow> e_src (snd x) \<in> p_parent ` snd ` set ps"
 proof -
   have sub: "states_of N \<subseteq> states_of M" unfolding ir_model_base.StateSpace_def result(1) by auto
-  have av: "fires N (avoid_capture sts e) s c s' = fires N e s c s'" for sts e s c s' unfolding fires_def avoid_ends avoid_events ..
+  have av: "fires N (avoid_recv_var_capture sts e) s c s' = fires N e s c s'" for sts e s c s' unfolding fires_def avoid_ends avoid_events ..
   from result(5) obtain CH where ch: "ir_channels N = merge_channels (ir_channels M) CH" by blast
   have h: "fires N i s c s' = fires M i s c s'" if "i \<in> set (ir_edges M)" for i s c s' unfolding fires_def hand_events[OF hand that ch] ..
-  from result(4) obtain es where es: "ir_edges N = ir_edges M @ map (avoid_capture sts) (map (keep_vars_except_dicts sts) es)"
+  from result(4) obtain es where es: "ir_edges N = ir_edges M @ map (avoid_recv_var_capture sts) (map (keep_vars_except_dicts sts) es)"
     "set es = {([g_dict g], lift_unsynced_edge g) |d g. d \<in> set all_dicts \<and> g \<in> set (raw d) \<and> apart (free d) (g_pattern g)} \<union> (\<Union>s \<in> set syncs. set (lift_all_synced_edges gens_all s))" by blast
   have "denotes_step N s b (q', r') \<longleftrightarrow> denotes_step M s b (q', r') \<or> (\<exists>x \<in> set es. fires N (keep_vars_except_dicts sts x) s b (q', r'))"
     if t: "(q', r') \<in> states_of N" for s b q' r'

@@ -1,6 +1,6 @@
 (* promote_all の結果に名前の捕獲がないこと：promote_all の結果は、render_correct（Glue_Proofs）の仮定 ir_capture_free を満たす（promote_all_capture_free）。
 
-   promote_all は、生成した辺ごとに検査 unavoidable_capture をしてから、受信変数の名前を改める（avoid_capture）。
+   promote_all は、生成した辺ごとに検査 unavoidable_capture をしてから、受信変数の名前を改める（avoid_recv_var_capture）。
    検査に通った辺に名前の捕獲がないこと（avoid_edge_capture_free）は、辺の式が、その辺の受信変数だけを読むことを仮定する。
    この理論は、局所の図の辺の式と constrain のガードが、読んでよい受信変数だけを読むとき（ir_locals_scoped）、
    生成したどの辺もこの仮定を満たすことを証明する。対象は、sync をもつ Promotion と、入れ子の Promotion を含む。 *)
@@ -81,10 +81,10 @@ lemma recv_lift_key: "recv_names (lift_key w p) = recv_names w" by (simp add: li
 context ist_builtin begin
 
 (* 辺の式が辺の受信変数だけを読むことは、名前の捕獲を避けても、変えない状態変数を加えても保たれる。 *)
-lemma recv_avoid: "edge_scoped e \<Longrightarrow> edge_scoped (avoid_capture sts e) \<and> (inner_pattern (e_pattern e) \<noteq> event_pattern_t.Tick \<longrightarrow> inner_pattern (e_pattern (avoid_capture sts e)) \<noteq> event_pattern_t.Tick)"
+lemma recv_avoid: "edge_scoped e \<Longrightarrow> edge_scoped (avoid_recv_var_capture sts e) \<and> (inner_pattern (e_pattern e) \<noteq> event_pattern_t.Tick \<longrightarrow> inner_pattern (e_pattern (avoid_recv_var_capture sts e)) \<noteq> event_pattern_t.Tick)"
 proof (cases "recv_vars_of (e_pattern e)")
   case Nil
-  assume "edge_scoped e" thus ?thesis unfolding avoid_capture_def Nil by simp
+  assume "edge_scoped e" thus ?thesis unfolding avoid_recv_var_capture_def Nil by simp
 next
   case (Cons x xs)
   assume e: "edge_scoped e"
@@ -97,7 +97,7 @@ next
   have "edge_scoped (e\<lparr>e_pattern := map_pattern (subst_recv_vars [(x, RecvVar y)]) (\<lambda>_. y) (e_pattern e), e_guard := subst_recv_vars [(x, RecvVar y)] (e_guard e),
       e_post := subst_recv_vars [(x, RecvVar y)] (e_post e)\<rparr>)" for y
     using e s unfolding scoped_exprs by (simp add: p[OF Cons] Cons xs recv_eqs)
-  thus ?thesis using e p[OF Cons] unfolding avoid_capture_def Cons by (simp add: Let_def)
+  thus ?thesis using e p[OF Cons] unfolding avoid_recv_var_capture_def Cons by (simp add: Let_def)
 qed
 
 end
@@ -462,7 +462,7 @@ proof -
     by (cases z) simp_all
   note K = core[unfolded promote_def Let_def err opt result.inject prod.inject]
   have K: "sync_error ps syncs = None" "\<not> list_ex (\<lambda>e. unavoidable_capture (edge_state_vars sts e) (names_in_edge e)) ?es"
-    "filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts = sts'" "map (avoid_capture sts) ?es = es'"
+    "filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts = sts'" "map (avoid_recv_var_capture sts) ?es = es'"
     using K by - (elim conjE, assumption)+
   show "sts' = filter (\<lambda>(i, s). i \<notin> fst ` set ps) sts" using K(3) by simp
   have chain: "(if A then Some x else E) = None \<longleftrightarrow> \<not> A \<and> E = None" for A :: bool and x :: string and E by simp
@@ -517,7 +517,7 @@ proof -
     show ?thesis by (rule lift_synced_edges_scoped[OF gs(2) ne sy s[unfolded s'] _ gd]) (use g l in auto)
   qed
   assume "e \<in> set es'"
-  then obtain x where x: "x \<in> set ?es" "e = avoid_capture sts x" unfolding K(4)[symmetric] set_map[of "avoid_capture sts"] by (elim imageE)
+  then obtain x where x: "x \<in> set ?es" "e = avoid_recv_var_capture sts x" unfolding K(4)[symmetric] set_map[of "avoid_recv_var_capture sts"] by (elim imageE)
   have split: "z \<in> set (A @ concat (map f zs)) \<Longrightarrow> z \<in> set A \<or> (\<exists>s \<in> set zs. z \<in> set (f s))"
     for z :: "var_name list \<times> edge" and A and f :: "sync \<Rightarrow> (var_name list \<times> edge) list" and zs by auto
   from x(1) obtain z where z: "x = keep_vars_except_dicts sts z" "z \<in> set (?plain @ concat (map (lift_all_synced_edges ?gens) syncs))" unfolding set_map[of "keep_vars_except_dicts sts"] by (rule imageE)

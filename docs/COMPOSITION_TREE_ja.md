@@ -21,6 +21,8 @@
 
 ## 型
 
+合成木は、次の型 `Proc` の値である。
+
 ```typescript
 type Proc = Refer | Hide | Rename | GeneralisedParallel;
 
@@ -68,8 +70,8 @@ CSDF ツールは、パスが空の `REFER` をエラーにする。
 `events` と `sync` の名前は、子のプロセスのフィールドをもたないイベントの名前とチャネルの名前に照合する（Promotion の局所の図のイベントパターンは、大局の図ではチャネルのイベントパターンである）。
 名前がイベントとチャネルのどちらを指すかは、名前で決まる（並行合成は、1つの名前がイベントとチャネルの両方を指すことをエラーにする）。
 `from` の名前は、これらの名前に加えて、子のプロセスの隠したイベントの名前に照合する。
-どの子のプロセスにも現れない名前は、`HIDE`・`RENAME`・`GENERALISED_PARALLEL` が施す関数 `hide`・`rename`・`parallel_all` がエラーにする（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+どの子のプロセスにも現れない名前は、`HIDE`・`RENAME`・`GENERALISED_PARALLEL` が施す関数 `hide`・`rename`・`parallel_all` がエラーにする（[`IR_ja.md`](IR_ja.md#合成)）。
 したがって、合成木は、同じ名前を与えたコマンドのパイプライン（csdfirhide の `-events`、csdfirrename の `-map`、csdfirparallel の `-sync`）と同じ入力を受け付け、同じ値になる。
 
 合成木の式は、CSDF ツールのモデルの内部表現の上で評価され、新たな内部表現を作る。
-`HIDE`・`RENAME`・`GENERALISED_PARALLEL` の評価では、[演算のコマンド](IR_COMMANDS_ja.md#演算のコマンド)と同じく、リテラルと送る値の式にチャネルの型を付けた内部表現に、それぞれの関数を適用する。言語グルーはこれを emit する（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成) を参照）。
+`HIDE`・`RENAME`・`GENERALISED_PARALLEL` の評価では、[演算のコマンド](IR_COMMANDS_ja.md#演算のコマンド)と同じく、リテラルと送る値の式にチャネルの型を付けた内部表現に、それぞれの関数を適用する。言語グルーはこれを emit する（[`IR_ja.md`](IR_ja.md#合成) を参照）。

@@ -19,17 +19,20 @@ PlantUML にとっては行コメントなので、描画されない。
 
 ## CSDF-LANG
 
+`CSDF-LANG` は、図の1つ以上の表現の言語名を、表現の順に並べて宣言するアノテーションである。
+
 ```plantuml
 ' CSDF-LANG en python python
 ```
 
-`CSDF-LANG` は、図の1つ以上の表現の言語名を宣言順に並べる。
 どの図も、`CSDF-LANG` を図の宣言より前の行（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則) の `representationsLine`）に1行だけ書く。
 同じ言語を複数宣言してもよい。
 図の表現の言語名を与えるのは `CSDF-LANG` だけである（[`IR_COMMANDS_ja.md`](IR_COMMANDS_ja.md#csdfir)）。
 
 
 ## CSDF-HINT-READS と CSDF-HINT-WRITES
+
+`CSDF-HINT-READS` と `CSDF-HINT-WRITES` は、直後の辺の[ヒント](IR_ja.md#辺のヒント) `reads`・`writes` を、ユーザーが宣言するアノテーションである。
 
 ```plantuml
 ' CSDF-LANG python isabelle
@@ -56,7 +59,7 @@ idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 有限モードの言語グルーは、辺のヒントを、ガード・送る値の式・事後条件から計算する（[`GLUE_ja.md`](GLUE_ja.md#hints)）。
 ユーザーは、言語グルーが計算するヒントより少ない状態変数で足りると分かっている辺に、`CSDF-HINT-READS` か `CSDF-HINT-WRITES` を書く。
 `reads` と `writes` の宣言は、一方だけを書いてもよい。
-ツールは、宣言と言語グルーの計算結果から、内部表現のヒントを決める（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#辺のヒント)）。
+ツールは、宣言と言語グルーの計算結果から、内部表現のヒントを決める（[`IR_ja.md`](IR_ja.md#辺のヒント)）。
 
 有界モデル検査ドライバーは、ヒントを探索の削減に用い、テスト生成ドライバーは、網羅できない項目を見つけるのに用いる（[`DRIVER_ja.md`](DRIVER_ja.md)）。
 ヒントの条件は、有限モードのモデルの[健全性条件](MODEL_ja.md#健全性条件)の一部である。
@@ -64,6 +67,8 @@ idle --> idle : isabelle: inc ; n < m ; n' = n + 1
 
 
 ## CSDF-IGNORE-BEGIN と CSDF-IGNORE-END
+
+`CSDF-IGNORE-BEGIN` と `CSDF-IGNORE-END` は、CSDF ツールが無視する行の範囲を囲むアノテーションである。
 
 ```plantuml
 ' CSDF-IGNORE-BEGIN
@@ -80,12 +85,13 @@ PlantUML は、無視する領域の行を他の行と同じく描画する。
 
 ## CSDF-LINT-DISABLE
 
+`CSDF-LINT-DISABLE` は、CSDF ツールの lint の規則の1つを、直後の1本の辺についてだけ止めるアノテーションである。
+
 ```plantuml
 ' CSDF-LINT-DISABLE self-transition-repeatable 再送は繰り返してよい
 idle --> idle : ja: retry
 ```
 
-CSDF ツールの lint の規則を、直後の1本の辺についてだけ止める。
 規則名の後の行の残りは理由であり、必ず書く。
 理由はどのツールも解釈しない。
 連続する複数の行は、それぞれ1つの規則を止め、すべてその直後の辺に掛かる。

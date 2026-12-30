@@ -397,11 +397,11 @@ lemma keep_vars_except_dicts_vars:
 
 lemma avoid_vars:
   assumes "vars_in U {} (e_guard e)" "vars_in U U (e_post e)"
-  shows "vars_in U {} (e_guard (avoid_capture sts e))" "vars_in U U (e_post (avoid_capture sts e))"
+  shows "vars_in U {} (e_guard (avoid_recv_var_capture sts e))" "vars_in U U (e_post (avoid_recv_var_capture sts e))"
 proof -
   have s: "vars_in A B (subst_recv_vars [(x, RecvVar y)] t)" if "vars_in A B t" for A B x y t by (rule vars_substs[OF that]) (auto simp: vars_eqs)
-  show "vars_in U {} (e_guard (avoid_capture sts e))" "vars_in U U (e_post (avoid_capture sts e))"
-    using assms s unfolding avoid_capture_def Let_def by (simp_all split: list.split)
+  show "vars_in U {} (e_guard (avoid_recv_var_capture sts e))" "vars_in U U (e_post (avoid_recv_var_capture sts e))"
+    using assms s unfolding avoid_recv_var_capture_def Let_def by (simp_all split: list.split)
 qed
 
 section \<open>promote_all が生成する辺\<close>
@@ -411,7 +411,7 @@ section \<open>promote_all が生成する辺\<close>
 lemma promote_edges_dicts:
   assumes core: "promote sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
   defines "gen G \<equiv> \<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L)"
-  obtains ds y where "e = avoid_capture sts (keep_vars_except_dicts sts (ds, y))" "distinct ds"
+  obtains ds y where "e = avoid_recv_var_capture sts (keep_vars_except_dicts sts (ds, y))" "distinct ds"
     "(\<exists>G. gen G \<and> ds = [g_dict G] \<and> y = lift_unsynced_edge G) \<or> (\<exists>s gs. lift_synced_edges s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_parent G = g_parent (hd gs)))"
 proof -
   let ?dicts = "remdups (map (p_dict \<circ> snd) ps)"
@@ -424,7 +424,7 @@ proof -
   have opt: "((case z of Some e \<Rightarrow> Err e | None \<Rightarrow> x) = Ok y) = (z = None \<and> x = Ok y)" for z x and y :: "(state_id \<times> state) list \<times> (chan_name \<times> ty) list \<times> edge list"
     by (cases z) simp_all
   note K = core[unfolded promote_def Let_def err opt result.inject prod.inject]
-  have K: "sync_error ps syncs = None" "map (avoid_capture sts) ?es = es'" using K by - (elim conjE, assumption)+
+  have K: "sync_error ps syncs = None" "map (avoid_recv_var_capture sts) ?es = es'" using K by - (elim conjE, assumption)+
   have chain: "(if A then Some x else E) = None \<longleftrightarrow> \<not> A \<and> E = None" for A :: bool and x :: string and E by simp
   note S = K(1)[unfolded sync_error_def Let_def chain]
   have ne: "\<not> list_ex (\<lambda>(c, ds). ds = []) syncs" using S by (elim conjE)
@@ -437,7 +437,7 @@ proof -
   qed
   have dict: "g_dict G = d" if g: "G \<in> set (?of d)" for G d
     using g unfolding liftable_edges_def make_liftable_edge_def Let_def by (auto split: option.splits if_splits)
-  from e obtain x where x: "x \<in> set ?es" "e = avoid_capture sts x" unfolding K(2)[symmetric] set_map[of "avoid_capture sts"] by (elim imageE)
+  from e obtain x where x: "x \<in> set ?es" "e = avoid_recv_var_capture sts x" unfolding K(2)[symmetric] set_map[of "avoid_recv_var_capture sts"] by (elim imageE)
   have split: "z \<in> set (A @ concat (map f zs)) \<Longrightarrow> z \<in> set A \<or> (\<exists>s \<in> set zs. z \<in> set (f s))"
     for z :: "var_name list \<times> edge" and A and f :: "sync \<Rightarrow> (var_name list \<times> edge) list" and zs by auto
   from x(1) obtain z where z: "x = keep_vars_except_dicts sts z" "z \<in> set (?plain @ concat (map (lift_all_synced_edges ?gens) syncs))" unfolding set_map[of "keep_vars_except_dicts sts"] by (rule imageE)
@@ -487,10 +487,10 @@ qed
 lemma promote_edges:
   assumes core: "promote sts chs pl ps syncs = Ok (sts', chs', es')" and e: "e \<in> set es'"
   defines "gen G \<equiv> \<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L)"
-  obtains ds y where "e = avoid_capture sts (keep_vars_except_dicts sts (ds, y))"
+  obtains ds y where "e = avoid_recv_var_capture sts (keep_vars_except_dicts sts (ds, y))"
     "(\<exists>G. gen G \<and> y = lift_unsynced_edge G) \<or> (\<exists>s gs. lift_synced_edges s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_parent G = g_parent (hd gs)))"
 proof (rule promote_edges_dicts[OF core e])
-  fix ds y assume a: "e = avoid_capture sts (keep_vars_except_dicts sts (ds, y))"
+  fix ds y assume a: "e = avoid_recv_var_capture sts (keep_vars_except_dicts sts (ds, y))"
     and b: "(\<exists>G. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L)) \<and> ds = [g_dict G] \<and> y = lift_unsynced_edge G) \<or>
       (\<exists>s gs. lift_synced_edges s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L)) \<and> g_parent G = g_parent (hd gs)))"
   show thesis by (rule that[OF a], unfold gen_def, rule disj_forward[OF b]) (iprover, assumption)
@@ -508,7 +508,7 @@ lemma promote_vars:
 proof -
   let ?U = "\<lambda>q. set (state_vars sts q)"
   define gen where "gen G \<longleftrightarrow> (\<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L))" for G
-  obtain ds y where y: "e = avoid_capture sts (keep_vars_except_dicts sts (ds, y))"
+  obtain ds y where y: "e = avoid_recv_var_capture sts (keep_vars_except_dicts sts (ds, y))"
     "(\<exists>G. gen G \<and> y = lift_unsynced_edge G) \<or> (\<exists>s gs. lift_synced_edges s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. gen G \<and> g_parent G = g_parent (hd gs)))"
     using promote_edges[OF core e] unfolding gen_def by blast
   have G: "gen_vars (?U (g_parent G)) G \<and> (\<exists>(i, p) \<in> set ps. g_parent G = p_parent p) \<and> (\<forall>os \<kappa> \<sigma> gs. e_src (g_make_edge G os \<kappa> \<sigma> gs) = g_parent G \<and> e_dst (g_make_edge G os \<kappa> \<sigma> gs) = g_parent G)"
@@ -567,7 +567,7 @@ proof -
   proof (cases q)
     case (Tau x) thus "proper q \<Longrightarrow> ?thesis" by (cases x) (simp_all add: proper_def nm)
   qed (simp_all add: proper_def)
-  from promote_edges[OF core e] obtain ds y where y: "e = avoid_capture sts (keep_vars_except_dicts sts (ds, y))"
+  from promote_edges[OF core e] obtain ds y where y: "e = avoid_recv_var_capture sts (keep_vars_except_dicts sts (ds, y))"
     "(\<exists>G. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L)) \<and> y = lift_unsynced_edge G) \<or>
      (\<exists>s gs. lift_synced_edges s gs = Some (ds, y))" by (rule promote_edges[OF core e]) blast
   have "proper (e_pattern y)" using y(2)

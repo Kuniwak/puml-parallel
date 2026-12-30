@@ -26,7 +26,8 @@ CSDF ツールは、言語名 `<lang>` の言語グルーとして、`<variant>`
 
 ## DEFS の指定
 
-グルーメソッドのうち [DEFS](DEFS_ja.md) を読むのは、parse と lint だけである。
+ユーザーは、[DEFS](DEFS_ja.md) のパスを、言語グルーの起動の引数 `-defs` で指定する。
+グルーメソッドのうち DEFS を読むのは、parse と lint だけである。
 parse が DEFS を読むのは、ユーザーが DEFS で構文を宣言できる言語があるからである（例：Lean の `notation`）。
 DEFS を読む言語グルーは、DEFS のパスを、起動の引数 `-defs` で受け取る（例：`csdfglue-lean -defs Defs.lean`）。
 ユーザーは、CSDF ツールの引数 `-glue` と `-glue-tsv` のコマンドに、`-defs` を書く。
@@ -99,8 +100,8 @@ emit が有限モードのモデルに書く式の意味関数に対しても、
 - 式の `opaque` は、[parse](#parse) が返す `opaque` か、その `Ident` の部品を別の IST に置き換えたものである。
   `parsed` は、値が変数の名前によらない式（[ドライバーの事前条件](DRIVER_ja.md#ドライバーの事前条件)の条件4）について parse が返す、`opaque` の部品の並びの集合であり、`opaque_shapes` は、式の `opaque` の部品の並びの集合である。
 - 式が現れる場所の受信変数と状態変数の名前は、図の文法規則の `name`（[`SYNTAX_ja.md`](SYNTAX_ja.md#文法規則)）から導出できる（`is_diagram_name`）。
-- 式は、その場所の[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の変数だけを指す（`scoped`）。
-- 式に[名前の捕獲](INTERNAL_REPRESENTATION_ja.md#名前の捕獲)がない（`capture_free`）。
+- 式は、その場所の[文字列が指しうる名前](IR_ja.md#文字列が指しうる名前)の変数だけを指す（`scoped`）。
+- 式に[名前の捕獲](IR_ja.md#名前の捕獲)がない（`capture_free`）。
 
 元の図の式がこの範囲にあるとき、図の合成は、合成した図の式もこの範囲にあることを保証する。
 
@@ -159,7 +160,11 @@ emit が有限モードのモデルに書く式の意味関数に対しても、
 
 ### 共通の定義
 
+この節は、2つ以上のグルーメソッドが使う型を定める。
+
 #### メソッド名
+
+メソッド名は、グルーメソッドを指す文字列であり、リクエストの `method` の値である。
 
 ```typescript
 type Method = "HELLO" | "EMIT" | "PARSE" | "RENDER" | "LINT" | "HINTS";
@@ -168,7 +173,7 @@ type Method = "HELLO" | "EMIT" | "PARSE" | "RENDER" | "LINT" | "HINTS";
 
 #### エラーレスポンス
 
-言語グルーはエラーを返すときがある。
+エラーレスポンスは、グルーメソッドがエラーを返すときのレスポンスである。
 どのグルーメソッドも、リクエストの `protocol` に言語グルーが対応しないとき、エラーを返す。
 エラーレスポンスの形式は、次の `ErrorResponse` である。
 
@@ -191,6 +196,8 @@ hello は各言語グルーのメタデータを返す。
 
 
 #### 入力
+
+hello のリクエストは、次の型 `HelloRequest` の値である。
 
 ```typescript
 type HelloRequest = {
@@ -231,6 +238,8 @@ emit したモデルのビルドおよびドライバーのリンクはユーザ
 
 #### 入力
 
+emit のリクエストは、次の型 `EmitRequest` の値である。
+
 ```typescript
 type EmitRequest = {
   "method": "EMIT";
@@ -263,13 +272,13 @@ emit は、次のエラーの条件のいずれかに当たるときに限り、
     1. `lang_index` が `ir` の `langs` の添字の範囲外である。
     2. `ir` の `langs` の `lang_index` 番目の言語を、言語グルーが扱わない。
     3. `ir` の `version` のメジャーバージョンに、言語グルーが対応しない。
-    4. `ir` が、その `version` の内部表現の型か[不変条件](INTERNAL_REPRESENTATION_ja.md#不変条件)を満たさない。
+    4. `ir` が、その `version` の内部表現の型か[不変条件](IR_ja.md#不変条件)を満たさない。
     5. `ir` の `promotes` か `syncs` が空でない。
 5. `models` の2つの要素のモデルの名前が、または1つの要素のモデルの名前と、言語グルーが可視イベントの型か DEFS のモジュールに付ける名前が、英字の大文字と小文字を区別しないとき等しい。
 6. 同じ名前のチャネルが `models` の2つの要素にあり、その2つのフィールドの型の、`lang_index` 番目の表現が異なる。
 7. `models` のどれかの要素のチャネルの名前が、`models` のどれかの要素（同じ要素を含む）の、フィールドをもたないイベントの名前に等しい。フィールドをもたないイベントの名前とは、辺のイベントパターンとその `original` のうち `type` が `EVENT` のものの `name` である。
 
-エラーの条件4の5は、emit が合成し終わった内部表現からモデルを生成し、言語グルーが合成の処理をもたないからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+エラーの条件4の5は、emit が合成し終わった内部表現からモデルを生成し、言語グルーが合成の処理をもたないからである（[`IR_ja.md`](IR_ja.md#合成)）。
 エラーの条件5が大文字と小文字を区別しないのは、大文字と小文字だけが異なるファイル名を同じファイルとして扱うファイルシステムがあるからである。
 エラーの条件6と条件7は、`models` のモデルが1つの可視イベントの型を共有し、可視イベントの型の1つの名前が、フィールドをもたない1つのイベントか1つのチャネルを指すからである。
 
@@ -291,7 +300,7 @@ type EmitResponse = {
    ただし、イベントパターンの `literal` と `expr` は、次の手順で作る文字列に置き換える：文字列を parse し、得た IST をチャネルの型の `typed`（[`INNER_SYNTAX_TREE_ja.md`](INNER_SYNTAX_TREE_ja.md)）で包み、render する。
    同じ文字列の式でも、チャネルの型が違えば値が違うことがあるからである（例：Isabelle の `1 - 2`）。
 2. `models` のどれかの要素が受信するチャネルの入力子が DEFS にないとき、その要素の有限モードのモデルのビルドが失敗する。
-3. モデルは、内部表現の `version`、`ir` の[正規形](INTERNAL_REPRESENTATION_ja.md#等しさと正規形)、`lang_index`、および辺ごとの[葉の文字列のリスト](MODEL_ja.md#健全性条件)を埋め込んでもつ。
+3. モデルは、内部表現の `version`、`ir` の[正規形](IR_ja.md#等しさと正規形)、`lang_index`、および辺ごとの[葉の文字列のリスト](MODEL_ja.md#健全性条件)を埋め込んでもつ。
 4. `ir` の状態変数かフィールドの型に現れる `DICT` の `key` の型が、`lang_index` 番目の表現の型として、言語グルーの[キーの型](#辞書のキーの型)でないとき、モデルのビルドが失敗する。
 5. 置換子は、[`DEFS_ja.md`](DEFS_ja.md#対称判定子) の対称変換の集合の要素からなるリストを返す。
 6. 書き出したファイルは、可視イベントとその `VisibleEvent`（[`DRIVER_JSON_ja.md`](DRIVER_JSON_ja.md)）の JSON を互いに写す関数と、モデルの状態と、状態 ID と状態変数の名前ごとの値の JSON の組を互いに写す関数をもつ。
@@ -316,6 +325,8 @@ parse は、構文解析する文字列ごとに、その文字列が指しう�
 文字列だけからは、識別子がそれらのどれを指すか、またはどれも指さないかが決まらないからである。
 
 #### 入力
+
+parse のリクエストは、次の型 `ParseRequest` の値である。
 
 ```typescript
 type ParseRequest = {
@@ -349,7 +360,7 @@ parse は、`texts` の各要素の `text` の文字列 `s` について、`vali
 構文だけでは定数を指すか否かが決まらない出現は、`OPAQUE_CONST` の部品にする（例：Go の `T{n: 3}` の `n` は、`T` が構造体の型ならフィールドの名前であり、マップの型なら定数である）。
 残りの文字列は、`OPAQUE_TEXT` の部品になる。
 空の文字列は、どの言語でも構文として正しい。
-parse は、空の文字列を、[文字列が指しうる名前](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)の節が定める IST にする。
+parse は、空の文字列を、[文字列が指しうる名前](IR_ja.md#文字列が指しうる名前)の節が定める IST にする。
 
 エラーを返さないとき、parse は、次のレスポンスを返す。
 
@@ -374,6 +385,8 @@ render は、`typed` を、値の型が `value_type` に決まる式として書
 式の値が文脈の型に左右されない言語の言語グルーと、自然言語のグルーは、`typed` の `expr` だけを書く（例：Python の言語グルーは、同じ `typed` を `(1 - 2)` と書く）。
 
 #### 入力
+
+render のリクエストは、次の型 `RenderRequest` の値である。
 
 ```typescript
 type RenderRequest = {
@@ -411,6 +424,8 @@ lint は各言語の表現を簡易的に静的検査する。
 lint がどこまで検査するか（構文解析をするか否か）は各言語グルーの自由である。
 
 #### 入力
+
+lint のリクエストは、次の型 `LintRequest` の値である。
 
 ```typescript
 type LintRequest = {
@@ -462,6 +477,8 @@ hints は、辺のガード・送る値の式・事後条件から、[辺のヒ�
 
 #### 入力
 
+hints のリクエストは、次の型 `HintsRequest` の値である。
+
 ```typescript
 type HintsRequest = {
   "method": "HINTS";
@@ -489,7 +506,7 @@ hints は、リクエストの `protocol` に言語グルーが対応しない�
 ```typescript
 type HintsResponse = {
   "protocol": 4;
-  "results": Hints[]; // edges と同じ順に並べる。Hints は INTERNAL_REPRESENTATION_ja.md の型
+  "results": Hints[]; // edges と同じ順に並べる。Hints は IR_ja.md の型
 };
 ```
 
@@ -499,5 +516,5 @@ type HintsResponse = {
 2. `writes` の名前は、どれも `src_vars` か `dst_vars` にある。
 3. `reads` と `writes` の組は、対応する `edges` の要素のガード・送る値の式・事後条件をもつ辺について、DEFS の定義によらず、ヒントの条件を満たす。
 
-hints は、文字列が構文として正しくないときや、文字列から、辺が読み書きする状態変数が分からないとき（例：事後条件が DEFS の関数の呼び出しであるとき）、[すべての状態変数のヒント](INTERNAL_REPRESENTATION_ja.md#辺のヒント)を返せばよい。
+hints は、文字列が構文として正しくないときや、文字列から、辺が読み書きする状態変数が分からないとき（例：事後条件が DEFS の関数の呼び出しであるとき）、[すべての状態変数のヒント](IR_ja.md#辺のヒント)を返せばよい。
 この文書は、言語グルーがヒントの状態変数をどこまで絞るかを定めない。

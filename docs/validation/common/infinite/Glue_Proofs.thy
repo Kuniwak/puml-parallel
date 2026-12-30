@@ -56,7 +56,7 @@ definition ir_named :: "ir \<Rightarrow> bool" where
   "ir_named M \<longleftrightarrow> (\<forall>(q, st) \<in> set (ir_states M). \<forall>v \<in> fst ` set (st_vars st). is_diagram_name v) \<and>
      (\<forall>e \<in> set (ir_edges M). \<forall>x \<in> set (recv_vars_of (e_pattern e)). is_diagram_name x)"
 
-(* 内部表現 M の式は、その場所で読める変数だけを読む（INTERNAL_REPRESENTATION_ja.md の「文字列が指しうる名前」）。
+(* 内部表現 M の式は、その場所で読める変数だけを読む（IR_ja.md の「文字列が指しうる名前」）。
    両端の状態が M にない辺は、遷移を起こさないので、条件を課さない。 *)
 definition ir_in_scope :: "ir \<Rightarrow> bool" where
   "ir_in_scope M \<longleftrightarrow> (let ids = fst ` set (ir_states M); env_of = state_vars (ir_states M) in
@@ -81,10 +81,10 @@ context ist_builtin begin
 theorem avoid_edge_capture_free:
   assumes c: "\<not> unavoidable_capture (edge_state_vars sts e) (names_in_edge e)"
     and scoped: "\<And>n c. (NRecv, n, c) \<in> set (names_in_edge e) \<Longrightarrow> n \<in> set (recv_vars_of (e_pattern e))"
-  shows "edge_capture_free sts (avoid_capture sts e)"
+  shows "edge_capture_free sts (avoid_recv_var_capture sts e)"
 proof -
-  let ?a = "avoid_capture sts e"
-  have env_of: "edge_state_vars sts ?a = edge_state_vars sts e" unfolding edge_state_vars_def avoid_capture_def by (simp add: Let_def split: list.splits)
+  let ?a = "avoid_recv_var_capture sts e"
+  have env_of: "edge_state_vars sts ?a = edge_state_vars sts e" unfolding edge_state_vars_def avoid_recv_var_capture_def by (simp add: Let_def split: list.splits)
   have gp: "capture_free (recv_vars_of (e_pattern ?a)) (edge_state_vars sts e) g" if "g = e_guard ?a \<or> g = e_post ?a" for g
     by (rule avoid_capture_free[OF c scoped that])
   have "capture_free (recv_vars_of (e_pattern ?a)) (edge_state_vars sts e) v" if v: "pattern_field (inner_pattern (e_pattern ?a)) = Some v" for v
@@ -99,9 +99,9 @@ proof -
       assume "recv_vars_of (e_pattern e) \<noteq> []"
       moreover have "recv_vars_of (map_pattern f h q) = map h (recv_vars_of q)" for f h and q :: event_pattern
         by (induction q rule: recv_vars_of.induct) simp_all
-      ultimately show False using Nil unfolding avoid_capture_def by (auto simp: Let_def split: list.splits if_splits)
+      ultimately show False using Nil unfolding avoid_recv_var_capture_def by (auto simp: Let_def split: list.splits if_splits)
     qed
-    have a: "?a = e" unfolding avoid_capture_def r by simp
+    have a: "?a = e" unfolding avoid_recv_var_capture_def r by simp
     have n: "set (names_in_ist v) \<subseteq> set (names_in_edge e)" using v unfolding a names_in_edge_def by auto
     have vs: "set (edge_state_vars sts e) \<inter> set builtin_names = {}"
       and nc: "(k, n, c) \<in> set (names_in_edge e) \<Longrightarrow> (c \<longrightarrow> k = NRecv) \<and> (k = NConst \<longrightarrow> n \<notin> set (edge_state_vars sts e))" for k n c
@@ -118,7 +118,7 @@ section \<open>受信変数の有効範囲\<close>
 (* 式が読む受信変数の名前。 *)
 definition recv_names :: "ist \<Rightarrow> string set" where "recv_names e = {n. \<exists>c. (NRecv, n, c) \<in> set (names_in_ist e)}"
 
-(* 辺の式は、その辺のイベントパターンの受信変数だけを読む（INTERNAL_REPRESENTATION_ja.md の「文字列が指しうる名前」）。 *)
+(* 辺の式は、その辺のイベントパターンの受信変数だけを読む（IR_ja.md の「文字列が指しうる名前」）。 *)
 definition edge_scoped :: "edge \<Rightarrow> bool" where
   "edge_scoped e \<longleftrightarrow> (\<forall>g \<in> set (edge_exprs e). recv_names g \<subseteq> set (recv_vars_of (e_pattern e)))"
 
@@ -274,7 +274,7 @@ proof -
   let ?P = "parallel_unsafe S L R"
   have err: "((if c then Err m else x) = Ok y) = (\<not> c \<and> x = Ok y)" for c m x and y :: ir by simp
   note K = ok[unfolded parallel_def Let_def err de_Morgan_disj result.inject]
-  have Q: "Q = ?P\<lparr>ir_edges := map (avoid_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using K by (elim conjE) (rule sym)
+  have Q: "Q = ?P\<lparr>ir_edges := map (avoid_recv_var_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using K by (elim conjE) (rule sym)
   have s: "\<not> unavoidable_capture (state_vars (ir_states ?P) (s_dst (ir_start ?P))) (names_in_ist (s_post (ir_start ?P)))" using K by (elim conjE)
   have le: "\<not> list_ex (\<lambda>e. unavoidable_capture (edge_state_vars (ir_states ?P) e) (names_in_edge e)) (ir_edges ?P)" using K by (elim conjE)
   have P: "recv_names (s_post (ir_start ?P)) = {}" "\<And>e. e \<in> set (ir_edges ?P) \<Longrightarrow> edge_scoped e"
@@ -282,7 +282,7 @@ proof -
   have start: "capture_free [] vs x" if "\<not> unavoidable_capture vs (names_in_ist x)" "recv_names x = {}" for vs x
     using that unfolding unavoidable_capture_def list_ex_iff capture_free_def recv_names_def by auto
   have "capture_free [] (state_vars (ir_states ?P) (s_dst (ir_start ?P))) (s_post (ir_start ?P))" by (rule start[OF s P(1)])
-  moreover have "edge_capture_free (ir_states ?P) (avoid_capture (ir_states ?P) i)" if i: "i \<in> set (ir_edges ?P)" for i
+  moreover have "edge_capture_free (ir_states ?P) (avoid_recv_var_capture (ir_states ?P) i)" if i: "i \<in> set (ir_edges ?P)" for i
   proof (rule avoid_edge_capture_free)
     show "\<not> unavoidable_capture (edge_state_vars (ir_states ?P) i) (names_in_edge i)" using le i unfolding list_ex_iff by blast
   qed (rule scoped_names[OF P(2)[OF i]])

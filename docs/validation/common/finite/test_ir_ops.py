@@ -216,7 +216,7 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(self.lifted_guard("i", "all(q[i] > i_1 for i in range(3))")[0], "i_2")
 
     def test_counterexample_the_key_kept_is_read_as_the_bound_variable(self):
-        with mock.patch.object(ir, "avoid_capture", lambda sts, e: e):
+        with mock.patch.object(ir, "avoid_recv_var_capture", lambda sts, e: e):
             self.assertRaises(KeyError, self.held, "i", self.GUARD, (5, 5, 5))
 
     def test_a_dictionary_named_as_a_bound_variable_is_an_error(self):
@@ -269,7 +269,7 @@ class GeneratedFilesTest(unittest.TestCase):
 
 class ReadBackTest(unittest.TestCase):
     """The output of Promotion, written as the IR JSON and read back with the names each text may refer to
-    (INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前), composes as the output itself: an identifier the operation
+    (IR_ja.md#文字列が指しうる名前), composes as the output itself: an identifier the operation
     generates is read back as the identifier it is."""
 
     def assert_read_back_composes_alike(self, S, L, R):
@@ -528,7 +528,7 @@ class UnknownNameTest(unittest.TestCase):
 class TickTest(unittest.TestCase):
     """✓ has no name (pattern_name): no string names it, so a sync set or a hiding set that holds ✓ is an error, and
     tick names the event tick; the end edges synchronise whatever the sync set, and hiding leaves them as they are
-    (INTERNAL_REPRESENTATION_ja.md#合成)."""
+    (IR_ja.md#合成)."""
 
     def ending(self, m):
         return replace(m, ir_ends=[ir_examples.end(m.ir_states[0][0])])

@@ -7,6 +7,8 @@ CSDF は PlantUML の状態図の文法の厳密な部分集合である。
 
 ## 文法規則
 
+図は、次の [ABNF](https://www.rfc-editor.org/rfc/rfc5234) の文法規則の `diagram` から導出できる文字列である。
+
 ```abnf
 diagram       = "@startuml" [SP diagramName] LF representationsLine diagramBody "@enduml" LF
 diagramName   = name ; 図の題名
@@ -77,7 +79,7 @@ name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名�
 イベントパターン（`visiblePattern`）が不透明な部分（`opaque`）を高々1つもつのは、言語ごとに異なるリテラルや式を単純な規則で切り出し、言語グルーの構文解析に任せるためである（モデルのイベントパターンのフィールドが高々1つであることは [`MODEL_ja.md`](MODEL_ja.md#イベント) が定める）。
 `eventPattern` から導出する文字列は `;` と LF を含まないので、辺と `constrain` の宣言のイベントパターンは、表現の名前と `:` の後から始まり、その後の最初の `;` か行末の前で終わる。
 したがって、`tau(` で始まるイベントパターンの元のイベントパターンは、`tau(` の後から、イベントパターンの最後の文字である `)` の前までであり、元のイベントパターンが `)` を含んでも1つに決まる（例：`tau(c!f(x))` の元のイベントパターンは `c!f(x)` である）。
-元のイベントパターンをもつ `tau` は内部イベントであり、ガードと事後条件は元のイベントパターンが束縛する識別子を読める（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#文字列が指しうる名前)）。
+元のイベントパターンをもつ `tau` は内部イベントであり、ガードと事後条件は元のイベントパターンが束縛する識別子を読める（[`IR_ja.md`](IR_ja.md#文字列が指しうる名前)）。
 
 辺の書かれた形とは、辺に書いた遷移元の状態 ID（開始の辺では `[*]`）・ラベル・遷移先の状態 ID（終端の辺では `[*]`）の組である。
 書かれた形のラベルは、すべての表現のラベルを宣言の順に並べた組である。
@@ -88,7 +90,7 @@ name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名�
 `~` は PlantUML と同じに扱う。
 
 終端の辺 `s --> [*]` は ✓ の辺であり、ラベルをもたない。
-イベントパターンとガードをもつ開始の辺（`localStartEdgeDecl`）と終端の辺（`localEndEdgeDecl`）は、局所の図のインスタンスを作る辺と消す辺である（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md)）。
+イベントパターンとガードをもつ開始の辺（`localStartEdgeDecl`）と終端の辺（`localEndEdgeDecl`）は、局所の図のインスタンスを作る辺と消す辺である（[`IR_ja.md`](IR_ja.md)）。
 `<<promote>>` の複合状態の本体は、局所の図のファイルを取り込む `!include` の行か、局所の図の宣言を展開して直接書いた `diagramBody` である。
 展開して書いた局所の図（`diagramBody`）は `CSDF-LANG` の行をもたない。
 展開して書いた局所の図の辺と各宣言は、囲む図の `CSDF-LANG` が宣言した表現ごとに、囲む図の辺と各宣言と同じく表現の名前を付けて書く（意味解析の条件2）。
@@ -112,7 +114,7 @@ name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名�
 
 構文エラーとは、図が条件1〜7を満たす導出をもたないことである。
 条件1は、`tau` を内部イベントの名前として予約し、イベントパターン `tau` を `eventPattern` の1つ目の選択肢だけから導出するためである（例：`tau.1` と `tau?x` は構文エラーである）。
-条件1が辞書の名前（`promoteDecl` の `var`）を含むのは、Promotion が辞書の名前のチャネルを作るからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）。
+条件1が辞書の名前（`promoteDecl` の `var`）を含むのは、Promotion が辞書の名前のチャネルを作るからである（[`IR_ja.md`](IR_ja.md#合成)）。
 条件2は、`builtinType` から導出できる型を組み込み型として読むためである。
 条件3は、無視する領域を最初に現れる `CSDF-IGNORE-END` の行で閉じるためである。
 条件4により、`' CSDF-` で始まる行は、`representationsLine`・`annotationLine`・`ignoreBegin`・`ignoreEnd` のどれかであり、名前を書き誤った行と本体の中の `' CSDF-LANG` の行は構文エラーである。
@@ -143,14 +145,14 @@ name    = (ascii_letter / "_") *(ascii_letter / ascii_digit / "_") ; ID と名�
 局所の図とは `<<promote>>` の複合状態の本体の図であり、本体を `!include` で書いたか展開して直接書いたかによらない。
 条件1により、✓ を受け付ける状態は ✓ 以外を安定状態で拒否する。
 条件1が `<<promote>>` の複合状態を囲む状態を含むのは、Promotion がその状態から出る辺を作るからである。
-条件5は、Promotion が `<<promote>>` の複合状態を囲む状態を親の状態とするためである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion-の記法)）。
+条件5は、Promotion が `<<promote>>` の複合状態を囲む状態を親の状態とするためである（[`IR_ja.md`](IR_ja.md#promotion-の記法)）。
 ほかのイベントパターンの辺と並べて終了を選ばせたいときは、`tau` の辺で終了だけの状態に移る（例：`idle --> idle_term : en: tau` と `idle_term --> [*]`）。
 条件6により、本体をもつ状態の宣言は、`<<promote>>` の複合状態を囲む状態（親の状態）だけになる。
-条件7は、内部表現の型（`Ty`）が組み込み型の形をすべての表現で1つにもち、表現ごとに異なるのは言語の型の名前だけだからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#型)）。
+条件7は、内部表現の型（`Ty`）が組み込み型の形をすべての表現で1つにもち、表現ごとに異なるのは言語の型の名前だけだからである（[`IR_ja.md`](IR_ja.md#型)）。
 条件6が状態の中に状態を宣言した図を拒むのは、CSDF の状態が UML の状態機械の階層の意味（複合状態から出る辺が中のすべての状態から出る、など）をもたず、その意味を期待して書いた図を別の意味で受け付けないためである。
 
-条件9は、局所の図が大局の図と1つの名前空間に状態を置くからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#promotion-の記法)）。
-条件10〜12は、内部表現の辺と状態と promote が同じモデルの中で互いを指し、promote が ID の引数名・ID の型・インスタンスの型を1つずつもつからである（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#不変条件)）。
+条件9は、局所の図が大局の図と1つの名前空間に状態を置くからである（[`IR_ja.md`](IR_ja.md#promotion-の記法)）。
+条件10〜12は、内部表現の辺と状態と promote が同じモデルの中で互いを指し、promote が ID の引数名・ID の型・インスタンスの型を1つずつもつからである（[`IR_ja.md`](IR_ja.md#不変条件)）。
 条件10が `<<promote>>` の複合状態を除くのは、Promotion がその状態を取り除くからである。
 条件13は、状態変数とチャネルがどちらも名前ごとに1つの型をもつからである。
 条件14の前半は、フィールドの型が `channel` の宣言だけから決まるからであり、後半は、1つの名前がイベントとチャネルの両方を指さないようにするためである。
@@ -163,6 +165,8 @@ PlantUML は宣言のない状態を辺から作るが、CSDF は宣言のない
 
 
 ## データ構造
+
+構文解析の結果は、次の型 `CST` の値である。
 
 ```typescript
 // 具象構文木（CST）。ガード・事後条件と、イベントパターンのフィールドの `.`・`?`・`!` の後ろの文字列は、構文解析せず文字列のまま持つ。

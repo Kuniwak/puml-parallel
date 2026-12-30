@@ -250,7 +250,7 @@ definition ir_typed :: "'exp ir_t \<Rightarrow> bool" where
 definition denotes_term :: "'exp ir_t \<Rightarrow> state_id \<times> 'v env \<Rightarrow> bool" where
   "denotes_term M t \<longleftrightarrow> (\<exists>i \<in> set (ir_ends M). t_src i = fst t)"
 
-(* INTERNAL_REPRESENTATION_ja.md の不変条件10の一部：終端の辺が出る状態から、終端の辺でない辺は出ない。
+(* IR_ja.md の不変条件10の一部：終端の辺が出る状態から、終端の辺でない辺は出ない。
    この条件を満たす内部表現の遷移系では、終了しうる状態は遷移をもたない。 *)
 definition ends_apart :: "'exp ir_t \<Rightarrow> bool" where
   "ends_apart M \<longleftrightarrow> t_src ` set (ir_ends M) \<inter> e_src ` set (ir_edges M) = {}"

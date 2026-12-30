@@ -267,7 +267,7 @@ proof -
   thus ?thesis unfolding map_pattern_id .
 qed
 
-lemma avoid_sound: "edge_sound sts e \<Longrightarrow> edge_sound sts (avoid_capture us e)"
+lemma avoid_sound: "edge_sound sts e \<Longrightarrow> edge_sound sts (avoid_recv_var_capture us e)"
 proof -
   assume e: "edge_sound sts e"
   have s: "\<forall>t \<in> snd ` set [(x, RecvVar y)]. vars_in UNIV {} t" for x y by (simp add: vars_eqs)
@@ -276,7 +276,7 @@ proof -
   have "edge_sound sts (e\<lparr>e_pattern := map_pattern (subst_recv_vars [(x, RecvVar y)]) (\<lambda>_. y) (e_pattern e), e_guard := subst_recv_vars [(x, RecvVar y)] (e_guard e),
       e_post := subst_recv_vars [(x, RecvVar y)] (e_post e)\<rparr>)" for x y
     using e p[of "e_pattern e" x y] sound_substs[OF _ s, of "e_guard e" "e_post e" _ x y] unfolding edge_sound_def by simp
-  thus ?thesis using e unfolding avoid_capture_def Let_def by (simp split: list.split)
+  thus ?thesis using e unfolding avoid_recv_var_capture_def Let_def by (simp split: list.split)
 qed
 
 subsection \<open>並行合成\<close>
@@ -287,7 +287,7 @@ theorem parallel_sound:
   shows "ir_sound Q"
 proof -
   let ?P = "parallel_unsafe S L R" let ?s = "\<lambda>x. image (\<lambda>v. v @ x)" let ?V = "\<lambda>M q. set (state_vars (ir_states M) q)"
-  have Q: "Q = ?P\<lparr>ir_edges := map (avoid_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using ok unfolding parallel_def Let_def by (auto split: if_splits)
+  have Q: "Q = ?P\<lparr>ir_edges := map (avoid_recv_var_capture (ir_states ?P)) (ir_edges ?P)\<rparr>" using ok unfolding parallel_def Let_def by (auto split: if_splits)
   have dp: "distinct (map fst (ir_states ?P))" using parallel_distinct[OF ok ids] unfolding Q by simp
   note L' = L[unfolded ir_sound_def] and R' = R[unfolded ir_sound_def]
   have dL: "distinct (state_vars (ir_states L) q)" and dR: "distinct (state_vars (ir_states R) q)" for q using L' R' by (blast intro: distinct_vars)+
@@ -525,7 +525,7 @@ lemma promote_sound:
     and locals: "\<And>i p L. (i, p) \<in> set ps \<Longrightarrow> p_ir p = Some L \<Longrightarrow> local_vars L \<and> local_sound L"
   shows "edge_sound sts e \<and> (\<exists>(i, p) \<in> set ps. e_dst e = p_parent p)"
 proof (rule promote_edges_dicts[OF core e])
-  fix ds y assume y: "e = avoid_capture sts (keep_vars_except_dicts sts (ds, y))" and dd: "distinct ds"
+  fix ds y assume y: "e = avoid_recv_var_capture sts (keep_vars_except_dicts sts (ds, y))" and dd: "distinct ds"
     and b: "(\<exists>G. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L)) \<and> ds = [g_dict G] \<and> y = lift_unsynced_edge G) \<or>
       (\<exists>s gs. lift_synced_edges s gs = Some (ds, y) \<and> gs \<noteq> [] \<and> (\<forall>G \<in> set gs. (\<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L)) \<and> g_parent G = g_parent (hd gs)))"
   define gen where "gen G \<longleftrightarrow> (\<exists>i p L. (i, p) \<in> set ps \<and> dict_local_ir ps (p_dict p) = Some L \<and> G \<in> set (liftable_edges i p (dict_constrains ps (p_dict p)) L))" for G

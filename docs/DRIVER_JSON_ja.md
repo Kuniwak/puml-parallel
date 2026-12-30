@@ -40,9 +40,9 @@ type ErrorResponse = {
 };
 ```
 
-`EventID`・`ChannelID`・`StateID` は [`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md) で定める。
+`EventID`・`ChannelID`・`StateID` は [`IR_ja.md`](IR_ja.md) で定める。
 イベント `c.v`・`c?x`・`c!n` は、どれも通信した値の JSON `v` を使って `{"type": "CHANNEL", "name": "c", "value": v}` と書く。
-Promotion が生成したチャネル `c` のイベントの値は大局の値（[`INTERNAL_REPRESENTATION_ja.md`](INTERNAL_REPRESENTATION_ja.md#合成)）なので、キー `k` と局所の値 `v` の組の大局の値のイベントは `{"type": "CHANNEL", "name": "c", "value": [k, v]}` と書く（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み型の-json)）。
+Promotion が生成したチャネル `c` のイベントの値は大局の値（[`IR_ja.md`](IR_ja.md#合成)）なので、キー `k` と局所の値 `v` の組の大局の値のイベントは `{"type": "CHANNEL", "name": "c", "value": [k, v]}` と書く（[`BUILTIN_ja.md`](BUILTIN_ja.md#組み込み型の-json)）。
 `refusals` は ✓ を含んでもよい。
 
 ステップの列を読むドライバーにトレースを与えるユーザーは、次のように、トレースのイベントを発火のステップに変える。

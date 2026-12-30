@@ -26,7 +26,7 @@ def sort(m):
 
 
 def pattern_name(ev):
-    """INTERNAL_REPRESENTATION_ja.md's pattern_name of the event ev, or None."""
+    """IR_ja.md's pattern_name of the event ev, or None."""
     return ev.get("name")
 
 
