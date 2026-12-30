@@ -98,7 +98,11 @@ serialize と deserialize は表が挙げる型の値についてだけ要る。
 ### アニメーションドライバーの状態遷移モデル
 
 アニメーションドライバーの状態遷移モデルは、ドライバーがどのリクエストをどの順で受け付けるかを定める図である。
-セッションとは、ユーザーが選んだ候補の列（道筋）であり、初期状態から始まり、辺とイベントの組と、事後状態とが交互に続く。
+セッションとは、ユーザーが初期状態から1つのモデルを歩いた経過の記録である。
+セッションは、選んだ初期状態・イベント・事後状態からなる辺付きの実行を状態変数 `run` にもつ。
+辺付きの実行とは、[モデルの実行](#モニター) `s_0 b_1 s_1 … b_n s_n` の各イベント `b_i` を、それを起こした辺 `e_i` との組に替えた列 `s_0 (e_1, b_1) s_1 … (e_n, b_n) s_n` である。
+セッションのトレースとは、`run` のイベント `b_1 … b_n` から内部イベントを除いた列である。図の状態 `ended` では、その末尾に ✓ を加える。
+セッションがトレースだけでなく辺付きの実行をもつのは非決定的なモデルでは1つのトレースから2つ以上の状態に着くことがあり、トレースだけでは今の状態が決まらないからである。
 ドライバーは、セッションを0個以上もち、次の状態遷移モデルに従ってリクエストに応える。
 
 ```plantuml
@@ -108,32 +112,36 @@ state "待ち受け中" as listening {
   state "sessions" as listening_sessions <<promote>> {
     state "初期状態の選択" as selecting_initial_state
     state "イベントの選択" as selecting_event
-    selecting_event : ja: path ; 道筋
+    selecting_event : ja: run ; 辺付きの実行
     state "事後状態の選択" as selecting_post_state
-    selecting_post_state : ja: path ; 道筋
+    selecting_post_state : ja: run ; 辺付きの実行
+    selecting_post_state : ja: chosen ; 選んだ辺とイベントの組
     state "✓ の後" as ended
-    ended : ja: path ; 道筋
+    ended : ja: run ; 辺付きの実行
 
     note as session_channels
-      channel ja: choose : 候補
+      channel ja: choose_initial_state : 状態
+      channel ja: choose_event : 辺とイベントの組
+      channel ja: choose_post_state : 状態
     end note
 
     [*] --> selecting_initial_state : ja: new
 
-    selecting_initial_state --> selecting_event : ja: choose?c ; c は初期状態である ; path' は c だけの列である
-    selecting_event --> selecting_post_state : ja: choose?c ; c は、path の最後の状態から出る終端でない辺と、その状態でガードが真であるその辺のイベントの組である ; path' は path の末尾に c を加えた列である
-    selecting_event --> ended : ja: choose?c ; c は、path の最後の状態から出る、ガードが真である終端の辺と ✓ の組である ; path' は path の末尾に c を加えた列である
-    selecting_post_state --> selecting_event : ja: choose?c ; c は、path の最後の組の辺とイベントについて、遷移子が返すリストの状態である ; path' は path の末尾に c を加えた列である
+    selecting_initial_state --> selecting_event : ja: choose_initial_state?s ; s は初期状態である ; run' は s だけの列である
+    selecting_event --> selecting_post_state : ja: choose_event?c ; c は、run の最後の状態から出る終端でない辺と、その状態でガードが真であるその辺のイベントの組である ; run' = run であり、chosen' = c である
+    selecting_event --> ended : ja: choose_event?c ; c は、run の最後の状態から出る、ガードが真である終端の辺と ✓ の組である ; run' = run
+    selecting_post_state --> selecting_event : ja: choose_post_state?s ; s は、run の最後の状態と chosen について遷移子が返すリストの状態である ; run' は run の末尾に chosen と s を順に加えた列である
 
-    selecting_event --> selecting_initial_state : ja: back ; path の長さは1である
-    selecting_event --> selecting_post_state : ja: back ; path の長さは2以上である ; path' は path から最後の要素を除いた列である
-    selecting_post_state --> selecting_event : ja: back ; 真 ; path' は path から最後の要素を除いた列である
-    ended --> selecting_event : ja: back ; 真 ; path' は path から最後の要素を除いた列である
+    selecting_event --> selecting_initial_state : ja: back ; run の長さは1である
+    selecting_event --> selecting_post_state : ja: back ; run の長さは3以上である ; run' は run から最後の2つの要素を除いた列であり、chosen' は run の最後から2番目の要素である
+    selecting_post_state --> selecting_event : ja: back ; 真 ; run' = run
+    ended --> selecting_event : ja: back ; 真 ; run' = run
 
     selecting_initial_state --> selecting_initial_state : ja: show
-    selecting_event --> selecting_event : ja: show ; 真 ; path' = path
-    selecting_post_state --> selecting_post_state : ja: show ; 真 ; path' = path
-    ended --> ended : ja: show ; 真 ; path' = path
+    selecting_event --> selecting_event : ja: show ; 真 ; run' = run
+    selecting_event --> selecting_event : ja: show_event ; 真 ; run' = run
+    selecting_post_state --> selecting_post_state : ja: show ; 真 ; run' = run であり、chosen' = chosen である
+    ended --> ended : ja: show ; 真 ; run' = run
 
     selecting_initial_state --> [*] : ja: close
     selecting_event --> [*] : ja: close
@@ -141,8 +149,8 @@ state "待ち受け中" as listening {
     ended --> [*] : ja: close
   }
 }
-listening : ja: sessions ; dict (セッションの ID) (tuple (状態の ID) 道筋)
-listening_sessions : ja: id ; セッションの ID ; 道筋
+listening : ja: sessions ; dict (セッションの ID) (tuple (状態の ID) (セッションの状態変数の値))
+listening_sessions : ja: id ; セッションの ID ; セッションの状態変数の値
 
 [*] --> listening : ja: sessions' は空の辞書である
 listening --> listening : ja: list ; 真 ; sessions' = sessions
@@ -150,8 +158,10 @@ listening --> listening : ja: list ; 真 ; sessions' = sessions
 ```
 
 モデルのイベントは、クライアントの1つのリクエストと、それへのドライバーのレスポンスを表す（[`ANIMATION_JSON_ja.md`](ANIMATION_JSON_ja.md)）。
-候補とは、セッションの状態で `choose` のガードを真にする `c` である。
-今の状態とは道筋の最後の状態である。
+候補とは、`choose_` で始まるチャネルのイベントのうち、今のセッションが起こせるものの値（状態、または辺とイベントの組）である。
+今の状態とは `run` の最後の状態である。
+`back` は最後の選択を1つ取り消す。
+内部イベントでないイベントの事後状態の選択か ✓ の選択を取り消すと、セッションのトレースから最後のイベントが除かれる。
 
 1. ドライバーはリクエストを1つずつ処理する。
 2. モデルが起こせないリクエストについて、ドライバーは、エラーレスポンスを返し、どのセッションも変えない。
@@ -172,24 +182,29 @@ animrepl は、起動するドライバーに、ほかのプロセスが使わ�
 animcmd は、AI などのプログラムがアニメーションドライバーと通信するためのクライアントの CLI である。
 animcmd は、操作の名前と、その操作の引数をとり、引数 `-connect` の UDS で待ち受けるアニメーションドライバー（[`COMMAND_LINE_ja.md`](COMMAND_LINE_ja.md#ソケット)）にその操作のリクエストを1つ送る。
 
-| 操作     | 引数                                                    | 働き                                                       |
-|:--------:|:-------------------------------------------------------:|:----------------------------------------------------------:|
-| `new`    | なし                                                    | セッションを作り、初期状態の候補を示す                     |
-| `list`   | なし                                                    | ドライバーがもつセッションの ID を並べる                   |
-| `show`   | `-session`・`-event-json`                               | 今の状態と、次に選ぶ候補（初期状態・イベント・事後状態のどれか）を示す |
-| `choose` | `-session`・`-event-json`、候補の番号（例：`choose 0`） | 候補を1つ選び、その次に選ぶ候補を示す                      |
-| `back`   | `-session`                                              | 最後に選んだ候補を取り消し、その候補を選ぶ前の候補を示す   |
-| `close`  | `-session`                                              | セッションを終える                                         |
+| 操作 | 引数 | 働き |
+|:---:|:---:|:---:|
+| `new` | なし | セッションを作り、初期状態の候補を示す |
+| `list` | なし | ドライバーがもつセッションの ID を並べる |
+| `show` | `-session` | 今の状態と、次に選ぶ候補（初期状態・イベント・事後状態のどれか）を示す |
+| `show-event` | `-session`・`-event-json` | `-event-json` のイベントと辺の組の候補を示す |
+| `choose-initial-state` | `-session`、候補の番号 | 初期状態を選び、イベントの候補を示す |
+| `choose-event` | `-session`・`-event-json`、候補の番号 | 辺とイベントの組を選び、事後状態の候補を示す（✓ を選んだとき、候補はない） |
+| `choose-post-state` | `-session`、候補の番号 | 事後状態を選び、次のイベントの候補を示す |
+| `back` | `-session` | 最後の選択を取り消し、もう一度選べるように候補を示す |
+| `close` | `-session` | セッションを終える |
 
-大文字にした操作の名前・`-session`・`-event-json`・候補の番号は、それぞれリクエストの `method`・`session`・`event`・`choice` の値である（[`ANIMATION_JSON_ja.md`](ANIMATION_JSON_ja.md)）。
-animcmd は、省略した `-session` と `-event-json` のフィールドをリクエストに含めない。
+リクエストの `method` は、操作の名前を大文字にして `-` を `_` に替えた文字列である。
+`-session`・`-event-json`・候補の番号の値は、それぞれリクエストの `session`・`event`・`choice` の値である（[`ANIMATION_JSON_ja.md`](ANIMATION_JSON_ja.md)）。
+ユーザーは、`show-event` の `-event-json` と候補の番号を除く引数を省略できる。
+animcmd は、省略した引数のフィールドをリクエストに含めない。
 
 ```console
-$ animcmd new                # 初期状態の候補を示す
-$ animcmd choose 0           # 初期状態を選ぶ。イベントの候補を示す
-$ animcmd choose 1           # イベントを選ぶ。事後状態の候補を示す
-$ animcmd choose 0           # 事後状態を選ぶ。イベントの候補を示す
-$ animcmd choose -event-json '{"type":"CHANNEL","name":"coin","value":3}' 0   # 入力子の与えない値のイベントを選ぶ
+$ animcmd new                      # 初期状態の候補を示す
+$ animcmd choose-initial-state 0   # 初期状態を選ぶ。イベントの候補を示す
+$ animcmd choose-event 1           # イベントを選ぶ。事後状態の候補を示す
+$ animcmd choose-post-state 0      # 事後状態を選ぶ。イベントの候補を示す
+$ animcmd choose-event -event-json '{"type":"CHANNEL","name":"coin","value":3}' 0   # 入力子の与えない値のイベントを選ぶ
 ```
 
 animcmd は次の状態遷移モデルに従う。

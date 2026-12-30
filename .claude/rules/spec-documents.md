@@ -31,7 +31,9 @@ CI does not run it: run it before every commit of these files.
 - A matter is written in one document, and the others link to it.
 - A document of a protocol whose requests have several kinds of responses shows a CSDF diagram with the requests and the responses as events, so that a reader sees which response follows which request.
 - A post-condition of a diagram determines the post-state from the pre-state and the event, by the defined functions of the document (`cs' = choices(path', undefined)`). 「r を処理した後の View」 says only that something happens. A value left open is said to be open (「任意の文字列」), and a different response has a different event.
+- Requests with different fields, or allowed in different states, are different methods, events and commands (`CHOOSE_EVENT`, `CHOOSE_POST_STATE`), so that a diagram needs no guard to tell them apart.
+- A thing that has a name in these documents is called by it (モデルの実行, トレース, 送信式), never by a new word (道筋).
 - A condition is written by the defined thing itself (「RFC 8785 の正規形の文字列が等しい」), not by a vague word that a later sentence defines (「JSON として等しい」).
-- A sentence puts its longer phrases before its shorter ones, and then needs no 「、」 between them (野内良三『日本語作文術』). 「、」 stands where a shorter phrase comes first to follow the sentence before, between clauses, in an enumeration, and where the sentence would be ambiguous without it, such as where a phrase would attach to the next word (「事後条件が、無限モードの事後条件を満たす事後状態を返す」).
+- A sentence puts its longer phrases before its shorter ones, and then needs no 「、」 between them (野内良三『日本語作文術』). 「、」 stands where a shorter phrase comes first to follow the sentence before, between clauses, in an enumeration, and where the sentence would be ambiguous without it, such as where a phrase would attach to the next word (「事後条件が、無限モードの事後条件を満たす事後状態を返す」). No 「、」 follows the topic of a reason (「条件6を課すのはドライバーが等しい状態を1つにまとめるからである」).
 - A function the text tells the user to use, which some target language lacks, is in the table of what CSDF gives.
 - A change to the meaning of the specification needs the maintainer's approval first; a change to the wording alone says so in the commit.

@@ -1,11 +1,26 @@
 """The sessions of the animation driver (DRIVER_ja.md, アニメーションドライバー): handle answers one request by one reply,
-both as ANIMATION_JSON_ja.md's JSON. A session is the list of what was chosen: an initial state, then in turn a pair of
-an edge and an event, and a post-state."""
+both as ANIMATION_JSON_ja.md's JSON. A session keeps a run of the model with the edge of each event."""
+from dataclasses import dataclass
+
 from model import TICK, internal, out_edges
 from typed import event_json, event_of, state_json
 
-FIELDS = {"NEW": set(), "LIST": set(), "SHOW": {"session", "event"}, "CHOOSE": {"session", "event", "choice"},
-          "BACK": {"session"}, "CLOSE": {"session"}}  # of each method, beside version and method
+FIELDS = {"NEW": set(), "LIST": set(), "SHOW": {"session"}, "SHOW_EVENT": {"session", "event"},
+          "CHOOSE_INITIAL_STATE": {"session", "choice"}, "CHOOSE_EVENT": {"session", "event", "choice"},
+          "CHOOSE_POST_STATE": {"session", "choice"}, "BACK": {"session"},
+          "CLOSE": {"session"}}  # of each method, beside version and method
+
+
+@dataclass(frozen=True)
+class Session:
+    """run: an initial state, then in turn a pair of an edge and an event, and a state. chosen: the pair whose
+    post-state is not chosen yet, None in every other phase."""
+    phase: str
+    run: tuple = ()
+    chosen: tuple | None = None
+
+
+INITIAL, EVENT, POST, ENDED = "SELECTING_INITIAL_STATE", "SELECTING_EVENT", "SELECTING_POST_STATE", "ENDED"
 
 
 class AnimError(Exception):
@@ -25,30 +40,27 @@ class Animation:
         except AnimError as e:
             return {"version": 1, "error": str(e)}
 
-    def _phase(self, path):
-        if not path:
-            return "SELECTING_INITIAL_STATE"
-        if len(path) % 2:
-            return "SELECTING_EVENT"
-        return "ENDED" if path[-1][1] == TICK else "SELECTING_POST_STATE"
-
-    def _choices(self, path, event=None):
-        """What may be chosen after path: states, or pairs of an edge and an event."""
-        m, phase = self.t.model, self._phase(path)
-        if event is not None and phase != "SELECTING_EVENT":
-            raise AnimError("an event where none is chosen")
-        if phase == "SELECTING_INITIAL_STATE":
+    def _choices(self, v):
+        """What may be chosen in v: states, or pairs of an edge and an event."""
+        m = self.t.model
+        if v.phase == INITIAL:
             return m.init()
-        if phase == "SELECTING_POST_STATE":
-            e, b = path[-1]
-            return m.trans(e, path[-2], b)
-        if phase == "ENDED":
-            return []
-        s = path[-1]
-        given = None if event is None else event_of(self.t, self.defs, event)
-        return [(e, b) for e in out_edges(m, s)
-                for b in (m.events(e, s) if given is None else [given] if m.is_event(e, s, given) else [])
-                if m.guard(e, s, b)]
+        if v.phase == EVENT:
+            return self._events(v, m.events)
+        if v.phase == POST:
+            e, b = v.chosen
+            return m.trans(e, v.run[-1], b)
+        return []
+
+    def _events(self, v, events):
+        """The pairs of an edge from the last state of v and one of its events whose guard is true."""
+        m, s = self.t.model, v.run[-1]
+        return [(e, b) for e in out_edges(m, s) for b in events(e, s) if m.guard(e, s, b)]
+
+    def _given(self, v, event):
+        """The pairs of an edge and the event of the JSON, whether the event enumerator lists it or not."""
+        b = event_of(self.t, self.defs, event)
+        return self._events(v, lambda e, s: [b] if self.t.model.is_event(e, s, b) else [])
 
     def _event(self, b):
         return None if internal(b) else event_json(self.t, self.defs, b)
@@ -59,47 +71,72 @@ class Animation:
     def _state(self, s):
         return state_json(self.t, self.defs, s)
 
-    def _path(self, session):
+    def _session(self, session, phase=None):
         if session is None and len(self.sessions) == 1:
             session = next(iter(self.sessions))
         if session not in self.sessions:
             raise AnimError("no such session, or none named where there is not one alone")
-        return session, self.sessions[session]
+        v = self.sessions[session]
+        if phase not in (None, v.phase):
+            raise AnimError("a request of another phase")
+        return session, v
+
+    def _view(self, session, choices=None):
+        v = self.sessions[session]
+        choices = self._choices(v) if choices is None else choices
+        trace = [b for _, b in v.run[1::2] if not internal(b)] + ([TICK] if v.phase == ENDED else [])
+        return {"session": session, "phase": v.phase, "events": [self._event(b) for b in trace],
+                **({"state": self._state(v.run[-1])} if v.run else {}),
+                **({"chosen": self._pair(v.chosen)} if v.phase == POST else {}),
+                "choices": [(self._pair if v.phase == EVENT else self._state)(c) for c in choices]}
+
+    def _become(self, session, v):
+        self.sessions[session] = v
+        return self._view(session)
+
+    def _pick(self, choices, choice):
+        if choice not in range(len(choices)):
+            raise AnimError("no choice of the number")
+        return choices[choice]
 
     def new(self):
         self.made += 1
-        self.sessions[str(self.made)] = []
-        return self.show(str(self.made))
+        return self._become(str(self.made), Session(INITIAL))
 
     def list(self):
         return {"sessions": list(self.sessions)}
 
-    def show(self, session=None, event=None):
-        session, path = self._path(session)
-        phase, choices = self._phase(path), self._choices(path, event)
-        pairs = path[1::2] if phase != "SELECTING_POST_STATE" else path[1:-1:2]
-        return {"session": session, "phase": phase,
-                "events": [self._event(b) for _, b in pairs if not internal(b)],
-                **({"state": self._state(path[(len(path) - 1) // 2 * 2])} if path else {}),
-                **({"chosen": self._pair(path[-1])} if phase == "SELECTING_POST_STATE" else {}),
-                "choices": [(self._pair if phase == "SELECTING_EVENT" else self._state)(c) for c in choices]}
+    def show(self, session=None):
+        return self._view(self._session(session)[0])
 
-    def choose(self, choice=None, session=None, event=None):
-        session, path = self._path(session)
-        choices = self._choices(path, event)
-        if choice not in range(len(choices)):
-            raise AnimError("no choice of the number")
-        self.sessions[session] = path + [choices[choice]]
-        return self.show(session)
+    def show_event(self, session=None, event=None):
+        session, v = self._session(session, EVENT)
+        if event is None:
+            raise AnimError("no event")
+        return self._view(session, self._given(v, event))
+
+    def choose_initial_state(self, choice=None, session=None):
+        session, v = self._session(session, INITIAL)
+        return self._become(session, Session(EVENT, (self._pick(self._choices(v), choice),)))
+
+    def choose_event(self, choice=None, session=None, event=None):
+        session, v = self._session(session, EVENT)
+        pair = self._pick(self._choices(v) if event is None else self._given(v, event), choice)
+        return self._become(session, Session(ENDED, v.run) if pair[1] == TICK else Session(POST, v.run, pair))
+
+    def choose_post_state(self, choice=None, session=None):
+        session, v = self._session(session, POST)
+        return self._become(session, Session(EVENT, v.run + (v.chosen, self._pick(self._choices(v), choice))))
 
     def back(self, session=None):
-        session, path = self._path(session)
-        if not path:
+        session, v = self._session(session)
+        if v.phase == INITIAL:
             raise AnimError("no choice to undo")
-        self.sessions[session] = path[:-1]
-        return self.show(session)
+        if v.phase != EVENT:
+            return self._become(session, Session(EVENT, v.run))
+        return self._become(session, Session(POST, v.run[:-2], v.run[-2]) if len(v.run) > 1 else Session(INITIAL))
 
     def close(self, session=None):
-        session, _ = self._path(session)
+        session, _ = self._session(session)
         del self.sessions[session]
         return {"closed": session}

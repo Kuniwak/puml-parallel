@@ -19,6 +19,7 @@ from typed_examples import COIN_BOX, LINKED
 
 DRIVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "DRIVER_ja.md")
 C2, VEND, END = {"type": "CHANNEL", "name": "coin", "value": 2}, {"type": "EVENT", "name": "vend"}, {"type": "TICK"}
+CHOOSE = ("CHOOSE_INITIAL_STATE", "CHOOSE_EVENT", "CHOOSE_POST_STATE")
 
 
 def twice(m, edge):
@@ -39,11 +40,11 @@ class AnimTest(unittest.TestCase):
         return self.a.handle({"version": 1, "method": op, **fields})
 
     def started(self):
-        return self.ask("CHOOSE", session=self.ask("NEW")["session"], choice=0)
+        return self.ask("CHOOSE_INITIAL_STATE", session=self.ask("NEW")["session"], choice=0)
 
     def event(self, v, ev):
         """The view after the choice of the first pair of the event ev."""
-        return self.ask("CHOOSE", session=v["session"], choice=[c["event"] for c in v["choices"]].index(ev))
+        return self.ask("CHOOSE_EVENT", session=v["session"], choice=[c["event"] for c in v["choices"]].index(ev))
 
     def walk(self, *events):
         """The view after the first initial state, and each event and its first post-state."""
@@ -51,7 +52,7 @@ class AnimTest(unittest.TestCase):
         for ev in events:
             v = self.event(v, ev)
             if v["phase"] == "SELECTING_POST_STATE":
-                v = self.ask("CHOOSE", session=v["session"], choice=0)
+                v = self.ask("CHOOSE_POST_STATE", session=v["session"], choice=0)
         return v
 
     def test_a_new_session_offers_the_initial_states(self):
@@ -67,7 +68,7 @@ class AnimTest(unittest.TestCase):
         self.assertEqual((chosen["phase"], chosen["chosen"]["event"]), ("SELECTING_POST_STATE", C2))
         self.assertEqual((chosen["state"], chosen["events"]), (before["state"], []))
         self.assertEqual(len(chosen["choices"]), 2)
-        after = self.ask("CHOOSE", session=before["session"], choice=1)
+        after = self.ask("CHOOSE_POST_STATE", session=before["session"], choice=1)
         self.assertEqual((after["phase"], after["state"], after["events"]), ("SELECTING_EVENT", chosen["choices"][1], [C2]))
 
     def test_an_event_of_no_post_state_is_offered_and_has_no_choice_after_it(self):
@@ -89,24 +90,37 @@ class AnimTest(unittest.TestCase):
     def test_an_event_by_hand_offers_the_values_the_input_enumerator_leaves_out(self):
         by_hand, v = {"type": "CHANNEL", "name": "coin", "value": 3}, self.walk()
         self.assertNotIn(by_hand, [c["event"] for c in v["choices"]])
-        offered = self.ask("SHOW", session=v["session"], event=by_hand)["choices"]
+        offered = self.ask("SHOW_EVENT", session=v["session"], event=by_hand)["choices"]
         self.assertEqual([c["event"] for c in offered], [by_hand])
-        self.assertEqual(self.ask("CHOOSE", session=v["session"], event=by_hand, choice=0)["chosen"], offered[0])
+        self.assertEqual(self.ask("CHOOSE_EVENT", session=v["session"], event=by_hand, choice=0)["chosen"], offered[0])
 
     def test_an_event_by_hand_whose_guard_is_false_offers_nothing(self):
-        v = self.ask("SHOW", session=self.walk()["session"], event={"type": "CHANNEL", "name": "coin", "value": 4})
+        v = self.ask("SHOW_EVENT", session=self.walk()["session"], event={"type": "CHANNEL", "name": "coin", "value": 4})
         self.assertEqual(v["choices"], [])
 
     def test_back_undoes_one_choice_at_a_time(self):
         views = [self.ask("NEW")]
-        for _ in range(3):
-            views.append(self.ask("CHOOSE", choice=0))
+        for method in CHOOSE:
+            views.append(self.ask(method, choice=0))
         for v in reversed(views[:-1]):
             self.assertEqual(self.ask("BACK"), v)
 
+    def test_back_takes_the_undone_event_off_the_trace(self):
+        self.walk(C2, VEND)
+        self.assertEqual([self.ask("BACK")["events"] for _ in range(3)], [[C2], [C2], []])
+
+    def test_a_choice_of_another_kind_than_the_phase_is_an_error(self):
+        v = self.ask("NEW")
+        for i, method in enumerate(CHOOSE):
+            for other in CHOOSE[:i] + CHOOSE[i + 1:]:
+                with self.subTest(v["phase"], method=other):
+                    self.assertIn("error", self.ask(other, choice=0))
+            v = self.ask(method, choice=0)
+
     def test_a_request_that_cannot_be_is_an_error_and_changes_nothing(self):
         v = self.ask("NEW")
-        for op, fields in (("BACK", {}), ("CHOOSE", {"choice": 99}), ("CHOOSE", {"choice": -1}), ("CHOOSE", {}),
+        for op, fields in (("BACK", {}), ("CHOOSE_INITIAL_STATE", {"choice": 99}), ("CHOOSE_INITIAL_STATE", {"choice": -1}),
+                           ("CHOOSE_INITIAL_STATE", {}), ("CHOOSE_INITIAL_STATE", {"choice": 0, "event": C2}), ("SHOW_EVENT", {"event": C2}),
                            ("SHOW", {"session": "none"}), ("SHOW", {"event": C2}), ("FLY", {}), ("SHOW", {"color": 1}),
                            ("NEW", {"choice": 0}), ("SHOW", {"version": 2})):
             with self.subTest(op, **fields):
@@ -147,12 +161,12 @@ def moves(depth):
         nxt = []
         for path in paths:
             v = ask(path)
-            for req in [{"method": "SHOW"}, {"method": "BACK"}, {"method": "CLOSE"}] + \
-                    [{"method": "CHOOSE", "choice": i} for i in range(len(v["choices"]))]:
+            for req in [{"method": "SHOW"}, {"method": "SHOW_EVENT", "event": C2}, {"method": "BACK"}, {"method": "CLOSE"}] + \
+                    [{"method": method, "choice": i} for method in CHOOSE for i in range(len(v["choices"]))]:
                 w = ask(path + [req])
                 if "error" not in w:
                     out.add((v["phase"], req["method"], w.get("phase")))
-                    if req["method"] == "CHOOSE":
+                    if req["method"] in CHOOSE:
                         nxt.append(path + [req])
         paths = nxt
     return out
