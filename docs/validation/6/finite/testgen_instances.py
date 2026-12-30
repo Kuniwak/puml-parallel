@@ -20,14 +20,12 @@ from typing import NamedTuple
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "common", "finite"))
 import load  # noqa: E402,F401
 import ir  # noqa: E402
-from glue import BUILTINS, binding, fdict, python_guard_tree, render_python, unbound  # noqa: E402
+from glue import BUILTINS, PythonGuard, binding, fdict, render_python, unbound  # noqa: E402
 from model import Hidden, internal, tried_events  # noqa: E402
-from testgen import Record, covered_leaves, deciding_pairs  # noqa: E402
+from testgen import Record, covered_leaves, deciding_pairs, status_of  # noqa: E402
 
 WAYS, DEPTH, TRIES = 3, 3, 4
 WITNESSES = 12  # how many ways to an evaluation of a guard are kept
-# What a leaf raises for want of a value that another leaf of its guard asks for first. Others, as a NameError, are mistakes.
-NO_VALUE = (LookupError, ArithmeticError, TypeError, ValueError, AttributeError)
 MOST = 300  # how many instances of a dictionary, a local state and its values, are listed
 
 
@@ -57,7 +55,7 @@ class Instances:
         promoted = out[1]
         self.vars = {i: [v for v, _ in s.st_vars] for i, s in promoted.ir_states}
         self.edges, self.parts, self.valued, self.tried, self.reads, self.writes, self.code = [], [], [], [], [], [], []
-        self.guard_trees, self.leaf_texts, self.leaf_code = [], [], []
+        self.guards = []
         for e in promoted.ir_edges:
             names = e.e_name[1] if e.e_name.tag == "PromotionSync" else [e.e_name] if e.e_name.tag == "PromotionLifted" else []
             star = lambda q: None if q == "[*]" else q
@@ -69,10 +67,7 @@ class Instances:
             self.reads.append([self.vars[e.e_src].index(v) + 1 for v in dict.fromkeys(e.e_reads)])
             self.writes.append([v for v in dict.fromkeys(e.e_writes)])
             self.code.append(tuple(compile(render_python(x), "edge", "eval") for x in (e.e_guard, e.e_post)))
-            tree, texts = python_guard_tree(e.e_guard)
-            self.guard_trees.append(tree)
-            self.leaf_texts.append(texts)
-            self.leaf_code.append(compile("(" + "".join("(%s), " % x for x in texts) + ")", "leaves", "eval"))
+            self.guards.append(PythonGuard(e.e_guard))
         self.keys = {d: [] for d in self.dicts}
         for c, bs in enumerate(self.tried):
             for b in bs:
@@ -121,8 +116,8 @@ class Instances:
         return self.moves.get(at, {}) if self.edges[c].e_src == s[0] else {}
 
     def leaves(self, c, s):
-        """The truth values of the leaves of the guard of the edge c at s, of each event tried. An event is left out where
-        a leaf has no value (NO_VALUE), as one that reads an instance that is not there."""
+        """The truth values of the leaves of the guard of the edge c at s, of each event tried: None of a leaf that Python
+        does not evaluate, as one that reads an instance after a leaf that is false where the instance is not there."""
         e = self.edges[c]
         if e.e_src != s[0]:
             return {}
@@ -131,10 +126,7 @@ class Instances:
             self.values[at] = out = {}
             env = {**self.scope, **dict(zip(self.vars[s[0]], s[1:]))}
             for b in self.tried[c]:
-                try:
-                    out[b] = tuple(map(bool, eval(self.leaf_code[c], {**env, **binding(e.e_pattern, b)})))
-                except NO_VALUE:
-                    pass
+                out[b] = tuple(self.guards[c].evaluate({**env, **binding(e.e_pattern, b)}))
         return self.values[at]
 
     def view(self, s, d, k):
@@ -184,14 +176,17 @@ class Planner:
                     x the state it is in, that the values of its state variables are not others
       beside c i    c is taken with another instance in the dictionary of the part i
       twin c i      c is taken with another instance there that is in the state the part i leaves
-      leaf c i      two evaluations of the guard of c, which may be apart, differ in its leaf i alone and in its value
+      leaf c i      two evaluations of the guard of c, which may be apart, differ in its value and, of the leaves known in
+                    both, in the leaf i alone
 
     The instances a dictionary can hold are listed first (_list), each edge tried on them with the instances of the
     other dictionaries, one at a time, that it needs or that change what it makes, put into the state by hand. An edge
     no such try takes is in never and has no item: it may be one no sequence takes, or need more than one instance it
     does not move, or an instance beyond MOST or a surrounding beyond around, tries that fail counted; cut says whether
     either limit left something out. A leaf (c, i) that no two evaluations listed so show is in undecided and has no
-    item: it may decide nothing alone, or need what the listing did not try, or be one others need to have a value."""
+    item: it may decide nothing alone, or need what the listing did not try.
+
+    The items count what some run of the sequences shows; report tells what every run shows."""
 
     def __init__(self, model, sample=10, seed=0, around=4):
         """around is how many surrounding instances of a kind, a dictionary and a local state, an edge is tried with once it
@@ -211,14 +206,14 @@ class Planner:
             for v in model.reads[c]:
                 self.readers.setdefault(v, []).append(c)
         self.places, self.enabled_at, self.count = {}, {}, Counter()
-        self.guard_tree = model.guard_trees.__getitem__
+        self.guard_tree = lambda c: model.guards[c].tree
         self.witnesses = [{} for _ in model.edges]  # of each edge, each evaluation of its guard listed: a Sample of its Witnesses
         self._list()
         self._list_elsewhere()
         listed = Record(evaluations=frozenset((c, v) for c, found in enumerate(self.witnesses) for v in found))
         # Sorted, so that the plan does not depend on the order of a set.
-        self.deciding = {leaf: sorted(pairs) for leaf, pairs in sorted(deciding_pairs(self.guard_tree, listed).items())}
-        self.undecided = {(c, i) for c, texts in enumerate(model.leaf_texts) for i in range(len(texts))} - self.deciding.keys()
+        self.deciding = {leaf: sorted(pairs, key=repr) for leaf, pairs in sorted(deciding_pairs(self.guard_tree, listed).items())}
+        self.undecided = {(c, i) for c, guard in enumerate(model.guards) for i in range(len(guard.texts))} - self.deciding.keys()
         self.items = set(self._items())
         self.about = {}  # of each place of a state variable in a state, the false and half items of the edges that read it
         self.beside = {}  # and the state variables the visible edges that read it read
@@ -320,7 +315,7 @@ class Planner:
         read = [model.vars[s[0]][v - 1] for v in model.reads[c]]
         witness = Witness(moved, tuple((d, k, model.view(s, d, k)) for d in model.dicts
                                        if d in read and d not in {d for d, _, _ in moved} for k in model.keys[d]))
-        for v in {values[b]: None for b in bs if b in values}:
+        for v in {values[b]: None for b in bs}:
             self.witnesses[c].setdefault(v, Sample(WITNESSES, self.random)).add(witness)
 
     def _list_elsewhere(self):
@@ -473,6 +468,24 @@ class Planner:
         self.left -= self._newly_decided(evaluated)
         for c, v in evaluated:
             self.evaluations[c] |= {v}
+
+    def report(self):
+        """The status of each leaf (c, i), as the coverage report of the test generation driver gives it, but UNKNOWN when
+        no evaluations listed show it.
+
+        An evaluation is taken to be made by every run when every state of a place gives it, so that a leaf may be told
+        MAY_BE_COVERED that every run shows by states it passes one after the other."""
+        every = {c: set() for c in range(len(self.model.edges))}
+        for sequence in self.sequences:
+            g = self.first
+            for b in (None, *sequence):
+                g = g if b is None else self.fire(g, b)[0]
+                for c, made in every.items():
+                    made |= set.intersection(*(set(self.model.leaves(c, s).values()) for s in g))
+        record = lambda of: Record(evaluations=frozenset((c, v) for c, made in of.items() for v in made))
+        records = record(every), record(self.evaluations), record(dict(enumerate(self.witnesses)))
+        return {leaf: status_of(lambda rec: leaf in covered_leaves(self.guard_tree, rec), *records, "UNKNOWN")
+                for leaf in ((c, i) for c, guard in enumerate(self.model.guards) for i in range(len(guard.texts)))}
 
     def _assignments(self, s, c, but=None):
         """The keys whose instances are at s in the states the parts of c leave, the instance of the part but in another."""

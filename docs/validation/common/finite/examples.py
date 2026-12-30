@@ -30,7 +30,7 @@ _CB_LABELS = {
 
 # The per-edge guards a glue would generate; their names are the glue's.
 def _g_coin(n, x):
-    return [x > 0, n + x <= 3]
+    return [x > 0, n + x <= 3 if x > 0 else None]  # python evaluates no second operand after a false one
 
 
 def _g_vend(n):
@@ -80,6 +80,7 @@ coin_box = Model(
     guard=_cb_guard,
     leaves=_cb_leaves,
     guard_tree=lambda e: _CB_TREES[e],
+    leaf_texts=lambda e: {"e_coin": ["x > 0", "n + x <= 3"], "e_vend": ["n >= 2"], "e_refund": ["n == 3"], "e_end": []}[e],
     trans=_cb_trans,
     start_edge="e_start",
     var_of=lambda s: {} if s[1] is None else {"n": s[1]},
@@ -99,6 +100,7 @@ customer = Model(
     guard=lambda e, s, b: True,
     leaves=lambda e, s, b: [],
     guard_tree=lambda e: And(()),
+    leaf_texts=lambda e: [],
     trans=lambda e, s, b: [({"k_coin": "C1", "k_vend": "C2"}[e],)] if e != "k_end" else [],
     start_edge="k_start",
     var_of=lambda s: {},
@@ -168,6 +170,7 @@ receipts = Model(
     guard=_rc_guard,
     leaves=lambda e, s, b: [_rc_guard(e, s, b)],
     guard_tree=lambda e: Leaf(0),
+    leaf_texts=lambda e: [{"r_arrive": "k not in rs", "r_accept": "k in rs and rs[k] == ('pending', v)", "r_done": "k in rs and rs[k][0] == 'accepted'"}[e]],
     trans=_rc_trans,
     start_edge=_RC_START[0],
     var_of=lambda s: {"rs": Rows(s[1])},

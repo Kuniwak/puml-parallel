@@ -4,7 +4,7 @@ DRIVER_ja.md asks that the monitor read the declared state variables alone, besi
 import unittest
 
 import load  # noqa: F401  (the import path)
-from model import Model, And
+from model import Model, And, no_leaf_texts
 from por import reachable, reduced_step, relevant, representatives
 from step import step
 
@@ -20,7 +20,7 @@ def counters():
     return Model(init=lambda: [("S", 0, 0)], state_id=lambda s: s[0],
                  edges=[("S", "incx", "S"), ("S", "incy", "S")], name=lambda e: LABELS[e][0], pattern=lambda e: LABELS[e][1], inputs={},
                  guard=lambda e, s, b: s[1 if e == "incx" else 2] == 0, leaves=lambda e, s, b: [],
-                 guard_tree=lambda e: And(()), trans=trans)
+                 leaf_texts=no_leaf_texts, guard_tree=lambda e: And(()), trans=trans)
 
 
 def bad(states):
@@ -61,7 +61,7 @@ def machine(init, edges):
     """The model whose edge e is edges[e] = (source, guard, the values after it, target, hints), over the values of a state."""
     return Model(init=lambda: [init], state_id=lambda s: s[0],
                  edges=[(src, e, dst) for e, (src, _, _, dst, _) in edges.items()], name=lambda e: e, pattern=lambda e: (e,), inputs={},
-                 guard=lambda e, s, b: edges[e][1](*s[1:]), leaves=lambda e, s, b: [], guard_tree=lambda e: And(()),
+                 guard=lambda e, s, b: edges[e][1](*s[1:]), leaves=lambda e, s, b: [], leaf_texts=no_leaf_texts, guard_tree=lambda e: And(()),
                  trans=lambda e, s, b: [(edges[e][3], *vs) for vs in edges[e][2](*s[1:])], hints=lambda e: edges[e][4])
 
 

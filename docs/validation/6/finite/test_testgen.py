@@ -6,7 +6,7 @@ from operator import and_
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import testgen as t
 from examples import coin_box, shop, receipts
-from model import And, Implies, Leaf, Model, Not, Op, Or, TAU, TICK
+from model import And, Implies, Leaf, Model, Not, Op, Or, TAU, TICK, no_leaf_texts
 
 
 # The values of other operators on booleans from those of their operands: a != b, and a if c else b.
@@ -23,7 +23,7 @@ def model(init, edges, name=str):
     return Model(init=lambda: [(init[0], init[1])], state_id=lambda s: s[0],
                  edges=[(v[0], e, v[1]) for e, v in edges.items()], name=name, pattern=lambda e: edges[e][2], inputs={},
                  guard=lambda e, s, b: all(edges[e][3](s[1])), leaves=lambda e, s, b: edges[e][3](s[1]),
-                 guard_tree=lambda e: And(tuple(Leaf(i) for i in range(len(edges[e][3](init[1]))))),
+                 leaf_texts=no_leaf_texts, guard_tree=lambda e: And(tuple(Leaf(i) for i in range(len(edges[e][3](init[1]))))),
                  trans=lambda e, s, b: [] if edges[e][1] is None else [(edges[e][1], edges[e][4](s[1]))])
 
 
@@ -140,28 +140,27 @@ def replayable(m, steps):
 
 
 class McdcTest(unittest.TestCase):
-    def test_each_leaf_of_a_conjunction_shown_to_decide_alone(self):
-        self.assertEqual(mcdc_of(And((Leaf(0), Leaf(1))), (True, True), (True, False), (False, True)), 2)
-
-    def test_a_disjunction_and_a_negation(self):
-        self.assertEqual(mcdc_of(Or((Leaf(0), Leaf(1))), (False, False), (True, False)), 1)
-        self.assertEqual(mcdc_of(Not(Leaf(0)), (True,), (False,)), 1)
-
-    def test_every_operator_on_booleans_splits_the_guard(self):
-        self.assertEqual(mcdc_of(Op(XOR, (Leaf(0), Leaf(1))), (True, True), (True, False), (False, True)), 2)
-        self.assertEqual(mcdc_of(Implies(Leaf(0), Leaf(1)), (True, False), (False, False), (True, True)), 2)
-        self.assertEqual(mcdc_of(Op(IF_ELSE, (Leaf(0), Leaf(1), Leaf(2))),
-                                 (True, True, False), (False, True, False), (True, False, False), (False, True, True)), 3)
-
-    def test_counterexample_an_operator_on_booleans_taken_as_one_leaf_shows_one_leaf_for_both_operands(self):
-        # The evaluations of a != b at (a, b) = (T, T), (T, F), (F, T), with a != b as one leaf.
-        self.assertEqual(mcdc_of(Leaf(0), (False,), (True,), (True,)), 1)
-
-    def test_counterexample_two_evaluations_differing_in_two_leaves_show_neither(self):
-        self.assertEqual(mcdc_of(And((Leaf(0), Leaf(1))), (True, True), (False, False)), 0)
-
-    def test_counterexample_a_leaf_masked_by_the_other_does_not_decide(self):
-        self.assertEqual(mcdc_of(And((Leaf(0), Leaf(1))), (False, True), (False, False)), 0)
+    def test_the_number_of_leaves_two_evaluations_show_to_decide_alone(self):
+        T, F, N = True, False, None
+        both, three = And((Leaf(0), Leaf(1))), And((Leaf(0), Leaf(1), Leaf(2)))
+        for name, tree, evaluations, shown in (
+                ("each leaf of a conjunction", both, [(T, T), (T, F), (F, T)], 2),
+                ("a disjunction", Or((Leaf(0), Leaf(1))), [(F, F), (T, F)], 1),
+                ("a negation", Not(Leaf(0)), [(T,), (F,)], 1),
+                ("a != b", Op(XOR, (Leaf(0), Leaf(1))), [(T, T), (T, F), (F, T)], 2),
+                ("an implication", Implies(Leaf(0), Leaf(1)), [(T, F), (F, F), (T, T)], 2),
+                ("a if c else b", Op(IF_ELSE, (Leaf(0), Leaf(1), Leaf(2))), [(T, T, F), (F, T, F), (T, F, F), (F, T, T)], 3),
+                # The evaluations of a != b at (a, b) = (T, T), (T, F), (F, T).
+                ("counterexample: a != b taken as one leaf", Leaf(0), [(F,), (T,), (T,)], 1),
+                ("counterexample: two evaluations differing in two leaves", both, [(T, T), (F, F)], 0),
+                ("counterexample: a leaf masked by the other", both, [(F, T), (F, F)], 0),
+                # k in d and d[k] == 1: where k is not in d, python does not evaluate the second leaf.
+                ("a leaf not known in one of the two is not compared", both, [(T, T), (F, N)], 1),
+                ("each leaf of a conjunction evaluated from the left", both, [(T, T), (F, N), (T, F)], 2),
+                ("two leaves before one not known", three, [(T, T, T), (T, F, N), (F, N, N)], 2),
+                ("counterexample: two known leaves differ, whatever is not known", three, [(T, T, T), (F, F, N)], 0)):
+            with self.subTest(name):
+                self.assertEqual(mcdc_of(tree, *evaluations), shown)
 
     def test_the_coin_box_reaches_every_coverable_pair(self):
         # coin's x > 0 is never false, as the inputs are 1 and 2: its leaf 0 cannot be shown to decide.

@@ -24,6 +24,13 @@ fun denotes_guard_tree :: "'l tree \<Rightarrow> ('l \<Rightarrow> bool) \<Right
   "denotes_guard_tree (Leaf l) v = v l"
 | "denotes_guard_tree (Op f ts) v = f (map (\<lambda>t. denotes_guard_tree t v) ts)"
 
+(* ガード解析子が返すリスト。i 番目の要素は葉 Leaf i の真偽値であり、不明な葉（MODEL_ja.md#不明な葉）の要素は None である。 *)
+type_synonym leaves = "bool option list"
+
+(* v は、不明でないどの葉 Leaf i についても、y が定める真偽値を v i とする。 *)
+definition agrees_with_leaves :: "(nat \<Rightarrow> bool) \<Rightarrow> leaves \<Rightarrow> bool" where
+  "agrees_with_leaves v y \<longleftrightarrow> (\<forall>i < length y. \<forall>x. y ! i = Some x \<longrightarrow> v i = x)"
+
 (* 図の構造：モードによらない構成要素のうち、辺とイベントについてのもの。's は図の状態の型（言語グルーが与える）、
    'edge_id は辺の一時的な ID（EdgeEphemeralID）の型で、1回のビルドの中で1本の辺を指す。
    開始の辺 start_edge は辺列挙子の辺でない。この理論は、辺命名子を除く構成要素に、辺列挙子の辺についてだけ条件を課す。
@@ -69,7 +76,8 @@ locale model_base = model_structure state_id edges start_edge edge_name is_event
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and states :: "'s set"
     and var_of :: "'s \<Rightarrow> var_name \<Rightarrow> 'v option" and dict_of local_id
 
-(* 有限モードの遷移。 *)
+(* 有限モードの遷移。
+   leaves_sound：ガードの値は、不明な葉の真偽値を真と偽のどちらとみなしても同じである。 *)
 locale model_finite_steps = model_structure state_id edges start_edge edge_name is_event states
   for state_id :: "'s \<Rightarrow> state_id" and edges :: "(state_id \<times> 'edge_id \<times> state_id option) list" and start_edge edge_name
     and is_event :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" and states :: "'s set" +
@@ -77,11 +85,11 @@ locale model_finite_steps = model_structure state_id edges start_edge edge_name 
     and init_finite       :: "'s list"                               (* 初期化子 *)
     and events_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"         (* イベント列挙子 *)
     and guard_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"       (* ガード評価子 *)
-    and leaves_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list"  (* ガード解析子 *)
+    and leaves_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> leaves"     (* ガード解析子 *)
     and trans_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"    (* 遷移子 *)
   assumes events_sound:   "s \<in> states \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> b \<in> set (events_finite e s) \<Longrightarrow> is_event e s b"
     and leaves_numbered:  "s \<in> states \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> leaves_of (guard_tree_finite e) = [0..<length (leaves_finite e s b)]"
-    and leaves_sound:     "s \<in> states \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b = denotes_guard_tree (guard_tree_finite e) ((!) (leaves_finite e s b))"
+    and leaves_sound:     "s \<in> states \<Longrightarrow> (state_id s, e, q) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> agrees_with_leaves v (leaves_finite e s b) \<Longrightarrow> guard_finite e s b = denotes_guard_tree (guard_tree_finite e) v"
     and trans_finite_lands:
       "s \<in> states \<Longrightarrow> (state_id s, e, Some t) \<in> set edges \<Longrightarrow> is_event e s b \<Longrightarrow> guard_finite e s b \<Longrightarrow> s' \<in> set (trans_finite e s b) \<Longrightarrow> state_id s' = t"
 

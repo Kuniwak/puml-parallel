@@ -8,7 +8,7 @@ import unittest
 import load  # noqa: F401  (the import path)
 import drivers
 from glue import fdict
-from model import Leaf, Model
+from model import Leaf, Model, no_leaf_texts
 from typed import Defs, Typed
 from typed_examples import COIN_BOX, NEVER_LINKED
 
@@ -32,7 +32,7 @@ def model(guard=lambda d: False, send=lambda d: 0, post=lambda d: [d], leaves=No
               pattern=lambda e: ("bad", "!") if e == "bad" else (e,), inputs={}, send=lambda e, s: send(s[1]),
               guard=lambda e, s, b: guards[e](s[1]),
               leaves=lambda e, s, b: leaves(s[1]) if leaves and e == "bad" else [guards[e](s[1])],
-              guard_tree=lambda e: Leaf(0), trans=lambda e, s, b: [("S", d) for d in posts[e](s[1])], start_edge="start",
+              leaf_texts=no_leaf_texts, guard_tree=lambda e: Leaf(0), trans=lambda e, s, b: [("S", d) for d in posts[e](s[1])], start_edge="start",
               var_of=lambda s: {"d": s[1]}, dict_of=lambda v: v if isinstance(v, fdict) else None, put_entry=put_entry)
     return Typed(model=m, channel_types={"bad": "Count"}, var_types={"S": {"d": ("dict", "Count", "Count")}}, make_state=None)
 

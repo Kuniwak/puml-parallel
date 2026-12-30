@@ -161,7 +161,10 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
             return m1.leaves(e[1], s[0], b)
         if e[0] == "R":
             return m2.leaves(e[2], s[1], b)
-        return [x for m, ei, si, bi in sides(e, s, b) for x in m.leaves(ei, si, bi)]
+        left, right = sides(e, s, b)
+        on = lambda side, component: getattr(side[0], component)(*side[1:])
+        # guard does not evaluate the right side where the left one does not hold.
+        return on(left, "leaves") + (on(right, "leaves") if on(left, "guard") else [None] * size(m2.guard_tree(e[2])))
 
     def guard_tree(e):
         if e[0] == "L":
@@ -170,6 +173,13 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
             return m2.guard_tree(e[2])
         t1 = m1.guard_tree(e[1])
         return And((t1, shift(m2.guard_tree(e[2]), size(t1))))
+
+    def leaf_texts(e):
+        if e[0] == "L":
+            return m1.leaf_texts(e[1])
+        if e[0] == "R":
+            return m2.leaf_texts(e[2])
+        return m1.leaf_texts(e[1]) + m2.leaf_texts(e[2])
 
     def trans(e, s, b):
         """A synchronised step whose sides send different values has no post-state."""
@@ -216,7 +226,7 @@ def compose(m1: Model, m2: Model, sync: set, inputs: dict) -> Model:
         name=lambda e: f"{m1.name(e[1])} || {m2.name(e[2])}" if e[0] == "I" else info[e][0],
         pattern=lambda e: info[e][1],
         inputs=inputs,
-        guard=guard, leaves=leaves, guard_tree=guard_tree, trans=trans, send=send,
+        guard=guard, leaves=leaves, guard_tree=guard_tree, leaf_texts=leaf_texts, trans=trans, send=send,
         start_edge=("I", m1.start_edge, m2.start_edge),
         var_of=var_of,
         dict_of=dict_of,

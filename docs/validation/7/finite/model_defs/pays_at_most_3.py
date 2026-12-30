@@ -26,7 +26,7 @@ def csdf_covers(guard_tree, r, side):
     return any(e == "e_coin" and s[1] + b[1] == SIDES[side] for e, s, b in r.points)
 
 
-def csdf_item_json(edge_name, event_json, side):
+def csdf_item_json(edge_name, leaf_texts, event_json, side):
     return {"side": side}
 
 

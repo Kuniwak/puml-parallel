@@ -8,6 +8,7 @@ import testgen as t
 import ir
 from glue import interpret
 from ir_examples import coin_box_py, receipts_py
+from model import no_leaf_texts
 
 ONE = {"arrive": [(1, 10)], "accept": [(1, 10)], "rs": [1]}
 TWO = {"arrive": [(1, 10), (2, 10)], "accept": [(1, 10), (2, 10)], "rs": [1, 2]}
@@ -118,10 +119,10 @@ class GenerateTest(unittest.TestCase):
 
     def test_the_json_of_the_items(self):
         name, event = str, list
-        self.assertEqual(t.item_json(name, event, t.Misplaced(1, "d", None)), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "ABSENT"}})
-        self.assertEqual(t.item_json(name, event, t.Misplaced(1, "d", "q")), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "STATE", "state": "q"}})
-        self.assertEqual(t.item_json(name, event, t.Misplaced(1, "d", t.NO_STATE)), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "VALUE"}})
-        self.assertEqual(t.item_json(name, event, t.Meeting(1, "d", True)), {"type": "MEETING", "edge": "1", "dict": "d", "alike": True})
+        self.assertEqual(t.item_json(name, no_leaf_texts, event, t.Misplaced(1, "d", None)), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "ABSENT"}})
+        self.assertEqual(t.item_json(name, no_leaf_texts, event, t.Misplaced(1, "d", "q")), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "STATE", "state": "q"}})
+        self.assertEqual(t.item_json(name, no_leaf_texts, event, t.Misplaced(1, "d", t.NO_STATE)), {"type": "ENTRY", "edge": "1", "dict": "d", "as": {"type": "VALUE"}})
+        self.assertEqual(t.item_json(name, no_leaf_texts, event, t.Meeting(1, "d", True)), {"type": "MEETING", "edge": "1", "dict": "d", "alike": True})
 
 
 if __name__ == "__main__":

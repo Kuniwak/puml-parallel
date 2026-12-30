@@ -7,6 +7,7 @@ import testgen as t
 import ir
 from glue import interpret
 from ir_examples import coin_box_py, receipts_py
+from model import no_leaf_texts
 
 INPUTS = {"arrive": [(1, 10)], "accept": [(1, 10)], "rs": [1], "coin": [1, 2]}
 
@@ -54,7 +55,7 @@ class MisledTest(unittest.TestCase):
         self.assertTrue(0 < len(every) <= len(self.m.edges) * len(ids), len(every))
 
     def test_the_json_of_the_item(self):
-        self.assertEqual(t.item_json(str, list, t.Misled(1, "Idle")), {"type": "STATE", "edge": "1", "as": "Idle"})
+        self.assertEqual(t.item_json(str, no_leaf_texts, list, t.Misled(1, "Idle")), {"type": "STATE", "edge": "1", "as": "Idle"})
 
 
 if __name__ == "__main__":

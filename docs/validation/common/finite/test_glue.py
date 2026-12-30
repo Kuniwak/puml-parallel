@@ -253,8 +253,24 @@ class PythonGuardTreeTest(unittest.TestCase):
                 ("a chain of comparisons", text("0 < n < 3"), ["0 < n < 3"], {(True,): True}),
                 ("a constant", text("True"), ["True"], {(True,): True})):
             with self.subTest(name):
-                tree, found = glue.python_guard_tree(guard)
-                self.assertEqual((found, {v: denotes_guard_tree(tree, v) for v in values}), (leaves, values))
+                found = glue.PythonGuard(guard)
+                self.assertEqual((found.texts, {v: denotes_guard_tree(found.tree, v) for v in values}), (leaves, values))
+
+    def test_a_leaf_python_does_not_evaluate_is_not_known(self):
+        there, one = text("k in d"), text("d[k] == 1")
+        for name, guard, env, leaves in (
+                ("a conjunction", C("Conj", [there, one]), {"k": 2, "d": {1: 1}}, [False, None]),
+                ("a conjunction whose operands are all evaluated", C("Conj", [there, one]), {"k": 1, "d": {1: 1}}, [True, True]),
+                ("an implication", C("Implies", there, one), {"k": 2, "d": {1: 1}}, [False, None]),
+                ("a disjunction in a text", text("k not in d or not d[k] == 1"), {"k": 2, "d": {1: 1}}, [True, None]),
+                ("a leaf after one not evaluated", C("Conj", [C("Implies", there, one), text("k > 0")]), {"k": 2, "d": {}}, [False, None, True]),
+                ("a value that is no bool", text("d and k"), {"k": 2, "d": {}}, [False, None])):
+            with self.subTest(name):
+                self.assertEqual(glue.PythonGuard(guard).evaluate(env), leaves)
+
+    def test_an_error_of_a_leaf_that_python_evaluates_is_raised(self):
+        with self.assertRaises(KeyError):
+            glue.PythonGuard(C("Conj", [text("d[k] == 1"), text("k in d")])).evaluate({"k": 2, "d": {}})
 
 
 def first_column(doc):

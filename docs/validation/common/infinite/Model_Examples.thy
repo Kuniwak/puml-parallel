@@ -46,10 +46,10 @@ primrec cb_events :: "edge \<Rightarrow> state \<Rightarrow> ev event list" wher
 | "cb_events EStart = (\<lambda>s. [])"
 
 (* The guard analyser: one value per leaf, the same number for every state and event of the edge. *)
-primrec cb_leaves :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> bool list" where
-  "cb_leaves ECoin = (\<lambda>s b. case b of Visible (coin x) \<Rightarrow> [0 < x, snd s + x \<le> 3] | _ \<Rightarrow> [])"
-| "cb_leaves EVend = (\<lambda>s b. [2 \<le> snd s])"
-| "cb_leaves ERefund = (\<lambda>s b. [snd s = 3])"
+primrec cb_leaves :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> leaves" where
+  "cb_leaves ECoin = (\<lambda>s b. case b of Visible (coin x) \<Rightarrow> [Some (0 < x), Some (snd s + x \<le> 3)] | _ \<Rightarrow> [])"
+| "cb_leaves EVend = (\<lambda>s b. [Some (2 \<le> snd s)])"
+| "cb_leaves ERefund = (\<lambda>s b. [Some (snd s = 3)])"
 | "cb_leaves EEnd = (\<lambda>s b. [])"
 | "cb_leaves EStart = (\<lambda>s b. [])"
 
@@ -151,8 +151,8 @@ interpretation coin_box: model_both
    また、ガードが偽のイベントと終端の辺の ✓ について有限モードの遷移子が何を返しても、モデルである。 *)
 definition lx_guard :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> bool" where
   "lx_guard e s b = (if cb_is_event e s b then cb_guard e s b else True)"
-definition lx_leaves :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> bool list" where
-  "lx_leaves e s b = (if cb_is_event e s b then cb_leaves e s b else [True, False, True])"
+definition lx_leaves :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> leaves" where
+  "lx_leaves e s b = (if cb_is_event e s b then cb_leaves e s b else [Some True, Some False, Some True])"
 definition lx_trans :: "edge \<Rightarrow> state \<Rightarrow> ev event \<Rightarrow> state list" where
   "lx_trans e s b = (if cb_is_event e s b \<and> cb_guard e s b \<and> e \<noteq> EEnd then cb_trans_finite e s b else [(Done, snd s + 1)])"
 
@@ -216,6 +216,14 @@ qed
    so a model with that tree is not an interpretation. *)
 lemma "leaves_of (Op (list_all id) [Leaf 0, Leaf 0]) \<noteq> [0..<length (cb_leaves ECoin s (Visible (coin x)))]"
   by (simp add: upt_rec)
+
+(* 不明な葉：左の葉が偽のとき右の葉を評価しない言語では、ガード解析子は右の葉を None とし、ガードの値はその葉によらない。
+   反例：左の葉が真のときに右の葉を None とするガード解析子は、ガードの値を定めないので、leaves_sound を破る。 *)
+lemma "agrees_with_leaves v [Some a, if a then Some b else None] \<Longrightarrow> (a \<and> b) = denotes_guard_tree (Op (list_all id) [Leaf 0, Leaf 1]) v"
+  by (auto split: if_splits)
+lemma "\<exists>v v'. agrees_with_leaves v [Some True, None] \<and> agrees_with_leaves v' [Some True, None] \<and>
+    denotes_guard_tree (Op (list_all id) [Leaf 0, Leaf 1]) v \<noteq> denotes_guard_tree (Op (list_all id) [Leaf 0, Leaf 1]) v'"
+  by (intro exI[of _ "\<lambda>_. True"] exI[of _ "\<lambda>i. i = 0"]) simp
 
 (* 論理積のほかの論理結合子の節：a ≠ b の値は、葉 a と b の真偽値から節の関数で決まる。 *)
 lemma "denotes_guard_tree (Op (\<lambda>bs. bs ! 0 \<noteq> bs ! 1) [Leaf 0, Op (\<lambda>bs. \<not> bs ! 0) [Leaf 1]]) ((!) [a, b]) = (a \<noteq> (\<not> b))"
@@ -294,8 +302,8 @@ definition pn_events :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event list"
   "pn_events e s = (case e of PStart \<Rightarrow> [] | PLamp \<Rightarrow> [Visible (lamp True), Visible (lamp False)] | PCoin \<Rightarrow> [Tau (Some (coin 1))])"
 definition pn_tree :: "pedge \<Rightarrow> gtree" where "pn_tree e = Op (list_all id) [Leaf 0, Leaf 1]"
 
-definition pn_leaves :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Rightarrow> bool list" where
-  "pn_leaves e s b = (case (e, s, b) of (PLamp, Off k, Visible (lamp v)) \<Rightarrow> [v, 0 < k] | (PCoin, On d, Tau (Some (coin x))) \<Rightarrow> [0 < x, d] | _ \<Rightarrow> [])"
+definition pn_leaves :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Rightarrow> leaves" where
+  "pn_leaves e s b = (case (e, s, b) of (PLamp, Off k, Visible (lamp v)) \<Rightarrow> [Some v, Some (0 < k)] | (PCoin, On d, Tau (Some (coin x))) \<Rightarrow> [Some (0 < x), Some d] | _ \<Rightarrow> [])"
 definition pn_guard :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Rightarrow> bool" where
   "pn_guard e s b = (case (e, s, b) of (PLamp, Off k, Visible (lamp v)) \<Rightarrow> v \<and> 0 < k | (PCoin, On d, Tau (Some (coin x))) \<Rightarrow> 0 < x \<and> d | _ \<Rightarrow> False)"
 definition pn_trans :: "pedge \<Rightarrow> pstate \<Rightarrow> ev event \<Rightarrow> pstate list" where
@@ -366,8 +374,8 @@ lemma "cb_state_id (Idle, 2) = cb_state_id (Idle, 0) \<and> cb_guard EVend (Idle
 
 (* 反例：ガードの値だけを決め、葉の真偽値を決めない reads は、reads_leaves を破る
    （ガード「0 < n または 真」の値は n によらないが、葉「0 < n」の真偽値は n で決まる）。 *)
-definition or_true_leaves :: "state \<Rightarrow> bool list" where "or_true_leaves s = [0 < snd s, True]"
-lemma "(\<exists>l \<in> set (or_true_leaves (Idle, 0)). l) = (\<exists>l \<in> set (or_true_leaves (Idle, 1)). l) \<and> or_true_leaves (Idle, 0) \<noteq> or_true_leaves (Idle, 1)"
+definition or_true_leaves :: "state \<Rightarrow> leaves" where "or_true_leaves s = [Some (0 < snd s), Some True]"
+lemma "(Some True \<in> set (or_true_leaves (Idle, 0))) = (Some True \<in> set (or_true_leaves (Idle, 1))) \<and> or_true_leaves (Idle, 0) \<noteq> or_true_leaves (Idle, 1)"
   by (simp add: or_true_leaves_def)
 
 (* 反例：送る値の式が読む状態変数を reads から漏らすと reads_events を破る（coin!n のイベントは n で決まる）。 *)
@@ -395,10 +403,10 @@ primrec sh_event :: "shedge \<Rightarrow> bool \<Rightarrow> shev event" where
   "sh_event HStart k = Tau None" | "sh_event HPut k = Visible (put k)" | "sh_event HLift k = Visible (lift k)" | "sh_event HGet k = Visible (get k)"
 definition sh_is_event :: "shedge \<Rightarrow> shelf \<Rightarrow> shev event \<Rightarrow> bool" where "sh_is_event e s b \<longleftrightarrow> e \<noteq> HStart \<and> (\<exists>k. b = sh_event e k)"
 definition sh_events :: "shedge \<Rightarrow> shelf \<Rightarrow> shev event list" where "sh_events e s = (if e = HStart then [] else [sh_event e True, sh_event e False])"
-fun sh_leaves :: "shedge \<Rightarrow> shelf \<Rightarrow> shev event \<Rightarrow> bool list" where
-  "sh_leaves e s (Visible (put k)) = [at s k = None]" | "sh_leaves e s (Visible (lift k)) = [at s k = Some Low]"
-| "sh_leaves e s (Visible (get k)) = [at s k = Some High]" | "sh_leaves e s _ = [False]"
-definition sh_guard :: "shedge \<Rightarrow> shelf \<Rightarrow> shev event \<Rightarrow> bool" where "sh_guard e s b = hd (sh_leaves e s b)"
+fun sh_leaves :: "shedge \<Rightarrow> shelf \<Rightarrow> shev event \<Rightarrow> leaves" where
+  "sh_leaves e s (Visible (put k)) = [Some (at s k = None)]" | "sh_leaves e s (Visible (lift k)) = [Some (at s k = Some Low)]"
+| "sh_leaves e s (Visible (get k)) = [Some (at s k = Some High)]" | "sh_leaves e s _ = [Some False]"
+definition sh_guard :: "shedge \<Rightarrow> shelf \<Rightarrow> shev event \<Rightarrow> bool" where "sh_guard e s b \<longleftrightarrow> hd (sh_leaves e s b) = Some True"
 fun sh_trans :: "shedge \<Rightarrow> shelf \<Rightarrow> shev event \<Rightarrow> shelf list" where
   "sh_trans e s (Visible (put k)) = [set_at k (Some Low) s]" | "sh_trans e s (Visible (lift k)) = [set_at k (Some High) s]"
 | "sh_trans e s (Visible (get k)) = [set_at k None s]" | "sh_trans e s _ = []"
@@ -517,9 +525,9 @@ proof unfold_locales
   show "sh_is_event e s b" if "b \<in> set (sh_events e s)" using that e by (auto simp: sh_events_def sh_is_event_def)
   assume "sh_is_event e s b"
   then obtain k where "b = sh_event e k" by (auto simp: sh_is_event_def)
-  then have l: "length (sh_leaves e s b) = 1" using e by (cases e) simp_all
+  then obtain x where l: "sh_leaves e s b = [Some x]" using e by (cases e) simp_all
   show "leaves_of (Leaf 0) = [0..<length (sh_leaves e s b)]" by (simp add: l)
-  show "sh_guard e s b = denotes_guard_tree (Leaf 0) ((!) (sh_leaves e s b))" using l by (cases "sh_leaves e s b") (simp_all add: sh_guard_def)
+  show "sh_guard e s b = denotes_guard_tree (Leaf 0) v" if "agrees_with_leaves v (sh_leaves e s b)" for v using that by (simp add: l sh_guard_def)
 qed (auto simp: sh_edges_def sh_is_event_def)
 
 interpretation shelf: model_finite
@@ -750,8 +758,8 @@ proof (intro model_finite_steps.intro model_structure.intro model_finite_steps_a
   assume h: "at_balance (\<lambda>s. cb_is_event e s b) True s"
   show "leaves_of (cb_tree e) = [0..<length (at_balance (\<lambda>s. cb_leaves e s b) [] s)]"
     unfolding v by (rule coin_box_steps.leaves_numbered[OF UNIV_I a[unfolded i] h[unfolded v]])
-  show "at_balance (\<lambda>s. cb_guard e s b) True s = denotes_guard_tree (cb_tree e) ((!) (at_balance (\<lambda>s. cb_leaves e s b) [] s))"
-    unfolding v by (rule coin_box_steps.leaves_sound[OF UNIV_I a[unfolded i] h[unfolded v]])
+  show "at_balance (\<lambda>s. cb_guard e s b) True s = denotes_guard_tree (cb_tree e) w" if "agrees_with_leaves w (at_balance (\<lambda>s. cb_leaves e s b) [] s)" for w
+    unfolding v by (rule coin_box_steps.leaves_sound[OF UNIV_I a[unfolded i] h[unfolded v] that[unfolded v]])
 qed
 
 lemma "\<not> co_steps UNIV"

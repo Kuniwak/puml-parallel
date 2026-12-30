@@ -43,7 +43,7 @@ class TestGenerationDriverTest(unittest.TestCase):
         self.assertIn("step 2", err[0])
         self.assertIn("step 1", err[2])
 
-    def test_the_report_gives_each_edge_and_leaf_by_its_name_and_number(self):
+    def test_the_report_gives_each_edge_by_its_name_and_each_leaf_by_its_number_and_its_text(self):
         [report] = run()[2]
         got = json.loads(report)
         self.assertEqual(got["version"], 1)
@@ -51,8 +51,8 @@ class TestGenerationDriverTest(unittest.TestCase):
         self.assertIs(got["truncated"], False)
         self.assertEqual([x for x in got["items"] if x["item"].get("edge") == coin],
                          [{"item": {"type": "EDGE", "edge": coin}, "status": "COVERED"},
-                          {"item": {"type": "LEAF", "edge": coin, "leaf": 0}, "status": "UNREACHABLE"},
-                          {"item": {"type": "LEAF", "edge": coin, "leaf": 1}, "status": "COVERED"}])
+                          {"item": {"type": "LEAF", "edge": coin, "leaf": 0, "text": "x > 0"}, "status": "UNREACHABLE"},
+                          {"item": {"type": "LEAF", "edge": coin, "leaf": 1, "text": "n + x <= 3"}, "status": "COVERED"}])
 
     def test_the_report_gives_each_pair_by_the_events_of_its_traces_alone(self):
         got = json.loads(run(max_items=10 ** 6)[2][0])["items"]

@@ -68,7 +68,7 @@ def Implies(premise, conclusion) -> Op:
 @dataclass
 class Model:
     """The components of a finite-mode model. The fields pattern, inputs and send are no components: is_event and events
-    are written from them, as a glue writes these from the diagram and DEFS."""
+    are written from them, as a glue writes these from the diagram and DEFS. Nor is leaf_texts, which only reports show."""
     init: Callable[[], list]                         # init_finite: [s]
     state_id: Callable[[Hashable], Hashable]         # state_id: s -> state ID
     edges: list                                      # edges: [(state ID, edge, state ID or None)]
@@ -78,6 +78,7 @@ class Model:
     guard: Callable[[Hashable, Hashable, object], bool]       # guard_finite: e -> s -> bound -> bool
     leaves: Callable[[Hashable, Hashable, object], list]      # leaves_finite
     guard_tree: Callable[[Hashable], object]                  # the tree of the operators on booleans of an edge's guard
+    leaf_texts: Callable[[Hashable], list]                    # what emit embeds: e -> the texts of the leaves of its guard
     trans: Callable[[Hashable, Hashable, object], list]       # trans_finite: e -> s -> bound -> [s']
     send: Callable[[Hashable, Hashable], object] = None       # the value of the send expression: e -> s -> v
     start_edge: Hashable = None                               # start_edge: the start edge, not in edges
@@ -104,6 +105,11 @@ class Model:
     def events(self, e, s) -> list:
         """The event enumerator (events_finite): the events of e at s that the finite mode tries."""
         return tried_events(self.pattern(e), self.inputs, lambda: self.send(e, s))
+
+
+def no_leaf_texts(e) -> list:
+    """The leaf_texts of a model whose guards no report shows."""
+    return []
 
 
 def names_distinct(m: Model) -> bool:
@@ -157,9 +163,10 @@ def trying(m, given):
 
 COMPONENTS = ("init", "state_id", "edges", "start_edge", "name", "is_event", "events", "guard", "leaves", "guard_tree",
               "trans", "hints", "var_of", "dict_of", "local_id", "vars", "keys", "put_entry")
+EMBEDDED = ("leaf_texts",)  # what emit embeds in the model beside its components
 
 
 def components(m: Model) -> SimpleNamespace:
-    """The components of m alone, as a driver gets them: without the event patterns, the input enumerators and the
-    send expressions m writes its event judge and its event enumerator from."""
-    return SimpleNamespace(**{c: getattr(m, c) for c in COMPONENTS})
+    """The components of m and what emit embeds alone, as a driver gets them: without the event patterns, the input
+    enumerators and the send expressions m writes its event judge and its event enumerator from."""
+    return SimpleNamespace(**{c: getattr(m, c) for c in COMPONENTS + EMBEDDED})

@@ -218,7 +218,8 @@ def perform(event):
 
 
 def guard_coverage(t, defs, sequence, mode="all", tau_bound=4, after_last=True):
-    """For a StepSequence, each edge's guard tree with the leaves' values the edge sequences matching it evaluate: at each
+    """For a StepSequence, each edge's guard tree with the leaves' values the edge sequences matching it evaluate, which
+    are none for an edge whose guard they do not evaluate: at each
     state a sequence passes, the guards of the edges out of it for the internal events and for the trace's next event,
     and at the state of an observation those for every event. The events of the sequence are tried besides those of the
     event enumerator. A sequence may go on with internal events after the trace's last event; after_last=False, which
@@ -255,7 +256,7 @@ def guard_coverage(t, defs, sequence, mode="all", tau_bound=4, after_last=True):
     if not runs:
         return {"no_match": True}
     got = frozenset.intersection(*runs) if mode == "all" else frozenset.union(*runs)
-    return {e: (m.guard_tree(e), sorted(ls for e2, ls in got if e2 == e)) for e in sorted({e for e, _ in got})}
+    return {e: (m.guard_tree(e), sorted((ls for e2, ls in got if e2 == e), key=repr)) for _, e, _ in m.edges}
 
 
 SEQUENCE_KEYS = {"version", "steps"}
@@ -276,7 +277,7 @@ def guard_coverage_lines(t, defs, lines, match="all"):
             out.append(json.dumps({"version": 1, "edges": None}))
             status = status or NO
             continue
-        edges = [{"edge": t.model.name(e),
+        edges = [{"edge": t.model.name(e), "leaf_texts": t.model.leaf_texts(e),
                   "evaluations": [{"leaves": list(v), "guard": denotes_guard_tree(tree, list(v))} for v in vs]}
                  for e, (tree, vs) in got.items()]
         edges.sort(key=lambda ej: ej["edge"])
@@ -455,7 +456,7 @@ def testgen_driver(t, defs, max_events, max_places, max_items, lines=()):
     written = [json.dumps({"version": 1, "steps": [OBSERVED if st == testgen.OBSERVE else perform(event_json(t, defs, st.event))
                                                    for st in steps]}) for steps in new]
     return YES, list(lines) + written, [json.dumps({"version": 1, "truncated": more, "items": [
-        {"item": item_json(t.model.name, lambda b: event_json(t, defs, b), item), "status": status} for item, status in report]})]
+        {"item": item_json(t.model.name, t.model.leaf_texts, lambda b: event_json(t, defs, b), item), "status": status} for item, status in report]})]
 
 
 # テストドライバー

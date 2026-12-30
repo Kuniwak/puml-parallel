@@ -158,10 +158,13 @@ definition post_events_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a eve
        Some (c, x) \<Rightarrow> list_all2 (\<lambda>v b. occurs e s b [x \<mapsto> v]) (input c) y
      | None \<Rightarrow> (\<exists>b. y = [b] \<and> occurs e s b Map.empty))"
 
-(* ガード解析子 *)
+(* ガード解析子：y は葉ごとの要素をもち、None でない要素は葉の真偽値である。ガードの真偽値は、None である葉の真偽値によらない。
+   どの葉が None であるかは、対象言語の処理系が定める（MODEL_ja.md#不明な葉）。 *)
 definition pre_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_leaves_finite e s b \<longleftrightarrow> s \<in> States \<and> outgoing e s \<and> event_at e s b"
-definition post_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list \<Rightarrow> bool" where
-  "post_leaves_finite e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow> y = map (\<lambda>l. denotes_leaf l m (env_of s)) (leaves_of (guard_tree_of e)))"
+definition post_leaves_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> leaves \<Rightarrow> bool" where
+  "post_leaves_finite e s b y \<longleftrightarrow> (\<forall>m. occurs e s b m \<longrightarrow>
+     list_all2 (\<lambda>x l. x = None \<or> x = Some (denotes_leaf l m (env_of s))) y (leaves_of (guard_tree_of e)) \<and>
+     (\<forall>t v. post_guard_tree_finite e t \<longrightarrow> agrees_with_leaves v y \<longrightarrow> denotes_guard_tree t v = guard_true e s m))"
 
 (* 遷移子 *)
 definition pre_trans_finite :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool" where "pre_trans_finite e s b \<longleftrightarrow> enabled e s b"
@@ -223,7 +226,7 @@ locale model_finite_steps_of_ir = model_structure_of_ir M denotes_type denotes_l
     and init_finite       :: "'s list"
     and events_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event list"
     and guard_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool"
-    and leaves_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> bool list"
+    and leaves_finite     :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> leaves"
     and trans_finite      :: "'edge_id \<Rightarrow> 's \<Rightarrow> 'a event \<Rightarrow> 's list"
   assumes tree_ok:    "pre_guard_tree_finite e \<Longrightarrow> post_guard_tree_finite e (guard_tree_finite e)"
     and reads_ok:   "pre_reads_finite e \<Longrightarrow> post_reads_finite e (reads_finite e)"

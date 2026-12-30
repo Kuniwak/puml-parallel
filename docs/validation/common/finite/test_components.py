@@ -12,13 +12,13 @@ from dataclasses import replace
 import load  # noqa: F401  (the import path)
 import examples
 from glue import lts
-from model import TAU, TICK, Hidden, Model, components, out_edges, trying
+from model import TAU, TICK, Hidden, Model, components, out_edges, trying, no_leaf_texts
 
 
 def one_edge(pattern, inputs=None, send=None):
     """A model of the one edge e of the event pattern pattern, whose other components are not used."""
     return Model(init=None, state_id=None, edges=[], name=None, pattern=lambda e: pattern, inputs=inputs or {},
-                 guard=None, leaves=None, guard_tree=None, trans=None, send=send)
+                 guard=None, leaves=None, leaf_texts=no_leaf_texts, guard_tree=None, trans=None, send=send)
 
 
 def reachable(m):

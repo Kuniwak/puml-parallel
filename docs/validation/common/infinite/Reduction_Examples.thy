@@ -29,7 +29,7 @@ fun sw_hint :: "sw_edge \<Rightarrow> var_name list" where
   "sw_hint SetX = [''x'']" | "sw_hint SetY = [''y'']" | "sw_hint SwStart = []"
 
 abbreviation "sw_is_event e s b \<equiv> b \<in> set (sw_events e s)"
-abbreviation "sw_leaves e s b \<equiv> [sw_guard e s b]"
+abbreviation "sw_leaves e s b \<equiv> [Some (sw_guard e s b)]"
 
 lemma sw_out: "(p, e, q) \<in> set sw_edges \<longleftrightarrow> p = ''on'' \<and> q = Some ''on'' \<and> (e = SetX \<or> e = SetY)"
   by (auto simp: sw_edges_def)
